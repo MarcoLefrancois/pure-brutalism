@@ -122,7 +122,7 @@ export function buildBody({ role, name, kit, seed }: Look): THREE.BufferGeometry
     for (const x of [-0.115, -0.058, 0, 0.058, 0.115]) head(tube(0.0095, 0.25, 6), x, -0.05, 0.212 - Math.abs(x) * 0.4, STEEL); for (const y of [-0.02, -0.12]) head(block(0.142, 0.01, 0.028, 4), 0, y, 0.195, STEEL);
   } else if (role === 'Tank') {
     head(block(0.192, 0.225, 0.208, 4.4), 0, 0, 0.005, IRON); head(block(0.162, 0.026, 0.02, 5), 0, 0.03, 0.205, 0xffae00, undefined, 0.9); head(block(0.046, 0.115, 0.03, 4), 0, -0.12, 0.207, STEEL); head(block(0.202, 0.026, 0.218, 5), 0, 0.12, 0.005, main);
-    for (const s of [1, -1]) for (const y of [-0.13, 0.17]) head(block(0.014, 0.014, 0.012, 2.2, 0, 8), 0.13 * s, y, 0.2, STEEL); if (name) for (const s of [1, -1]) head(cone(0.052, 0.3, 8), 0.2 * s, 0.24, 0, STEEL, [0, 0, -0.45 * s]);
+    for (const s of [1, -1]) for (const y of [-0.13, 0.17]) head(block(0.014, 0.014, 0.012, 2.2, 0, 8), 0.13 * s, y, 0.2, STEEL); if (name === 'Morozov') for (const s of [1, -1]) head(cone(0.052, 0.3, 8), 0.2 * s, 0.24, 0, STEEL, [0, 0, -0.45 * s]);
   } else if (role === 'Enforcer') {
     shell(dark); for (let i = 0; i < 6; i++) head(cone(0.036, 0.17 - Math.abs(i - 2) * 0.018, 5), 0, 0.265 - (i - 1.6) ** 2 * 0.013, 0.12 - i * 0.062, trim, [-0.22 * (i - 1.8), 0, 0]);
     head(block(0.118, 0.066, 0.06, 3.4), 0, -0.13, 0.135, STEEL); for (const x of [-0.055, 0, 0.055]) head(block(0.011, 0.042, 0.012, 4), x, -0.125, 0.196, RUBBER);

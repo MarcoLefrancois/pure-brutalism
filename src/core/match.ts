@@ -145,7 +145,14 @@ export interface Match {
   /** The Link-Up Move each team has under way. */
   links: [Link | undefined, Link | undefined];
   events: GameEvent[];
+  /** One man of the other club has a score to settle. Absent in an ordinary match, which then plays exactly as it always did. */
+  grudge?: Grudge;
 }
+
+/** `every`: ticks of play between two charges. `wait`: ticks left before the next one. `chase`: ticks spent on this one. */
+export interface Grudge { team: 0 | 1; number: number; every: number; wait: number; chase: number }
+/** The man himself, as long as he is on the floor. */
+export const rivalOf = (m: Match): Player | undefined => m.grudge && m.players.find((p) => p.team === m.grudge!.team && p.number === m.grudge!.number && !p.out);
 
 const enlist = (m: Member, team: 0 | 1, id: number): Player => ({
   id, team, role: m.role, attr: m.attr, number: m.number, name: m.name, home: m.home, mass: MASS[m.role],

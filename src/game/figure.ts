@@ -4,11 +4,13 @@ import { STRIKES, celebrate, type Celebration } from './celebrate';
 import { contour, detail, toon } from './look';
 
 /** Shirt number plates: stencilled digits, worn like freight markings. Cell 0,0 stays white for plain paint. */
-function plate(number: number, kit: Kit): THREE.CanvasTexture {
+function plate(number: number, kit: Kit, name = ''): THREE.CanvasTexture {
   const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d')!;
   const css = (n: number) => `#${n.toString(16).padStart(6, '0')}`;
   g.fillStyle = '#fff'; g.fillRect(0, 0, 256, 256); g.fillStyle = css(kit.dark); g.fillRect(24, 0, 232, 232);
-  g.fillStyle = css(kit.trim); g.font = '900 210px Impact, "Arial Black", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(String(number), 140, 124);
+  g.fillStyle = css(kit.trim); g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.font = `900 ${name ? 172 : 210}px Impact, "Arial Black", sans-serif`; g.fillText(String(number), 140, name ? 146 : 124);
+  if (name) { g.font = '900 50px Impact, "Arial Black", sans-serif'; g.fillText(name.toUpperCase(), 140, 32, 214); }
   g.fillStyle = css(kit.dark);
   for (let i = 0; i < 60; i++) { g.globalAlpha = 0.5; g.fillRect(24 + ((i * 73) % 226), (i * 131) % 226, 2 + (i % 6), 2); }
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
@@ -73,7 +75,7 @@ export class Figure {
 
   constructor(look: Look, bulk = 1, private readonly mass = 1) {
     const key = `${look.role}|${look.number}|${look.kit.main}|${look.name ?? ''}`; let c = cache.get(key);
-    if (!c) cache.set(key, (c = { geometry: buildBody(look), shade: light(look), map: plate(look.number, look.kit) }));
+    if (!c) cache.set(key, (c = { geometry: buildBody(look), shade: light(look), map: plate(look.number, look.kit, look.name) }));
     this.clock = look.seed * 1.7; this.phase = (look.seed * 0.37) % 1;
     const list = BONES.map((name) => {
       const b = new THREE.Bone(), p = PARENT[name], at = AT[name], from = p ? AT[p] : [0, 0, 0];

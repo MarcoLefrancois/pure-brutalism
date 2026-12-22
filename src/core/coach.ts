@@ -30,7 +30,7 @@ const GUARD: Role[] = ['Tank', 'Enforcer', 'Disruptor'], CHASE: Role[] = ['Strik
 /** What a simulated bench does at a stoppage: the most worn man off, somebody to hold the lead or to chase it late on. */
 export function coach(m: Match, team: 0 | 1): void {
   const lead = m.score[team] - m.score[1 - team];
-  const tired = m.players.filter((p) => p.team === team && canLeave(m, p) && p.energy < COACH.spent).sort((p, q) => p.energy - q.energy || p.id - q.id);
+  const tired = m.players.filter((p) => p.team === team && canLeave(m, p) && p.energy < COACH.spent && !(m.grudge?.team === p.team && m.grudge.number === p.number)).sort((p, q) => p.energy - q.energy || p.id - q.id);
   for (const p of tired.slice(0, COACH.each)) {
     const free = m.bench[team].filter((q) => !m.swaps[team].some((s) => s.on === q.number)); if (free.length <= COACH.keep) return;
     const want = m.half === 2 && lead ? (lead > 0 ? GUARD : CHASE).map((r) => free.find((q) => q.role === r)).find(Boolean) : undefined, on = want ?? closest(m, p);

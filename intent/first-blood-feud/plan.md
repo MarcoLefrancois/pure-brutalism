@@ -16,14 +16,14 @@ Status: accepted by Marco, 2026-12-22 (« Oui, code »).
 ## Order of work
 1. **L'empreinte d'abord** (R14) : jouer 200 matchs simples avec le moteur actuel et garder leur résultat exact dans `tests/baseline.json` [NEW]. Tout ce qui suit doit le reproduire.
 2. **Les noms** (R12) : `squads.ts` [MODIFY], puis contrôle à l'œil sur les maillots, au banc et dans les annonces.
-3. **Le fil mince, d'un bout à l'autre** (R1, R2, R5, R6, R9, R11) : menu, match 1, bilan, choix du ton, match 2 avec la chasse, verdict. Écran sobre, sans blessés absents ni jauges : cadence fixe de 10 secondes. `story.ts` [NEW], `ai.ts` et `match.ts` [MODIFY].
+3. **Le fil mince, d'un bout à l'autre** (R1, R2, R5, R6, R9, R11) : menu, match 1, bilan, choix du ton, match 2 avec la chasse, verdict. Écran sobre, sans blessés absents ni jauges : cadence fixe de 10 secondes, 25 pour un Tank (mesuré : à 10 secondes, un Tank fait perdre 15 à 19 points de victoires, contre 8 permis). `story.ts` [NEW], `ai.ts` et `match.ts` [MODIFY].
 4. **Premier essai de Marco** (R9) : la chasse se sent-elle, et est-elle juste ? La cadence se corrige ici, avant de construire le reste. *Geste réservé à Marco.*
 5. **Les blessés** (R3, R4) : gravité, « Rest » ou « Play hurt », remplaçants, relève du rival absent, promesse passée à Ramsden.
 6. **Les jauges** (R7, R8) : Crowd Hype et Heat, leurs effets, la cadence selon Heat.
 7. **La mise en scène** (R10, R11) : nom au-dessus du rival, gros plan au coup d'envoi, titre de journal.
 8. **La reprise** (R13) : sauvegarde, « Continue », sauvegarde illisible ignorée.
 9. **La mesure finale** (R14) : 1 000 matchs par niveau, avec et sans la chasse, puis parcours complet dans le navigateur.
-10. **Validation de Marco**, puis fusion locale dans `main`. Aucun envoi sur GitHub. *Accord réservé à Marco.*
+10. **Validation de Marco**, puis fusion dans `main` et envoi sur `MarcoLefrancois/pure-brutalism` (public). *Accord réservé à Marco.* Changé le 2026-12-22 à sa demande : « J'aimerais envoyé mon jeu sur github » ; le plan disait « aucun envoi ».
 
 ## Risks
 - **Étape la plus risquée** : la 3, parce que la chasse peut agacer ou briser l'équilibre. D'où l'essai dès l'étape 4.

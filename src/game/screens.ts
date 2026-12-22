@@ -5,7 +5,7 @@ import type { Figure, Pose } from './figure';
 import { monument } from './logo';
 import { concrete, type Stage } from './stage';
 
-export type Screen = 'title' | 'lineup' | 'match';
+export type Screen = 'title' | 'lineup' | 'match' | 'tale';
 type Spot = [id: number, x: number, z: number, turn: number, pose: Pose];
 /** Mercer in front, Morozov over his shoulder. Placed from the frame, see `title()`. */
 const HERO = 7, RIVAL = 16, TITLE: Spot[] = [[HERO, 0, 0, 0, 'ball'], [RIVAL, 0, 0, 0, 'folded']];

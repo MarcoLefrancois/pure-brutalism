@@ -41,15 +41,15 @@ export class Changes {
     const row = (label: string, note: string, act: () => void, over: () => void) => { const b = document.createElement('button'), n = document.createElement('b'), s = document.createElement('span'); n.textContent = label; s.textContent = note; b.append(n, s); b.onclick = act; b.onpointermove = over; return b; };
     $('change-off').replaceChildren(...men.map((p, i) => {
       const s = m.swaps[0].find((q) => q.out === p.id), on = m.bench[0].find((q) => q.number === s?.on);
-      const b = row(`${p.number} ${p.name ?? p.role}`, on ? `${on.number} ${on.role} on` : p.name ? p.role : '', () => { this.off = -1; this.at = i; this.pick(p); }, () => { if (this.off < 0) this.go(i); });
+      const b = row(`${p.number} ${p.name ?? p.role}`, on ? `${on.number} ${on.name ?? on.role} on` : p.name ? p.role : '', () => { this.off = -1; this.at = i; this.pick(p); }, () => { if (this.off < 0) this.go(i); });
       const bar = document.createElement('i'); bar.style.setProperty('--left', String(p.energy / ENERGY.full)); bar.dataset.state = p.energy < ENERGY.low ? 'low' : p.energy < ENERGY.tires ? 'tired' : ''; bar.title = `Energy ${Math.round(p.energy)}`; b.append(bar);
       b.classList.toggle('asked', !!on); b.classList.toggle('picked', this.off === p.id); return b;
     }));
     $('change-on').replaceChildren(...m.bench[0].map((q, i) => {
-      const s = m.swaps[0].find((o) => o.on === q.number), b = row(`${q.number} ${q.role}`, s ? `On for ${m.players[s.out].number}` : seen ? trade(seen, q) : '', () => this.send(q), () => { if (this.off >= 0) this.go(i); });
+      const s = m.swaps[0].find((o) => o.on === q.number), b = row(`${q.number} ${q.name ?? q.role}`, s ? `On for ${m.players[s.out].number}` : seen ? `${q.role}. ${trade(seen, q)}` : q.role, () => this.send(q), () => { if (this.off >= 0) this.go(i); });
       b.classList.toggle('asked', !!s); (b as HTMLButtonElement).disabled = this.off < 0; return b;
     }));
-    $('change').dataset.step = this.off < 0 ? 'off' : 'on'; $('change-ask').textContent = this.off < 0 ? 'Who goes off?' : `Who comes on for ${m.players[this.off].number}?`;
+    $('change').dataset.step = this.off < 0 ? 'off' : 'on'; $('change-ask').textContent = this.off < 0 ? 'Who goes off?' : `Who comes on for ${m.players[this.off].name ?? m.players[this.off].number}?`;
     const l = this.items; l.forEach((b, i) => b.classList.toggle('on', i === this.at)); $('change-done').classList.toggle('on', this.off < 0 && this.at === l.length - 1); l[this.at]?.focus({ preventScroll: true });
   }
   act(a: Action): void {

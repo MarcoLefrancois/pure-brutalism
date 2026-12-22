@@ -1,7 +1,7 @@
 import { SHOW, SLING } from './combos';
 import { skillOf } from './skill';
 import { GUILLOTINE, LINK, RELAY, SHOWSTOPPER, SLINGSHOT, TRAP, linkFor, linkOf } from './links';
-import { ARENA, KEEPER, SLIDE, BREAKERS, SPOTS, SURGE, LOCKDOWN, charged, sealed, GOAL, SHUTTER, SHUTTERS, shutterAcross, shutterShut, heldBy, NO_INPUT, attackDir, pylonRadius, random, type Input, type Kick, type Match, type Player } from './match';
+import { ARENA, KEEPER, SLIDE, BREAKERS, SPOTS, SURGE, LOCKDOWN, charged, sealed, GOAL, SHUTTER, SHUTTERS, shutterAcross, shutterShut, heldBy, NO_INPUT, attackDir, pylonRadius, random, rivalOf, type Grudge, type Input, type Kick, type Match, type Player } from './match';
 
 const len = (x: number, y: number) => Math.sqrt(x * x + y * y);
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
@@ -44,6 +44,7 @@ export function aiInputs(m: Match): Input[] {
   // Counted here, not in carry(): the human carrier deserves the same grace period.
   if (m.ball.owner >= 0) m.brains[m.ball.owner].held++;
   const views = [look(m, 0), look(m, 1)] as const;
+  if (m.grudge && m.phase === 'play' && m.grudge.wait > 0) m.grudge.wait--;
   return m.players.map((p) => {
     if (m.ball.owner !== p.id) m.brains[p.id].held = 0;
     return think(m, p, views[p.team]);
@@ -83,6 +84,7 @@ function think(m: Match, p: Player, v: View): Input {
   if (m.phase !== 'play') return go(m, p, Math.min(p.home[0], -3) * v.dir, p.home[1] * v.dir);
   if (m.ball.owner === p.id) return carry(m, p, v);
   if (p.role === 'Goalkeeper') return keep(m, p, v);
+  if (m.grudge && rivalOf(m) === p) { const at = stalk(m, p, v, m.grudge); if (at) return at; }
   if (p.id === v.fetch) return go(m, p, 0, SPOTS[m.overload.spot].y, true);
   if (!v.carrier) {
     if (p.id === v.first) return go(m, p, v.bx, v.by, len(v.bx - p.x, v.by - p.y) > 5);
@@ -116,6 +118,25 @@ function support(m: Match, p: Player, v: View): Input | undefined {
 }
 
 /** Close in, telegraph, lunge. The warning is longer against a person, so the hit can be read and dodged. */
+/** Given up after this long: a chase across the whole floor is no longer a threat. */
+const CHASE = 300;
+/** A man with a score to settle leaves his place and charges the one the person controls, ball or no ball.
+ * Same speed, same strength, same warning before the blow as anybody else. While he does, his team plays one short. */
+function stalk(m: Match, p: Player, v: View, g: Grudge): Input | undefined {
+  if (g.wait > 0) return undefined;
+  const brain = m.brains[p.id], o = m.players[m.active] ?? (v.carrier && !v.ours ? v.carrier : nearestMan(v.foes, p));
+  if (!o || o.role === 'Goalkeeper' || o.mode === 'down' || ++g.chase > CHASE) { if (g.chase > CHASE) { g.wait = g.every; g.chase = 0; } brain.windup = 0; return undefined; }
+  const d = len(o.x - p.x, o.y - p.y), lead = Math.min(0.35, d / 30), run = go(m, p, o.x + o.vx * lead, o.y + o.vy * lead, true), skill = skillOf(m, p);
+  if (brain.windup > 0) {
+    if (--brain.windup === 0) { g.wait = g.every; g.chase = 0; brain.cooldown = 90; return { ...run, fire: true }; }
+    return { ...run, x: run.x * 0.5, y: run.y * 0.5, sprint: false };
+  }
+  // The carrier keeps his moment to look up, whoever is coming.
+  if (d < 3.4 && p.fireHeld === 0 && (m.ball.owner !== o.id || m.brains[o.id].held > 20 + skill.grace)) brain.windup = 13 + skill.tell;
+  return run;
+}
+const nearestMan = (l: Player[], p: Player) => l.filter((q) => q.role !== 'Goalkeeper' && !q.out && q.mode === 'free').reduce<Player | undefined>((b, q) => (b && len(b.x - p.x, b.y - p.y) <= len(q.x - p.x, q.y - p.y) ? b : q), undefined);
+
 function hunt(m: Match, p: Player, o: Player): Input {
   const brain = m.brains[p.id], d = len(o.x - p.x, o.y - p.y), lead = Math.min(0.35, d / 30), skill = skillOf(m, p);
   // With the goal at their back, defenders stop waiting for a clean chance.

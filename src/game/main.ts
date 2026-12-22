@@ -1,9 +1,10 @@
 import * as THREE from 'three';
 import './style.css';
-import { ARENA, aimOf, NO_INPUT, synergy, INJURY_TICKS, BREAKER, ENERGY, breathOf, KINDS, OVERLOAD, SPOTS, charged, SHUTTERS, heldBy, multiplier, shutterLift, shutterWarns, BALL_R, TICK, attackDir, createMatch, type GameEvent, type Match, GOAL_TICKS } from '../core/match';
+import { ARENA, aimOf, NO_INPUT, synergy, INJURY_TICKS, BREAKER, ENERGY, breathOf, KINDS, OVERLOAD, SPOTS, charged, SHUTTERS, heldBy, multiplier, shutterLift, shutterWarns, BALL_R, TICK, attackDir, createMatch, type GameEvent, type Match, GOAL_TICKS, rivalOf } from '../core/match';
 import { play } from '../core/session';
 import { CELEBRATIONS, type Celebration } from './celebrate';
-import { MASS, type Role } from '../core/squads';
+import { ANVIL, MASS, type Role } from '../core/squads';
+import { blank, grudgeOf, rival, witness, type Report, type Rival, type Story } from '../core/story';
 import { defaultTuning, type Tuning } from '../core/tuning';
 import { Sound } from './audio';
 import { Controls } from './controls';
@@ -20,11 +21,14 @@ import { LinkUps } from './linkups';
 import { Menu } from './menu';
 import { Meter } from './meter';
 import { OVERLOAD_COLORS, Overloads } from './overloads';
-import { Screens } from './screens';
+import { Screens, type Screen } from './screens';
+import { Tale } from './tale';
 import { COLORS, KITS, Stage, type Quality } from './stage';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 let match: Match = createMatch();
+/** The two-match story, when one is being told. */
+let story: Story | undefined, report: Report = blank(), whistled = 0;
 let tuning: Tuning = { ...defaultTuning };
 const feel = { shake: 1, volume: 0.8, weight: 1, metal: 1 };
 let view: 'broadcast' | 'classic' = 'classic', tilt = 1, closeUp = 0, scorer = -1, act: Celebration = 'fist', party = 0, spot: { x: number; z: number } | undefined;
@@ -153,7 +157,7 @@ function onEvent(e: GameEvent): void {
     case 'injury': {
       { const by = match.players[e.by], n = Math.hypot(e.x - by.x, e.y - by.y) || 1; impact.start('injury', match, e.x, e.y, (e.x - by.x) / n, (e.y - by.y) / n, [e.by, e.victim]); }
       sound.injury(); trauma = 1; spot = undefined; stage.crowd.excite(2.2); hurt[e.victim] = 1; debris.burst(e.x, 1.2, e.y, 46, 9, COLORS.amber, 0.12); controls.rumble(1, 1, 700);
-      say(`${label(e.victim).toUpperCase()} IS OUT`, `+${e.points} points ${match.squads[e.team].short} · ${e.on ? `${e.on.number} ${e.on.role} comes on` : 'Bench empty'}`, e.team); break;
+      say(`${(match.players[e.victim].name ?? label(e.victim)).toUpperCase()} IS OUT`, `+${e.points} points ${match.squads[e.team].short} · ${e.on ? `${e.on.number} ${e.on.name ?? e.on.role} comes on` : 'Bench empty'}`, e.team); break;
     }
     case 'spent': { const n = nearby(e.x, e.y); sound.spent(n); debris.burst(e.x, 1.5, e.y, 26, 8, COLORS.amber, 0.09); for (let i = 0; i < 4; i++) stage.smoke(e.x + Math.random() - 0.5, 1 + i * 0.3, e.y + Math.random() - 0.5); if (e.victim === match.active) controls.rumble(1, 0.5, 420); break; }
     case 'spring': sound.spring(nearby(e.x, e.y)); debris.burst(e.x, 1.7, e.y * 0.97, 8, 5, 0xe9e2d2, 0.08); break;
@@ -177,7 +181,7 @@ function onEvent(e: GameEvent): void {
     case 'whistle':
       if (e.phase === 'play') { sound.clock(false); say('', ''); }
       if (e.phase === 'half') { sound.clock(true); say('HALF TIME', 'Teams change sides'); }
-      if (e.phase === 'over') { sound.clock(true); const [a, b] = match.score; say('FULL TIME', a === b ? 'Draw. Press R to play again' : `${match.squads[a > b ? 0 : 1].club} win. Press R to play again`, a === b ? undefined : a > b ? 0 : 1); }
+      if (e.phase === 'over') { whistled = performance.now(); sound.clock(true); const [a, b] = match.score; say('FULL TIME', `${a === b ? 'Draw' : `${match.squads[a > b ? 0 : 1].club} win`}. Press ${story ? 'Space to go on' : 'R to play again'}`, a === b ? undefined : a > b ? 0 : 1); }
       break;
     case 'pylon': {
       const broke = e.hits === 3 && stage.pylons[e.index].whole.visible;
@@ -193,7 +197,7 @@ function onEvent(e: GameEvent): void {
     }
     case 'swap': {
       const all = match.events.filter((q) => q.type === 'swap' && q.team === e.team); if (all[0] !== e) break;
-      notice(e.team, all.length > 1 ? `${all.length} changes` : `${e.on.number} ${e.on.role} on`); sound.land(1.2, 0.6); break;
+      notice(e.team, all.length > 1 ? `${all.length} changes` : `${e.on.number} ${e.on.name ?? e.on.role} on`); sound.land(1.2, 0.6); break;
     }
     case 'shot': sound.shot(e.lob); if (match.players[e.by].role === 'Goalkeeper') thrown[e.by] = 0.38; break;
     case 'pickup': sound.pickup(Math.min(1, e.speed / 34)); break;
@@ -203,7 +207,7 @@ function onEvent(e: GameEvent): void {
 
 function tick(): void {
   const raw = controls.read(), input = view === 'classic' ? turned(raw) : raw, pressed = input.curve && !switchHeld; switchHeld = input.curve;
-  const was = match.phase; prev = now; play(match, demo ? undefined : input, pressed, tuning); now = snap();
+  const was = match.phase; prev = now; play(match, demo ? undefined : input, pressed, tuning); now = snap(); if (story && !demo) witness(report, match);
   // Kickoff teleports everyone: do not interpolate across it.
   if (match.phase === 'kickoff' && was !== 'kickoff') { prev = now; past.length = 0; hurt.fill(0); wake.fill(0); closeUp = 0; scorer = -1; beaten = -1; field(); if (was === 'injury') gantry.park(); if (was !== 'half') say('', ''); else say('SECOND HALF', '', undefined); }
   match.events.forEach(onEvent);
@@ -305,6 +309,7 @@ function draw(dt: number, a: number, pace = 1): void {
   marker.visible &&= !wide; aim.visible &&= !wide; holder.visible &&= !wide;
   const tag = $('tag'); tag.hidden = wide || match.active < 0; tagAt.set(me.x + 1.5 * above, 3.75 * (1 - above) + me.y * 0.9, me.z).project(stage.camera);
   tag.style.transform = `translate(${(((tagAt.x + 1) / 2) * innerWidth).toFixed(1)}px, ${(((1 - tagAt.y) / 2) * innerHeight).toFixed(1)}px) translate(-50%, -100%)`; const mine = match.links[0]; put('tag', mine?.kind === SHOWSTOPPER && mine.a === match.active ? 'Strike it!' : offer ? `E · ${MOVES[offer.kind]}` : p0.name ?? p0.role); tag.classList.toggle('offer', !!offer || (mine?.kind === SHOWSTOPPER && mine.a === match.active));
+  hunted(wide);
   const left = p0.energy / ENERGY.full; $('energy').style.transform = `scaleX(${left})`; $('stamina').style.transform = `scaleX(${left * Math.min(1, p0.stamina / breathOf(p0))})`; $('energy').parentElement!.dataset.state = p0.energy < ENERGY.low ? 'low' : p0.energy < ENERGY.tires ? 'tired' : ''; $('who').textContent = label(lead);
   board();
   stage.animate(fdt); stage.render();
@@ -350,15 +355,29 @@ function frame(t: number): void {
   draw(dt, bank / TICK, pace);
 }
 
+/** His name stays over his head, and swells when he comes. */
+function hunted(wide: boolean): void {
+  const p = rivalOf(match), el = $('rival'); el.hidden = !p || wide; if (!p || wide) return;
+  const at = figures[p.id].root.position; tagAt.set(at.x + 1.5 * tilt, 3.6 * (1 - tilt) + at.y * 0.9, at.z).project(stage.camera);
+  const x = Math.max(-0.92, Math.min(0.92, tagAt.x)), y = Math.max(-0.88, Math.min(0.9, tagAt.y));
+  el.style.transform = `translate(${(((x + 1) / 2) * innerWidth).toFixed(1)}px, ${(((1 - y) / 2) * innerHeight).toFixed(1)}px) translate(-50%, -100%)`;
+  put('rival', p.name ?? p.role); el.classList.toggle('near', match.phase === 'play' && match.grudge!.wait === 0);
+}
 /** The points land on the board: the number jumps in the colour of the club. */
 function bump(team: number): void { const el = $(team ? 'score-b' : 'score-a'); el.classList.remove('up'); void el.offsetWidth; el.classList.add('up'); }
-function reset(): void { hurled.fill(0); beaten = -1; blaze = 0; changes.close(); impact.stop(); match = createMatch((Math.random() * 1e9) | 0); match.skill = LEVELS[saved.level].skill; prev = now = snap(); past.length = 0; hurt.fill(0); wake.fill(0); say('', ''); scorer = -1; bank = 0; stage.clean(); gantry.park(); field(); }
-function open(to: 'title' | 'lineup' | 'match', watch = false): void {
+function reset(): void { hurled.fill(0); beaten = -1; blaze = 0; changes.close(); impact.stop(); match = createMatch((Math.random() * 1e9) | 0); match.skill = LEVELS[saved.level].skill; report = blank(); { const r = feud(); if (r) match.grudge = grudgeOf(r); } prev = now = snap(); past.length = 0; hurt.fill(0); wake.fill(0); say('', ''); scorer = -1; bank = 0; stage.clean(); gantry.park(); field(); }
+/** Who carries the grudge into the second match. */
+function feud(): Rival | undefined { return story?.first && story.tone ? rival(story.first, ANVIL, story.tone) : undefined; }
+/** The match is over and somebody has read the score: on with the story. */
+function onward(): void { if (!story || demo || match.phase !== 'over' || performance.now() - whistled < 900) return; if (story.first) story.second = report; else story.first = report; open('tale'); }
+function open(to: Screen, watch = false): void {
+  if (to === 'title') story = undefined;
   paused = false; $('paused').hidden = true; if (to !== 'title') sound.unlock();
   if (to === 'match') { demo = watch; reset(); stage.crowd.excite(1); sound.clock(true); figures.forEach((f, i) => { f.root.rotation.y = Math.atan2(match.players[i].fx, match.players[i].fy); }); }
   marker.visible = aim.visible = holder.visible = trail.visible = to === 'match'; $('tag').hidden = true;
   if (to !== 'match') { overloads.clear(); gantry.park(); reset(); figures.forEach((f) => { f.root.position.y = 0; }); }
-  screens.go(to, match); if (to === 'title') menu.arm(); if (to === 'lineup') $('kick').focus();
+  { const r = to === 'match' && feud(); if (r) say(r.man.name.toUpperCase(), 'He is coming for you', 1); }
+  screens.go(to, match); if (to === 'tale') tale.show(story!); if (to === 'title') menu.arm(); if (to === 'lineup') $('kick').focus();
 }
 /** Kept between visits. A blocked or damaged store falls back to the defaults. */
 const saved = { level: 0, volume: 0.8, shake: 1, view: 'classic' as 'broadcast' | 'classic', quality: 'high' as Quality, slow: !matchMedia('(prefers-reduced-motion: reduce)').matches };
@@ -376,21 +395,25 @@ const menu = new Menu([
   { name: 'Camera', value: () => (saved.view === 'classic' ? 'Classic' : 'Broadcast'), change: () => { view = saved.view = saved.view === 'classic' ? 'broadcast' : 'classic'; keep(); } },
   { name: 'Impact Cam', value: () => (saved.slow ? 'On' : 'Off'), change: () => { impact.enabled = saved.slow = !saved.slow; keep(); } },
   { name: 'Graphics', value: () => (saved.quality === 'high' ? 'High' : 'Low'), change: () => { saved.quality = saved.quality === 'high' ? 'low' : 'high'; setQuality(saved.quality); keep(); } },
-], { start: () => open('lineup'), watch: () => open('match', true), tick: () => { sound.unlock(); sound.step(1.3, 0.8); }, press: () => { sound.unlock(); sound.tackle(false, 0.7); } });
+], { start: () => open('lineup'), feud: () => { story = {}; open('lineup'); }, watch: () => open('match', true), tick: () => { sound.unlock(); sound.step(1.3, 0.8); }, press: () => { sound.unlock(); sound.tackle(false, 0.7); } });
+const tale = new Tale(ANVIL, { tick: () => sound.step(1.3, 0.8), press: () => sound.tackle(false, 0.7), speak: (t) => { story!.tone = t; open('match'); }, leave: () => open('title') });
 let padA = true, padB = true, padV = true;
 function menuPad(t: number): void {
   const g = [...navigator.getGamepads()].find((q) => q?.connected) ?? undefined, a = !!g?.buttons[0]?.pressed, b = !!g?.buttons[1]?.pressed;
   if (screens.now === 'title') menu.pad(g, t); else if (screens.now === 'lineup') { if (a && !padA) open('match'); else if (b && !padB) open('title'); }
+  else if (screens.now === 'tale') tale.pad(g, t); else if (story && match.phase === 'over') { if (a && !padA) onward(); }
   else if (changes.on) changes.pad(g, t); else if (g?.buttons[8]?.pressed && !padV && !demo && !paused && match.phase !== 'over') changes.open(match);
   padA = a; padB = b; padV = !!g?.buttons[8]?.pressed;
 }
 $('kick').onclick = () => open('match'); $('back').onclick = () => open('title');
 addEventListener('keydown', (e) => {
   if (screens.now === 'title') { menu.key(e); return; }
+  if (screens.now === 'tale') { tale.key(e); return; }
   if (changes.on) { changes.key(e); return; }
   if (e.repeat) return;
   if (e.code === 'Escape') { open('title'); return; }
   if (screens.staged) { if (e.code === 'Enter' || e.code === 'Space') { e.preventDefault(); open(document.activeElement === $('back') ? 'title' : 'match'); } return; }
+  if (story && match.phase === 'over' && (e.code === 'Space' || e.code === 'Enter')) { e.preventDefault(); onward(); return; }
   if (e.code === 'KeyR') { reset(); closeUp = 0; }
   if (e.code === 'KeyB' && !demo && !paused && match.phase !== 'over') changes.open(match);
   if (e.code === 'KeyC') { view = saved.view = view === 'classic' ? 'broadcast' : 'classic'; keep(); }
