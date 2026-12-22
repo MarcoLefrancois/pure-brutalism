@@ -157,12 +157,17 @@ def tube(path, r, sides=8):
     """A bar through these points, rounded at the corners; a radius per point makes a spike."""
     p = np.array(path, float); t = np.linspace(0, len(p) - 1, (len(p) - 1) * 4 + 1); i = np.minimum(t.astype(int), len(p) - 2); f = (t - i)[:, None]; g = lambda j: p[np.clip(j, 0, len(p) - 1)]
     c = .5 * (2 * g(i) + (g(i + 1) - g(i - 1)) * f + (2 * g(i - 1) - 5 * g(i) + 4 * g(i + 1) - g(i + 2)) * f ** 2 + (3 * g(i) - g(i - 1) - 3 * g(i + 1) + g(i + 2)) * f ** 3)
-    d = np.gradient(c, axis=0); d /= np.linalg.norm(d, axis=1)[:, None]; a = np.cross(d, np.where(np.abs(d[:, 2:]) < .8, [[0, 0, 1.]], [[0, 1., 0]])); a /= np.linalg.norm(a, axis=1)[:, None]; b = np.cross(d, a); w = np.arange(sides) / sides * 2 * math.pi; n = len(c); rad = np.interp(t, range(len(p)), r) if np.ndim(r) else np.full(n, r)
+    d = np.gradient(c, axis=0); d /= np.linalg.norm(d, axis=1)[:, None]
+    # The ring is carried from one step to the next: picked afresh each time, it turned over in the bends and pinched the bar shut.
+    a = [np.cross(d[0], [0, 0, 1.] if abs(d[0, 2]) < .8 else [0, 1., 0])]
+    for u in d[1:]: a.append(a[-1] - u * (a[-1] @ u))
+    a = np.array(a); a /= np.linalg.norm(a, axis=1)[:, None]; b = np.cross(d, a); w = np.arange(sides) / sides * 2 * math.pi; n = len(c); rad = np.interp(t, range(len(p)), r) if np.ndim(r) else np.full(n, r)
     ring = a[:, None] * np.cos(w)[None, :, None] + b[:, None] * np.sin(w)[None, :, None]; Q = np.vstack([(c[:, None] + ring * rad[:, None, None]).reshape(-1, 3), c[:1], c[-1:]]); F = []
     for k in range(n - 1):
         for j in range(sides): q0, q1, q2, q3 = k*sides+j, k*sides+(j+1)%sides, (k+1)*sides+j, (k+1)*sides+(j+1)%sides; F += [(q0, q1, q2), (q1, q3, q2)]
     for j in range(sides): F += [(n*sides, (j+1)%sides, j), (n*sides+1, (n-1)*sides+j, (n-1)*sides+(j+1)%sides)]
     U = np.vstack([np.c_[np.tile(np.abs(np.arange(sides) * 2 / sides - 1), n), np.repeat(t / t[-1], sides)], [[.5, 0], [.5, 1]]]); return Q, np.array(F), U
+BARLINE = .4  # a thin bar gets a thin contour, or the black would close the gaps between them
 def outward(Q, F, N):
     ctr = Q[:-2].reshape(-1, 8, 3).mean(1); return (F[:, ::-1], -N) if (N[:8] * (Q[:8] - ctr[0])).sum() < 0 else (F, N)
 def extras(pieces):
@@ -175,7 +180,7 @@ def extras(pieces):
     for path, r, *skin in globals().get('TUBES', []):
         W = [((x - MID) * K, float(trunkY(y)), (HEADZ - z) * K) for x, y, z in path]; Q, F, U = tube(W, np.array(r) * K if np.ndim(r) else r * K); N = normals(Q, F); ctr = Q[:-2].reshape(-1, 8, 3).mean(1)
         if (N[:8] * (Q[:8] - ctr[0])).sum() < 0: F = F[:, ::-1]; N = -N
-        w = np.zeros((len(Q), 19)); w[:, 4] = 1; out.append((Q, F, N, U, w, skin[0] if skin else 'steel', None))
+        w = np.zeros((len(Q), 19)); w[:, 4] = 1; out.append((Q, F, N, U, w, skin[0] if skin else 'steel', None, 1 if np.ndim(r) else BARLINE))
     return out
 
 TINT = {'head': (.42,.43,.45), 'face': (.72,.45,.3), 'neck': (.13,.14,.18), 'torso': (.42,.42,.43), 'arm': (.72,.45,.3), 'leg': (.09,.42,.54)}
@@ -198,26 +203,26 @@ def preview(pieces, names, dst):
 def main():
     load(sys.argv[2]); globals().get('RETOUCH', lambda *_: None)(IM, sys.argv[2]); os.makedirs(OUT, exist_ok=True); rec = os.path.join(HERE, NAME + '.sculta'); obj = os.path.join(HERE, NAME + '.obj'); open(rec, 'w').write(recipe())
     r = subprocess.run(f'npx -y sculta-3d@0.4.7 eval --scene --out "{obj}" "{rec}"', shell=True, capture_output=True, text=True, encoding='utf8'); print(r.stdout[-1500:], r.stderr[-500:])
-    pos, nor, uv, bi, bw, idx = [], [], [], [], [], []; base = 0; solids = read(obj); pieces = bake(solids); pieces = pieces + extras(pieces); os.remove(obj)
+    pos, nor, uv, bi, bw, idx, ink = [], [], [], [], [], [], []; base = 0; solids = read(obj); pieces = bake(solids); pieces = pieces + extras(pieces); os.remove(obj)
     if len(sys.argv) > 3: preview([p[:2] for p in pieces], [n for n in solids for _ in range(2 if n in ('arm', 'leg', 'pad') else 1)], sys.argv[3])
     # A shoulder pad painted for one side only takes a cell of its own.
     global AH
     sh = sheets(); lone = 'frontL' in sh
     if lone: AH, CELL['padL'] = 1936, (0, 1536, 1024, 400)
     atlas = np.zeros((AH, AW, 3), np.uint8)
-    for Q, F, N, U, W, n, grid in pieces:
+    for Q, F, N, U, W, n, grid, *line in pieces:
         x, y, w, h = CELL['padL' if lone and n == 'pad' and grid else n]; c = U[F, 0]; wrap = (c < .25) & (c.max(1) > .75)[:, None] & (n not in ('steel', 'trim', 'hair')); k, inv = np.unique(F * 2 + wrap, return_inverse=True); v, s = k // 2, k % 2; t = np.c_[(x + 2 + (U[v, 0] + s) * (w - 5)) / AW, 1 - (y + 2 + U[v, 1] * (h - 5)) / AH]
         if n == 'hair': g = np.random.default_rng(6).random((1, w)) * .5 + .6; atlas[y:y + h, x:x + w] = (g[..., None] * np.array([44, 58, 86])).astype(np.uint8)
         if n in ('steel', 'trim'): a = STEEL if n == 'steel' else TRIM; k = sh['front'][1]; atlas[y:y + h, x:x + w] = cv2.resize(sh['front'][0][int(a[0]*k):int(a[1]*k), int(a[2]*k):int(a[3]*k)], (w, h))
         if grid: atlas[y:y + h, x:x + w] = unroll(n, grid, {**sh, 'front': sh['frontL'], 'back': sh['backL']} if lone and n == 'pad' else sh)
         if grid and lone and n == 'pad': x, y, w, h = CELL[n]; atlas[y:y + h, x:x + w] = unroll(n, grid, sh)
-        pos.append(Q[v]); nor.append(N[v]); uv.append(t); o = np.argsort(-W[v], 1)[:, :4]; q = np.take_along_axis(W[v], o, 1); bi.append(o); bw.append(q / q.sum(1, keepdims=True)); idx.append(inv.reshape(-1, 3) + base); base += len(v)
-    pos, nor, uv, bi, bw, idx = map(np.concatenate, (pos, nor, uv, bi, bw, idx))
+        pos.append(Q[v]); nor.append(N[v]); ink.append(np.full(len(v), line[0] if line else 1)); uv.append(t); o = np.argsort(-W[v], 1)[:, :4]; q = np.take_along_axis(W[v], o, 1); bi.append(o); bw.append(q / q.sum(1, keepdims=True)); idx.append(inv.reshape(-1, 3) + base); base += len(v)
+    pos, nor, uv, bi, bw, idx, ink = map(np.concatenate, (pos, nor, uv, bi, bw, idx, ink))
     head = json.dumps({'vertices': int(base), 'triangles': int(len(idx))}).encode().ljust(64)
     raw = os.path.join(HERE, NAME + '.raw')
     with open(raw, 'wb') as f:
         f.write(head)
-        for a, t in ((pos, '<f4'), (nor, '<f4'), (uv, '<f4'), (bw, '<f4'), (idx, '<u4'), (bi, '<u2')): f.write(a.astype(t).tobytes())
+        for a, t in ((pos, '<f4'), (nor, '<f4'), (uv, '<f4'), (bw, '<f4'), (idx, '<u4'), (ink, '<f4'), (bi, '<u2')): f.write(a.astype(t).tobytes())
     r = subprocess.run(['node', os.path.join(HERE, 'thin.mjs'), raw, os.path.join(OUT, NAME + '.bin')], capture_output=True, text=True, encoding='utf8'); print(r.stdout, r.stderr); os.remove(raw)
     # A club may lay its own colours over the finished painting, and a smaller one saves memory.
     if 'KIT' in globals(): KIT(atlas, CELL)

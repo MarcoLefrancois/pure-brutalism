@@ -47,12 +47,12 @@ export function toon({ rim, rimPower = 1, crowd, map }: ToonOptions): THREE.Mesh
   return m;
 }
 
-/** Black contour: the same body, pushed out along smooth normals and drawn inside out. */
+/** Black contour: the same body, pushed out along smooth normals and drawn inside out. A fourth number thins it on small parts; without one, WebGL reads 1. */
 export function contour(width: number): THREE.MeshBasicMaterial {
   const m = new THREE.MeshBasicMaterial({ color: 0x050608, side: THREE.BackSide });
   m.onBeforeCompile = (s) => {
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 hull;')
-      .replace('#include <begin_vertex>', `vec3 transformed = position + hull * ${width.toFixed(4)};`);
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 hull;')
+      .replace('#include <begin_vertex>', `vec3 transformed = position + hull.xyz * hull.w * ${width.toFixed(4)};`);
   };
   m.customProgramCacheKey = () => `contour${width}`;
   return m;
