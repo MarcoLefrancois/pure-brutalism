@@ -151,6 +151,9 @@ def unroll(n, grid, sh):
             if u != v: near = np.maximum(near, np.clip(4 * wt[v] * wt[u], 0, 1))
         near = cv2.GaussianBlur(np.tile(near[None].astype(np.float32), (3, 3)), (0, 0), w / 60)[1, w:2 * w]; near = near / max(near.max(), 1e-6)
         out = out + (pic[v] + np.clip(mean - soft[v], -45, 45) * near[None, :, None]) * (wt[v] / tot)[None, :, None]
+    if 'shade' in q:  # the bottom of a hollow lies in the dark
+        g = cv2.remap(grid['front'].astype(np.float32), mx, my, cv2.INTER_LINEAR); lit = np.where(up > 0, np.clip(-inside(q['shade'], g[..., 0].ravel(), g[..., 1].ravel()).reshape(h, w) / 8 + .5, 0, 1), 1)
+        out = out * (.1 + .9 * lit[..., None])
     return np.clip(out, 0, 255).astype(np.uint8)
 
 def tube(path, r, sides=8):
