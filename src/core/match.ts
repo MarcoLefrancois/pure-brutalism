@@ -22,10 +22,11 @@ export const GOAL = { half: 3.6, height: 2.6 };
 export const BREAKERS = [{ x: -18, y: -17 }, { x: 0, y: 17 }, { x: 18, y: -17 }] as const;
 export const BREAKER_HALF = 1.7;
 /** A thrown breaker springs back on its own after `holds` ticks; its lamps blink for the last `warn`. */
-export const BREAKER = { holds: 720, warn: 120 };
-/** Two steel shutters rise out of the halfway line, in turn. A lob clears them. */
+/** `rewind`: throwing one more winds up again those the team already holds, so a chain is worth the risk. */
+export const BREAKER = { holds: 720, warn: 120, rewind: 720 };
+/** Two steel shutters rise out of the halfway line together: one beat to learn, open field most of the time. A lob clears them. */
 export const SHUTTERS = [{ y: -6.8 }, { y: 6.8 }] as const;
-export const SHUTTER = { half: 3, thick: 0.25, height: 2.1, open: 270, period: 480, warn: 50 };
+export const SHUTTER = { half: 3, thick: 0.25, height: 2.1, open: 390, period: 600, warn: 70, shift: 0 };
 /** Overloads come up on the halfway line, as far from one team as from the other, one at a time. */
 export const KINDS = ['Lockdown', 'Surge', 'Dead Weight'] as const;
 export const LOCKDOWN = 0, SURGE = 1, DEAD_WEIGHT = 2;
@@ -215,7 +216,7 @@ const len = (x: number, y: number) => Math.sqrt(x * x + y * y);
 export const heldBy = (m: Match, team: 0 | 1) => m.breakers.filter((b) => b === team).length;
 /** Two breakers are worth x1.5, all three x2. */
 export const multiplier = (m: Match, team: 0 | 1) => [1, 1, 1.5, 2][heldBy(m, team)];
-const beat = (m: Match, i: number, ahead: number) => (m.gate + ahead + (i * SHUTTER.period) / 2) % SHUTTER.period;
+const beat = (m: Match, i: number, ahead: number) => (m.gate + ahead + i * SHUTTER.period * SHUTTER.shift) % SHUTTER.period;
 /** Is the shutter up, now or in `ahead` ticks? */
 export const shutterShut = (m: Match, i: number, ahead = 0) => beat(m, i, ahead) >= SHUTTER.open;
 /** 0 flush with the floor, 1 fully up. It is up by the time it blocks. */
@@ -399,7 +400,10 @@ function readFire(m: Match, p: Player, i: number, input: Input, t: Tuning): void
 }
 
 /** Assisted shot: the goal first, then a teammate in the line of sight, otherwise straight ahead. */
-function shoot(m: Match, p: Player, i: number, lob: boolean, input: Input, t: Tuning): void {
+function shoot(m: Match, p: Player, i: number, lob: boolean, input: Input, t: Tuning): void { kick(m, p, i, aimOf(m, p, lob, input, t)); }
+
+/** Where the ball would go if he let it go now. `breaker`: the one it is meant for, if any. */
+export function aimOf(m: Match, p: Player, lob: boolean, input: Input, t: Tuning): Kick & { breaker?: number } {
   const full = (lob ? t.lobSpeed : t.shotSpeed) * throwOf(p), d = attackDir(m, p.team);
   const gx = d * ARENA.halfX - p.x, gd = len(gx, p.y);
   if (gd < 25 && (gx * p.fx - p.y * p.fy) / gd > 0.8) {
@@ -407,9 +411,9 @@ function shoot(m: Match, p: Player, i: number, lob: boolean, input: Input, t: Tu
     // No corner chosen and the keeper right in the way: the shot looks for the open side by itself.
     const k = m.players.find((o) => o.team !== p.team && o.role === 'Goalkeeper'), at = k ? (k.x - p.x) / gx : 0;
     if (k && !input.y && at > 0 && at < 1) { const room = (y: number) => Math.abs(p.y + (y - p.y) * at - k.y); if (room(ty) < 1.4) ty = room(2.4) >= room(-2.4) ? 2.4 : -2.4; }
-    const n = len(gx, ty - p.y); return kick(m, p, i, { x: gx / n, y: (ty - p.y) / n, speed: full, lob });
+    const n = len(gx, ty - p.y); return { x: gx / n, y: (ty - p.y) / n, speed: full, lob };
   }
-  let best = 0.88, aim: Kick = { x: p.fx, y: p.fy, speed: full, lob };
+  let best = 0.88, aim: Kick & { breaker?: number } = { x: p.fx, y: p.fy, speed: full, lob };
   for (const o of m.players) {
     if (o.team !== p.team || o === p || o.mode === 'down') continue;
     const d0 = len(o.x - p.x, o.y - p.y); if (d0 < 3 || d0 > 26) continue;
@@ -420,9 +424,9 @@ function shoot(m: Match, p: Player, i: number, lob: boolean, input: Input, t: Tu
   // A breaker still to be thrown, square in front, is worth more than a pass that happens to be there.
   BREAKERS.forEach((q, index) => {
     const x = q.x - p.x, y = q.y - p.y, n = len(x, y), cos = (x * p.fx + y * p.fy) / n;
-    if (m.breakers[index] !== p.team && n < 13 && cos > 0.93 && cos > best - 0.03) { best = cos; aim = { x: x / n, y: y / n, speed: full, lob: false }; }
+    if (m.breakers[index] !== p.team && n < 13 && cos > 0.93 && cos > best - 0.03) { best = cos; aim = { x: x / n, y: y / n, speed: full, lob: false, breaker: index }; }
   });
-  kick(m, p, i, aim);
+  return aim;
 }
 
 function kick(m: Match, p: Player, i: number, k: Kick): void {
@@ -798,7 +802,9 @@ function flip(m: Match): void {
   if (m.phase !== 'play' || b.shooter < 0 || speed < 8 || b.z > 2.6) return;
   const index = BREAKERS.findIndex((q) => q.y * b.y > 0 && Math.abs(b.x - q.x) < BREAKER_HALF + BALL_R), team = m.players[b.shooter].team;
   if (index < 0 || m.breakers[index] === team) return;
-  m.breakers[index] = team; m.springs[index] = BREAKER.holds; m.events.push({ type: 'breaker', index, team, by: b.shooter, held: heldBy(m, team), speed, x: b.x, y: BREAKERS[index].y });
+  m.breakers[index] = team; m.springs[index] = BREAKER.holds;
+  m.breakers.forEach((q, i) => { if (q === team) m.springs[i] = Math.max(m.springs[i], BREAKER.rewind); });
+  m.events.push({ type: 'breaker', index, team, by: b.shooter, held: heldBy(m, team), speed, x: b.x, y: BREAKERS[index].y });
 }
 
 function take(m: Match, p: Player, speed: number, input: Input, t: Tuning): true {

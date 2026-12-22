@@ -89,6 +89,8 @@ const board = (text: string, ink: string, paper: string, w = 1024, size = 100) =
   const rnd = dice(text.length * 91 + 7); g.fillStyle = paper; for (let i = 0; i < 90; i++) g.fillRect(rnd() * w, rnd() * 128, rnd() * 16, 1 + rnd() * 3);
 });
 
+const AMBER = new THREE.Color(COLORS.amber);
+
 /** Arena, lights and renderer, shared by the game and the bench. */
 export class Stage {
   readonly renderer: THREE.WebGLRenderer;
@@ -97,7 +99,7 @@ export class Stage {
   readonly pylons: { group: THREE.Group; ring: THREE.MeshStandardMaterial; whole: THREE.Mesh; core: THREE.Mesh; glow: number }[] = [];
   readonly crowd: Crowd;
   /** Wall breakers: a lever, a lamp panel and a strip of light on the floor, all in the colour of the holder. */
-  readonly breakers: { lever: THREE.Group; glow: THREE.MeshStandardMaterial; flash: number; side: number }[] = [];
+  readonly breakers: { lever: THREE.Group; glow: THREE.MeshStandardMaterial; flash: number; side: number; path: THREE.MeshBasicMaterial; aim: number }[] = [];
   readonly shutters: { slab: THREE.Mesh; lamps: THREE.MeshStandardMaterial; shake: number }[] = [];
   private readonly sun: THREE.DirectionalLight;
   private readonly composer: EffectComposer; private readonly bloom: UnrealBloomPass;
@@ -250,7 +252,10 @@ export class Stage {
       const lever = new THREE.Group(); lever.position.set(0, 1.4, 0.2); put(new THREE.CylinderGeometry(0.3, 0.3, 1.1, 12).rotateZ(Math.PI / 2), steel, 0, 0, 0, lever);
       for (const k of [-1, 1]) put(new THREE.BoxGeometry(0.16, 1.05, 0.16), bone, k * 0.42, 0.5, 0.12, lever); put(new THREE.CylinderGeometry(0.13, 0.13, 1.2, 10).rotateZ(Math.PI / 2), glow, 0, 1.02, 0.12, lever);
       group.add(lever); group.position.set(q.x, 0, q.y); group.rotation.y = side > 0 ? Math.PI : 0; this.scene.add(group);
-      this.breakers.push({ lever, glow, flash: 0, side });
+      // The wall is often out of the picture: arrows painted on the floor say where it is and who holds it.
+      const path = new THREE.MeshBasicMaterial({ color: 0xe9e2d2, transparent: true, opacity: 0.4, depthWrite: false }), arrow = new THREE.Shape([[-1.5, 0], [0, 1], [1.5, 0], [1.5, -0.5], [0, 0.5], [-1.5, -0.5]].map(([x, y]) => new THREE.Vector2(x, y)));
+      for (const d of q.x ? [2.1, 3.5, 4.9] : [1.9, 3.1]) { const o = new THREE.Mesh(new THREE.ShapeGeometry(arrow), path); o.rotation.x = -Math.PI / 2; o.position.set(0, 0.02, d); group.add(o); }
+      this.breakers.push({ lever, glow, flash: 0, side, path, aim: 0 });
     }
     const stripes = canvas(1024, 384, (g) => {
       g.fillStyle = '#565b63'; g.fillRect(0, 0, 1024, 384); const rnd = dice(41);
@@ -268,11 +273,14 @@ export class Stage {
       this.shutters.push({ slab, lamps, shake: 0 });
     }
   }
-  updateBreaker(i: number, holder: number, dt: number, going = false): void {
+  updateBreaker(i: number, holder: number, dt: number, going = false, aimed = false): void {
     const b = this.breakers[i], want = holder === 0 ? -0.95 : holder === 1 ? 0.95 : 0; b.flash = Math.max(0, b.flash - dt * 2.2);
     // Thrown one way or the other for each club: the lever reads even without the colour.
     b.lever.rotation.z += (want * b.side * -1 - b.lever.rotation.z) * (1 - Math.exp(-dt * 26));
     b.glow.emissive.setHex(holder === 0 ? COLORS.cyan : holder === 1 ? COLORS.red : 0xe9e2d2); b.glow.emissiveIntensity = (holder < 0 ? 0.35 : going && Math.sin(this.clock * 26) < 0 ? 0.2 : 1.5) + b.flash * 5;
+    // Aimed at by the person's carrier: the arrows beat in amber.
+    b.aim += ((aimed ? 1 : 0) - b.aim) * (1 - Math.exp(-dt * 18)); b.path.color.copy(b.glow.emissive).lerp(AMBER, b.aim);
+    b.path.opacity = Math.min(1, (holder < 0 ? 0.3 : going && Math.sin(this.clock * 26) < 0 ? 0.15 : 0.65) + b.flash + b.aim * (0.5 + 0.3 * Math.sin(this.clock * 14)));
   }
   updateShutter(i: number, lift: number, warns: boolean, dt: number): void {
     const s = this.shutters[i]; s.shake = Math.max(0, s.shake - dt * 4);

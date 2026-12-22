@@ -241,6 +241,8 @@ function aimed(m: Match, p: Player, tx: number, ty: number, speed: number, lob: 
 }
 
 const ROOM = 1.3;
+/** How far a carrier goes out of his way for the third breaker: with x1.5 in hand, the goal comes first. */
+const CROWN = 12;
 /** The closest breaker the team does not hold, with no shutter in the way. */
 function breakerFor(m: Match, p: Player, range: number): { x: number; y: number } | undefined {
   let best: { x: number; y: number } | undefined, near = range;
@@ -289,11 +291,11 @@ function carry(m: Match, p: Player, v: View): Input {
     }
     // Two or three breakers change what every goal is worth. The bank shot gives the ball up, so it needs room.
     // One already thrown is a clock running: the second has to follow before it springs back.
-    const chain = heldBy(m, p.team) === 1;
+    const chain = heldBy(m, p.team) >= 1;
     if (!keeper && press > (chain ? 1.8 : 2.5) && gd > (chain ? 11 : 15)) {
       const mine = heldBy(m, p.team), foes = heldBy(m, p.team ? 0 : 1);
-      const will = (p.role === 'Playmaker' ? 0.8 : p.role === 'Striker' ? 0.5 : 0.4) + (foes >= 2 ? 0.6 : mine === 1 ? 0.5 : 0) - (mine === 2 && foes === 0 ? 0.25 : 0);
-      const q = breakerFor(m, p, foes >= 2 || chain ? 21 : 16);
+      const will = (p.role === 'Playmaker' ? 0.8 : p.role === 'Striker' ? 0.5 : 0.4) + (foes >= 2 ? 0.6 : mine === 1 ? 0.5 : 0) - (mine === 2 && foes === 0 && gd < 14 ? 0.25 : 0);
+      const q = breakerFor(m, p, foes >= 2 || mine === 1 ? 21 : 16);
       if (q && lane(v.foes, p.x, p.y, q.x, q.y) > 0.9 && random(m) < will) return aimed(m, p, q.x, q.y, 32, false);
     }
     const pass = bestPass(m, p, v), need = keeper ? -99 : hot && brain.alert ? 0 : press < 3 ? 1 : p.role === 'Playmaker' ? 5.5 : 7.5;
@@ -303,7 +305,7 @@ function carry(m: Match, p: Player, v: View): Input {
   if (keeper) return go(m, p, gx * -0.86, 0);
   // Dribble: toward goal, pushed away from whoever stands in front. Tanks barely care.
   let x = gx * (shut ? 0.55 : 1) - p.x, y = -p.y * 0.7; const n = len(x, y) || 1; x /= n; y /= n;
-  const want = gd > (heldBy(m, p.team) === 1 ? 13 : 18) && (p.role === 'Playmaker' || heldBy(m, p.team) === 1 || heldBy(m, p.team ? 0 : 1) >= 2) && heldBy(m, p.team) < 2 ? breakerFor(m, p, 20) : undefined;
+  const got = heldBy(m, p.team), want = gd > (got ? 13 : 18) && (p.role === 'Playmaker' || got || heldBy(m, p.team ? 0 : 1) >= 2) ? breakerFor(m, p, got === 2 ? CROWN : 20) : undefined;
   if (want) { const d = len(want.x - p.x, want.y - p.y); x = x * 0.7 + ((want.x - p.x) / d) * 0.4; y = y * 0.7 + ((want.y - p.y) / d) * 0.4; }
   // An overload within a few strides is picked up on the way.
   const o = m.overload; if (o.spot >= 0 && o.age > -25 && gd > 14) { const qx = -p.x, qy = SPOTS[o.spot].y - p.y, d = len(qx, qy); if (d < 7 && d > 0) { x += (qx / d) * 1.3; y += (qy / d) * 1.3; } }

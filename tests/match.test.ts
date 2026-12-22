@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { ENERGY, INJURY, INJURY_TICKS, SYNERGY, synergy, damageOf, ARENA, BALL_R, BREAKER, BREAKERS, OVERLOAD, LOCKDOWN, SURGE, DEAD_WEIGHT, SPOTS, SHUTTER, SHUTTERS, multiplier, shutterShut, NO_INPUT, attackDir, createMatch, step, type GameEvent, type Input, type Match } from '../src/core/match';
+import { defaultTuning } from '../src/core/tuning';
+import { aimOf, ENERGY, INJURY, INJURY_TICKS, SYNERGY, synergy, damageOf, ARENA, BALL_R, BREAKER, BREAKERS, OVERLOAD, LOCKDOWN, SURGE, DEAD_WEIGHT, SPOTS, SHUTTER, SHUTTERS, multiplier, shutterShut, NO_INPUT, attackDir, createMatch, step, type GameEvent, type Input, type Match } from '../src/core/match';
 import { aiInputs } from '../src/core/ai';
 import { COACH, order } from '../src/core/coach';
 import { linkFor } from '../src/core/links';
@@ -211,6 +212,18 @@ describe('breakers', () => {
   });
 });
 
+describe('a chain of breakers', () => {
+  const bank = (m: Match, index: number, team: number) => { const q = BREAKERS[index], s = Math.sign(q.y); Object.assign(m.ball, { x: q.x, y: q.y - s * 3, z: 0.6, vx: 0, vy: s * 25, vz: 0, owner: -1, shooter: team }); run(m, 12, () => [idle, idle]); };
+  it('winds up again those the team already holds, never those of the others', () => {
+    const m = duel(); m.players[0].y = m.players[1].y = 0; bank(m, 0, 0); m.springs[0] = 60; bank(m, 1, 1); expect(m.springs[0]).toBeLessThan(60);
+    bank(m, 2, 0); expect(m.springs[0]).toBeGreaterThan(BREAKER.holds - 13); expect(multiplier(m, 0)).toBe(1.5);
+  });
+  it('is what a carrier aims at when he faces it, and not when he faces away', () => {
+    const m = createMatch(3), p = m.players[6]; m.players.forEach((q, i) => { if (i !== 6) Object.assign(q, { x: -25, y: 10 }); }); Object.assign(p, { x: 18, y: -9, fx: 0, fy: -1 }); m.ball.owner = 6;
+    expect(aimOf(m, p, false, idle, defaultTuning).breaker).toBe(2); p.fy = 1; expect(aimOf(m, p, false, idle, defaultTuning).breaker).toBeUndefined();
+  });
+});
+
 describe('shutters', () => {
   const shut = (up: boolean) => { const m = duel(); m.players[0].y = m.players[1].y = 14; m.gate = up ? SHUTTER.open + 5 : 60; expect(shutterShut(m, 0)).toBe(up); return m; };
   const fire = (up: boolean, z = 0.6, vz = 0) => { const m = shut(up); Object.assign(m.ball, { x: -5, y: SHUTTERS[0].y, z, vx: 30, vz, shooter: 0 }); run(m, 25, () => [idle, idle]); return m.ball.x; };
@@ -221,10 +234,10 @@ describe('shutters', () => {
     const dash = (y: number) => { const m = shut(true); Object.assign(m.players[0], { x: -6, y }); run(m, 70, () => [{ ...idle, x: 1, sprint: true }, idle]); return m.players[0].x; };
     expect(dash(SHUTTERS[0].y)).toBeLessThan(-0.8); expect(dash(0)).toBeGreaterThan(2);
   });
-  it('announces itself, then alternates with the other one', () => {
-    const m = duel(); m.players[0].y = m.players[1].y = 14; const ev = run(m, 960, () => { m.ball.vx = 0; return [idle, idle]; }).filter((e) => e.type === 'shutter' && e.index === 0).map((e) => (e.type === 'shutter' ? e.move : ''));
+  it('announces itself, and both rise together', () => {
+    const m = duel(); m.players[0].y = m.players[1].y = 14; const ev = run(m, SHUTTER.period * 2, () => { m.ball.vx = 0; return [idle, idle]; }).filter((e) => e.type === 'shutter' && e.index === 0).map((e) => (e.type === 'shutter' ? e.move : ''));
     expect(ev).toEqual(['warn', 'shut', 'open', 'warn', 'shut', 'open']);
-    m.gate = 300; expect([shutterShut(m, 0), shutterShut(m, 1)]).toEqual([true, false]);
+    m.gate = SHUTTER.open + 5; expect([shutterShut(m, 0), shutterShut(m, 1)]).toEqual([true, true]); m.gate = 60; expect([shutterShut(m, 0), shutterShut(m, 1)]).toEqual([false, false]);
   });
 });
 
