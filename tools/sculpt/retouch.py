@@ -33,10 +33,11 @@ def number(IM, view, old, fig, centre, height, pale=150):
 
 FACE = [(758,390),(892,390),(893,470),(880,506),(862,521),(795,521),(778,506),(757,470)]
 ASIDE = (((352, 8), (395, 13), (425, 20), (455, 24), (478, 13), (500, 4), (555, 0)), 97)
-def straighten(im, k, line, out, side=1, half=80, mid=826):
-    """He was painted looking aside. `line`: how far his nose, brow to chin, stands from the middle; it comes back, and the cheeks share the room. `out`: where his right cheek really ends, so that the whole lens fits. `side` -1: the same face, mirrored."""
-    ys, off = zip(*line); gy, gx = np.mgrid[0:im.shape[0], 0:im.shape[1]].astype(np.float32); y, x = gy / k, (gx / k - mid) * side
+def straighten(im, k, line, out, side=1, half=80, mid=826, at=826, eye=None):
+    """He was painted looking aside. `line`: how far his nose, brow to chin, stands from the middle; it comes back, and the cheeks share the room. `out`: where his right cheek really ends, so that the whole lens fits. `side` -1: the same face, mirrored. `at`: the middle of the helmet, when the picture's is not the same; the chin guard stays. `eye`: how far his good eye was painted; it goes as far from the nose as the other."""
+    ys, off = zip(*line); gy, gx = np.mgrid[0:im.shape[0], 0:im.shape[1]].astype(np.float32); y = gy / k; x = (gx / k - np.interp(y, (490, 521), (at, mid))) * side
     o = np.interp(y, ys, off); src = np.where(x < 0, o + x * (o + out) / half, o + x * (half + 4 - o) / half)
+    if eye: far = o + 46 * (half + 4 - o) / half; e = far + (eye - far) * np.interp(y, (370, 392, 440, 480), (0, 1, 1, 0)); src = np.where(x < 0, src, np.where(x < 46, o + x * (e - o) / 46, e + (x - 46) * (half + 4 - e) / (half - 46)))
     return cv2.remap(im, ((src * side + mid) * k).astype(np.float32), gy, cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE)
 
 def face(IM, pic, marks, to=((778,415),(873,415),(827,506)), hole=FACE, aside=None):
