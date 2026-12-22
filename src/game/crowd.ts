@@ -25,7 +25,7 @@ export interface Seat { x: number; y: number; z: number; face: number }
 export class Crowd {
   private readonly time = { value: 0 }; private readonly roar = { value: 0 }; private want = 0;
   private readonly flashes: THREE.Points; private readonly power: Float32Array;
-  constructor(scene: THREE.Scene, seats: Seat[]) {
+  constructor(scene: THREE.Object3D, seats: Seat[]) {
     const d = new THREE.Object3D(), color = new THREE.Color(), rnd = (i: number, k: number) => { const v = Math.sin(i * 127.1 + k * 311.7) * 43758.5; return v - Math.floor(v); };
     const taken = seats.filter((_, i) => rnd(i, 1) > 0.09);
     for (let kind = 0; kind < 4; kind++) {
@@ -47,6 +47,7 @@ export class Crowd {
   }
   /** 0 = waiting, 1 = on its feet. */
   excite(level: number): void { this.want = Math.max(this.want, level); }
+  get mood(): number { return this.want; }
   update(dt: number): void {
     this.want = Math.max(0, this.want - dt * 0.42); this.roar.value += (Math.min(1, this.want) - this.roar.value) * (1 - Math.exp(-dt * 5)); this.time.value += dt;
     const chance = dt * (0.12 + this.roar.value * 2.6);

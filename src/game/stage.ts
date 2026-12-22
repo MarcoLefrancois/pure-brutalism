@@ -61,8 +61,8 @@ function floorArt(standing: boolean): THREE.CanvasTexture {
     g.fillStyle = '#4b4e52'; g.fillRect(0, 0, W, H);
     for (let x = 0; x < W; x += 5 * S) for (let y = 0; y < H; y += (H / 7)) { const v = 66 + rnd() * 22; g.fillStyle = `rgb(${v},${v + 2},${v + 5})`; g.fillRect(x, y, 5 * S, H / 7); }
     // Club emblem and halves
-    g.save(); g.translate(W / 2, H / 2); if (standing) g.rotate(Math.PI / 2); g.fillStyle = '#0c5f76'; gear(g, 0, 0, 7.6 * S, 18); g.fillStyle = '#3a3e43'; g.beginPath(); g.arc(0, 0, 5.7 * S, 0, 7); g.fill();
-    g.fillStyle = '#d8902a'; g.beginPath(); g.moveTo(-1.9 * S, 2.9 * S); g.bezierCurveTo(-4.2 * S, -0.4 * S, -0.9 * S, -1 * S, -0.6 * S, -4.4 * S); g.bezierCurveTo(1.6 * S, -2.6 * S, 1.2 * S, -1.1 * S, 1.7 * S, -0.7 * S); g.bezierCurveTo(2 * S, -1.2 * S, 2 * S, -1.6 * S, 2 * S, -2 * S); g.bezierCurveTo(4 * S, 0.4 * S, 3 * S, 2.4 * S, 1.8 * S, 2.9 * S); g.closePath(); g.fill();
+    g.save(); g.translate(W / 2, H / 2); if (standing) g.rotate(Math.PI / 2); g.fillStyle = standing ? '#10788f' : '#0c5f76'; gear(g, 0, 0, 7.6 * S, 18); g.fillStyle = '#3a3e43'; g.beginPath(); g.arc(0, 0, 5.7 * S, 0, 7); g.fill();
+    g.fillStyle = standing ? '#f0a030' : '#d8902a'; g.beginPath(); g.moveTo(-1.9 * S, 2.9 * S); g.bezierCurveTo(-4.2 * S, -0.4 * S, -0.9 * S, -1 * S, -0.6 * S, -4.4 * S); g.bezierCurveTo(1.6 * S, -2.6 * S, 1.2 * S, -1.1 * S, 1.7 * S, -0.7 * S); g.bezierCurveTo(2 * S, -1.2 * S, 2 * S, -1.6 * S, 2 * S, -2 * S); g.bezierCurveTo(4 * S, 0.4 * S, 3 * S, 2.4 * S, 1.8 * S, 2.9 * S); g.closePath(); g.fill();
     g.fillStyle = '#e8e0d0'; g.font = `${1.5 * S}px ${HEAVY}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('2075', 0, 4.1 * S); g.restore();
     for (const k of [-1, 1]) {
       g.save(); g.translate(W / 2 + k * 18.2 * S, H / 2); g.rotate(((standing ? -1 : k) * -Math.PI) / 2); g.fillStyle = 'rgba(226,218,202,.17)'; g.font = `${5.6 * S}px ${HEAVY}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(k < 0 ? 'NEW SHEFFIELD' : 'IRON BOILER', 0, 0, H * 0.94); g.restore();
@@ -77,8 +77,13 @@ function floorArt(standing: boolean): THREE.CanvasTexture {
     for (let i = 0; i < 15000; i++) { const d = rnd() > 0.45; g.fillStyle = d ? `rgba(14,16,20,${rnd() * 0.3})` : `rgba(190,190,185,${rnd() * 0.12})`; const q = 1 + rnd() * 5; g.fillRect(rnd() * W, rnd() * H, q, q * (0.4 + rnd())); }
     for (let i = 0; i < 150; i++) { g.strokeStyle = `rgba(12,13,16,${0.12 + rnd() * 0.3})`; g.lineWidth = 1 + rnd() * 5; const x = rnd() * W, y = rnd() * H, a = rnd() * 7, l = 30 + rnd() * 190; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + Math.cos(a) * l * 0.5 + 20, y + Math.sin(a) * l * 0.5, x + Math.cos(a) * l, y + Math.sin(a) * l); g.stroke(); }
     // Light pools
-    g.globalCompositeOperation = 'multiply'; g.fillStyle = '#8b90a0'; g.fillRect(0, 0, W, H); g.globalCompositeOperation = 'color-dodge';
-    for (const x of [0.1, 0.37, 0.63, 0.9]) for (const y of [0.24, 0.76]) { const r = g.createRadialGradient(W * x, H * y, 0, W * x, H * y, 11 * S); r.addColorStop(0, 'rgba(150,132,104,.62)'); r.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = r; g.fillRect(0, 0, W, H); }
+    g.globalCompositeOperation = 'multiply'; g.fillStyle = standing ? '#a9b0c2' : '#8b90a0'; g.fillRect(0, 0, W, H);
+    if (standing) {
+      // Nothing but floor on this screen: the light has to give it depth. Dark along the walls, a lit lane down the middle.
+      for (const [y0, y1] of [[0, 0.2], [1, 0.8]]) { const d = g.createLinearGradient(0, H * y0, 0, H * y1); d.addColorStop(0, '#5c6272'); d.addColorStop(1, '#ffffff'); g.fillStyle = d; g.fillRect(0, 0, W, H); }
+    }
+    g.globalCompositeOperation = 'color-dodge';
+    for (const x of [0.1, 0.37, 0.63, 0.9]) for (const y of [0.24, 0.76]) { const r = g.createRadialGradient(W * x, H * y, 0, W * x, H * y, 11 * S); r.addColorStop(0, standing ? 'rgba(168,140,98,.74)' : 'rgba(150,132,104,.62)'); r.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = r; g.fillRect(0, 0, W, H); }
   });
 }
 const brick = () => canvas(512, 512, (g) => {
@@ -99,6 +104,8 @@ export class Stage {
   readonly camera = new THREE.PerspectiveCamera(34, 1, 0.5, 200);
   readonly pylons: { group: THREE.Group; ring: THREE.MeshStandardMaterial; whole: THREE.Mesh; core: THREE.Mesh; glow: number }[] = [];
   readonly crowd: Crowd;
+  /** The terrace on the camera's side: it only exists for a camera that hangs over the pitch. */
+  private readonly near = new THREE.Group(); private gallery!: Crowd;
   /** Wall breakers: a lever, a lamp panel and a strip of light on the floor, all in the colour of the holder. */
   readonly breakers: { lever: THREE.Group; glow: THREE.MeshStandardMaterial; flash: number; side: number; path: THREE.MeshBasicMaterial; aim: number }[] = [];
   readonly shutters: { slab: THREE.Mesh; lamps: THREE.MeshStandardMaterial; shake: number }[] = [];
@@ -130,7 +137,7 @@ export class Stage {
     sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.03;
     const back = new THREE.DirectionalLight(0x4fc4e6, 1.1); back.position.set(14, 12, -30);
     s.add(sun, back);
-    this.buildArena(); this.crowd = new Crowd(s, this.buildStands()); const built = new Set(s.children); this.buildHall(); this.roof = s.children.filter((o) => !built.has(o) && o !== this.sign && !(o instanceof THREE.Sprite) && o.position.y > 9); pylons.forEach((p) => this.buildPylon(p)); this.buildMarks(); this.buildMachines();
+    this.buildArena(); this.crowd = new Crowd(s, this.buildStands()); const built = new Set(s.children); this.buildHall(); this.roof = s.children.filter((o) => !built.has(o) && o !== this.sign && !(o instanceof THREE.Sprite) && o.position.y > 9); this.buildGallery(); pylons.forEach((p) => this.buildPylon(p)); this.buildMarks(); this.buildMachines();
     const target = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4 });
     this.composer = new EffectComposer(this.renderer, target);
     this.bloom = new UnrealBloomPass(new THREE.Vector2(4, 4), 0.34, 0.5, 0.95);
@@ -181,6 +188,34 @@ export class Stage {
     this.box(hx * 2 + 8, 0.12, 0.12, 0, 3.15, -(hy + 2.7), rust); for (let x = -32; x <= 32; x += 4) this.box(0.12, 0.8, 0.12, x, 2.75, -(hy + 2.7), rust);
     for (const k of [-1, 1]) this.box(0.12, 0.12, hy * 2 + 4, k * (hx + 3.8), 3.15, 1, rust);
     return seats;
+  }
+
+  private buildGallery(): void {
+    const { halfX: hx, halfY: hy } = ARENA, seats: Seat[] = [], step = new THREE.MeshStandardMaterial({ color: 0x25272c, roughness: 0.95 }), rust = new THREE.MeshStandardMaterial({ color: 0x6b3a22, roughness: 0.8, metalness: 0.3 });
+    const put = (w: number, h: number, d: number, x: number, y: number, z: number, m: THREE.Material) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.position.set(x, y, z); o.receiveShadow = true; this.near.add(o); };
+    for (let r = 0; r < 6; r++) {
+      const y = 1.5 + r * 1.15, z = hy + 3.7 + r * 1.55; put(hx * 2 + 34, 1.2, 1.55, 0, y - 0.6, z, step);
+      for (let x = -hx - 14; x <= hx + 14; x += 1.24) if (Math.abs(((x + 60) % 20) - 10) > 0.9) seats.push({ x: x + (r % 2) * 0.5, y, z, face: Math.PI });
+    }
+    put(hx * 2 + 8, 0.12, 0.12, 0, 3.15, hy + 2.7, rust); this.gallery = new Crowd(this.near, seats); this.near.visible = false; this.scene.add(this.near);
+    // The top of the walls, which the overhead view shows all the time: riveted plate, freight stencils, and the fire under the grating.
+    const cap = (w: number, text: string, ends: boolean, flip: boolean) => canvas(w * 24, 72, (g) => {
+      const W = w * 24, rnd = dice(w * 13 + text.length); g.fillStyle = '#34383e'; g.fillRect(0, 0, W, 72);
+      for (let x = 0; x < W; x += 96) { const v = 46 + rnd() * 16; g.fillStyle = `rgb(${v},${v + 3},${v + 7})`; g.fillRect(x + 1, 0, 94, 72); g.fillStyle = 'rgba(8,9,11,.75)'; for (const q of [8, 88]) for (const y of [20, 64]) { g.beginPath(); g.arc(x + q, y, 2.6, 0, 7); g.fill(); } }
+      for (let i = 0; i < W / 3; i++) { g.fillStyle = rnd() > 0.5 ? `rgba(122,66,36,${rnd() * 0.3})` : `rgba(10,11,14,${rnd() * 0.35})`; g.fillRect(rnd() * W, rnd() * 72, 2 + rnd() * 26, 1 + rnd() * 3); }
+      g.save(); g.beginPath(); g.rect(0, 0, W, 12); g.clip(); g.fillStyle = '#15171a'; g.fillRect(0, 0, W, 12); g.fillStyle = '#c98a1e'; for (let x = -24; x < W + 24; x += 32) { g.beginPath(); g.moveTo(x, 12); g.lineTo(x + 16, 12); g.lineTo(x + 28, 0); g.lineTo(x + 12, 0); g.fill(); } g.restore();
+      if (text) { g.fillStyle = 'rgba(233,226,210,.82)'; g.font = `40px ${HEAVY}`; g.textAlign = 'center'; g.textBaseline = 'middle'; for (let i = 0; i < 3; i++) { g.save(); g.translate((W * (i + 0.5)) / 3, 40); if (flip) g.rotate(Math.PI); g.fillText(text, 0, 2); g.restore(); } }
+      if (ends) { g.fillStyle = 'rgba(201,138,30,.5)'; g.fillRect(0, 60, W, 4); }
+    });
+    // Each plate is laid with its striped edge toward the pitch. The stencils on the long walls climb the screen, like the boards.
+    const lay = (w: number, d: number, x: number, z: number, turn: number, text: string, ends: boolean) => { const o = new THREE.Mesh(new THREE.PlaneGeometry(w, d).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ map: cap(Math.round(w), text, ends, turn === Math.PI), roughness: 0.6, metalness: 0.25 })); o.position.set(x, 2.412, z); o.rotation.y = turn; o.receiveShadow = true; this.scene.add(o); };
+    lay(hx * 2 + 8, 3, 0, hy + 1.5, 0, 'NEW SHEFFIELD BOILERMEN', false); lay(hx * 2 + 8, 3, 0, -hy - 1.5, Math.PI, 'BUILT HERE. BROKEN HERE.', false);
+    const side = hy - GOAL.half, mid = GOAL.half + side / 2; for (const k of [-1, 1]) for (const q of [-1, 1]) lay(side, 4, k * (hx + 2), q * mid, (k * Math.PI) / 2, '', true);
+    const bar = new THREE.MeshStandardMaterial({ color: 0x17191d, roughness: 0.6, metalness: 0.5 });
+    for (const x of [-32.2, -11.3, 11.3, 32.2]) for (const k of [-1, 1]) {
+      const m = new THREE.MeshBasicMaterial({ color: 0xff8a24 }), pit = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 1.3).rotateX(-Math.PI / 2), m); this.fires.push(m); pit.position.set(x, 2.425, k * (hy + 1.75)); this.scene.add(pit);
+      for (let i = 0; i <= 8; i++) this.box(0.17, 0.1, 1.5, x - 1.7 + i * 0.425, 2.46, k * (hy + 1.75), bar); for (const q of [-0.72, 0.72]) this.box(3.6, 0.12, 0.14, x, 2.47, k * (hy + 1.75) + q, bar);
+    }
   }
 
   /** The hall itself: black brick, rusted frames, furnaces behind arched windows, the boiler. */
@@ -337,7 +372,7 @@ export class Stage {
   backdrop(dim: boolean): void { this.sign.visible = !dim; const f = this.scene.fog as THREE.Fog; f.near = dim ? 15 : 45; f.far = dim ? 44 : 120; f.color.setHex(dim ? 0x120b08 : 0x0d0b0c); }
   /** Moves the crowd, the steam and the furnaces. */
   animate(dt: number): void {
-    this.clock += dt; this.crowd.update(dt);
+    this.clock += dt; this.crowd.update(dt); if (this.near.visible) { this.gallery.excite(this.crowd.mood); this.gallery.update(dt); }
     for (const p of this.puffs) if (p.m.visible) { p.t += dt; const a = p.t / 0.38; p.m.visible = a < 1; p.m.scale.setScalar(0.4 + p.r * (1 - (1 - Math.min(1, a)) ** 3)); p.m.material.opacity = 0.42 * (1 - a) ** 2; }
     this.fires.forEach((m, i) => m.color.setHex(0xff8424).multiplyScalar(0.85 + 0.2 * Math.sin(this.clock * (3 + (i % 3)) + i * 2) + 0.12 * Math.sin(this.clock * 11 + i)));
     for (const p of this.smokes) if (p.s.visible) { p.t += dt; const a = p.t / 0.85; p.s.visible = a < 1; p.s.position.y += dt * 2.1; p.s.scale.setScalar(0.7 + a * 1.1); p.s.material.opacity = 1 * (1 - a * 0.5) * Math.sin(Math.min(1, a + 0.12) * Math.PI); }
@@ -355,7 +390,7 @@ export class Stage {
   /** 0: seen from the side of the pitch. 1: from right above it: no roof, no haze, and the paint turned to be read. */
   above(k: number): void {
     const f = this.scene.fog as THREE.Fog, high = k > 0.2, map = this.paint[k > 0.5 ? 1 : 0]; f.near = 45 + 75 * k; f.far = 120 + 80 * k;
-    if (this.ground.map !== map) this.ground.map = map; if (this.roof[0].visible === high) for (const o of this.roof) o.visible = !high;
+    if (this.ground.map !== map) this.ground.map = map; if (this.roof[0].visible === high) for (const o of this.roof) o.visible = !high; this.near.visible = k > 0.6;
   }
   render(): void { if (this.lost) return; if (this.quality === 'high') this.composer.render(); else this.renderer.render(this.scene, this.camera); }
 }

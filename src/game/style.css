@@ -68,7 +68,7 @@ main button { font: inherit; color: var(--bone); background: none; border: 0; cu
 
 /* The celebration is seen head to boots: the banner shrinks to the lower edge. */
 body.goal #banner { bottom: 18px; padding: 6px 30px 8px; } body.goal #banner-big { font-size: clamp(28px, 4vw, 52px); } body.goal #banner-small { margin-top: 2px; }
-body.goal :is(#hint, .stamina, #panel) { visibility: hidden; }
+body.goal :is(#hint, .stamina, #panel, #power, #boosts) { visibility: hidden; }
 
 /* The three breakers, laid out as they stand in the arena: the middle one is on the near wall. */
 #power { position: fixed; top: 70px; left: 50%; transform: translateX(-50%); display: grid; grid-template-columns: 74px 26px 26px 26px 74px; align-items: center; gap: 6px; }
@@ -144,3 +144,10 @@ body:not([data-screen="match"]) #change { display: none; } body:has(#change:not(
 /* Changes asked for show on the board; a man running on nothing lights the key. */
 .bench[data-asked="1"] u:first-child, .bench[data-asked="2"] u:nth-child(-n + 2), .bench[data-asked="3"] u { background: var(--amber) !important; }
 body[data-call="true"] .bench-key { color: var(--amber); } body[data-call="true"] .bench-key kbd { background: var(--amber); color: var(--soot); }
+
+/* The points land on the board. */
+.club strong { display: inline-block; } .club strong.up { animation: bump .7s cubic-bezier(.2, 1.6, .4, 1); } .club.a strong.up { --hit: var(--cyan); } .club.b strong.up { --hit: var(--red); }
+@keyframes bump { 0% { transform: scale(1); } 22% { transform: scale(1.55); color: var(--hit); } 60% { color: var(--hit); } 100% { transform: scale(1); } }
+/* Line-ups: the words keep their own dark ground, whatever the crowd does behind them. */
+body[data-screen="lineup"] #lineup::before { content: ''; position: absolute; inset: 0 0 auto; height: 58%; z-index: -1; pointer-events: none; background: linear-gradient(to right, rgba(8, 9, 11, .88), rgba(8, 9, 11, .55) 24%, transparent 40%, transparent 60%, rgba(8, 9, 11, .55) 76%, rgba(8, 9, 11, .88)); -webkit-mask: linear-gradient(#000 60%, transparent); mask: linear-gradient(#000 60%, transparent); }
+@media (prefers-reduced-motion: reduce) { .club strong.up { animation: none; } }

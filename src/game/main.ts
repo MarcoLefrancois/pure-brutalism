@@ -29,7 +29,7 @@ let tuning: Tuning = { ...defaultTuning };
 const feel = { shake: 1, volume: 0.8, weight: 1, metal: 1 };
 let view: 'broadcast' | 'classic' = 'classic', tilt = 1, closeUp = 0, scorer = -1, act: Celebration = 'fist', party = 0, spot: { x: number; z: number } | undefined;
 let quality: Quality = 'high', paused = false, switchHeld = false, demo = new URLSearchParams(location.search).has('demo'), trauma = 0, zoom = 1;
-let lastSecond = 0;
+let lastSecond = 0, beaten = -1;
 const kick = new THREE.Vector2(), focus = new THREE.Vector3();
 
 const stage = new Stage($<HTMLCanvasElement>('view'), match.pylons);
@@ -116,7 +116,7 @@ function onEvent(e: GameEvent): void {
       break;
     }
     case 'goal': {
-      sound.goal(); trauma = 1; spot = undefined; scorer = match.players[e.by]?.team === e.team ? e.by : -1;
+      sound.goal(); trauma = 1; spot = undefined; beaten = 1 - e.team; bump(e.team); scorer = match.players[e.by]?.team === e.team ? e.by : -1;
       // Never the same gesture twice in a row.
       if (scorer >= 0) { const own = CELEBRATIONS[match.players[scorer].role].filter((a) => a !== act); act = own[party++ % own.length]; }
       if (e.points > tuning.goalPoints) impact.start('goal', match, e.x, match.ball.y, Math.sign(e.x), 0, []);
@@ -205,10 +205,17 @@ function tick(): void {
   const raw = controls.read(), input = view === 'classic' ? turned(raw) : raw, pressed = input.curve && !switchHeld; switchHeld = input.curve;
   const was = match.phase; prev = now; play(match, demo ? undefined : input, pressed, tuning); now = snap();
   // Kickoff teleports everyone: do not interpolate across it.
-  if (match.phase === 'kickoff' && was !== 'kickoff') { prev = now; past.length = 0; hurt.fill(0); wake.fill(0); closeUp = 0; scorer = -1; field(); if (was === 'injury') gantry.park(); if (was !== 'half') say('', ''); else say('SECOND HALF', '', undefined); }
+  if (match.phase === 'kickoff' && was !== 'kickoff') { prev = now; past.length = 0; hurt.fill(0); wake.fill(0); closeUp = 0; scorer = -1; beaten = -1; field(); if (was === 'injury') gantry.park(); if (was !== 'half') say('', ''); else say('SECOND HALF', '', undefined); }
   match.events.forEach(onEvent);
   if (match.phase === 'half' && match.timer === 130 && !demo) changes.open(match, true);
 }
+
+/** Is this body on the way from the lens to its subject? The closer to the lens, the more of the frame it eats. */
+function blocks(from: { x: number; z: number }, to: { x: number; z: number }, p: { x: number; z: number }): boolean {
+  const vx = to.x - from.x, vz = to.z - from.z, l = Math.hypot(vx, vz) || 1, along = ((p.x - from.x) * vx + (p.z - from.z) * vz) / l, off = Math.abs((p.x - from.x) * vz - (p.z - from.z) * vx) / l;
+  return along > -1.5 && (along < l * 0.65 ? off < 1.3 + Math.max(0, along) * 0.62 : along < l - 0.6 ? off < 2.4 : along < l + 1.4 && off < 1.5);
+}
+const crowded = (hero: { x: number; z: number }, q: { x: number; z: number }, star: number) => match.pylons.filter((p) => blocks(q, hero, { x: p.x, z: p.y })).length * 5 + match.players.filter((p) => !p.out && p.id !== star && blocks(q, hero, { x: p.x, z: p.y })).length;
 
 /** Last man on the ball: with nobody at the controls, the display and the camera stay with the play. */
 let lastOn = 0;
@@ -227,10 +234,10 @@ function draw(dt: number, a: number, pace = 1): void {
     const gone = since >= 0 && i === match.hurt; if (gone && since > GRAB) { f.root.position.y = lifted(since); f.root.rotation.z = Math.sin((since - GRAB) * 3.2) * 0.09 * Math.exp(-(since - GRAB) * 0.4); }
     const want = Math.atan2(p.fx, p.fy), d = Math.atan2(Math.sin(want - f.root.rotation.y), Math.cos(want - f.root.rotation.y));
     if (match.phase !== 'goal' || i !== scorer) f.root.rotation.y += d * (1 - Math.exp(-fdt * 17 / p.mass));
-    const pose: Pose = smother ? 'dive' : gone ? (since > GRAB ? 'hung' : 'down') : stance ? stance : match.phase === 'goal' && i === scorer && p.mode === 'free' && (Math.hypot(p.vx, p.vy) < 0.6 || f.cheering) ? 'cheer' : p.mode === 'free' || p.mode === 'air' ? (match.brains[i].windup > 0 ? 'windup' : 'run') : p.mode;
+    const pose: Pose = smother ? 'dive' : gone ? (since > GRAB ? 'hung' : 'down') : stance ? stance : match.phase === 'goal' && i === scorer && p.mode === 'free' && (Math.hypot(p.vx, p.vy) < 0.6 || f.cheering) ? 'cheer' : match.phase === 'goal' && beaten >= 0 && p.team !== beaten && p.mode === 'free' && Math.hypot(p.vx, p.vy) < 0.6 ? 'fists' : p.mode === 'free' || p.mode === 'air' ? (match.brains[i].windup > 0 ? 'windup' : 'run') : p.mode;
     const goalie = p.role === 'Goalkeeper' && match.ball.owner !== i && match.phase === 'play', bear = Math.atan2(match.ball.x - p.x, match.ball.y - p.y) - f.root.rotation.y;
     // In the rules a dive goes along y; here that is left or right of the way the keeper faces.
-    f.update(fdt, { pose, vx: p.vx, vz: p.vy, carrying: match.ball.owner === i, left: smother ? 30 : p.timer, side: smother ? 1 : p.side * (Math.sin(f.root.rotation.y) > 0 ? -1 : 1), reach: smother ? 0 : p.reach, hug: p.role === 'Goalkeeper', set: goalie ? THREE.MathUtils.clamp((17 - Math.hypot(match.ball.x - p.x, match.ball.y - p.y)) / 8, 0, 1) : 0, act, tired: match.phase === 'over' ? 0 : THREE.MathUtils.clamp(1.3 - p.energy / ENERGY.low, 0, 1) * +(p.energy < ENERGY.low), gaze: goalie ? Math.atan2(Math.sin(bear), Math.cos(bear)) : undefined });
+    f.update(fdt, { pose, vx: p.vx, vz: p.vy, carrying: match.ball.owner === i, left: smother ? 30 : p.timer, side: smother ? 1 : p.side * (Math.sin(f.root.rotation.y) > 0 ? -1 : 1), reach: smother ? 0 : p.reach, hug: p.role === 'Goalkeeper', set: goalie ? THREE.MathUtils.clamp((17 - Math.hypot(match.ball.x - p.x, match.ball.y - p.y)) / 8, 0, 1) : 0, act, tired: match.phase === 'over' ? 0 : match.phase === 'goal' && p.team === beaten ? 0.85 : THREE.MathUtils.clamp(1.3 - p.energy / ENERGY.low, 0, 1) * +(p.energy < ENERGY.low), gaze: goalie ? Math.atan2(Math.sin(bear), Math.cos(bear)) : undefined });
     if (gone) { f.root.updateMatrixWorld(true); f.bones.chest.getWorldPosition(harness); if (since < GRAB) harness.y = 0.9; else harness.y += 0.35; gantry.update(since, r.x, r.y, harness); }
     if (p.energy < ENERGY.low && (smoulder[i] -= fdt) <= 0) { smoulder[i] = 0.07 + 0.16 * (p.energy / ENERGY.low) + Math.random() * 0.04; stage.smoke(f.root.position.x + (Math.random() - 0.5) * 0.25, f.root.position.y + (p.mode === 'down' && !gone ? 0.6 : 1.8), f.root.position.z + (Math.random() - 0.5) * 0.25); }
     // The pack lights up in its colour, twice, in time with the stand.
@@ -282,10 +289,14 @@ function draw(dt: number, a: number, pace = 1): void {
   if (hero) {
     // Of a few angles, the first with no pylon in the way. The scorer turns to face it.
     const e = closeUp, inward = -Math.sign(hero.x) || 1;
-    const spots = [0.6, 0.95, 0.25, 1.3, -0.2, 1.7, -0.6, 2.1].map((a) => ({ x: hero.x + inward * Math.sin(a) * 9, z: Math.min(16, hero.z + Math.cos(a) * 9) }));
+    const spots = [0.6, 0.95, 0.25, 1.3, -0.2, 1.7, -0.6, 2.1].map((a) => ({ x: hero.x + inward * Math.sin(a) * 7.4, z: Math.min(16, hero.z + Math.cos(a) * 7.4) }));
     const clear = (q: { x: number; z: number }) => [...match.pylons.map((p) => ({ x: p.x, y: p.y, r: 2.9 })), ...match.players.filter((p) => p.id !== star).map((p) => ({ x: p.x, y: p.y, r: 1.5 }))].every((p) => { const vx = q.x - hero.x, vz = q.z - hero.z, u = THREE.MathUtils.clamp(((p.x - hero.x) * vx + (p.y - hero.z) * vz) / (vx * vx + vz * vz), 0, 1); return Math.hypot(hero.x + vx * u - p.x, hero.z + vz * u - p.y) > p.r || (u === 0 && p.r < 2); });
-    const q = (spot ??= spots.find(clear) ?? spots[0]), f = figures[star].root, d = Math.atan2(q.x - hero.x, q.z - hero.z) - f.rotation.y; if (since < 0 || since > GRAB) f.rotation.y += Math.atan2(Math.sin(d), Math.cos(d)) * (1 - Math.exp(-dt * 9));
+    const q = (spot ??= spots.find(clear) ?? spots.reduce((a, b) => (crowded(hero, b, star) < crowded(hero, a, star) ? b : a))), f = figures[star].root, d = Math.atan2(q.x - hero.x, q.z - hero.z) - f.rotation.y; if (since < 0 || since > GRAB) f.rotation.y += Math.atan2(Math.sin(d), Math.cos(d)) * (1 - Math.exp(-dt * 9));
     eye.lerp(tagAt.set(q.x, 1.15, q.z), e); look.lerp(tagAt.set(hero.x, 1.55 + (hero.y > 0 ? Math.min(1.7, hero.y * 0.9) : 0) + hero.y * 0.86, hero.z), e); }
+  // The frame of the goal burns bright from above; up close it would swallow the man in front of it.
+  stage.goals.forEach((g) => { g.emissiveIntensity = 1.6 - 1.05 * closeUp; });
+  // Whoever still stands between the lens and the man of the moment steps out of the picture.
+  figures.forEach((f, i) => { f.root.visible = !match.players[i].out && !(hero && i !== star && blocks(eye, hero, f.root.position)); });
   const low = impact.frame(eye, look, impact.on && match.phase !== 'goal' && match.hurt >= 0 ? tagAt.set(match.players[match.hurt].x, 0, match.players[match.hurt].y) : undefined), wide = !!hero || low > 0.3;
   if (low) document.body.classList.add('goal');
   // Close shots stand upright again, whatever the view.
@@ -339,7 +350,9 @@ function frame(t: number): void {
   draw(dt, bank / TICK, pace);
 }
 
-function reset(): void { hurled.fill(0); blaze = 0; changes.close(); impact.stop(); match = createMatch((Math.random() * 1e9) | 0); match.skill = LEVELS[saved.level].skill; prev = now = snap(); past.length = 0; hurt.fill(0); wake.fill(0); say('', ''); scorer = -1; bank = 0; stage.clean(); gantry.park(); field(); }
+/** The points land on the board: the number jumps in the colour of the club. */
+function bump(team: number): void { const el = $(team ? 'score-b' : 'score-a'); el.classList.remove('up'); void el.offsetWidth; el.classList.add('up'); }
+function reset(): void { hurled.fill(0); beaten = -1; blaze = 0; changes.close(); impact.stop(); match = createMatch((Math.random() * 1e9) | 0); match.skill = LEVELS[saved.level].skill; prev = now = snap(); past.length = 0; hurt.fill(0); wake.fill(0); say('', ''); scorer = -1; bank = 0; stage.clean(); gantry.park(); field(); }
 function open(to: 'title' | 'lineup' | 'match', watch = false): void {
   paused = false; $('paused').hidden = true; if (to !== 'title') sound.unlock();
   if (to === 'match') { demo = watch; reset(); stage.crowd.excite(1); sound.clock(true); figures.forEach((f, i) => { f.root.rotation.y = Math.atan2(match.players[i].fx, match.players[i].fy); }); }
@@ -381,7 +394,7 @@ addEventListener('keydown', (e) => {
   if (e.code === 'KeyR') { reset(); closeUp = 0; }
   if (e.code === 'KeyB' && !demo && !paused && match.phase !== 'over') changes.open(match);
   if (e.code === 'KeyC') { view = saved.view = view === 'classic' ? 'broadcast' : 'classic'; keep(); }
-  if (e.code === 'KeyT') $('panel').hidden = !$('panel').hidden;
+  if (e.code === 'KeyT') $('fps').hidden = $('panel').hidden = !$('panel').hidden;
   if (e.code === 'KeyP') { paused = !paused; $('paused').hidden = !paused; }
 });
 
