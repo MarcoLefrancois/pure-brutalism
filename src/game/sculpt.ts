@@ -14,7 +14,7 @@ async function load(name: string): Promise<Sculpt> {
   map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 8; return { geometry: dress(whole), shade: dress(rough), map };
 }
 /** Who has been sculpted so far. Anyone missing, or a file that will not load, keeps the body made in code. */
-const SCULPTED: Record<string, string> = { Stannard: 'one', Garrick: 'two', Thackray: 'three', Boothroyd: 'four', Quill: 'five', Ludlam: 'six', Priestley: 'seven', Mercer: 'eight', Ramsden: 'nine', Zatvorov: 'anvil_one', Gromov: 'anvil_two', Lisenko: 'anvil_three', Volkov: 'anvil_four', Sorokin: 'anvil_five', Drozdov: 'anvil_six', Kasatkin: 'anvil_seven', Morozov: 'anvil_eight', Ryabin: 'anvil_nine' };
+const SCULPTED: Record<string, string> = { Stannard: 'one', Garrick: 'two', Thackray: 'three', Boothroyd: 'four', Quill: 'five', Ludlam: 'six', Priestley: 'seven', Mercer: 'eight', Ramsden: 'nine', Wragg: 'ten', Oakes: 'eleven', Cinder: 'twelve', Zatvorov: 'anvil_one', Gromov: 'anvil_two', Lisenko: 'anvil_three', Volkov: 'anvil_four', Sorokin: 'anvil_five', Drozdov: 'anvil_six', Kasatkin: 'anvil_seven', Morozov: 'anvil_eight', Ryabin: 'anvil_nine', Zimin: 'anvil_ten', Kuvaldin: 'anvil_eleven', Medvedko: 'anvil_twelve' };
 const ready = new Map<string, Sculpt>();
 export const sculpts = Promise.all(Object.entries(SCULPTED).map(async ([who, file]) => { try { ready.set(who, await load(file)); } catch (e) { console.warn('sculpt', e); } }));
 export const sculpted = (who?: string): Sculpt | undefined => (who ? ready.get(who) : undefined);

@@ -6,17 +6,26 @@ def red(lum):
     """Red paint under the same light: it goes pale where the painter put a highlight."""
     c = lum[..., None] * RED; shine = np.clip((lum - 135) / 110, 0, 1)[..., None]; return c * (1 - shine) + (c * .55 + lum[..., None] * np.array([.40, .42, .52], np.float32)) * shine
 
-def kit(shell=True, strip=True):
-    """The last coat, on the unrolled painting: teal turns red, navy cloth turns brown, and the helmet may be painted with a bare steel strip."""
+TEAL = np.array([1.36, 1.2, .42], np.float32)
+def teal(lum): c = lum[..., None] * TEAL; shine = np.clip((lum - 150) / 105, 0, 1)[..., None]; return c * (1 - shine) + (c * .5 + lum[..., None] * .5) * shine
+
+def kit(shell=True, strip=True, ours=False):
+    """The last coat, on the unrolled painting: teal turns red, navy cloth turns brown, and the helmet may be painted with a bare steel strip.
+    `ours`: a Boilerman keeps his colours, and his helmet turns teal."""
     def coat(atlas, cell):
-        f = atlas.astype(np.float32); b, r = f[..., 0], f[..., 2]; lum = light(f); a = cv2.GaussianBlur(np.clip((b - r - 9) / 16, 0, 1), (0, 0), .8)[..., None]
-        teal = np.clip(((b - r) / np.maximum(b, 1) - .3) / .16, 0, 1)[..., None]; atlas[:] = np.clip(f * (1 - a) + (red(lum) * teal + lum[..., None] * BROWN * (1 - teal)) * a, 0, 255).astype(np.uint8)
+        f = atlas.astype(np.float32); own = teal if ours else red; b, r = f[..., 0], f[..., 2]; lum = light(f); a = cv2.GaussianBlur(np.clip((b - r - 9) / 16, 0, 1), (0, 0), .8)[..., None]
+        if ours: a = a * 0
+        blue = np.clip(((b - r) / np.maximum(b, 1) - .3) / .16, 0, 1)[..., None]; atlas[:] = np.clip(f * (1 - a) + (red(lum) * blue + lum[..., None] * BROWN * (1 - blue)) * a, 0, 255).astype(np.uint8)
+        if not ours:  # a dent the painter lit with warm light would look like skin on red paint: bare steel shows there instead
+            for part, low in (('pad', 95), ('leg', 150)):
+                x, y, w, h = cell[part]; c = atlas[y:y + h, x:x + w]; f = c.astype(np.float32); b, g, r = (f[..., i] for i in range(3)); warm = np.clip((r - low) / 30, 0, 1) * np.clip((g / np.maximum(r, 1) - .42) / .1, 0, 1) * np.clip(((r - b) / np.maximum(r, 1) - .2) / .1, 0, 1)
+                warm = cv2.GaussianBlur(warm, (0, 0), 1.5)[..., None]; c[:] = np.clip(f * (1 - warm) + light(f)[..., None] * np.array([.93, .95, .97], np.float32) * warm, 0, 255).astype(np.uint8)
         if shell:
             x, y, w, h = cell['head']; c = atlas[y:y + h, x:x + w]; f = c.astype(np.float32); grey = np.clip((52 - (f.max(2) - f.min(2))) / 20, 0, 1); lum = light(f); u, v = np.meshgrid(np.arange(w) / w, np.arange(h) / h)
             if strip:  # round the crown the label is narrower: the strip widens to keep its breadth
                 breadth = .03 / np.sqrt(np.maximum(.03, 1 - (1 - np.clip(v / .55, 0, 1)) ** 2)); d = np.minimum(np.abs(u - .25), np.abs(u - .75)); grey = grey * np.clip((d - breadth) * w / 3 + .5, 0, 1); edge = np.clip(1.6 - np.abs(d - breadth) * w / 3, 0, 1)
             else: edge = np.zeros((h, w))
-            grey = cv2.GaussianBlur(grey.astype(np.float32), (0, 0), .8)[..., None]; c[:] = np.clip((f * (1 - grey) + red(lum * .92) * grey) * (1 - .8 * edge[..., None]), 0, 255).astype(np.uint8)
+            grey = cv2.GaussianBlur(grey.astype(np.float32), (0, 0), .8)[..., None]; c[:] = np.clip((f * (1 - grey) + own(lum * .92) * grey) * (1 - .8 * edge[..., None]), 0, 255).astype(np.uint8)
     return coat
 
 def mirrored(pic, marks): w = pic.shape[1] - 1; l, r, m = marks; return pic[:, ::-1].copy(), ((w - r[0], r[1]), (w - l[0], l[1]), (w - m[0], m[1]))
