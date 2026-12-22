@@ -18,7 +18,7 @@ export const ABSENT = 3;
 export interface Shape { energy: number; miss: number; grave: boolean }
 export interface Scorer { team: 0 | 1; number: number; goals: number }
 /** The moment the match took the side it ended on. `by` is missing when no man in particular did it. */
-export interface Turn { half: 1 | 2; left: number; team: 0 | 1 | -1; by?: number; from: 0 | 1; how: 'goal' | 'injury' | 'wall' }
+export interface Turn { half: 1 | 2; left: number; team: 0 | 1 | -1; by?: number; from: 0 | 1; how: 'goal' | 'injury' | 'pylon' }
 /** All a season keeps of a match. `spent`: energy left to everybody who set foot on the floor. */
 export interface Sheet extends Report { spent: [Record<number, number>, Record<number, number>]; scorers: Scorer[]; turn?: Turn }
 export interface Result extends Sheet { day: number; clubs: [Club, Club]; played: boolean }
@@ -109,7 +109,7 @@ export function follow(l: Sheet, m: Match): void {
     }
     if (e.type === 'injury') turn = { how: 'injury', by: m.players[e.by].number, from: e.team };
   }
-  if (now !== was) l.turn = { half: m.half, left: Math.ceil(m.clock / 60), team: now > 0 ? 0 : now < 0 ? 1 : -1, ...(turn ?? { how: 'wall', from: now > was ? 0 : 1 }) };
+  if (now !== was) l.turn = { half: m.half, left: Math.ceil(m.clock / 60), team: now > 0 ? 0 : now < 0 ? 1 : -1, ...(turn ?? { how: 'pylon', from: now > was ? 0 : 1 }) };
 }
 export interface Bout { seed: number; squads: [Squad, Squad] }
 /** A whole match nobody plays, with the engine of all the others. */
@@ -144,7 +144,7 @@ export function revive(text: string | null): Season | undefined {
       && pair(r.spent, (v) => !!v && typeof v === 'object' && Object.values(v).every((e) => int(e) && e >= 0 && e <= 100))
       && Array.isArray(r.scorers) && r.scorers.every((q) => (q.team === 0 || q.team === 1) && int(q.goals) && all(r.clubs[q.team]).some((p) => p.number === q.number))
       && Array.isArray(r.hurt) && r.hurt.every((h) => (h.team === 0 || h.team === 1) && typeof h.grave === 'boolean' && typeof h.starter === 'boolean' && one(h.man, r.clubs[h.team]) && one(h.by, r.clubs[1 - h.team]))
-      && (r.turn === undefined || ([1, 2].includes(r.turn.half) && int(r.turn.left) && [0, 1].includes(r.turn.from) && [-1, 0, 1].includes(r.turn.team) && ['goal', 'injury', 'wall'].includes(r.turn.how) && (r.turn.by === undefined || int(r.turn.by))));
+      && (r.turn === undefined || ([1, 2].includes(r.turn.half) && int(r.turn.left) && [0, 1].includes(r.turn.from) && [-1, 0, 1].includes(r.turn.team) && ['goal', 'injury', 'pylon'].includes(r.turn.how) && (r.turn.by === undefined || int(r.turn.by))));
     const whole = int(s.seed) && int(s.day) && s.day >= 0 && s.day <= DAYS + 1 && Array.isArray(s.results) && s.results.every(sound) && s.results.length === Math.min(s.day, DAYS) * 2 + (s.day > DAYS ? 1 : 0)
       && Array.isArray(s.men) && s.men.length === 4 && ALL.every((c) => all(c).every((p) => { const q = s.men[c][p.number]; return int(q.energy) && q.energy >= 0 && q.energy <= 100 && int(q.miss) && q.miss >= 0 && q.miss <= MISS.grave && typeof q.grave === 'boolean'; }));
     if (!whole || (s.mine && (!sound(s.mine) || s.mine.day !== s.day)) || (s.nine && !(Array.isArray(s.nine) && allowed(s, 0, s.nine)))) return undefined;

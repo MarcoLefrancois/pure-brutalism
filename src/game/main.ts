@@ -24,12 +24,17 @@ import { OVERLOAD_COLORS, Overloads } from './overloads';
 import { Screens, type Screen } from './screens';
 import { Tale, why } from './tale';
 import { Touch } from './touch';
-import { COLORS, KITS, Stage, type Quality } from './stage';
+import { Table } from './season';
+import { away, pace } from './simulate';
+import { bout, close, enter, follow, isFinal, mine, over, revive as reopen, sheet, sides, start, today, type Season, type Sheet } from '../core/season';
+import { COLORS, GUESTS, KITS, Stage, type Quality } from './stage';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 let match: Match = createMatch();
 /** The two-match story, when one is being told. */
 let story: Story | undefined, report: Report = blank(), whistled = 0;
+/** The season under way, and what the match being played leaves behind. */
+let season: Season | undefined, log: Sheet = sheet();
 let tuning: Tuning = { ...defaultTuning };
 const feel = { shake: 1, volume: 0.8, weight: 1, metal: 1 };
 let view: 'broadcast' | 'classic' = 'classic', tilt = 1, closeUp = 0, scorer = -1, act: Celebration = 'fist', party = 0, spot: { x: number; z: number } | undefined;
@@ -48,20 +53,19 @@ function seat(): void { const deck = $('deck').offsetHeight; document.body.style
 addEventListener('resize', () => seat());
 /** Silhouettes tell the roles apart before any label does. */
 const BULK: Record<Role, number> = { Goalkeeper: 1.12, Tank: 1.24, Enforcer: 1.1, Disruptor: 1, Playmaker: 0.93, Striker: 0.93 };
-type Who = { team: 0 | 1; role: Role; number: number; name?: string };
+type Who = { team: 0 | 1; role: Role; number: number; name?: string; club: string };
 const build = (p: Who, i: number) => {
-  const gk = p.role === 'Goalkeeper', kit = p.team ? (gk ? KITS.anvilKeeper : KITS.anvil) : gk ? KITS.boilermenKeeper : KITS.boilermen;
+  const gk = p.role === 'Goalkeeper', kit = p.club in GUESTS ? GUESTS[p.club as keyof typeof GUESTS] : p.team ? (gk ? KITS.anvilKeeper : KITS.anvil) : gk ? KITS.boilermenKeeper : KITS.boilermen;
   return new Figure({ role: p.role, number: p.number, name: p.name, kit, seed: i }, BULK[p.role], MASS[p.role]);
 };
-/** Everyone who can appear, the bench included, built once. `figures` holds who stands in each place right now. */
-const cast = new Map<string, Figure>(), keyOf = (p: Who) => `${p.team}|${p.number}`;
-const crew: Who[] = [...match.players, ...match.bench.flatMap((l, team) => l.map((q) => ({ ...q, team: team as 0 | 1 })))];
-crew.forEach((p, i) => cast.set(keyOf(p), build(p, i)));
-const figures = match.players.map((p) => cast.get(keyOf(p))!);
+/** Everyone who has appeared, the bench included, each built once. `figures` holds who stands in each place right now. */
+const cast = new Map<string, Figure>(), keyOf = (p: { team: 0 | 1; number: number }) => `${match.squads[p.team].short}|${p.number}`;
+const crewOf = (m: Match): Who[] => [...m.players, ...m.bench.flatMap((l, team) => l.map((q) => ({ ...q, team: team as 0 | 1 })))].map((p) => ({ ...p, club: m.squads[p.team].short }));
+const figures: Figure[] = [];
 /** How much of a sound or a shake reaches the camera from there. */
 const nearby = (x: number, z: number) => Math.max(0, 1 - Math.hypot(x - focus.x, z - focus.z) / 26);
-crew.forEach((who) => {
-  const f = cast.get(keyOf(who))!; f.root.visible = false; stage.scene.add(f.root); const mass = MASS[who.role], at = f.root.position;
+function join(who: Who): void {
+  const f = build(who, cast.size); cast.set(keyOf(who), f); f.root.visible = false; stage.scene.add(f.root); const mass = MASS[who.role], at = f.root.position;
   f.onStep = (v) => { const n = nearby(at.x, at.z); if (mass > 1.2 || f === figures[match.active]) sound.step(mass, n * Math.min(1, v / 9)); if (mass > 1.5) trauma = Math.max(trauma, 0.17 * n); if (v > 7) debris.burst(at.x, 0.05, at.z, mass > 1.2 ? 4 : 1, 1.6, 0x6d6a66, 0.07 * mass); };
   f.onStrike = (floor) => {
     if (screens.staged) { if (floor) { screens.thump(); sound.land(mass, 0.5); stage.crack(at.x, at.z + 0.3, 2.6); stage.dust(at.x, at.z, 3); } return; }
@@ -69,10 +73,14 @@ crew.forEach((who) => {
     sound.land(mass * 1.3, 1); trauma = Math.min(1, 0.55 + 0.2 * mass); stage.crack(at.x, at.z + 0.3, 2.6 + mass); stage.dust(at.x, at.z, 2.4 + mass); debris.burst(at.x, 0.1, at.z, 34, 6, 0x8b8680, 0.16); stage.crowd.excite(1.2); controls.rumble(0.8, 0.4, 220);
   };
   f.onLand = () => { const n = nearby(at.x, at.z); sound.land(mass, n); trauma = Math.min(1, Math.max(trauma, (0.2 + 0.16 * mass) * n)); debris.burst(at.x, 0.1, at.z, 10 + Math.round(mass * 10), 4.5, 0x77736e, 0.13 * mass); stage.dust(at.x, at.z, 1.5 + mass); if (mass > 1.05) stage.crack(at.x, at.z, 1.3 + mass * 0.8); };
-});
+}
+/** The bodies of both clubs are there before anybody walks out. */
+const gather = () => crewOf(match).forEach((p) => { if (!cast.has(keyOf(p))) join(p); });
+gather(); match.players.forEach((p) => figures.push(cast.get(keyOf(p))!));
 
 /** Puts the right body in each place after a substitution or a new match. */
 function field(): void {
+  gather();
   match.players.forEach((p, i) => {
     const f = cast.get(keyOf(p))!; if (figures[i] !== f) { figures[i].root.visible = false; figures[i] = f; f.root.rotation.y = Math.atan2(p.fx, p.fy); }
     f.root.visible = !p.out; f.root.rotation.z = 0;
@@ -186,7 +194,7 @@ function onEvent(e: GameEvent): void {
     case 'whistle':
       if (e.phase === 'play') { sound.clock(false); say('', ''); }
       if (e.phase === 'half') { sound.clock(true); say('HALF TIME', 'Teams change sides'); }
-      if (e.phase === 'over') { whistled = performance.now(); sound.clock(true); const [a, b] = match.score; say('FULL TIME', `${a === b ? 'Draw' : `${match.squads[a > b ? 0 : 1].club} win`}. ${touch.on ? 'Tap' : `Press ${story ? 'Space' : 'R'}`} to ${story ? 'go on' : 'play again'}`, a === b ? undefined : a > b ? 0 : 1); }
+      if (e.phase === 'over') { whistled = performance.now(); sound.clock(true); const [a, b] = match.score; say('FULL TIME', `${a === b ? 'Draw' : `${match.squads[a > b ? 0 : 1].club} win`}. ${touch.on ? 'Tap' : `Press ${story || season ? 'Space' : 'R'}`} to ${story || season ? 'go on' : 'play again'}`, a === b ? undefined : a > b ? 0 : 1); }
       break;
     case 'pylon': {
       const broke = e.hits === 3 && stage.pylons[e.index].whole.visible;
@@ -216,7 +224,7 @@ function onEvent(e: GameEvent): void {
 
 function tick(): void {
   const raw = controls.read(), input = view === 'classic' ? turned(raw) : raw, pressed = input.curve && !switchHeld; switchHeld = input.curve;
-  const was = match.phase; prev = now; play(match, demo ? undefined : input, pressed, tuning); now = snap(); if (story && !demo) witness(report, match);
+  const was = match.phase; prev = now; play(match, demo ? undefined : input, pressed, tuning); now = snap(); if (story && !demo) witness(report, match); if (season && !demo) { follow(log, match); if (match.phase === 'over' && !season.mine) { enter(season, log, true); keepSeason(); } }
   // Kickoff teleports everyone: do not interpolate across it.
   if (match.phase === 'kickoff' && was !== 'kickoff') { prev = now; past.length = 0; hurt.fill(0); wake.fill(0); closeUp = 0; scorer = -1; beaten = -1; field(); if (was === 'injury') gantry.park(); if (was !== 'half') say('', ''); else say('SECOND HALF', '', undefined); }
   match.events.forEach(onEvent); if (match.phase === 'play') stage.wear.tread(match.players);
@@ -385,7 +393,7 @@ function hunted(wide: boolean): void {
 }
 /** The points land on the board: the number jumps in the colour of the club. */
 function bump(team: number): void { const el = $(team ? 'score-b' : 'score-a'); el.classList.remove('up'); void el.offsetWidth; el.classList.add('up'); }
-function reset(): void { stage.wear.reset(); hurled.fill(0); beaten = -1; blaze = 0; changes.close(); impact.stop(); { const c = story?.tone ? second(story) : undefined; match = createMatch((Math.random() * 1e9) | 0, c?.squads); if (c) { match.grudge = c.grudge; match.mood = c.mood; } } match.skill = LEVELS[saved.level].skill; report = blank(); prev = now = snap(); past.length = 0; hurt.fill(0); wake.fill(0); say('', ''); scorer = -1; bank = 0; stage.clean(); gantry.park(); field(); }
+function reset(): void { stage.wear.reset(); hurled.fill(0); beaten = -1; blaze = 0; changes.close(); impact.stop(); { const c = story?.tone ? second(story) : undefined, d = season && !over(season) && mine(season) ? sides(season, today(season)[0]).squads : undefined; match = createMatch((Math.random() * 1e9) | 0, c?.squads ?? d); if (c) { match.grudge = c.grudge; match.mood = c.mood; } } match.skill = LEVELS[saved.level].skill; report = blank(); log = sheet(); plates.forEach((e, team) => { e.textContent = match.squads[team].synergy ?? ''; }); put('name-a', match.squads[0].short); put('name-b', match.squads[1].short); prev = now = snap(); past.length = 0; hurt.fill(0); wake.fill(0); say('', ''); scorer = -1; bank = 0; stage.clean(); gantry.park(); field(); }
 /** The story is kept apart from the settings. It is written at every step, and forgotten once its end has been read. */
 const SHELF = 'pure-brutalism-story';
 const shelve = () => { try { if (story) localStorage.setItem(SHELF, JSON.stringify(story)); else localStorage.removeItem(SHELF); } catch { /* private window */ } };
@@ -394,17 +402,31 @@ const shelved = () => { try { return revive(localStorage.getItem(SHELF)); } catc
 function face(): void { const r = story && rival(story); if (!r) { open('match'); return; } $('foe-name').textContent = r.man.name.toUpperCase(); $('foe-role').textContent = `${r.man.role}, number ${r.man.number}, Krasnometal Anvil`; $('foe-why').textContent = why(r); open('rival'); }
 let faced = 0;
 const stare = () => { if (screens.now === 'rival' && performance.now() - faced > 450) open('match'); };
+/** The season has its own shelf. What is written there is written before anything is shown. */
+const LEDGER = 'pure-brutalism-season';
+const keepSeason = () => { try { if (season) localStorage.setItem(LEDGER, JSON.stringify(season)); } catch { /* private window */ } };
+const kept = () => { try { return reopen(localStorage.getItem(LEDGER)); } catch { return undefined; } };
+/** The other match of the day, then the day is closed. A season left in the meantime is finished by the next visit. */
+async function finish(): Promise<void> {
+  const s = season!; desk.wait(); const other = isFinal(s) ? undefined : await away(bout(s, 1)); if (season !== s) return;
+  close(s, other); keepSeason(); desk.show(s, 'day');
+}
+/** My match of the day without me on the floor, or the final I am not in. */
+async function simulated(): Promise<void> {
+  const s = season!; desk.wait(); const l = await away(bout(s, 0)); if (season !== s) return;
+  if (mine(s)) { enter(s, l, false); keepSeason(); await finish(); } else { close(s, l); keepSeason(); desk.show(s, 'day'); }
+}
 /** The match is over and somebody has read the score: on with the story. */
-function onward(): void { if (!story || demo || match.phase !== 'over' || performance.now() - whistled < 900) return; if (story.first) story.second = report; else settle(story, report); shelve(); open('tale'); }
+function onward(): void { if (season && !demo && match.phase === 'over' && performance.now() - whistled >= 900) { open('season'); void finish(); return; } if (!story || demo || match.phase !== 'over' || performance.now() - whistled < 900) return; if (story.first) story.second = report; else settle(story, report); shelve(); open('tale'); }
 function open(to: Screen, watch = false): void {
-  if (to === 'title') { story = undefined; $('resume').hidden = !shelved(); }
+  if (to === 'title') { story = undefined; season = undefined; $('resume').hidden = !shelved(); }
   paused = false; $('paused').hidden = true; if (to !== 'title') sound.unlock();
   if (to === 'match') { demo = watch; reset(); stage.crowd.excite(1); sound.clock(true); figures.forEach((f, i) => { f.root.rotation.y = Math.atan2(match.players[i].fx, match.players[i].fy); }); }
   marker.visible = aim.visible = holder.visible = trail.visible = to === 'match'; $('tag').hidden = true;
   if (to !== 'match') { overloads.clear(); gantry.park(); reset(); stage.wear.reset(0.5); figures.forEach((f) => { f.root.position.y = 0; }); }
   if (to === 'rival') { faced = performance.now(); screens.face = match.players.findIndex((p) => p.team === 1 && p.number === match.grudge?.number); sound.land(1.6, 1); }
   if (to === 'match' && story?.tone && spoken(story).hype >= LINE) { stage.crowd.excite(2.2); sound.packed(); }
-  screens.go(to, match); document.body.classList.toggle('demo', demo); controls.drop(); seat(); if (to === 'tale') tale.show(story!); if (to === 'title') menu.arm(); if (to === 'lineup') $('kick').focus();
+  screens.go(to, match); document.body.classList.toggle('demo', demo); controls.drop(); seat(); if (to === 'season') desk.show(season!); if (to === 'tale') tale.show(story!); if (to === 'title') menu.arm(); if (to === 'lineup') $('kick').focus();
 }
 /** Kept between visits. A blocked or damaged store falls back to the defaults. */
 const saved = { level: 0, volume: 0.8, shake: 1, view: 'classic' as 'broadcast' | 'classic', quality: 'high' as Quality, slow: !matchMedia('(prefers-reduced-motion: reduce)').matches };
@@ -422,14 +444,15 @@ const menu = new Menu([
   { name: 'Camera', value: () => (saved.view === 'classic' ? 'Classic' : 'Broadcast'), change: () => { view = saved.view = saved.view === 'classic' ? 'broadcast' : 'classic'; keep(); } },
   { name: 'Impact Cam', value: () => (saved.slow ? 'On' : 'Off'), change: () => { impact.enabled = saved.slow = !saved.slow; keep(); } },
   { name: 'Graphics', value: () => (quality === 'high' ? 'High' : 'Low'), change: () => { chosen = true; saved.quality = quality === 'high' ? 'low' : 'high'; setQuality(saved.quality); keep(); } },
-], { start: () => open('lineup'), feud: () => { story = begin((Math.random() * 1e9) | 0); shelve(); open('lineup'); }, resume: () => { story = shelved(); if (!story) open('title'); else if (!story.first) open('lineup'); else if (story.tone && !story.second) face(); else open('tale'); }, watch: () => open('match', true), tick: () => { sound.unlock(); sound.step(1.3, 0.8); }, press: () => { sound.unlock(); sound.tackle(false, 0.7); } });
+], { start: () => open('lineup'), season: () => { season = kept() ?? start((Math.random() * 1e9) | 0); keepSeason(); if (season.mine) { open('season'); void finish(); } else open('season'); }, feud: () => { story = begin((Math.random() * 1e9) | 0); shelve(); open('lineup'); }, resume: () => { story = shelved(); if (!story) open('title'); else if (!story.first) open('lineup'); else if (story.tone && !story.second) face(); else open('tale'); }, watch: () => open('match', true), tick: () => { sound.unlock(); sound.step(1.3, 0.8); }, press: () => { sound.unlock(); sound.tackle(false, 0.7); } });
 const tale = new Tale({ tick: () => sound.step(1.3, 0.8), press: () => sound.tackle(false, 0.7), changed: shelve, speak: (t) => { story!.tone = t; shelve(); face(); }, leave: () => { if (story?.second) { story = undefined; shelve(); } open('title'); } });
+const desk = new Table({ tick: () => sound.step(1.3, 0.8), press: () => sound.tackle(false, 0.7), changed: () => keepSeason(), play: () => { fill(); open('match'); }, simulate: () => void simulated(), fresh: () => { season = start((Math.random() * 1e9) | 0); keepSeason(); open('season'); }, leave: () => open('title') });
 $('resume').hidden = !shelved(); $('foe').parentElement!.addEventListener('pointerdown', stare);
 let padA = true, padB = true, padV = true;
 function menuPad(t: number): void {
   const g = [...navigator.getGamepads()].find((q) => q?.connected) ?? undefined, a = !!g?.buttons[0]?.pressed, b = !!g?.buttons[1]?.pressed;
   if (screens.now === 'title') menu.pad(g, t); else if (screens.now === 'lineup') { if (a && !padA) open('match'); else if (b && !padB) open('title'); }
-  else if (screens.now === 'tale') tale.pad(g, t); else if (screens.now === 'rival') { if (a && !padA) stare(); } else if (story && match.phase === 'over') { if (a && !padA) onward(); }
+  else if (screens.now === 'tale') tale.pad(g, t); else if (screens.now === 'season') desk.pad(g, t); else if (screens.now === 'rival') { if (a && !padA) stare(); } else if ((story || season) && match.phase === 'over') { if (a && !padA) onward(); }
   else if (changes.on) changes.pad(g, t); else if (g?.buttons[8]?.pressed && !padV && !demo && !paused && match.phase !== 'over') changes.open(match);
   padA = a; padB = b; padV = !!g?.buttons[8]?.pressed;
 }
@@ -439,13 +462,14 @@ $('kick').onclick = () => { fill(); open('match'); }; $('back').onclick = () => 
 addEventListener('keydown', (e) => {
   if (screens.now === 'title') { menu.key(e); return; }
   if (screens.now === 'tale') { tale.key(e); return; }
+  if (screens.now === 'season') { desk.key(e); return; }
   if (screens.now === 'rival') { if (e.code === 'Escape') open('title'); else if (!e.repeat && (e.code === 'Space' || e.code === 'Enter')) { e.preventDefault(); stare(); } return; }
   if (changes.on) { changes.key(e); return; }
   if (e.repeat) return;
   if (e.code === 'Escape') { open('title'); return; }
   if (screens.staged) { if (e.code === 'Enter' || e.code === 'Space') { e.preventDefault(); open(document.activeElement === $('back') ? 'title' : 'match'); } return; }
-  if (story && match.phase === 'over' && (e.code === 'Space' || e.code === 'Enter')) { e.preventDefault(); onward(); return; }
-  if (e.code === 'KeyR') { reset(); closeUp = 0; }
+  if ((story || season) && match.phase === 'over' && (e.code === 'Space' || e.code === 'Enter')) { e.preventDefault(); onward(); return; }
+  if (e.code === 'KeyR' && !(season && match.phase === 'over')) { reset(); closeUp = 0; }
   if (e.code === 'KeyB' && !demo && !paused && match.phase !== 'over') changes.open(match);
   if (e.code === 'KeyC') { view = saved.view = view === 'classic' ? 'broadcast' : 'classic'; keep(); }
   if (e.code === 'KeyT') $('fps').hidden = $('panel').hidden = !$('panel').hidden;
@@ -455,7 +479,7 @@ function pause(on: boolean): void { paused = on; $('paused').hidden = !on; if (!
 $('go-on').onclick = () => pause(false); $('quit').onclick = () => open('title'); $('t-pause').onclick = () => { if (!changes.on) pause(!paused); };
 $('t-bench').onclick = () => { if (!demo && !paused && match.phase !== 'over') changes.open(match); };
 // A finger on the final score goes on, as Space or R would.
-document.addEventListener('pointerup', (e) => { if (!touch.on || (e.target as HTMLElement).closest('button') || paused || screens.now !== 'match' || match.phase !== 'over' || performance.now() - whistled < 900) return; if (story) onward(); else { reset(); closeUp = 0; controls.drop(); } });
+document.addEventListener('pointerup', (e) => { if (!touch.on || (e.target as HTMLElement).closest('button') || paused || screens.now !== 'match' || match.phase !== 'over' || performance.now() - whistled < 900) return; if (story || season) onward(); else { reset(); closeUp = 0; controls.drop(); } });
 // A call, a message, another app: the match waits.
 document.addEventListener('visibilitychange', () => { if (document.hidden && touch.on && screens.now === 'match' && !changes.on && match.phase !== 'over') pause(true); });
 
@@ -489,4 +513,4 @@ buildPanel();
 gantry.update(1, 0, 0, harness.set(0, 1, 0)); stage.updatePylon(0, 3, 0); draw(0, 0); gantry.park(); if (demo) open('match', true); else open('title');
 requestAnimationFrame(frame);
 
-if (import.meta.env.DEV) Object.assign(window, { __hit: { get match() { return match; }, meter, stage, open, screens } });
+if (import.meta.env.DEV) Object.assign(window, { __hit: { get match() { return match; }, meter, stage, open, screens, pace, get season() { return season; } } });
