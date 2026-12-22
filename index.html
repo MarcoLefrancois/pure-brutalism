@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>PURE BRUTALISM</title></head>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0c0e11"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><title>PURE BRUTALISM</title></head>
 <body>
 <canvas id="view"></canvas>
 <div class="vignette"></div>
@@ -21,8 +21,8 @@
       <table class="thumbs"><tbody>
         <tr><th>Move</th><td>Left thumb, anywhere</td></tr>
         <tr><th>Sprint</th><td>Push past the ring</td></tr>
-        <tr><th>Shoot, pass, tackle</th><td>Tap the big button</td></tr>
-        <tr><th>Lob, slide tackle</th><td>Hold the big button</td></tr>
+        <tr><th>Shoot, pass, tackle</th><td>Tap anywhere on the right</td></tr>
+        <tr><th>Lob, slide tackle</th><td>Hold anywhere on the right</td></tr>
         <tr><th>Curve a shot</th><td>Slide from the big button to the small one</td></tr>
         <tr><th>Switch player</th><td>Tap the small button</td></tr>
         <tr><th>Link-Up</th><td>Its button, when it lights up</td></tr>
@@ -75,7 +75,7 @@
 <div id="touch">
   <div id="deck"></div><div id="thumb-left"></div>
   <div id="thumb-right"><span id="t-link">Link-Up</span><span id="t-curve">Switch</span><span id="t-fire">Tackle</span></div>
-  <div id="stick"><i></i></div>
+  <div id="stick"><i></i></div><div id="teach" role="status" hidden></div>
   <button id="t-pause" aria-label="Pause"><i></i></button><button id="t-bench">BENCH</button>
 </div>
 <div class="stamina"><span id="who"></span><div><i id="energy"></i><i id="stamina"></i></div></div>

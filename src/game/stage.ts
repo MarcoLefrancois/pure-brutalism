@@ -396,7 +396,7 @@ export class Stage {
   }
 
   setQuality(q: Quality): void {
-    this.quality = q; this.renderer.setPixelRatio(Math.min(devicePixelRatio, q === 'high' ? 1.5 : 0.8));
+    this.quality = q; this.renderer.setPixelRatio(Math.min(devicePixelRatio, q === 'high' ? 1.5 : matchMedia('(pointer: coarse)').matches ? 1.2 : 0.8));
     if (this.sun.castShadow !== (q === 'high')) {
       this.sun.castShadow = q === 'high';
       this.scene.traverse((o) => { if (o instanceof THREE.Mesh) for (const m of [o.material].flat()) (m as THREE.Material).needsUpdate = true; });
@@ -443,9 +443,9 @@ export class Stage {
     this.renderer.setSize(innerWidth, this.height, false); this.composer.setPixelRatio(this.renderer.getPixelRatio()); this.composer.setSize(innerWidth, this.height);
     this.camera.aspect = innerWidth / this.height; this.camera.updateProjectionMatrix();
   }
-  /** On a narrow window the view widens, so that the same width of arena stays visible. */
-  lens(fov: number): void {
-    const a = this.camera.aspect, want = a >= 1.5 ? fov : Math.min(78, (2 * Math.atan((Math.tan((fov * Math.PI) / 360) * 1.5) / a) * 180) / Math.PI);
+  /** On a narrow window the view widens, so that the same width of arena stays visible: `across`, against its height. */
+  lens(fov: number, across = 1.5): void {
+    const a = this.camera.aspect, want = a >= across ? fov : Math.min(78, (2 * Math.atan((Math.tan((fov * Math.PI) / 360) * across) / a) * 180) / Math.PI);
     if (Math.abs(this.camera.fov - want) > 0.01) { this.camera.fov = want; this.camera.updateProjectionMatrix(); }
   }
   /** 0: seen from the side of the pitch. 1: from right above it: no roof, no haze, and the paint turned to be read. */

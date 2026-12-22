@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { ANKLE, AT, BONES, HIP_X, HIP_Y, PARENT, SHIN, THIGH, buildBody, type Bone, type Kit, type Look } from './body';
 import { STRIKES, celebrate, type Celebration } from './celebrate';
 import { contour, detail, toon } from './look';
-import { isSculpted, sculpted, sculpts } from './sculpt';
+import { arrival, isSculpted } from './sculpt';
 
 /** The cuirass, painted: dented steel, a stencilled number in front, the name over it on the back. The left strip stays white for plain paint. */
 function plate(number: number, kit: Kit, name = ''): THREE.CanvasTexture {
@@ -96,7 +96,7 @@ export class Figure {
     this.line = new THREE.SkinnedMesh(c.geometry, contour(0.014)); this.line.frustumCulled = false; this.line.bind(skeleton, mesh.bindMatrix);
     const shade = new THREE.SkinnedMesh(c.shade, UNSEEN); shade.castShadow = true; shade.frustumCulled = false; shade.bind(skeleton, mesh.bindMatrix);
     // The painting already holds its shadows: the lamps only tint it.
-    if (isSculpted(look.name)) void sculpts.then(() => { const s = sculpted(look.name); if (!s) return; mesh.geometry = this.line.geometry = s.geometry; shade.geometry = s.shade; this.material.map = s.map; this.material.color.setScalar(0.62); this.material.emissive.setScalar(0.3); this.material.emissiveMap = s.map; this.material.needsUpdate = true; });
+    if (isSculpted(look.name)) void arrival(look.name).then((s) => { if (!s) return; mesh.geometry = this.line.geometry = s.geometry; shade.geometry = s.shade; this.material.map = s.map; this.material.color.setScalar(0.62); this.material.emissive.setScalar(0.3); this.material.emissiveMap = s.map; this.material.needsUpdate = true; });
     this.root.add(mesh, this.line, shade); this.scale = 1.45 * (1 + (bulk - 1) * 0.6);
     this.root.scale.set(1.45 * bulk, this.scale, 1.45 * bulk);
   }

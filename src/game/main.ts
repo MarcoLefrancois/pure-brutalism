@@ -277,11 +277,13 @@ function draw(dt: number, a: number, pace = 1): void {
   match.pylons.forEach((p, i) => stage.updatePylon(i, p.hits, dt)); debris.update(fdt);
   trauma = Math.max(0, trauma - dt * 2.4); kick.multiplyScalar(Math.exp(-dt * 11));
   // Both views lead toward the ball, pull back when it is far, and never let the player leave the frame.
+  // On a phone held upright the men would be specks: the picture comes closer and follows them sideways.
+  const across = touch.on && innerHeight > innerWidth ? OVERHEAD.phone : 1.5;
   const who = match.active >= 0 ? me : ball.position, k = 1 - Math.exp(-dt * 5), over = view === 'classic', { clamp, lerp } = THREE.MathUtils;
   let tx = THREE.MathUtils.clamp(THREE.MathUtils.clamp(who.x * 0.42 + ball.position.x * 0.58, who.x - 14, who.x + 14), -18, 18), tz = THREE.MathUtils.clamp(THREE.MathUtils.clamp(who.z * 0.42 + ball.position.z * 0.58, who.z - 6, who.z + 6), -9, 8);
   if (over) {
     // The whole width fits on a wide screen: only a narrow one slides sideways.
-    const side = Math.max(0, ARENA.halfY + 1.5 - (OVERHEAD.rows * Math.max(1.5, stage.camera.aspect)) / 2), mid = who.x * 0.42 + ball.position.x * 0.58 + (owner ? attackDir(match, owner.team) * OVERHEAD.lead : 0);
+    const side = Math.max(0, ARENA.halfY + 1.5 - (OVERHEAD.rows * Math.max(across, stage.camera.aspect)) / 2), mid = who.x * 0.42 + ball.position.x * 0.58 + (owner ? attackDir(match, owner.team) * OVERHEAD.lead : 0);
     tx = clamp(clamp(mid, who.x - 8, who.x + 8), -OVERHEAD.end, OVERHEAD.end); tz = clamp(tz, -side, side);
   }
   focus.x += (tx - focus.x) * k; focus.z += (tz - focus.z) * k;
@@ -312,11 +314,11 @@ function draw(dt: number, a: number, pace = 1): void {
   if (low) document.body.classList.add('goal');
   // Close shots stand upright again, whatever the view.
   const above = tilt * (1 - Math.max(low, hero ? closeUp : 0)); stage.above(above); stage.camera.up.set(above, 1 - above, 0).normalize();
-  stage.lens(34 + 14 * low - (34 - OVERHEAD.fov) * above); stage.camera.position.copy(eye); stage.camera.lookAt(look); stage.camera.updateMatrixWorld();
+  stage.lens(34 + 14 * low - (34 - OVERHEAD.fov) * above, THREE.MathUtils.lerp(1.5, across, above)); stage.camera.position.copy(eye); stage.camera.lookAt(look); stage.camera.updateMatrixWorld();
   marker.visible &&= !wide; aim.visible &&= !wide; holder.visible &&= !wide;
   const tag = $('tag'); tag.hidden = wide || match.active < 0; tagAt.set(me.x + 1.5 * above, 3.75 * (1 - above) + me.y * 0.9, me.z).project(stage.camera);
   tag.style.transform = `translate(${(((tagAt.x + 1) / 2) * innerWidth).toFixed(1)}px, ${(((1 - tagAt.y) / 2) * stage.height).toFixed(1)}px) translate(-50%, -100%)`; const mine = match.links[0]; put('tag', mine?.kind === SHOWSTOPPER && mine.a === match.active ? 'Strike it!' : offer ? `${touch.on ? '' : 'E · '}${MOVES[offer.kind]}` : p0.name ?? p0.role); tag.classList.toggle('offer', !!offer || (mine?.kind === SHOWSTOPPER && mine.a === match.active));
-  hunted(wide); if (touch.on) touch.label(owner && owner.id === match.active ? 'Shoot' : 'Tackle', bends && !owner ? 'Curve' : 'Switch', offer ? MOVES[offer.kind] : '');
+  hunted(wide); if (touch.on) { const ours = owner && owner.id === match.active; touch.label(ours ? 'Shoot' : 'Tackle', ours || (bends && !owner) ? 'Curve' : 'Switch', offer ? MOVES[offer.kind] : ''); touch.teach((match.phase === 'play' || match.phase === 'kickoff') && !wide && !demo); }
   const left = p0.energy / ENERGY.full; $('energy').style.transform = `scaleX(${left})`; $('stamina').style.transform = `scaleX(${left * Math.min(1, p0.stamina / breathOf(p0))})`; $('energy').parentElement!.dataset.state = p0.energy < ENERGY.low ? 'low' : p0.energy < ENERGY.tires ? 'tired' : ''; $('who').textContent = label(lead);
   board();
   stage.animate(fdt); stage.render();
@@ -348,6 +350,12 @@ function board(): void {
 }
 
 let last = 0, bank = 0;
+/** A phone that cannot keep up loses its shadows and its glow for this visit, before its owner loses patience. */
+let seen = 0, late = 0, chosen = false;
+function ease(ms: number): void {
+  if (!touch.on || chosen || quality === 'low') return; seen++; if (ms > 24) late++;
+  if (seen >= 150) { if (late > 60) setQuality('low'); seen = late = 0; }
+}
 function frame(t: number): void {
   requestAnimationFrame(frame);
   const ms = last ? t - last : 16.7, dt = Math.min(ms / 1000, 0.1); last = t;
@@ -356,6 +364,7 @@ function frame(t: number): void {
   menuPad(t);
   if (screens.staged && !stage.lost) { screens.draw(dt); if (screens.now === 'rival' && t - faced > 3600) open('match'); return; }
   if (paused || changes.on || stage.lost) { stage.render(); return; }
+  ease(ms);
   const pace = impact.pace(dt, match.freeze > 0); bank += dt * pace; let n = 0;
   while (bank >= TICK && n++ < 6) { tick(); bank -= TICK; }
   if (n > 6) bank = 0;
@@ -408,7 +417,7 @@ const menu = new Menu([
   { name: 'Screen shake', value: () => SHAKES.find(([v]) => v === saved.shake)?.[1] ?? 'Full', change: (d) => { saved.shake = SHAKES[cycle(Math.max(0, SHAKES.findIndex(([v]) => v === saved.shake)), d, 3)][0]; feel.shake = saved.shake; keep(); } },
   { name: 'Camera', value: () => (saved.view === 'classic' ? 'Classic' : 'Broadcast'), change: () => { view = saved.view = saved.view === 'classic' ? 'broadcast' : 'classic'; keep(); } },
   { name: 'Impact Cam', value: () => (saved.slow ? 'On' : 'Off'), change: () => { impact.enabled = saved.slow = !saved.slow; keep(); } },
-  { name: 'Graphics', value: () => (saved.quality === 'high' ? 'High' : 'Low'), change: () => { saved.quality = saved.quality === 'high' ? 'low' : 'high'; setQuality(saved.quality); keep(); } },
+  { name: 'Graphics', value: () => (quality === 'high' ? 'High' : 'Low'), change: () => { chosen = true; saved.quality = quality === 'high' ? 'low' : 'high'; setQuality(saved.quality); keep(); } },
 ], { start: () => open('lineup'), feud: () => { story = begin((Math.random() * 1e9) | 0); shelve(); open('lineup'); }, resume: () => { story = shelved(); if (!story) open('title'); else if (!story.first) open('lineup'); else if (story.tone && !story.second) face(); else open('tale'); }, watch: () => open('match', true), tick: () => { sound.unlock(); sound.step(1.3, 0.8); }, press: () => { sound.unlock(); sound.tackle(false, 0.7); } });
 const tale = new Tale({ tick: () => sound.step(1.3, 0.8), press: () => sound.tackle(false, 0.7), changed: shelve, speak: (t) => { story!.tone = t; shelve(); face(); }, leave: () => { if (story?.second) { story = undefined; shelve(); } open('title'); } });
 $('resume').hidden = !shelved(); $('foe').parentElement!.addEventListener('pointerdown', stare);
@@ -420,7 +429,9 @@ function menuPad(t: number): void {
   else if (changes.on) changes.pad(g, t); else if (g?.buttons[8]?.pressed && !padV && !demo && !paused && match.phase !== 'over') changes.open(match);
   padA = a; padB = b; padV = !!g?.buttons[8]?.pressed;
 }
-$('kick').onclick = () => open('match'); $('back').onclick = () => open('title');
+/** The address bar eats a fifth of a phone lying down. Where the browser refuses, nothing changes. */
+const fill = () => { if (touch.on && !document.fullscreenElement) void document.documentElement.requestFullscreen?.({ navigationUI: 'hide' }).catch(() => {}); };
+$('kick').onclick = () => { fill(); open('match'); }; $('back').onclick = () => open('title');
 addEventListener('keydown', (e) => {
   if (screens.now === 'title') { menu.key(e); return; }
   if (screens.now === 'tale') { tale.key(e); return; }
