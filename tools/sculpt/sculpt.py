@@ -217,5 +217,8 @@ def main():
         f.write(head)
         for a, t in ((pos, '<f4'), (nor, '<f4'), (uv, '<f4'), (bw, '<f4'), (idx, '<u4'), (bi, '<u2')): f.write(a.astype(t).tobytes())
     r = subprocess.run(['node', os.path.join(HERE, 'thin.mjs'), raw, os.path.join(OUT, NAME + '.bin')], capture_output=True, text=True, encoding='utf8'); print(r.stdout, r.stderr); os.remove(raw)
+    # A club may lay its own colours over the finished painting, and a smaller one saves memory.
+    if 'KIT' in globals(): KIT(atlas, CELL)
+    if 'SIZE' in globals(): atlas = cv2.resize(atlas, SIZE, interpolation=cv2.INTER_AREA)
     print(base, 'vertices', len(idx), 'triangles', pos.min(0), pos.max(0)); cv2.imencode('.webp', atlas, [cv2.IMWRITE_WEBP_QUALITY, 90])[1].tofile(os.path.join(OUT, NAME + '.webp'))
 main()
