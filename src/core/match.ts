@@ -41,7 +41,7 @@ const TACKLE_TICKS = 17;
 const SPENT = -1e6;
 const RECOVER_TICKS = 18;
 /**
- * FIRE kept down turns a tackle that has not landed into a slide: longer, wider, takes the legs of anybody whatever he
+ * The other button, without the ball: longer and wider than a charge, it takes the legs of anybody whatever he
  * weighs, and hardly hurts. Missing one leaves the man on the floor. A Disruptor's servo knees go further and steal clean.
  */
 export const SLIDE = { from: 8, time: 22, servo: 1.25, speed: 15, drag: 17, steer: 9, home: 26, reach: 0.65, square: 0.55, see: 2.2, cone: -0.25, low: 1.3, down: 40, up: 30, far: 6.5, spring: 14, harm: 0.35 };
@@ -49,7 +49,8 @@ export const SLIDE = { from: 8, time: 22, servo: 1.25, speed: 15, drag: 17, stee
 export const DIVE_TICKS = 58;
 export const DIVE_GROUND = 36;
 
-export interface Input { x: number; y: number; fire: boolean; sprint: boolean; curve: boolean; link?: boolean; kick?: Kick; dive?: Dive }
+/** Two buttons. `fire`: pass, or tackle without the ball. `strike`: shoot, the longer the harder, or slide without the ball. */
+export interface Input { x: number; y: number; fire: boolean; strike?: boolean; sprint: boolean; curve: boolean; link?: boolean; kick?: Kick; dive?: Dive }
 /** A keeper's leap: sideways speed, and the height of the hands. */
 export interface Dive { vy: number; z: number; feet?: boolean }
 /** A deliberate kick from the AI: exact direction, speed in m/s. People go through FIRE and the aim assist instead. */
@@ -72,7 +73,7 @@ export interface Player {
   hurt: boolean;
   /** Carried off with nobody left to come on: the team plays a man short. */
   out: boolean;
-  fireHeld: number; buffer: number; noPickup: number; linkHeld: boolean;
+  fireHeld: number; strikeHeld: number; buffer: number; /** What the early press asked for. */ first: 'pass' | 'shot'; noPickup: number; linkHeld: boolean;
   /** The one the crowd came for. */
   star: boolean;
   /** Height in the air while thrown. */
@@ -112,7 +113,7 @@ export type GameEvent =
   | { type: 'tackle'; by: number; frozen: boolean; x: number; y: number; dx: number; dy: number; heavy: boolean; power: number; mass: number; victim: number; stripped: boolean }
   | { type: 'pylon'; x: number; y: number; index: number; hits: number; scored: boolean; chain: number; points: number }
   | { type: 'wall'; x: number; y: number; z: number; speed: number; post: boolean }
-  | { type: 'shot'; x: number; y: number; lob: boolean; by: number }
+  | { type: 'shot'; x: number; y: number; lob: boolean; by: number; speed: number }
   | { type: 'pickup'; by: number; speed: number }
   | { type: 'slide'; by: number; x: number; y: number }
   | { type: 'trip'; by: number; victim: number; x: number; y: number; dx: number; dy: number; stripped: boolean; clean: boolean; frozen: boolean }
@@ -165,7 +166,7 @@ export const HURT = { energy: 60, risk: 0.1 };
 const enlist = (m: Member, team: 0 | 1, id: number): Player => ({
   id, team, role: m.role, attr: m.attr, number: m.number, name: m.name, home: m.home, mass: MASS[m.role],
   x: 0, y: 0, vx: 0, vy: 0, fx: 1, fy: 0, mode: 'free', timer: 0, heavy: false,
-  stamina: 1, energy: m.hurt ? HURT.energy : ENERGY.full, hurt: !!m.hurt, out: false, fireHeld: 0, buffer: 0, noPickup: 0, linkHeld: false, star: !!m.star, lift: 0, side: 1, reach: 0,
+  stamina: 1, energy: m.hurt ? HURT.energy : ENERGY.full, hurt: !!m.hurt, out: false, fireHeld: 0, strikeHeld: 0, buffer: 0, first: 'pass', noPickup: 0, linkHeld: false, star: !!m.star, lift: 0, side: 1, reach: 0,
 });
 
 /** Long enough to stop, turn and celebrate. */
@@ -211,7 +212,7 @@ function kickoff(m: Match, keep = false): void {
     if (p.out) continue;
     const d = attackDir(m, p.team);
     p.x = Math.min(p.home[0], p.home[0] > 0 ? -7 : p.home[0]) * d; p.y = p.home[1] * d;
-    Object.assign(p, { vx: 0, vy: 0, fx: d, fy: 0, mode: 'free', timer: 0, buffer: 0, noPickup: 0, fireHeld: 0, lift: 0, stamina: Math.min(breathOf(p), p.stamina + 0.5) });
+    Object.assign(p, { vx: 0, vy: 0, fx: d, fy: 0, mode: 'free', timer: 0, buffer: 0, noPickup: 0, fireHeld: 0, strikeHeld: 0, lift: 0, stamina: Math.min(breathOf(p), p.stamina + 0.5) });
   }
   m.ball = { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, owner: -1, shooter: -1, aftertouch: 0, chain: 0 };
   if (!keep) { m.breakers = [-1, -1, -1]; m.springs = [0, 0, 0]; m.gate = 0; m.overload = { kind: 0, spot: -1, age: 0, wait: OVERLOAD.first }; m.power = [[0, 0, 0], [0, 0, 0]]; }
@@ -276,7 +277,7 @@ function overloads(m: Match): void {
 function shock(m: Match, p: Player, dx: number, dy: number, t: Tuning): void {
   const team = charged(m) as 0 | 1, frozen = m.active === p.id || m.ball.owner === m.active;
   m.power[team][SURGE] = 0;
-  Object.assign(p, { mode: 'down', timer: OVERLOAD.shock, heavy: false, buffer: 0, fireHeld: 0, noPickup: 30, vx: (dx * 11) / p.mass, vy: (dy * 11) / p.mass, fx: -dx, fy: -dy });
+  Object.assign(p, { mode: 'down', timer: OVERLOAD.shock, heavy: false, buffer: 0, fireHeld: 0, strikeHeld: 0, noPickup: 30, vx: (dx * 11) / p.mass, vy: (dy * 11) / p.mass, fx: -dx, fy: -dy });
   if (frozen) m.freeze = t.heavyHitstopTicks;
   m.events.push({ type: 'shock', victim: p.id, team, x: p.x, y: p.y, dx, dy, frozen });
 }
@@ -396,39 +397,50 @@ function readFire(m: Match, p: Player, i: number, input: Input, t: Tuning): void
   if (p.buffer > 0) p.buffer--;
   const pressed = input.fire && p.fireHeld === 0;
   const released = !input.fire && p.fireHeld > 0;
-  const held = p.fireHeld;
+  const held = p.fireHeld, wind = p.strikeHeld, struck = !!input.strike && wind === 0, loosed = !input.strike && wind > 0, b = m.ball;
+  // His own shot is in the air: either button bends it, and nobody lunges after his own ball.
+  if (bending(m, i)) { p.fireHeld = input.fire ? SPENT : 0; p.strikeHeld = input.strike ? SPENT : 0; return; }
   const hasBall = m.ball.owner === i, call = !!input.link && !p.linkHeld; p.linkHeld = !!input.link;
   if (call && startLink(m, p, t)) return;
   if (p.mode === 'free') {
     if (!hasBall && input.dive && p.role === 'Goalkeeper') { if (input.dive.feet) slide(m, p, input); else dive(m, p, input.dive); return; }
     if (hasBall && input.kick) { kick(m, p, i, input.kick); return; }
-    if (hasBall && released) shoot(m, p, i, held >= TAP, input, t);
-    else if (!hasBall && pressed) {
-      const b = m.ball;
+    if (hasBall && loosed) kick(m, p, i, shotOf(m, p, input, t, powerOf(wind)));
+    else if (hasBall && released) kick(m, p, i, m.active === i ? passOf(m, p, held >= TAP, t) : instinct(m, p, held >= TAP, input, t));
+    else if (!hasBall && (pressed || struck)) {
       const near = b.owner < 0 && p.noPickup === 0 && len(b.x - p.x, b.y - p.y) < 2.6;
       // Waiting for the return of a one-two, FIRE means strike it, however early.
       const l = m.links[p.team], due = l?.kind === SHOWSTOPPER && l.a === i;
-      if (near || due) p.buffer = due ? 40 : BUFFER; else lunge(m, p, i, t);
+      if (near || due) { p.buffer = due ? 40 : BUFFER; p.first = struck || due ? 'shot' : 'pass'; } else if (struck) { slide(m, p, input); return; } else lunge(m, p, i, t);
     }
   }
-  p.fireHeld = input.fire ? held + 1 : 0;
+  p.fireHeld = input.fire ? held + 1 : 0; // A shot is wound up with the ball in hand: a slide kept down must not fire what it wins.
+  p.strikeHeld = !input.strike ? 0 : hasBall ? wind + 1 : SPENT;
 }
 
-/** Assisted shot: the goal first, then a teammate in the line of sight, otherwise straight ahead. */
-function shoot(m: Match, p: Player, i: number, lob: boolean, input: Input, t: Tuning): void { kick(m, p, i, aimOf(m, p, lob, input, t)); }
+/** `tap`: a quick shot against the old one speed fits all, `full`: a shot wound up all the way. `late`: ticks before it starts to build. `legs`: running lost at full power. */
+export const STRIKE = { tap: 0.92, full: 1.3, late: 5, time: 40, legs: 0.4 };
+/** 0 for a tap, 1 once the shot is fully wound up. */
+export const powerOf = (held: number): number => Math.max(0, Math.min(1, (held - STRIKE.late) / STRIKE.time));
+/** The person's own ball is on its way, and can still be bent. */
+export const bending = (m: Match, i: number): boolean => m.active === i && m.ball.shooter === i && m.ball.owner < 0 && m.ball.aftertouch > 0;
 
-/** Where the ball would go if he let it go now. `breaker`: the one it is meant for, if any. */
-export function aimOf(m: Match, p: Player, lob: boolean, input: Input, t: Tuning): Kick & { breaker?: number } {
+/** A corner of the goal: the one the stick asks for, or the one he looks at. */
+function atGoal(m: Match, p: Player, input: Input, speed: number, lob = false): Kick {
+  const gx = attackDir(m, p.team) * ARENA.halfX - p.x;
+  let ty = input.y ? Math.sign(input.y) * 2.8 : Math.max(-2.7, Math.min(2.7, p.y + (p.fy / Math.max(0.2, Math.abs(p.fx))) * Math.abs(gx)));
+  // No corner chosen and the keeper right in the way: the shot looks for the open side by itself.
+  const k = m.players.find((o) => o.team !== p.team && o.role === 'Goalkeeper'), at = k ? (k.x - p.x) / gx : 0;
+  if (k && !input.y && at > 0 && at < 1) { const room = (y: number) => Math.abs(p.y + (y - p.y) * at - k.y); if (room(ty) < 1.4) ty = room(2.4) >= room(-2.4) ? 2.4 : -2.4; }
+  const n = len(gx, ty - p.y); return { x: gx / n, y: (ty - p.y) / n, speed, lob };
+}
+
+/** A man nobody controls who meets the ball mid-stride: goal, mate or breaker, whatever is best in front of him. */
+function instinct(m: Match, p: Player, lob: boolean, input: Input, t: Tuning): Kick {
   const full = (lob ? t.lobSpeed : t.shotSpeed) * throwOf(p), d = attackDir(m, p.team);
   const gx = d * ARENA.halfX - p.x, gd = len(gx, p.y);
-  if (gd < 25 && (gx * p.fx - p.y * p.fy) / gd > 0.8) {
-    let ty = input.y ? Math.sign(input.y) * 2.8 : Math.max(-2.7, Math.min(2.7, p.y + (p.fy / Math.max(0.2, Math.abs(p.fx))) * Math.abs(gx)));
-    // No corner chosen and the keeper right in the way: the shot looks for the open side by itself.
-    const k = m.players.find((o) => o.team !== p.team && o.role === 'Goalkeeper'), at = k ? (k.x - p.x) / gx : 0;
-    if (k && !input.y && at > 0 && at < 1) { const room = (y: number) => Math.abs(p.y + (y - p.y) * at - k.y); if (room(ty) < 1.4) ty = room(2.4) >= room(-2.4) ? 2.4 : -2.4; }
-    const n = len(gx, ty - p.y); return { x: gx / n, y: (ty - p.y) / n, speed: full, lob };
-  }
-  let best = 0.88, aim: Kick & { breaker?: number } = { x: p.fx, y: p.fy, speed: full, lob };
+  if (gd < 25 && (gx * p.fx - p.y * p.fy) / gd > 0.8) return atGoal(m, p, input, full, lob);
+  let best = 0.88, aim: Kick = { x: p.fx, y: p.fy, speed: full, lob };
   for (const o of m.players) {
     if (o.team !== p.team || o === p || o.mode === 'down') continue;
     const d0 = len(o.x - p.x, o.y - p.y); if (d0 < 3 || d0 > 26) continue;
@@ -439,8 +451,35 @@ export function aimOf(m: Match, p: Player, lob: boolean, input: Input, t: Tuning
   // A breaker still to be thrown, square in front, is worth more than a pass that happens to be there.
   BREAKERS.forEach((q, index) => {
     const x = q.x - p.x, y = q.y - p.y, n = len(x, y), cos = (x * p.fx + y * p.fy) / n;
-    if (m.breakers[index] !== p.team && n < 13 && cos > 0.93 && cos > best - 0.03) { best = cos; aim = { x: x / n, y: y / n, speed: full, lob: false, breaker: index }; }
+    if (m.breakers[index] !== p.team && n < 13 && cos > 0.93 && cos > best - 0.03) { best = cos; aim = { x: x / n, y: y / n, speed: full, lob: false }; }
   });
+  return aim;
+}
+
+/** The shot: the goal when he faces it, then a breaker, otherwise straight ahead. `breaker`: the one it is meant for, if any. */
+export function shotOf(m: Match, p: Player, input: Input, t: Tuning, power = 0): Kick & { breaker?: number } {
+  const speed = t.shotSpeed * throwOf(p) * (STRIKE.tap + (STRIKE.full - STRIKE.tap) * power), d = attackDir(m, p.team);
+  const gx = d * ARENA.halfX - p.x, gd = len(gx, p.y);
+  if (gd < 27 && (gx * p.fx - p.y * p.fy) / gd > 0.75) return atGoal(m, p, input, speed);
+  let best = 0.9, aim: Kick & { breaker?: number } = { x: p.fx, y: p.fy, speed, lob: false };
+  BREAKERS.forEach((q, index) => {
+    const x = q.x - p.x, y = q.y - p.y, n = len(x, y), cos = (x * p.fx + y * p.fy) / n;
+    if (m.breakers[index] !== p.team && n < 14 && cos > best) { best = cos; aim = { x: x / n, y: y / n, speed, lob: false, breaker: index }; }
+  });
+  return aim;
+}
+
+/** The pass: the mate he looks at, near before far. The keeper only when he is looked at squarely. Nobody there: straight ahead. */
+export function passOf(m: Match, p: Player, lob: boolean, t: Tuning): Kick {
+  const full = (lob ? t.lobSpeed : t.shotSpeed) * throwOf(p);
+  let best = 0.55, aim: Kick = { x: p.fx, y: p.fy, speed: lob ? full : Math.min(full, 26), lob };
+  for (const o of m.players) {
+    if (o.team !== p.team || o === p || o.mode === 'down' || o.out) continue;
+    const d0 = len(o.x - p.x, o.y - p.y); if (d0 < 3 || d0 > 28) continue;
+    const speed = lob ? full : Math.min(full, 17 + d0 * 0.8), lead = d0 / speed;
+    const x = o.x + o.vx * lead - p.x, y = o.y + o.vy * lead - p.y, n = len(x, y), cos = (x * p.fx + y * p.fy) / n, rank = cos - d0 * 0.008;
+    if (cos > (o.role === 'Goalkeeper' ? 0.93 : 0.6) && rank > best - 0.2) { best = rank + 0.2; aim = { x: x / n, y: y / n, speed, lob }; }
+  }
   return aim;
 }
 
@@ -451,7 +490,7 @@ function kick(m: Match, p: Player, i: number, k: Kick): void {
   b.owner = -1; b.shooter = i; b.chain = 0; b.aftertouch = AFTERTOUCH;
   b.vx = k.x * k.speed; b.vy = k.y * k.speed; b.vz = k.lob ? 9 : 0; b.z = k.lob ? 1.2 : 0.6;
   p.fx = k.x; p.fy = k.y; p.noPickup = 15; p.buffer = 0;
-  m.events.push({ type: 'shot', x: b.x, y: b.y, lob: k.lob, by: i });
+  m.events.push({ type: 'shot', x: b.x, y: b.y, lob: k.lob, by: i, speed: k.speed });
 }
 
 function lunge(m: Match, p: Player, i: number, t: Tuning): void {
@@ -505,7 +544,7 @@ function slide(m: Match, p: Player, input: Input): void {
   const to = prey(m, p); if (to && to.x * p.fx + to.y * p.fy > SLIDE.cone) { p.fx = to.x; p.fy = to.y; }
   const own = slideOf(p); p.vx = p.fx * own.speed; p.vy = p.fy * own.speed;
   // The press is spent: letting go later must never shoot a ball won on the way.
-  p.mode = 'slide'; p.heavy = false; p.timer = own.time; p.fireHeld = SPENT;
+  p.mode = 'slide'; p.heavy = false; p.timer = own.time; p.fireHeld = p.strikeHeld = SPENT;
   m.events.push({ type: 'slide', by: p.id, x: p.x, y: p.y });
 }
 
@@ -519,7 +558,7 @@ function resolveSlide(m: Match, p: Player, t: Tuning): void {
   };
   const c = m.players[m.ball.owner], o = c && hit(c) ? c : m.players.find(hit); if (!o) return;
   const b = m.ball, stripped = c === o; if (stripped && charged(m) === o.team) { shock(m, p, -p.fx, -p.fy, t); return; }
-  Object.assign(o, { mode: 'down', timer: SLIDE.down, buffer: 0, fireHeld: 0, noPickup: 30, vx: o.vx * 0.5 + p.fx * 4, vy: o.vy * 0.5 + p.fy * 4 });
+  Object.assign(o, { mode: 'down', timer: SLIDE.down, buffer: 0, fireHeld: 0, strikeHeld: 0, noPickup: 30, vx: o.vx * 0.5 + p.fx * 4, vy: o.vy * 0.5 + p.fy * 4 });
   wear(m, p, o, SLIDE.harm);
   const clean = stripped && (p.role === 'Disruptor' || p.role === 'Goalkeeper'), frozen = m.active === p.id || m.active === o.id;
   if (stripped) Object.assign(b, { owner: clean ? p.id : -1, shooter: -1, aftertouch: 0, chain: 0, x: p.x + p.fx, y: p.y + p.fy, vx: p.fx * 5, vy: p.fy * 5, vz: 2, z: 0.5 });
@@ -538,12 +577,13 @@ function movePlayer(p: Player, input: Input, hasBall: boolean, t: Tuning, load =
   if (p.noPickup > 0) p.noPickup--;
   const mag = len(input.x, input.y);
   const moving = mag > 0.15;
-  const sprinting = p.mode === 'free' && input.sprint && moving && p.stamina > 0;
+  // Winding up a shot costs the legs: that is the moment to hit him.
+  const wound = hasBall ? powerOf(p.strikeHeld) : 0, sprinting = p.mode === 'free' && input.sprint && moving && p.stamina > 0 && !wound;
   p.stamina = Math.max(0, Math.min(breathOf(p), p.stamina + (sprinting ? (-0.45 * (1.7 - p.attr.STA / 100)) / grit : 0.22 * grit * lung) * TICK));
   if (p.mode === 'free') {
     const nx = moving ? input.x / Math.max(1, mag) : 0;
     const ny = moving ? input.y / Math.max(1, mag) : 0;
-    const top = (sprinting ? t.sprintSpeed : t.runSpeed) * (hasBall ? 0.94 : 1) * speedOf(p) * load;
+    const top = (sprinting ? t.sprintSpeed : t.runSpeed) * (hasBall ? 0.94 : 1) * (1 - STRIKE.legs * wound) * speedOf(p) * load;
     const ax = nx * top - p.vx, ay = ny * top - p.vy, a = len(ax, ay);
     // Braking or cutting back bites harder than launching. A keeper lives on short steps.
     const slowing = nx * p.vx + ny * p.vy < 0 || !moving;
@@ -624,7 +664,7 @@ function risk(m: Match, p: Player, o: Player, excess: number, t: Tuning): void {
 
 function startLink(m: Match, p: Player, t: Tuning): boolean {
   const l = linkFor(m, p); if (!l) return false;
-  m.links[p.team] = l; for (const q of [p, m.players[l.b]]) { q.stamina -= costOf(m, p.team); q.buffer = 0; q.fireHeld = 0; }
+  m.links[p.team] = l; for (const q of [p, m.players[l.b]]) { q.stamina -= costOf(m, p.team); q.buffer = 0; q.fireHeld = q.strikeHeld = 0; }
   m.events.push({ type: 'link', move: 'start', kind: l.kind, team: p.team, a: l.a, b: l.b, x: l.x, y: l.y });
   if (l.kind === SHOWSTOPPER) {
     const q = m.players[l.b], x = q.x + q.vx * 0.12 - p.x, y = q.y + q.vy * 0.12 - p.y, d = len(x, y) || 1;
@@ -683,7 +723,7 @@ function guillotine(m: Match, l: Link, t: Tuning): void {
 function slam(m: Match, l: Link, o: Player, men: Player[], t: Tuning): void {
   const p = damageOf(men[0].attr, o.attr) >= damageOf(men[1].attr, o.attr) ? men[0] : men[1], b = m.ball, side = random(m) < 0.5 ? -1 : 1;
   for (const q of men) { q.mode = 'recover'; q.timer = 14; q.vx *= 0.15; q.vy *= 0.15; }
-  Object.assign(o, { mode: 'down', timer: LINK.down, buffer: 0, fireHeld: 0, noPickup: 30, vx: p.fx * 3, vy: p.fy * 3, fx: -p.fx, fy: -p.fy });
+  Object.assign(o, { mode: 'down', timer: LINK.down, buffer: 0, fireHeld: 0, strikeHeld: 0, noPickup: 30, vx: p.fx * 3, vy: p.fy * 3, fx: -p.fx, fy: -p.fy });
   Object.assign(b, { owner: -1, shooter: -1, aftertouch: 0, chain: 0, vx: -p.fy * side * 6, vy: p.fx * side * 6, vz: 6, z: 1 });
   const excess = wear(m, p, o, LINK.harm); m.freeze = t.heavyHitstopTicks + 3; endLink(m, l, 'made');
   m.events.push({ type: 'tackle', by: p.id, frozen: true, x: o.x, y: o.y, dx: p.fx, dy: p.fy, heavy: true, power: 1, mass: (men[0].mass + men[1].mass) / 2, victim: o.id, stripped: true });
@@ -708,8 +748,9 @@ function resolveTackle(m: Match, i: number, t: Tuning, input: Input = NO_INPUT):
     const dx = q.x - p.x, dy = q.y - p.y;
     return len(dx, dy) <= PLAYER_R * 2 + 0.35 && dx * p.fx + dy * p.fy >= 0;
   });
-  if (!o) { if (p.fireHeld > SLIDE.from && !lands(m, p)) slide(m, p, input); return; }
-  if (p.fireHeld > 0) p.fireHeld = SPENT;
+  // A charge about to miss can still go to the floor.
+  if (!o) { if (input.strike && (input.fire ? p.fireHeld > SLIDE.from : p.timer < TACKLE_TICKS - SLIDE.from) && !lands(m, p)) slide(m, p, input); return; }
+  if (p.fireHeld > 0) p.fireHeld = SPENT; if (p.strikeHeld > 0) p.strikeHeld = SPENT;
   const carrier = m.ball.owner === o.id;
   // Laying hands on a charged carrier: the one who tackles takes the current.
   if (carrier && charged(m) === o.team) { shock(m, p, -p.fx, -p.fy, t); return; }
@@ -726,7 +767,7 @@ function resolveTackle(m: Match, i: number, t: Tuning, input: Input = NO_INPUT):
   p.timer = holds ? 26 : 8;
   if (holds) { o.vx *= 0.4; o.vy *= 0.4; } else {
     const push = (p.heavy ? t.heavyKnockback : t.knockback) * Math.max(0.7, Math.min(1.35, Math.sqrt(p.mass / o.mass))) * (1 - ENERGY.soft * worn(p));
-    o.mode = 'down'; o.timer = p.heavy ? t.heavyDownTicks : t.downTicks; o.buffer = 0; o.fireHeld = 0;
+    o.mode = 'down'; o.timer = p.heavy ? t.heavyDownTicks : t.downTicks; o.buffer = 0; o.fireHeld = o.strikeHeld = 0;
     o.vx = p.fx * push; o.vy = p.fy * push; o.fx = -p.fx; o.fy = -p.fy;
   }
   const excess = wear(m, p, o);
@@ -765,7 +806,7 @@ function moveBall(m: Match, inputs: (Input | undefined)[], t: Tuning): void {
   if (b.aftertouch > 0) {
     b.aftertouch--;
     const input = inputs[b.shooter], v = len(b.vx, b.vy);
-    if (input?.curve && v > 1) {
+    if (input && (input.curve || (b.shooter === m.active && (input.fire || input.strike))) && v > 1) {
       // Only the sideways part of the stick bends the ball: it turns, it never speeds up.
       const nx = -b.vy / v, ny = b.vx / v, side = input.x * nx + input.y * ny;
       b.vx += nx * side * t.curve * TICK; b.vy += ny * side * t.curve * TICK;
@@ -829,7 +870,7 @@ function take(m: Match, p: Player, speed: number, input: Input, t: Tuning): true
   b.owner = p.id; b.aftertouch = 0; b.chain = 0;
   const l = m.links[p.team]; if (l?.kind === SHOWSTOPPER && l.a === p.id && l.step === 1) { l.step = 2; l.age = 0; }
   m.events.push({ type: 'pickup', by: p.id, speed });
-  if (p.buffer > 0) shoot(m, p, p.id, false, input, t);
+  if (p.buffer > 0) kick(m, p, p.id, p.first === 'shot' ? shotOf(m, p, input, t) : m.active === p.id ? passOf(m, p, false, t) : instinct(m, p, false, input, t));
   return true;
 }
 

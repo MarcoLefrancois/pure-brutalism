@@ -21,7 +21,7 @@ export function chooseActive(m: Match, team: 0 | 1, input: Input, switchPressed:
   if (b.aftertouch > 0 && b.shooter === m.active) return;
   if (switchPressed) return set((order[0].id === m.active ? order[1] : order[0]).id);
   const slack = owner ? 12 : 7;
-  if (m.activeFor > 45 && !input.fire && now.mode !== 'tackle' && now.mode !== 'slide' && far(now) > far(order[0]) + slack) set(order[0].id);
+  if (m.activeFor > 45 && !input.fire && !input.strike && now.mode !== 'tackle' && now.mode !== 'slide' && far(now) > far(order[0]) + slack) set(order[0].id);
 }
 
 /** One tick of a real match: AI everywhere, plus an optional person on team 0. Returns the inputs used, for replays. */
@@ -30,8 +30,8 @@ export function play(m: Match, human?: Input, switchPressed = false, t: Tuning =
   const inputs = aiInputs(m);
   if (human && m.active >= 0) {
     // Hands off the stick without the ball: the player keeps his place in the team, but never tackles or kicks by himself.
-    const away = !human.x && !human.y && !human.fire && m.ball.owner !== m.active && m.activeFor > 20;
-    inputs[m.active] = away ? { ...inputs[m.active], fire: false, kick: undefined } : human;
+    const away = !human.x && !human.y && !human.fire && !human.strike && m.ball.owner !== m.active && m.activeFor > 20;
+    inputs[m.active] = away ? { ...inputs[m.active], fire: false, strike: false, kick: undefined } : human;
   }
   step(m, inputs, t);
   return inputs;

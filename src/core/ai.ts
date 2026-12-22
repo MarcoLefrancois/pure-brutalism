@@ -78,8 +78,7 @@ function think(m: Match, p: Player, v: View): Input {
     // The return of a one-two is struck at once, away from the keeper.
     const foe = v.foes.find((o) => o.role === 'Goalkeeper')!; return aimed(m, p, v.dir * ARENA.halfX, (foe.y > 0 ? -1 : 1) * (1.6 + random(m) * 1.3), 34, false);
   }
-  // Going for the legs is the same press, kept down.
-  if (p.mode !== 'free') { brain.windup = 0; return p.mode === 'tackle' && brain.legs ? { ...NO_INPUT, fire: true } : NO_INPUT; }
+  if (p.mode !== 'free') { brain.windup = 0; return p.mode === 'tackle' && brain.legs ? { ...NO_INPUT, fire: true, strike: true } : NO_INPUT; }
   brain.legs = false;
   if (m.phase !== 'play') return go(m, p, Math.min(p.home[0], -3) * v.dir, p.home[1] * v.dir);
   if (m.ball.owner === p.id) return carry(m, p, v);
@@ -150,6 +149,7 @@ function hunt(m: Match, p: Player, o: Player): Input {
   if (charged(m) === o.team && p.attr.INT > 65 && m.power[o.team][SURGE] > 25) return d < 3 ? { ...run, x: 0, y: 0, sprint: false } : run;
   // A Disruptor who is being left behind goes for the legs. It is his trade, and nobody else's habit.
   if (p.role === 'Disruptor' && d > 3.6 && d < SLIDE.far && brain.cooldown === 0 && p.fireHeld === 0 && m.brains[o.id].held > 30 && ((o.x - p.x) * p.fx + (o.y - p.y) * p.fy) / d > 0.8) {
+    // He charges, and goes down only if the charge would miss.
     brain.legs = true; brain.cooldown = danger ? 150 : 260; return { ...run, fire: true };
   }
   // The carrier gets a moment to look up before anyone may launch.

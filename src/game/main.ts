@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import './style.css';
-import { ARENA, aimOf, NO_INPUT, synergy, INJURY_TICKS, BREAKER, ENERGY, breathOf, KINDS, OVERLOAD, SPOTS, charged, SHUTTERS, heldBy, multiplier, shutterLift, shutterWarns, BALL_R, TICK, attackDir, createMatch, type GameEvent, type Match, GOAL_TICKS, rivalOf } from '../core/match';
+import { ARENA, shotOf, bending, powerOf, STRIKE, NO_INPUT, synergy, INJURY_TICKS, BREAKER, ENERGY, breathOf, KINDS, OVERLOAD, SPOTS, charged, SHUTTERS, heldBy, multiplier, shutterLift, shutterWarns, BALL_R, TICK, attackDir, createMatch, type GameEvent, type Match, GOAL_TICKS, rivalOf } from '../core/match';
 import { play } from '../core/session';
 import { CELEBRATIONS, type Celebration } from './celebrate';
 import { MASS, type Role } from '../core/squads';
@@ -204,7 +204,11 @@ function onEvent(e: GameEvent): void {
       const all = match.events.filter((q) => q.type === 'swap' && q.team === e.team); if (all[0] !== e) break;
       notice(e.team, all.length > 1 ? `${all.length} changes` : `${e.on.number} ${e.on.name ?? e.on.role} on`); sound.land(1.2, 0.6); break;
     }
-    case 'shot': bends = match.players[e.by].team === 0; sound.shot(e.lob); if (match.players[e.by].role === 'Goalkeeper') thrown[e.by] = 0.38; break;
+    case 'shot': {
+      // Wound up well past a tap: it leaves with a kick.
+      const hard = match.active === e.by ? THREE.MathUtils.clamp((e.speed / tuning.shotSpeed - 1) / (STRIKE.full - 1), 0, 1) : 0; if (hard > 0.3) { trauma = Math.min(1, trauma + 0.3 * hard); controls.rumble(0.7 * hard, 0.5, 110); debris.burst(e.x, 0.8, e.y, Math.round(16 * hard), 6, 0xffe2a0, 0.12); }
+      sound.shot(e.lob); if (match.players[e.by].role === 'Goalkeeper') thrown[e.by] = 0.38; break;
+    }
     case 'pickup': sound.pickup(Math.min(1, e.speed / 34)); break;
     case 'lunge': sound.lunge(); break;
   }
@@ -228,8 +232,6 @@ const crowded = (hero: { x: number; z: number }, q: { x: number; z: number }, st
 
 /** Last man on the ball: with nobody at the controls, the display and the camera stay with the play. */
 let lastOn = 0;
-/** Our own shot is in the air: the small button bends it. */
-let bends = false;
 /** `pace`: how fast the match runs under the Impact Cam. The camera itself keeps real time. */
 function draw(dt: number, a: number, pace = 1): void {
   const frozen = match.freeze > 0, fdt = frozen ? 0 : dt * pace;
@@ -255,13 +257,15 @@ function draw(dt: number, a: number, pace = 1): void {
     hurt[i] = Math.max(0, hurt[i] - (pace < 1 ? dt : fdt) * 7); wake[i] = Math.max(0, wake[i] - fdt / 1.7); const beat = wake[i] * Math.abs(Math.cos((1 - wake[i]) * Math.PI * 2)) * 0.36;
     if (hurt[i] >= beat) f.material.emissive.setRGB(1, 0.85, 0.6); else f.material.emissive.setHex(p.team ? COLORS.red : COLORS.cyan); f.material.emissiveIntensity = Math.max(hurt[i], beat);
   });
-  if (match.ball.owner >= 0) { lastOn = match.ball.owner; bends = false; }
+  if (match.ball.owner >= 0) lastOn = match.ball.owner;
   const lead = match.active >= 0 ? match.active : lastOn, me = figures[lead].root.position, p0 = match.players[lead], owner = match.players[match.ball.owner];
-  const on = owner && owner.id === match.active && match.phase === 'play' ? aimOf(match, owner, false, NO_INPUT, tuning).breaker : undefined;
+  const on = owner && owner.id === match.active && match.phase === 'play' ? shotOf(match, owner, NO_INPUT, tuning).breaker : undefined;
   match.breakers.forEach((h, i) => stage.updateBreaker(i, h, fdt, match.springs[i] < BREAKER.warn, on === i)); SHUTTERS.forEach((_, i) => stage.updateShutter(i, shutterLift(match, i), shutterWarns(match, i), fdt));
   marker.visible = aim.visible = match.active >= 0;
   holder.visible = !!owner; if (owner) holder.position.set(figures[owner.id].root.position.x, 0.025, figures[owner.id].root.position.z);
   marker.position.set(me.x, 0.03, me.z); aim.position.set(me.x + p0.fx * 1.5, 0.12, me.z + p0.fy * 1.5); aim.rotation.z = -Math.atan2(p0.fx, p0.fy);
+  // The arrow grows with the shot, and the button and the name fill up.
+  const wind = match.ball.owner === match.active && match.active >= 0 && match.phase === 'play' ? powerOf(p0.strikeHeld) : 0; aim.scale.set(1 + wind * 0.6, 1 + wind * 2.4, 1); document.body.style.setProperty('--wind', `${Math.round(wind * 100)}%`); document.body.classList.toggle('winding', wind > 0); document.body.classList.toggle('full', wind === 1);
   ball.position.lerpVectors(prev.b, now.b, a); ball.position.y += BALL_R; steel.update(!!owner, match.ball.z, fdt);
   sound.roll(!frozen && !paused && !owner && match.phase === 'play' && match.ball.z < 0.12 ? Math.min(1, Math.hypot(match.ball.vx, match.ball.vy) / 26) * nearby(match.ball.x, match.ball.y) : 0);
   if (!frozen) { past.unshift(ball.position.clone()); past.length = Math.min(past.length, TRAIL); }
@@ -318,7 +322,7 @@ function draw(dt: number, a: number, pace = 1): void {
   marker.visible &&= !wide; aim.visible &&= !wide; holder.visible &&= !wide;
   const tag = $('tag'); tag.hidden = wide || match.active < 0; tagAt.set(me.x + 1.5 * above, 3.75 * (1 - above) + me.y * 0.9, me.z).project(stage.camera);
   tag.style.transform = `translate(${(((tagAt.x + 1) / 2) * innerWidth).toFixed(1)}px, ${(((1 - tagAt.y) / 2) * stage.height).toFixed(1)}px) translate(-50%, -100%)`; const mine = match.links[0]; put('tag', mine?.kind === SHOWSTOPPER && mine.a === match.active ? 'Strike it!' : offer ? `${touch.on ? '' : 'E · '}${MOVES[offer.kind]}` : p0.name ?? p0.role); tag.classList.toggle('offer', !!offer || (mine?.kind === SHOWSTOPPER && mine.a === match.active));
-  hunted(wide); if (touch.on) { const ours = owner && owner.id === match.active; touch.label(ours ? 'Shoot' : 'Tackle', ours || (bends && !owner) ? 'Curve' : 'Switch', offer ? MOVES[offer.kind] : ''); touch.teach((match.phase === 'play' || match.phase === 'kickoff') && !wide && !demo); }
+  hunted(wide); if (touch.on) { const ours = owner && owner.id === match.active; const bend = bending(match, match.active); touch.label(ours ? 'Pass' : bend ? 'Curve' : 'Tackle', ours ? 'Shoot' : bend ? 'Curve' : 'Slide', !ours && !bend, offer ? MOVES[offer.kind] : ''); touch.teach((match.phase === 'play' || match.phase === 'kickoff') && !wide && !demo); }
   const left = p0.energy / ENERGY.full; $('energy').style.transform = `scaleX(${left})`; $('stamina').style.transform = `scaleX(${left * Math.min(1, p0.stamina / breathOf(p0))})`; $('energy').parentElement!.dataset.state = p0.energy < ENERGY.low ? 'low' : p0.energy < ENERGY.tires ? 'tired' : ''; $('who').textContent = label(lead);
   board();
   stage.animate(fdt); stage.render();
