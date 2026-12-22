@@ -10,6 +10,8 @@ import { Controls } from './controls';
 import { Figure, type Pose } from './figure';
 import { Debris } from './fx';
 import { GRAB, Gantry, lifted } from './gantry';
+import { MOVES } from '../core/links';
+import { LinkUps } from './linkups';
 import { Menu } from './menu';
 import { Meter } from './meter';
 import { OVERLOAD_COLORS, Overloads } from './overloads';
@@ -75,6 +77,7 @@ const trail = new THREE.InstancedMesh(new THREE.SphereGeometry(BALL_R, 8, 6), ne
 trail.frustumCulled = false; stage.scene.add(ball, trail);
 const screens = new Screens(stage, figures, ball), eye = new THREE.Vector3(), look = new THREE.Vector3(), tagAt = new THREE.Vector3();
 const overloads = new Overloads(stage.scene, stage.shutters[0].slab.material as THREE.MeshStandardMaterial, match.players.length); let sparkIn = 0;
+const linkups = new LinkUps(stage.scene);
 const past: THREE.Vector3[] = [], dummy = new THREE.Object3D();
 
 interface Snap { p: { x: number; y: number }[]; b: THREE.Vector3 }
@@ -116,6 +119,13 @@ function onEvent(e: GameEvent): void {
       const n = nearby(e.x, e.y), c = e.team ? COLORS.red : COLORS.cyan; sound.breaker(e.held, n); stage.breakers[e.index].flash = 1; stage.crowd.excite(0.3 + 0.35 * e.held);
       debris.burst(e.x, 1.7, e.y * 0.97, 34 + 14 * e.held, 10, c, 0.11, 0, -Math.sign(e.y) * 5); trauma = Math.min(1, trauma + 0.2 + 0.1 * e.held); if (match.players[e.by].team === 0) controls.rumble(0.1, 0.9, 80);
       $('power').animate([{ transform: 'translateX(-50%) scale(1.22)' }, { transform: 'translateX(-50%) scale(1)' }], { duration: 260, easing: 'ease-out' }); break;
+    }
+    case 'link': {
+      const n = nearby(e.x, e.y), mine = e.a === match.active || e.b === match.active, loud = mine ? 1 : n;
+      if (e.move === 'start') { sound.link(e.kind, loud); wake[e.a] = wake[e.b] = 0.62; if (mine) controls.rumble(0.1, 0.6, 90); }
+      if (e.move === 'made') { sound.linked(e.kind, loud); stage.crowd.excite(e.kind ? 1.7 : 1.2); notice(e.team, MOVES[e.kind]); }
+      if (e.move === 'broken') { sound.snapped(loud); stage.crowd.excite(0.7); for (const id of [e.a, e.b]) for (let i = 0; i < 3; i++) stage.smoke(match.players[id].x, 1.5 + i * 0.3, match.players[id].y); notice(e.team, 'Broken Link', true); if (mine) controls.rumble(0.7, 0.2, 260); }
+      break;
     }
     case 'rally': { sound.rally(); stage.crowd.excite(1.1); match.players.forEach((p) => { if (p.team === e.team && !p.out) { wake[p.id] = 1; stage.dust(p.x, p.y, 1); } }); if (e.team === 0) controls.rumble(0.5, 0.2, 380); break; }
     case 'injury': {
@@ -207,8 +217,9 @@ function draw(dt: number, a: number): void {
     dummy.updateMatrix(); trail.setMatrixAt(i, dummy.matrix);
   }
   trail.instanceMatrix.needsUpdate = true;
-  const live = charged(match) >= 0; ballMat.emissive.setHex(live ? OVERLOAD_COLORS[1] : 0x4a3200); ballMat.emissiveIntensity = live ? 1.6 : 1; (trail.material as THREE.MeshBasicMaterial).color.setHex(live ? OVERLOAD_COLORS[1] : COLORS.amber); (holder.material as THREE.MeshBasicMaterial).color.setHex(live ? OVERLOAD_COLORS[1] : COLORS.amber);
+  const live = charged(match) >= 0, relayed = match.links.findIndex((l) => l && !l.kind && l.bounced); ballMat.emissive.setHex(live ? OVERLOAD_COLORS[1] : 0x4a3200); ballMat.emissiveIntensity = live ? 1.6 : 1; (trail.material as THREE.MeshBasicMaterial).color.setHex(live ? OVERLOAD_COLORS[1] : relayed >= 0 ? (relayed ? COLORS.red : COLORS.cyan) : COLORS.amber); (holder.material as THREE.MeshBasicMaterial).color.setHex(live ? OVERLOAD_COLORS[1] : COLORS.amber);
   if (live && (sparkIn -= fdt) <= 0) { sparkIn = 0.05 + Math.random() * 0.09; sound.spark(nearby(ball.position.x, ball.position.z)); }
+  const offer = linkups.update(match, (id) => figures[id].root.position, fdt);
   overloads.update(match, (id) => figures[id].root.position, ball.position, fdt);
   match.pylons.forEach((p, i) => stage.updatePylon(i, p.hits, dt)); debris.update(fdt);
   trauma = Math.max(0, trauma - dt * 2.4); kick.multiplyScalar(Math.exp(-dt * 11));
@@ -236,7 +247,7 @@ function draw(dt: number, a: number): void {
   stage.lens(34); stage.camera.position.copy(eye); stage.camera.lookAt(look); stage.camera.updateMatrixWorld();
   marker.visible &&= !hero; aim.visible &&= !hero; holder.visible &&= !hero;
   const tag = $('tag'); tag.hidden = !!hero || match.active < 0; tagAt.set(me.x, 3.75, me.z).project(stage.camera);
-  tag.style.transform = `translate(${(((tagAt.x + 1) / 2) * innerWidth).toFixed(1)}px, ${(((1 - tagAt.y) / 2) * innerHeight).toFixed(1)}px) translate(-50%, -100%)`; put('tag', p0.name ?? p0.role);
+  tag.style.transform = `translate(${(((tagAt.x + 1) / 2) * innerWidth).toFixed(1)}px, ${(((1 - tagAt.y) / 2) * innerHeight).toFixed(1)}px) translate(-50%, -100%)`; put('tag', offer ? `E · ${MOVES[offer.kind]}` : p0.name ?? p0.role); tag.classList.toggle('offer', !!offer);
   const left = p0.energy / ENERGY.full; $('energy').style.transform = `scaleX(${left})`; $('stamina').style.transform = `scaleX(${left * Math.min(1, p0.stamina / breathOf(p0))})`; $('energy').parentElement!.dataset.state = p0.energy < ENERGY.low ? 'low' : p0.energy < ENERGY.tires ? 'tired' : ''; $('who').textContent = label(lead);
   board();
   stage.animate(fdt); stage.render();
@@ -245,6 +256,9 @@ function draw(dt: number, a: number): void {
 const chips = ['boost-a', 'boost-b'].map((id) => KINDS.map((name, kind) => { const el = document.createElement('span'); el.textContent = name; el.style.setProperty('--tint', `#${OVERLOAD_COLORS[kind].toString(16)}`); el.hidden = true; $(id).append(el); return el; }));
 /** The club's own strength: lit while it works, its bar shorter with every starter carried off. */
 const plates = (['boost-a', 'boost-b'] as const).map((id, team) => { const el = document.createElement('span'); el.className = 'synergy'; el.textContent = match.squads[team].synergy ?? ''; el.style.setProperty('--tint', `var(--${team ? 'red' : 'cyan'})`); el.hidden = true; $(id).prepend(el); return el; });
+/** A Link-Up made or broken, for a second and a half under the club's name. */
+const notices = (['boost-a', 'boost-b'] as const).map((id) => { const el = document.createElement('span'); el.className = 'link'; el.hidden = true; $(id).append(el); return { el, until: 0 }; });
+function notice(team: number, text: string, bad = false): void { const n = notices[team]; n.el.hidden = true; void n.el.offsetWidth; n.el.textContent = text; n.el.classList.toggle('bad', bad); n.el.hidden = false; n.until = performance.now() + 1500; }
 const shown: Record<string, string> = {};
 /** Writes to the page only when a value changes. */
 function put(id: string, text: string): void { if (shown[id] !== text) { shown[id] = text; $(id).textContent = text; } }
@@ -256,6 +270,7 @@ function board(): void {
   for (const [id, team] of [['mult-a', 0], ['mult-b', 1]] as const) { put(id, heldBy(match, team) > 1 ? `×${multiplier(match, team)}` : ''); }
   match.power.forEach((left, team) => left.forEach((n, kind) => { const el = chips[team][kind]; if (el.hidden !== n <= 0) el.hidden = n <= 0; if (n > 0) el.style.setProperty('--left', String(n / OVERLOAD.lasts)); }));
   (['bench-a', 'bench-b'] as const).forEach((id, team) => { const n = String(match.bench[team].length); if ($(id).dataset.n !== n) $(id).dataset.n = n; });
+  notices.forEach((n) => { if (!n.el.hidden && performance.now() > n.until) n.el.hidden = true; });
   plates.forEach((el, team) => { const n = synergy(match, team as 0 | 1); if (el.hidden !== n <= 0) el.hidden = n <= 0; if (n > 0) el.style.setProperty('--left', n.toFixed(2)); });
   put('arrow-a', right ? '▶' : '◀'); put('arrow-b', right ? '◀' : '▶');
   stage.goals.forEach((g, i) => g.emissive.setHex((i === 1) === right ? COLORS.cyan : COLORS.red));

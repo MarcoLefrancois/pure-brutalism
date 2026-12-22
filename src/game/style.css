@@ -114,3 +114,8 @@ body.goal :is(#hint, .stamina, #panel) { visibility: hidden; }
 /* Line synergies: one plate in the match, two lines at the presentation. */
 #boosts span.synergy { font-size: 16px; padding: 3px 10px 6px; color: var(--bone); }
 #lineup .synergy { margin-top: 16px; max-width: 30ch; font-size: 16px; } #lineup .synergy b { display: block; font: 400 24px/1.15 var(--heavy); color: var(--cyan); } #lineup .b .synergy { margin-left: auto; } #lineup .b .synergy b { color: var(--red); }
+/* Link-Up Moves: the call above the player, the outcome under the club. */
+#tag.offer { color: var(--soot); background: var(--amber); padding: 2px 10px; font-size: 20px; }
+#boosts span.link { color: var(--soot); background: var(--amber); padding: 3px 12px; } #boosts span.link::after { display: none; } #boosts span.link.bad { color: var(--bone); background: #5a1512; }
+#tag { z-index: 1; }
+@media (max-height: 760px) and (min-aspect-ratio: 5/4) { .menu:has(section:not([hidden])) { bottom: 3vh; max-height: 62vh; } .menu th, .menu td { padding-block: .1em; } .menu section p { font-size: 14px; margin-top: 6px; } .menu section > button { margin-top: 4px; } }

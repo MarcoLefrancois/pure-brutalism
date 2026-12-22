@@ -1,3 +1,4 @@
+import { GUILLOTINE, LINK, RELAY, linkFor, linkOf } from './links';
 import { ARENA, BREAKERS, SPOTS, SURGE, LOCKDOWN, charged, sealed, GOAL, SHUTTER, SHUTTERS, shutterAcross, shutterShut, heldBy, NO_INPUT, attackDir, pylonRadius, random, type Input, type Kick, type Match, type Player } from './match';
 
 const len = (x: number, y: number) => Math.sqrt(x * x + y * y);
@@ -68,6 +69,7 @@ function go(m: Match, p: Player, x: number, y: number, sprint = false): Input {
 function think(m: Match, p: Player, v: View): Input {
   const brain = m.brains[p.id];
   if (brain.cooldown > 0) brain.cooldown--;
+  if (linkOf(m, p.id)) return NO_INPUT;
   if (p.mode !== 'free') { brain.windup = 0; return NO_INPUT; }
   if (m.phase !== 'play') return go(m, p, Math.min(p.home[0], -3) * v.dir, p.home[1] * v.dir);
   if (m.ball.owner === p.id) return carry(m, p, v);
@@ -77,6 +79,7 @@ function think(m: Match, p: Player, v: View): Input {
     if (p.id === v.first) return go(m, p, v.bx, v.by, len(v.bx - p.x, v.by - p.y) > 5);
     if (p.id === v.second && (p.role === 'Enforcer' || p.role === 'Disruptor')) return go(m, p, v.bx, v.by, true);
   } else if (!v.ours) {
+    const jaws = squeeze(m, p, v); if (jaws) return jaws;
     if (p.id === v.first) return hunt(m, p, v.carrier);
     if (p.id === v.guard) return go(m, p, v.gx, v.gy, len(v.gx - p.x, v.gy - p.y) > 1.5);
     // The second man cuts the way to goal instead of piling in, unless he is a hunter by trade.
@@ -102,6 +105,21 @@ function hunt(m: Match, p: Player, o: Player): Input {
   // The carrier gets a moment to look up before anyone may launch.
   if (d < 3.4 && brain.cooldown === 0 && p.fireHeld === 0 && m.brains[o.id].held > 20) brain.windup = m.active === o.id ? (danger ? 10 : 13) : 9;
   return run;
+}
+
+/** Tank and Enforcer look for each other around the carrier: one on each side, then both at once. */
+function squeeze(m: Match, p: Player, v: View): Input | undefined {
+  if (p.role !== 'Tank' && p.role !== 'Enforcer') return undefined;
+  const o = v.carrier!, brain = m.brains[p.id], d = len(p.x - o.x, p.y - o.y);
+  // Same courtesy as a plain tackle: the carrier gets a moment to look up. A spell without trying keeps it an event.
+  if (d < LINK.reach && brain.cooldown === 0 && m.brains[o.id].held > 20 && linkFor(m, p)?.kind === GUILLOTINE) {
+    if (random(m) < p.attr.AGR * LINK.nerve) return { ...NO_INPUT, link: true };
+  }
+  if (p.id === v.first || d > 13 || p.stamina < LINK.cost || o.role === 'Goalkeeper') return undefined;
+  const q = v.mates.find((r) => r !== p && r.mode === 'free' && r.role !== p.role && (r.role === 'Tank' || r.role === 'Enforcer') && len(r.x - o.x, r.y - o.y) < 6);
+  if (!q) return undefined;
+  const qx = o.x - q.x, qy = o.y - q.y, e = len(qx, qy) || 1;
+  return go(m, p, clamp(o.x + (qx / e) * 3.6 + o.vx * 0.2, -28, 28), clamp(o.y + (qy / e) * 3.6 + o.vy * 0.2, -16, 16), true);
 }
 
 /** No fouls: Enforcers and Tanks also hit people who do not have the ball. */
@@ -205,12 +223,21 @@ function carry(m: Match, p: Player, v: View): Input {
   const boss = m.players[m.active], hot = !keeper && !!boss && boss.team !== p.team && boss.mode === 'free' && len(boss.x - p.x, boss.y - p.y) < 4.5;
   if (brain.held === 1) brain.alert = random(m) < 0.38 + (p.attr.INT - 50) * 0.008;
   const think = keeper ? 34 : hot && brain.alert ? 9 + Math.round((90 - p.attr.INT) * 0.25) : 24 + Math.round((90 - p.attr.INT) * 0.5);
-  if (brain.held >= think && (brain.held - think) % (hot && brain.alert ? 6 : 10) === 0) {
+  // Two men closing at once: a sharp carrier sees it and gets rid of the ball. One look, one chance.
+  const jaws = m.links[p.team ? 0 : 1], blind = jaws?.kind === GUILLOTINE && jaws.at === p.id;
+  if (blind && jaws.age === LINK.wind - 5 && random(m) < 0.25 + (p.attr.INT - 50) * 0.01) {
+    const out = bestPass(m, p, v); return out ? aimed(m, p, out.x, out.y, out.lob ? 23 : 32, out.lob) : aimed(m, p, p.x + v.dir * 14, p.y > 0 ? 13 : -13, 23, true);
+  }
+  if (!blind && brain.held >= think && (brain.held - think) % (hot && brain.alert ? 6 : 10) === 0) {
     const eager = p.role === 'Striker' ? 1 : p.role === 'Playmaker' ? 0.75 : 0.6;
     if (!keeper && !shut && gd < 9 + 8 * eager + (charged(m) === p.team ? 4 : 0)) {
       const foe = v.foes.find((o) => o.role === 'Goalkeeper')!, side = foe.y > 0 ? -1 : 1;
       const ty = side * (1.4 + random(m) * 1.5);
       if (lane(v.foes.filter((o) => o !== foe), p.x, p.y, gx, ty) > 0.8 && random(m) < 0.75) return aimed(m, p, gx, ty, 34, gd > 9 && random(m) < 0.2);
+    }
+    if (!keeper && !shut) {
+      const l = linkFor(m, p), q = l && m.players[l.b];
+      if (l && q && l.kind === RELAY && lane(v.foes, p.x, p.y, l.x, l.y) > 1 && lane(v.foes, l.x, l.y, q.x + v.dir * 4, q.y) > 1.1 && random(m) < 0.7) return { ...NO_INPUT, link: true };
     }
     // Pinball specialists take a free bank shot when nobody is on them.
     if ((p.role === 'Striker' || p.role === 'Playmaker') && press > 4 && random(m) < 0.4) {

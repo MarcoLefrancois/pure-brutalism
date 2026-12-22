@@ -1,3 +1,4 @@
+import { GUILLOTINE, LINK, RELAY, bend, linkFor, linkOf, runTo, type Link } from './links';
 import { ANVIL, BOILERMEN, MASS, type Attributes, type Member, type Role, type Squad } from './squads';
 import { defaultTuning, type Tuning } from './tuning';
 
@@ -32,7 +33,7 @@ const RECOVER_TICKS = 18;
 export const DIVE_TICKS = 58;
 export const DIVE_GROUND = 36;
 
-export interface Input { x: number; y: number; fire: boolean; sprint: boolean; curve: boolean; kick?: Kick; dive?: Dive }
+export interface Input { x: number; y: number; fire: boolean; sprint: boolean; curve: boolean; link?: boolean; kick?: Kick; dive?: Dive }
 /** A keeper's leap: sideways speed, and the height of the hands. */
 export interface Dive { vy: number; z: number }
 /** A deliberate kick from the AI: exact direction, speed in m/s. People go through FIRE and the aim assist instead. */
@@ -53,7 +54,7 @@ export interface Player {
   energy: number;
   /** Carried off with nobody left to come on: the team plays a man short. */
   out: boolean;
-  fireHeld: number; buffer: number; noPickup: number;
+  fireHeld: number; buffer: number; noPickup: number; linkHeld: boolean;
   /** Side (-1 or 1, along y) and hand height of the current dive. */
   side: number; reach: number;
 }
@@ -66,6 +67,8 @@ export type Phase = 'kickoff' | 'play' | 'goal' | 'injury' | 'half' | 'over';
 export type GameEvent =
   | { type: 'goal'; team: 0 | 1; by: number; x: number; points: number }
   | { type: 'injury'; victim: number; by: number; team: 0 | 1; points: number; x: number; y: number; on?: Member }
+  /** `made`: it came off. `broken`: an opponent cut it. `end`: it fizzled out, nobody to blame. */
+  | { type: 'link'; move: 'start' | 'made' | 'broken' | 'end'; kind: 0 | 1; team: 0 | 1; a: number; b: number; x: number; y: number }
   | { type: 'rally'; team: 0 | 1 }
   | { type: 'spent'; by: number; victim: number; x: number; y: number }
   | { type: 'spring'; index: number; x: number; y: number }
@@ -109,13 +112,15 @@ export interface Match {
   bench: [Member[], Member[]]; hurt: number;
   /** Starters carried off, by team: the synergy goes with them. `rally`: whether the pack was up on the last tick. */
   lost: [number, number]; rally: [boolean, boolean];
+  /** The Link-Up Move each team has under way. */
+  links: [Link | undefined, Link | undefined];
   events: GameEvent[];
 }
 
 const enlist = (m: Member, team: 0 | 1, id: number): Player => ({
   id, team, role: m.role, attr: m.attr, number: m.number, name: m.name, home: m.home, mass: MASS[m.role],
   x: 0, y: 0, vx: 0, vy: 0, fx: 1, fy: 0, mode: 'free', timer: 0, heavy: false,
-  stamina: 1, energy: ENERGY.full, out: false, fireHeld: 0, buffer: 0, noPickup: 0, side: 1, reach: 0,
+  stamina: 1, energy: ENERGY.full, out: false, fireHeld: 0, buffer: 0, noPickup: 0, linkHeld: false, side: 1, reach: 0,
 });
 
 /** Long enough to stop, turn and celebrate. */
@@ -145,7 +150,7 @@ export function createMatch(seed = 2075, squads: [Squad, Squad] = [BOILERMEN, AN
     players, brains: players.map(() => ({ windup: 0, cooldown: 0, held: 0, wait: 0, roam: 0, alert: false })),
     ball: { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, owner: -1, shooter: -1, aftertouch: 0, chain: 0 },
     pylons: [[-14, -8, 1], [14, -8, -1], [-14, 8, -1], [14, 8, 1]].map(([x, y, twist]) => ({ x, y, hits: 0, twist })),
-    breakers: [-1, -1, -1], springs: [0, 0, 0], overload: { kind: 0, spot: -1, age: 0, wait: 0 }, power: [[0, 0, 0], [0, 0, 0]], gate: 0, active: -1, activeFor: 0, squads, bench: [[...(squads[0].bench ?? [])], [...(squads[1].bench ?? [])]], hurt: -1, lost: [0, 0], rally: [false, false], events: [],
+    breakers: [-1, -1, -1], springs: [0, 0, 0], overload: { kind: 0, spot: -1, age: 0, wait: 0 }, power: [[0, 0, 0], [0, 0, 0]], gate: 0, active: -1, activeFor: 0, squads, bench: [[...(squads[0].bench ?? [])], [...(squads[1].bench ?? [])]], hurt: -1, lost: [0, 0], rally: [false, false], links: [undefined, undefined], events: [],
   };
   kickoff(m);
   return m;
@@ -156,6 +161,7 @@ export const attackDir = (m: Match, team: 0 | 1): 1 | -1 => ((team === 0) === (m
 
 /** `keep`: play resumes after an injury, so the breakers and overloads stay as they were. */
 function kickoff(m: Match, keep = false): void {
+  m.links = [undefined, undefined];
   for (const p of m.players) {
     if (p.out) continue;
     const d = attackDir(m, p.team);
@@ -243,14 +249,21 @@ export function step(m: Match, inputs: (Input | undefined)[], t: Tuning = defaul
   if (m.phase === 'over') return;
   const live = m.phase === 'play';
   // After a goal everyone pulls up where they are.
-  const read = (i: number) => (m.phase === 'kickoff' || m.phase === 'goal' || m.phase === 'injury' ? NO_INPUT : inputs[i] ?? NO_INPUT);
+  const read = (i: number): Input => {
+    if (m.phase === 'kickoff' || m.phase === 'goal' || m.phase === 'injury') return NO_INPUT;
+    // While a move is on, its two men belong to it.
+    const l = linkOf(m, i); if (!l) return inputs[i] ?? NO_INPUT;
+    if (l.kind === GUILLOTINE) return NO_INPUT;
+    if (l.a === i) return { ...(inputs[i] ?? NO_INPUT), link: false };
+    const p = m.players[i], to = runTo(m, l), d = len(to.x - p.x, to.y - p.y) || 1; return { ...NO_INPUT, x: (to.x - p.x) / d, y: (to.y - p.y) / d, sprint: true };
+  };
   // Buttons are read during hitstop, so a press made in the freeze is never lost.
   if (live) m.players.forEach((p, i) => readFire(m, p, i, read(i), t));
   if (m.freeze > 0) { m.freeze--; return; }
   m.tick++;
   if (!live && --m.timer <= 0) return nextPhase(m, t);
   if (live) {
-    m.gate++; overloads(m); springs(m);
+    m.gate++; overloads(m); springs(m); links(m, t);
     // Told once play is on again, so that it never drowns under a goal.
     for (const team of [0, 1] as const) { const up = m.squads[team].synergy === 'Pack Mentality' && synergy(m, team) > 0; if (up && !m.rally[team]) m.events.push({ type: 'rally', team }); m.rally[team] = up; }
     SHUTTERS.forEach((_, index) => { const b = beat(m, index, 0); if (b === SHUTTER.open - SHUTTER.warn) m.events.push({ type: 'shutter', index, move: 'warn' }); if (b === SHUTTER.open) m.events.push({ type: 'shutter', index, move: 'shut' }); if (b === 0) m.events.push({ type: 'shutter', index, move: 'open' }); });
@@ -330,7 +343,8 @@ function readFire(m: Match, p: Player, i: number, input: Input, t: Tuning): void
   const pressed = input.fire && p.fireHeld === 0;
   const released = !input.fire && p.fireHeld > 0;
   const held = p.fireHeld;
-  const hasBall = m.ball.owner === i;
+  const hasBall = m.ball.owner === i, call = !!input.link && !p.linkHeld; p.linkHeld = !!input.link;
+  if (call && startLink(m, p, t)) return;
   if (p.mode === 'free') {
     if (!hasBall && input.dive && p.role === 'Goalkeeper') { dive(m, p, input.dive); return; }
     if (hasBall && input.kick) { kick(m, p, i, input.kick); return; }
@@ -477,10 +491,84 @@ function separate(players: Player[]): void {
   }
 }
 
+/** Takes the energy a hit costs. Returns the damage beyond what was left. */
+function wear(m: Match, p: Player, o: Player, harm = 1): number {
+  const damage = (damageOf({ ...p.attr, POW: p.attr.POW * pack(m, p.team) }, o.attr) * impact(m, p.team) * harm) / pack(m, o.team), had = o.energy; o.energy = Math.max(0, had - damage);
+  if (had > 0 && o.energy === 0) m.events.push({ type: 'spent', by: p.id, victim: o.id, x: o.x, y: o.y });
+  return damage - had;
+}
+function risk(m: Match, p: Player, o: Player, excess: number, t: Tuning): void {
+  if (o.energy === 0 && m.phase === 'play' && random(m) < INJURY.base + excess * INJURY.excess) injure(m, o, p, t);
+}
+
+function startLink(m: Match, p: Player, t: Tuning): boolean {
+  const l = linkFor(m, p); if (!l) return false;
+  m.links[p.team] = l; for (const q of [p, m.players[l.b]]) { q.stamina -= LINK.cost; q.buffer = 0; q.fireHeld = 0; }
+  m.events.push({ type: 'link', move: 'start', kind: l.kind, team: p.team, a: l.a, b: l.b, x: l.x, y: l.y });
+  if (l.kind === RELAY) {
+    // The ball leaves from the line of the throw, not from the side it was carried on: the angle has to be true.
+    const x = l.x - p.x, y = l.y - p.y, d = len(x, y); m.ball.x = p.x + (x / d) * 0.75; m.ball.y = p.y + (y / d) * 0.75;
+    kick(m, p, p.id, { x: x / d, y: y / d, speed: t.shotSpeed * throwOf(p), lob: false }); m.ball.aftertouch = 0;
+  }
+  return true;
+}
+
+function endLink(m: Match, l: Link, move: 'made' | 'broken' | 'end'): void {
+  const p = m.players[l.a], q = m.players[l.b]; m.links[p.team] = undefined;
+  // A Broken Link empties both men.
+  if (move === 'broken') p.stamina = q.stamina = 0;
+  m.events.push({ type: 'link', move, kind: l.kind, team: p.team, a: l.a, b: l.b, x: m.ball.x, y: m.ball.y });
+}
+
+function links(m: Match, t: Tuning): void {
+  for (const l of m.links) if (l) { l.age++; if (l.kind === RELAY) relay(m, l); else guillotine(m, l, t); }
+}
+
+function relay(m: Match, l: Link): void {
+  const b = m.ball, q = m.players[l.b], owner = m.players[b.owner];
+  if (b.owner === l.b) return endLink(m, l, 'made');
+  if (owner && owner.team !== q.team) return endLink(m, l, 'broken');
+  if (owner) return endLink(m, l, 'end');
+  // Knocked away by an opponent, or its man taken out.
+  if (b.shooter !== l.a || q.mode === 'down') return endLink(m, l, 'broken');
+  if (l.age > LINK.lasts) return endLink(m, l, 'end');
+  if (l.bounced) bend(m, l);
+}
+
+function guillotine(m: Match, l: Link, t: Tuning): void {
+  const o = m.players[l.at], men = [m.players[l.a], m.players[l.b]], owner = m.players[m.ball.owner];
+  const over = (move: 'broken' | 'end', wait: number) => { for (const p of men) if (p.mode !== 'down') { p.mode = 'recover'; p.timer = wait; p.vx *= 0.5; p.vy *= 0.5; } endLink(m, l, move); };
+  if (men.some((p) => p.mode === 'down')) return over('broken', 34);
+  // A teammate got there first: nothing is lost. The ball got away: everything is.
+  if (o.mode === 'down' || (owner && owner.team !== o.team)) return over('end', 8);
+  if (owner !== o || l.age > LINK.wind + 40) return over('broken', 34);
+  const left = Math.max(4, LINK.wind + LINK.late - l.age);
+  let there = 0;
+  for (const p of men) {
+    const dx = o.x + o.vx * TICK * 2 - p.x, dy = o.y + o.vy * TICK * 2 - p.y, d = len(dx, dy) || 1; p.fx = dx / d; p.fy = dy / d;
+    if (l.age <= LINK.wind) { p.vx *= 0.8; p.vy *= 0.8; m.brains[p.id].windup = 2; continue; }
+    if (p.mode !== 'tackle') { p.mode = 'tackle'; p.heavy = true; m.brains[p.id].windup = 0; m.events.push({ type: 'lunge', by: p.id, heavy: true }); }
+    const v = Math.min(LINK.pace, d / (left * TICK)); p.timer = 10; p.vx = p.fx * v; p.vy = p.fy * v;
+    if (d < PLAYER_R * 2 + 0.55) there++;
+  }
+  if (there === 2) slam(m, l, o, men, t);
+}
+
+/** Both at once: he has nowhere to go, so he drops where he stands. */
+function slam(m: Match, l: Link, o: Player, men: Player[], t: Tuning): void {
+  const p = damageOf(men[0].attr, o.attr) >= damageOf(men[1].attr, o.attr) ? men[0] : men[1], b = m.ball, side = random(m) < 0.5 ? -1 : 1;
+  for (const q of men) { q.mode = 'recover'; q.timer = 14; q.vx *= 0.15; q.vy *= 0.15; }
+  Object.assign(o, { mode: 'down', timer: LINK.down, buffer: 0, fireHeld: 0, noPickup: 30, vx: p.fx * 3, vy: p.fy * 3, fx: -p.fx, fy: -p.fy });
+  Object.assign(b, { owner: -1, shooter: -1, aftertouch: 0, chain: 0, vx: -p.fy * side * 6, vy: p.fx * side * 6, vz: 6, z: 1 });
+  const excess = wear(m, p, o, LINK.harm); m.freeze = t.heavyHitstopTicks + 3; endLink(m, l, 'made');
+  m.events.push({ type: 'tackle', by: p.id, frozen: true, x: o.x, y: o.y, dx: p.fx, dy: p.fy, heavy: true, power: 1, mass: (men[0].mass + men[1].mass) / 2, victim: o.id, stripped: true });
+  risk(m, p, o, excess, t);
+}
+
 function resolveTackle(m: Match, i: number, t: Tuning): void {
   const p = m.players[i], pow = p.attr.POW * pack(m, p.team);
   pushOut(m, p); shutterBody(m, p);
-  if (p.mode !== 'tackle') return;
+  if (p.mode !== 'tackle' || linkOf(m, i)) return;
   const o = m.players.find((q) => {
     if (q.team === p.team || q.mode === 'down') return false;
     const dx = q.x - p.x, dy = q.y - p.y;
@@ -506,8 +594,7 @@ function resolveTackle(m: Match, i: number, t: Tuning): void {
     o.mode = 'down'; o.timer = p.heavy ? t.heavyDownTicks : t.downTicks; o.buffer = 0; o.fireHeld = 0;
     o.vx = p.fx * push; o.vy = p.fy * push; o.fx = -p.fx; o.fy = -p.fy;
   }
-  const damage = damageOf({ ...p.attr, POW: pow }, o.attr) * impact(m, p.team) / pack(m, o.team), had = o.energy; o.energy = Math.max(0, had - damage);
-  if (had > 0 && o.energy === 0) m.events.push({ type: 'spent', by: p.id, victim: o.id, x: o.x, y: o.y });
+  const excess = wear(m, p, o);
   const stripped = carrier && !holds;
   if (stripped) {
     const b = m.ball, side = random(m) < 0.5 ? -1 : 1;
@@ -520,7 +607,7 @@ function resolveTackle(m: Match, i: number, t: Tuning): void {
   if (frozen) m.freeze = p.heavy ? t.heavyHitstopTicks : t.hitstopTicks;
   m.events.push({ type: 'tackle', by: i, frozen, x: o.x, y: o.y, dx: p.fx, dy: p.fy, heavy: p.heavy, power, mass: (p.mass + o.mass) / 2, victim: o.id, stripped });
   // Nothing left to absorb it: every hit may be the last.
-  if (o.energy === 0 && m.phase === 'play' && random(m) < INJURY.base + (damage - had) * INJURY.excess) injure(m, o, p, t);
+  risk(m, p, o, excess, t);
 }
 
 export const pylonRadius = (p: Pylon) => (p.hits >= 3 ? PYLON_BROKEN_R : PYLON_R);
@@ -675,6 +762,13 @@ function bouncePylon(m: Match, py: Pylon, index: number, t: Tuning): void {
   b.vx -= 2 * into * nx; b.vy -= 2 * into * ny;
   const k = Math.min(t.pylonBounce, 40 / Math.max(speed, 1));
   b.vx *= k; b.vy *= k; b.aftertouch = 0;
+  const l = m.players[b.shooter] && m.links[m.players[b.shooter].team];
+  if (l && l.kind === RELAY && l.at === index && !l.bounced) {
+    // Off the stone and into the run: quicker than it came, on the outside, then it bends in.
+    const q = m.players[l.b], to = len(q.x - b.x, q.y - b.y) / LINK.speed, x = q.x + q.vx * to - b.x, y = q.y + q.vy * to - b.y, d = len(x, y) || 1, out = 0.3 * (y >= 0 ? 1 : -1) * (x >= 0 ? 1 : -1);
+    const ox = x / d - (y / d) * out, oy = y / d + (x / d) * out, n = len(ox, oy);
+    b.vx = (ox / n) * LINK.speed; b.vy = (oy / n) * LINK.speed; b.vz = 3; l.bounced = true;
+  }
   if (speed < 6) return;
   b.chain++;
   const scored = !broken && m.phase === 'play' && b.shooter >= 0;

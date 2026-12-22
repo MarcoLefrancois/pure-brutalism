@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ENERGY, INJURY, INJURY_TICKS, SYNERGY, synergy, damageOf, ARENA, BALL_R, BREAKER, BREAKERS, OVERLOAD, LOCKDOWN, SURGE, DEAD_WEIGHT, SPOTS, SHUTTER, SHUTTERS, multiplier, shutterShut, NO_INPUT, attackDir, createMatch, step, type GameEvent, type Input, type Match } from '../src/core/match';
 import { aiInputs } from '../src/core/ai';
+import { linkFor } from '../src/core/links';
 import { play } from '../src/core/session';
 import { ARCHETYPE, type Attributes, type Role, type Squad } from '../src/core/squads';
 
@@ -336,5 +337,40 @@ describe('line synergies', () => {
   it('fades with every starter carried off, not with a substitute', () => {
     const m = real(), carry = (id: number) => { m.phase = 'injury'; m.timer = 1; m.hurt = id; run(m, 2, () => m.players.map(() => idle)); };
     carry(16); expect(synergy(m, 1)).toBeCloseTo(2 / 3); carry(16); expect(synergy(m, 1)).toBeCloseTo(2 / 3); carry(15); carry(14); expect(synergy(m, 1)).toBeCloseTo(0);
+  });
+});
+
+describe('Link-Up Moves', () => {
+  const still = (m: Match, who: number, link = true) => (i: number) => m.players.map((p) => (p.id === who && i === 0 ? { ...idle, link } : idle));
+  /** Only the men named stay near; everyone else waits in a corner. */
+  const scene = (at: Record<number, [number, number]>, owner: number) => {
+    const m = createMatch(3); m.phase = 'play'; m.gate = 1;
+    m.players.forEach((p, i) => { const q = at[i]; Object.assign(p, q ? { x: q[0], y: q[1] } : { x: (p.team ? 20 : -29) + (i % 3) * 1.3, y: 15.5 - Math.floor((i % 9) / 3) * 1.3 }); });
+    m.ball.owner = owner; Object.assign(m.ball, { x: at[owner][0], y: at[owner][1] }); return m;
+  };
+  const relay = () => scene({ 4: [6, -3], 6: [8, -12] }, 4), trap = () => scene({ 1: [-4, 0], 3: [4, 0], 15: [0, 0] }, 15);
+  const moves = (ev: GameEvent[]) => ev.flatMap((e) => (e.type === 'link' ? [e.move] : []));
+  it('Pinball Relay: off the pylon, faster, into the run of the partner, for breath from both', () => {
+    const m = relay(), ev = run(m, 110, still(m, 4));
+    expect(moves(ev)).toEqual(['start', 'made']); expect(ev.some((e) => e.type === 'pylon')).toBe(true); expect(ev.find((e) => e.type === 'pickup')).toMatchObject({ by: 6 });
+    expect(m.score[0]).toBe(2);
+  });
+  it('is only offered to the right pair, with breath left', () => {
+    const m = relay(); expect(linkFor(m, m.players[4])).toMatchObject({ kind: 0, b: 6 }); m.players[6].stamina = 0.4; expect(linkFor(m, m.players[4])).toBeUndefined();
+    const n = scene({ 1: [6, -3], 6: [8, -12] }, 1); expect(linkFor(n, n.players[1])).toBeUndefined();
+  });
+  it('an opponent who takes the ball breaks the link and empties both men', () => {
+    const m = relay(); run(m, 1, still(m, 4)); m.ball.owner = 16; const ev = run(m, 1, still(m, 4, false));
+    expect(moves(ev)).toEqual(['broken']); expect(m.players[4].stamina).toBeLessThan(0.02); expect(m.players[6].stamina).toBeLessThan(0.02);
+  });
+  it('The Guillotine: both arrive together, worth 1.5 tackles, and never injures by itself', () => {
+    const m = trap(), a = m.players[1].attr, b = m.players[3].attr, o = m.players[15].attr, ev = run(m, 60, still(m, 1));
+    expect(moves(ev)).toEqual(['start', 'made']); expect(m.players[15].mode).toBe('down'); expect(100 - m.players[15].energy).toBeCloseTo(1.5 * Math.max(damageOf(a, o), damageOf(b, o)));
+    expect(ev.filter((e) => e.type === 'tackle')).toHaveLength(1); expect(ev.some((e) => e.type === 'injury')).toBe(false);
+  });
+  it('The Guillotine needs a man on each side, and a carrier who lets go in time breaks it', () => {
+    const same = scene({ 1: [-4, 0], 3: [-4, 2], 15: [0, 0] }, 15); expect(linkFor(same, same.players[1])).toBeUndefined();
+    const m = trap(), ev = run(m, 60, (i) => m.players.map((p) => (p.id === 1 && i === 0 ? { ...idle, link: true } : p.id === 15 && i === 10 ? { ...idle, kick: { x: 0, y: 1, speed: 25, lob: false } } : idle)));
+    expect(moves(ev)).toEqual(['start', 'broken']); expect(m.players[15].mode).toBe('free'); expect(m.players[15].energy).toBe(100);
   });
 });

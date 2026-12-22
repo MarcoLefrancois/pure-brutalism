@@ -24,6 +24,7 @@ export class Controls {
       y: Number(on('KeyS', 'ArrowDown')) - Number(on('KeyW', 'ArrowUp')),
       fire: on('Space') || !!g?.buttons[0]?.pressed,
       sprint: on('ShiftLeft', 'ShiftRight') || !!g?.buttons[1]?.pressed || !!g?.buttons[7]?.pressed,
+      link: on('KeyE') || !!g?.buttons[2]?.pressed,
       curve: on('KeyQ') || !!g?.buttons[3]?.pressed || !!g?.buttons[6]?.pressed,
     };
     if (g && Math.hypot(g.axes[0], g.axes[1]) > 0.2) { i.x = g.axes[0]; i.y = g.axes[1]; }

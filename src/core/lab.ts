@@ -4,7 +4,7 @@ import type { Squad } from './squads';
 
 /** Plays full matches without display and returns averages per match. Run with: npm run lab */
 export function simulate(games: number, squads?: [Squad, Squad], watch?: (m: Match) => void) {
-  const s = { goals: 0, goalsA: 0, goalsB: 0, pylons: 0, tackles: 0, heavy: 0, stripped: 0, shrugged: 0, saves: 0, shots: 0, breakers: 0, boosted: 0, clangs: 0, taken: 0, missed: 0, byA: 0, lockdown: 0, surge: 0, shocks: 0, weight: 0, spent: 0, injuries: 0, hurtA: 0, energy: 0, turnovers: 0, winA: 0, winB: 0, draws: 0, pointsA: 0, pointsB: 0, looseShare: 0, seconds: 0, passOk: 0 };
+  const s = { goals: 0, goalsA: 0, goalsB: 0, pylons: 0, tackles: 0, heavy: 0, stripped: 0, shrugged: 0, saves: 0, shots: 0, breakers: 0, boosted: 0, clangs: 0, taken: 0, missed: 0, byA: 0, lockdown: 0, surge: 0, shocks: 0, weight: 0, spent: 0, injuries: 0, relays: 0, relaysMade: 0, jaws: 0, jawsMade: 0, hurtA: 0, energy: 0, turnovers: 0, winA: 0, winB: 0, draws: 0, pointsA: 0, pointsB: 0, looseShare: 0, seconds: 0, passOk: 0 };
   for (let g = 0; g < games; g++) {
     const m = createMatch(1000 + g, squads); let last = -1, live = 0, loose = 0;
     while (m.phase !== 'over') {
@@ -20,6 +20,7 @@ export function simulate(games: number, squads?: [Squad, Squad], watch?: (m: Mat
         else if (e.type === 'shot') s.shots++;
         else if (e.type === 'shock') s.shocks++;
         else if (e.type === 'spent') s.spent++;
+        else if (e.type === 'link') { if (e.move === 'start') { if (e.kind) s.jaws++; else s.relays++; } if (e.move === 'made') { if (e.kind) s.jawsMade++; else s.relaysMade++; } }
         else if (e.type === 'injury') { s.injuries++; if (e.team === 1) s.hurtA++; last = -1; }
         else if (e.type === 'overload') { if (e.move === 'gone') s.missed++; if (e.move === 'taken') { s.taken++; if (!e.team) s.byA++; if (e.kind === 0) s.lockdown++; else if (e.kind === 1) s.surge++; else s.weight++; } }
         else if (e.type === 'pickup') { const team = m.players[e.by].team; if (last >= 0 && last !== team) s.turnovers++; else if (last === team) s.passOk++; last = team; }

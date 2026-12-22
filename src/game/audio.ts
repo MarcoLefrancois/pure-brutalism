@@ -163,6 +163,24 @@ export class Sound {
   clang(hard: number, near: number): void { if (this.ctx && near > 0.08) { this.strike((0.3 + 0.35 * hard) * near, 0.55); this.gong(0.35 * hard * near, 0.9, 123); } }
   clock(long: boolean): void { if (this.ctx) { this.gong(long ? 0.6 : 0.35, long ? 2.4 : 1.1, long ? 98 : 131); if (long) this.cheer(0.12); } }
   goal(): void { if (!this.ctx) return; this.strike(1, 0.8); this.wobble(0.8, 3); this.gong(0.85, 3, 82); this.cheer(0.2, 1.6); }
+  /** A move is called: two plates click together, and the threat hums until it lands. */
+  link(kind: number, near: number): void {
+    if (!this.ctx || near < 0.08) return; const out = this.stone(1100, 0.5 * this.weight, 0.4);
+    for (const at of [0, 0.085]) { this.voice('triangle', 330 + at * 1200, 210, 0.55 * near, 0.09, out, 0.002, at); this.thud(1500, 0.5 * near, 0.04, out, at); }
+    if (kind) this.voice('sawtooth', 52, 88, 0.3 * near, 0.42, this.stone(320, 0.6 * this.weight, 0.4), 0.05, 0.08);
+  }
+  /** It comes off: a low ringing for the relay, two hammers on one anvil for the Guillotine. */
+  linked(kind: number, near: number): void {
+    if (!this.ctx || near < 0.08) return;
+    if (kind) { const out = this.stone(420, 0.9 * this.weight, 0.8); this.strike(1, 0.5); this.voice('sine', 70, 26, 1.1 * near, 0.7, out, 0.003); this.thud(240, 1.6 * near, 0.4, out, 0.03); this.cheer(0.2, 1.4); }
+    else { this.gong(0.32 * near, 0.7, 196); this.gong(0.24 * near, 0.8, 294); this.cheer(0.12, 0.8); }
+  }
+  /** Broken Link: a chain parts, and the air goes out of the stand. */
+  snapped(near: number): void {
+    if (!this.ctx || near < 0.08) return; const out = this.stone(760, 0.6 * this.weight, 0.5);
+    this.thud(2000, 1.1 * near, 0.03, out); for (const [i, at] of [0.05, 0.11, 0.2].entries()) this.voice('triangle', 250 - i * 45, 120, 0.4 * near, 0.08, out, 0.002, at);
+    this.voice('sine', 120, 52, 0.6 * near, 0.6, out, 0.02, 0.08); this.thud(330, 0.6 * near, 0.9, out, 0.1);
+  }
   /** The pack wakes: the whole stand stamps twice and claps once, and the men grunt under it. */
   rally(): void {
     if (!this.ctx) return; const out = this.stone(420, 0.8 * this.weight, 0.6), clap = this.stone(1300, 0.45 * this.weight, 0.5);
