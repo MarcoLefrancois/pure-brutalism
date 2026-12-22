@@ -1,0 +1,49 @@
+// Builds the game and puts it on the gh-pages branch, which GitHub Pages serves.
+// `npm run deploy -- --dry` does everything except the push.
+import { execFileSync, execSync } from 'node:child_process';
+import { copyFileSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
+
+const OWNER = 'MarcoLefrancois', REPO = `${OWNER}/pure-brutalism`, BRANCH = 'gh-pages';
+const dry = process.argv.includes('--dry');
+const run = (cmd, args, env) => execFileSync(cmd, args, { encoding: 'utf8', env: { ...process.env, ...env } }).trim();
+const git = (...args) => run('git', args);
+const stop = (why) => { console.error(`Not published: ${why}`); process.exit(1); };
+
+if (!new RegExp(`github\\.com/${REPO}(\\.git)?$`).test(git('remote', 'get-url', '--push', 'origin'))) stop(`origin is not ${REPO}.`);
+if (git('status', '--porcelain')) stop('there are uncommitted changes.');
+const head = git('rev-parse', 'HEAD');
+if (!dry && head !== git('rev-parse', 'refs/remotes/origin/main')) stop('this commit is not the main branch on GitHub. Push main first.');
+
+execSync('npm run check && npm run build', { stdio: 'inherit' });
+writeFileSync('dist/.nojekyll', '');
+copyFileSync('node_modules/three/LICENSE', 'dist/three-license.txt');
+
+// Each version is added on top of the previous one, so the push never needs --force.
+const last = git('ls-remote', 'origin', `refs/heads/${BRANCH}`).split('\t')[0];
+if (last) git('fetch', '--quiet', 'origin', last);
+
+// A temporary index writes dist/ as a commit without touching the checked-out branch.
+const temp = mkdtempSync(join(tmpdir(), 'pure-brutalism-'));
+let commit;
+try {
+  const env = { GIT_DIR: resolve(git('rev-parse', '--absolute-git-dir')), GIT_WORK_TREE: resolve('dist'), GIT_INDEX_FILE: join(temp, 'index') };
+  run('git', ['add', '--all', '--force', '.'], env);
+  const tree = run('git', ['write-tree'], env);
+  const [name, email] = git('log', '-1', '--format=%an%n%ae').split('\n');
+  const who = { GIT_AUTHOR_NAME: name, GIT_AUTHOR_EMAIL: email, GIT_COMMITTER_NAME: name, GIT_COMMITTER_EMAIL: email };
+  commit = run('git', ['commit-tree', tree, ...(last ? ['-p', last] : []), '-m', `Game built from ${head.slice(0, 7)}`], who);
+} finally { rmSync(temp, { recursive: true, force: true }); }
+console.log(`\n${git('log', '-1', '--format=%h %an <%ae> %s', commit)}\n${git('ls-tree', '-r', '--name-only', commit)}\n`);
+if (dry) { console.log('Dry run: nothing was pushed.'); process.exit(0); }
+
+// The push needs the owner's gh account; the account that was active comes back afterwards.
+const before = run('gh', ['api', 'user', '--jq', '.login']);
+try {
+  if (before !== OWNER) run('gh', ['auth', 'switch', '--hostname', 'github.com', '--user', OWNER]);
+  execFileSync('git', ['push', 'origin', `${commit}:refs/heads/${BRANCH}`], { stdio: 'inherit' });
+} finally {
+  if (before !== OWNER) run('gh', ['auth', 'switch', '--hostname', 'github.com', '--user', before]);
+}
+console.log(`Published. In a minute or two: https://${OWNER.toLowerCase()}.github.io/pure-brutalism/`);

@@ -1,14 +1,19 @@
 # PURE BRUTALISM
 
-Prototype du jeu, étape 3 de la feuille de route : **The Season**, première tranche. Question posée : les décisions entre deux matchs changent-elles le match suivant ? L'étape 2, **The Match**, est validée.
+Un jeu de sport d'arène original, dans le navigateur : deux clubs, deux mi-temps de 90 secondes, des buts et des coups d'épaule. TypeScript, Three.js et Vite ; le son est synthétisé.
 
-La conception vit dans `C:\git\projects\SpeedBall` (GDD, fiches, feuille de route).
+**Jouer : https://marcolefrancois.github.io/pure-brutalism/** (clavier ou manette ; les commandes sont dans le menu CONTROLS).
+
+C'est un prototype. L'étape **The Match** est validée. L'étape actuelle, **The Season**, commence par **Blood Feud** : deux matchs reliés par les blessés, ce qu'on dit à la presse et un rival qui se souvient.
+
+## Lancer le jeu chez soi
 
 ```powershell
 npm install
 npm run dev      # jeu : http://localhost:5175  banc d'essai : /bench.html
 npm run check    # types et tests
 npm run lab      # 600 matchs simulés : clubs, inversion, miroir
+npm run deploy   # publie la page du jeu, depuis un `main` déjà poussé
 ```
 
 | Dossier | Rôle |

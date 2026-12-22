@@ -8,7 +8,8 @@
     "build": "tsc --noEmit && vite build",
     "test": "vitest run",
     "check": "tsc --noEmit && vitest run",
-    "lab": "node lab.mjs"
+    "lab": "node lab.mjs",
+    "deploy": "node deploy.mjs"
   },
   "dependencies": {
     "three": "^0.188.0"
