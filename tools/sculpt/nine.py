@@ -22,7 +22,7 @@ P = {
    tf=[(525,740,930),(560,700,965),(600,672,985),(642,662,965),(700,655,985),(760,622,1000),(850,622,1070),(950,650,1062),(1020,654,1030),(1060,644,1036),(1115,640,1042),(1165,640,1040),(1240,690,985),(1345,760,900)], tb=[(512,745,915),(560,660,1000),(610,660,1000),(700,652,1012),(760,640,1020),(850,606,1058),(950,632,1034),(1010,642,1020),(1060,634,1030),(1110,630,1034),(1180,640,1028),(1345,640,1020)], yb=[(525,512),(622,575),(660,612),(960,945),(1120,1090),(1345,1335)], ys=[(525,525),(622,630),(960,945),(1120,1095),(1345,1330)], axis=880, sideview='clean',
    seam=dict(front=[(525,720,945),(600,672,985),(645,658,978),(760,628,995),(860,650,985),(945,655,985),(1000,680,965),(1115,662,965),(1200,690,985),(1345,760,915)], left=[(525,900,1010),(600,860,1040),(645,770,1062),(760,785,1062),(850,850,1030),(945,850,1035),(1000,810,960),(1115,828,1005),(1200,800,985),(1345,850,950)], back=[(525,745,915),(600,662,1000),(645,655,1010),(760,648,1015),(850,612,1055),(885,664,1000),(950,664,1000),(1000,700,970),(1115,715,950),(1200,690,980),(1345,690,975)]),
    relief=[('front',[(652,655),(700,640),(770,668),(880,665),(918,640),(985,690),(1005,800),(1075,880),(1062,950),(940,950),(900,892),(740,892),(655,945),(622,880),(612,790)],13),('back',[(660,615),(745,595),(915,595),(1000,615),(1015,760),(1060,860),(1035,955),(980,965),(915,918),(745,918),(680,965),(628,955),(602,860),(645,760)],12),('front',[(600,1055),(1060,1052),(1060,1118),(860,1152),(720,1152),(600,1118)],8),('back',[(600,1052),(1060,1052),(1060,1122),(600,1122)],8),('clean',[(600,1070),(740,1070),(1040,1040),(1040,1108),(740,1142),(600,1142)],8),('front',[(730,1090),(853,1088),(853,1165),(735,1166)],9),('front',[(720,1168),(872,1166),(866,1240),(832,1328),(790,1324),(745,1280)],22)]),
- 'pad': dict(rows=(498,768), front=[(960,560),(1015,490),(1060,480),(1290,480),(1290,780),(1108,780),(1092,716),(962,652)], back=[(400,480),(610,480),(668,505),(662,640),(560,700),(530,780),(400,780)], side=[(818,600),(850,540),(900,480),(1125,480),(1125,640),(1060,765),(925,775),(815,650)], ys=[(498,503),(768,768)], yb=[(498,499),(768,770)], axis=962, bothsides=True, sides=False, relief=[('front',[(962,642),(1015,500),(1080,497),(1265,640),(1255,672),(1140,718)],8),('back',[(415,640),(600,497),(662,520),(655,650),(545,718),(415,662)],8)]),
+ 'pad': dict(rows=(498,768), front=[(960,560),(1015,490),(1060,480),(1290,480),(1290,780),(1108,780),(1092,716),(962,652)], back=[(400,480),(610,480),(668,505),(662,640),(560,700),(530,780),(400,780)], side=[(818,600),(850,540),(900,480),(1125,480),(1125,640),(1060,765),(925,775),(815,650)], ys=[(498,503),(768,768)], yb=[(498,499),(768,770)], axis=962, bothsides=True, sides=False, relief=[('front',[(940,642),(1005,480),(1290,480),(1290,650),(1100,712),(985,655)],9),('back',[(690,650),(660,480),(390,480),(390,650),(540,712),(640,660)],9),('front',[(940,640),(985,632),(1098,688),(1290,618),(1290,668),(1098,726),(940,662)],19),('back',[(690,640),(645,632),(540,688),(390,628),(390,668),(540,726),(690,662)],19),('front',[(940,640),(1000,480),(1052,480),(992,645)],17),('back',[(690,645),(668,480),(606,480),(622,645)],17)]),
  'arm': dict(rows=(640,1328), F=[(640,1065,1180),(700,1050,1205),(790,1058,1238)], front=[(1060,770),(1240,770),(1265,850),(1345,1000),(1338,1075),(1365,1130),(1395,1240),(1395,1340),(1200,1340),(1200,1180),(1150,960),(1062,850)], back=[(435,770),(600,770),(600,860),(525,1000),(440,1150),(460,1340),(280,1340),(280,1160),(328,1120),(332,1000),(420,850)], side=[(215,680),(300,655),(385,664),(440,672),(560,660),(620,656),(720,640),(780,632),(805,690),(880,700),(880,802),(690,824),(560,815),(430,785),(320,812),(215,812)], turned=True,
    ys=[(640,870),(800,866),(835,842),(985,612),(1135,437),(1178,388),(1328,234)], yb=[(640,795),(800,800),(985,985),(1135,1140),(1178,1185),(1328,1316)], yf=[(640,790),(795,795),(1328,1328)], axis=734, seam=dict(front=[(640,None,1200),(800,None,1215),(900,None,1262),(1000,None,1300),(1100,None,1310),(1135,None,1272),(1250,None,1284),(1328,None,1290)], left=[(640,712,None),(800,708,None),(900,668,None),(1000,680,None),(1100,685,None),(1135,674,None),(1250,668,None),(1328,680,None)]), relief=[('side',[(298,668),(378,668),(382,738),(312,738)],9)]),
  'leg': dict(rows=(1185,2100), front=[(850,1185),(1060,1185),(1085,1175),(1145,1300),(1145,1500),(1190,1650),(1210,1900),(1240,2000),(1240,2110),(1050,2110),(1035,1880),(960,1650),(925,1540),(842,1350)], back=[(530,1170),(828,1170),(828,1335),(775,1500),(735,1600),(735,1750),(670,1900),(670,2085),(420,2085),(425,1950),(510,1890)], side=[(750,1185),(1070,1185),(1040,1340),(1025,1560),(1065,1680),(1050,1880),(1060,2115),(695,2115),(700,2030),(745,1985),(808,1965),(822,1925),(850,1890),(822,1700),(780,1640),(772,1530),(772,1480),(746,1400),(746,1290)],
@@ -50,7 +50,7 @@ def extents(p, view):
 
 def shape(p):
     """Width from the front picture, depth from the side one, for every row."""
-    q = P[p]; y0, y1 = q['rows']; y = np.arange(y0, y1 + .1, (y1 - y0) / max(8, round((y1 - y0) / 7.5)))
+    q = P[p]; y0, y1 = q['rows']; y = np.arange(y0, y1 + .1, (y1 - y0) / max(8, round((y1 - y0) / 10)))
     if 'front' in q: L, R = (f(y) for f in extents(p, 'front'))
     if 'F' in q:
         F = q['F']; a, b = np.interp(y, [r[0] for r in F], [r[1] for r in F]), np.interp(y, [r[0] for r in F], [r[2] for r in F])
@@ -59,11 +59,11 @@ def shape(p):
     ys = lerp(q.get('ys', SAME))(y); A, B = (f(ys if 'side' in q else ys) for f in extents(p, 'side')); ax = q['axis']; ax = lerp(ax)(y) if isinstance(ax, list) else ax
     return y, L, R, ax - B, ax - A   # back and front, forward is positive
 
-ROUND = {'leg': .88, 'torso': .82, 'arm': .95}
+ROUND = {'leg': .88, 'torso': .82, 'arm': .95, 'pad': .8}; ROUNDS = {'torso': 96, 'leg': 80, 'arm': 56, 'neck': 40}
 def recipe():
     o = ['# Written by nine.py: x to his left, z up, one unit = 100 pixels of the paintings']
     for n in P:
-        y, L, R, B, F = shape(n); N = {'torso': 120, 'leg': 104, 'arm': 72, 'neck': 48}.get(n, 88); e = ROUND.get(n, .92); secs = []; g = lambda c: math.copysign(abs(c) ** e, c)
+        y, L, R, B, F = shape(n); N = ROUNDS.get(n, 72); e = ROUND.get(n, .92); secs = []; g = lambda c: math.copysign(abs(c) ** e, c)
         for i in range(len(y) - 1, -1, -1):
             c, r, d, h = (L[i]+R[i])/200, max(2,(R[i]-L[i])/2-2)/100, -(B[i]+F[i])/200, max(2,(F[i]-B[i])/2-2)/100
             secs.append(f"({-y[i]/100:.4f},[" + ','.join(f"({c + r*g(math.cos(t*2*math.pi/N)):.3f},{d + h*g(math.sin(t*2*math.pi/N)):.3f})" for t in range(N)) + '])')
@@ -126,27 +126,45 @@ def bake(solids):
         elif n == 'pad': Y = trunkY(py) + .005; X = (px - 1115) * K * 1.04 + .385; w = np.zeros((len(X), 19)); w[:, 5] = w[:, 6] = .5
         else:
             Y = trunkY(py); X = (px - (mid if n == 'torso' else {'face': 835}.get(n, 835 if n == 'head' else mid))) * K; w = chain(Y, [('chest', 9), ('spine', 1.33), ('hips', 1.14)], .07) if n == 'torso' else chain(Y, [('head', 9), ('neck', 1.72), ('chest', 1.66)], .03) if n == 'neck' else chain(Y, [('head', 9)])
-        Q = np.c_[X, Y, z * K]; N = normals(Q, F); tri = np.c_[np.cos(th)[F].mean(1), 0 * F[:, 0], np.sin(th)[F].mean(1)]; lateral = np.abs(tri[:, 0]) > np.abs(tri[:, 2])
-        if n in ('arm', 'leg'): lateral &= tri[:, 0] > 0
-        if 'side' not in uv: lateral[:] = False
-        pick = np.where(lateral, 2, np.where((tri[:, 2] < 0) & ('back' in uv), 1, 0)); sheets = {0: 0, 1: 1, 2: 3 if q.get('sideview') else 2}
-        pieces.append((Q, F, N, uv, w, pick, sheets))
+        Q = np.c_[X, Y, z * K]; N = normals(Q, F); row = np.abs(py[:, None] - y[None]).argmin(1); C = ROUNDS.get(n, 72); col = np.round(th / (2 * math.pi) * C).astype(int) % C; grid = {}
+        for view, t in uv.items():
+            g = np.full((len(y), C + 1, 2), np.nan); g[row, col] = t; g[:, C] = g[:, 0]; assert not np.isnan(g).any(), n; grid[view] = g
+        pieces.append((Q, F, N, np.c_[col / C, row / (len(y) - 1)], w, n, grid))
         if n in ('arm', 'leg', 'pad'):
-            sw = [BONES.index(b[:-1] + {'L': 'R', 'R': 'L'}[b[-1]]) if b[-1] in 'LR' else i for i, b in enumerate(BONES)]; w2 = np.zeros_like(w); w2[:, sw] = w; m = np.array([-1, 1, 1]); pieces.append((Q * m, F[:, ::-1], N * m, uv, w2, pick, sheets))
+            sw = [BONES.index(b[:-1] + {'L': 'R', 'R': 'L'}[b[-1]]) if b[-1] in 'LR' else i for i, b in enumerate(BONES)]; w2 = np.zeros_like(w); w2[:, sw] = w; m = np.array([-1, 1, 1]); pieces.append((Q * m, F[:, ::-1], N * m, np.c_[col / C, row / (len(y) - 1)], w2, n, None))
     return pieces
 
-CROP = {0: (255,1400), 1: (275,1395), 2: (215,1140), 3: (590,1140)}; Y0, Y1 = 215, 2115
-def sheet_uv(uv, s): a, b = CROP[s]; return np.c_[(np.clip((uv[:, 0] - a) / (b - a), .003, .997) + s) / 4, 1 - np.clip((uv[:, 1] - Y0) / (Y1 - Y0), .001, .999)]
-def paint():
-    cols = []
-    for s, v in enumerate(('front', 'back', 'side', 'side')):
-        im = IM[v].copy(); k = im.shape[1] / W0; m = cv2.erode(MASK[v].astype(np.uint8), np.ones((3, 3))); m = cv2.resize(m, (im.shape[1], im.shape[0]), interpolation=cv2.INTER_NEAREST); S = lambda a: int(round(a * k))
-        if s == 3:
+CELL = {'torso': (0,0,1536,832), 'leg': (1536,0,1024,928), 'arm': (2560,0,512,704), 'head': (0,960,1024,400), 'pad': (1024,960,1024,400), 'face': (2048,960,640,400), 'neck': (2688,960,384,256)}; AW, AH = 3072, 1536
+def sheets():
+    """The paintings, their colours carried past the outline so that no background shows on an edge."""
+    out = {}
+    for s in ('front', 'back', 'side', 'clean'):
+        v = 'side' if s == 'clean' else s; im = IM[v].copy(); k = im.shape[1] / W0; m = cv2.erode(MASK[v].astype(np.uint8), np.ones((3, 3))); m = cv2.resize(m, (im.shape[1], im.shape[0]), interpolation=cv2.INTER_NEAREST); S = lambda a: int(round(a * k))
+        if s == 'clean':
             # Under the raised arm nobody painted the shirt: carry it up from the waist.
             shirt = im[S(972):S(1040), S(800):S(985)]; hole = np.zeros(m.shape, np.uint8); cv2.fillPoly(hole, [(np.array([(590,480),(1085,480),(1100,640),(1062,770),(1010,840),(850,842),(830,822),(690,822),(590,822)]) * k).astype(np.int32)], 1); big = np.tile(np.vstack([shirt, shirt[::-1]]), (20, 1, 1)); big = np.hstack([big, big[:, ::-1]] * 6)[:im.shape[0], :im.shape[1]]; im[hole > 0] = big[hole > 0]; m[hole > 0] = 1
-        _, lab = cv2.distanceTransformWithLabels((m == 0).astype(np.uint8), cv2.DIST_L2, 5, labelType=cv2.DIST_LABEL_PIXEL); ys, xs = np.where(m > 0); look = np.zeros((lab.max() + 1, 3), np.uint8); look[lab[ys, xs]] = im[ys, xs]; im = np.where(m[..., None] > 0, im, look[lab])
-        a, b = CROP[s]; cols.append(cv2.resize(im[S(Y0):S(Y1), S(a):S(b)], (1024, 2048), interpolation=cv2.INTER_AREA))
-    cv2.imencode('.webp', np.hstack(cols), [cv2.IMWRITE_WEBP_QUALITY, 88])[1].tofile(os.path.join(OUT, 'nine.webp'))
+        _, lab = cv2.distanceTransformWithLabels((m == 0).astype(np.uint8), cv2.DIST_L2, 5, labelType=cv2.DIST_LABEL_PIXEL); ys, xs = np.where(m > 0); look = np.zeros((lab.max() + 1, 3), np.uint8); look[lab[ys, xs]] = im[ys, xs]; out[s] = (np.where(m[..., None] > 0, im, look[lab]).astype(np.uint8), k)
+    return out
+BAND = {'arm': 13, 'torso': 7, 'head': 9, 'face': 12, 'leg': 5}
+def unroll(n, grid, sh):
+    """One part laid flat like the label of a tin: round it from left to right, top to bottom; the pictures melt into each other."""
+    x0, y0, w, h = CELL[n]; q = P[n]; r, c = next(iter(grid.values())).shape[:2]; mx, my = np.meshgrid(np.linspace(0, c - 1, w).astype(np.float32), np.linspace(0, r - 1, h).astype(np.float32)); th = np.linspace(0, 360, w); up, side = 90 - np.abs(th - 90), None
+    away = lambda t: np.abs((th - t + 180) % 360 - 180); both = n in ('torso', 'head', 'face'); wide = q.get('sides') is False; half = {'front': (90, 90) if wide else (90, 45) if both else (112.5, 67.5), 'back': (270, 90) if wide else (270, 45) if both else (247.5, 67.5)}
+    pic, wt = {}, {}
+    for v, g in grid.items():
+        im, k = sh['clean' if v == 'side' and q.get('sideview') else v]; g = cv2.remap(g.astype(np.float32), mx, my, cv2.INTER_LINEAR); pic[v] = cv2.remap(im, g[..., 0] * k, g[..., 1] * k, cv2.INTER_AREA if False else cv2.INTER_LINEAR).astype(np.float32); band = BAND.get(n, 5)
+        if v == 'side': d = np.maximum(45 - away(0), 45 - away(180) if both else -999); d = np.maximum(d, 60 - away(270)) if n == 'face' else d
+        else: m, a = half[v]; d = a - away(m)
+        wt[v] = np.clip(.5 + d / (2 * band), 0, 1); wt[v] = wt[v] ** 2 * (3 - 2 * wt[v])
+    soft = {v: cv2.GaussianBlur(p, (0, 0), 26) for v, p in pic.items()}; tot = sum(wt.values()) + 1e-6; mean = sum(soft[v] * wt[v][None, :, None] for v in pic) / tot[None, :, None]; out = 0
+    for v in pic:
+        # Near a seam both pictures lean towards their common tint, away from it each keeps its own.
+        near = np.zeros(w)
+        for u in pic:
+            if u != v: near = np.maximum(near, np.clip(4 * wt[v] * wt[u], 0, 1))
+        near = cv2.GaussianBlur(np.tile(near[None].astype(np.float32), (3, 3)), (0, 0), w / 60)[1, w:2 * w]; near = near / max(near.max(), 1e-6)
+        out = out + (pic[v] + np.clip(mean - soft[v], -45, 45) * near[None, :, None]) * (wt[v] / tot)[None, :, None]
+    return np.clip(out, 0, 255).astype(np.uint8)
 
 TINT = {'head': (.42,.43,.45), 'face': (.72,.45,.3), 'neck': (.13,.14,.18), 'torso': (.42,.42,.43), 'arm': (.72,.45,.3), 'leg': (.09,.42,.54)}
 def preview(pieces, names, dst):
@@ -170,15 +188,15 @@ def main():
     r = subprocess.run(f'npx -y sculta-3d@0.4.7 eval --scene --out "{obj}" "{rec}"', shell=True, capture_output=True, text=True, encoding='utf8'); print(r.stdout[-1500:], r.stderr[-500:])
     pos, nor, uv, bi, bw, idx = [], [], [], [], [], []; base = 0; solids = read(obj); pieces = bake(solids); os.remove(obj)
     if len(sys.argv) > 2: preview([p[:2] for p in pieces], [n for n in solids for _ in range(2 if n in ('arm', 'leg', 'pad') else 1)], sys.argv[2])
-    for Q, F, N, U, W, pick, sheets in pieces:
-        k, inv = np.unique(F * 3 + pick[:, None], return_inverse=True); v, s = k // 3, k % 3; t = np.zeros((len(v), 2))
-        for i, name in enumerate(('front', 'back', 'side')):
-            if (s == i).any(): t[s == i] = sheet_uv(U[name], sheets[i])[v[s == i]]
+    atlas = np.zeros((AH, AW, 3), np.uint8); sh = sheets()
+    for Q, F, N, U, W, n, grid in pieces:
+        x, y, w, h = CELL[n]; c = U[F, 0]; wrap = (c < .25) & (c.max(1) > .75)[:, None]; k, inv = np.unique(F * 2 + wrap, return_inverse=True); v, s = k // 2, k % 2; t = np.c_[(x + 2 + (U[v, 0] + s) * (w - 5)) / AW, 1 - (y + 2 + U[v, 1] * (h - 5)) / AH]
+        if grid: atlas[y:y + h, x:x + w] = unroll(n, grid, sh)
         pos.append(Q[v]); nor.append(N[v]); uv.append(t); o = np.argsort(-W[v], 1)[:, :4]; q = np.take_along_axis(W[v], o, 1); bi.append(o); bw.append(q / q.sum(1, keepdims=True)); idx.append(inv.reshape(-1, 3) + base); base += len(v)
     pos, nor, uv, bi, bw, idx = map(np.concatenate, (pos, nor, uv, bi, bw, idx))
     head = json.dumps({'vertices': int(base), 'triangles': int(len(idx))}).encode().ljust(64)
     with open(os.path.join(OUT, 'nine.bin'), 'wb') as f:
         f.write(head)
         for a, t in ((pos, '<f4'), (nor, '<f4'), (uv, '<f4'), (bw, '<f4'), (idx, '<u4'), (bi, '<u2')): f.write(a.astype(t).tobytes())
-    print(base, 'vertices', len(idx), 'triangles', pos.min(0), pos.max(0)); paint()
+    print(base, 'vertices', len(idx), 'triangles', pos.min(0), pos.max(0)); cv2.imencode('.webp', atlas, [cv2.IMWRITE_WEBP_QUALITY, 90])[1].tofile(os.path.join(OUT, 'nine.webp'))
 main()
