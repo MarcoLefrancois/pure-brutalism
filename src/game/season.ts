@@ -1,4 +1,4 @@
-import { CLUBS, DAYS, allowed, foeOf, isFinal, mine, over, propose, states, table, today, type Club, type Result, type Season, type State } from '../core/season';
+import { CLUBS, DAYS, RETURN, allowed, champion, epilogue, foeOf, isFinal, mine, over, propose, states, table, today, type Club, type Result, type Season, type State } from '../core/season';
 import { pace } from './simulate';
 import { Stick, actionOf, type Action } from './menu';
 
@@ -11,7 +11,7 @@ const clock = (left: number) => `${Math.floor(left / 60)}:${String(left % 60).pa
 const scorers = (r: Result, side: 0 | 1) => r.scorers.filter((q) => q.team === side).sort((a, b) => b.goals - a.goals).map((q) => `${named(r.clubs[side], q.number)}${q.goals > 1 ? ` ×${q.goals}` : ''}`).join(', ');
 function turning(r: Result): string {
   const t = r.turn; if (!t) return 'Nobody ever led.';
-  const man = t.by === undefined ? '' : named(r.clubs[t.from], t.by), when = `${clock(t.left)} left in the ${t.half === 1 ? 'first' : 'second'} half`;
+  const man = t.by === undefined ? '' : named(r.clubs[t.from], t.by), when = `${clock(t.left)} left in ${['the first half', 'the second half', 'overtime'][t.half - 1]}`;
   const what = t.how === 'goal' ? (man ? `${man} scores` : 'A loose ball goes in') : t.how === 'injury' ? `${man || 'A tackle'} puts a man on the crane` : `${CLUBS[r.clubs[t.from]].short} score off a pylon`;
   return `${what}, ${when}: ${t.team < 0 ? 'all level' : `${CLUBS[r.clubs[t.team as 0 | 1]].short} in front for good`}.`;
 }
@@ -42,12 +42,16 @@ export class Table {
 
   private table(): void {
     const s = this.s, rows = table(s), last = over(s), body = $('season-body');
-    if (last) { const f = s.results[s.results.length - 1], w = f.clubs[f.score[0] > f.score[1] ? 0 : f.score[0] < f.score[1] ? 1 : rows[0].club === f.clubs[0] ? 0 : 1]; this.title(`${CLUBS[w].short} ARE CHAMPIONS`, `The final: ${CLUBS[f.clubs[0]].short} ${f.score[0]}, ${CLUBS[f.clubs[1]].short} ${f.score[1]}.`); }
+    if (last) { const f = s.results[s.results.length - 1]; this.title(`${CLUBS[champion(s)].short} ARE CHAMPIONS`, `The final: ${CLUBS[f.clubs[0]].short} ${f.score[0]}, ${CLUBS[f.clubs[1]].short} ${f.score[1]}.${f.score[0] === f.score[1] ? ' Nobody scored in overtime: first in the table takes it.' : ''}`); }
     else if (isFinal(s)) { const [a, b] = today(s)[0]; this.title('THE FINAL', mine(s) ? `One match against ${CLUBS[a ? a : b].club}.` : `${CLUBS[a].short} v ${CLUBS[b].short}. You finished ${['first', 'second', 'third', 'last'][rows.findIndex((r) => !r.club)]}.`); }
-    else this.title(`DAY ${s.day + 1} OF ${DAYS}`, `${today(s)[0][0] ? 'Away' : 'At home'} against ${CLUBS[foeOf(s)].club}.`);
+    else this.title(`DAY ${s.day + 1} OF ${DAYS}`, `${today(s)[0][0] ? 'Away' : 'At home'} against ${CLUBS[foeOf(s)].club}.${s.day >= RETURN ? ' You have met before.' : ''}`);
     const t = el('table'), head = el('tr'); [['', ''], ['Club', 'name'], ['Played', 'more'], ['Won', 'more'], ['Drawn', 'more'], ['Lost', 'more'], ['+/−', ''], ['Points', '']].forEach(([h, c]) => head.append(el('th', h, c))); t.append(head);
     rows.forEach((r, i) => { const d = r.scored - r.against, tr = tint(el('tr', '', r.club ? '' : 'mine'), r.club); [[String(i + 1), ''], [CLUBS[r.club].short, 'name'], [String(r.played), 'more'], [String(r.won), 'more'], [String(r.drawn), 'more'], [String(r.lost), 'more'], [`${d > 0 ? '+' : d < 0 ? '−' : ''}${Math.abs(d)}`, ''], [String(r.points), 'pts']].forEach(([v, c]) => tr.append(el('td', v, c))); t.append(tr); });
     body.append(t);
+    if (last) {
+      const e = epilogue(s), best = (b: typeof e.scorer, what: string, one: string, more: string) => (b ? tint(el('p', `${what}: ${b.man.name}, ${CLUBS[b.club].short}, ${b.count} ${b.count > 1 ? more : one}.`, 'best'), b.club) : el('p', `${what}: nobody.`, 'best'));
+      body.append(el('blockquote', e.line), best(e.scorer, 'Top scorer', 'goal', 'goals'), best(e.broken, 'Most often on the crane', 'time', 'times'));
+    }
     if (last) { $('season-acts').append(this.button('NEW SEASON', this.on.fresh, 'main'), this.button('BACK TO THE TITLE', this.on.leave)); return; }
     if (mine(s)) {
       const st = states(s, 0), nine = s.nine ?? propose(s, 0), out = men(0).filter((p) => st[p.number] === 'light' || st[p.number] === 'grave'), rest = CLUBS[0].members.filter((p) => !nine.includes(p.number) && !out.includes(p));
@@ -87,6 +91,7 @@ export class Table {
   private day(): void {
     const s = this.s, d = s.day - 1, l = s.results.filter((r) => r.day === d), body = $('season-body'), own = l.find((r) => r.clubs.includes(0)) ?? l[0], at = own.clubs[0] ? 1 : 0, [a, b] = [own.score[at], own.score[1 - at]];
     this.title(d === DAYS ? 'THE FINAL' : !own.clubs.includes(0) ? 'RESULT' : a > b ? 'WON' : a < b ? 'LOST' : 'DRAWN', `${own.played ? 'Full time' : 'Simulated'}. ${turning(own)}`);
+    if (own.said) { const w = el('section', '', 'said'); w.dataset.kept = String(own.said.kept); w.append(el('b', own.said.kept ? 'PROMISE KEPT' : 'PROMISE BROKEN'), el('p', `${own.said.tone}: “${own.said.promise}.”`), el('blockquote', own.said.line)); body.append(w); }
     for (const r of l) {
       const c = el('section', '', r === own ? 'own' : ''), sc = el('div', '', 'score');
       ([0, 1] as const).forEach((k) => { const q = tint(el('div'), r.clubs[k]); q.append(el('b', CLUBS[r.clubs[k]].short), el('strong', String(r.score[k])), el('small', r === own ? scorers(r, k) || 'No goal' : '')); sc.append(q); }); c.append(sc);

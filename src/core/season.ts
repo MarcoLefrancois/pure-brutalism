@@ -1,7 +1,7 @@
-import { createMatch, type Match } from './match';
+import { createMatch, type Grudge, type Match, type Mood } from './match';
 import { play } from './session';
 import { ANVIL, BOILERMEN, IRONPORT, VESPERA, type Attributes, type Member, type Squad } from './squads';
-import { LIGHT, blank, roll, witness, type Report } from './story';
+import { LIGHT, TONES, blank, headline, kept, roll, second, starOf, target, witness, type Man, type Report, type Shift, type Story, type Tone } from './story';
 
 /** Four clubs, six match days and a final, tied by what every match leaves in the men. Rules only: no screen, no sound, no clock. */
 export const CLUBS = [BOILERMEN, ANVIL, IRONPORT, VESPERA] as const;
@@ -18,12 +18,14 @@ export const ABSENT = 3;
 export interface Shape { energy: number; miss: number; grave: boolean }
 export interface Scorer { team: 0 | 1; number: number; goals: number }
 /** The moment the match took the side it ended on. `by` is missing when no man in particular did it. */
-export interface Turn { half: 1 | 2; left: number; team: 0 | 1 | -1; by?: number; from: 0 | 1; how: 'goal' | 'injury' | 'pylon' }
+export interface Turn { half: 1 | 2 | 3; left: number; team: 0 | 1 | -1; by?: number; from: 0 | 1; how: 'goal' | 'injury' | 'pylon' }
 /** All a season keeps of a match. `spent`: energy left to everybody who set foot on the floor. */
 export interface Sheet extends Report { spent: [Record<number, number>, Record<number, number>]; scorers: Scorer[]; turn?: Turn }
-export interface Result extends Sheet { day: number; clubs: [Club, Club]; played: boolean }
-/** `mine`: my match of the day is over, the other one is not in yet. */
-export interface Season { seed: number; day: number; men: Record<number, Shape>[]; results: Result[]; nine?: number[]; mine?: Result }
+/** What I told the press before a match, and what came of it. */
+export interface Said { tone: Tone; kept: boolean; promise: string; line: string }
+export interface Result extends Sheet { day: number; clubs: [Club, Club]; played: boolean; said?: Said }
+/** `mine`: my match of the day is over, the other one is not in yet. `tone`: my words to the press today. */
+export interface Season { seed: number; day: number; men: Record<number, Shape>[]; results: Result[]; nine?: number[]; mine?: Result; tone?: Tone }
 
 const all = (c: Club): Member[] => [...CLUBS[c].members, ...CLUBS[c].bench!];
 const fresh = (): Shape => ({ energy: 100, miss: 0, grave: false });
@@ -111,14 +113,33 @@ export function follow(l: Sheet, m: Match): void {
   }
   if (now !== was) l.turn = { half: m.half, left: Math.ceil(m.clock / 60), team: now > 0 ? 0 : now < 0 ? 1 : -1, ...(turn ?? { how: 'pylon', from: now > was ? 0 : 1 }) };
 }
-export interface Bout { seed: number; squads: [Squad, Squad] }
+export interface Bout { seed: number; squads: [Squad, Squad]; mood?: Mood; grudge?: Grudge; golden?: boolean }
+/** Another seed for a match somebody plays: only a simulated one has to come out the same twice. */
+export function kickOff(b: Bout, seed = b.seed): Match { const m = createMatch(seed, b.squads); m.mood = b.mood; m.grudge = b.grudge && { ...b.grudge }; m.golden = b.golden; return m; }
 /** A whole match nobody plays, with the engine of all the others. */
-export function simulate(b: Bout): Sheet { const m = createMatch(b.seed, b.squads), l = sheet(); while (m.phase !== 'over') { play(m); follow(l, m); } return l; }
-export const bout = (s: Season, n: number): Bout => ({ seed: seedOf(s, n), squads: sides(s, today(s)[n]).squads });
+export function simulate(b: Bout): Sheet { const m = kickOff(b), l = sheet(); while (m.phase !== 'over') { play(m); follow(l, m); } return l; }
+export function bout(s: Season, n: number): Bout {
+  const f = n ? undefined : feud(s), b = { seed: seedOf(s, n), golden: isFinal(s) }; return f ? { ...b, ...second(f) } : { ...b, squads: sides(s, today(s)[n]).squads };
+}
+
+/** From the fourth day on, every club I meet remembers the last time. */
+export const RETURN = 3;
+/** What lies between me and the club of the day. In a final, it goes on from the last match against them, words and all. */
+export function feud(s: Season): Story | undefined {
+  if (s.day < RETURN || !mine(s)) return undefined;
+  const { clubs, squads } = sides(s, today(s)[0]), first = s.results.filter((r) => r.clubs[0] === 0 && r.clubs[1] === clubs[1]).pop(); if (!first) return undefined;
+  const w = first.said, carry: Shift[] = w ? [TONES[w.tone].now, TONES[w.tone][w.kept ? 'kept' : 'broken']] : []; return { first, squads, tone: s.tone, carry };
+}
+/** The press waits before a return match, once. Never before a final. */
+export const press = (s: Season): boolean => !isFinal(s) && !s.tone && !!feud(s);
+function said(s: Season, l: Sheet): Said | undefined {
+  const f = feud(s); if (!f?.tone) return undefined; f.second = l;
+  return { tone: f.tone, kept: kept(f), promise: TONES[f.tone].promise(starOf(f), target(f)?.name), line: headline(f) };
+}
 
 const rested = (v: number, more: number) => Math.min(100, v + more);
 /** My match is over. It is kept at once: nobody plays it twice. */
-export const enter = (s: Season, l: Sheet, played: boolean): void => { s.mine = { ...l, day: s.day, clubs: sides(s, today(s)[0]).clubs, played }; };
+export const enter = (s: Season, l: Sheet, played: boolean): void => { s.mine = { ...l, said: said(s, l), day: s.day, clubs: sides(s, today(s)[0]).clubs, played }; };
 /** The day is over: results, then the men. `other`: the match I was not in, when there is one. */
 export function close(s: Season, other?: Sheet): void {
   const l: Result[] = [], [first, second] = today(s), next = roll(s.seed + s.day * 31 + 5);
@@ -132,7 +153,22 @@ export function close(s: Season, other?: Sheet): void {
       const h = r?.hurt.find((q) => q.team === at && q.man.number === +n); if (h) { p.grave = h.grave || (p.grave && p.miss > 0); p.miss = Math.max(p.miss, h.grave ? MISS.grave : MISS.light); }
     }
   }
-  s.results.push(...l); s.day++; delete s.mine; delete s.nine;
+  s.results.push(...l); s.day++; delete s.mine; delete s.nine; delete s.tone;
+}
+
+/** Nobody scored in overtime: the leader of the table keeps the cup. */
+export function champion(s: Season): Club { const f = s.results[s.results.length - 1], [a, b] = f.score; return a === b ? table(s)[0].club : f.clubs[a > b ? 0 : 1]; }
+export interface Best { club: Club; man: Man; count: number }
+/** What is left of a season: the man who scored most, the man who left most often on the crane, and the morning paper. */
+export function epilogue(s: Season): { champion: Club; scorer?: Best; broken?: Best; line: string } {
+  const f = s.results[s.results.length - 1], won = champion(s), place = table(s).findIndex((r) => !r.club), tally = (l: { club: Club; number: number; count: number }[]): Best[] => {
+    const t = new Map<string, Best>(); for (const q of l) { const k = `${q.club}/${q.number}`, b = t.get(k); if (b) b.count += q.count; else { const p = all(q.club).find((v) => v.number === q.number)!; t.set(k, { club: q.club, man: { name: p.name!, number: p.number, role: p.role }, count: q.count }); } }
+    return [...t.values()].sort((a, b) => b.count - a.count);
+  };
+  const goals = tally(s.results.flatMap((r) => r.scorers.map((q) => ({ club: r.clubs[q.team], number: q.number, count: q.goals })))), hurt = tally(s.results.flatMap((r) => r.hurt.map((h) => ({ club: r.clubs[h.team], number: h.man.number, count: 1 }))));
+  const ours = goals.find((q) => !q.club), up = (q?: Best) => q?.man.name.toUpperCase() ?? 'NOBODY', n = (v: number) => `${v} ${v === 1 ? 'GOAL' : 'GOALS'}`, score = `${Math.max(...f.score)}-${Math.min(...f.score)}`, cup = CLUBS[won].short, tied = f.score[0] === f.score[1];
+  const line = !won ? `${up(ours)} AND THE BOILERMEN TAKE IT ALL${tied ? '' : `, ${score}`}` : f.clubs.includes(0) ? `ONE MATCH SHORT: ${cup} ${tied ? 'KEEP THE CUP' : `WIN THE FINAL ${score}`}` : ours ? `${n(ours.count)} FROM ${up(ours)}, AND STILL ${['FIRST', 'SECOND', 'THIRD', 'LAST'][place]}. ${cup} ARE CHAMPIONS` : `NOT ONE GOAL ALL SEASON. ${cup} ARE CHAMPIONS`;
+  return { champion: won, scorer: goals[0], broken: hurt[0], line };
 }
 
 /** A saved season, or nothing at all if any part of it does not hold. */
@@ -144,10 +180,11 @@ export function revive(text: string | null): Season | undefined {
       && pair(r.spent, (v) => !!v && typeof v === 'object' && Object.values(v).every((e) => int(e) && e >= 0 && e <= 100))
       && Array.isArray(r.scorers) && r.scorers.every((q) => (q.team === 0 || q.team === 1) && int(q.goals) && all(r.clubs[q.team]).some((p) => p.number === q.number))
       && Array.isArray(r.hurt) && r.hurt.every((h) => (h.team === 0 || h.team === 1) && typeof h.grave === 'boolean' && typeof h.starter === 'boolean' && one(h.man, r.clubs[h.team]) && one(h.by, r.clubs[1 - h.team]))
-      && (r.turn === undefined || ([1, 2].includes(r.turn.half) && int(r.turn.left) && [0, 1].includes(r.turn.from) && [-1, 0, 1].includes(r.turn.team) && ['goal', 'injury', 'pylon'].includes(r.turn.how) && (r.turn.by === undefined || int(r.turn.by))));
+      && (r.turn === undefined || ([1, 2, 3].includes(r.turn.half) && int(r.turn.left) && [0, 1].includes(r.turn.from) && [-1, 0, 1].includes(r.turn.team) && ['goal', 'injury', 'pylon'].includes(r.turn.how) && (r.turn.by === undefined || int(r.turn.by))))
+      && (r.said === undefined || (Object.hasOwn(TONES, r.said.tone) && typeof r.said.kept === 'boolean' && typeof r.said.promise === 'string' && typeof r.said.line === 'string'));
     const whole = int(s.seed) && int(s.day) && s.day >= 0 && s.day <= DAYS + 1 && Array.isArray(s.results) && s.results.every(sound) && s.results.length === Math.min(s.day, DAYS) * 2 + (s.day > DAYS ? 1 : 0)
       && Array.isArray(s.men) && s.men.length === 4 && ALL.every((c) => all(c).every((p) => { const q = s.men[c][p.number]; return int(q.energy) && q.energy >= 0 && q.energy <= 100 && int(q.miss) && q.miss >= 0 && q.miss <= MISS.grave && typeof q.grave === 'boolean'; }));
-    if (!whole || (s.mine && (!sound(s.mine) || s.mine.day !== s.day)) || (s.nine && !(Array.isArray(s.nine) && allowed(s, 0, s.nine)))) return undefined;
-    return { seed: s.seed, day: s.day, men: s.men, results: s.results, nine: s.nine, mine: s.mine };
+    if (!whole || (s.mine && (!sound(s.mine) || s.mine.day !== s.day)) || (s.tone !== undefined && !(Object.hasOwn(TONES, s.tone) && s.day >= RETURN && s.day < DAYS)) || (s.nine && !(Array.isArray(s.nine) && allowed(s, 0, s.nine)))) return undefined;
+    return { seed: s.seed, day: s.day, men: s.men, results: s.results, nine: s.nine, mine: s.mine, tone: s.tone };
   } catch { return undefined; }
 }

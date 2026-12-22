@@ -22,12 +22,12 @@ export class Stick {
 
 export class Menu {
   private page: Page = 'root'; private readonly stick = new Stick();
-  constructor(private readonly settings: Setting[], private readonly on: { start(): void; season(): void; feud(): void; resume(): void; watch(): void; tick(): void; press(): void }) {
+  constructor(private readonly settings: Setting[], private readonly on: { start(): void; season(): void; watch(): void; tick(): void; press(): void }) {
     $('settings-list').replaceChildren(...settings.map((s, i) => {
       const b = document.createElement('button'), n = document.createElement('b'), v = document.createElement('span'); n.textContent = s.name; b.append(n, v); b.dataset.setting = String(i);
       b.onclick = () => this.change(b, 1); return b;
     }));
-    $('go').onclick = () => { on.press(); on.start(); }; $('season-go').onclick = () => { on.press(); on.season(); }; $('feud').onclick = () => { on.press(); on.feud(); }; $('resume').onclick = () => { on.press(); on.resume(); }; $('watch').onclick = () => { on.press(); on.watch(); };
+    $('go').onclick = () => { on.press(); on.start(); }; $('season-go').onclick = () => { on.press(); on.season(); }; $('watch').onclick = () => { on.press(); on.watch(); };
     $('keys').onclick = () => { on.press(); this.open('controls'); }; $('setup').onclick = () => { on.press(); this.open('settings'); };
     document.querySelectorAll<HTMLElement>('#title [data-back]').forEach((b) => { b.onclick = () => this.back(); });
     document.querySelectorAll<HTMLElement>('#title button').forEach((b) => { b.onpointermove = () => this.focus(b, false); b.onfocus = () => this.focus(b, false); });

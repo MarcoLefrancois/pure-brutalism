@@ -124,7 +124,7 @@ export interface Match {
   /** Level of the team facing the person. */
   skill: Skill;
   tick: number; freeze: number; rng: number;
-  phase: Phase; timer: number; clock: number; half: 1 | 2; score: [number, number]; goals: [number, number];
+  phase: Phase; timer: number; clock: number; /** 3 is overtime. */ half: 1 | 2 | 3; /** Level at the end, the next point wins: finals only. */ golden?: boolean; score: [number, number]; goals: [number, number];
   players: Player[]; brains: Brain[]; ball: Ball; pylons: Pylon[];
   /** Team holding each breaker, or -1. */
   breakers: (-1 | 0 | 1)[];
@@ -331,12 +331,14 @@ export function step(m: Match, inputs: (Input | undefined)[], t: Tuning = defaul
   turnOrder(m).forEach((p) => resolveTackle(m, p.id, t, read(p.id)));
   if (m.phase === 'kickoff') return;
   moveBall(m, inputs, t);
-  if (live && m.phase === 'play' && --m.clock <= 0) setPhase(m, m.half === 1 ? 'half' : 'over', 200);
+  if (live && m.phase === 'play') { if (settled(m)) setPhase(m, 'over', 200); else if (--m.clock <= 0) setPhase(m, m.half === 1 || (m.half === 2 && m.golden && m.score[0] === m.score[1]) ? 'half' : 'over', 200); }
 }
 
 /** Ties go to whoever is handled first, so the order flips every tick: neither team is favoured. */
 const turnOrder = (m: Match) => (m.tick % 2 ? m.players : [...m.players].reverse());
 
+/** Somebody has scored in overtime. */
+const settled = (m: Match) => m.half === 3 && m.score[0] !== m.score[1];
 function setPhase(m: Match, phase: Phase, timer: number): void {
   m.phase = phase; m.timer = timer; m.events.push({ type: 'whistle', phase });
 }
@@ -347,11 +349,13 @@ function nextPhase(m: Match, t: Tuning): void {
     m.ball.vy = (random(m) - 0.5) * 16; m.ball.vz = 5;
     setPhase(m, 'play', 0); return;
   }
+  if (settled(m)) return setPhase(m, 'over', 200);
   if (m.phase === 'injury') {
     const p = m.players[m.hurt]; if (m.squads[p.team].members.some((q) => q.number === p.number)) m.lost[p.team]++;
     replace(m, p); m.hurt = -1; changes(m); return kickoff(m, true);
   }
-  if (m.phase === 'half') { m.half = 2; m.clock = t.halfSeconds * 60; m.pylons.forEach((p) => { p.hits = 0; }); m.players.forEach((p) => { p.energy = Math.min(ENERGY.full, p.energy + ENERGY.rest); }); }
+  if (m.phase === 'half' && m.half === 2) { m.half = 3; m.clock = t.halfSeconds * 60; }
+  else if (m.phase === 'half') { m.half = 2; m.clock = t.halfSeconds * 60; m.pylons.forEach((p) => { p.hits = 0; }); m.players.forEach((p) => { p.energy = Math.min(ENERGY.full, p.energy + ENERGY.rest); }); }
   changes(m); kickoff(m);
 }
 
