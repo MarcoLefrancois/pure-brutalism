@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="intent-sha256" content="196dcf6221c264c7ac1931c4e3b0d7e3e99ce08650dfdccb780891fa6b766160">
+<meta name="generator" content="intent-sdlc render_canvas.py">
+<title>The Season, la mini-saison</title>
+<style>
+:root{--bg:#faf9f5;--card:#efe9de;--ink:#141413;--muted:#5e5d59;--accent:#b5603f;--ok:#2f8f7d;--line:#d8d2c4}
+@media (prefers-color-scheme: dark){:root{--bg:#1f1e1d;--card:#2b2a27;--ink:#f0eee6;--muted:#b7b5ab;--accent:#e0906f;--ok:#6cc5b2;--line:#45433e}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 system-ui,"Segoe UI",sans-serif;padding:24px 16px}
+.wrap{max-width:1100px;margin:0 auto}
+.kicker{color:var(--accent);font-weight:600;letter-spacing:.04em;font-size:12px;text-transform:uppercase}
+h1{font-size:26px;line-height:1.25;margin:4px 0 4px}
+.sub{color:var(--muted);margin:0 0 14px}
+.status{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+.pill{border:1px solid var(--line);border-radius:999px;padding:2px 10px;font-size:13px}
+.pill.ok{border-color:var(--ok)}.pill.warn{border-color:var(--accent)}
+.summary{background:var(--card);border-left:4px solid var(--accent);padding:12px 16px;margin-bottom:18px}
+.summary p{margin:2px 0}.summary strong.k{color:var(--accent)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.card{background:var(--card);border-radius:10px;padding:14px 16px;min-width:0}
+.card h2{font-size:15px;margin:0 0 6px}
+.card ul{margin:0;padding-left:18px}.card li{margin:2px 0}
+.wide{grid-column:1/-1}
+.diagram{overflow-x:auto;margin:4px 0 10px}.diagram svg{max-width:100%;height:auto}
+.diagram-note{color:var(--muted);font-size:12px;margin:0 0 6px}
+pre.mermaid-source{background:var(--bg);border:1px dashed var(--line);border-radius:8px;padding:10px 12px;margin:0 0 10px;overflow-x:auto;font:13px/1.45 ui-monospace,Consolas,monospace}
+code{font:13px ui-monospace,Consolas,monospace;background:var(--bg);padding:0 4px;border-radius:4px}
+.src{color:var(--muted);font-size:12px;margin-top:16px}
+.full{margin:0 0 18px}
+.full summary{cursor:pointer;color:var(--accent);font-weight:600}
+.full .open{color:var(--muted);font-size:13px;margin:8px 0 6px}
+.full .open a{color:var(--accent)}
+pre.markdown{background:var(--card);border-radius:8px;padding:12px 14px;margin:0;overflow-x:auto;white-space:pre-wrap;font:13px/1.5 ui-monospace,Consolas,monospace}
+@media (max-width:720px){.grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="kicker">Intention · mini-season</div>
+<h1>The Season, la mini-saison</h1>
+<p class="sub">une saison de quatre clubs et six matchs, un classement, puis une finale.</p>
+<div class="status"><span class="pill ok">acceptée par Marco le 2026-12-22.</span><span class="pill warn">9 questions ouvertes</span><span class="pill">Author: Marco. Status: accepted by Marco, 2026-12-22 (« Je confirme »).</span></div>
+<details class="full"><summary>Version complète (markdown)</summary><p class="open">Le texte intégral de <code>intent.md</code>, détail et sources compris, tel qu'accepté. <a href="intent.md">Ouvrir intent.md</a> (depuis le dossier du chantier) ; on corrige toujours <code>intent.md</code>, puis on régénère ce canevas.</p><pre class="markdown"># Intent: The Season, la mini-saison
+Author: Marco. Status: accepted by Marco, 2026-12-22 (« Je confirme »).
+Format: visual
+
+## At a glance
+- **Delivers** : une saison de quatre clubs et six matchs, un classement, puis une finale.
+- **Sacrifices** : deux clubs à créer ; pas d'argent ni de transferts ; une finale en un seul match, pas en 3 de 5.
+- **Key decision** : les blessures et la fatigue suivent d'un match à l'autre, donc qui aligner devient un choix.
+- **Status** : acceptée par Marco le 2026-12-22.
+
+```mermaid
+flowchart LR
+  A[Choisir l'équipe] --&gt; B[Match joué ou simulé]
+  B --&gt; C[Blessés et fatigue]
+  C --&gt; D[Presse et rancunes]
+  D --&gt; E[Classement]
+  E --&gt;|six matchs| A
+  E --&gt;|deux premiers| F[Finale]
+```
+
+## Problem
+- **Question de l'étape** : « Les décisions entre les matchs changent-elles les matchs ? »[^1]
+- **Fin trop rapide** : il n'y a que deux clubs, et l'histoire s'arrête après deux matchs[^2].
+- **Aucune usure** : chaque joueur recommence chaque match à pleine énergie, même s'il l'a fini épuisé[^3].
+
+## Proposed outcome
+- **Ligue** : New Sheffield, Anvil et deux nouveaux clubs ; chaque adversaire est affronté deux fois.
+- **Usure** : les blessures et la fatigue suivent les joueurs, dans tous les clubs.
+- **Équipe** : avant chaque match, le jeu propose neuf partants ; on accepte d'un toucher ou on change.
+- **Nouveaux clubs** : une façon de jouer propre, des armures repeintes, et une vedette sculptée chacun : Dante Vance et Callum Reid.
+- **Match simulé** : le résultat tombe tout de suite, avec les buteurs, les blessés et le moment clé.
+- **Déplacements** : la même arène, aux couleurs du club qui reçoit.
+- **Rancunes** : la Blood Feud peut naître contre n'importe quel club et se régler au match retour.
+- **Fin** : les deux premiers du classement jouent une finale.
+
+## Affected users and systems
+- **Marco et ses amis** : jouent une saison sur ordinateur ou sur téléphone.
+- **Le jeu** : clubs, histoire, menu, écrans entre les matchs, partie enregistrée.
+
+## Constraints
+- Un match de son équipe peut être simulé au lieu d'être joué, avec le même moteur[^4].
+- Les deux adversaires ajoutés viennent du carnet : Vespera Nightshift et Ironport Dreadnoughts[^5].
+- Les matchs gardent leurs règles et leur équilibre validés à l'étape 2.
+- Les noms sont originaux ; Marco les valide avant qu'ils soient acquis.
+- Tout écran nouveau se lit et se touche sur un téléphone, debout et couché.
+- Le plan de l'arène et ses règles sont les mêmes partout ; seul l'habillage change.
+- Les images des deux vedettes sont générées par Marco ; la saison doit pouvoir se jouer sans les attendre.
+- Hors périmètre : argent, transferts, vieillissement, autres clubs, finale en 3 de 5, consigne d'équipe, entrer dans un match simulé, une vraie arène par club.
+
+## Open questions
+- Des armures repeintes suffisent-elles à distinguer quatre clubs vus d'en haut ?
+- Quelle part de la fatigue reste au match suivant, et combien un joueur au repos récupère-t-il ?
+- Que se passe-t-il si trop de joueurs sont blessés en même temps ?
+- Combien de points vaut une victoire ou une nulle, et comment départage-t-on une égalité ?
+- Que voit-on si son club ne se qualifie pas pour la finale, et que se passe-t-il si la finale est nulle ?
+- Que fait-on quand on quitte pendant un match, ou entre deux matchs ?
+- Que deviennent l'entrée BLOOD FEUD du menu et une histoire déjà commencée ?
+- Les forces Iron Grip et Overdrive font quoi, sans défaire l'équilibre ?
+- La simulation reste-t-elle rapide sur un téléphone ?
+
+## Detail
+Ronde 1, réponses de Marco le 2026-12-22 (confiance 5 sur 5) :
+- Q1 : « A — Quatre clubs, chacun affronté deux fois »
+- Q2 : « A — Les blessures et la fatigue »
+- Q3 : « A — Une finale entre les deux premiers »
+- Q4 : « A — Elle entre dans la saison, entre deux matchs contre le même club »
+
+Ronde 2, le 2026-12-22, acceptée par délégation : « Je prends tes recommandations pour la ronde 2 »
+- Q5 : « A — Mes neuf partants, à partir d'une équipe proposée »
+- Q6 : « A — Leur façon de jouer, armures repeintes, une vedette sculptée par club »
+- Q7 : « A — Le résultat tout de suite, avec buts et blessés »
+- Q8 : « A — Dans la même arène, habillée aux couleurs du club qui reçoit »
+
+Mesures, 300 matchs IA contre IA, New Sheffield contre Anvil :
+- Blessés par match : 0,66 chez New Sheffield, 0,38 chez Anvil. New Sheffield finit sans blessé une fois sur deux (50 %).
+- Énergie moyenne au dernier sifflet : 56 sur 100 chez New Sheffield, 68 chez Anvil. Sous 40, seuil où un joueur ralentit : 34 % et 22 % des joueurs.
+- Un match simulé se calcule en 0,115 seconde sur le poste, trois calculs en parallèle.
+
+[^1]: `C:/git/projects/SpeedBall/analyse/roadmap.md:11`
+[^2]: `src/core/story.ts:4`
+[^3]: `src/core/match.ts:168`
+[^4]: `C:/git/projects/SpeedBall/analyse/roadmap.md:43`
+[^5]: `C:/git/projects/SpeedBall/design/05-franchises-rivalries.md:10`
+</pre></details>
+<div class="summary"><p><strong class="k">Delivers</strong> : une saison de quatre clubs et six matchs, un classement, puis une finale.</p><p><strong class="k">Sacrifices</strong> : deux clubs à créer ; pas d'argent ni de transferts ; une finale en un seul match, pas en 3 de 5.</p><p><strong class="k">Key decision</strong> : les blessures et la fatigue suivent d'un match à l'autre, donc qui aligner devient un choix.</p></div>
+<div class="grid">
+<section class="card"><h2>1 · Problem</h2><ul><li><strong>Question de l'étape</strong> : « Les décisions entre les matchs changent-elles les matchs ? »</li><li><strong>Fin trop rapide</strong> : il n'y a que deux clubs, et l'histoire s'arrête après deux matchs.</li><li><strong>Aucune usure</strong> : chaque joueur recommence chaque match à pleine énergie, même s'il l'a fini épuisé.</li></ul></section>
+<section class="card"><h2>2 · Proposed outcome</h2><ul><li><strong>Ligue</strong> : New Sheffield, Anvil et deux nouveaux clubs ; chaque adversaire est affronté deux fois.</li><li><strong>Usure</strong> : les blessures et la fatigue suivent les joueurs, dans tous les clubs.</li><li><strong>Équipe</strong> : avant chaque match, le jeu propose neuf partants ; on accepte d'un toucher ou on change.</li><li><strong>Nouveaux clubs</strong> : une façon de jouer propre, des armures repeintes, et une vedette sculptée chacun : Dante Vance et Callum Reid.</li><li><strong>Match simulé</strong> : le résultat tombe tout de suite, avec les buteurs, les blessés et le moment clé.</li><li><strong>Déplacements</strong> : la même arène, aux couleurs du club qui reçoit.</li><li><strong>Rancunes</strong> : la Blood Feud peut naître contre n'importe quel club et se régler au match retour.</li><li><strong>Fin</strong> : les deux premiers du classement jouent une finale.</li></ul></section>
+<section class="card wide"><h2>3 · Affected users and systems</h2><div class="diagram" id="diagram"></div><pre class="mermaid-source" aria-label="Code Mermaid du schéma">flowchart LR
+  A[Choisir l'équipe] --&gt; B[Match joué ou simulé]
+  B --&gt; C[Blessés et fatigue]
+  C --&gt; D[Presse et rancunes]
+  D --&gt; E[Classement]
+  E --&gt;|six matchs| A
+  E --&gt;|deux premiers| F[Finale]</pre><ul><li><strong>Marco et ses amis</strong> : jouent une saison sur ordinateur ou sur téléphone.</li><li><strong>Le jeu</strong> : clubs, histoire, menu, écrans entre les matchs, partie enregistrée.</li></ul></section>
+<section class="card"><h2>4 · Constraints</h2><ul><li>Un match de son équipe peut être simulé au lieu d'être joué, avec le même moteur.</li><li>Les deux adversaires ajoutés viennent du carnet : Vespera Nightshift et Ironport Dreadnoughts.</li><li>Les matchs gardent leurs règles et leur équilibre validés à l'étape 2.</li><li>Les noms sont originaux ; Marco les valide avant qu'ils soient acquis.</li><li>Tout écran nouveau se lit et se touche sur un téléphone, debout et couché.</li><li>Le plan de l'arène et ses règles sont les mêmes partout ; seul l'habillage change.</li><li>Les images des deux vedettes sont générées par Marco ; la saison doit pouvoir se jouer sans les attendre.</li><li>Hors périmètre : argent, transferts, vieillissement, autres clubs, finale en 3 de 5, consigne d'équipe, entrer dans un match simulé, une vraie arène par club.</li></ul></section>
+<section class="card"><h2>5 · Open questions</h2><ul><li>Des armures repeintes suffisent-elles à distinguer quatre clubs vus d'en haut ?</li><li>Quelle part de la fatigue reste au match suivant, et combien un joueur au repos récupère-t-il ?</li><li>Que se passe-t-il si trop de joueurs sont blessés en même temps ?</li><li>Combien de points vaut une victoire ou une nulle, et comment départage-t-on une égalité ?</li><li>Que voit-on si son club ne se qualifie pas pour la finale, et que se passe-t-il si la finale est nulle ?</li><li>Que fait-on quand on quitte pendant un match, ou entre deux matchs ?</li><li>Que deviennent l'entrée BLOOD FEUD du menu et une histoire déjà commencée ?</li><li>Les forces Iron Grip et Overdrive font quoi, sans défaire l'équilibre ?</li><li>La simulation reste-t-elle rapide sur un téléphone ?</li></ul></section>
+</div>
+<p class="src">Tiré de <code>intent.md</code> (empreinte <code>196dcf6221c2</code>), la source acceptée : les sources (notes de bas de page) et le détail y restent. Généré par <code>render_canvas.py</code> ; ne pas modifier à la main.</p>
+</div>
+<script type="module">
+const source = document.querySelector("pre.mermaid-source");
+const target = document.getElementById("diagram");
+if (source && target) {
+  try {
+    const { default: mermaid } = await import("https://cdn.jsdelivr.net/npm/mermaid@11.4.1/dist/mermaid.esm.min.mjs");
+    const dark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+    mermaid.initialize({ startOnLoad: false, securityLevel: "strict", theme: dark ? "dark" : "neutral" });
+    const { svg } = await mermaid.render("diagram-svg", source.textContent);
+    target.innerHTML = svg;
+    source.hidden = true;
+  } catch (error) {
+    target.innerHTML = '<p class="diagram-note">Schéma non dessiné (Mermaid indisponible) : son code ci-dessous en tient lieu.</p>';
+  }
+}
+</script>
+</body>
+</html>
