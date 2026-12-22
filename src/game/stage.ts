@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { weather, Wear } from './wear';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
@@ -58,8 +59,9 @@ function gear(g: CanvasRenderingContext2D, x: number, y: number, r: number, teet
 const LINE = '#aaa99c', YARD = '#a8822a', WASH = '#2b7f92';
 /** Gunmetal plates and poured concrete, washed-out paint, oil, cracks, and pools of light already baked under the lamps. */
 /** `standing`: painted to be read with a goal at the top of the picture, for the Classic View. */
-function floorArt(standing: boolean): THREE.CanvasTexture {
-  const S = 34, W = ARENA.halfX * 2 * S, H = ARENA.halfY * 2 * S, rnd = dice(77), ph = H / 7;
+/** `worn`: after the match. Fresh, it was repainted this morning: few chips, no oil, no cracks. */
+function floorArt(standing: boolean, worn: boolean): THREE.CanvasTexture {
+  const S = matchMedia('(pointer: coarse)').matches ? 24 : 34, some = (n: number, kept: number) => Math.round(worn ? n : n * kept), W = ARENA.halfX * 2 * S, H = ARENA.halfY * 2 * S, rnd = dice(77), ph = H / 7;
   return canvas(W, H, (g) => {
     g.fillStyle = '#4c4d4c'; g.fillRect(0, 0, W, H);
     for (let x = 0; x < W; x += 5 * S) for (let y = 0; y < H - 2; y += ph) {
@@ -69,10 +71,10 @@ function floorArt(standing: boolean): THREE.CanvasTexture {
     }
     const line = (color: string, w: number, path: () => void) => { g.strokeStyle = color; g.lineWidth = w * S; g.beginPath(); path(); g.stroke(); };
     // The club's emblem, almost walked away
-    g.save(); g.translate(W / 2, H / 2); if (standing) g.rotate(Math.PI / 2); g.globalAlpha = 0.5; g.fillStyle = '#1d5b6b'; gear(g, 0, 0, 7.6 * S, 18); g.globalAlpha = 1; g.fillStyle = '#454645'; g.beginPath(); g.arc(0, 0, 5.7 * S, 0, 7); g.fill();
-    g.globalAlpha = 0.55; g.fillStyle = '#b87a26'; g.beginPath(); g.moveTo(-1.9 * S, 2.9 * S); g.bezierCurveTo(-4.2 * S, -0.4 * S, -0.9 * S, -1 * S, -0.6 * S, -4.4 * S); g.bezierCurveTo(1.6 * S, -2.6 * S, 1.2 * S, -1.1 * S, 1.7 * S, -0.7 * S); g.bezierCurveTo(2 * S, -1.2 * S, 2 * S, -1.6 * S, 2 * S, -2 * S); g.bezierCurveTo(4 * S, 0.4 * S, 3 * S, 2.4 * S, 1.8 * S, 2.9 * S); g.closePath(); g.fill();
+    g.save(); g.translate(W / 2, H / 2); if (standing) g.rotate(Math.PI / 2); g.globalAlpha = worn ? 0.5 : 0.85; g.fillStyle = '#1d5b6b'; gear(g, 0, 0, 7.6 * S, 18); g.globalAlpha = 1; g.fillStyle = '#454645'; g.beginPath(); g.arc(0, 0, 5.7 * S, 0, 7); g.fill();
+    g.globalAlpha = worn ? 0.55 : 0.9; g.fillStyle = '#b87a26'; g.beginPath(); g.moveTo(-1.9 * S, 2.9 * S); g.bezierCurveTo(-4.2 * S, -0.4 * S, -0.9 * S, -1 * S, -0.6 * S, -4.4 * S); g.bezierCurveTo(1.6 * S, -2.6 * S, 1.2 * S, -1.1 * S, 1.7 * S, -0.7 * S); g.bezierCurveTo(2 * S, -1.2 * S, 2 * S, -1.6 * S, 2 * S, -2 * S); g.bezierCurveTo(4 * S, 0.4 * S, 3 * S, 2.4 * S, 1.8 * S, 2.9 * S); g.closePath(); g.fill();
     g.globalAlpha = 0.8; g.fillStyle = LINE; g.font = `${1.5 * S}px ${HEAVY}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('2075', 0, 4.1 * S); g.restore();
-    g.globalAlpha = 0.85; line(LINE, 0.16, () => g.arc(W / 2, H / 2, 5.7 * S, 0, 7)); line(YARD, 0.18, () => g.arc(W / 2, H / 2, 8.1 * S, 0, 7));
+    g.globalAlpha = worn ? 0.85 : 1; line(LINE, 0.16, () => g.arc(W / 2, H / 2, 5.7 * S, 0, 7)); line(YARD, 0.18, () => g.arc(W / 2, H / 2, 8.1 * S, 0, 7));
     line(LINE, 0.18, () => { g.moveTo(W / 2, 0); g.lineTo(W / 2, H / 2 - 8.1 * S); g.moveTo(W / 2, H / 2 + 8.1 * S); g.lineTo(W / 2, H); });
     for (const k of [-1, 1]) {
       const at = (d: number) => (k < 0 ? d * S : W - d * S), gx = at(0);
@@ -85,20 +87,20 @@ function floorArt(standing: boolean): THREE.CanvasTexture {
       g.save(); g.beginPath(); g.rect(k < 0 ? 0 : W - 0.7 * S, 0, 0.7 * S, H); g.clip(); for (let y = -4 * S; y < H + 4 * S; y += 1.5 * S) { g.fillStyle = YARD; g.beginPath(); g.moveTo(gx - 2 * S, y + 1.4 * S); g.lineTo(gx + 2 * S, y - 1.4 * S); g.lineTo(gx + 2 * S, y - 0.6 * S); g.lineTo(gx - 2 * S, y + 2.2 * S); g.fill(); } g.restore();
     }
     // Old blue paint, dragged by boots
-    for (let i = 0; i < 46; i++) { g.globalAlpha = 0.1 + rnd() * 0.22; g.strokeStyle = WASH; g.lineWidth = 5 + rnd() * 16; const x = rnd() * W, y = rnd() * H, up = rnd() < 0.5, l = 30 + rnd() * 120; g.beginPath(); g.moveTo(x, y); g.lineTo(x + (up ? rnd() * 12 : l), y + (up ? l : rnd() * 12)); g.stroke(); }
+    for (let i = 0; i < some(46, 0); i++) { g.globalAlpha = 0.1 + rnd() * 0.22; g.strokeStyle = WASH; g.lineWidth = 5 + rnd() * 16; const x = rnd() * W, y = rnd() * H, up = rnd() < 0.5, l = 30 + rnd() * 120; g.beginPath(); g.moveTo(x, y); g.lineTo(x + (up ? rnd() * 12 : l), y + (up ? l : rnd() * 12)); g.stroke(); }
     // Flaking: bare plate eats every line
-    g.globalAlpha = 1; for (let i = 0; i < 9000; i++) { const v = 66 + rnd() * 20; g.fillStyle = `rgba(${v},${v},${v - 2},${0.4 + rnd() * 0.5})`; const q = 1 + rnd() * 6; g.fillRect(rnd() * W, rnd() * H, q * (0.5 + rnd() * 2), q * 0.6); }
+    g.globalAlpha = 1; for (let i = 0; i < some(9000, 0.06); i++) { const v = 66 + rnd() * 20; g.fillStyle = `rgba(${v},${v},${v - 2},${0.4 + rnd() * 0.5})`; const q = 1 + rnd() * 6; g.fillRect(rnd() * W, rnd() * H, q * (0.5 + rnd() * 2), q * 0.6); }
     // Seams, rivets
     for (const [o, c] of [[0, 'rgba(8,9,11,.75)'], [2.5, 'rgba(170,172,168,.16)']] as const) { g.strokeStyle = c; g.lineWidth = o ? 1.5 : 3.5; for (let x = 0; x <= W; x += 5 * S) { g.beginPath(); g.moveTo(x + o, 0); g.lineTo(x + o, H); g.stroke(); } for (let y = 0; y <= H + 1; y += ph) { g.beginPath(); g.moveTo(0, y + o); g.lineTo(W, y + o); g.stroke(); } }
     for (let x = 0; x <= W; x += 5 * S) for (let y = 0; y <= H; y += ph / 6) for (const q of [-8, 9]) { g.fillStyle = 'rgba(10,11,13,.6)'; g.beginPath(); g.arc(x + q, y, 2.6, 0, 7); g.fill(); g.fillStyle = 'rgba(190,192,188,.3)'; g.fillRect(x + q - 1.5, y - 2, 1.6, 1.6); }
     // Oil, rust, skid marks
     const stain = (x: number, y: number, r: number, c: string, a: number) => { const d = g.createRadialGradient(x, y, 0, x, y, r); d.addColorStop(0, `rgba(${c},${a})`); d.addColorStop(0.65, `rgba(${c},${a * 0.6})`); d.addColorStop(1, `rgba(${c},0)`); g.fillStyle = d; g.fillRect(x - r, y - r, r * 2, r * 2); };
-    for (let i = 0; i < 60; i++) { const x = rnd() * W, y = rnd() * H; for (let q = 0; q < 4; q++) stain(x + (rnd() - 0.5) * 70, y + (rnd() - 0.5) * 50, 12 + rnd() * 46, '14,14,15', 0.14 + rnd() * 0.2); }
-    for (let i = 0; i < 70; i++) stain(Math.round((rnd() * W) / (5 * S)) * 5 * S, rnd() * H, 12 + rnd() * 34, '104,58,30', 0.1 + rnd() * 0.18);
-    for (let i = 0; i < 9000; i++) { const d = rnd() > 0.45; g.fillStyle = d ? `rgba(14,15,17,${rnd() * 0.3})` : `rgba(190,190,184,${rnd() * 0.12})`; const q = 1 + rnd() * 4; g.fillRect(rnd() * W, rnd() * H, q, q * (0.4 + rnd())); }
-    for (let i = 0; i < 120; i++) { g.strokeStyle = `rgba(12,13,15,${0.1 + rnd() * 0.26})`; g.lineWidth = 1 + rnd() * 6; const x = rnd() * W, y = rnd() * H, a = rnd() * 7, l = 30 + rnd() * 190; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + Math.cos(a) * l * 0.5 + 20, y + Math.sin(a) * l * 0.5, x + Math.cos(a) * l, y + Math.sin(a) * l); g.stroke(); }
+    for (let i = 0; i < some(60, 0.05); i++) { const x = rnd() * W, y = rnd() * H; for (let q = 0; q < 4; q++) stain(x + (rnd() - 0.5) * 70, y + (rnd() - 0.5) * 50, 12 + rnd() * 46, '14,14,15', 0.14 + rnd() * 0.2); }
+    for (let i = 0; i < some(70, 0.15); i++) stain(Math.round((rnd() * W) / (5 * S)) * 5 * S, rnd() * H, 12 + rnd() * 34, '104,58,30', 0.1 + rnd() * 0.18);
+    for (let i = 0; i < some(9000, 0.3); i++) { const d = rnd() > 0.45; g.fillStyle = d ? `rgba(14,15,17,${rnd() * 0.3})` : `rgba(190,190,184,${rnd() * 0.12})`; const q = 1 + rnd() * 4; g.fillRect(rnd() * W, rnd() * H, q, q * (0.4 + rnd())); }
+    for (let i = 0; i < some(120, 0.04); i++) { g.strokeStyle = `rgba(12,13,15,${0.1 + rnd() * 0.26})`; g.lineWidth = 1 + rnd() * 6; const x = rnd() * W, y = rnd() * H, a = rnd() * 7, l = 30 + rnd() * 190; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + Math.cos(a) * l * 0.5 + 20, y + Math.sin(a) * l * 0.5, x + Math.cos(a) * l, y + Math.sin(a) * l); g.stroke(); }
     // Cracks where heavy men have landed for years
-    for (let i = 0; i < 26; i++) { const x0 = rnd() * W, y0 = rnd() * H; for (let b = 0; b < 3 + rnd() * 4; b++) { let x = x0, y = y0, a = rnd() * 7; const l = 4 + Math.floor(rnd() * 7); for (let q = 0; q < l; q++) { g.strokeStyle = 'rgba(8,9,10,.8)'; g.lineWidth = 3 * (1 - q / l) + 0.6; g.beginPath(); g.moveTo(x, y); a += (rnd() - 0.5) * 1.3; x += Math.cos(a) * 15; y += Math.sin(a) * 15; g.lineTo(x, y); g.stroke(); } } }
+    for (let i = 0; i < some(26, 0); i++) { const x0 = rnd() * W, y0 = rnd() * H; for (let b = 0; b < 3 + rnd() * 4; b++) { let x = x0, y = y0, a = rnd() * 7; const l = 4 + Math.floor(rnd() * 7); for (let q = 0; q < l; q++) { g.strokeStyle = 'rgba(8,9,10,.8)'; g.lineWidth = 3 * (1 - q / l) + 0.6; g.beginPath(); g.moveTo(x, y); a += (rnd() - 0.5) * 1.3; x += Math.cos(a) * 15; y += Math.sin(a) * 15; g.lineTo(x, y); g.stroke(); } } }
     // Light pools
     g.globalCompositeOperation = 'multiply'; g.fillStyle = standing ? '#aeb2b6' : '#989b9e'; g.fillRect(0, 0, W, H);
     if (standing) {
@@ -143,6 +145,8 @@ export class Stage {
   /** Wall breakers: a lever, a lamp panel and a strip of light on the floor, all in the colour of the holder. */
   readonly breakers: { lever: THREE.Group; glow: THREE.MeshStandardMaterial; flash: number; side: number; path: THREE.MeshBasicMaterial; aim: number }[] = [];
   readonly shutters: { slab: THREE.Mesh; lamps: THREE.MeshStandardMaterial; shake: number }[] = [];
+  /** What this match has done to the floor. */
+  readonly wear = new Wear(); private ruin: THREE.Texture[] = []; private under!: { value: THREE.Texture };
   private paint: THREE.Texture[] = []; private ground!: THREE.MeshStandardMaterial;
   /** Trusses, lamps and pipes: between the pitch and a camera that hangs over it. */
   private roof: THREE.Object3D[] = [];
@@ -187,7 +191,7 @@ export class Stage {
 
   private buildArena(): void {
     const { halfX: hx, halfY: hy } = ARENA, s = this.scene;
-    this.paint = [floorArt(false), floorArt(true)]; this.ground = new THREE.MeshStandardMaterial({ map: this.paint[0], roughness: 0.62, metalness: 0.12 });
+    this.paint = [floorArt(false, false), floorArt(true, false)]; this.ruin = [floorArt(false, true), floorArt(true, true)]; this.under = { value: this.ruin[0] }; this.ground = new THREE.MeshStandardMaterial({ map: this.paint[0], roughness: 0.62, metalness: 0.12 }); weather(this.ground, this.wear, this.under); for (const t of [...this.paint, ...this.ruin]) this.renderer.initTexture(t);
     const floor = new THREE.Mesh(new THREE.PlaneGeometry(hx * 2, hy * 2), this.ground);
     floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; s.add(floor);
     const wallTex = plating(); wallTex.wrapS = THREE.RepeatWrapping; wallTex.repeat.set(4, 1);
@@ -413,7 +417,7 @@ export class Stage {
     for (let i = 0; i < 12; i++) { const q = new THREE.Mesh(new THREE.RingGeometry(0.72, 1, 40), new THREE.MeshBasicMaterial({ color: 0xc9bda8, transparent: true, opacity: 0, depthWrite: false })); q.rotation.x = -Math.PI / 2; q.position.y = 0.04; q.visible = false; this.puffs.push({ m: q, t: 9, r: 1 }); this.scene.add(q); }
   }
   private mark(): THREE.Mesh { const q = this.marks[this.nextMark]; this.nextMark = (this.nextMark + 1) % this.marks.length; q.visible = true; return q; }
-  crack(x: number, z: number, size: number): void { const q = this.mark(); q.position.set(x, 0.012 + this.nextMark * 0.0002, z); q.rotation.set(-Math.PI / 2, 0, x * 7 + z); q.scale.setScalar(size); }
+  crack(x: number, z: number, size: number): void { this.wear.hit(x, z, 0.3, size * 0.8); const q = this.mark(); q.position.set(x, 0.012 + this.nextMark * 0.0002, z); q.rotation.set(-Math.PI / 2, 0, x * 7 + z); q.scale.setScalar(size); }
   scar(x: number, y: number, z: number, size: number): void {
     const q = this.mark(), end = ARENA.halfX - Math.abs(x) < ARENA.halfY - Math.abs(z);
     if (end) { q.position.set(Math.sign(x) * (ARENA.halfX - 0.05), y, z); q.rotation.set(0, (-Math.sign(x) * Math.PI) / 2, 0); } else { q.position.set(x, y, Math.sign(z) * (ARENA.halfY - 0.05)); q.rotation.set(0, z > 0 ? Math.PI : 0, 0); }
@@ -451,7 +455,7 @@ export class Stage {
   /** 0: seen from the side of the pitch. 1: from right above it: no roof, no haze, and the paint turned to be read. */
   above(k: number): void {
     const f = this.scene.fog as THREE.Fog, high = k > 0.2, map = this.paint[k > 0.5 ? 1 : 0]; f.near = 45 + 75 * k; f.far = 120 + 80 * k;
-    if (this.ground.map !== map) this.ground.map = map; if (this.roof[0].visible === high) for (const o of this.roof) o.visible = !high; this.near.visible = k > 0.6;
+    if (this.ground.map !== map) { this.ground.map = map; this.under.value = this.ruin[k > 0.5 ? 1 : 0]; } if (this.roof[0].visible === high) for (const o of this.roof) o.visible = !high; this.near.visible = k > 0.6;
   }
   render(): void { if (this.lost) return; if (this.quality === 'high') this.composer.render(); else this.renderer.render(this.scene, this.camera); }
 }

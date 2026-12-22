@@ -215,7 +215,7 @@ function tick(): void {
   const was = match.phase; prev = now; play(match, demo ? undefined : input, pressed, tuning); now = snap(); if (story && !demo) witness(report, match);
   // Kickoff teleports everyone: do not interpolate across it.
   if (match.phase === 'kickoff' && was !== 'kickoff') { prev = now; past.length = 0; hurt.fill(0); wake.fill(0); closeUp = 0; scorer = -1; beaten = -1; field(); if (was === 'injury') gantry.park(); if (was !== 'half') say('', ''); else say('SECOND HALF', '', undefined); }
-  match.events.forEach(onEvent);
+  match.events.forEach(onEvent); if (match.phase === 'play') stage.wear.tread(match.players);
   if (match.phase === 'half' && match.timer === 130 && !demo) changes.open(match, true);
 }
 
@@ -381,7 +381,7 @@ function hunted(wide: boolean): void {
 }
 /** The points land on the board: the number jumps in the colour of the club. */
 function bump(team: number): void { const el = $(team ? 'score-b' : 'score-a'); el.classList.remove('up'); void el.offsetWidth; el.classList.add('up'); }
-function reset(): void { hurled.fill(0); beaten = -1; blaze = 0; changes.close(); impact.stop(); { const c = story?.tone ? second(story) : undefined; match = createMatch((Math.random() * 1e9) | 0, c?.squads); if (c) { match.grudge = c.grudge; match.mood = c.mood; } } match.skill = LEVELS[saved.level].skill; report = blank(); prev = now = snap(); past.length = 0; hurt.fill(0); wake.fill(0); say('', ''); scorer = -1; bank = 0; stage.clean(); gantry.park(); field(); }
+function reset(): void { stage.wear.reset(); hurled.fill(0); beaten = -1; blaze = 0; changes.close(); impact.stop(); { const c = story?.tone ? second(story) : undefined; match = createMatch((Math.random() * 1e9) | 0, c?.squads); if (c) { match.grudge = c.grudge; match.mood = c.mood; } } match.skill = LEVELS[saved.level].skill; report = blank(); prev = now = snap(); past.length = 0; hurt.fill(0); wake.fill(0); say('', ''); scorer = -1; bank = 0; stage.clean(); gantry.park(); field(); }
 /** The story is kept apart from the settings. It is written at every step, and forgotten once its end has been read. */
 const SHELF = 'pure-brutalism-story';
 const shelve = () => { try { if (story) localStorage.setItem(SHELF, JSON.stringify(story)); else localStorage.removeItem(SHELF); } catch { /* private window */ } };
@@ -397,7 +397,7 @@ function open(to: Screen, watch = false): void {
   paused = false; $('paused').hidden = true; if (to !== 'title') sound.unlock();
   if (to === 'match') { demo = watch; reset(); stage.crowd.excite(1); sound.clock(true); figures.forEach((f, i) => { f.root.rotation.y = Math.atan2(match.players[i].fx, match.players[i].fy); }); }
   marker.visible = aim.visible = holder.visible = trail.visible = to === 'match'; $('tag').hidden = true;
-  if (to !== 'match') { overloads.clear(); gantry.park(); reset(); figures.forEach((f) => { f.root.position.y = 0; }); }
+  if (to !== 'match') { overloads.clear(); gantry.park(); reset(); stage.wear.reset(0.5); figures.forEach((f) => { f.root.position.y = 0; }); }
   if (to === 'rival') { faced = performance.now(); screens.face = match.players.findIndex((p) => p.team === 1 && p.number === match.grudge?.number); sound.land(1.6, 1); }
   if (to === 'match' && story?.tone && spoken(story).hype >= LINE) { stage.crowd.excite(2.2); sound.packed(); }
   screens.go(to, match); document.body.classList.toggle('demo', demo); controls.drop(); seat(); if (to === 'tale') tale.show(story!); if (to === 'title') menu.arm(); if (to === 'lineup') $('kick').focus();

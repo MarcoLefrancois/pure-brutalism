@@ -197,7 +197,7 @@ canvas { height: calc(100% - var(--deck)); touch-action: none; }
 @media (orientation: portrait) {
   .touch[data-screen="match"]:not(.demo) #deck { display: block; height: calc(212px + var(--safe)); } .touch:not(.demo) .stamina { bottom: calc(var(--deck) + 8px); }
 }
-@media (orientation: landscape) { .touch .stamina { left: 50%; bottom: 12px; transform: translateX(-50%); } .touch #banner { bottom: 60px; } .touch :is(#thumb-left, #thumb-right) { top: 25%; } }
+@media (orientation: landscape) { .touch .stamina { left: 50%; bottom: 12px; transform: translateX(-50%); } .touch #banner { bottom: 60px; } .touch :is(#thumb-left, #thumb-right) { top: 25%; } #teach { bottom: auto; top: 61px; padding: 6px 12px; font-size: 17px; } }
 @media (max-width: 820px) {
   #tale-gauges { position: sticky; top: calc(-1 * clamp(14px, 4.5vh, 60px)); z-index: 1; grid-template-columns: 1fr 1fr; gap: 14px; margin-inline: -8px; padding: 8px; background: #0c0e11; } #tale-gauges span { display: none; } #tale button q { font-size: 15px; }
 }
