@@ -468,7 +468,7 @@ describe('Link-Up Moves', () => {
     m.players.forEach((p, i) => { const q = at[i]; Object.assign(p, q ? { x: q[0], y: q[1] } : { x: (p.team ? 20 : -29) + (i % 3) * 1.3, y: 15.5 - Math.floor((i % 9) / 3) * 1.3 }); });
     m.ball.owner = owner; Object.assign(m.ball, { x: at[owner][0], y: at[owner][1] }); return m;
   };
-  const relay = () => scene({ 4: [6, -3], 6: [8, -12] }, 4), trap = () => scene({ 1: [-4, 0], 3: [4, 0], 15: [0, 0] }, 15);
+  const relay = () => scene({ 4: [6, -3], 6: [8, -12] }, 4), trap = () => scene({ 1: [-4, 0], 2: [4, 0], 15: [0, 0] }, 15);
   const moves = (ev: GameEvent[]) => ev.flatMap((e) => (e.type === 'link' ? [e.move] : []));
   it('Pinball Relay: off the pylon, faster, into the run of the partner, for breath from both', () => {
     const m = relay(), ev = run(m, 110, still(m, 4));
@@ -484,12 +484,12 @@ describe('Link-Up Moves', () => {
     expect(moves(ev)).toEqual(['broken']); expect(m.players[4].stamina).toBeLessThan(0.02); expect(m.players[6].stamina).toBeLessThan(0.02);
   });
   it('The Guillotine: both arrive together, worth 1.5 tackles, and never injures by itself', () => {
-    const m = trap(), a = m.players[1].attr, b = m.players[3].attr, o = m.players[15].attr, ev = run(m, 60, still(m, 1));
+    const m = trap(), a = m.players[1].attr, b = m.players[2].attr, o = m.players[15].attr, ev = run(m, 60, still(m, 1));
     expect(moves(ev)).toEqual(['start', 'made']); expect(m.players[15].mode).toBe('down'); expect(100 - m.players[15].energy).toBeCloseTo(1.5 * Math.max(damageOf(a, o), damageOf(b, o)));
     expect(ev.filter((e) => e.type === 'tackle')).toHaveLength(1); expect(ev.some((e) => e.type === 'injury')).toBe(false);
   });
   it('The Guillotine needs a man on each side, and a carrier who lets go in time breaks it', () => {
-    const same = scene({ 1: [-4, 0], 3: [-4, 2], 15: [0, 0] }, 15); expect(linkFor(same, same.players[1])).toBeUndefined();
+    const same = scene({ 1: [-4, 0], 2: [-4, 2], 15: [0, 0] }, 15); expect(linkFor(same, same.players[1])).toBeUndefined();
     const m = trap(), ev = run(m, 60, (i) => m.players.map((p) => (p.id === 1 && i === 0 ? { ...idle, link: true } : p.id === 15 && i === 10 ? { ...idle, kick: { x: 0, y: 1, speed: 25, lob: false } } : idle)));
     expect(moves(ev)).toEqual(['start', 'broken']); expect(m.players[15].mode).toBe('free'); expect(m.players[15].energy).toBe(100);
   });
@@ -508,17 +508,17 @@ describe('Link-Up Moves', () => {
     const n = sling(6); run(n, 2, only(n, 6, { link: true })); n.players[1].mode = 'down'; n.players[1].timer = 50; expect(moves(run(n, 2, only(n, 6, {})))).toEqual(['broken']);
   });
   it('a half that ends in mid-flight brings him down', () => { const m = sling(6); let g = 0; while (m.players[6].mode !== 'air' && g++ < 60) step(m, only(m, 6, { link: true })(g - 1)); m.clock = 1; run(m, 90, only(m, 6, {})); expect(m.phase).toBe('half'); expect(m.players[6].lift).toBe(0); });
-  const door = () => scene({ 1: [-20, 3], 2: [-20, -3], 15: [-15, 0] }, 15);
+  const door = () => scene({ 1: [-20, 3], 3: [-20, -3], 15: [-15, 0] }, 15);
   it('Iron Wall Trap: two men in front, no blow, and the ball changes hands with the breath given back', () => {
-    const m = door(), ev = run(m, 50, only(m, 2, { link: true })); expect(moves(ev)).toEqual(['start', 'made']); expect(ev.some((e) => e.type === 'tackle')).toBe(false);
-    expect(m.ball.owner).toBe(2); expect(m.players[15].energy).toBe(100); expect(m.players[2].stamina).toBeGreaterThan(0.95);
+    const m = door(), ev = run(m, 50, only(m, 3, { link: true })); expect(moves(ev)).toEqual(['start', 'made']); expect(ev.some((e) => e.type === 'tackle')).toBe(false);
+    expect(m.ball.owner).toBe(3); expect(m.players[15].energy).toBe(100); expect(m.players[3].stamina).toBeGreaterThan(0.95);
   });
   it('the wall stops a shot, a pass to the side goes round it', () => {
-    const go = (kick: { x: number; y: number }) => { const m = door(); return moves(run(m, 60, (i) => m.players.map((p) => (p.id === 2 && !i ? { ...idle, link: true } : p.id === 15 && i === 17 ? { ...idle, kick: { ...kick, speed: 30, lob: false } } : idle)))); };
+    const go = (kick: { x: number; y: number }) => { const m = door(); return moves(run(m, 60, (i) => m.players.map((p) => (p.id === 3 && !i ? { ...idle, link: true } : p.id === 15 && i === 17 ? { ...idle, kick: { ...kick, speed: 30, lob: false } } : idle)))); };
     expect(go({ x: -1, y: 0 })).toEqual(['start', 'made']); expect(go({ x: 0, y: 1 })).toEqual(['start', 'broken']);
   });
   it('the trap needs a Disruptor and its own third', () => {
-    const m = scene({ 1: [-20, 3], 3: [-20, -3], 15: [-15, 0] }, 15); expect(linkFor(m, m.players[1])?.kind).not.toBe(3); const n = scene({ 1: [-2, 3], 2: [-2, -3], 15: [3, 0] }, 15); expect(linkFor(n, n.players[2])).toBeUndefined();
+    const m = scene({ 1: [-20, 3], 2: [-20, -3], 15: [-15, 0] }, 15); expect(linkFor(m, m.players[1])?.kind).not.toBe(3); const n = scene({ 1: [-2, 3], 3: [-2, -3], 15: [3, 0] }, 15); expect(linkFor(n, n.players[3])).toBeUndefined();
   });
   const duo = () => scene({ 7: [16, -3], 8: [20, 4], 9: [28.5, 0] }, 7);
   it('Showstopper Finish: out, back first time, then a harder strike', () => {

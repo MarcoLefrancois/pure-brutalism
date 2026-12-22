@@ -26,7 +26,7 @@ const reserve = (roles: Role[], names: string[]): Member[] => roles.map((role, i
 
 export const BOILERMEN: Squad = {
   club: 'New Sheffield Boilermen', short: 'BOILERMEN', synergy: 'Pack Mentality',
-  members: build(['Goalkeeper', 'Tank', 'Disruptor', 'Enforcer', 'Playmaker', 'Disruptor', 'Striker', 'Striker', 'Striker'], ['Stannard', 'Garrick', 'Thackray', 'Boothroyd', 'Quill', 'Ludlam', 'Priestley', 'Mercer', 'Ramsden'], 7),
+  members: build(['Goalkeeper', 'Tank', 'Enforcer', 'Disruptor', 'Playmaker', 'Disruptor', 'Striker', 'Striker', 'Striker'], ['Stannard', 'Garrick', 'Thackray', 'Boothroyd', 'Quill', 'Ludlam', 'Priestley', 'Mercer', 'Ramsden'], 7),
   bench: reserve(['Striker', 'Disruptor', 'Enforcer'], ['Wragg', 'Oakes', 'Cinder']),
 };
 export const ANVIL: Squad = {
