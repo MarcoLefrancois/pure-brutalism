@@ -10,9 +10,11 @@ NAME = sys.argv[1]; W0, H0 = 1659, 2212
 from marks import lerp, SAME
 globals().update({k: v for k, v in vars(importlib.import_module(NAME + '_marks')).items() if not k.startswith('__')})
 IM, MASK = {}, {}
+hide_edges = lambda m: cv2.dilate(m, np.ones((3, 3), np.uint8))
 def load(folder):
     for v, f in FILES.items():
         im = cv2.imdecode(np.fromfile(os.path.join(folder, f), np.uint8), 1); small = cv2.resize(im, (W0, H0), interpolation=cv2.INTER_AREA); IM[v] = im
+        for p in globals().get('HEAL', {}).get(v, []): hole = np.zeros(im.shape[:2], np.uint8); cv2.fillPoly(hole, [(np.array(p) * im.shape[1] / 1659).astype(np.int32)], 255); im[:] = cv2.inpaint(im, hide_edges(hole), 9, cv2.INPAINT_TELEA)
         flood = np.zeros((H0 + 2, W0 + 2), np.uint8)
         for seed in ((5,5),(W0-6,5),(5,H0-6),(W0-6,H0-6)): cv2.floodFill(small, flood, seed, 0, (3,)*3, (3,)*3, 4 | cv2.FLOODFILL_MASK_ONLY | (255 << 8))
         near = np.abs(cv2.resize(im, (W0, H0)).astype(int) - np.array(im[8, 8], int)).max(2) < 16; _, lab, st, _ = cv2.connectedComponentsWithStats(near.astype(np.uint8)); near = (st[:, 4] > globals().get('SPECK', 0))[lab] & near; MASK[v] = ~(near | (flood[1:-1, 1:-1] > 0))

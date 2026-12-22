@@ -45,3 +45,5 @@ BARS = dict(bare=[[(x, y) for x, y, z in b] for b in _H + _M], bareside=[[(z, y)
 _out = lambda x, y, z, n=30: ([(x, y, z), tuple(np.array([x, y, z]) + n * np.array([x-829, y-315, z-860]) / np.linalg.norm([x-829, y-315, z-860]))], [11, .6])
 TUBES = [([(829 + s * (x - 829), y, z) for x, y, z in (_real.get(p, p) for p in b)], 5) for s in (1, -1) for b in _H] + [_out(*p) for p in [(829,186,842),(763,205,855),(895,205,855),(712,250,860),(946,250,860),(829,212,768),(829,262,722),(829,196,910),(829,238,968),(829,300,998)]]
 STEEL = (225,285,740,795)
+# An almond dent with a black hollow in the middle: on both shoulders, it looked like a pair of eyes.
+HEAL = dict(front=[[(1094,500),(1098,486),(1112,475),(1140,472),(1156,484),(1155,493),(1147,497),(1128,503),(1112,500)]])
