@@ -1,16 +1,16 @@
 import './style.css';
 import { createMatch } from '../core/match';
-import { ANVIL, BOILERMEN, MASS, type Role } from '../core/squads';
+import { ANVIL, BOILERMEN, IRONPORT, MASS, VESPERA, type Role } from '../core/squads';
 import { Figure, type Motion, type Pose } from './figure';
 import type { Celebration } from './celebrate';
-import { KITS, Stage } from './stage';
+import { GUESTS, KITS, Stage } from './stage';
 
 /** Contact sheet: one action seen at several instants, side by side. ?a=run&role=Tank&v=9 */
 const q = new URLSearchParams(location.search), a = (q.get('a') ?? 'run') as Pose | 'stop', role = (q.get('role') ?? 'Tank') as Role, v = Number(q.get('v') ?? 9), view = q.get('view') ?? 'side';
 const stage = new Stage(document.getElementById('view') as HTMLCanvasElement, createMatch().pylons); stage.pylons.forEach((p) => { p.group.visible = false; });
 // ?a=team&club=1: the nine of a club and their reserves, front and back.
-if (q.get('a') === 'team') { const l = [BOILERMEN, ANVIL][Number(q.get('club') ?? 0)], from = Number(q.get('from') ?? 0), many = Number(q.get('n') ?? 5), poses: Pose[] = ['fists', 'proud', 'ball', 'folded'];
-  [...l.members, ...l.bench!].slice(from, from + many).forEach((p, i, all) => { const f = new Figure({ role: p.role, number: p.number, name: p.name, seed: p.number - 1 + 9 * Number(q.get('club') ?? 0), kit: Number(q.get('club') ?? 0) ? KITS.anvil : KITS.boilermen }, 1, MASS[p.role]); f.root.position.set((i - (all.length - 1) / 2) * 2.5, 0, 0); f.root.rotation.y = q.has('turn') ? Number(q.get('turn')) * Math.PI / 180 : q.has('back') ? Math.PI : -0.15; for (let t = 0; t < 150; t++) f.update(1 / 60, { pose: (q.get('pose') as Pose) ?? poses[i % 4] }); if (q.has('dark')) { f.material.color.set(0); f.material.map = null; } stage.scene.add(f.root); }); }
+if (q.get('a') === 'team') { const l = [BOILERMEN, ANVIL, IRONPORT, VESPERA][Number(q.get('club') ?? 0)], from = Number(q.get('from') ?? 0), many = Number(q.get('n') ?? 5), poses: Pose[] = ['fists', 'proud', 'ball', 'folded'];
+  [...l.members, ...l.bench!].slice(from, from + many).forEach((p, i, all) => { const f = new Figure({ role: p.role, number: p.number, name: p.name, seed: p.number - 1 + 9 * Number(q.get('club') ?? 0), kit: [KITS.boilermen, KITS.anvil, GUESTS.IRONPORT, GUESTS.VESPERA][Number(q.get('club') ?? 0)] }, 1, MASS[p.role]); f.root.position.set((i - (all.length - 1) / 2) * 2.5, 0, 0); f.root.rotation.y = q.has('turn') ? Number(q.get('turn')) * Math.PI / 180 : q.has('back') ? Math.PI : -0.15; for (let t = 0; t < 150; t++) f.update(1 / 60, { pose: (q.get('pose') as Pose) ?? poses[i % 4] }); if (q.has('dark')) { f.material.color.set(0); f.material.map = null; } stage.scene.add(f.root); }); }
 const total = { down: 80, dive: 58, tackle: 17, recover: 18 } as Record<string, number>, len = total[a] ?? 0, N = q.get('a') === 'team' ? 0 : 7;
 for (let i = 0; i < N; i++) {
   const f = new Figure({ role, number: i + 1, kit: i % 2 && a === 'proud' ? KITS.anvil : KITS.boilermen, seed: 1, name: q.get('name') ?? undefined }, 1, MASS[role]), front = view === 'front' || a === 'dive';

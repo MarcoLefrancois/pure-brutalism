@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { HOUSES, type Club, type House } from './houses';
 import { weather, Wear } from './wear';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
@@ -14,7 +15,7 @@ export const KITS = {
   boilermen: { main: 0x125872, dark: 0x14181d, trim: 0xb9b3a4, rim: 0x2fe6ff, steel: 0x5f6164 }, boilermenKeeper: { main: 0x125872, dark: 0x14181d, trim: 0xb9b3a4, rim: 0x2fe6ff, steel: 0x5f6164 },
   anvil: { main: 0x7c1716, dark: 0x160f10, trim: 0xb3a996, rim: 0xff5a32, steel: 0x55555a }, anvilKeeper: { main: 0x7c1716, dark: 0x160f10, trim: 0xb3a996, rim: 0xff5a32, steel: 0x55555a },
 };
-/** The two who joined for The Season. Paint only, until they are sculpted. */
+/** The two who joined for The Season. */
 export const GUESTS = {
   IRONPORT: { main: 0x8a5a14, dark: 0x17130d, trim: 0xb3a996, rim: 0xffb648, steel: 0x5a5852 },
   VESPERA: { main: 0x4a2a80, dark: 0x130f1a, trim: 0xb0a8b4, rim: 0xb48cff, steel: 0x55545c },
@@ -61,11 +62,12 @@ function gear(g: CanvasRenderingContext2D, x: number, y: number, r: number, teet
 }
 
 /** Lines sprayed on steel years ago: the plate shows through. */
-const LINE = '#aaa99c', YARD = '#a8822a', WASH = '#2b7f92';
+const LINE = '#aaa99c', YARD = '#a8822a';
 /** Gunmetal plates and poured concrete, washed-out paint, oil, cracks, and pools of light already baked under the lamps. */
 /** `standing`: painted to be read with a goal at the top of the picture, for the Classic View. */
 /** `worn`: after the match. Fresh, it was repainted this morning: few chips, no oil, no cracks. */
-function floorArt(standing: boolean, worn: boolean): THREE.CanvasTexture {
+function floorArt(standing: boolean, worn: boolean, house: House): THREE.CanvasTexture {
+  const WASH = house.wash;
   const S = matchMedia('(pointer: coarse)').matches ? 24 : 34, some = (n: number, kept: number) => Math.round(worn ? n : n * kept), W = ARENA.halfX * 2 * S, H = ARENA.halfY * 2 * S, rnd = dice(77), ph = H / 7;
   return canvas(W, H, (g) => {
     g.fillStyle = '#4c4d4c'; g.fillRect(0, 0, W, H);
@@ -76,14 +78,14 @@ function floorArt(standing: boolean, worn: boolean): THREE.CanvasTexture {
     }
     const line = (color: string, w: number, path: () => void) => { g.strokeStyle = color; g.lineWidth = w * S; g.beginPath(); path(); g.stroke(); };
     // The club's emblem, almost walked away
-    g.save(); g.translate(W / 2, H / 2); if (standing) g.rotate(Math.PI / 2); g.globalAlpha = worn ? 0.5 : 0.85; g.fillStyle = '#1d5b6b'; gear(g, 0, 0, 7.6 * S, 18); g.globalAlpha = 1; g.fillStyle = '#454645'; g.beginPath(); g.arc(0, 0, 5.7 * S, 0, 7); g.fill();
-    g.globalAlpha = worn ? 0.55 : 0.9; g.fillStyle = '#b87a26'; g.beginPath(); g.moveTo(-1.9 * S, 2.9 * S); g.bezierCurveTo(-4.2 * S, -0.4 * S, -0.9 * S, -1 * S, -0.6 * S, -4.4 * S); g.bezierCurveTo(1.6 * S, -2.6 * S, 1.2 * S, -1.1 * S, 1.7 * S, -0.7 * S); g.bezierCurveTo(2 * S, -1.2 * S, 2 * S, -1.6 * S, 2 * S, -2 * S); g.bezierCurveTo(4 * S, 0.4 * S, 3 * S, 2.4 * S, 1.8 * S, 2.9 * S); g.closePath(); g.fill();
+    g.save(); g.translate(W / 2, H / 2); if (standing) g.rotate(Math.PI / 2); g.globalAlpha = worn ? 0.5 : 0.85; g.fillStyle = house.wheel; gear(g, 0, 0, 7.6 * S, 18); g.globalAlpha = 1; g.fillStyle = '#454645'; g.beginPath(); g.arc(0, 0, 5.7 * S, 0, 7); g.fill();
+    g.globalAlpha = worn ? 0.55 : 0.9; g.fillStyle = house.mark; house.emblem(g, S);
     g.globalAlpha = 0.8; g.fillStyle = LINE; g.font = `${1.5 * S}px ${HEAVY}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('2075', 0, 4.1 * S); g.restore();
     g.globalAlpha = worn ? 0.85 : 1; line(LINE, 0.16, () => g.arc(W / 2, H / 2, 5.7 * S, 0, 7)); line(YARD, 0.18, () => g.arc(W / 2, H / 2, 8.1 * S, 0, 7));
     line(LINE, 0.18, () => { g.moveTo(W / 2, 0); g.lineTo(W / 2, H / 2 - 8.1 * S); g.moveTo(W / 2, H / 2 + 8.1 * S); g.lineTo(W / 2, H); });
     for (const k of [-1, 1]) {
       const at = (d: number) => (k < 0 ? d * S : W - d * S), gx = at(0);
-      g.save(); g.translate(W / 2 + k * 18.2 * S, H / 2); g.rotate(((standing ? -1 : k) * -Math.PI) / 2); g.fillStyle = 'rgba(200,198,186,.12)'; g.font = `${5.6 * S}px ${HEAVY}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(k < 0 ? 'NEW SHEFFIELD' : 'IRON BOILER', 0, 0, H * 0.94); g.restore();
+      g.save(); g.translate(W / 2 + k * 18.2 * S, H / 2); g.rotate(((standing ? -1 : k) * -Math.PI) / 2); g.fillStyle = 'rgba(200,198,186,.12)'; g.font = `${5.6 * S}px ${HEAVY}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(house.ends[k < 0 ? 0 : 1], 0, 0, H * 0.94); g.restore();
       // The box in front of the cage, twice: white for the league, blue and yellow for older games.
       line(WASH, 0.3, () => { g.moveTo(at(0), H / 2 - 8.6 * S); g.lineTo(at(9.4), H / 2 - 8.6 * S); g.lineTo(at(9.4), H / 2 + 8.6 * S); g.lineTo(at(0), H / 2 + 8.6 * S); });
       line(LINE, 0.2, () => { g.moveTo(at(0), H / 2 - 7.6 * S); g.lineTo(at(8.2), H / 2 - 5.6 * S); g.lineTo(at(8.2), H / 2 + 5.6 * S); g.lineTo(at(0), H / 2 + 7.6 * S); });
@@ -152,6 +154,8 @@ export class Stage {
   readonly shutters: { slab: THREE.Mesh; lamps: THREE.MeshStandardMaterial; shake: number }[] = [];
   /** What this match has done to the floor. */
   readonly wear = new Wear(); private ruin: THREE.Texture[] = []; private under!: { value: THREE.Texture };
+  /** Everything the home club paints: where it hangs, and how to paint it again. */
+  private readonly dress: [{ map: THREE.Texture | null }, (h: House) => THREE.Texture][] = []; private home: Club = 'BOILERMEN'; private split?: Club;
   private paint: THREE.Texture[] = []; private ground!: THREE.MeshStandardMaterial;
   /** Trusses, lamps and pipes: between the pitch and a camera that hangs over it. */
   private roof: THREE.Object3D[] = [];
@@ -194,9 +198,27 @@ export class Stage {
     const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); mesh.position.set(x, y, z); mesh.receiveShadow = true; this.scene.add(mesh); return mesh;
   }
 
+  private lay(h: House): void { this.paint = [floorArt(false, false, h), floorArt(true, false, h)]; this.ruin = [floorArt(false, true, h), floorArt(true, true, h)]; for (const t of [...this.paint, ...this.ruin]) this.renderer.initTexture(t); }
+  /** What is left to paint for the club at home, one brush at a time: a whole floor takes a quarter of a second. */
+  private todo: (() => void)[] = []; private brush = 0; private readonly arriving: (() => void)[] = [];
+  /** The club at home dresses the place, while a menu is on the screen. `against`: a final, where each half of the crowd has come for one club. */
+  host(home: Club, against?: Club): void {
+    if (home === this.home && against === this.split) return;
+    const h = HOUSES[home], moved = home !== this.home, swap = (l: THREE.Texture[], i: number, worn: boolean) => () => { const old = l[i], t = (l[i] = floorArt(i === 1, worn, h)); this.renderer.initTexture(t); if (this.ground.map === old) this.ground.map = t; if (this.under.value === old) this.under.value = t; old.dispose(); };
+    this.home = home; this.split = against; if (moved) this.todo = [];
+    if (moved) for (const i of [1, 0]) this.todo.push(swap(this.paint, i, false), swap(this.ruin, i, true));
+    if (moved) for (const [m, art] of this.dress) this.todo.push(() => { m.map?.dispose(); m.map = art(h); });
+    for (const c of [this.crowd, this.gallery]) this.todo.push(() => c.wear(h, against && HOUSES[against]));
+    this.work();
+  }
+  private work(): void { clearTimeout(this.brush); this.brush = window.setTimeout(() => { (this.arriving.shift() ?? this.todo.shift())?.(); if (this.arriving.length + this.todo.length) this.work(); }, 60); }
+  /** A painting goes back to the graphics memory, each in its turn: a whole club at once would freeze the picture. */
+  bring(map: THREE.Texture | null | undefined, then: () => void): void { this.arriving.push(() => { if (map) this.renderer.initTexture(map); then(); }); this.work(); }
+  /** Somebody walks out: the paint has to be dry. */
+  dry(): void { clearTimeout(this.brush); for (const f of [...this.arriving.splice(0), ...this.todo.splice(0)]) f(); }
   private buildArena(): void {
     const { halfX: hx, halfY: hy } = ARENA, s = this.scene;
-    this.paint = [floorArt(false, false), floorArt(true, false)]; this.ruin = [floorArt(false, true), floorArt(true, true)]; this.under = { value: this.ruin[0] }; this.ground = new THREE.MeshStandardMaterial({ map: this.paint[0], roughness: 0.62, metalness: 0.12 }); weather(this.ground, this.wear, this.under); for (const t of [...this.paint, ...this.ruin]) this.renderer.initTexture(t);
+    this.lay(HOUSES.BOILERMEN); this.under = { value: this.ruin[0] }; this.ground = new THREE.MeshStandardMaterial({ map: this.paint[0], roughness: 0.62, metalness: 0.12 }); weather(this.ground, this.wear, this.under);
     const floor = new THREE.Mesh(new THREE.PlaneGeometry(hx * 2, hy * 2), this.ground);
     floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; s.add(floor);
     const wallTex = plating(); wallTex.wrapS = THREE.RepeatWrapping; wallTex.repeat.set(4, 1);
@@ -211,9 +233,8 @@ export class Stage {
       add(hx * 2, 0.1, 0.1, 0, 2.2, k * (hy - 0.02), strip);
     }
     // House boards along the far wall and behind the goals
-    const words: [string, string, string][] = [['MIND THE STEAM', '#a9a493', '#1b3138'], ['NEW SHEFFIELD BOILERMEN', '#b98a2c', '#1a1b1c'], ['BUILT HERE. BROKEN HERE.', '#1a1b1c', '#96702a'], ['FORGED ON SHIFT', '#a9a493', '#4a1f1b'], ['THE IRON BOILER', '#b98a2c', '#1a1b1c']];
-    words.forEach(([t, ink, paper], i) => {
-      const m = new THREE.Mesh(new THREE.PlaneGeometry(11.4, 1.42), new THREE.MeshStandardMaterial({ map: board(t, ink, paper), roughness: 0.8 })); m.position.set(-24 + i * 12, 1.15, -hy + 0.03); m.receiveShadow = true; s.add(m);
+    HOUSES.BOILERMEN.boards.forEach(([t, ink, paper], i) => {
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(11.4, 1.42), new THREE.MeshStandardMaterial({ map: board(t, ink, paper), roughness: 0.8 })); m.position.set(-24 + i * 12, 1.15, -hy + 0.03); m.receiveShadow = true; s.add(m); this.dress.push([m.material, (h) => board(...h.boards[i])]);
     });
     for (const k of [-1, 1]) for (const q of [-1, 1]) { const m = new THREE.Mesh(new THREE.PlaneGeometry(11, 1.42), new THREE.MeshStandardMaterial({ map: board(q < 0 ? 'NO WAY THROUGH' : 'PUSH HARDER', '#15171a', '#8d8a82'), roughness: 0.8 })); m.position.set(k * (hx - 0.03), 1.15, q * 10.6); m.rotation.y = (-k * Math.PI) / 2; s.add(m); }
   }
@@ -256,9 +277,9 @@ export class Stage {
       if (ends) { g.fillStyle = 'rgba(201,138,30,.5)'; g.fillRect(0, 60, W, 4); }
     });
     // Each plate is laid with its striped edge toward the pitch. The stencils on the long walls climb the screen, like the boards.
-    const lay = (w: number, d: number, x: number, z: number, turn: number, text: string, ends: boolean) => { const o = new THREE.Mesh(new THREE.PlaneGeometry(w, d).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ map: cap(Math.round(w), text, ends, turn === Math.PI), roughness: 0.6, metalness: 0.25 })); o.position.set(x, 2.412, z); o.rotation.y = turn; o.receiveShadow = true; this.scene.add(o); };
-    lay(hx * 2 + 8, 3, 0, hy + 1.5, 0, 'NEW SHEFFIELD BOILERMEN', false); lay(hx * 2 + 8, 3, 0, -hy - 1.5, Math.PI, 'BUILT HERE. BROKEN HERE.', false);
-    const side = hy - GOAL.half, mid = GOAL.half + side / 2; for (const k of [-1, 1]) for (const q of [-1, 1]) lay(side, 4, k * (hx + 2), q * mid, (k * Math.PI) / 2, '', true);
+    const lay = (w: number, d: number, x: number, z: number, turn: number, side?: 0 | 1) => { const art = (h: House) => cap(Math.round(w), side === undefined ? '' : h.caps[side], side === undefined, turn === Math.PI), o = new THREE.Mesh(new THREE.PlaneGeometry(w, d).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ map: art(HOUSES.BOILERMEN), roughness: 0.6, metalness: 0.25 })); if (side !== undefined) this.dress.push([o.material, art]); o.position.set(x, 2.412, z); o.rotation.y = turn; o.receiveShadow = true; this.scene.add(o); };
+    lay(hx * 2 + 8, 3, 0, hy + 1.5, 0, 0); lay(hx * 2 + 8, 3, 0, -hy - 1.5, Math.PI, 1);
+    const side = hy - GOAL.half, mid = GOAL.half + side / 2; for (const k of [-1, 1]) for (const q of [-1, 1]) lay(side, 4, k * (hx + 2), q * mid, (k * Math.PI) / 2);
     const bar = new THREE.MeshStandardMaterial({ color: 0x17191d, roughness: 0.6, metalness: 0.5 });
     for (const x of [-32.2, -11.3, 11.3, 32.2]) for (const k of [-1, 1]) {
       const m = new THREE.MeshBasicMaterial({ color: 0xff8a24 }), pit = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 1.3).rotateX(-Math.PI / 2), m); this.fires.push(m); pit.position.set(x, 2.425, k * (hy + 1.75)); this.scene.add(pit);
@@ -283,7 +304,8 @@ export class Stage {
     // The boiler, over the far terrace
     const tank = new THREE.Mesh(new THREE.CylinderGeometry(4.2, 4.2, 22, 28), copper); tank.rotation.z = Math.PI / 2; tank.position.set(0, 17.2, -30.5); s.add(tank);
     for (const x of [-11, -6, 0, 6, 11]) { const h = new THREE.Mesh(new THREE.TorusGeometry(4.25, 0.24, 8, 32), iron); h.rotation.y = Math.PI / 2; h.position.set(x, 17.2, -30.5); s.add(h); }
-    const sign = new THREE.Mesh(new THREE.PlaneGeometry(15, 2.3), new THREE.MeshBasicMaterial({ map: canvas(1200, 184, (g) => { g.fillStyle = '#120d08'; g.fillRect(0, 0, 1200, 184); g.fillStyle = '#ffae3a'; g.font = `150px ${HEAVY}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('THE IRON BOILER', 600, 98, 1120); }) })); sign.position.set(0, 13.4, -26); s.add(sign); this.sign = sign; this.box(15.5, 2.8, 0.2, 0, 13.4, -26.15, iron);
+    const neon = (h: House) => canvas(1200, 184, (g) => { g.fillStyle = '#120d08'; g.fillRect(0, 0, 1200, 184); g.fillStyle = '#ffae3a'; g.font = `150px ${HEAVY}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(h.hall, 600, 98, 1120); });
+    const sign = new THREE.Mesh(new THREE.PlaneGeometry(15, 2.3), new THREE.MeshBasicMaterial({ map: neon(HOUSES.BOILERMEN) })); this.dress.push([sign.material, neon]); sign.position.set(0, 13.4, -26); s.add(sign); this.sign = sign; this.box(15.5, 2.8, 0.2, 0, 13.4, -26.15, iron);
     for (const [x, y] of [[-24, 11.6], [24, 11.6], [-24, 19.5], [24, 19.5]]) { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.55, 26, 12), y > 15 ? copper : iron); p.rotation.z = Math.PI / 2; p.position.set(x, y, -31.8); s.add(p); }
     // Lamps and their shafts of light
     const shaft = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
@@ -300,8 +322,10 @@ export class Stage {
     const hung: [number, number, number][] = [[-19, 9, -19], [-3.5, 6, -20], [16, 8, -19.5], [31, 11, -18], [-31, 7, -18]], links = hung.reduce((n, h) => n + Math.floor(h[1] / 0.42), 0), chain = new THREE.InstancedMesh(new THREE.TorusGeometry(0.2, 0.06, 5, 10).scale(0.7, 1.25, 1), iron, links); let at = 0; chain.position.y = 21; chain.frustumCulled = false; s.add(chain);
     for (const [x, l, z] of hung) for (let i = 0; i < Math.floor(l / 0.42); i++) { one.position.set(x, -i * 0.42, z); one.rotation.set(0, i % 2 ? Math.PI / 2 : 0, 0); one.updateMatrix(); chain.setMatrixAt(at++, one.matrix); }
     // Banners hung over the terrace
-    [['BOILERMEN', '#164451', '#a9a493'], ['STEAM', '#7d5a20', '#151617'], ['PRESSURE', '#7d5a20', '#151617'], ['BOILERMEN', '#164451', '#a9a493']].forEach(([t, paper, ink], i) => {
-      const m = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 8.4), new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, roughness: 1, map: canvas(192, 620, (g) => { g.fillStyle = paper; g.fillRect(0, 0, 192, 620); g.fillStyle = ink; g.fillRect(0, 0, 192, 14); g.fillRect(0, 606, 192, 14); g.translate(96, 310); g.rotate(-Math.PI / 2); g.font = `128px ${HEAVY}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(t, 0, 6, 560); }) }));
+    HOUSES.BOILERMEN.banners.forEach((_, i) => {
+      const cloth = (h: House) => { const [t, ink, paper] = h.banners[i];
+      return canvas(192, 620, (g) => { g.fillStyle = paper; g.fillRect(0, 0, 192, 620); g.fillStyle = ink; g.fillRect(0, 0, 192, 14); g.fillRect(0, 606, 192, 14); g.translate(96, 310); g.rotate(-Math.PI / 2); g.font = `128px ${HEAVY}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(t, 0, 6, 560); }); };
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 8.4), new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, roughness: 1, map: cloth(HOUSES.BOILERMEN) })); this.dress.push([m.material, cloth]);
       m.position.set([-29, -15, 15, 29][i], 14.6, -27.4); s.add(m);
     });
     const puff = canvas(128, 128, (g) => { const r = g.createRadialGradient(64, 64, 4, 64, 64, 62); r.addColorStop(0, 'rgba(255,240,220,.5)'); r.addColorStop(1, 'rgba(255,240,220,0)'); g.fillStyle = r; g.fillRect(0, 0, 128, 128); });

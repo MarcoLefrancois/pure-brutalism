@@ -11,7 +11,7 @@ Status: accepted by Marco, 2026-12-22 (« Oui, code »).
 - `src/game/tale.ts`, `src/game/main.ts`, `src/game/menu.ts`, `src/game/screens.ts`, `index.html`, `src/game/style.css` [MODIFY] : entrée SEASON, enchaînement, noms des clubs, touchers au téléphone.
 - `src/game/stage.ts`, `src/game/crowd.ts` [MODIFY] : couleurs des quatre clubs et habillage du club qui reçoit.
 - `src/game/sculpt.ts`, `src/game/figure.ts` [MODIFY] : charger les deux clubs du match seulement, habiller un joueur d'une armure repeinte.
-- `tools/sculpt/repaint.py` [NEW], `public/sculpt/*` [NEW] : les armures repeintes, à partir de l'essai de couleurs.
+- `tools/sculpt/guests.py` [NEW] (prévu sous le nom `repaint.py`), `src/game/houses.ts` [NEW] : l'habillage de l'arène par club, `public/sculpt/*` [NEW] : les armures repeintes, à partir de l'essai de couleurs.
 - `tests/season.test.ts` [NEW], `tests/story.test.ts`, `tests/match.test.ts` [MODIFY] : les preuves. `tests/baseline/*` ne change pas.
 
 ## Order of work
@@ -25,7 +25,7 @@ Chaque étape se termine par les types, tous les tests, la construction et un co
 6. **La façon de jouer des nouveaux clubs** (R10, R11, R12) : Iron Grip et Overdrive, réglées par la mesure de tous les duels.
 7. **La Blood Feud dans la saison** (R15) : `src/core/story.ts` et `src/game/tale.ts` [MODIFY], club par club, avant le match retour. BLOOD FEUD quitte le menu à cette étape seulement, quand la saison la remplace vraiment.
 8. **La fin** (R16, R17, R18) : finale, prolongation, champion sans New Sheffield, bilan.
-9. **L'allure** (R13, R14) : armures violettes et ocre, puis arène aux couleurs du club qui reçoit. Comparer les quatre clubs en match avant de peindre les remplaçants.
+9. **L'allure** (R13, R14) : armures violettes et ocre, puis arène aux couleurs du club qui reçoit. Comparer les quatre clubs en match avant de peindre les remplaçants. Écart : les remplaçants sont peints en même temps, parce que la même commande les produit sans travail de plus ; le jugement de Marco sur les quatre clubs vient donc avant la mise en ligne.
 10. **Les vedettes** (R13) : Marco génère les images de Vance et de Reid à partir de deux prompts écrits par Claude ; sculpture dès qu'elles arrivent. Cette étape n'arrête aucune autre. *Images réservées à Marco.*
 11. **La mesure finale** (R9, R12, R19, R20) : duels, saisons, parcours complet au clavier et aux formats de téléphone, sauvegardes abîmées.
 12. **Validation de Marco**, puis fusion dans `main` et mise en ligne. *Accord réservé à Marco.*

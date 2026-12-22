@@ -8,7 +8,13 @@ HERE = os.path.dirname(os.path.abspath(__file__)); OUT = os.path.join(HERE, '..'
 BONES = ['hips','spine','chest','neck','head','clavL','armL','foreL','handL','clavR','armR','foreR','handR','legL','shinL','footL','legR','shinR','footR']
 NAME = sys.argv[1]; W0, H0 = 1659, 2212
 from marks import lerp, SAME
-globals().update({k: v for k, v in vars(importlib.import_module(NAME + '_marks')).items() if not k.startswith('__')})
+def roll():
+    """Who is who, as the game says it: the file of each player, his name, and the man whose body he borrows."""
+    import re
+    l = re.findall(r"(\w+): '(\w+)(?::(\w+))?'", re.search(r'SCULPTED.*?\{(.*?)\}', open(os.path.join(HERE, '..', '..', 'src', 'game', 'sculpt.ts'), encoding='utf8').read(), re.S)[1]); return {f: (n, b) for n, f, b in l}
+WHO, BODY = roll()[NAME]; COAT = {}
+if BODY: import guests; COAT = guests.dress(NAME, sys.argv[2])
+globals().update({k: v for k, v in vars(importlib.import_module((BODY or NAME) + '_marks')).items() if not k.startswith('__')}); globals().update(COAT)
 IM, MASK = {}, {}
 hide_edges = lambda m: cv2.dilate(m, np.ones((3, 3), np.uint8))
 def load(folder):
@@ -207,13 +213,12 @@ def preview(pieces, names, dst):
 
 def sign():
     """His name goes on his back; the game says who he is."""
-    import re, retouch as R
-    who = {f: n for n, f in re.findall(r"(\w+): '(\w+)'", re.search(r'SCULPTED.*?\{(.*?)\}', open(os.path.join(HERE, '..', '..', 'src', 'game', 'sculpt.ts'), encoding='utf8').read(), re.S)[1])}[NAME]
+    import retouch as R
     heavy = FILES['back'].startswith('1-')
-    if NAME in ('one', 'anvil_one'): R.lower(IM)
+    if (BODY or NAME) in ('one', 'anvil_one'): R.lower(IM)
     # A bright patch of the plate was taken for the background: the paint of the letters would run into it.
     if heavy: MASK['back'][540:660, 690:970] = 1
-    R.name(IM, who, heavy)
+    R.name(IM, WHO, heavy)
 
 def main():
     load(sys.argv[2]); globals().get('RETOUCH', lambda *_: None)(IM, sys.argv[2]); sign(); os.makedirs(OUT, exist_ok=True); rec = os.path.join(HERE, NAME + '.sculta'); obj = os.path.join(HERE, NAME + '.obj'); open(rec, 'w').write(recipe())
@@ -238,7 +243,9 @@ def main():
     with open(raw, 'wb') as f:
         f.write(head)
         for a, t in ((pos, '<f4'), (nor, '<f4'), (uv, '<f4'), (bw, '<f4'), (idx, '<u4'), (ink, '<f4'), (bi, '<u2')): f.write(a.astype(t).tobytes())
-    r = subprocess.run(['node', os.path.join(HERE, 'thin.mjs'), raw, os.path.join(OUT, NAME + '.bin')], capture_output=True, text=True, encoding='utf8'); print(r.stdout, r.stderr); os.remove(raw)
+    r = subprocess.run(['node', os.path.join(HERE, 'thin.mjs'), raw, os.path.join(HERE if BODY else OUT, NAME + '.bin')], capture_output=True, text=True, encoding='utf8'); print(r.stdout, r.stderr); os.remove(raw)
+    # A borrowed body is not written twice, but it has to be the same one.
+    if BODY: mine = os.path.join(HERE, NAME + '.bin'); same = open(mine, 'rb').read() == open(os.path.join(OUT, BODY + '.bin'), 'rb').read(); os.remove(mine); os.remove(rec); print('same body as', BODY, same); assert same
     # A club may lay its own colours over the finished painting, and a smaller one saves memory.
     if 'KIT' in globals(): KIT(atlas, CELL)
     if 'SIZE' in globals(): atlas = cv2.resize(atlas, SIZE, interpolation=cv2.INTER_AREA)

@@ -26,7 +26,8 @@ import { Tale, why } from './tale';
 import { Touch } from './touch';
 import { Table } from './season';
 import { away, pace } from './simulate';
-import { bout, close, enter, feud, follow, isFinal, kickOff, mine, over, press, revive as reopen, sheet, start, type Season, type Sheet } from '../core/season';
+import { bout, CLUBS, close, enter, feud, follow, isFinal, kickOff, mine, over, press, revive as reopen, sheet, start, today, type Season, type Sheet } from '../core/season';
+import type { Club as House } from './houses';
 import { COLORS, GUESTS, KITS, Stage, type Quality } from './stage';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -75,7 +76,13 @@ function join(who: Who): void {
   f.onLand = () => { const n = nearby(at.x, at.z); sound.land(mass, n); trauma = Math.min(1, Math.max(trauma, (0.2 + 0.16 * mass) * n)); debris.burst(at.x, 0.1, at.z, 10 + Math.round(mass * 10), 4.5, 0x77736e, 0.13 * mass); stage.dust(at.x, at.z, 1.5 + mass); if (mass > 1.05) stage.crack(at.x, at.z, 1.3 + mass * 0.8); };
 }
 /** The bodies of both clubs are there before anybody walks out. */
-const gather = () => crewOf(match).forEach((p) => { if (!cast.has(keyOf(p))) join(p); });
+let clubs = ''; const playing = (key: string) => match.squads.some((s) => key.startsWith(s.short + '|'));
+const gather = () => {
+  crewOf(match).forEach((p) => { if (!cast.has(keyOf(p))) join(p); });
+  const now = match.squads.map((s) => s.short).join(); if (now !== clubs) { clubs = now; for (const [k, f] of cast) if (!playing(k)) { f.root.visible = false; f.rest(); } else if (f.resting) stage.bring(f.material.map, () => { if (playing(k)) f.wake(); }); }
+};
+/** The home club of the day dresses the arena; a final belongs to both. KICK OFF is always played at The Iron Boiler. */
+const host = () => { const [a, b] = season && !over(season) ? today(season)[0].map((c) => CLUBS[c].short as House) : ['BOILERMEN' as House]; stage.host(a, season && isFinal(season) ? b : undefined); };
 gather(); match.players.forEach((p) => figures.push(cast.get(keyOf(p))!));
 
 /** Puts the right body in each place after a substitution or a new match. */
@@ -393,7 +400,7 @@ function hunted(wide: boolean): void {
 }
 /** The points land on the board: the number jumps in the colour of the club. */
 function bump(team: number): void { const el = $(team ? 'score-b' : 'score-a'); el.classList.remove('up'); void el.offsetWidth; el.classList.add('up'); }
-function reset(): void { stage.wear.reset(); hurled.fill(0); beaten = -1; blaze = 0; changes.close(); impact.stop(); { const seed = (Math.random() * 1e9) | 0; match = season && !over(season) && mine(season) ? kickOff(bout(season, 0), seed) : createMatch(seed); } match.skill = LEVELS[saved.level].skill; log = sheet(); plates.forEach((e, team) => { e.textContent = match.squads[team].synergy ?? ''; }); put('name-a', match.squads[0].short); put('name-b', match.squads[1].short); prev = now = snap(); past.length = 0; hurt.fill(0); wake.fill(0); say('', ''); scorer = -1; bank = 0; stage.clean(); gantry.park(); field(); }
+function reset(): void { host(); stage.wear.reset(); hurled.fill(0); beaten = -1; blaze = 0; changes.close(); impact.stop(); { const seed = (Math.random() * 1e9) | 0; match = season && !over(season) && mine(season) ? kickOff(bout(season, 0), seed) : createMatch(seed); } match.skill = LEVELS[saved.level].skill; log = sheet(); plates.forEach((e, team) => { e.textContent = match.squads[team].synergy ?? ''; }); put('name-a', match.squads[0].short); put('name-b', match.squads[1].short); prev = now = snap(); past.length = 0; hurt.fill(0); wake.fill(0); say('', ''); scorer = -1; bank = 0; stage.clean(); gantry.park(); field(); }
 /** Into the match, past the face of the man who waits for us in it. */
 function face(): void { const f = season && feud(season), r = f && rival(f); if (!r) { open('match'); return; } $('foe-name').textContent = r.man.name.toUpperCase(); $('foe-role').textContent = `${r.man.role}, number ${r.man.number}, ${f.squads[1].club}`; $('foe-why').textContent = why(r); open('rival'); }
 let faced = 0;
@@ -420,7 +427,7 @@ function onward(): void { if (!season || demo || match.phase !== 'over' || perfo
 function open(to: Screen, watch = false): void {
   if (to === 'title') season = undefined;
   paused = false; $('paused').hidden = true; if (to !== 'title') sound.unlock();
-  if (to === 'match') { demo = watch; reset(); stage.crowd.excite(1); sound.clock(true); figures.forEach((f, i) => { f.root.rotation.y = Math.atan2(match.players[i].fx, match.players[i].fy); }); }
+  if (to === 'match') { demo = watch; reset(); stage.dry(); stage.crowd.excite(1); sound.clock(true); figures.forEach((f, i) => { f.root.rotation.y = Math.atan2(match.players[i].fx, match.players[i].fy); }); }
   marker.visible = aim.visible = holder.visible = trail.visible = to === 'match'; $('tag').hidden = true;
   if (to !== 'match') { overloads.clear(); gantry.park(); reset(); stage.wear.reset(0.5); figures.forEach((f) => { f.root.position.y = 0; }); }
   if (to === 'rival') { faced = performance.now(); screens.face = match.players.findIndex((p) => p.team === 1 && p.number === match.grudge?.number); sound.land(1.6, 1); }
