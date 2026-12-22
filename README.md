@@ -1,14 +1,19 @@
 # PURE BRUTALISM
 
-Prototype du jeu, étape 2 de la feuille de route : **The Match**. Question posée : a-t-on envie de rejouer un match complet ?
+Un jeu de sport d'arène original, dans le navigateur : deux clubs, deux mi-temps de 90 secondes, des buts et des coups d'épaule. TypeScript, Three.js et Vite ; le son est synthétisé.
 
-La conception vit dans `C:\git\projects\SpeedBall` (GDD, fiches, feuille de route).
+**Jouer : https://marcolefrancois.github.io/pure-brutalism/** (clavier ou manette ; les commandes sont dans le menu CONTROLS).
+
+C'est un prototype. L'étape actuelle, **The Match**, pose une question : a-t-on envie de rejouer un match complet ?
+
+## Lancer le jeu chez soi
 
 ```powershell
 npm install
 npm run dev      # jeu : http://localhost:5175  banc d'essai : /bench.html
 npm run check    # types et tests
 npm run lab      # 600 matchs simulés : clubs, inversion, miroir
+npm run deploy   # publie la page du jeu, depuis un `main` déjà poussé
 ```
 
 | Dossier | Rôle |

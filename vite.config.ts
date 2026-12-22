@@ -1,5 +1,3 @@
 import { defineConfig } from 'vite';
-export default defineConfig({
-  base: './',
-  build: { rollupOptions: { input: ['index.html', 'bench.html'] } },
-});
+// Only the game is built. The other pages (bench, sounds, sheet, celebrations) run from the dev server.
+export default defineConfig({ base: './' });
