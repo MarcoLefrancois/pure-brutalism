@@ -1,3 +1,4 @@
+import type { Save } from '../core/match';
 /** All sound is synthesised here: no sample, nothing borrowed. Three layers per impact (see the audio sheet). */
 /** Plate modes: [Hz, level]. Deliberately not multiples of one another, which is what makes them sound like steel. */
 const STEEL = [[187, 0.13], [311, 0.15], [494, 0.12], [743, 0.075], [1097, 0.035]] as const;
@@ -35,6 +36,7 @@ export class Sound {
     crowd.connect(lp).connect(this.crowd).connect(this.stand).connect(this.master); crowd.start();
   }
   /** The shock takes the whole foreground: the stand loses its top end, then it all comes back at once. */
+  private rolling?: GainNode;
   hush(on: boolean): void {
     if (!this.ctx) return; const f = this.stand.frequency, t = this.ctx.currentTime; f.cancelScheduledValues(t); f.setValueAtTime(f.value, t); f.exponentialRampToValueAtTime(on ? 170 : 18000, t + (on ? 0.05 : 0.45));
     if (on) { const out = this.stone(150, 0.7 * this.weight, 0.7); this.voice('sine', 46, 27, 0.9, 1.1, out, 0.02, 0.1); }
@@ -217,9 +219,22 @@ export class Sound {
   /** Heavy Impact: something big gives way a moment after the hit. */
   press(near: number): void { if (!this.ctx || near < 0.08) return; const out = this.stone(300, 0.7 * this.weight, 0.5); this.voice('sine', 58, 30, 0.9 * near, 0.45, out, 0.004, 0.03); this.thud(210, 1.1 * near, 0.35, out, 0.04); }
   /** Gloves on a steel ball: a flat slap when held, a hollow punch when beaten away. */
-  save(caught: boolean, hard: number): void {
-    if (!this.ctx) return; const out = this.stone(caught ? 900 : 620, 0.55 * this.weight, 0.35);
+  save(how: Save, hard: number): void {
+    if (!this.ctx) return; const caught = how === 'held';
+    // Fingertips: a short scrape and a ring, the ball hardly notices. Off the chest: the whole armour answers.
+    if (how === 'touched') { this.hiss(2100, 2, 0.4, 0.09, 0.4); this.strike(0.3 * hard, 0.12); this.cheer(0.13, 0.4); return; }
+    if (how === 'spilled') { this.strike(0.55 + 0.3 * hard, 0.4); this.gong(0.12, 0.5, 130); this.cheer(0.17, 0.9); }
+    const out = this.stone(caught ? 900 : 620, 0.55 * this.weight, 0.35);
     this.voice('triangle', caught ? 230 : 170, 70, 0.9 + hard, 0.16, out); this.thud(caught ? 1500 : 800, 1.8 * (0.5 + hard), caught ? 0.06 : 0.1, out); this.strike(0.25 + 0.3 * hard, 0.25); this.cheer(0.15, 0.7);
+  }
+  /** A steel ball on concrete, heard only while it rolls. */
+  roll(level: number): void {
+    if (!this.ctx) return; const t = this.ctx.currentTime;
+    if (!this.rolling) {
+      if (level <= 0) return; const s = this.ctx.createBufferSource(), f = this.ctx.createBiquadFilter(); s.buffer = this.noise; s.loop = true; s.playbackRate.value = 0.35; f.type = 'lowpass'; f.frequency.value = 230; f.Q.value = 3;
+      this.rolling = this.ctx.createGain(); this.rolling.gain.value = 0; s.connect(f).connect(this.rolling).connect(this.master); s.start();
+    }
+    this.rolling.gain.setTargetAtTime(level * 0.5, t, 0.04);
   }
   /** A boot taking the weight of the body above it. */
   step(mass: number, near: number): void {
@@ -244,6 +259,8 @@ export class Sound {
     from.connect(d).connect(this.master); from.connect(w).connect(this.tail);
   }
   private voice(type: OscillatorType, from: number, to: number, peak: number, dur: number, out: AudioNode, attack = 0.002, at = 0): void {
+    // Too far to be heard. An exponential ramp to zero throws, and would stop the whole frame.
+    if (!(peak > 0.001)) return;
     const c = this.ctx!, o = c.createOscillator(), g = c.createGain(), t = c.currentTime + at; o.type = type;
     o.frequency.setValueAtTime(from, t); o.frequency.exponentialRampToValueAtTime(to, t + dur * 0.5);
     g.gain.setValueAtTime(0.0008, t); g.gain.exponentialRampToValueAtTime(peak, t + attack); g.gain.exponentialRampToValueAtTime(0.0008, t + dur);

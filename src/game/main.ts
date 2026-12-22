@@ -10,6 +10,7 @@ import { Controls } from './controls';
 import { Figure, type Pose } from './figure';
 import { Debris } from './fx';
 import { GRAB, Gantry, lifted } from './gantry';
+import { Ball } from './ball';
 import { LEVELS } from '../core/skill';
 import { MOVES, SHOWSTOPPER, SLINGSHOT, TRAP, linkOf } from '../core/links';
 import { Changes, calls } from './changes';
@@ -73,11 +74,10 @@ marker.rotation.x = -Math.PI / 2;
 const aim = new THREE.Mesh(new THREE.ConeGeometry(0.24, 0.5, 3), marker.material); aim.rotation.set(Math.PI / 2, 0, 0);
 const holder = new THREE.Mesh(new THREE.RingGeometry(0.72, 0.84, 32), new THREE.MeshBasicMaterial({ color: COLORS.amber })); holder.rotation.x = -Math.PI / 2;
 stage.scene.add(marker, aim, holder);
-const ballMat = new THREE.MeshStandardMaterial({ color: 0xe8edf4, metalness: 0.75, roughness: 0.25, emissive: 0x4a3200 });
-const ball = new THREE.Mesh(new THREE.IcosahedronGeometry(BALL_R * 1.25, 3), ballMat); ball.castShadow = true;
+const steel = new Ball(stage.scene), ball = steel.mesh, ballMat = steel.mat;
 const TRAIL = 16;
 const trail = new THREE.InstancedMesh(new THREE.SphereGeometry(BALL_R, 8, 6), new THREE.MeshBasicMaterial({ color: COLORS.amber, transparent: true, opacity: 0.32, depthWrite: false }), TRAIL);
-trail.frustumCulled = false; stage.scene.add(ball, trail);
+trail.frustumCulled = false; stage.scene.add(trail);
 const screens = new Screens(stage, figures, ball), eye = new THREE.Vector3(), look = new THREE.Vector3(), tagAt = new THREE.Vector3();
 const overloads = new Overloads(stage.scene, stage.shutters[0].slab.material as THREE.MeshStandardMaterial, match.players.length); let sparkIn = 0;
 const linkups = new LinkUps(stage.scene), impact = new ImpactCam($('flash'), (on) => sound.hush(on));
@@ -88,7 +88,7 @@ interface Snap { p: { x: number; y: number; lift: number }[]; b: THREE.Vector3 }
 const snap = (): Snap => ({ p: match.players.map(({ x, y, lift }) => ({ x, y, lift })), b: new THREE.Vector3(match.ball.x, match.ball.z, match.ball.y) });
 let prev = snap(), now = snap();
 /** Seconds left of a throw's follow-through, and of the fire on a Showstopper. */
-const hurled = new Float32Array(18); let blaze = 0, blazeOf = 0;
+const hurled = new Float32Array(18), reach = new Float32Array(18), thrown = new Float32Array(18); let blaze = 0, blazeOf = 0;
 const hurt = new Float32Array(18), smoulder = new Float32Array(18);
 const wake = match.players.map(() => 0);
 const label = (id: number) => { const p = match.players[id]; return `${p.number} ${p.name ? `${p.name} · ` : ''}${p.role}`; };
@@ -122,7 +122,7 @@ function onEvent(e: GameEvent): void {
       const p = match.players[e.by]; say(`GOAL ${match.squads[e.team].short}`, `${p ? (p.team === e.team ? label(p.id) : 'Own goal') : 'Loose ball'} · ${e.points} points`, e.team); break;
     }
     case 'save': {
-      const hard = Math.min(1, e.speed / 34); sound.save(e.caught, hard); stage.crowd.excite(0.9); trauma = Math.min(1, trauma + 0.35 * hard);
+      const hard = Math.min(1, e.speed / 34); sound.save(e.how, hard); stage.crowd.excite(e.how === 'spilled' ? 1.2 : 0.9); reach[e.by] = e.how === 'beaten' ? 0.3 : 0; trauma = Math.min(1, trauma + 0.35 * hard);
       debris.burst(e.x, 1.2, e.y, 16, 7, 0xf0e6d0, 0.1); stage.dust(e.x, e.y, 1.4); break;
     }
     case 'breaker': {
@@ -193,7 +193,7 @@ function onEvent(e: GameEvent): void {
       const all = match.events.filter((q) => q.type === 'swap' && q.team === e.team); if (all[0] !== e) break;
       notice(e.team, all.length > 1 ? `${all.length} changes` : `${e.on.number} ${e.on.role} on`); sound.land(1.2, 0.6); break;
     }
-    case 'shot': sound.shot(e.lob); break;
+    case 'shot': sound.shot(e.lob); if (match.players[e.by].role === 'Goalkeeper') thrown[e.by] = 0.38; break;
     case 'pickup': sound.pickup(Math.min(1, e.speed / 34)); break;
     case 'lunge': sound.lunge(); break;
   }
@@ -218,16 +218,17 @@ function draw(dt: number, a: number, pace = 1): void {
     if (p.out) return;
     const f = figures[i], q = prev.p[i], r = now.p[i];
     f.root.position.set(q.x + (r.x - q.x) * a, q.lift + (r.lift - q.lift) * a, q.y + (r.y - q.y) * a);
-    const l = p.mode === 'down' ? undefined : linkOf(match, i); hurled[i] = Math.max(0, hurled[i] - fdt);
+    const l = p.mode === 'down' ? undefined : linkOf(match, i); hurled[i] = Math.max(0, hurled[i] - fdt); reach[i] = Math.max(0, reach[i] - fdt); thrown[i] = Math.max(0, thrown[i] - fdt);
     if (p.mode === 'slide' && Math.random() < fdt * 50) debris.burst(p.x - p.fx * 0.3, 0.08, p.y - p.fy * 0.3, 3, 2.5, COLORS.amber, 0.07, p.vx * 0.25, p.vy * 0.25);
-    const stance: Pose | undefined = p.mode === 'air' ? 'air' : hurled[i] > 0 && p.mode !== 'down' ? 'hurl' : l?.kind === TRAP ? 'wall' : l?.kind === SLINGSHOT && l.at === i && !l.step ? 'grip' : undefined;
+    const stance: Pose | undefined = p.mode === 'air' ? 'air' : hurled[i] > 0 && p.mode !== 'down' ? 'hurl' : l?.kind === TRAP ? 'wall' : l?.kind === SLINGSHOT && l.at === i && !l.step ? 'grip' : p.mode === 'free' && thrown[i] > 0 ? 'throw' : p.mode === 'free' && reach[i] > 0 ? 'punch' : undefined;
+    const smother = p.role === 'Goalkeeper' && (p.mode === 'slide' || (p.mode === 'recover' && match.ball.owner === i));
     const gone = since >= 0 && i === match.hurt; if (gone && since > GRAB) { f.root.position.y = lifted(since); f.root.rotation.z = Math.sin((since - GRAB) * 3.2) * 0.09 * Math.exp(-(since - GRAB) * 0.4); }
     const want = Math.atan2(p.fx, p.fy), d = Math.atan2(Math.sin(want - f.root.rotation.y), Math.cos(want - f.root.rotation.y));
     if (match.phase !== 'goal' || i !== scorer) f.root.rotation.y += d * (1 - Math.exp(-fdt * 17 / p.mass));
-    const pose: Pose = gone ? (since > GRAB ? 'hung' : 'down') : stance ? stance : match.phase === 'goal' && i === scorer && p.mode === 'free' && (Math.hypot(p.vx, p.vy) < 0.6 || f.cheering) ? 'cheer' : p.mode === 'free' || p.mode === 'air' ? (match.brains[i].windup > 0 ? 'windup' : 'run') : p.mode;
+    const pose: Pose = smother ? 'dive' : gone ? (since > GRAB ? 'hung' : 'down') : stance ? stance : match.phase === 'goal' && i === scorer && p.mode === 'free' && (Math.hypot(p.vx, p.vy) < 0.6 || f.cheering) ? 'cheer' : p.mode === 'free' || p.mode === 'air' ? (match.brains[i].windup > 0 ? 'windup' : 'run') : p.mode;
     const goalie = p.role === 'Goalkeeper' && match.ball.owner !== i && match.phase === 'play', bear = Math.atan2(match.ball.x - p.x, match.ball.y - p.y) - f.root.rotation.y;
     // In the rules a dive goes along y; here that is left or right of the way the keeper faces.
-    f.update(fdt, { pose, vx: p.vx, vz: p.vy, carrying: match.ball.owner === i, left: p.timer, side: p.side * (Math.sin(f.root.rotation.y) > 0 ? -1 : 1), reach: p.reach, act, tired: match.phase === 'over' ? 0 : THREE.MathUtils.clamp(1.3 - p.energy / ENERGY.low, 0, 1) * +(p.energy < ENERGY.low), gaze: goalie ? Math.atan2(Math.sin(bear), Math.cos(bear)) : undefined });
+    f.update(fdt, { pose, vx: p.vx, vz: p.vy, carrying: match.ball.owner === i, left: smother ? 30 : p.timer, side: smother ? 1 : p.side * (Math.sin(f.root.rotation.y) > 0 ? -1 : 1), reach: smother ? 0 : p.reach, hug: p.role === 'Goalkeeper', set: goalie ? THREE.MathUtils.clamp((17 - Math.hypot(match.ball.x - p.x, match.ball.y - p.y)) / 8, 0, 1) : 0, act, tired: match.phase === 'over' ? 0 : THREE.MathUtils.clamp(1.3 - p.energy / ENERGY.low, 0, 1) * +(p.energy < ENERGY.low), gaze: goalie ? Math.atan2(Math.sin(bear), Math.cos(bear)) : undefined });
     if (gone) { f.root.updateMatrixWorld(true); f.bones.chest.getWorldPosition(harness); if (since < GRAB) harness.y = 0.9; else harness.y += 0.35; gantry.update(since, r.x, r.y, harness); }
     if (p.energy < ENERGY.low && (smoulder[i] -= fdt) <= 0) { smoulder[i] = 0.07 + 0.16 * (p.energy / ENERGY.low) + Math.random() * 0.04; stage.smoke(f.root.position.x + (Math.random() - 0.5) * 0.25, f.root.position.y + (p.mode === 'down' && !gone ? 0.6 : 1.8), f.root.position.z + (Math.random() - 0.5) * 0.25); }
     // The pack lights up in its colour, twice, in time with the stand.
@@ -240,7 +241,8 @@ function draw(dt: number, a: number, pace = 1): void {
   marker.visible = aim.visible = match.active >= 0;
   holder.visible = !!owner; if (owner) holder.position.set(figures[owner.id].root.position.x, 0.025, figures[owner.id].root.position.z);
   marker.position.set(me.x, 0.03, me.z); aim.position.set(me.x + p0.fx * 1.5, 0.12, me.z + p0.fy * 1.5); aim.rotation.z = -Math.atan2(p0.fx, p0.fy);
-  ball.position.lerpVectors(prev.b, now.b, a); ball.position.y += BALL_R; ball.rotation.x += fdt * 9; ball.rotation.z += fdt * 7;
+  ball.position.lerpVectors(prev.b, now.b, a); ball.position.y += BALL_R; steel.update(!!owner, match.ball.z, fdt);
+  sound.roll(!frozen && !paused && !owner && match.phase === 'play' && match.ball.z < 0.12 ? Math.min(1, Math.hypot(match.ball.vx, match.ball.vy) / 26) * nearby(match.ball.x, match.ball.y) : 0);
   if (!frozen) { past.unshift(ball.position.clone()); past.length = Math.min(past.length, TRAIL); }
   for (let i = 0; i < TRAIL; i++) {
     const q = past[i]; dummy.position.copy(q ?? ball.position); dummy.scale.setScalar(match.ball.owner < 0 && q ? 1 - i / TRAIL : 0);

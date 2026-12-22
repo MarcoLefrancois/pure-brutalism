@@ -277,6 +277,25 @@ describe('mass and keeper', () => {
     const ev = run(m, 25, () => [idle, idle]);
     expect(ev.some((e) => e.type === 'body' && e.by === 1)).toBe(true); expect(m.ball.x).toBeLessThan(2);
   });
+  /** Forty shots at a standing keeper, `off` metres beside him: what became of each. */
+  const barrage = (off: number) => { const out: { how?: string; vx: number; vy: number; z: number; goal: boolean }[] = []; for (let seed = 1; seed <= 40; seed++) {
+    const m = duel(undefined, 'Goalkeeper'); m.rng = seed * 7919; m.players[0].y = 14; Object.assign(m.players[1], { x: 27, y: 0, fx: -1, fy: 0 }); Object.assign(m.ball, { x: 20, y: off, z: 0.8, vx: 33, vy: 0, vz: 1, shooter: 0 });
+    let r = { vx: 0, vy: 0, z: 0 } as (typeof out)[number]; for (let i = 0; i < 40; i++) { step(m, [idle, idle]); const e = m.events.find((q) => q.type === 'save'); if (e?.type === 'save' && !r.how) r = { ...r, how: e.how, vx: m.ball.vx, vy: m.ball.vy }; if (m.events.some((q) => q.type === 'goal')) { r.goal = true; break; } } out.push(r);
+  } return out; };
+  it('no shot goes through a keeper: at the body it is stopped, every time', () => {
+    const all = barrage(0); expect(all.every((r) => r.how && r.how !== 'touched')).toBe(true); expect(all.some((r) => r.goal)).toBe(false);
+    for (const r of all) if (r.how === 'spilled' || r.how === 'beaten') expect(r.vx).toBeLessThan(0);
+  });
+  it('at arm\'s length fingers may only slow it and bend it away from him', () => {
+    const bent = barrage(1).filter((r) => r.how === 'touched'); expect(bent.length).toBeGreaterThan(2);
+    for (const r of bent) { expect(r.vx).toBeGreaterThan(0); expect(r.vx).toBeLessThan(29); expect(r.vy).toBeGreaterThan(0); }
+  });
+  it('a keeper goes down at the feet of a carrier and comes up with the ball', () => {
+    const m = createMatch(4); m.phase = 'play'; m.overload.wait = 9999; const k = m.players.find((p) => p.team === 1 && p.role === 'Goalkeeper')!, s = m.players.find((p) => p.team === 0 && p.role === 'Striker')!;
+    m.players.forEach((p, i) => { if (p !== k && p !== s) Object.assign(p, { x: -20, y: -12 + i }); }); Object.assign(k, { x: 27, y: 0 }); Object.assign(s, { x: 21, y: 0.5 }); m.ball.owner = s.id; let won = false, down = false;
+    for (let i = 0; i < 90 && !won; i++) { step(m, aiInputs(m).map((q, id) => (id === s.id ? { ...idle, x: 1 } : q))); if (m.events.some((e) => e.type === 'slide' && e.by === k.id)) down = true; won = m.ball.owner === k.id; }
+    expect(down).toBe(true); expect(won).toBe(true);
+  });
   it('a diving keeper stops a shot that beats a standing one', () => {
     const shots = (dive: boolean) => { let stopped = 0; for (let seed = 1; seed <= 40; seed++) {
       const m = duel(undefined, 'Goalkeeper'); m.rng = seed * 7919; m.players[0].y = 14; Object.assign(m.players[1], { x: 28, y: 0, fx: -1, fy: 0 });

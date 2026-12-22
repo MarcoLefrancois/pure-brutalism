@@ -1,7 +1,7 @@
 import { SHOW, SLING } from './combos';
 import { skillOf } from './skill';
 import { GUILLOTINE, LINK, RELAY, SHOWSTOPPER, SLINGSHOT, TRAP, linkFor, linkOf } from './links';
-import { ARENA, SLIDE, BREAKERS, SPOTS, SURGE, LOCKDOWN, charged, sealed, GOAL, SHUTTER, SHUTTERS, shutterAcross, shutterShut, heldBy, NO_INPUT, attackDir, pylonRadius, random, type Input, type Kick, type Match, type Player } from './match';
+import { ARENA, KEEPER, SLIDE, BREAKERS, SPOTS, SURGE, LOCKDOWN, charged, sealed, GOAL, SHUTTER, SHUTTERS, shutterAcross, shutterShut, heldBy, NO_INPUT, attackDir, pylonRadius, random, type Input, type Kick, type Match, type Player } from './match';
 
 const len = (x: number, y: number) => Math.sqrt(x * x + y * y);
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
@@ -193,28 +193,33 @@ function shape(m: Match, p: Player, v: View): Input {
 function keep(m: Match, p: Player, v: View): Input {
   const b = m.ball, gx = -v.dir * ARENA.halfX, bx = b.x - gx, d = len(bx, b.y);
   if (!v.carrier && d < 7 && len(b.vx, b.vy) < 14) return go(m, p, b.x, b.y, true);
-  // A carrier who walks into the box meets the keeper, shoulder first.
+  // A carrier who walks into the box: the keeper comes off his line and goes down at the feet, hands on the ball.
   if (v.carrier && !v.ours && d < 8.5) {
     const o = v.carrier, near = len(o.x - p.x, o.y - p.y), run = go(m, p, o.x + o.vx * 0.12, o.y + o.vy * 0.12, true);
-    if (near < 3.2 && m.brains[p.id].cooldown === 0 && p.fireHeld === 0) { m.brains[p.id].cooldown = 75; return { ...run, fire: true }; }
+    if (near < 3 && m.brains[p.id].cooldown === 0 && p.fireHeld === 0) { m.brains[p.id].cooldown = 75; return { ...run, dive: { vy: 0, z: 0, feet: true } }; }
     if (near < 6) return run;
   }
-  // Dives when the ball will pass beyond a step's reach. A sharper mind leaves the ground sooner.
+  // Eyes first: nothing moves until he has read the shot, sooner for a sharper mind. A good finish from close in beats him.
+  const seen = b.aftertouch === 0 || 40 - b.aftertouch >= KEEPER.react - p.attr.INT * 0.12;
+  // Dives when the ball will pass beyond a step's reach.
   if (b.owner < 0 && b.vx * v.dir < -13) {
-    const time = (p.x - b.x) / b.vx, seen = b.aftertouch === 0 || 40 - b.aftertouch >= 15 - p.attr.INT * 0.11;
-    if (seen && time > 0.03 && time < 0.42) {
+    const time = (p.x - b.x) / b.vx;
+    // Set, feet still, while the shot is being read. Then one leap: he does not run under a ball already on its way.
+    if (!seen && time > 0) return NO_INPUT;
+    if (time > 0.03 && time < 0.42) {
       const y = b.y + b.vy * time, z = Math.max(0.2, b.z + b.vz * time - 13 * time * time), miss = y - p.y;
-      if (Math.abs(miss) > 0.85 && Math.abs(y) < GOAL.half + 0.5 && z < GOAL.height + 0.4) return { ...NO_INPUT, dive: { vy: Math.sign(miss) * clamp((Math.abs(miss) - 0.9) / time, 3, 10.5), z } };
+      if (Math.abs(miss) > 0.85 && Math.abs(y) < GOAL.half + 0.5 && z < GOAL.height + 0.4) return { ...NO_INPUT, dive: { vy: Math.sign(miss) * clamp((Math.abs(miss) - 0.9) / time, 3, KEEPER.leap), z } };
+      if (time < 0.25) return NO_INPUT;
     }
   }
   // Reads a shot by projecting it onto the goal line; a sharper mind reads it sooner.
-  let y = (b.y / Math.max(d, 1)) * 2.6;
-  if (b.owner < 0 && b.vx * v.dir < -8) {
+  // On the line from the ball to the middle of the goal: tight to the post for a narrow angle, further out when play is far.
+  const out = d > 20 ? 3.2 : 2.4; let y = (b.y / Math.max(d, 1)) * out;
+  if (seen && b.owner < 0 && b.vx * v.dir < -8) {
     const time = (p.x - b.x) / b.vx;
     if (time > 0 && time < 0.35 + p.attr.INT * 0.006) y = b.y + b.vy * time;
   }
-  const out = d < 14 ? 2.6 : 1.5;
-  return go(m, p, gx + v.dir * out, clamp(y, -GOAL.half - 0.2, GOAL.half + 0.2), true);
+  return go(m, p, gx + v.dir * Math.max(1.1, (Math.abs(bx) / Math.max(d, 1)) * out), clamp(y, -GOAL.half - 0.2, GOAL.half + 0.2), true);
 }
 
 const nearest = (list: Player[], x: number, y: number) => list.reduce((best, o) => (o.mode === 'down' ? best : Math.min(best, len(o.x - x, o.y - y))), 99);
@@ -235,6 +240,7 @@ function aimed(m: Match, p: Player, tx: number, ty: number, speed: number, lob: 
   return { ...NO_INPUT, kick };
 }
 
+const ROOM = 1.3;
 /** The closest breaker the team does not hold, with no shutter in the way. */
 function breakerFor(m: Match, p: Player, range: number): { x: number; y: number } | undefined {
   let best: { x: number; y: number } | undefined, near = range;
@@ -265,9 +271,11 @@ function carry(m: Match, p: Player, v: View): Input {
     }
     const eager = p.role === 'Striker' ? 1 : p.role === 'Playmaker' ? 0.75 : 0.6;
     if (!keeper && !shut && gd < 9 + 8 * eager + (charged(m) === p.team ? 4 : 0)) {
-      const foe = v.foes.find((o) => o.role === 'Goalkeeper')!, side = foe.y > 0 ? -1 : 1;
-      const ty = side * (1.4 + random(m) * 1.5);
-      if (lane(v.foes.filter((o) => o !== foe), p.x, p.y, gx, ty) > 0.8 && random(m) < 0.75) return aimed(m, p, gx, ty, 34, gd > 9 && random(m) < 0.2);
+      const foe = v.foes.find((o) => o.role === 'Goalkeeper')!;
+      // How far from the keeper each corner would pass. No room on either side: go closer rather than shoot at his chest.
+      const room = (ty: number) => { const k = (foe.x - p.x) / (gx - p.x); return k > 0 && k < 1 ? Math.abs(p.y + (ty - p.y) * k - foe.y) : 9; };
+      const looks = random(m) < skillOf(m, p).eye, side = looks ? (room(2.7) >= room(-2.7) ? 1 : -1) : foe.y > 0 ? -1 : 1, ty = side * (looks ? 1.9 + random(m) * 1.2 : 1.4 + random(m) * 1.5);
+      if ((!looks || room(ty) > ROOM || press < 2 || random(m) < 0.15) && lane(v.foes.filter((o) => o !== foe), p.x, p.y, gx, ty) > 0.8 && random(m) < 0.75) return aimed(m, p, gx, ty, 34, gd > 9 && random(m) < 0.2);
     }
     if (!keeper && !shut) {
       const l = linkFor(m, p), q = l && m.players[l.b];

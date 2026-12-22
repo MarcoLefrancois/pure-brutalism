@@ -11,6 +11,12 @@ export const PLAYER_R = 0.6;
 export const BALL_R = 0.35;
 export const PYLON_R = 1.6;
 export const PYLON_BROKEN_R = 1.1;
+/**
+ * What a keeper does with a ball he reaches. Nothing ever goes through him: held, beaten away wide, spilled in front of
+ * him when it hits him square, or only touched with the fingers, and then it goes on, slower and bent outward.
+ */
+export type Save = 'held' | 'beaten' | 'spilled' | 'touched';
+export const KEEPER = { stand: 0.3, stretch: 1.8, square: 0.55, chest: 1.05, slow: 0.8, react: 20, leap: 10, rise: 26 };
 export const GOAL = { half: 3.6, height: 2.6 };
 /** Three shared breakers on the walls, in a triangle: no side of the arena is worth more than the other. */
 export const BREAKERS = [{ x: -18, y: -17 }, { x: 0, y: 17 }, { x: 18, y: -17 }] as const;
@@ -44,7 +50,7 @@ export const DIVE_GROUND = 36;
 
 export interface Input { x: number; y: number; fire: boolean; sprint: boolean; curve: boolean; link?: boolean; kick?: Kick; dive?: Dive }
 /** A keeper's leap: sideways speed, and the height of the hands. */
-export interface Dive { vy: number; z: number }
+export interface Dive { vy: number; z: number; feet?: boolean }
 /** A deliberate kick from the AI: exact direction, speed in m/s. People go through FIRE and the aim assist instead. */
 export interface Kick { x: number; y: number; speed: number; lob: boolean }
 export const NO_INPUT: Input = { x: 0, y: 0, fire: false, sprint: false, curve: false };
@@ -96,7 +102,7 @@ export type GameEvent =
   | { type: 'overload'; move: 'taken' | 'end'; kind: number; spot: number; team: 0 | 1; by: number }
   | { type: 'shock'; victim: number; team: 0 | 1; x: number; y: number; dx: number; dy: number; frozen: boolean }
   | { type: 'whistle'; phase: Phase }
-  | { type: 'save'; by: number; x: number; y: number; speed: number; caught: boolean }
+  | { type: 'save'; by: number; x: number; y: number; speed: number; how: Save }
   | { type: 'dive'; by: number }
   | { type: 'body'; by: number; x: number; y: number; dx: number; dy: number; speed: number; frozen: boolean }
   | { type: 'bounce'; x: number; y: number; speed: number }
@@ -378,7 +384,7 @@ function readFire(m: Match, p: Player, i: number, input: Input, t: Tuning): void
   const hasBall = m.ball.owner === i, call = !!input.link && !p.linkHeld; p.linkHeld = !!input.link;
   if (call && startLink(m, p, t)) return;
   if (p.mode === 'free') {
-    if (!hasBall && input.dive && p.role === 'Goalkeeper') { dive(m, p, input.dive); return; }
+    if (!hasBall && input.dive && p.role === 'Goalkeeper') { if (input.dive.feet) slide(m, p, input); else dive(m, p, input.dive); return; }
     if (hasBall && input.kick) { kick(m, p, i, input.kick); return; }
     if (hasBall && released) shoot(m, p, i, held >= TAP, input, t);
     else if (!hasBall && pressed) {
@@ -397,7 +403,10 @@ function shoot(m: Match, p: Player, i: number, lob: boolean, input: Input, t: Tu
   const full = (lob ? t.lobSpeed : t.shotSpeed) * throwOf(p), d = attackDir(m, p.team);
   const gx = d * ARENA.halfX - p.x, gd = len(gx, p.y);
   if (gd < 25 && (gx * p.fx - p.y * p.fy) / gd > 0.8) {
-    const ty = input.y ? Math.sign(input.y) * 2.4 : Math.max(-2.7, Math.min(2.7, p.y + (p.fy / Math.max(0.2, Math.abs(p.fx))) * Math.abs(gx)));
+    let ty = input.y ? Math.sign(input.y) * 2.8 : Math.max(-2.7, Math.min(2.7, p.y + (p.fy / Math.max(0.2, Math.abs(p.fx))) * Math.abs(gx)));
+    // No corner chosen and the keeper right in the way: the shot looks for the open side by itself.
+    const k = m.players.find((o) => o.team !== p.team && o.role === 'Goalkeeper'), at = k ? (k.x - p.x) / gx : 0;
+    if (k && !input.y && at > 0 && at < 1) { const room = (y: number) => Math.abs(p.y + (y - p.y) * at - k.y); if (room(ty) < 1.4) ty = room(2.4) >= room(-2.4) ? 2.4 : -2.4; }
     const n = len(gx, ty - p.y); return kick(m, p, i, { x: gx / n, y: (ty - p.y) / n, speed: full, lob });
   }
   let best = 0.88, aim: Kick = { x: p.fx, y: p.fy, speed: full, lob };
@@ -493,9 +502,9 @@ function resolveSlide(m: Match, p: Player, t: Tuning): void {
   const b = m.ball, stripped = c === o; if (stripped && charged(m) === o.team) { shock(m, p, -p.fx, -p.fy, t); return; }
   Object.assign(o, { mode: 'down', timer: SLIDE.down, buffer: 0, fireHeld: 0, noPickup: 30, vx: o.vx * 0.5 + p.fx * 4, vy: o.vy * 0.5 + p.fy * 4 });
   wear(m, p, o, SLIDE.harm);
-  const clean = stripped && p.role === 'Disruptor', frozen = m.active === p.id || m.active === o.id;
+  const clean = stripped && (p.role === 'Disruptor' || p.role === 'Goalkeeper'), frozen = m.active === p.id || m.active === o.id;
   if (stripped) Object.assign(b, { owner: clean ? p.id : -1, shooter: -1, aftertouch: 0, chain: 0, x: p.x + p.fx, y: p.y + p.fy, vx: p.fx * 5, vy: p.fy * 5, vz: 2, z: 0.5 });
-  p.mode = 'recover'; p.timer = stripped ? 8 : SLIDE.spring; p.vx *= 0.5; p.vy *= 0.5;
+  p.mode = 'recover'; p.timer = clean && p.role === 'Goalkeeper' ? KEEPER.rise : stripped ? 8 : SLIDE.spring; p.vx *= 0.5; p.vy *= 0.5;
   if (frozen) m.freeze = Math.ceil(t.hitstopTicks * 0.7);
   m.events.push({ type: 'trip', by: p.id, victim: o.id, x: o.x, y: o.y, dx: p.fx, dy: p.fy, stripped, clean, frozen });
 }
@@ -836,17 +845,27 @@ function trySave(m: Match, p: Player, input: Input, t: Tuning): boolean {
   if (p.mode !== 'free' && !diving) return false;
   const along = (b.y - p.y) * p.side;
   const touch = diving
-    ? Math.abs(b.x - p.x) < 0.95 && along > -0.7 && along < 2.05 && (air ? Math.abs(b.z - p.reach) < 1.15 : b.z < 0.9)
-    : len(b.x - p.x, b.y - p.y) < PLAYER_R + BALL_R + 0.45 && b.z < 2.7;
+    ? Math.abs(b.x - p.x) < 0.95 && along > -0.7 && along < KEEPER.stretch && (air ? Math.abs(b.z - p.reach) < 1.15 : b.z < 0.9)
+    : len(b.x - p.x, b.y - p.y) < PLAYER_R + BALL_R + KEEPER.stand && b.z < 2.7;
   if (!touch) return false;
   if (charged(m) === (p.team ? 0 : 1)) return shockBall(m, p, t);
   const speed = len(b.vx, b.vy), friendly = b.shooter >= 0 && m.players[b.shooter].team === p.team;
   if (friendly || speed <= 15) return take(m, p, speed, input, t);
   const skill = (p.attr.DEF - 70) * 0.006 + (p.attr.INT - 70) * 0.004;
-  if (random(m) > 0.74 + skill - (speed - 26) * 0.012 - (diving ? 0.08 : 0)) { p.noPickup = 24; return false; }
-  const caught = random(m) < 0.62 + skill - (speed - 20) * 0.028;
-  m.events.push({ type: 'save', by: p.id, x: b.x, y: b.y, speed, caught }); m.freeze = t.hitstopTicks;
-  if (caught) return take(m, p, speed, input, t);
+  const good = random(m) <= 0.74 + skill - (speed - 26) * 0.012 - (diving ? 0.08 : 0);
+  // Square on, it hits the body. Away from it, there is only a hand to stop it.
+  const square = diving ? Math.abs(along) < KEEPER.chest : Math.abs((p.x - b.x) * b.vy - (p.y - b.y) * b.vx) / speed < KEEPER.square;
+  const how: Save = good ? (random(m) < 0.62 + skill - (speed - 20) * 0.028 ? 'held' : 'beaten') : square ? 'spilled' : 'touched';
+  m.events.push({ type: 'save', by: p.id, x: b.x, y: b.y, speed, how }); m.freeze = t.hitstopTicks;
+  if (how === 'held') return take(m, p, speed, input, t);
+  if (how === 'touched') {
+    const away = Math.sign(b.y - p.y) || p.side; p.noPickup = 24; b.aftertouch = 0;
+    b.vx *= KEEPER.slow; b.vy = b.vy * KEEPER.slow + away * (2 + random(m) * 5); b.vz = 1 + random(m) * 4; return false;
+  }
+  if (how === 'spilled') {
+    // Off the chest and down in front of him. Whoever follows the shot is paid.
+    p.vx += (b.vx * 0.16) / p.mass; p.noPickup = 26; b.x = p.x - Math.sign(p.x) * (PLAYER_R + BALL_R); b.vx = -Math.sign(p.x) * (3 + random(m) * 5); b.vy = (random(m) - 0.5) * 9; b.vz = 3; b.aftertouch = 0; b.shooter = -1; b.chain = 0; return false;
+  }
   // Fists: wide of the frame, never back into the middle.
   const out = -Math.sign(p.x), side = Math.abs(b.y - p.y) > 0.25 ? Math.sign(b.y - p.y) : p.side;
   p.vx += (b.vx * 0.1) / p.mass; p.noPickup = 20;

@@ -18,12 +18,14 @@ const cache = new Map<string, { geometry: THREE.BufferGeometry; shade: THREE.Buf
 /** Drawn only into the shadow map. */
 const UNSEEN = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false });
 const light = (look: Look) => { detail.value = 0.45; const g = buildBody(look); detail.value = 1; return g; };
-export type Pose = 'run' | 'tackle' | 'down' | 'windup' | 'recover' | 'dive' | 'proud' | 'fists' | 'folded' | 'ball' | 'cheer' | 'hung' | 'air' | 'grip' | 'hurl' | 'wall' | 'slide';
+export type Pose = 'run' | 'tackle' | 'down' | 'windup' | 'recover' | 'dive' | 'proud' | 'fists' | 'folded' | 'ball' | 'cheer' | 'hung' | 'air' | 'grip' | 'hurl' | 'wall' | 'slide' | 'throw' | 'punch';
 export interface Motion {
   pose: Pose;
   /** World velocity, metres per second. */
   vx?: number; vz?: number;
   carrying?: boolean;
+  /** A keeper: he hugs the ball, and sets himself (0 to 1) as danger comes near. */
+  hug?: boolean; set?: number;
   /** Ticks left in the current action; for a dive, its side in the player's own frame and the height of the hands. */
   left?: number; side?: number; reach?: number;
   /** Which celebration, for the 'cheer' pose. */
@@ -36,6 +38,9 @@ export interface Motion {
 type Turn = [x: number, z: number, y?: number];
 interface Held { drop: number; feet: [number, number, number, number]; turns: Partial<Record<Bone, Turn>> }
 const HELD: Partial<Record<Pose, Held>> = {
+  // The long outlet, over the shoulder like a stone. And both fists through the ball.
+  throw: { drop: 0.1, feet: [0.24, 0.5, -0.22, -0.4], turns: { hips: [0.24, 0, 0.3], spine: [0.12, 0, 0.2], chest: [0.2, 0, 0.42], head: [-0.24, 0, -0.5], armL: [0.5, 0.5], foreL: [-1.1, 0], armR: [-1.75, -0.25], foreR: [-0.12, 0], handR: [0.4, 0] } },
+  punch: { drop: 0.02, feet: [0.26, 0.26, -0.26, -0.26], turns: { hips: [0.1, 0], spine: [-0.06, 0], chest: [-0.06, 0], head: [-0.2, 0], clavL: [0, 0, -0.3], clavR: [0, 0, 0.3], armL: [-1.85, 0.05], armR: [-1.85, -0.05], foreL: [-0.2, -0.15], foreR: [-0.2, 0.15] } },
   // The Tank waits for his man, hands low; then the whole back goes into the throw.
   grip: { drop: 0.26, feet: [0.36, 0.16, -0.36, -0.2], turns: { hips: [0.42, 0], spine: [0.16, 0], chest: [0.1, 0], head: [-0.4, 0], armL: [-0.7, 0.5], armR: [-0.7, -0.5], foreL: [-0.7, -0.2], foreR: [-0.7, 0.2], handL: [-0.4, 0], handR: [-0.4, 0] } },
   hurl: { drop: 0.02, feet: [0.3, 0.42, -0.3, -0.4], turns: { hips: [0.12, 0], spine: [-0.16, 0], chest: [-0.22, 0], head: [-0.2, 0], clavL: [0, 0.2], clavR: [0, -0.2], armL: [-2.5, 0.25], armR: [-2.5, -0.25], foreL: [-0.2, 0], foreR: [-0.2, 0] } },
@@ -148,7 +153,7 @@ export class Figure {
       if (now !== this.foot) { if (now >= 0 && move > 0.6) { this.yv -= (0.5 + 0.75 * (m - 0.6)) * go; this.onStep?.(sp); } this.foot = now; }
       const crouch = pose === 'windup' ? 0.17 : pose === 'recover' ? 0.13 : 0, w = Math.cos(u * Math.PI * 2) * go * move, bob = Math.cos((u - duty / 2) * Math.PI * 4) * 0.035 * go * move;
       const guard = pose === 'run' && q.gaze !== undefined ? 1 : 0;
-      drop = 0.07 + 0.05 * go + (1 - go) * 0.05 + crouch + bob + guard * 0.1;
+      drop = 0.07 + 0.05 * go + (1 - go) * 0.05 + crouch + bob + guard * (0.1 + 0.14 * (q.set ?? 0));
       // Lean comes from real acceleration: into the launch, back on the brakes, over in the turns.
       const pitch = clamp(this.az * 0.011, -0.36, 0.38) + 0.13 * go * Math.sign(vz || 1) + crouch * 1.5, roll = clamp(-this.ax * 0.0105, -0.34, 0.34);
       set('hips', pitch * 0.55, roll * 0.6 + 0.05 * Math.sin(u * Math.PI * 2) * go, -0.24 * w); set('spine', pitch * 0.3 + 0.06, roll * 0.25, 0.2 * w); set('chest', pitch * 0.25 + breath + 0.05, roll * 0.15, 0.36 * w);
@@ -158,11 +163,14 @@ export class Figure {
         drop += limp * 0.05 + dip * 0.13;
         for (const [n, x, z] of [['hips', 0.08, -0.2 * dip], ['spine', 0.16, -0.12 * dip], ['chest', 0.18, 0.1 * dip], ['head', 0.2 + 0.18 * dip, 0]] as const) { const t = T[n]!; T[n] = [t[0] + x * limp, t[1] + z, t[2]]; }
       }
-      if (q.carrying) {
+      if (q.carrying && q.hug) {
+        // Both arms round it, chin over it: nobody takes that one.
+        set('armL', -0.72, 0.02); set('armR', -0.86, -0.02); set('foreL', -1.5, -0.72); set('foreR', -1.38, 0.72); set('handL', -0.5, -0.3); set('handR', -0.5, 0.3); set('clavL', 0, 0, -0.28); set('clavR', 0, 0, 0.28);
+      } else if (q.carrying) {
         set('armL', -0.62 + 0.1 * w, 0.12); set('armR', -0.62 - 0.1 * w, -0.12); set('foreL', -1.05, -0.42); set('foreR', -1.05, 0.42); set('handL', -0.2, -0.3); set('handR', -0.2, 0.3); set('clavL', 0, 0, -0.15); set('clavR', 0, 0, 0.15);
       } else if (guard) {
         // Keeper's set position: low, hands out, ready to spring.
-        set('armL', -0.62, 0.62); set('armR', -0.62, -0.62); set('foreL', -0.85, 0.1); set('foreR', -0.85, -0.1); set('handL', -0.5, 0.2); set('handR', -0.5, -0.2);
+        const o = 0.62 + 0.24 * (q.set ?? 0); set('armL', -0.62, o); set('armR', -0.62, -o); set('foreL', -0.85, 0.1); set('foreR', -0.85, -0.1); set('handL', -0.5, 0.2); set('handR', -0.5, -0.2);
       } else {
         const open = 0.16 + (1 - go) * 0.14 + (m - 0.85) * 0.12, ready = pose === 'windup' ? 0.75 : 0;
         set('armL', 0.12 + 0.95 * w + ready, open); set('armR', 0.12 - 0.95 * w * (1 - limp * 0.8) + ready - 0.35 * limp, -open * (1 - limp * 0.5)); set('foreL', -0.45 - 0.95 * go + 0.25 * w, -0.12); set('foreR', -0.45 - 0.95 * go * (1 - limp) - 0.25 * w * (1 - limp) - 1.15 * limp, 0.12 + 0.75 * limp); set('handL', -0.15 + 0.2 * w); set('handR', -0.15 - 0.2 * w);
