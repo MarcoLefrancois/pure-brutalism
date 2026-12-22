@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0c0e11"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><title>PURE BRUTALISM</title>  <script type="module" crossorigin src="./assets/index-DoNnbCsT.js"></script>
-  <link rel="stylesheet" crossorigin href="./assets/index-NUEFcC_k.css">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0c0e11"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><title>PURE BRUTALISM</title>  <script type="module" crossorigin src="./assets/index-C1EcCqSp.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-Ia7HxGfl.css">
 </head>
 <body>
 <canvas id="view"></canvas>
@@ -12,6 +12,7 @@
     <nav data-page="root" aria-label="Main menu">
       <button id="go" data-about="Boilermen v Anvil at The Iron Boiler. Two halves of 90 seconds.">KICK OFF</button>
       <button id="resume" data-about="Pick the story up where you left it." hidden>CONTINUE</button>
+      <button id="season-go" data-about="Four clubs, six matches and a final. Tired men stay tired, hurt men stay hurt.">SEASON</button>
       <button id="feud" data-about="Two matches against Anvil. What happens in the first follows you into the second.">BLOOD FEUD</button>
       <button id="watch" data-about="Both clubs play without you.">WATCH</button>
       <button id="keys" data-about="Keyboard, gamepad and touch.">CONTROLS</button>
@@ -57,13 +58,14 @@
 <main id="tale">
   <h2 id="tale-title"></h2><div id="tale-news"></div><div id="tale-gauges"></div><div id="tale-men"></div><h3 id="tale-ask"></h3><div id="tale-acts"></div>
 </main>
+<main id="season"><h2 id="season-title"></h2><p id="season-line"></p><div id="season-body"></div><div id="season-acts"></div></main>
 <section id="foe"><h2 id="foe-name"></h2><p id="foe-role"></p><p id="foe-why"></p></section>
 <div id="tag" hidden></div>
 <div id="rival" hidden></div>
 <header id="board">
-  <div class="club a"><span id="arrow-a"></span><b>BOILERMEN<i class="bench" id="bench-a" title="Bench"><u></u><u></u><u></u></i></b><strong id="score-a">0</strong></div>
+  <div class="club a"><span id="arrow-a"></span><b><span id="name-a">BOILERMEN</span><i class="bench" id="bench-a" title="Bench"><u></u><u></u><u></u></i></b><strong id="score-a">0</strong></div>
   <div class="time"><strong id="clock">1:30</strong><span id="half">1st half</span></div>
-  <div class="club b"><strong id="score-b">0</strong><b>ANVIL<i class="bench" id="bench-b" title="Bench"><u></u><u></u><u></u></i></b><span id="arrow-b"></span></div>
+  <div class="club b"><strong id="score-b">0</strong><b><span id="name-b">ANVIL</span><i class="bench" id="bench-b" title="Bench"><u></u><u></u><u></u></i></b><span id="arrow-b"></span></div>
 </header>
 <div id="power" aria-label="Breakers"><b id="mult-a"></b><i id="br0"></i><i id="br1"></i><i id="br2"></i><b id="mult-b"></b></div>
 <div id="boosts" aria-label="Overloads"><div id="boost-a"></div><div id="boost-b"></div></div>
