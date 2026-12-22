@@ -1,0 +1,16 @@
+:root { color-scheme: dark; --bg: #0f1114; --panel: #1a1d22; --line: #2c313a; --text: #e6eaef; --muted: #a3acba; --amber: #ffae00; --cyan: #00e5ff; --red: #ff5a4d; }
+* { box-sizing: border-box; } body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.45 "Bahnschrift", "DIN Alternate", "Segoe UI", sans-serif; }
+main { max-width: 860px; margin: 0 auto; padding: 28px 20px 110px; }
+h1 { margin: 0; font: 400 44px/1 Impact, Haettenschweiler, "Arial Black", sans-serif; } header p { color: var(--muted); max-width: 60ch; }
+h2 { margin: 30px 0 8px; font-size: 18px; color: var(--amber); }
+.row { display: grid; grid-template-columns: 52px 1fr auto; gap: 6px 14px; align-items: center; padding: 10px 12px; background: var(--panel); border: 1px solid var(--line); margin-bottom: 6px; }
+.row.at { border-color: var(--amber); } .row.playing .play { background: var(--amber); color: #14100a; }
+.what b, .what span { display: block; } .what span { color: var(--muted); font-size: 14px; }
+button { font: inherit; color: var(--text); background: transparent; border: 1px solid #4a5260; padding: 8px 14px; min-height: 44px; cursor: pointer; } button:hover { border-color: var(--text); } :focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
+.play { width: 52px; padding: 0; font-size: 18px; } .pick { display: flex; gap: 6px; }
+.keep[aria-pressed="true"] { background: var(--cyan); border-color: var(--cyan); color: #04181b; } .redo[aria-pressed="true"] { background: var(--red); border-color: var(--red); color: #1c0503; }
+.why { grid-column: 2 / -1; display: flex; flex-wrap: wrap; gap: 6px; padding-top: 4px; } .why[hidden] { display: none; } .why button { font-size: 14px; padding: 4px 10px; min-height: 36px; } .why button[aria-pressed="true"] { background: var(--text); color: var(--bg); }
+.why input { flex: 1 1 100%; font: inherit; color: var(--text); background: var(--bg); border: 1px solid #4a5260; padding: 9px 12px; }
+footer { position: fixed; inset: auto 0 0; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px 14px; padding: 10px 20px; background: #0a0c0e; border-top: 1px solid var(--line); } .copy { background: var(--amber); border-color: var(--amber); color: #14100a; }
+@media (max-width: 620px) { .row { grid-template-columns: 52px 1fr; } .pick, .why { grid-column: 1 / -1; } .pick button { flex: 1; } }
+.what i { display: block; font-style: normal; font-size: 13px; color: var(--amber); }

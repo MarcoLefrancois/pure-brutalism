@@ -29,6 +29,7 @@ let tuning: Tuning = { ...defaultTuning };
 const feel = { shake: 1, volume: 0.8, weight: 1, metal: 1 };
 let view: 'broadcast' | 'classic' = 'classic', tilt = 1, closeUp = 0, scorer = -1, act: Celebration = 'fist', party = 0, spot: { x: number; z: number } | undefined;
 let quality: Quality = 'high', paused = false, switchHeld = false, demo = new URLSearchParams(location.search).has('demo'), trauma = 0, zoom = 1;
+let lastSecond = 0;
 const kick = new THREE.Vector2(), focus = new THREE.Vector3();
 
 const stage = new Stage($<HTMLCanvasElement>('view'), match.pylons);
@@ -308,7 +309,8 @@ const shown: Record<string, string> = {};
 /** Writes to the page only when a value changes. */
 function put(id: string, text: string): void { if (shown[id] !== text) { shown[id] = text; $(id).textContent = text; } }
 function board(): void {
-  const s = Math.ceil(match.clock / 60), right = attackDir(match, 0) === 1;
+  const s = Math.ceil(match.clock / 60); if (s !== lastSecond) { lastSecond = s; if (s > 0 && s <= 5 && match.phase === 'play') sound.second(s); }
+  const right = attackDir(match, 0) === 1;
   put('score-a', String(match.score[0])); put('score-b', String(match.score[1]));
   put('clock', `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`); put('half', match.half === 1 ? '1st half' : '2nd half');
   match.breakers.forEach((h, i) => { const el = $(`br${i}`); el.dataset.team = String(h); el.style.setProperty('--left', h < 0 ? '1' : (match.springs[i] / BREAKER.holds).toFixed(2)); });

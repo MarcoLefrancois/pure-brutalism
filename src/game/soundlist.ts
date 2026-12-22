@@ -1,0 +1,53 @@
+import type { Sound } from './audio';
+
+/** Every sound of a match as a person meets it, for the listening page. `ok`: already accepted by Marco. */
+export interface Heard { id: string; group: string; name: string; when: string; play: (s: Sound) => void; last: number; said?: string; ok?: boolean }
+const roll = (s: Sound) => { for (let i = 0; i <= 12; i++) setTimeout(() => s.roll(i === 12 ? 0 : 1 - i / 14), i * 120); };
+type Row = [id: string, group: string, name: string, when: string, play: (s: Sound) => void, last: number, said?: string];
+const ROWS: Row[] = [
+  ['goal', 'Refaits', "But", "Le choc de la balle, puis la sirène à vapeur de la chaudière et la foule qui explose.", (s) => s.goal(), 4.5, "repenser le son, je n'aime pas"],
+  ['whistle', 'Refaits', "Buzzer", "Le buzzer d’aréna, au bout de chaque mi-temps et au début du match.", (s) => s.clock(true), 2.6, "je veux comme au hockey un buzzer"],
+  ['tick', 'Refaits', "Cinq dernières secondes", "Nouveau : une presse s’abat à chaque seconde, de 5 à 1, puis le buzzer.", (s) => { for (let i = 0; i < 5; i++) setTimeout(() => s.second(5 - i), i * 1000); setTimeout(() => s.clock(true), 5000); }, 7, "refaire"],
+  ['injury', 'Refaits', "Blessure", "Ça casse, la foule gémit, et il ne reste que la grue.", (s) => s.injury(), 4.6, "c'est mauvais"],
+  ['rally', 'Refaits', "Pack Mentality", "Les tambours des gradins, puis un « oh » de toute la foule.", (s) => s.rally(), 3.6, "je veux un vrai son de drum"],
+  ['shot', 'Refaits', "Tir ou passe", "Un piston crache un boulet : le déclic, l’air, la masse qui part, son sillage.", (s) => s.shot(false), 0.8, "ne dit pas ce qui se passe, pas juste"],
+  ['lob', 'Refaits', "Lob", "Une poussée plus molle, puis un souffle qui monte avec la balle.", (s) => s.shot(true), 1.2, "ne dit pas ce qui se passe"],
+  ['pickup', 'Refaits', "Réception", "L’acier arrêté net par un gant, puis les doigts qui se referment.", (s) => s.pickup(0.8), 0.6, "pas assez lourd"],
+  ['wall', 'Refaits', "Balle dans le mur", "Le béton encaisse, des éclats retombent.", (s) => s.wall(30), 1.4, "trop faible"],
+  ['ballbody', 'Refaits', "Balle dans un corps", "La plaque s’enfonce, le corps prend le reste.", (s) => s.body(0.9, 1), 1.2, "pas assez lourd"],
+  ['post', 'Refaits', "Poteau", "Un long tube d’acier qui sonne.", (s) => s.post(0.9), 3.6, "pas assez métal"],
+  ['pylon', 'Refaits', "Pylône touché", "Du béton avec une barre d’acier dedans. Trois touches de suite.", (s) => { s.pylon(1, false); setTimeout(() => s.pylon(2, false), 420); setTimeout(() => s.pylon(3, false), 840); }, 2.4, "trop aigu"],
+  ['step', 'Refaits', "Pas d’un Tank", "Quatre pas de course.", (s) => { for (let i = 0; i < 4; i++) setTimeout(() => s.step(1.8, 1), i * 300); }, 1.8, "pas assez lourd"],
+  ['land', 'Refaits', "Corps qui tombe", "Le tronc d’abord, puis chaque plaque trouve le sol.", (s) => s.land(1.5, 1), 1, "pas assez lourd"],
+  ['slide', 'Refaits', "Tacle glissé", "La hanche touche le sol, puis l’acier racle le béton et ralentit.", (s) => s.slide(1), 1.2, "ne dit pas ce qui se passe"],
+  ['trip', 'Refaits', "Jambes fauchées", "Les tibias se cognent, une plaque cède, le corps tombe.", (s) => s.trip(1, false), 1.6, "ne dit pas ce qui se passe"],
+  ['press', 'Refaits', "Heavy Impact", "Un gros plaqué, et le sol qui s’affaisse dessous.", (s) => { s.tackle(true, 0.8); s.press(1); }, 2.8, "trop faible"],
+  ['heavy', 'Refaits', "Gros plaqué", "Le même pilier de temple, avec beaucoup plus de masse.", (s) => s.tackle(true, 1), 2.8, "pas assez lourd"],
+  ['faceoff', 'Pas encore commentés', 'Remise en jeu', 'Un coup de tambour quand la balle repart.', (s) => s.clock(false), 1.4],
+  ['bounce', 'Pas encore commentés', 'Rebond au sol', 'La balle retombe d’un lob.', (s) => s.bounce(0.8, 1), 0.6],
+  ['breaker1', 'Pas encore commentés', 'Breaker : un, puis deux', 'La balle bascule le disjoncteur.', (s) => { s.breaker(1, 1); setTimeout(() => s.breaker(2, 1), 1300); }, 3.2],
+  ['breaker3', 'Pas encore commentés', 'Breaker : les trois', 'Le ×2 est à toi.', (s) => s.breaker(3, 1), 3.4],
+  ['spring', 'Pas encore commentés', 'Breaker qui retombe', 'Après 12 secondes.', (s) => s.spring(1), 1],
+  ['shutter', 'Pas encore commentés', 'Volets', 'L’avertissement, puis l’acier qui monte.', (s) => { s.shutter('warn', 1); setTimeout(() => s.shutter('shut', 1), 1170); }, 2.6],
+  ['clang', 'Pas encore commentés', 'Choc sur un volet', 'Un corps ou la balle frappe l’acier.', (s) => s.clang(0.8, 1), 1.6],
+  ['hatch', 'Pas encore commentés', 'Overload qui apparaît', 'La trappe s’ouvre, puis deux notes.', (s) => { s.overload(0, 'warn', 1); setTimeout(() => s.overload(0, 'up', 1), 1200); }, 2.6],
+  ['lockdown', 'Pas encore commentés', 'Lockdown', 'Ton but se ferme.', (s) => s.overload(0, 'taken', 1), 2.4],
+  ['surge', 'Pas encore commentés', 'Surge', 'La balle se charge, puis foudroie un adversaire.', (s) => { s.overload(1, 'taken', 1); setTimeout(() => s.shock(1), 1100); }, 2.8],
+  ['weight', 'Pas encore commentés', 'Dead Weight', 'L’équipe adverse s’alourdit.', (s) => s.overload(2, 'taken', 1), 1.6],
+  ['call', 'Pas encore commentés', 'Appel d’un Link-Up', 'Deux plaques se touchent.', (s) => s.link(1, 1), 0.9],
+  ['relay', 'Pas encore commentés', 'Pinball Relay', 'Réussi.', (s) => s.linked(0, 1), 1.6],
+  ['guillotine', 'Pas encore commentés', 'The Guillotine', 'Réussi.', (s) => s.linked(1, 1), 2],
+  ['slingshot', 'Pas encore commentés', 'Slingshot Launch', 'Le lancer, puis l’atterrissage.', (s) => { s.hurl(1); setTimeout(() => s.linked(2, 1), 650); }, 2.4],
+  ['trap', 'Pas encore commentés', 'Iron Wall Trap', 'Réussi.', (s) => s.linked(3, 1), 2],
+  ['showstopper', 'Pas encore commentés', 'Showstopper Finish', 'Réussi.', (s) => s.linked(4, 1), 2.4],
+  ['snapped', 'Pas encore commentés', 'Broken Link', 'La combinaison est cassée.', (s) => s.snapped(1), 1.6],
+  ['spent', 'Déjà acceptés', 'À bout de forces', 'Un joueur n’a plus d’énergie.', (s) => s.spent(1), 1.8],
+  ['tackle', 'Déjà acceptés', 'Plaqué simple', 'Un coup sec et sourd.', (s) => s.tackle(false, 0.6), 1],
+  ['collapse', 'Déjà acceptés', 'Pylône détruit', 'Le troisième coup.', (s) => s.pylon(3, true), 2.6],
+  ['held', 'Déjà acceptés', 'Arrêt capté', 'Le gardien garde la balle.', (s) => s.save('held', 0.9), 1.2],
+  ['beaten', 'Déjà acceptés', 'Arrêt des poings', 'La balle repart.', (s) => s.save('beaten', 0.9), 1.2],
+  ['spilled', 'Déjà acceptés', 'Arrêt relâché', 'La balle rebondit sur le torse.', (s) => s.save('spilled', 0.9), 1.4],
+  ['touched', 'Déjà acceptés', 'Bout des doigts', 'La balle est effleurée.', (s) => s.save('touched', 0.9), 0.8],
+  ['roll', 'Déjà acceptés', 'Balle qui roule', 'Acier sur béton.', roll, 1.8],
+];
+export const HEARD: Heard[] = ROWS.map(([id, group, name, when, play, last, said]) => ({ id, group, name, when, play, last, said, ok: group === 'Déjà acceptés' }));

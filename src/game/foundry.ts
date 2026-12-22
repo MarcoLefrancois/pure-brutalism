@@ -1,0 +1,115 @@
+/**
+ * The foundry: every heavy sound is cast here, sample by sample, from what it is made of (skin, steel, concrete, air, throats).
+ * Pure functions, no recording, nothing borrowed. Built once at load, then only played.
+ */
+type Wave = Float32Array;
+const TAU = Math.PI * 2;
+let R = 48000, seed = 1;
+const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647), white = () => rnd() * 2 - 1, blank = (sec: number): Wave => new Float32Array(Math.ceil(sec * R));
+
+/** A mass moving: a low tone that falls from `f0` to `f1` in about `fall` seconds, and dies over `tau`.
+ *  Its overtones carry the weight on small speakers, which give nothing back under 180 Hz: the ear rebuilds the missing bottom. */
+function thump(d: Wave, at: number, f0: number, f1: number, fall: number, tau: number, amp: number): void {
+  let ph = 0; const s = Math.floor(at * R);
+  for (let i = 0; s + i < d.length; i++) { const t = i / R, e = Math.exp(-t / tau); if (e < 0.0005) break; ph += (f1 + (f0 - f1) * Math.exp(-t / fall)) / R; const a = ph * TAU, short = Math.exp((-t / tau) * 0.7); d[s + i] += (Math.sin(a) + (0.5 * Math.sin(a * 2 + 0.6) + 0.42 * Math.sin(a * 3 + 1.1) + 0.24 * Math.sin(a * 4 + 0.3) + 0.12 * Math.sin(a * 5)) * short) * e * amp * Math.min(1, t / 0.0015); }
+}
+/** Something struck that rings: its own notes, [Hz, level, seconds]. Each is doubled a hair apart, as real castings are. */
+function ring(d: Wave, at: number, notes: readonly (readonly [number, number, number])[], amp: number): void {
+  const s = Math.floor(at * R);
+  for (const [f, a, tau] of notes) for (const k of [1, 1.004 + rnd() * 0.005]) {
+    if (f * k > R * 0.45) continue; const w = (f * k * TAU) / R, p = rnd() * TAU;
+    for (let i = 0; s + i < d.length; i++) { const t = i / R, e = Math.exp(-t / tau); if (e < 0.0005) break; d[s + i] += Math.sin(i * w + p) * e * a * amp * 0.5 * Math.min(1, t / 0.0008); }
+  }
+}
+/** Broken matter: noise between `lo` and `hi` Hz, gone after `tau`. `rise` seconds to swell. */
+function grit(d: Wave, at: number, lo: number, hi: number, tau: number, amp: number, rise = 0.0008): void {
+  const s = Math.floor(at * R), a = 1 - Math.exp((-TAU * hi) / R), b = 1 - Math.exp((-TAU * lo) / R); let x = 0, y = 0, z = 0;
+  for (let i = 0; s + i < d.length; i++) { const t = i / R, e = Math.exp(-Math.max(0, t - rise) / tau) * Math.min(1, t / rise); if (t > rise && e < 0.0005) break; x += a * (white() - x); y += a * (x - y); z += b * (y - z); d[s + i] += (y - z) * e * amp * 2; }
+}
+/** Air or metal dragged: a narrow band of noise that slides from `f0` to `f1`, shaped by `env` (0 to 1 in, level out). */
+function drag(d: Wave, at: number, sec: number, f0: number, f1: number, q: number, amp: number, env: (u: number) => number): void {
+  const s = Math.floor(at * R), n = Math.floor(sec * R); let lo = 0, band = 0;
+  for (let i = 0; i < n && s + i < d.length; i++) { const u = i / n, f = 2 * Math.sin((Math.PI * Math.min(f0 * (f1 / f0) ** u, R / 7)) / R), hi = white() - lo - band / q; band += f * hi; lo += f * band; d[s + i] += (band / Math.sqrt(q)) * env(u) * amp; }
+}
+/** A stretched skin, hit hard: the notes of a round membrane, the bend of the first instant, the wood of the stick. */
+function drum(d: Wave, at: number, f: number, amp: number): void {
+  thump(d, at, f * 1.55, f, 0.035, 0.42, amp); thump(d, at, f * 2.4, f * 1.594, 0.03, 0.2, amp * 0.55);
+  ring(d, at, [[f * 2.136, 0.4, 0.15], [f * 2.296, 0.3, 0.13], [f * 2.653, 0.26, 0.1], [f * 2.918, 0.2, 0.08], [f * 3.6, 0.14, 0.06], [f * 4.23, 0.1, 0.05]], amp);
+  grit(d, at, 180, 2600, 0.012, amp * 1.3); grit(d, at, 60, 420, 0.07, amp * 0.9);
+}
+/** Throats: many voices that never agree, through the shape of an open mouth. `pitch`: 1 at rest, over 0 to 1. */
+function throng(d: Wave, at: number, sec: number, n: number, mouth: readonly (readonly [number, number, number])[], amp: number, pitch: (u: number) => number, env: (u: number) => number): void {
+  const s = Math.floor(at * R), len = Math.min(d.length - s, Math.floor(sec * R)), raw = new Float32Array(len);
+  for (let v = 0; v < n; v++) { const f = 95 * 2 ** (rnd() * 1.5), late = rnd() * 0.16 * R, wob = 3 + rnd() * 4, wa = 0.012 + rnd() * 0.03, off = rnd() * TAU; let ph = rnd(); for (let i = Math.floor(late); i < len; i++) { ph += (f * pitch(i / len) * (1 + wa * Math.sin((i / R) * wob * TAU + off))) / R; if (ph >= 1) ph--; raw[i] += ph * 2 - 1; } }
+  const k = 1 / Math.sqrt(n); for (let i = 0; i < len; i++) raw[i] = raw[i] * k + white() * 0.55;
+  for (const [f, q, a] of mouth) { const g = 2 * Math.sin((Math.PI * f) / R); let lo = 0, band = 0; for (let i = 0; i < len; i++) { const hi = raw[i] - lo - band / q; band += g * hi; lo += g * band; d[s + i] += (band / q) * a * env(i / len) * amp; } }
+}
+/** Air through a pipe or current through a diaphragm: a rich steady note, dulled above `dull` Hz. */
+function horn(d: Wave, at: number, sec: number, f: number, amp: number, dull: number, shape: number, on: number, off: number): void {
+  const s = Math.floor(at * R), n = Math.floor(sec * R), a = 1 - Math.exp((-TAU * dull) / R); let ph = rnd(), x = 0, y = 0; const rest = 0.825 * (2 * shape - 1);
+  for (let i = 0; i < n && s + i < d.length; i++) { const t = i / R, left = sec - t, e = Math.min(1, t / on) * Math.min(1, left / off), bend = 1 - 0.09 * Math.exp(-t / (on * 0.8)) - 0.07 * Math.max(0, 1 - left / (off * 1.4)); ph += (f * bend) / R; if (ph >= 1) ph--; const w = ph < shape ? 1 - (2 * ph) / shape * 0.35 : -0.65 - (0.35 * (ph - shape)) / (1 - shape); x += a * (w - rest - x); y += a * (x - y); d[s + i] += y * e * amp; }
+}
+const push = (d: Wave, k: number): Wave => { let top = 0; for (const v of d) top = Math.max(top, Math.abs(v)); const g = k / (top || 1); for (let i = 0; i < d.length; i++) d[i] = Math.tanh(d[i] * g); return d; };
+/** No standing offset, full scale, and an end that does not click. */
+function pour(d: Wave): Wave {
+  const a = 1 - Math.exp((-TAU * 22) / R); let z = 0, top = 0; for (let i = 0; i < d.length; i++) { z += a * (d[i] - z); d[i] -= z; top = Math.max(top, Math.abs(d[i])); }
+  const end = Math.floor(0.03 * R); for (let i = 0; i < d.length; i++) d[i] *= (0.98 / (top || 1)) * Math.min(1, (d.length - 1 - i) / end); return d;
+}
+const steel = (f: number, long: number): [number, number, number][] => [[f, 0.5, long], [f * 1.51, 0.42, long * 0.8], [f * 2.23, 0.36, long * 0.62], [f * 2.87, 0.26, long * 0.5], [f * 3.94, 0.18, long * 0.36], [f * 5.31, 0.1, long * 0.25]];
+/** A long tube hung free: the frame of the goal. */
+const tube = (f: number, long: number): [number, number, number][] => [[f, 0.5, long], [f * 2.756, 0.5, long * 0.75], [f * 5.404, 0.3, long * 0.45], [f * 8.933, 0.13, long * 0.22]];
+const AH = [[640, 5, 1], [1080, 7, 0.6], [2500, 7, 0.14], [260, 2, 0.5]] as const, OH = [[430, 5, 1], [820, 7, 0.45], [2300, 7, 0.07], [220, 2, 0.6]] as const;
+const swell = (up: number, hold: number) => (u: number) => (u < up ? (u / up) ** 1.5 : u < hold ? 1 : ((1 - u) / (1 - hold)) ** 1.8);
+
+/** The rocking pillar: each swing softer and sooner, on a base that grinds. */
+function sway(d: Wave, at: number, swings: number, amp: number): void {
+  let gap = 0.31; for (let n = 0; n < swings; n++) { thump(d, at, n % 2 ? 74 : 62, n % 2 ? 52 : 44, 0.09, 0.11, amp); thump(d, at, 150, 104, 0.06, 0.06, amp * 0.5); grit(d, at, 70, 520, 0.07, amp * 0.8, 0.03); ring(d, at + 0.02, steel(163, 0.12), amp * 0.14); at += gap; gap *= 0.85; amp *= 0.68; }
+}
+const CASTS = {
+  /** A piston throws a cannonball: latch, burst of air, the mass leaving, its wake. */
+  shot: () => { const d = blank(0.6); ring(d, 0, steel(410, 0.035), 0.5); grit(d, 0, 300, 3800, 0.012, 0.9); drag(d, 0.004, 0.13, 1500, 260, 1.2, 1.1, (u) => (1 - u) ** 2); thump(d, 0.006, 190, 58, 0.03, 0.075, 1.5); drag(d, 0.05, 0.42, 950, 230, 2.2, 0.55, (u) => Math.sin(Math.PI * Math.min(1, u * 1.6 + 0.25)) ** 2 * (1 - u)); return push(d, 1.7); },
+  /** The same arm, thrown upward: a softer push and a wake that climbs. */
+  lob: () => { const d = blank(0.95); grit(d, 0, 200, 1800, 0.014, 0.6); thump(d, 0, 130, 50, 0.05, 0.12, 1.4); drag(d, 0.02, 0.2, 420, 300, 1.2, 0.7, (u) => (1 - u) ** 2); drag(d, 0.08, 0.78, 280, 1250, 3.2, 0.75, (u) => Math.sin(Math.PI * u ** 0.7) ** 1.5); return push(d, 1.4); },
+  /** Forty kilos of steel stopped by a gauntlet: the mass, then the fingers locking. */
+  catch: () => { const d = blank(0.5); thump(d, 0, 135, 46, 0.03, 0.1, 1.6); grit(d, 0, 90, 900, 0.03, 1); ring(d, 0, steel(168, 0.07), 0.55); grit(d, 0.055, 500, 3000, 0.008, 0.6); ring(d, 0.055, steel(330, 0.05), 0.42); return push(d, 2); },
+  wall: () => { const d = blank(1.1); thump(d, 0, 125, 37, 0.045, 0.2, 1.7); grit(d, 0, 400, 5200, 0.009, 1.2); grit(d, 0, 70, 700, 0.09, 1.3); ring(d, 0, steel(690, 0.12), 0.3); for (let n = 0; n < 9; n++) grit(d, 0.09 + rnd() * 0.4, 500, 3200, 0.006 + rnd() * 0.012, 0.22 * rnd()); return push(d, 2.4); },
+  /** The ball in an armoured chest: plate caves in, the body behind it takes the rest. */
+  chest: () => { const d = blank(0.9); thump(d, 0, 118, 38, 0.04, 0.17, 1.7); ring(d, 0, steel(147, 0.2), 0.75); grit(d, 0, 200, 2600, 0.016, 1); for (let n = 0; n < 7; n++) grit(d, 0.012 + n * 0.011, 250, 1700, 0.009, 0.5 * 0.8 ** n); grit(d, 0.02, 60, 380, 0.1, 0.9); return push(d, 2.3); },
+  post: () => { const d = blank(3.4); ring(d, 0, tube(152, 1.5), 1); ring(d, 0, tube(203, 1.1), 0.55); ring(d, 0, steel(640, 0.3), 0.22); thump(d, 0, 140, 60, 0.03, 0.09, 1.1); grit(d, 0, 500, 5200, 0.006, 0.8); return push(d, 1.5); },
+  /** The pylon: concrete outside, a steel bar inside. Low, and dull on top. */
+  pylon: () => { const d = blank(1.5); thump(d, 0, 150, 66, 0.03, 0.12, 1.3); grit(d, 0, 90, 1100, 0.03, 0.9); ring(d, 0, [[196, 0.7, 0.55], [294, 0.4, 0.45], [541, 0.26, 0.28], [830, 0.12, 0.16]], 0.9); return push(d, 1.6); },
+  step: () => { const d = blank(0.5); thump(d, 0, 98, 36, 0.035, 0.09, 1.6); grit(d, 0, 80, 620, 0.028, 1.2); grit(d, 0.004, 700, 2600, 0.014, 0.22); ring(d, 0.035, steel(290, 0.045), 0.16); return push(d, 2.2); },
+  /** A man in armour, flat on concrete: the trunk first, then every plate finds the floor. */
+  fall: () => { const d = blank(1.1); thump(d, 0, 104, 33, 0.05, 0.17, 1.8); grit(d, 0, 70, 800, 0.06, 1.4); ring(d, 0, steel(131, 0.14), 0.5); for (let n = 0; n < 8; n++) { const at = 0.05 + n * 0.038 + rnd() * 0.03, k = 0.8 ** n; ring(d, at, steel(210 + rnd() * 260, 0.05), 0.4 * k); grit(d, at, 300, 2400, 0.008, 0.5 * k); } thump(d, 0.17, 84, 40, 0.03, 0.08, 0.7); return push(d, 2.3); },
+  /** Hip hits the floor, then steel dragged over concrete, catching and letting go, slower and slower. */
+  slide: () => { const d = blank(1), g = blank(1); thump(d, 0, 110, 42, 0.03, 0.09, 1.2); grit(d, 0, 100, 1200, 0.025, 0.9); drag(g, 0.03, 0.8, 1500, 620, 3, 1, (u) => (1 - u) ** 0.8); drag(g, 0.03, 0.8, 760, 330, 3, 1.3, (u) => (1 - u) ** 0.8); drag(g, 0.03, 0.8, 2700, 1500, 4, 0.35, (u) => (1 - u) ** 1.2); let ph = 0; for (let i = 0; i < g.length; i++) { const u = i / g.length; ph += (46 - 30 * u) * (1 + 0.25 * white()) / R; const saw = 1 - (ph % 1); d[i] += g[i] * (0.35 + 0.65 * saw * saw) * 1.1; } return push(d, 1.7); },
+  /** Shin plates meet, and one gives. */
+  trip: () => { const d = blank(0.8); grit(d, 0, 700, 5600, 0.005, 1.3); ring(d, 0, steel(262, 0.09), 0.9); thump(d, 0, 170, 62, 0.02, 0.08, 1.2); grit(d, 0.032, 900, 4200, 0.006, 0.9); ring(d, 0.032, steel(391, 0.06), 0.5); drag(d, 0.06, 0.26, 700, 240, 1.6, 0.5, (u) => Math.sin(Math.PI * u)); return push(d, 1.9); },
+  /** Heavy Impact: the floor itself gives way under the blow. */
+  quake: () => { const d = blank(1.9); thump(d, 0, 92, 27, 0.1, 0.5, 1.8); thump(d, 0, 175, 55, 0.07, 0.22, 0.9); grit(d, 0, 40, 260, 0.4, 1.6); for (let n = 0; n < 14; n++) grit(d, 0.05 + 0.06 * n * rnd() + rnd() * 0.1, 300, 2200, 0.01 + rnd() * 0.02, 0.45 * rnd()); return push(d, 2.8); },
+  slam: (n: number) => { const d = blank(2.1); thump(d, 0, 112, 31, 0.06, 0.3, 2); thump(d, 0, 210, 72, 0.045, 0.14, 1); grit(d, 0, 250, 4200, 0.01, 1.3); grit(d, 0, 60, 560, 0.11, 1.5); ring(d, 0, steel(112, 0.38), 0.85); ring(d, 0.012, steel(173, 0.2), 0.4); for (let i = 0; i < 9; i++) grit(d, 0.015 + i * 0.013, 220, 1900, 0.01, 0.6 * 0.84 ** i); sway(d, 0.27, 3 + (n % 2), 0.95); return push(d, 2.9); },
+  /** The boiler's own horn, three pipes full of steam, over the blow of the ball in the net of steel. */
+  goal: () => { const d = blank(3.6), h = blank(3.6); for (const [f, a] of [[65.4, 1], [98.1, 0.8], [130.8, 0.55], [164.8, 0.4]] as const) { horn(h, 0.2, 2.5, f, a, 900, 0.36, 0.1, 0.35); horn(h, 0.2, 2.5, f * 1.006, a * 0.7, 900, 0.36, 0.13, 0.4); } drag(h, 0.18, 2.6, 520, 420, 0.8, 0.5, (u) => (u < 0.06 ? u / 0.06 : 1 - u)); push(h, 1.8); thump(d, 0, 120, 30, 0.07, 0.4, 1.6); grit(d, 0, 60, 900, 0.12, 1.2); ring(d, 0, steel(98, 0.7), 0.7); push(d, 2.2); for (let i = 0; i < d.length; i++) d[i] = d[i] * 0.95 + h[i] * 0.72; return d; },
+  /** End of the period: the arena buzzer. Current through a steel diaphragm: starts at once, stops dead. */
+  buzzer: (n: number) => { const sec = n % 2 ? 0.8 : 1.7, d = blank(sec + 0.05); for (const [f, a] of [[139, 1], [175, 0.85], [208, 0.6], [69.5, 0.7]] as const) { horn(d, 0, sec, f, a, 2300, 0.28, 0.006, 0.012); horn(d, 0, sec, f * 1.009, a * 0.6, 2300, 0.28, 0.006, 0.012); } for (let i = 0; i < d.length; i++) d[i] *= 0.82 + 0.18 * Math.sign(Math.sin((i / R) * 60 * TAU)); return push(d, 2.6); },
+  /** Each of the last seconds: a press comes down. */
+  second: () => { const d = blank(0.9); drum(d, 0, 58, 1); ring(d, 0, steel(247, 0.16), 0.5); grit(d, 0, 500, 3400, 0.006, 0.7); return push(d, 1.8); },
+  /** Something breaks that should not. Three cracks in a breath, the weight, and nothing. */
+  snap: () => { const d = blank(1.1); for (const [at, k] of [[0, 1], [0.028, 0.75], [0.047, 1.1]] as const) { grit(d, at, 900, 7000, 0.004, 1.5 * k); grit(d, at, 250, 1500, 0.014, 1.1 * k); ring(d, at, [[520 + rnd() * 200, 0.5, 0.018], [930 + rnd() * 240, 0.4, 0.012]], k); } for (let n = 0; n < 9; n++) grit(d, 0.06 + n * 0.012, 500, 3400, 0.004, 0.7 * rnd()); thump(d, 0.05, 100, 32, 0.05, 0.22, 1.7); ring(d, 0.05, steel(123, 0.12), 0.4); return push(d, 2.2); },
+  /** The crane: a motor under load, a ratchet, the claw, the slow lift. */
+  crane: () => { const d = blank(3.4); horn(d, 0.1, 1, 49, 0.5, 260, 0.4, 0.25, 0.15); horn(d, 1.45, 1.8, 43, 0.6, 300, 0.4, 0.4, 0.4); horn(d, 1.45, 1.8, 64.6, 0.3, 300, 0.4, 0.5, 0.4); for (let n = 0; n < 17; n++) { const at = 1.5 + n * 0.1; grit(d, at, 300, 1500, 0.007, 0.4); ring(d, at, steel(230, 0.03), 0.2); } grit(d, 0.1, 50, 320, 0.7, 0.5, 0.3); thump(d, 1.22, 130, 48, 0.03, 0.13, 1.5); ring(d, 1.22, steel(184, 0.3), 0.8); grit(d, 1.22, 200, 2400, 0.02, 1); return push(d, 1.6); },
+  /** The drums of the terrace: three players on big skins, never quite together, and the stand answers. */
+  drums: () => { const d = blank(3.2); for (const [at, f, a] of [[0, 60, 1], [0.34, 60, 0.75], [0.51, 79, 0.7], [0.68, 60, 1], [1.19, 79, 0.65], [1.36, 60, 1], [1.53, 79, 0.75], [1.7, 60, 0.85], [1.87, 79, 0.9], [2.04, 53, 1.35]] as const) for (let p = 0; p < 3; p++) drum(d, at + rnd() * 0.014, f * (0.97 + rnd() * 0.06), a * 0.5); push(d, 1.6); throng(d, 2.03, 0.55, 34, OH, 2.2, (u) => 1.25 - 0.4 * u, (u) => Math.min(1, u * 14) * (1 - u) ** 1.4); return d; },
+  roar: () => { const d = blank(4.4); throng(d, 0, 4.4, 60, AH, 1, (u) => 1.1 + 0.35 * Math.sin(Math.min(1, u * 3) * 1.5) - 0.25 * u, swell(0.09, 0.4)); return d; },
+  /** The stand sees it too: a long falling groan. */
+  groan: () => { const d = blank(2.6); throng(d, 0, 2.6, 46, OH, 1, (u) => 1.35 - 0.55 * u, swell(0.14, 0.3)); return d; },
+} satisfies Record<string, (n: number) => Wave>;
+export type Cast = keyof typeof CASTS;
+export const CAST_NAMES = Object.keys(CASTS) as Cast[];
+/** Sounds heard often come in several castings, so that no two in a row are the same. */
+export const TAKES: Partial<Record<Cast, number>> = { shot: 3, catch: 3, wall: 3, chest: 2, step: 4, fall: 3, slide: 2, trip: 2, slam: 2, buzzer: 2 };
+export function cast(name: Cast, take = 0, rate = 48000): Wave { R = rate; seed = 7919 * (CAST_NAMES.indexOf(name) + 1) + take * 104729 + 1; return pour(CASTS[name](take)); }
+/** The hall: a few hard walls, then a tail that loses its top end first, as stone does. */
+export function hall(rate: number): [Wave, Wave] {
+  R = rate; seed = 4242; return [0, 1].map(() => { const d = blank(2.4); for (let n = 0; n < 9; n++) { const i = Math.floor((0.011 + n * 0.013 + rnd() * 0.012) * R); d[i] += (rnd() > 0.5 ? 1 : -1) * 0.75 * 0.82 ** n; } let x = 0, y = 0; for (let i = 0; i < d.length; i++) { const t = i / R, a = 1 - Math.exp((-TAU * (350 + 3600 * Math.exp(-t / 0.35))) / R); x += a * (white() - x); y += a * (x - y); d[i] += y * Math.exp(-t / 0.42) * 0.55 * Math.min(1, t / 0.03); } return d; }) as [Wave, Wave];
+}

@@ -1,5 +1,6 @@
 import type { Save } from '../core/match';
-/** All sound is synthesised here: no sample, nothing borrowed. Three layers per impact (see the audio sheet). */
+import { cast, hall, TAKES, type Cast } from './foundry';
+/** All sound is synthesised: no recording, nothing borrowed. Heavy ones are cast in `foundry.ts`, the rest is built live here. Three layers per impact (see the audio sheet). */
 /** Plate modes: [Hz, level]. Deliberately not multiples of one another, which is what makes them sound like steel. */
 const STEEL = [[187, 0.13], [311, 0.15], [494, 0.12], [743, 0.075], [1097, 0.035]] as const;
 const SATURATION = Float32Array.from({ length: 1025 }, (_, i) => Math.tanh((i / 512 - 1) * 2.4));
@@ -13,6 +14,13 @@ export class Sound {
   private stand!: BiquadFilterNode;
   private noise!: AudioBuffer;
   volume = 0.8;
+  /** Cast sounds have their own way out: the old path squeezes the first instant of a blow, which is where its weight is. */
+  private front!: GainNode;
+  private room!: GainNode;
+  private echo!: ConvolverNode;
+  private waves = new Map<string, Float32Array[]>();
+  private buffers = new Map<string, AudioBuffer>();
+  private last = new Map<Cast, number>();
   /** Live tuning: body of the hit, and steel ring. */
   weight = 1;
   metal = 1;
@@ -21,10 +29,14 @@ export class Sound {
   unlock(): void { if (this.ctx?.state === 'suspended') void this.ctx.resume(); }
 
   /** Built at load time: doing it on the first key press caused a visible hitch. */
-  prepare(): void {
-    const c = (this.ctx = new AudioContext({ latencyHint: 'interactive' }));
+  prepare(into?: BaseAudioContext): void {
+    const c = (this.ctx = (into ?? new AudioContext({ latencyHint: 'interactive' })) as AudioContext);
     const comp = c.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 6; comp.attack.value = 0.002; comp.release.value = 0.12;
-    this.master = c.createGain(); this.master.gain.value = this.volume; this.master.connect(comp).connect(c.destination);
+    this.master = c.createGain(); this.master.gain.value = this.volume; 
+    // Transparent up to three quarters of full scale, then it rounds off instead of cracking.
+    const lid = c.createWaveShaper(); lid.curve = Float32Array.from({ length: 4097 }, (_, i) => { const x = (i / 2048 - 1) * 2, a = Math.abs(x); return a < 0.75 ? x : Math.sign(x) * (0.75 + 0.24 * Math.tanh((a - 0.75) / 0.24)); });
+    const half = c.createGain(); half.gain.value = 0.5; half.connect(lid).connect(c.destination); this.master.connect(comp).connect(half);
+    this.front = c.createGain(); this.front.gain.value = this.volume; this.front.connect(half); this.echo = c.createConvolver(); this.room = c.createGain(); this.room.connect(this.echo).connect(this.front);
     this.noise = c.createBuffer(1, c.sampleRate * 2, c.sampleRate);
     const d = this.noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     const ir = c.createBuffer(2, c.sampleRate * 1.7, c.sampleRate);
@@ -34,6 +46,8 @@ export class Sound {
     const lp = c.createBiquadFilter(); lp.type = 'bandpass'; lp.frequency.value = 380; lp.Q.value = 0.7;
     this.crowd = c.createGain(); this.crowd.gain.value = 0.022; this.stand = c.createBiquadFilter(); this.stand.type = 'lowpass'; this.stand.frequency.value = 18000; this.stand.Q.value = 0.3;
     crowd.connect(lp).connect(this.crowd).connect(this.stand).connect(this.master); crowd.start();
+    if (into) this.furnish(hall(c.sampleRate));
+    else { const w = new Worker(new URL('./foundry.worker.ts', import.meta.url), { type: 'module' }); w.onmessage = (e: MessageEvent<{ key: string; waves: Float32Array[] }>) => { if (e.data.key === 'hall') this.furnish(e.data.waves); else this.waves.set(e.data.key, e.data.waves); }; w.postMessage(c.sampleRate); }
   }
   /** The shock takes the whole foreground: the stand loses its top end, then it all comes back at once. */
   private rolling?: GainNode;
@@ -41,18 +55,24 @@ export class Sound {
     if (!this.ctx) return; const f = this.stand.frequency, t = this.ctx.currentTime; f.cancelScheduledValues(t); f.setValueAtTime(f.value, t); f.exponentialRampToValueAtTime(on ? 170 : 18000, t + (on ? 0.05 : 0.45));
     if (on) { const out = this.stone(150, 0.7 * this.weight, 0.7); this.voice('sine', 46, 27, 0.9, 1.1, out, 0.02, 0.1); }
   }
-  setVolume(v: number): void { this.volume = v; if (this.ctx) this.master.gain.value = v; }
+  setVolume(v: number): void { this.volume = v; if (this.ctx) this.master.gain.value = this.front.gain.value = v; }
+
+  private furnish(ir: Float32Array[]): void { const b = this.ctx!.createBuffer(2, ir[0].length, this.ctx!.sampleRate); ir.forEach((d, i) => b.copyToChannel(d as Float32Array<ArrayBuffer>, i)); this.echo.buffer = b; }
+  /** Plays a cast sound. `rate` under 1 is a bigger object; `dull` closes the top end, for soft or distant blows; never the same casting twice in a row. */
+  private hit(name: Cast, level: number, o: { rate?: number; wet?: number; dull?: number; at?: number; take?: number; crowd?: boolean } = {}): void {
+    if (!this.ctx || !(level > 0.004)) return; const c = this.ctx, n = TAKES[name] ?? 1, take = o.take ?? ((this.last.get(name) ?? -1) + 1 + Math.floor(Math.random() * Math.max(1, n - 1))) % n, key = name + take; this.last.set(name, take);
+    let b = this.buffers.get(key);
+    if (!b) { const d = this.waves.get(key)?.[0] ?? cast(name, take, c.sampleRate); this.waves.delete(key); b = c.createBuffer(1, d.length, c.sampleRate); b.copyToChannel(d as Float32Array<ArrayBuffer>, 0); this.buffers.set(key, b); }
+    const s = c.createBufferSource(), g = c.createGain(), w = c.createGain(); s.buffer = b; s.playbackRate.value = (o.rate ?? 1) * (n > 1 ? 0.97 + Math.random() * 0.06 : 1); g.gain.value = level; w.gain.value = o.wet ?? 0.25;
+    let from: AudioNode = s; if (o.dull) { const f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = o.dull; f.Q.value = 0.3; s.connect(f); from = f; }
+    from.connect(g); g.connect(o.crowd ? this.stand : this.front); g.connect(w).connect(this.room); s.start(c.currentTime + (o.at ?? 0));
+  }
 
   private env(peak: number, dur: number, wet = 1): GainNode {
     const c = this.ctx!, g = c.createGain(), t = c.currentTime;
     g.gain.setValueAtTime(peak, t); g.gain.exponentialRampToValueAtTime(0.0008, t + dur);
     g.connect(this.master); if (wet) { const w = c.createGain(); w.gain.value = wet; g.connect(w).connect(this.tail); }
     return g;
-  }
-  private tone(type: OscillatorType, from: number, to: number, peak: number, dur: number, wet = 1): void {
-    const c = this.ctx!, o = c.createOscillator(), t = c.currentTime; o.type = type;
-    o.frequency.setValueAtTime(from, t); o.frequency.exponentialRampToValueAtTime(to, t + dur * 0.6);
-    o.connect(this.env(peak, dur, wet)); o.start(); o.stop(t + dur);
   }
   private hiss(freq: number, q: number, peak: number, dur: number, wet = 1, type: BiquadFilterType = 'bandpass'): void {
     const c = this.ctx!, s = c.createBufferSource(), f = c.createBiquadFilter(); s.buffer = this.noise;
@@ -67,9 +87,8 @@ export class Sound {
     if (!this.ctx) return;
     // Hits away from the action stay a short, distant knock: the wobble is kept for the ones that matter.
     if (near < 0.6) { this.strike((heavy ? 0.42 : 0.26) * near, 0.2); return; }
-    const force = heavy ? 0.6 + 0.4 * power : 0.36 + 0.24 * power;
-    this.strike(force, heavy ? 0.7 + 0.45 * power : 0.32);
-    if (heavy) { this.wobble(force, 3 + Math.round(power)); this.cheer(0.1 + 0.14 * power); }
+    const force = 0.36 + 0.24 * power;
+    if (heavy) { this.hit('slam', 0.62 + 0.38 * power, { rate: 1.1 - 0.14 * power, wet: 0.3, take: +(power > 0.6) }); this.cheer(0.1 + 0.14 * power); } else this.strike(force, 0.32);
   }
 
   /** The contact itself. The harder the hit, the lower and longer it is. */
@@ -128,17 +147,8 @@ export class Sound {
     if (!this.ctx || near < 0.08) return; const out = this.stone(620, 0.5 * this.weight, 0.5);
     this.voice('triangle', 165, 82, 0.4 * near, 0.22, out, 0.004); this.thud(420, 1.1 * near, 0.09, out, 0.14); this.strike(0.18 * near, 0.3);
   }
-  /** An injury: one dry snap, then the crane. Bridge rolling, hydraulics down, the claw, the slow lift, a brief siren far under it. */
-  injury(): void {
-    if (!this.ctx) return; const out = this.stone(900, 0.7 * this.weight, 0.5), far = this.stone(420, 0.8 * this.weight, 0.7);
-    this.thud(2400, 1.5, 0.025, out); this.thud(1100, 1.2, 0.05, out, 0.02); this.strike(0.55, 0.2);
-    this.voice('triangle', 44, 52, 0.5, 0.9, far, 0.15, 0.1); this.thud(260, 0.7, 0.8, far, 0.1);
-    this.voice('sawtooth', 70, 48, 0.28, 0.75, far, 0.08, 0.45); this.thud(700, 0.35, 0.7, far, 0.45);
-    this.voice('triangle', 150, 88, 0.7, 0.14, out, 0.003, 1.22); this.thud(900, 1.3, 0.07, out, 1.22); this.voice('sine', 62, 40, 0.9, 0.4, far, 0.005, 1.24);
-    this.voice('sawtooth', 46, 66, 0.3, 1.9, far, 0.2, 1.45);
-    for (const at of [0.5, 1.0, 1.5]) this.voice('triangle', 208, 156, 0.2, 0.42, far, 0.06, at);
-    this.cheer(0.3, 2.6);
-  }
+  /** An injury: something breaks, the stand groans, and only the crane is left. */
+  injury(): void { this.hit('snap', 1, { wet: 0.35 }); this.hit('groan', 0.42, { at: 0.35, crowd: true, wet: 0.5 }); this.hit('crane', 0.62, { at: 0.75, wet: 0.45 }); }
   /** The last of a man's strength: a dull crack, then the air going out of him. */
   spent(near: number): void {
     if (!this.ctx || near < 0.08) return; const out = this.stone(480, 0.6 * this.weight, 0.5);
@@ -171,8 +181,10 @@ export class Sound {
     this.cheer(0.18, 0.8);
   }
   clang(hard: number, near: number): void { if (this.ctx && near > 0.08) { this.strike((0.3 + 0.35 * hard) * near, 0.55); this.gong(0.35 * hard * near, 0.9, 123); } }
-  clock(long: boolean): void { if (this.ctx) { this.gong(long ? 0.6 : 0.35, long ? 2.4 : 1.1, long ? 98 : 131); if (long) this.cheer(0.12); } }
-  goal(): void { if (!this.ctx) return; this.strike(1, 0.8); this.wobble(0.8, 3); this.gong(0.85, 3, 82); this.cheer(0.2, 1.6); }
+  /** Three different signals: the buzzer ends a period, a drum puts the ball back in play, a press counts the last seconds. */
+  clock(long: boolean): void { if (!this.ctx) return; if (long) { this.hit('buzzer', 0.88, { take: 0, wet: 0.5 }); this.cheer(0.16, 1.4); } else this.hit('second', 0.6, { rate: 0.8, wet: 0.5 }); }
+  second(left: number): void { this.hit('second', 0.42 + 0.07 * (5 - left), { rate: 1 + 0.035 * (5 - left), wet: 0.3 }); }
+  goal(): void { if (!this.ctx) return; this.hit('goal', 1, { wet: 0.4 }); this.hit('roar', 0.5, { at: 0.25, crowd: true, wet: 0.4 }); this.cheer(0.16, 2.4); }
   /** A move is called: two plates click together, and the threat hums until it lands. */
   link(kind: number, near: number): void {
     if (!this.ctx || near < 0.08) return; const out = this.stone(1100, 0.5 * this.weight, 0.4);
@@ -182,23 +194,17 @@ export class Sound {
   /** It comes off: a low ringing for the relay, two hammers on one anvil for the Guillotine. */
   linked(kind: number, near: number): void {
     if (!this.ctx || near < 0.08) return;
-    if (kind === 2) { const out = this.stone(380, 0.9 * this.weight, 0.7); this.voice('sine', 78, 30, 1.1 * near, 0.5, out, 0.003); this.thud(260, 1.5 * near, 0.35, out); this.cheer(0.19, 1.3); return; }
+    if (kind === 2) { const out = this.stone(460, 0.75 * this.weight, 0.7); this.voice('sine', 78, 30, 0.7 * near, 0.5, out, 0.003); this.thud(260, 1.5 * near, 0.35, out); this.cheer(0.19, 1.3); return; }
     // A steel door shut in his face.
     if (kind === 3) { const out = this.stone(520, 0.8 * this.weight, 0.8); this.strike(0.8 * near, 0.7); this.gong(0.4 * near, 1.3, 104); this.thud(300, 1.3 * near, 0.3, out, 0.02); this.cheer(0.16, 1); return; }
     if (kind === 4) { const out = this.stone(700, 0.8 * this.weight, 0.7); this.strike(0.9 * near, 0.5); this.voice('sine', 96, 34, 1 * near, 0.5, out, 0.003); this.gong(0.34 * near, 1, 196); this.gong(0.3 * near, 1.2, 247); this.cheer(0.22, 1.8); return; }
     if (kind) { const out = this.stone(420, 0.9 * this.weight, 0.8); this.strike(1, 0.5); this.voice('sine', 70, 26, 1.1 * near, 0.7, out, 0.003); this.thud(240, 1.6 * near, 0.4, out, 0.03); this.cheer(0.2, 1.4); }
-    else { this.gong(0.32 * near, 0.7, 196); this.gong(0.24 * near, 0.8, 294); this.cheer(0.12, 0.8); }
+    else { this.gong(0.85 * near, 0.7, 196); this.gong(0.65 * near, 0.8, 294); this.cheer(0.12, 0.8); }
   }
   /** Steel on concrete, long and low, with a short breath of the pistons. */
-  slide(near: number): void {
-    if (!this.ctx || near < 0.08) return; const out = this.stone(900, 0.6 * this.weight, 0.35);
-    this.hiss(1500, 1.6, 0.34 * near, 0.5, 0.3); this.hiss(430, 1.1, 0.5 * near, 0.55, 0.3); this.voice('sawtooth', 74, 46, 0.22 * near, 0.45, out, 0.02);
-  }
+  slide(near: number): void { if (near >= 0.08) this.hit('slide', 0.62 * near, { wet: 0.18 }); }
   /** Legs taken: a dry knock of shin plates, then the fall. */
-  trip(near: number, clean: boolean): void {
-    if (!this.ctx || near < 0.08) return; const out = this.stone(480, 0.8 * this.weight, 0.5);
-    this.strike(0.45 * near, 0.25); this.thud(280, 1.3 * near, 0.22, out, 0.06); if (clean) this.gong(0.16 * near, 0.5, 220); this.cheer(0.1 * near, 0.5);
-  }
+  trip(near: number, clean: boolean): void { if (!this.ctx || near < 0.08) return; this.hit('trip', 0.72 * near, { rate: clean ? 0.94 : 1.04 }); this.hit('fall', 0.6 * near, { at: 0.26, rate: 1.06 }); this.cheer(0.1 * near, 0.5); }
   /** The throw: a heavy breath out, and a body cutting the air. */
   hurl(near: number): void {
     if (!this.ctx || near < 0.08) return; const out = this.stone(520, 0.7 * this.weight, 0.4);
@@ -210,14 +216,10 @@ export class Sound {
     this.thud(2000, 1.1 * near, 0.03, out); for (const [i, at] of [0.05, 0.11, 0.2].entries()) this.voice('triangle', 250 - i * 45, 120, 0.4 * near, 0.08, out, 0.002, at);
     this.voice('sine', 120, 52, 0.6 * near, 0.6, out, 0.02, 0.08); this.thud(330, 0.6 * near, 0.9, out, 0.1);
   }
-  /** The pack wakes: the whole stand stamps twice and claps once, and the men grunt under it. */
-  rally(): void {
-    if (!this.ctx) return; const out = this.stone(420, 0.8 * this.weight, 0.6), clap = this.stone(1300, 0.45 * this.weight, 0.5);
-    for (const bar of [0, 0.84]) { for (const at of [0, 0.21]) { this.thud(190, 1.5, 0.22, out, bar + at); this.voice('sine', 74, 44, 0.8, 0.26, out, 0.005, bar + at); } for (const at of [0.42, 0.435, 0.455]) this.thud(1500, 0.55, 0.06, clap, bar + at); }
-    this.cheer(0.16, 1.9);
-  }
+  /** The pack wakes: the drums of the terrace, and the whole stand on the last stroke. */
+  rally(): void { if (!this.ctx) return; this.hit('drums', 0.85, { wet: 0.4 }); this.cheer(0.14, 2.4); }
   /** Heavy Impact: something big gives way a moment after the hit. */
-  press(near: number): void { if (!this.ctx || near < 0.08) return; const out = this.stone(300, 0.7 * this.weight, 0.5); this.voice('sine', 58, 30, 0.9 * near, 0.45, out, 0.004, 0.03); this.thud(210, 1.1 * near, 0.35, out, 0.04); }
+  press(near: number): void { if (near >= 0.08) this.hit('quake', 0.95 * near, { at: 0.05, wet: 0.35 }); }
   /** Gloves on a steel ball: a flat slap when held, a hollow punch when beaten away. */
   save(how: Save, hard: number): void {
     if (!this.ctx) return; const caught = how === 'held';
@@ -237,22 +239,14 @@ export class Sound {
     this.rolling.gain.setTargetAtTime(level * 0.5, t, 0.04);
   }
   /** A boot taking the weight of the body above it. */
-  step(mass: number, near: number): void {
-    if (!this.ctx || near < 0.12) return; const k = near * (mass - 0.6) * 0.42, out = this.stone(330, 0.5 * this.weight, 0.2);
-    this.voice('sine', 88 - 14 * mass, 40, k, 0.1 + 0.05 * mass, out); this.thud(320, k * 1.5, 0.05, out);
-  }
+  step(mass: number, near: number): void { if (near >= 0.12) this.hit('step', near * Math.max(0, mass - 0.55) * 0.34, { rate: 1.42 - 0.3 * mass, wet: 0.12 }); }
   /** A body in armour dropping flat on concrete. */
-  land(mass: number, near: number): void {
-    if (!this.ctx || near < 0.1) return; const k = near * (0.3 + 0.32 * mass); this.strike(k, 0.26);
-    const out = this.stone(420, 0.5 * this.weight, 0.5); this.voice('sine', 74, 38, k * 1.2, 0.3, out, 0.004, 0.03); this.thud(260, k * 1.8, 0.2, out, 0.02); this.thud(700, k * 0.7, 0.05, out, 0.16);
-  }
+  land(mass: number, near: number): void { if (near >= 0.1) this.hit('fall', near * (0.34 + 0.32 * mass), { rate: 1.24 - 0.2 * mass, dull: 1200 + 9000 * near, wet: 0.3 }); }
   /** Steel ball into armour. */
-  body(hard: number, near: number): void { if (this.ctx && near > 0.1) { this.strike((0.3 + 0.4 * hard) * near, 0.45); this.hiss(1700, 0.8, 0.35 * hard * near, 0.05); } }
+  body(hard: number, near: number): void { if (near > 0.1) this.hit('chest', (0.35 + 0.5 * hard) * near, { rate: 1.12 - 0.14 * hard, dull: 1500 + 9000 * hard }); }
   /** The frame of the goal: stone thud under a long steel note. */
-  post(hard: number): void {
-    if (!this.ctx) return; this.strike(0.4 + 0.4 * hard, 0.6); this.gong(0.5 + 0.3 * hard, 1.5, 147); this.cheer(0.16, 0.6);
-  }
-  bounce(hard: number, near: number): void { if (this.ctx && near > 0.1) { const out = this.stone(500, 0.5 * this.weight, 0.3), k = hard * near; this.voice('triangle', 160, 62, k, 0.12, out); this.thud(480, k * 1.4, 0.06, out); } }
+  post(hard: number): void { if (!this.ctx) return; this.hit('post', 0.4 + 0.45 * hard, { dull: 2200 + 9000 * hard, wet: 0.4 }); this.cheer(0.16, 0.6); }
+  bounce(hard: number, near: number): void { if (this.ctx && near > 0.1) { const out = this.stone(620, 1.1 * this.weight, 0.3), k = hard * near; this.voice('triangle', 160, 62, k, 0.12, out); this.thud(480, k * 1.4, 0.06, out); } }
 
   private send(from: AudioNode, dry: number, wet: number): void {
     const c = this.ctx!, d = c.createGain(), w = c.createGain(); d.gain.value = dry; w.gain.value = dry * wet;
@@ -275,9 +269,7 @@ export class Sound {
 
   pylon(chain: number, broke: boolean): void {
     if (!this.ctx) return;
-    const f = 520 * 2 ** (Math.min(chain - 1, 8) / 6);
-    for (const [m, g] of [[1, 0.34], [2.76, 0.16], [5.4, 0.07]]) this.tone('sine', f * m, f * m, g, 0.95 / m ** 0.5);
-    this.hiss(3200, 1, 0.35, 0.03);
+    this.hit('pylon', broke ? 0.5 : 0.62, { rate: 2 ** (Math.min(chain - 1, 5) / 12) });
     if (broke) this.collapse();
   }
   /** Same stone family, but this one gives way: strike, two swings, then falling blocks. */
@@ -286,9 +278,9 @@ export class Sound {
     const out = this.stone(560, 0.5 * this.weight, 0.6);
     for (let n = 0; n < 11; n++) this.thud(180 + Math.random() * 380, 1.5 * 0.86 ** n, 0.09 + Math.random() * 0.12, out, 0.3 + n * 0.075 + Math.random() * 0.05);
   }
-  wall(speed: number): void { if (this.ctx && speed > 5) { const k = Math.min(1, speed / 34); const out = this.stone(560, 0.6 * this.weight, 0.5); this.voice('sine', 104, 42, 1.1 * k, 0.24, out); this.voice('triangle', 215, 92, 1.2 * k, 0.15, out); this.thud(520, 2.1 * k, 0.1, out); this.hiss(900, 0.7, 0.3 * k * k, 0.05); } }
-  shot(lob: boolean): void { if (this.ctx) { const out = this.stone(lob ? 520 : 760, 0.55 * this.weight, 0.25); this.voice('triangle', lob ? 180 : 230, 62, 1.3, 0.15, out); this.thud(lob ? 480 : 800, 1.7, 0.07, out); this.hiss(lob ? 800 : 1500, 0.8, 0.3, 0.12, 0.3); } }
-  pickup(hard: number): void { if (this.ctx) { const out = this.stone(900, 0.45 * this.weight, 0.15), k = 0.3 + 0.7 * hard; this.voice('triangle', 220 - 50 * hard, 96, 0.8 * k, 0.09, out); this.thud(1200, k, 0.045, out); } }
+  wall(speed: number): void { if (speed <= 5) return; const k = Math.min(1, speed / 34); this.hit('wall', 0.14 + 0.72 * k, { rate: 1.16 - 0.18 * k, dull: 900 + 10000 * k * k, wet: 0.35 }); }
+  shot(lob: boolean): void { this.hit(lob ? 'lob' : 'shot', lob ? 0.6 : 0.66, { wet: 0.18 }); }
+  pickup(hard: number): void { this.hit('catch', 0.22 + 0.42 * hard, { rate: 1.18 - 0.2 * hard, dull: 1100 + 7000 * hard, wet: 0.12 }); }
   lunge(): void { if (this.ctx) this.hiss(700, 0.6, 0.32, 0.18, 0.2); }
   /** The crowd swells and settles; `hold` keeps it up for the big moments. */
   private cheer(peak: number, hold = 0.45): void {
