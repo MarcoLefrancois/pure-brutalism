@@ -1,7 +1,7 @@
 """A player, sculpted from paintings of him: front, back and left side. Widths are measured on the front picture and depths
 on the side one; Sculta lofts the solids; this script raises the plates, melts the pictures together round each part, and ties
 everything to our skeleton. Pixels are those of a 1659 x 2212 view; his right side mirrors his left. Each player has his marks.
-Run: uv run --with numpy --with pillow --with opencv-python-headless python tools/sculpt/sculpt.py <nine|one|two> <folder of the views> [preview folder]"""
+Run: uv run --with numpy --with pillow --with opencv-python-headless python tools/sculpt/sculpt.py <one ... nine> <folder of the views> [preview folder]"""
 import importlib, json, math, subprocess, sys, os
 import numpy as np, cv2
 HERE = os.path.dirname(os.path.abspath(__file__)); OUT = os.path.join(HERE, '..', '..', 'public', 'sculpt')
@@ -105,6 +105,8 @@ def bake(solids):
         elif n == 'pad': Y = trunkY(py) + PADY; X = padX(px); w = np.zeros((len(X), 19)); w[:, 5] = w[:, 6] = .5
         else:
             Y = trunkY(py); X = (px - (MID if n in ('face', 'head') else mid)) * K; w = chain(Y, [('chest', 9), ('spine', 1.33), ('hips', 1.14)], .07) if n == 'torso' else chain(Y, [('head', 9), ('neck', 1.72), ('chest', 1.66)], .03) if n == 'neck' else chain(Y, [('head', 9)])
+        slim = globals().get('SLIM', {}).get(n)
+        if slim: mid = armX(Y) if n == 'arm' else .17 if n == 'leg' else padX(1130) if n == 'pad' else 0; X, z = mid + (X - mid) * slim, z * slim
         Q = np.c_[X, Y, z * K]; N = normals(Q, F); row = np.abs(py[:, None] - y[None]).argmin(1); C = ROUNDS.get(n, 72); col = np.round(th / (2 * math.pi) * C).astype(int) % C; grid = {}
         for view, t in uv.items():
             g = np.full((len(y), C + 1, 2), np.nan); g[row, col] = t; g[:, C] = g[:, 0]; assert not np.isnan(g).any(), n; grid[view] = g
@@ -113,12 +115,12 @@ def bake(solids):
             sw = [BONES.index(b[:-1] + {'L': 'R', 'R': 'L'}[b[-1]]) if b[-1] in 'LR' else i for i, b in enumerate(BONES)]; w2 = np.zeros_like(w); w2[:, sw] = w; m = np.array([-1, 1, 1]); pieces.append((Q * m, F[:, ::-1], N * m, np.c_[col / C, row / (len(y) - 1)], w2, n, None))
     return pieces
 
-CELL = {'torso': (0,0,1536,832), 'leg': (1536,0,1024,928), 'arm': (2560,0,512,704), 'head': (0,960,1024,400), 'pad': (1024,960,1024,400), 'face': (2048,960,640,400), 'neck': (2688,960,384,256), 'steel': (2560,704,256,192)}; AW, AH = 3072, 1536
+CELL = {'torso': (0,0,1536,832), 'leg': (1536,0,1024,928), 'arm': (2560,0,512,704), 'head': (0,960,1024,400), 'pad': (1024,960,1024,400), 'face': (2048,960,640,400), 'neck': (2688,960,384,256), 'steel': (2560,704,256,192), 'trim': (2816,704,256,192), 'hair': (2688,1216,256,128)}; AW, AH = 3072, 1536
 def sheets():
     """The paintings, their colours carried past the outline so that no background shows on an edge."""
     out = {}
-    for s in ('front', 'back', 'side', 'clean') + (('bare', 'bareside') if 'BARS' in globals() else ()):
-        v = {'clean': 'side', 'bare': 'front', 'bareside': 'side'}.get(s, s); im = IM[v].copy(); k = im.shape[1] / W0; m = cv2.erode(MASK[v].astype(np.uint8), np.ones((3, 3))); m = cv2.resize(m, (im.shape[1], im.shape[0]), interpolation=cv2.INTER_NEAREST); S = lambda a: int(round(a * k))
+    for s in ('front', 'back', 'side', 'clean') + (('bare', 'bareside') if 'BARS' in globals() else ()) + tuple(v for v in IM if v.endswith('L')):
+        v = {'clean': 'side', 'bare': 'front', 'bareside': 'side', 'frontL': 'front', 'backL': 'back'}.get(s, s); im = IM[s if s in IM else v].copy(); k = im.shape[1] / W0; m = cv2.erode(MASK[v].astype(np.uint8), np.ones((3, 3))); m = cv2.resize(m, (im.shape[1], im.shape[0]), interpolation=cv2.INTER_NEAREST); S = lambda a: int(round(a * k))
         if s.startswith('bare'):
             hide = np.zeros(m.shape, np.uint8)
             for line in BARS[s]: cv2.polylines(hide, [(np.array(line) * k).astype(np.int32)], False, 255, S(23))
@@ -159,12 +161,19 @@ def tube(path, r, sides=8):
         for j in range(sides): q0, q1, q2, q3 = k*sides+j, k*sides+(j+1)%sides, (k+1)*sides+j, (k+1)*sides+(j+1)%sides; F += [(q0, q1, q2), (q1, q3, q2)]
     for j in range(sides): F += [(n*sides, (j+1)%sides, j), (n*sides+1, (n-1)*sides+j, (n-1)*sides+(j+1)%sides)]
     U = np.vstack([np.c_[np.tile(np.abs(np.arange(sides) * 2 / sides - 1), n), np.repeat(t / t[-1], sides)], [[.5, 0], [.5, 1]]]); return Q, np.array(F), U
-def extras():
-    out = []
-    for path, r in globals().get('TUBES', []):
+def outward(Q, F, N):
+    ctr = Q[:-2].reshape(-1, 8, 3).mean(1); return (F[:, ::-1], -N) if (N[:8] * (Q[:8] - ctr[0])).sum() < 0 else (F, N)
+def extras(pieces):
+    out = []; pads = dict(zip('LR', [p for p in pieces if p[5] == 'pad']))
+    # Studs and fins grow out of a shoulder pad, in a direction given for his left one.
+    for side, d, length, r, skin, *fin in globals().get('STUDS', []):
+        flat, bend = fin or (1, 0); d = np.array(d, float) / np.linalg.norm(d) * [1 if side == 'L' else -1, 1, 1]; V = pads[side][0]; i = ((V - V.mean(0)) / np.ptp(V, axis=0) @ d).argmax(); b = V[i]; o = np.array([bend * np.sign(d[0]), 0, 0])
+        Q, F, U = tube([b - d * length * .35, b + d * length * .45 + o * .2, b + d * length + o], [r * 1.15, r * .62, .001]); Q[:, 2] = b[2] + (Q[:, 2] - b[2]) * flat if flat < 1 else Q[:, 2]
+        F, N = outward(Q, F, normals(Q, F)); out.append((Q, F, N, U, np.tile(pads[side][4][i], (len(Q), 1)), skin, None))
+    for path, r, *skin in globals().get('TUBES', []):
         W = [((x - MID) * K, float(trunkY(y)), (HEADZ - z) * K) for x, y, z in path]; Q, F, U = tube(W, np.array(r) * K if np.ndim(r) else r * K); N = normals(Q, F); ctr = Q[:-2].reshape(-1, 8, 3).mean(1)
         if (N[:8] * (Q[:8] - ctr[0])).sum() < 0: F = F[:, ::-1]; N = -N
-        w = np.zeros((len(Q), 19)); w[:, 4] = 1; out.append((Q, F, N, U, w, 'steel', None))
+        w = np.zeros((len(Q), 19)); w[:, 4] = 1; out.append((Q, F, N, U, w, skin[0] if skin else 'steel', None))
     return out
 
 TINT = {'head': (.42,.43,.45), 'face': (.72,.45,.3), 'neck': (.13,.14,.18), 'torso': (.42,.42,.43), 'arm': (.72,.45,.3), 'leg': (.09,.42,.54)}
@@ -187,13 +196,19 @@ def preview(pieces, names, dst):
 def main():
     load(sys.argv[2]); globals().get('RETOUCH', lambda *_: None)(IM, sys.argv[2]); os.makedirs(OUT, exist_ok=True); rec = os.path.join(HERE, NAME + '.sculta'); obj = os.path.join(HERE, NAME + '.obj'); open(rec, 'w').write(recipe())
     r = subprocess.run(f'npx -y sculta-3d@0.4.7 eval --scene --out "{obj}" "{rec}"', shell=True, capture_output=True, text=True, encoding='utf8'); print(r.stdout[-1500:], r.stderr[-500:])
-    pos, nor, uv, bi, bw, idx = [], [], [], [], [], []; base = 0; solids = read(obj); pieces = bake(solids) + extras(); os.remove(obj)
+    pos, nor, uv, bi, bw, idx = [], [], [], [], [], []; base = 0; solids = read(obj); pieces = bake(solids); pieces = pieces + extras(pieces); os.remove(obj)
     if len(sys.argv) > 3: preview([p[:2] for p in pieces], [n for n in solids for _ in range(2 if n in ('arm', 'leg', 'pad') else 1)], sys.argv[3])
-    atlas = np.zeros((AH, AW, 3), np.uint8); sh = sheets()
+    # A shoulder pad painted for one side only takes a cell of its own.
+    global AH
+    sh = sheets(); lone = 'frontL' in sh
+    if lone: AH, CELL['padL'] = 1936, (0, 1536, 1024, 400)
+    atlas = np.zeros((AH, AW, 3), np.uint8)
     for Q, F, N, U, W, n, grid in pieces:
-        x, y, w, h = CELL[n]; c = U[F, 0]; wrap = (c < .25) & (c.max(1) > .75)[:, None] & (n != 'steel'); k, inv = np.unique(F * 2 + wrap, return_inverse=True); v, s = k // 2, k % 2; t = np.c_[(x + 2 + (U[v, 0] + s) * (w - 5)) / AW, 1 - (y + 2 + U[v, 1] * (h - 5)) / AH]
-        if n == 'steel': a = STEEL; k = sh['front'][1]; atlas[y:y + h, x:x + w] = cv2.resize(sh['front'][0][int(a[0]*k):int(a[1]*k), int(a[2]*k):int(a[3]*k)], (w, h))
-        if grid: atlas[y:y + h, x:x + w] = unroll(n, grid, sh)
+        x, y, w, h = CELL['padL' if lone and n == 'pad' and grid else n]; c = U[F, 0]; wrap = (c < .25) & (c.max(1) > .75)[:, None] & (n not in ('steel', 'trim', 'hair')); k, inv = np.unique(F * 2 + wrap, return_inverse=True); v, s = k // 2, k % 2; t = np.c_[(x + 2 + (U[v, 0] + s) * (w - 5)) / AW, 1 - (y + 2 + U[v, 1] * (h - 5)) / AH]
+        if n == 'hair': g = np.random.default_rng(6).random((1, w)) * .5 + .6; atlas[y:y + h, x:x + w] = (g[..., None] * np.array([44, 58, 86])).astype(np.uint8)
+        if n in ('steel', 'trim'): a = STEEL if n == 'steel' else TRIM; k = sh['front'][1]; atlas[y:y + h, x:x + w] = cv2.resize(sh['front'][0][int(a[0]*k):int(a[1]*k), int(a[2]*k):int(a[3]*k)], (w, h))
+        if grid: atlas[y:y + h, x:x + w] = unroll(n, grid, {**sh, 'front': sh['frontL'], 'back': sh['backL']} if lone and n == 'pad' else sh)
+        if grid and lone and n == 'pad': x, y, w, h = CELL[n]; atlas[y:y + h, x:x + w] = unroll(n, grid, sh)
         pos.append(Q[v]); nor.append(N[v]); uv.append(t); o = np.argsort(-W[v], 1)[:, :4]; q = np.take_along_axis(W[v], o, 1); bi.append(o); bw.append(q / q.sum(1, keepdims=True)); idx.append(inv.reshape(-1, 3) + base); base += len(v)
     pos, nor, uv, bi, bw, idx = map(np.concatenate, (pos, nor, uv, bi, bw, idx))
     head = json.dumps({'vertices': int(base), 'triangles': int(len(idx))}).encode().ljust(64)

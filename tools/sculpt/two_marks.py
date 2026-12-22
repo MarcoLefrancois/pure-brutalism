@@ -1,6 +1,6 @@
 """Number 2, Garrick, the Tank: the goalkeeper's armour and marks, with his own number, horns and leather forearms."""
 from one_marks import *
-import os, cv2
+import os, cv2, retouch as R
 
 # Two big horns take the place of the small spikes on the sides of the helmet.
 TUBES = [t for t in TUBES if t[0][0][0] not in (712, 946)] + [([(829 + s * 112, 250, 862), (829 + s * 166, 212, 858), (829 + s * 206, 128, 852)], [27, 17, .8]) for s in (-1, 1)]
@@ -23,6 +23,4 @@ def RETOUCH(IM, folder):
             for p in TWO: cv2.fillPoly(alpha, [(p * s).astype(np.int32)], 1, cv2.LINE_AA)
             lay(im, patch, cv2.GaussianBlur(alpha, (0, 0), .8), int(829 * k - w * .496), int(700 * k - h * .488))
     # The teal guards of his forearms become leather.
-    for v, (x0, x1, y0, y1) in dict(front=(1190, 1500, 880, 1320), back=(150, 470, 880, 1320), side=(530, 805, 630, 815)).items():
-        k = IM[v].shape[1] / 1659; c = IM[v][int(y0 * k):int(y1 * k), int(x0 * k):int(x1 * k)]; f = c.astype(np.float32); lum = f @ np.array([.114, .587, .299], np.float32)
-        a = np.clip((f[..., 0] - f[..., 2] - 12) / 22, 0, 1); a = cv2.GaussianBlur(a, (0, 0), 1)[..., None]; c[:] = np.clip(f * (1 - a) + lum[..., None] * np.array([.5, .7, .98]) * a, 0, 255).astype(np.uint8)
+    R.repaint(IM, (.5, .7, .98), R.FOREARMS)
