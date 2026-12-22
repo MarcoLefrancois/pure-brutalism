@@ -89,7 +89,7 @@ def bake(solids):
         for view in ('front', 'back', 'side'):
             sheet = q.get('sideview', 'side') if view == 'side' else view
             if view == 'side' and q.get('sides') is False or view == 'back' and n == 'face': continue
-            yy = lerp(q.get({'front': 'yf', 'back': 'yb', 'side': 'ys'}[view], SAME))(low); a, c = (f(yy) for f in extents(n, sheet)); m, h = (a + c) / 2, np.maximum(2, (c - a) / 2 - q.get('inset', 5)); side = view == 'side'; f = -fz if side else (np.arcsin(np.clip(fx, -1, 1)) / (math.pi / 2) if n == 'pad' else fx) * (1 if view == 'front' else -1)
+            yy = lerp(q.get({'front': 'yf', 'back': 'yb', 'side': 'ys'}[view], SAME))(low); a, c = (f(yy) for f in extents(n, sheet)); m, h = (a + c) / 2, np.maximum(2, (c - a) / 2 - q.get('inset', 18 if n == 'face' and view == 'front' else 5)); side = view == 'side'; f = -fz if side else (np.arcsin(np.clip(fx, -1, 1)) / (math.pi / 2) if n == 'pad' else fx) * (1 if view == 'front' else -1)
             # Where two pictures meet, both must show the same plate edge: the seam is given by hand on each of them.
             f0, f1 = (-cut, cut) if side or both and not wide else (-1, 1) if wide else (-1, cut) if view == 'front' else (-cut, 1); t = q.get('seam', {}).get('left' if side else view, []); s0, s1 = m + h * f0, m + h * f1
             if t and t[0][1] is not None: s0 = np.interp(py, [r[0] for r in t], [r[1] for r in t])
@@ -130,15 +130,17 @@ def sheets():
             shirt = im[S(SHIRT[0]):S(SHIRT[1]), S(SHIRT[2]):S(SHIRT[3])]; hole = np.zeros(m.shape, np.uint8); cv2.fillPoly(hole, [(np.array(HOLE) * k).astype(np.int32)], 1); soft = shirt.reshape(-1, 3).mean(0); shirt = (soft + (shirt - soft) * globals().get('FOLDS', 1)).astype(np.uint8) if 'FOLDS' in globals() else shirt; tile = np.vstack([shirt, shirt[::-1]]); tile = np.hstack([tile, tile[:, ::-1]]); big = np.tile(tile, (im.shape[0] // tile.shape[0] + 1, im.shape[1] // tile.shape[1] + 1, 1))[:im.shape[0], :im.shape[1]]; im[hole > 0] = big[hole > 0]; m[hole > 0] = 1
         _, lab = cv2.distanceTransformWithLabels((m == 0).astype(np.uint8), cv2.DIST_L2, 5, labelType=cv2.DIST_LABEL_PIXEL); ys, xs = np.where(m > 0); look = np.zeros((lab.max() + 1, 3), np.uint8); look[lab[ys, xs]] = im[ys, xs]; out[s] = (np.where(m[..., None] > 0, im, look[lab]).astype(np.uint8), k)
     return out
-BAND = {'arm': 13, 'torso': 7, 'head': 9, 'face': 12, 'leg': 5}
+BAND = {'arm': 13, 'torso': 7, 'head': 9, 'face': 7, 'leg': 5}
 def unroll(n, grid, sh):
     """One part laid flat like the label of a tin: round it from left to right, top to bottom; the pictures melt into each other."""
     x0, y0, w, h = CELL[n]; q = P[n]; r, c = next(iter(grid.values())).shape[:2]; mx, my = np.meshgrid(np.linspace(0, c - 1, w).astype(np.float32), np.linspace(0, r - 1, h).astype(np.float32)); th = np.linspace(0, 360, w); up, side = 90 - np.abs(th - 90), None
-    away = lambda t: np.abs((th - t + 180) % 360 - 180); both = n in ('torso', 'head', 'face'); wide = q.get('sides') is False; half = {'front': (90, 90) if wide else (90, 45) if both else (112.5, 67.5), 'back': (270, 90) if wide else (270, 45) if both else (247.5, 67.5)}
+    away = lambda t: np.abs((th - t + 180) % 360 - 180); both = n in ('torso', 'head', 'face'); wide = q.get('sides') is False; half = {'front': (90, 90) if wide else (90, 80) if n == 'face' else (90, 45) if both else (112.5, 67.5), 'back': (270, 90) if wide else (270, 45) if both else (247.5, 67.5)}
     pic, wt = {}, {}
     for v, g in grid.items():
         im, k = sh[('clean' if v == 'side' and q.get('sideview') else v) if not q.get('bare') else {'front': 'bare', 'side': 'bareside'}.get(v, v)]; g = cv2.remap(g.astype(np.float32), mx, my, cv2.INTER_LINEAR); pic[v] = cv2.remap(im, g[..., 0] * k, g[..., 1] * k, cv2.INTER_AREA if False else cv2.INTER_LINEAR).astype(np.float32); band = BAND.get(n, 5)
-        if v == 'side': d = np.maximum(45 - away(0), 45 - away(180) if both else -999); d = np.maximum(d, 60 - away(270)) if n == 'face' else d
+        # A face belongs to the front picture up to the ears: his profile would add a second eye and a second mouth corner.
+        reach = np.where((th > 0) & (th < 180), 10, 45) if n == 'face' else 45
+        if v == 'side': d = np.maximum(reach - away(0), reach - away(180) if both else -999); d = np.maximum(d, 60 - away(270)) if n == 'face' else d
         else: m, a = half[v]; d = a - away(m)
         wt[v] = np.clip(.5 + d / (2 * band), 0, 1); wt[v] = wt[v] ** 2 * (3 - 2 * wt[v])
     soft = {v: cv2.GaussianBlur(p, (0, 0), 26) for v, p in pic.items()}; tot = sum(wt.values()) + 1e-6; mean = sum(soft[v] * wt[v][None, :, None] for v in pic) / tot[None, :, None]; out = 0
