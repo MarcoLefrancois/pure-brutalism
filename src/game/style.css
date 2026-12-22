@@ -119,3 +119,6 @@ body.goal :is(#hint, .stamina, #panel) { visibility: hidden; }
 #boosts span.link { color: var(--soot); background: var(--amber); padding: 3px 12px; } #boosts span.link::after { display: none; } #boosts span.link.bad { color: var(--bone); background: #5a1512; }
 #tag { z-index: 1; }
 @media (max-height: 760px) and (min-aspect-ratio: 5/4) { .menu:has(section:not([hidden])) { bottom: 3vh; max-height: 62vh; } .menu th, .menu td { padding-block: .1em; } .menu section p { font-size: 14px; margin-top: 6px; } .menu section > button { margin-top: 4px; } }
+/* One frame of amber at the moment of a great impact. */
+#flash { position: fixed; inset: 0; background: #ffe3a8; opacity: 0; pointer-events: none; } #flash.on { opacity: .42; }
+@media (prefers-reduced-motion: reduce) { #flash { display: none; } }

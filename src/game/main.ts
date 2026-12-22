@@ -11,6 +11,7 @@ import { Figure, type Pose } from './figure';
 import { Debris } from './fx';
 import { GRAB, Gantry, lifted } from './gantry';
 import { MOVES } from '../core/links';
+import { ImpactCam } from './impact';
 import { LinkUps } from './linkups';
 import { Menu } from './menu';
 import { Meter } from './meter';
@@ -77,7 +78,7 @@ const trail = new THREE.InstancedMesh(new THREE.SphereGeometry(BALL_R, 8, 6), ne
 trail.frustumCulled = false; stage.scene.add(ball, trail);
 const screens = new Screens(stage, figures, ball), eye = new THREE.Vector3(), look = new THREE.Vector3(), tagAt = new THREE.Vector3();
 const overloads = new Overloads(stage.scene, stage.shutters[0].slab.material as THREE.MeshStandardMaterial, match.players.length); let sparkIn = 0;
-const linkups = new LinkUps(stage.scene);
+const linkups = new LinkUps(stage.scene), impact = new ImpactCam($('flash'), (on) => sound.hush(on));
 const past: THREE.Vector3[] = [], dummy = new THREE.Object3D();
 
 interface Snap { p: { x: number; y: number }[]; b: THREE.Vector3 }
@@ -97,6 +98,9 @@ function onEvent(e: GameEvent): void {
       const near = Math.max(0, 1 - Math.hypot(e.x - focus.x, e.y - focus.z) / 34), mine = e.by === match.active || e.victim === match.active;
       const big = e.frozen || mine; sound.tackle(e.heavy, e.power, big ? 1 : near * 0.55);
       hurt[e.victim] = e.heavy ? 1 : 0.55; stage.crowd.excite(e.heavy ? 0.55 : 0.2);
+      // The great knock-outs: the Guillotine, or a full charge that takes the ball. Only where the person is looking.
+      const jaws = match.events.some((q) => q.type === 'link' && q.kind === 1 && q.move === 'made');
+      if (match.players[e.victim].mode === 'down' && (jaws || (e.stripped && e.power >= 0.9)) && nearby(e.x, e.y) > 0.4) impact.start('ko', match, e.x, e.y, e.dx, e.dy, [e.by, e.victim]);
       if (big) { trauma = Math.min(1, trauma + (e.heavy ? 0.65 + 0.35 * e.power : 0.34 + 0.2 * e.power)); kick.set(e.dx, e.dy).multiplyScalar(e.heavy ? 1.3 : 0.5); }
       debris.burst(e.x, 1.3, e.y, e.heavy ? 40 : 14, e.heavy ? 11 : 7, COLORS.amber, 0.13, e.dx * 7, e.dy * 7);
       debris.burst(e.x, 0.3, e.y, e.heavy ? 22 : 8, 6, 0x8b94a3, 0.2, e.dx * 4, e.dy * 4);
@@ -108,6 +112,7 @@ function onEvent(e: GameEvent): void {
       sound.goal(); trauma = 1; spot = undefined; scorer = match.players[e.by]?.team === e.team ? e.by : -1;
       // Never the same gesture twice in a row.
       if (scorer >= 0) { const own = CELEBRATIONS[match.players[scorer].role].filter((a) => a !== act); act = own[party++ % own.length]; }
+      if (e.points > tuning.goalPoints) impact.start('goal', match, e.x, match.ball.y, Math.sign(e.x), 0, []);
       stage.crowd.excite(2.1); debris.burst(e.x, 1.2, 0, 120, 13, e.team ? COLORS.red : COLORS.cyan, 0.2, -Math.sign(e.x) * 9);
       const p = match.players[e.by]; say(`GOAL ${match.squads[e.team].short}`, `${p ? (p.team === e.team ? label(p.id) : 'Own goal') : 'Loose ball'} · ${e.points} points`, e.team); break;
     }
@@ -129,6 +134,7 @@ function onEvent(e: GameEvent): void {
     }
     case 'rally': { sound.rally(); stage.crowd.excite(1.1); match.players.forEach((p) => { if (p.team === e.team && !p.out) { wake[p.id] = 1; stage.dust(p.x, p.y, 1); } }); if (e.team === 0) controls.rumble(0.5, 0.2, 380); break; }
     case 'injury': {
+      { const by = match.players[e.by], n = Math.hypot(e.x - by.x, e.y - by.y) || 1; impact.start('injury', match, e.x, e.y, (e.x - by.x) / n, (e.y - by.y) / n, [e.by, e.victim]); }
       sound.injury(); trauma = 1; spot = undefined; stage.crowd.excite(2.2); hurt[e.victim] = 1; debris.burst(e.x, 1.2, e.y, 46, 9, COLORS.amber, 0.12); controls.rumble(1, 1, 700);
       say(`${label(e.victim).toUpperCase()} IS OUT`, `+${e.points} points ${match.squads[e.team].short} · ${e.on ? `${e.on.number} ${e.on.role} comes on` : 'Bench empty'}`, e.team); break;
     }
@@ -184,8 +190,9 @@ function tick(): void {
 
 /** Last man on the ball: with nobody at the controls, the display and the camera stay with the play. */
 let lastOn = 0;
-function draw(dt: number, a: number): void {
-  const frozen = match.freeze > 0, fdt = frozen ? 0 : dt;
+/** `pace`: how fast the match runs under the Impact Cam. The camera itself keeps real time. */
+function draw(dt: number, a: number, pace = 1): void {
+  const frozen = match.freeze > 0, fdt = frozen ? 0 : dt * pace;
   const since = match.phase === 'injury' ? (INJURY_TICKS - match.timer + a) / 60 : -1;
   match.players.forEach((p, i) => {
     if (p.out) return;
@@ -201,7 +208,7 @@ function draw(dt: number, a: number): void {
     if (gone) { f.root.updateMatrixWorld(true); f.bones.chest.getWorldPosition(harness); if (since < GRAB) harness.y = 0.9; else harness.y += 0.35; gantry.update(since, r.x, r.y, harness); }
     if (p.energy < ENERGY.low && (smoulder[i] -= fdt) <= 0) { smoulder[i] = 0.07 + 0.16 * (p.energy / ENERGY.low) + Math.random() * 0.04; stage.smoke(f.root.position.x + (Math.random() - 0.5) * 0.25, f.root.position.y + (p.mode === 'down' && !gone ? 0.6 : 1.8), f.root.position.z + (Math.random() - 0.5) * 0.25); }
     // The pack lights up in its colour, twice, in time with the stand.
-    hurt[i] = Math.max(0, hurt[i] - fdt * 7); wake[i] = Math.max(0, wake[i] - fdt / 1.7); const beat = wake[i] * Math.abs(Math.cos((1 - wake[i]) * Math.PI * 2)) * 0.36;
+    hurt[i] = Math.max(0, hurt[i] - (pace < 1 ? dt : fdt) * 7); wake[i] = Math.max(0, wake[i] - fdt / 1.7); const beat = wake[i] * Math.abs(Math.cos((1 - wake[i]) * Math.PI * 2)) * 0.36;
     if (hurt[i] >= beat) f.material.emissive.setRGB(1, 0.85, 0.6); else f.material.emissive.setHex(p.team ? COLORS.red : COLORS.cyan); f.material.emissiveIntensity = Math.max(hurt[i], beat);
   });
   if (match.ball.owner >= 0) lastOn = match.ball.owner;
@@ -244,9 +251,11 @@ function draw(dt: number, a: number): void {
     const clear = (q: { x: number; z: number }) => [...match.pylons.map((p) => ({ x: p.x, y: p.y, r: 2.9 })), ...match.players.filter((p) => p.id !== star).map((p) => ({ x: p.x, y: p.y, r: 1.5 }))].every((p) => { const vx = q.x - hero.x, vz = q.z - hero.z, u = THREE.MathUtils.clamp(((p.x - hero.x) * vx + (p.y - hero.z) * vz) / (vx * vx + vz * vz), 0, 1); return Math.hypot(hero.x + vx * u - p.x, hero.z + vz * u - p.y) > p.r || (u === 0 && p.r < 2); });
     const q = (spot ??= spots.find(clear) ?? spots[0]), f = figures[star].root, d = Math.atan2(q.x - hero.x, q.z - hero.z) - f.rotation.y; if (since < 0 || since > GRAB) f.rotation.y += Math.atan2(Math.sin(d), Math.cos(d)) * (1 - Math.exp(-dt * 9));
     eye.lerp(tagAt.set(q.x, 1.15, q.z), e); look.lerp(tagAt.set(hero.x, 1.55 + (hero.y > 0 ? Math.min(1.7, hero.y * 0.9) : 0) + hero.y * 0.86, hero.z), e); }
-  stage.lens(34); stage.camera.position.copy(eye); stage.camera.lookAt(look); stage.camera.updateMatrixWorld();
-  marker.visible &&= !hero; aim.visible &&= !hero; holder.visible &&= !hero;
-  const tag = $('tag'); tag.hidden = !!hero || match.active < 0; tagAt.set(me.x, 3.75, me.z).project(stage.camera);
+  const low = impact.frame(eye, look, impact.on && match.phase !== 'goal' && match.hurt >= 0 ? tagAt.set(match.players[match.hurt].x, 0, match.players[match.hurt].y) : undefined), wide = !!hero || low > 0.3;
+  if (low) document.body.classList.add('goal');
+  stage.lens(34 + 14 * low); stage.camera.position.copy(eye); stage.camera.lookAt(look); stage.camera.updateMatrixWorld();
+  marker.visible &&= !wide; aim.visible &&= !wide; holder.visible &&= !wide;
+  const tag = $('tag'); tag.hidden = wide || match.active < 0; tagAt.set(me.x, 3.75, me.z).project(stage.camera);
   tag.style.transform = `translate(${(((tagAt.x + 1) / 2) * innerWidth).toFixed(1)}px, ${(((1 - tagAt.y) / 2) * innerHeight).toFixed(1)}px) translate(-50%, -100%)`; put('tag', offer ? `E · ${MOVES[offer.kind]}` : p0.name ?? p0.role); tag.classList.toggle('offer', !!offer);
   const left = p0.energy / ENERGY.full; $('energy').style.transform = `scaleX(${left})`; $('stamina').style.transform = `scaleX(${left * Math.min(1, p0.stamina / breathOf(p0))})`; $('energy').parentElement!.dataset.state = p0.energy < ENERGY.low ? 'low' : p0.energy < ENERGY.tires ? 'tired' : ''; $('who').textContent = label(lead);
   board();
@@ -285,13 +294,13 @@ function frame(t: number): void {
   menuPad(t);
   if (screens.staged && !stage.lost) { screens.draw(dt); return; }
   if (paused || stage.lost) { stage.render(); return; }
-  bank += dt; let n = 0;
+  const pace = impact.pace(dt, match.freeze > 0); bank += dt * pace; let n = 0;
   while (bank >= TICK && n++ < 6) { tick(); bank -= TICK; }
   if (n > 6) bank = 0;
-  draw(dt, bank / TICK);
+  draw(dt, bank / TICK, pace);
 }
 
-function reset(): void { match = createMatch((Math.random() * 1e9) | 0); prev = now = snap(); past.length = 0; hurt.fill(0); wake.fill(0); say('', ''); scorer = -1; bank = 0; stage.clean(); gantry.park(); field(); }
+function reset(): void { impact.stop(); match = createMatch((Math.random() * 1e9) | 0); prev = now = snap(); past.length = 0; hurt.fill(0); wake.fill(0); say('', ''); scorer = -1; bank = 0; stage.clean(); gantry.park(); field(); }
 function open(to: 'title' | 'lineup' | 'match', watch = false): void {
   paused = false; $('paused').hidden = true; if (to !== 'title') sound.unlock();
   if (to === 'match') { demo = watch; reset(); stage.crowd.excite(1); sound.clock(true); figures.forEach((f, i) => { f.root.rotation.y = Math.atan2(match.players[i].fx, match.players[i].fy); }); }
@@ -300,17 +309,18 @@ function open(to: 'title' | 'lineup' | 'match', watch = false): void {
   screens.go(to, match); if (to === 'title') menu.arm(); if (to === 'lineup') $('kick').focus();
 }
 /** Kept between visits. A blocked or damaged store falls back to the defaults. */
-const saved = { volume: 0.8, shake: 1, view: 'broadcast' as 'broadcast' | 'classic', quality: 'high' as Quality };
-try { const o = JSON.parse(localStorage.getItem('pure-brutalism') ?? '{}'); if (o.volume >= 0 && o.volume <= 1) saved.volume = o.volume; if (o.shake >= 0 && o.shake <= 1.5) saved.shake = o.shake; if (o.view === 'classic') saved.view = 'classic'; if (o.quality === 'low') saved.quality = 'low'; } catch { /* defaults */ }
+const saved = { volume: 0.8, shake: 1, view: 'broadcast' as 'broadcast' | 'classic', quality: 'high' as Quality, slow: !matchMedia('(prefers-reduced-motion: reduce)').matches };
+try { const o = JSON.parse(localStorage.getItem('pure-brutalism') ?? '{}'); if (o.volume >= 0 && o.volume <= 1) saved.volume = o.volume; if (o.shake >= 0 && o.shake <= 1.5) saved.shake = o.shake; if (o.view === 'classic') saved.view = 'classic'; if (o.quality === 'low') saved.quality = 'low'; if (typeof o.slow === 'boolean') saved.slow = o.slow; } catch { /* defaults */ }
 const keep = () => { try { localStorage.setItem('pure-brutalism', JSON.stringify(saved)); } catch { /* private window */ } };
 const setQuality = (q: Quality) => { quality = q; stage.setQuality(q); $('quality').textContent = `Qualité : ${q === 'high' ? 'haute' : 'basse'}`; };
-feel.volume = saved.volume; sound.setVolume(saved.volume); feel.shake = saved.shake; view = saved.view; if (saved.quality !== quality) setQuality(saved.quality);
+feel.volume = saved.volume; sound.setVolume(saved.volume); feel.shake = saved.shake; view = saved.view; impact.enabled = saved.slow; if (saved.quality !== quality) setQuality(saved.quality);
 const cycle = (v: number, step: number, max: number) => (v + step + max + 1) % (max + 1);
 const SHAKES: [number, string][] = [[0, 'Off'], [0.5, 'Low'], [1, 'Full'], [1.5, 'Brutal']];
 const menu = new Menu([
   { name: 'Volume', value: () => `${Math.round(saved.volume * 10)} / 10`, change: (d) => { saved.volume = cycle(Math.round(saved.volume * 10), d, 10) / 10; feel.volume = saved.volume; sound.setVolume(saved.volume); keep(); } },
   { name: 'Screen shake', value: () => SHAKES.find(([v]) => v === saved.shake)?.[1] ?? 'Full', change: (d) => { saved.shake = SHAKES[cycle(Math.max(0, SHAKES.findIndex(([v]) => v === saved.shake)), d, 3)][0]; feel.shake = saved.shake; keep(); } },
   { name: 'Camera', value: () => (saved.view === 'classic' ? 'Classic' : 'Broadcast'), change: () => { view = saved.view = saved.view === 'classic' ? 'broadcast' : 'classic'; keep(); } },
+  { name: 'Impact Cam', value: () => (saved.slow ? 'On' : 'Off'), change: () => { impact.enabled = saved.slow = !saved.slow; keep(); } },
   { name: 'Graphics', value: () => (saved.quality === 'high' ? 'High' : 'Low'), change: () => { saved.quality = saved.quality === 'high' ? 'low' : 'high'; setQuality(saved.quality); keep(); } },
 ], { start: () => open('lineup'), watch: () => open('match', true), tick: () => { sound.unlock(); sound.step(1.3, 0.8); }, press: () => { sound.unlock(); sound.tackle(false, 0.7); } });
 let padA = true, padB = true;

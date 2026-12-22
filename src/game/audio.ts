@@ -8,6 +8,8 @@ export class Sound {
   private master!: GainNode;
   private tail!: GainNode;
   private crowd!: GainNode;
+  /** What the stand sounds like from the floor: open, or muffled while the Impact Cam runs. */
+  private stand!: BiquadFilterNode;
   private noise!: AudioBuffer;
   volume = 0.8;
   /** Live tuning: body of the hit, and steel ring. */
@@ -29,7 +31,13 @@ export class Sound {
     const conv = c.createConvolver(); conv.buffer = ir; this.tail = c.createGain(); this.tail.gain.value = 0.32; this.tail.connect(conv).connect(this.master);
     const crowd = c.createBufferSource(); crowd.buffer = this.noise; crowd.loop = true;
     const lp = c.createBiquadFilter(); lp.type = 'bandpass'; lp.frequency.value = 380; lp.Q.value = 0.7;
-    this.crowd = c.createGain(); this.crowd.gain.value = 0.022; crowd.connect(lp).connect(this.crowd).connect(this.master); crowd.start();
+    this.crowd = c.createGain(); this.crowd.gain.value = 0.022; this.stand = c.createBiquadFilter(); this.stand.type = 'lowpass'; this.stand.frequency.value = 18000; this.stand.Q.value = 0.3;
+    crowd.connect(lp).connect(this.crowd).connect(this.stand).connect(this.master); crowd.start();
+  }
+  /** The shock takes the whole foreground: the stand loses its top end, then it all comes back at once. */
+  hush(on: boolean): void {
+    if (!this.ctx) return; const f = this.stand.frequency, t = this.ctx.currentTime; f.cancelScheduledValues(t); f.setValueAtTime(f.value, t); f.exponentialRampToValueAtTime(on ? 170 : 18000, t + (on ? 0.05 : 0.45));
+    if (on) { const out = this.stone(150, 0.7 * this.weight, 0.7); this.voice('sine', 46, 27, 0.9, 1.1, out, 0.02, 0.1); }
   }
   setVolume(v: number): void { this.volume = v; if (this.ctx) this.master.gain.value = v; }
 
