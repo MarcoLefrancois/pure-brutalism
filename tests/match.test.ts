@@ -184,7 +184,7 @@ describe('the shot', () => {
   const ready = () => { const m = duel(); m.players[1].y = 14; m.ball.owner = 0; return m; };
   const loose = (ticks: number) => { const m = ready(), e = run(m, ticks + 1, (i) => [{ ...idle, strike: i < ticks }, idle]).find((q) => q.type === 'shot'); return e?.type === 'shot' ? e.speed : 0; };
   it('leaves harder the longer it is held, up to a limit', () => {
-    const tap = loose(3), half = loose(25), full = loose(STRIKE.late + STRIKE.time), more = loose(120);
+    const tap = loose(3), half = loose(19), full = loose(STRIKE.late + STRIKE.time), more = loose(120);
     expect(half).toBeGreaterThan(tap + 3); expect(full).toBeGreaterThan(half + 3); expect(more).toBeCloseTo(full, 5); expect(powerOf(0)).toBe(0);
   });
   it('costs the legs while it builds, and is lost with the ball', () => {

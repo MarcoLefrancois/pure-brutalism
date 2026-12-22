@@ -418,8 +418,8 @@ function readFire(m: Match, p: Player, i: number, input: Input, t: Tuning): void
   p.strikeHeld = !input.strike ? 0 : hasBall ? wind + 1 : SPENT;
 }
 
-/** `tap`: a quick shot against the old one speed fits all, `full`: a shot wound up all the way. `late`: ticks before it starts to build. `legs`: running lost at full power. */
-export const STRIKE = { tap: 0.92, full: 1.3, late: 5, time: 40, legs: 0.4 };
+/** `tap`: a quick shot, as it always was, `full`: a shot wound up all the way. `late`: ticks before it starts to build. `legs`: running lost at full power. */
+export const STRIKE = { tap: 1, full: 1.3, late: 5, time: 28, legs: 0.4 };
 /** 0 for a tap, 1 once the shot is fully wound up. */
 export const powerOf = (held: number): number => Math.max(0, Math.min(1, (held - STRIKE.late) / STRIKE.time));
 /** The person's own ball is on its way, and can still be bent. */
