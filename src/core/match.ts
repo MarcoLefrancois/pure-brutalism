@@ -11,6 +11,8 @@ export const GOAL = { half: 3.6, height: 2.6 };
 /** Three shared breakers on the walls, in a triangle: no side of the arena is worth more than the other. */
 export const BREAKERS = [{ x: -18, y: -17 }, { x: 0, y: 17 }, { x: 18, y: -17 }] as const;
 export const BREAKER_HALF = 1.7;
+/** A thrown breaker springs back on its own after `holds` ticks; its lamps blink for the last `warn`. */
+export const BREAKER = { holds: 720, warn: 120 };
 /** Two steel shutters rise out of the halfway line, in turn. A lob clears them. */
 export const SHUTTERS = [{ y: -6.8 }, { y: 6.8 }] as const;
 export const SHUTTER = { half: 3, thick: 0.25, height: 2.1, open: 270, period: 480, warn: 50 };
@@ -54,6 +56,7 @@ export interface Pylon { x: number; y: number; hits: number; twist: number }
 export type Phase = 'kickoff' | 'play' | 'goal' | 'half' | 'over';
 export type GameEvent =
   | { type: 'goal'; team: 0 | 1; by: number; x: number; points: number }
+  | { type: 'spring'; index: number; x: number; y: number }
   | { type: 'breaker'; index: number; team: 0 | 1; by: number; held: number; speed: number; x: number; y: number }
   | { type: 'shutter'; index: number; move: 'warn' | 'shut' | 'open' }
   | { type: 'clang'; x: number; y: number; z: number; speed: number; body: boolean }
@@ -79,6 +82,8 @@ export interface Match {
   players: Player[]; brains: Brain[]; ball: Ball; pylons: Pylon[];
   /** Team holding each breaker, or -1. */
   breakers: (-1 | 0 | 1)[];
+  /** Ticks before each one springs back. */
+  springs: number[];
   /** The overload on the floor. `age` runs from -arm (announced) through 0 (up for grabs); spot -1 = none, `wait` until the next. */
   overload: { kind: number; spot: number; age: number; wait: number };
   /** Ticks left, per team, of each overload in KINDS order. Dead Weight is listed under the team that took it. */
@@ -108,7 +113,7 @@ export function createMatch(seed = 2075, squads: [Squad, Squad] = [BOILERMEN, AN
     players, brains: players.map(() => ({ windup: 0, cooldown: 0, held: 0, wait: 0, roam: 0, alert: false })),
     ball: { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, owner: -1, shooter: -1, aftertouch: 0, chain: 0 },
     pylons: [[-14, -8, 1], [14, -8, -1], [-14, 8, -1], [14, 8, 1]].map(([x, y, twist]) => ({ x, y, hits: 0, twist })),
-    breakers: [-1, -1, -1], overload: { kind: 0, spot: -1, age: 0, wait: 0 }, power: [[0, 0, 0], [0, 0, 0]], gate: 0, active: -1, activeFor: 0, squads, events: [],
+    breakers: [-1, -1, -1], springs: [0, 0, 0], overload: { kind: 0, spot: -1, age: 0, wait: 0 }, power: [[0, 0, 0], [0, 0, 0]], gate: 0, active: -1, activeFor: 0, squads, events: [],
   };
   kickoff(m);
   return m;
@@ -124,7 +129,7 @@ function kickoff(m: Match): void {
     Object.assign(p, { vx: 0, vy: 0, fx: d, fy: 0, mode: 'free', timer: 0, buffer: 0, noPickup: 0, fireHeld: 0, stamina: Math.min(1, p.stamina + 0.5) });
   }
   m.ball = { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, owner: -1, shooter: -1, aftertouch: 0, chain: 0 };
-  m.breakers = [-1, -1, -1]; m.gate = 0; m.overload = { kind: 0, spot: -1, age: 0, wait: OVERLOAD.first }; m.power = [[0, 0, 0], [0, 0, 0]];
+  m.breakers = [-1, -1, -1]; m.springs = [0, 0, 0]; m.gate = 0; m.overload = { kind: 0, spot: -1, age: 0, wait: OVERLOAD.first }; m.power = [[0, 0, 0], [0, 0, 0]];
   m.phase = 'kickoff'; m.timer = 75;
 }
 
@@ -211,7 +216,7 @@ export function step(m: Match, inputs: (Input | undefined)[], t: Tuning = defaul
   m.tick++;
   if (!live && --m.timer <= 0) return nextPhase(m, t);
   if (live) {
-    m.gate++; overloads(m);
+    m.gate++; overloads(m); springs(m);
     SHUTTERS.forEach((_, index) => { const b = beat(m, index, 0); if (b === SHUTTER.open - SHUTTER.warn) m.events.push({ type: 'shutter', index, move: 'warn' }); if (b === SHUTTER.open) m.events.push({ type: 'shutter', index, move: 'shut' }); if (b === 0) m.events.push({ type: 'shutter', index, move: 'open' }); });
   }
   m.players.forEach((p, i) => movePlayer(p, read(i), m.ball.owner === i, t, m.power[p.team ? 0 : 1][DEAD_WEIGHT] > 0 ? OVERLOAD.slow : 1));
@@ -504,13 +509,20 @@ function moveBall(m: Match, inputs: (Input | undefined)[], t: Tuning): void {
   if (m.phase === 'play') for (const p of turnOrder(m)) if (tryPickup(m, p, inputs[p.id] ?? NO_INPUT, t)) break;
 }
 
+function springs(m: Match): void {
+  m.breakers.forEach((held, index) => {
+    if (held < 0 || --m.springs[index] > 0) return;
+    m.breakers[index] = -1; m.events.push({ type: 'spring', index, x: BREAKERS[index].x, y: BREAKERS[index].y });
+  });
+}
+
 /** A ball sent by a player throws the breaker it hits to that player's team. */
 function flip(m: Match): void {
   const b = m.ball, speed = len(b.vx, b.vy);
   if (m.phase !== 'play' || b.shooter < 0 || speed < 8 || b.z > 2.6) return;
   const index = BREAKERS.findIndex((q) => q.y * b.y > 0 && Math.abs(b.x - q.x) < BREAKER_HALF + BALL_R), team = m.players[b.shooter].team;
   if (index < 0 || m.breakers[index] === team) return;
-  m.breakers[index] = team; m.events.push({ type: 'breaker', index, team, by: b.shooter, held: heldBy(m, team), speed, x: b.x, y: BREAKERS[index].y });
+  m.breakers[index] = team; m.springs[index] = BREAKER.holds; m.events.push({ type: 'breaker', index, team, by: b.shooter, held: heldBy(m, team), speed, x: b.x, y: BREAKERS[index].y });
 }
 
 function take(m: Match, p: Player, speed: number, input: Input, t: Tuning): true {

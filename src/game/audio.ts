@@ -113,6 +113,11 @@ export class Sound {
     for (const [n, f] of [55, 82.5, 110].slice(0, held).entries()) this.voice('sawtooth', f, f * 0.99, 0.28 * k, 0.7 + 0.2 * held, out, 0.03, 0.08 + n * 0.04);
     if (held === 3) { this.gong(0.7, 2.6, 110); this.gong(0.5, 2.6, 165); this.cheer(0.2, 1.4); } else if (held === 2) this.cheer(0.12, 0.6);
   }
+  /** The switch falls back on its own: a slack spring and one dull contact. */
+  spring(near: number): void {
+    if (!this.ctx || near < 0.08) return; const out = this.stone(620, 0.5 * this.weight, 0.5);
+    this.voice('triangle', 165, 82, 0.4 * near, 0.22, out, 0.004); this.thud(420, 1.1 * near, 0.09, out, 0.14); this.strike(0.18 * near, 0.3);
+  }
   /** Two dull knocks announce it, then stone and steel meet. */
   shutter(move: 'warn' | 'shut' | 'open', near: number): void {
     if (!this.ctx || near < 0.08) return; const out = this.stone(move === 'warn' ? 620 : 380, 0.5 * this.weight, 0.45);

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ARENA, BALL_R, BREAKERS, OVERLOAD, LOCKDOWN, SURGE, DEAD_WEIGHT, SPOTS, SHUTTER, SHUTTERS, multiplier, shutterShut, NO_INPUT, attackDir, createMatch, step, type GameEvent, type Input, type Match } from '../src/core/match';
+import { ARENA, BALL_R, BREAKER, BREAKERS, OVERLOAD, LOCKDOWN, SURGE, DEAD_WEIGHT, SPOTS, SHUTTER, SHUTTERS, multiplier, shutterShut, NO_INPUT, attackDir, createMatch, step, type GameEvent, type Input, type Match } from '../src/core/match';
 import { aiInputs } from '../src/core/ai';
 import { play } from '../src/core/session';
 import { ARCHETYPE, type Attributes, type Role, type Squad } from '../src/core/squads';
@@ -122,6 +122,11 @@ describe('breakers', () => {
     expect(bank(m, 0).find((e) => e.type === 'breaker')).toMatchObject({ index: 0, team: 0, held: 1 });
     expect(bank(m, 0).some((e) => e.type === 'breaker')).toBe(false);
     bank(m, 0, 1); expect(m.breakers).toEqual([1, -1, -1]);
+  });
+  it('springs back on its own, and a new owner starts the clock again', () => {
+    const m = quiet(); bank(m, 0); m.springs[0] = 40; bank(m, 0, 1); expect(m.breakers[0]).toBe(1); expect(m.springs[0]).toBeGreaterThan(BREAKER.holds - 13);
+    Object.assign(m.ball, { x: 0, y: 0, vx: 0, vy: 0, shooter: -1 }); m.springs[0] = 3;
+    expect(run(m, 5, () => [idle, idle]).filter((e) => e.type === 'spring')).toHaveLength(1); expect(m.breakers[0]).toBe(-1); expect(multiplier(m, 1)).toBe(1);
   });
   it('a slow ball, a loose ball or bare wall throws nothing', () => {
     const m = quiet();

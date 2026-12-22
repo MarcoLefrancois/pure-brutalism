@@ -267,11 +267,11 @@ export class Stage {
       this.shutters.push({ slab, lamps, shake: 0 });
     }
   }
-  updateBreaker(i: number, holder: number, dt: number): void {
+  updateBreaker(i: number, holder: number, dt: number, going = false): void {
     const b = this.breakers[i], want = holder === 0 ? -0.95 : holder === 1 ? 0.95 : 0; b.flash = Math.max(0, b.flash - dt * 2.2);
     // Thrown one way or the other for each club: the lever reads even without the colour.
     b.lever.rotation.z += (want * b.side * -1 - b.lever.rotation.z) * (1 - Math.exp(-dt * 26));
-    b.glow.emissive.setHex(holder === 0 ? COLORS.cyan : holder === 1 ? COLORS.red : 0xe9e2d2); b.glow.emissiveIntensity = (holder < 0 ? 0.35 : 1.5) + b.flash * 5;
+    b.glow.emissive.setHex(holder === 0 ? COLORS.cyan : holder === 1 ? COLORS.red : 0xe9e2d2); b.glow.emissiveIntensity = (holder < 0 ? 0.35 : going && Math.sin(this.clock * 26) < 0 ? 0.2 : 1.5) + b.flash * 5;
   }
   updateShutter(i: number, lift: number, warns: boolean, dt: number): void {
     const s = this.shutters[i]; s.shake = Math.max(0, s.shake - dt * 4);
