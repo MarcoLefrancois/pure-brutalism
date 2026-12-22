@@ -58,8 +58,8 @@ export class Screens {
   /** One man, from below, and the camera walking in on him. */
   private close(dt: number): void {
     const cam = this.stage.camera, f = this.figures[this.face], walk = STILL.matches ? 1 : 1 - Math.exp(-this.t * 0.9); if (!f) return;
-    f.root.position.set(1.1, 0, 0); f.root.rotation.y = -0.3; f.update(dt, { pose: this.t > 1.1 ? 'fists' : 'folded' });
-    this.ball.position.set(0, -5, 0); this.stage.lens(34); cam.position.set(-0.3, 1.25, 7.4 - walk * 1.9); cam.lookAt(0.1, 1.62, 0);
+    const slim = cam.aspect < 1; f.root.position.set(slim ? 0.15 : 1.1, 0, 0); f.root.rotation.y = -0.3; f.update(dt, { pose: this.t > 1.1 ? 'fists' : 'folded' });
+    this.ball.position.set(0, -5, 0); this.stage.lens(slim ? 21 : 34); cam.position.set(-0.3, 1.25, 7.4 - walk * 1.9); cam.lookAt(0.1, slim ? 0.95 : 1.62, 0);
   }
 
   /** The name, the two men and the menu each own a part of the frame, whatever its shape: nothing is ever cut. */

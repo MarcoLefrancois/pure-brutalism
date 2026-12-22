@@ -38,7 +38,7 @@ export class Changes {
   }
   private draw(): void {
     const { m } = this, men = this.men, seen = this.off >= 0 ? m.players[this.off] : men[this.at];
-    const row = (label: string, note: string, act: () => void, over: () => void) => { const b = document.createElement('button'), n = document.createElement('b'), s = document.createElement('span'); n.textContent = label; s.textContent = note; b.append(n, s); b.onclick = act; b.onpointermove = over; return b; };
+    const row = (label: string, note: string, act: () => void, over: () => void) => { const b = document.createElement('button'), n = document.createElement('b'), s = document.createElement('span'); n.textContent = label; s.textContent = note; b.append(n, s); b.onclick = act; b.onpointermove = (e) => { if (e.pointerType === 'mouse') over(); }; return b; };
     $('change-off').replaceChildren(...men.map((p, i) => {
       const s = m.swaps[0].find((q) => q.out === p.id), on = m.bench[0].find((q) => q.number === s?.on);
       const b = row(`${p.number} ${p.name ?? p.role}`, on ? `${on.number} ${on.name ?? on.role} on` : p.name ? p.role : '', () => { this.off = -1; this.at = i; this.pick(p); }, () => { if (this.off < 0) this.go(i); });

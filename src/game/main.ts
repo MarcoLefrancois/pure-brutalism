@@ -23,6 +23,7 @@ import { Meter } from './meter';
 import { OVERLOAD_COLORS, Overloads } from './overloads';
 import { Screens, type Screen } from './screens';
 import { Tale, why } from './tale';
+import { Touch } from './touch';
 import { COLORS, KITS, Stage, type Quality } from './stage';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -41,6 +42,10 @@ stage.setQuality(quality);
 const sound = new Sound(), debris = new Debris(stage.scene), meter = new Meter();
 sound.prepare();
 const controls = new Controls(() => { sound.unlock(); $('hint').classList.add('dim'); });
+const touch = controls.touch = new Touch({ mode: () => seat(), any: () => sound.unlock() });
+/** The picture leaves the thumbs their own ground, when the phone stands up. */
+function seat(): void { const deck = $('deck').offsetHeight; document.body.style.setProperty('--deck', `${deck}px`); if (deck !== stage.deck) { stage.deck = deck; stage.resize(); } }
+addEventListener('resize', () => seat());
 /** Silhouettes tell the roles apart before any label does. */
 const BULK: Record<Role, number> = { Goalkeeper: 1.12, Tank: 1.24, Enforcer: 1.1, Disruptor: 1, Playmaker: 0.93, Striker: 0.93 };
 type Who = { team: 0 | 1; role: Role; number: number; name?: string };
@@ -181,7 +186,7 @@ function onEvent(e: GameEvent): void {
     case 'whistle':
       if (e.phase === 'play') { sound.clock(false); say('', ''); }
       if (e.phase === 'half') { sound.clock(true); say('HALF TIME', 'Teams change sides'); }
-      if (e.phase === 'over') { whistled = performance.now(); sound.clock(true); const [a, b] = match.score; say('FULL TIME', `${a === b ? 'Draw' : `${match.squads[a > b ? 0 : 1].club} win`}. Press ${story ? 'Space to go on' : 'R to play again'}`, a === b ? undefined : a > b ? 0 : 1); }
+      if (e.phase === 'over') { whistled = performance.now(); sound.clock(true); const [a, b] = match.score; say('FULL TIME', `${a === b ? 'Draw' : `${match.squads[a > b ? 0 : 1].club} win`}. ${touch.on ? 'Tap' : `Press ${story ? 'Space' : 'R'}`} to ${story ? 'go on' : 'play again'}`, a === b ? undefined : a > b ? 0 : 1); }
       break;
     case 'pylon': {
       const broke = e.hits === 3 && stage.pylons[e.index].whole.visible;
@@ -199,7 +204,7 @@ function onEvent(e: GameEvent): void {
       const all = match.events.filter((q) => q.type === 'swap' && q.team === e.team); if (all[0] !== e) break;
       notice(e.team, all.length > 1 ? `${all.length} changes` : `${e.on.number} ${e.on.name ?? e.on.role} on`); sound.land(1.2, 0.6); break;
     }
-    case 'shot': sound.shot(e.lob); if (match.players[e.by].role === 'Goalkeeper') thrown[e.by] = 0.38; break;
+    case 'shot': bends = match.players[e.by].team === 0; sound.shot(e.lob); if (match.players[e.by].role === 'Goalkeeper') thrown[e.by] = 0.38; break;
     case 'pickup': sound.pickup(Math.min(1, e.speed / 34)); break;
     case 'lunge': sound.lunge(); break;
   }
@@ -223,6 +228,8 @@ const crowded = (hero: { x: number; z: number }, q: { x: number; z: number }, st
 
 /** Last man on the ball: with nobody at the controls, the display and the camera stay with the play. */
 let lastOn = 0;
+/** Our own shot is in the air: the small button bends it. */
+let bends = false;
 /** `pace`: how fast the match runs under the Impact Cam. The camera itself keeps real time. */
 function draw(dt: number, a: number, pace = 1): void {
   const frozen = match.freeze > 0, fdt = frozen ? 0 : dt * pace;
@@ -248,7 +255,7 @@ function draw(dt: number, a: number, pace = 1): void {
     hurt[i] = Math.max(0, hurt[i] - (pace < 1 ? dt : fdt) * 7); wake[i] = Math.max(0, wake[i] - fdt / 1.7); const beat = wake[i] * Math.abs(Math.cos((1 - wake[i]) * Math.PI * 2)) * 0.36;
     if (hurt[i] >= beat) f.material.emissive.setRGB(1, 0.85, 0.6); else f.material.emissive.setHex(p.team ? COLORS.red : COLORS.cyan); f.material.emissiveIntensity = Math.max(hurt[i], beat);
   });
-  if (match.ball.owner >= 0) lastOn = match.ball.owner;
+  if (match.ball.owner >= 0) { lastOn = match.ball.owner; bends = false; }
   const lead = match.active >= 0 ? match.active : lastOn, me = figures[lead].root.position, p0 = match.players[lead], owner = match.players[match.ball.owner];
   const on = owner && owner.id === match.active && match.phase === 'play' ? aimOf(match, owner, false, NO_INPUT, tuning).breaker : undefined;
   match.breakers.forEach((h, i) => stage.updateBreaker(i, h, fdt, match.springs[i] < BREAKER.warn, on === i)); SHUTTERS.forEach((_, i) => stage.updateShutter(i, shutterLift(match, i), shutterWarns(match, i), fdt));
@@ -308,8 +315,8 @@ function draw(dt: number, a: number, pace = 1): void {
   stage.lens(34 + 14 * low - (34 - OVERHEAD.fov) * above); stage.camera.position.copy(eye); stage.camera.lookAt(look); stage.camera.updateMatrixWorld();
   marker.visible &&= !wide; aim.visible &&= !wide; holder.visible &&= !wide;
   const tag = $('tag'); tag.hidden = wide || match.active < 0; tagAt.set(me.x + 1.5 * above, 3.75 * (1 - above) + me.y * 0.9, me.z).project(stage.camera);
-  tag.style.transform = `translate(${(((tagAt.x + 1) / 2) * innerWidth).toFixed(1)}px, ${(((1 - tagAt.y) / 2) * innerHeight).toFixed(1)}px) translate(-50%, -100%)`; const mine = match.links[0]; put('tag', mine?.kind === SHOWSTOPPER && mine.a === match.active ? 'Strike it!' : offer ? `E · ${MOVES[offer.kind]}` : p0.name ?? p0.role); tag.classList.toggle('offer', !!offer || (mine?.kind === SHOWSTOPPER && mine.a === match.active));
-  hunted(wide);
+  tag.style.transform = `translate(${(((tagAt.x + 1) / 2) * innerWidth).toFixed(1)}px, ${(((1 - tagAt.y) / 2) * stage.height).toFixed(1)}px) translate(-50%, -100%)`; const mine = match.links[0]; put('tag', mine?.kind === SHOWSTOPPER && mine.a === match.active ? 'Strike it!' : offer ? `${touch.on ? '' : 'E · '}${MOVES[offer.kind]}` : p0.name ?? p0.role); tag.classList.toggle('offer', !!offer || (mine?.kind === SHOWSTOPPER && mine.a === match.active));
+  hunted(wide); if (touch.on) touch.label(owner && owner.id === match.active ? 'Shoot' : 'Tackle', bends && !owner ? 'Curve' : 'Switch', offer ? MOVES[offer.kind] : '');
   const left = p0.energy / ENERGY.full; $('energy').style.transform = `scaleX(${left})`; $('stamina').style.transform = `scaleX(${left * Math.min(1, p0.stamina / breathOf(p0))})`; $('energy').parentElement!.dataset.state = p0.energy < ENERGY.low ? 'low' : p0.energy < ENERGY.tires ? 'tired' : ''; $('who').textContent = label(lead);
   board();
   stage.animate(fdt); stage.render();
@@ -360,7 +367,7 @@ function hunted(wide: boolean): void {
   const p = rivalOf(match), el = $('rival'); el.hidden = !p || wide; if (!p || wide) return;
   const at = figures[p.id].root.position; tagAt.set(at.x + 1.5 * tilt, 3.6 * (1 - tilt) + at.y * 0.9, at.z).project(stage.camera);
   const x = Math.max(-0.92, Math.min(0.92, tagAt.x)), y = Math.max(-0.88, Math.min(0.9, tagAt.y));
-  el.style.transform = `translate(${(((x + 1) / 2) * innerWidth).toFixed(1)}px, ${(((1 - y) / 2) * innerHeight).toFixed(1)}px) translate(-50%, -100%)`;
+  el.style.transform = `translate(${(((x + 1) / 2) * innerWidth).toFixed(1)}px, ${(((1 - y) / 2) * stage.height).toFixed(1)}px) translate(-50%, -100%)`;
   put('rival', p.name ?? p.role); el.classList.toggle('near', match.phase === 'play' && match.grudge!.wait === 0);
 }
 /** The points land on the board: the number jumps in the colour of the club. */
@@ -384,7 +391,7 @@ function open(to: Screen, watch = false): void {
   if (to !== 'match') { overloads.clear(); gantry.park(); reset(); figures.forEach((f) => { f.root.position.y = 0; }); }
   if (to === 'rival') { faced = performance.now(); screens.face = match.players.findIndex((p) => p.team === 1 && p.number === match.grudge?.number); sound.land(1.6, 1); }
   if (to === 'match' && story?.tone && spoken(story).hype >= LINE) { stage.crowd.excite(2.2); sound.packed(); }
-  screens.go(to, match); if (to === 'tale') tale.show(story!); if (to === 'title') menu.arm(); if (to === 'lineup') $('kick').focus();
+  screens.go(to, match); document.body.classList.toggle('demo', demo); controls.drop(); seat(); if (to === 'tale') tale.show(story!); if (to === 'title') menu.arm(); if (to === 'lineup') $('kick').focus();
 }
 /** Kept between visits. A blocked or damaged store falls back to the defaults. */
 const saved = { level: 0, volume: 0.8, shake: 1, view: 'classic' as 'broadcast' | 'classic', quality: 'high' as Quality, slow: !matchMedia('(prefers-reduced-motion: reduce)').matches };
@@ -427,8 +434,15 @@ addEventListener('keydown', (e) => {
   if (e.code === 'KeyB' && !demo && !paused && match.phase !== 'over') changes.open(match);
   if (e.code === 'KeyC') { view = saved.view = view === 'classic' ? 'broadcast' : 'classic'; keep(); }
   if (e.code === 'KeyT') $('fps').hidden = $('panel').hidden = !$('panel').hidden;
-  if (e.code === 'KeyP') { paused = !paused; $('paused').hidden = !paused; }
+  if (e.code === 'KeyP') pause(!paused);
 });
+function pause(on: boolean): void { paused = on; $('paused').hidden = !on; if (!on) controls.drop(); }
+$('go-on').onclick = () => pause(false); $('quit').onclick = () => open('title'); $('t-pause').onclick = () => { if (!changes.on) pause(!paused); };
+$('t-bench').onclick = () => { if (!demo && !paused && match.phase !== 'over') changes.open(match); };
+// A finger on the final score goes on, as Space or R would.
+document.addEventListener('pointerup', (e) => { if (!touch.on || (e.target as HTMLElement).closest('button') || paused || screens.now !== 'match' || match.phase !== 'over' || performance.now() - whistled < 900) return; if (story) onward(); else { reset(); closeUp = 0; controls.drop(); } });
+// A call, a message, another app: the match waits.
+document.addEventListener('visibilitychange', () => { if (document.hidden && touch.on && screens.now === 'match' && !changes.on && match.phase !== 'over') pause(true); });
 
 type Row = [string, keyof Tuning, number, number, number];
 const rows: Row[] = [

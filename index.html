@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>PURE BRUTALISM</title></head>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>PURE BRUTALISM</title></head>
 <body>
 <canvas id="view"></canvas>
 <div class="vignette"></div>
@@ -12,13 +12,23 @@
       <button id="resume" data-about="Pick the story up where you left it." hidden>CONTINUE</button>
       <button id="feud" data-about="Two matches against Anvil. What happens in the first follows you into the second.">BLOOD FEUD</button>
       <button id="watch" data-about="Both clubs play without you.">WATCH</button>
-      <button id="keys" data-about="Keyboard and gamepad.">CONTROLS</button>
+      <button id="keys" data-about="Keyboard, gamepad and touch.">CONTROLS</button>
       <button id="setup" data-about="Difficulty, sound, camera and graphics.">SETTINGS</button>
       <p id="about"></p>
     </nav>
     <section data-page="controls" hidden>
       <h2>CONTROLS</h2>
-      <table><thead><tr><th></th><th>Keyboard</th><th>Gamepad</th></tr></thead><tbody>
+      <table class="thumbs"><tbody>
+        <tr><th>Move</th><td>Left thumb, anywhere</td></tr>
+        <tr><th>Sprint</th><td>Push past the ring</td></tr>
+        <tr><th>Shoot, pass, tackle</th><td>Tap the big button</td></tr>
+        <tr><th>Lob, slide tackle</th><td>Hold the big button</td></tr>
+        <tr><th>Curve a shot</th><td>Slide from the big button to the small one</td></tr>
+        <tr><th>Switch player</th><td>Tap the small button</td></tr>
+        <tr><th>Link-Up</th><td>Its button, when it lights up</td></tr>
+        <tr><th>Bench, pause</th><td>Top corners</td></tr>
+      </tbody></table>
+      <table class="desk"><thead><tr><th></th><th>Keyboard</th><th>Gamepad</th></tr></thead><tbody>
         <tr><th>Move</th><td>WASD or arrows</td><td>Left stick</td></tr>
         <tr><th>Shoot, pass, tackle</th><td>Space</td><td>A</td></tr>
         <tr><th>Slide tackle</th><td>Hold Space</td><td>Hold A</td></tr>
@@ -61,7 +71,13 @@
   <div class="cols"><div id="change-off"></div><div id="change-on"></div></div>
   <button id="change-done">PLAY ON</button>
 </section>
-<div id="paused" hidden>PAUSED</div>
+<div id="paused" hidden><b>PAUSED</b><button id="go-on">PLAY ON</button><button id="quit">QUIT TO TITLE</button></div>
+<div id="touch">
+  <div id="deck"></div><div id="thumb-left"></div>
+  <div id="thumb-right"><span id="t-link">Link-Up</span><span id="t-curve">Switch</span><span id="t-fire">Tackle</span></div>
+  <div id="stick"><i></i></div>
+  <button id="t-pause" aria-label="Pause"><i></i></button><button id="t-bench">BENCH</button>
+</div>
 <div class="stamina"><span id="who"></span><div><i id="energy"></i><i id="stamina"></i></div></div>
 <div id="hint">
   <span><kbd>WASD</kbd>Move</span><span><kbd>Space</kbd>Pass, shoot / tackle (hold: lob / slide)</span><span><kbd>Shift</kbd>Sprint</span>

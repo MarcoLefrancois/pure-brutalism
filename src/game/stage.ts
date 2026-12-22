@@ -378,9 +378,12 @@ export class Stage {
     for (const p of this.smokes) if (p.s.visible) { p.t += dt; const a = p.t / 0.85; p.s.visible = a < 1; p.s.position.y += dt * 2.1; p.s.scale.setScalar(0.7 + a * 1.1); p.s.material.opacity = 1 * (1 - a * 0.5) * Math.sin(Math.min(1, a + 0.12) * Math.PI); }
     for (const p of this.steam) { p.t = (p.t + dt * p.v) % 3; const a = p.t / 3; p.s.position.x = p.x + Math.sin(p.t * 2 + p.x) * 0.6; p.s.position.y = p.y + a * 8; p.s.scale.setScalar(1.5 + a * 5.5); p.s.material.opacity = 0.3 * Math.sin(a * Math.PI); }
   }
+  /** On a phone held upright the picture stops above the thumbs. */
+  deck = 0;
+  get height(): number { return Math.max(1, innerHeight - this.deck); }
   resize(): void {
-    this.renderer.setSize(innerWidth, innerHeight, false); this.composer.setPixelRatio(this.renderer.getPixelRatio()); this.composer.setSize(innerWidth, innerHeight);
-    this.camera.aspect = innerWidth / Math.max(1, innerHeight); this.camera.updateProjectionMatrix();
+    this.renderer.setSize(innerWidth, this.height, false); this.composer.setPixelRatio(this.renderer.getPixelRatio()); this.composer.setSize(innerWidth, this.height);
+    this.camera.aspect = innerWidth / this.height; this.camera.updateProjectionMatrix();
   }
   /** On a narrow window the view widens, so that the same width of arena stays visible. */
   lens(fov: number): void {

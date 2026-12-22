@@ -8,7 +8,7 @@ const signed = (n: number, name: string) => (n ? `${name} ${n > 0 ? '+' : '−'}
 
 /** The page between two matches, and the one after the last. */
 export class Tale {
-  private at = 0; private since = 0; private s!: Story; private readonly stick = new Stick();
+  private at = 0; private since = 0; /** A first tap on a card only shows where it leads. */ private peek = false; private s!: Story; private readonly stick = new Stick();
   constructor(private readonly told: { tick(): void; press(): void; changed(): void; speak(t: Tone): void; leave(): void }) {}
 
   show(s: Story): void { this.s = s; this.since = performance.now(); this.stick.arm(); this.at = s.second ? 0 : doubtful(s).length; this.draw(); $('tale').scrollTop = 0; }
@@ -36,10 +36,10 @@ export class Tale {
       $('tale-acts').replaceChildren(...(Object.keys(TONES) as Tone[]).map((t) => {
         const c = el('button', ''), k = TONES[t], r = rival(s, t), heat = spoken(s, t).heat; c.dataset.tone = t;
         c.append(el('b', t), el('q', k.quote(star, target(s)?.name)), el('span', `Now: ${shift(k.now)}`), el('span', `Promise: ${k.promise(star, target(s)?.name)}.`), el('small', `Kept: ${shift(k.kept)}. Broken: ${shift(k.broken)}.`), el('em', r ? `${r.man.name} comes ${heat > LINE ? 'again and again' : heat > 50 ? 'for you' : 'now and then'}.` : 'Nobody comes for you.'));
-        c.onclick = () => { if (this.ready) { this.told.press(); this.told.speak(t); } }; return c;
+        c.onclick = () => { if (this.peek) { this.peek = false; this.go(this.items.indexOf(c)); return; } if (this.ready) { this.told.press(); this.told.speak(t); } }; return c;
       }));
     }
-    this.items.forEach((c, i) => { c.onpointermove = () => this.go(i); c.onfocus = () => this.go(i); }); this.mark();
+    this.items.forEach((c, i) => { c.onpointerdown = (e) => { this.peek = e.pointerType !== 'mouse' && this.at !== i && !!c.dataset.tone; }; c.onpointermove = (e) => { if (e.pointerType === 'mouse') this.go(i); }; c.onfocus = () => this.go(i); }); this.mark();
   }
   /** Two gauges. Lit: where things stand. Hollow: where the words under the cursor would take them. */
   private gauges(): void {

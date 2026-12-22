@@ -1,10 +1,13 @@
 import { NO_INPUT, type Input } from '../core/match';
+import type { Touch } from './touch';
 
 /** Keyboard by physical position (event.code), plus the first gamepad found. */
 export class Controls {
   private readonly keys = new Set<string>();
   /** Keys tapped between two ticks still count for one tick. */
   private readonly tapped = new Set<string>();
+  /** Two thumbs on a phone, the third way to play. */
+  touch?: Touch;
   constructor(onAny: () => void) {
     addEventListener('keydown', (e) => {
       if (e.target instanceof HTMLInputElement && e.code !== 'KeyT') return;
@@ -16,7 +19,7 @@ export class Controls {
     addEventListener('blur', () => { this.keys.clear(); this.tapped.clear(); });
   }
   /** Leaves a menu: whatever is still held down there does not shoot here. */
-  drop(): void { this.keys.clear(); this.tapped.clear(); this.let = true; }
+  drop(): void { this.keys.clear(); this.tapped.clear(); this.let = true; this.touch?.drop(); }
   private let = false;
   private pad(): Gamepad | undefined { return [...navigator.getGamepads()].find((g) => g?.connected) ?? undefined; }
   read(): Input {
@@ -31,10 +34,13 @@ export class Controls {
       curve: on('KeyQ') || !!g?.buttons[3]?.pressed || !!g?.buttons[6]?.pressed,
     };
     if (g && Math.hypot(g.axes[0], g.axes[1]) > 0.2) { i.x = g.axes[0]; i.y = g.axes[1]; }
+    const t = this.touch?.read(); if (t) { if (t.x || t.y) { i.x = t.x!; i.y = t.y!; } i.sprint ||= !!t.sprint; i.fire ||= !!t.fire; i.curve ||= !!t.curve; i.link ||= !!t.link; }
     this.tapped.clear();
     return i;
   }
   rumble(strong: number, weak: number, ms: number): void {
+    // A phone has one motor and no strength to choose: a harder blow lasts longer.
+    if (this.touch?.on) navigator.vibrate?.(Math.round(Math.min(220, ms * Math.max(strong, weak) * 0.45)));
     void this.pad()?.vibrationActuator?.playEffect('dual-rumble', { duration: ms, strongMagnitude: strong, weakMagnitude: weak }).catch(() => {});
   }
 }
