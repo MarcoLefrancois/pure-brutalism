@@ -1,5 +1,9 @@
 # PURE BRUTALISM
 
+[![Illustration de PURE BRUTALISM : le numéro 8 des Boilermen tient la balle devant le capitaine d'Anvil, dans l'arène The Iron Boiler](docs/title.jpg)](https://marcolefrancois.github.io/pure-brutalism/)
+
+*Illustration de présentation. Un clic ouvre le jeu.*
+
 Un jeu de sport d'arène original, dans le navigateur : deux clubs, deux mi-temps de 90 secondes, des buts et des coups d'épaule. TypeScript, Three.js et Vite ; le son est synthétisé.
 
 **Jouer : https://marcolefrancois.github.io/pure-brutalism/** (clavier, manette ou pouces sur un téléphone ; les commandes sont dans le menu CONTROLS).
