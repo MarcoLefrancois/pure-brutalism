@@ -13,7 +13,7 @@ async function load(name: string): Promise<Sculpt> {
   map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 8; return { geometry: g, map };
 }
 /** Who has been sculpted so far. Anyone missing, or a file that will not load, keeps the body made in code. */
-const SCULPTED: Record<string, string> = { Ramsden: 'nine', Stannard: 'one' };
+const SCULPTED: Record<string, string> = { Ramsden: 'nine', Stannard: 'one', Garrick: 'two' };
 const ready = new Map<string, Sculpt>();
 export const sculpts = Promise.all(Object.entries(SCULPTED).map(async ([who, file]) => { try { ready.set(who, await load(file)); } catch (e) { console.warn('sculpt', e); } }));
 export const sculpted = (who?: string): Sculpt | undefined => (who ? ready.get(who) : undefined);

@@ -1,7 +1,7 @@
 """A player, sculpted from paintings of him: front, back and left side. Widths are measured on the front picture and depths
 on the side one; Sculta lofts the solids; this script raises the plates, melts the pictures together round each part, and ties
 everything to our skeleton. Pixels are those of a 1659 x 2212 view; his right side mirrors his left. Each player has his marks.
-Run: uv run --with numpy --with pillow --with opencv-python-headless python tools/sculpt/sculpt.py <nine|one> <folder of the views> [preview folder]"""
+Run: uv run --with numpy --with pillow --with opencv-python-headless python tools/sculpt/sculpt.py <nine|one|two> <folder of the views> [preview folder]"""
 import importlib, json, math, subprocess, sys, os
 import numpy as np, cv2
 HERE = os.path.dirname(os.path.abspath(__file__)); OUT = os.path.join(HERE, '..', '..', 'public', 'sculpt')
@@ -185,7 +185,7 @@ def preview(pieces, names, dst):
     shutil.rmtree(tmp)
 
 def main():
-    load(sys.argv[2]); os.makedirs(OUT, exist_ok=True); rec = os.path.join(HERE, NAME + '.sculta'); obj = os.path.join(HERE, NAME + '.obj'); open(rec, 'w').write(recipe())
+    load(sys.argv[2]); globals().get('RETOUCH', lambda *_: None)(IM, sys.argv[2]); os.makedirs(OUT, exist_ok=True); rec = os.path.join(HERE, NAME + '.sculta'); obj = os.path.join(HERE, NAME + '.obj'); open(rec, 'w').write(recipe())
     r = subprocess.run(f'npx -y sculta-3d@0.4.7 eval --scene --out "{obj}" "{rec}"', shell=True, capture_output=True, text=True, encoding='utf8'); print(r.stdout[-1500:], r.stderr[-500:])
     pos, nor, uv, bi, bw, idx = [], [], [], [], [], []; base = 0; solids = read(obj); pieces = bake(solids) + extras(); os.remove(obj)
     if len(sys.argv) > 3: preview([p[:2] for p in pieces], [n for n in solids for _ in range(2 if n in ('arm', 'leg', 'pad') else 1)], sys.argv[3])
