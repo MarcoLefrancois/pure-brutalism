@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import './style.css';
-import { BREAKER, ENERGY, breathOf, KINDS, OVERLOAD, SPOTS, charged, SHUTTERS, heldBy, multiplier, shutterLift, shutterWarns, BALL_R, TICK, attackDir, createMatch, type GameEvent, type Match, GOAL_TICKS } from '../core/match';
+import { INJURY_TICKS, BREAKER, ENERGY, breathOf, KINDS, OVERLOAD, SPOTS, charged, SHUTTERS, heldBy, multiplier, shutterLift, shutterWarns, BALL_R, TICK, attackDir, createMatch, type GameEvent, type Match, GOAL_TICKS } from '../core/match';
 import { play } from '../core/session';
 import { CELEBRATIONS, type Celebration } from './celebrate';
 import { MASS, type Role } from '../core/squads';
@@ -9,6 +9,7 @@ import { Sound } from './audio';
 import { Controls } from './controls';
 import { Figure, type Pose } from './figure';
 import { Debris } from './fx';
+import { GRAB, Gantry, lifted } from './gantry';
 import { Menu } from './menu';
 import { Meter } from './meter';
 import { OVERLOAD_COLORS, Overloads } from './overloads';
@@ -30,15 +31,21 @@ sound.prepare();
 const controls = new Controls(() => { sound.unlock(); $('hint').classList.add('dim'); });
 /** Silhouettes tell the roles apart before any label does. */
 const BULK: Record<Role, number> = { Goalkeeper: 1.12, Tank: 1.24, Enforcer: 1.1, Disruptor: 1, Playmaker: 0.93, Striker: 0.93 };
-const figures = match.players.map((p, i) => {
+type Who = { team: 0 | 1; role: Role; number: number; name?: string };
+const build = (p: Who, i: number) => {
   const gk = p.role === 'Goalkeeper', kit = p.team ? (gk ? KITS.anvilKeeper : KITS.anvil) : gk ? KITS.boilermenKeeper : KITS.boilermen;
   return new Figure({ role: p.role, number: p.number, name: p.name, kit, seed: i }, BULK[p.role], MASS[p.role]);
-});
+};
+/** Everyone who can appear, the bench included, built once. `figures` holds who stands in each place right now. */
+const cast = new Map<string, Figure>(), keyOf = (p: Who) => `${p.team}|${p.number}`;
+const crew: Who[] = [...match.players, ...match.bench.flatMap((l, team) => l.map((q) => ({ ...q, team: team as 0 | 1 })))];
+crew.forEach((p, i) => cast.set(keyOf(p), build(p, i)));
+const figures = match.players.map((p) => cast.get(keyOf(p))!);
 /** How much of a sound or a shake reaches the camera from there. */
 const nearby = (x: number, z: number) => Math.max(0, 1 - Math.hypot(x - focus.x, z - focus.z) / 26);
-figures.forEach((f, i) => {
-  stage.scene.add(f.root); const mass = MASS[match.players[i].role], at = f.root.position;
-  f.onStep = (v) => { const n = nearby(at.x, at.z); if (mass > 1.2 || i === match.active) sound.step(mass, n * Math.min(1, v / 9)); if (mass > 1.5) trauma = Math.max(trauma, 0.17 * n); if (v > 7) debris.burst(at.x, 0.05, at.z, mass > 1.2 ? 4 : 1, 1.6, 0x6d6a66, 0.07 * mass); };
+crew.forEach((who) => {
+  const f = cast.get(keyOf(who))!; f.root.visible = false; stage.scene.add(f.root); const mass = MASS[who.role], at = f.root.position;
+  f.onStep = (v) => { const n = nearby(at.x, at.z); if (mass > 1.2 || f === figures[match.active]) sound.step(mass, n * Math.min(1, v / 9)); if (mass > 1.5) trauma = Math.max(trauma, 0.17 * n); if (v > 7) debris.burst(at.x, 0.05, at.z, mass > 1.2 ? 4 : 1, 1.6, 0x6d6a66, 0.07 * mass); };
   f.onStrike = (floor) => {
     if (screens.staged) { if (floor) { screens.thump(); sound.land(mass, 0.5); stage.crack(at.x, at.z + 0.3, 2.6); stage.dust(at.x, at.z, 3); } return; }
     if (!floor) { sound.land(mass * 0.7, 0.8); trauma = Math.max(trauma, 0.22); return; }
@@ -46,6 +53,15 @@ figures.forEach((f, i) => {
   };
   f.onLand = () => { const n = nearby(at.x, at.z); sound.land(mass, n); trauma = Math.min(1, Math.max(trauma, (0.2 + 0.16 * mass) * n)); debris.burst(at.x, 0.1, at.z, 10 + Math.round(mass * 10), 4.5, 0x77736e, 0.13 * mass); stage.dust(at.x, at.z, 1.5 + mass); if (mass > 1.05) stage.crack(at.x, at.z, 1.3 + mass * 0.8); };
 });
+
+/** Puts the right body in each place after a substitution or a new match. */
+function field(): void {
+  match.players.forEach((p, i) => {
+    const f = cast.get(keyOf(p))!; if (figures[i] !== f) { figures[i].root.visible = false; figures[i] = f; f.root.rotation.y = Math.atan2(p.fx, p.fy); }
+    f.root.visible = !p.out; f.root.rotation.z = 0;
+  });
+}
+const gantry = new Gantry(stage.scene), harness = new THREE.Vector3();
 
 const marker = new THREE.Mesh(new THREE.RingGeometry(0.95, 1.1, 40), new THREE.MeshBasicMaterial({ color: COLORS.cyan }));
 marker.rotation.x = -Math.PI / 2;
@@ -99,6 +115,10 @@ function onEvent(e: GameEvent): void {
       debris.burst(e.x, 1.7, e.y * 0.97, 34 + 14 * e.held, 10, c, 0.11, 0, -Math.sign(e.y) * 5); trauma = Math.min(1, trauma + 0.2 + 0.1 * e.held); if (match.players[e.by].team === 0) controls.rumble(0.1, 0.9, 80);
       $('power').animate([{ transform: 'translateX(-50%) scale(1.22)' }, { transform: 'translateX(-50%) scale(1)' }], { duration: 260, easing: 'ease-out' }); break;
     }
+    case 'injury': {
+      sound.injury(); trauma = 1; spot = undefined; stage.crowd.excite(2.2); hurt[e.victim] = 1; debris.burst(e.x, 1.2, e.y, 46, 9, COLORS.amber, 0.12); controls.rumble(1, 1, 700);
+      say(`${label(e.victim).toUpperCase()} IS OUT`, `+${e.points} points ${match.squads[e.team].short} · ${e.on ? `${e.on.number} ${e.on.role} comes on` : 'Bench empty'}`, e.team); break;
+    }
     case 'spent': { const n = nearby(e.x, e.y); sound.spent(n); debris.burst(e.x, 1.5, e.y, 26, 8, COLORS.amber, 0.09); for (let i = 0; i < 4; i++) stage.smoke(e.x + Math.random() - 0.5, 1 + i * 0.3, e.y + Math.random() - 0.5); if (e.victim === match.active) controls.rumble(1, 0.5, 420); break; }
     case 'spring': sound.spring(nearby(e.x, e.y)); debris.burst(e.x, 1.7, e.y * 0.97, 8, 5, 0xe9e2d2, 0.08); break;
     case 'shutter': { const z = SHUTTERS[e.index].y, n = nearby(0, z); sound.shutter(e.move, n); if (e.move === 'shut') { trauma = Math.max(trauma, 0.3 * n); stage.dust(0, z - 2, 1.6); stage.dust(0, z + 2, 1.6); debris.burst(0, 0.2, z, 14, 4, 0x77736e, 0.12); } break; }
@@ -145,7 +165,7 @@ function tick(): void {
   const input = controls.read(), pressed = input.curve && !switchHeld; switchHeld = input.curve;
   const was = match.phase; prev = now; play(match, demo ? undefined : input, pressed, tuning); now = snap();
   // Kickoff teleports everyone: do not interpolate across it.
-  if (match.phase === 'kickoff' && was !== 'kickoff') { prev = now; past.length = 0; hurt.fill(0); closeUp = 0; scorer = -1; if (was !== 'half') say('', ''); else say('SECOND HALF', '', undefined); }
+  if (match.phase === 'kickoff' && was !== 'kickoff') { prev = now; past.length = 0; hurt.fill(0); closeUp = 0; scorer = -1; if (was === 'injury') { field(); gantry.park(); } if (was !== 'half') say('', ''); else say('SECOND HALF', '', undefined); }
   match.events.forEach(onEvent);
 }
 
@@ -153,16 +173,20 @@ function tick(): void {
 let lastOn = 0;
 function draw(dt: number, a: number): void {
   const frozen = match.freeze > 0, fdt = frozen ? 0 : dt;
+  const since = match.phase === 'injury' ? (INJURY_TICKS - match.timer + a) / 60 : -1;
   match.players.forEach((p, i) => {
+    if (p.out) return;
     const f = figures[i], q = prev.p[i], r = now.p[i];
     f.root.position.set(q.x + (r.x - q.x) * a, 0, q.y + (r.y - q.y) * a);
+    const gone = since >= 0 && i === match.hurt; if (gone && since > GRAB) { f.root.position.y = lifted(since); f.root.rotation.z = Math.sin((since - GRAB) * 3.2) * 0.09 * Math.exp(-(since - GRAB) * 0.4); }
     const want = Math.atan2(p.fx, p.fy), d = Math.atan2(Math.sin(want - f.root.rotation.y), Math.cos(want - f.root.rotation.y));
     if (match.phase !== 'goal' || i !== scorer) f.root.rotation.y += d * (1 - Math.exp(-fdt * 17 / p.mass));
-    const pose: Pose = match.phase === 'goal' && i === scorer && p.mode === 'free' && (Math.hypot(p.vx, p.vy) < 0.6 || f.cheering) ? 'cheer' : p.mode === 'free' ? (match.brains[i].windup > 0 ? 'windup' : 'run') : p.mode;
+    const pose: Pose = gone ? (since > GRAB ? 'hung' : 'down') : match.phase === 'goal' && i === scorer && p.mode === 'free' && (Math.hypot(p.vx, p.vy) < 0.6 || f.cheering) ? 'cheer' : p.mode === 'free' ? (match.brains[i].windup > 0 ? 'windup' : 'run') : p.mode;
     const goalie = p.role === 'Goalkeeper' && match.ball.owner !== i && match.phase === 'play', bear = Math.atan2(match.ball.x - p.x, match.ball.y - p.y) - f.root.rotation.y;
     // In the rules a dive goes along y; here that is left or right of the way the keeper faces.
     f.update(fdt, { pose, vx: p.vx, vz: p.vy, carrying: match.ball.owner === i, left: p.timer, side: p.side * (Math.sin(f.root.rotation.y) > 0 ? -1 : 1), reach: p.reach, act, tired: match.phase === 'over' ? 0 : THREE.MathUtils.clamp(1.3 - p.energy / ENERGY.low, 0, 1) * +(p.energy < ENERGY.low), gaze: goalie ? Math.atan2(Math.sin(bear), Math.cos(bear)) : undefined });
-    if (p.energy < ENERGY.low && (smoulder[i] -= fdt) <= 0) { smoulder[i] = 0.07 + 0.16 * (p.energy / ENERGY.low) + Math.random() * 0.04; stage.smoke(f.root.position.x + (Math.random() - 0.5) * 0.25, p.mode === 'down' ? 0.6 : 1.8, f.root.position.z + (Math.random() - 0.5) * 0.25); }
+    if (gone) { f.root.updateMatrixWorld(true); f.bones.chest.getWorldPosition(harness); if (since < GRAB) harness.y = 0.9; else harness.y += 0.35; gantry.update(since, r.x, r.y, harness); }
+    if (p.energy < ENERGY.low && (smoulder[i] -= fdt) <= 0) { smoulder[i] = 0.07 + 0.16 * (p.energy / ENERGY.low) + Math.random() * 0.04; stage.smoke(f.root.position.x + (Math.random() - 0.5) * 0.25, f.root.position.y + (p.mode === 'down' && !gone ? 0.6 : 1.8), f.root.position.z + (Math.random() - 0.5) * 0.25); }
     f.material.emissive.setRGB(1, 0.85, 0.6); hurt[i] = Math.max(0, hurt[i] - fdt * 7); f.material.emissiveIntensity = hurt[i];
   });
   if (match.ball.owner >= 0) lastOn = match.ball.owner;
@@ -194,15 +218,16 @@ function draw(dt: number, a: number): void {
   tilt += ((view === 'classic' ? 1 : 0) - tilt) * (1 - Math.exp(-dt * 6));
   const far = 0.84 + (zoom - 1.08) * 1.15; eye.set(cx, (17.5 + 13 * tilt) * far, cz + (22.5 - 9 * tilt) * far); look.set(cx, 0.8, cz - 0.6 + tilt);
   // A goal belongs to its scorer: the camera drops to their eye level.
-  const hero = match.phase === 'goal' && scorer >= 0 && match.timer < GOAL_TICKS - 24 ? figures[scorer].root.position : undefined;
+  // An injury belongs to the injured, all the way up.
+  const star = match.phase === 'goal' && match.timer < GOAL_TICKS - 24 ? scorer : since > 0.22 ? match.hurt : -1, hero = star >= 0 ? figures[star].root.position : undefined;
   closeUp = hero ? closeUp + (1 - closeUp) * (1 - Math.exp(-dt * 7)) : 0; document.body.classList.toggle('goal', !!hero);
   if (hero) {
     // Of a few angles, the first with no pylon in the way. The scorer turns to face it.
     const e = closeUp, inward = -Math.sign(hero.x) || 1;
     const spots = [0.6, 0.95, 0.25, 1.3, -0.2, 1.7, -0.6, 2.1].map((a) => ({ x: hero.x + inward * Math.sin(a) * 9, z: Math.min(16, hero.z + Math.cos(a) * 9) }));
-    const clear = (q: { x: number; z: number }) => [...match.pylons.map((p) => ({ x: p.x, y: p.y, r: 2.9 })), ...match.players.filter((p) => p.id !== scorer).map((p) => ({ x: p.x, y: p.y, r: 1.5 }))].every((p) => { const vx = q.x - hero.x, vz = q.z - hero.z, u = THREE.MathUtils.clamp(((p.x - hero.x) * vx + (p.y - hero.z) * vz) / (vx * vx + vz * vz), 0, 1); return Math.hypot(hero.x + vx * u - p.x, hero.z + vz * u - p.y) > p.r || (u === 0 && p.r < 2); });
-    const q = (spot ??= spots.find(clear) ?? spots[0]), f = figures[scorer].root, d = Math.atan2(q.x - hero.x, q.z - hero.z) - f.rotation.y; f.rotation.y += Math.atan2(Math.sin(d), Math.cos(d)) * (1 - Math.exp(-dt * 9));
-    eye.lerp(tagAt.set(q.x, 1.15, q.z), e); look.lerp(tagAt.set(hero.x, 1.55, hero.z), e); }
+    const clear = (q: { x: number; z: number }) => [...match.pylons.map((p) => ({ x: p.x, y: p.y, r: 2.9 })), ...match.players.filter((p) => p.id !== star).map((p) => ({ x: p.x, y: p.y, r: 1.5 }))].every((p) => { const vx = q.x - hero.x, vz = q.z - hero.z, u = THREE.MathUtils.clamp(((p.x - hero.x) * vx + (p.y - hero.z) * vz) / (vx * vx + vz * vz), 0, 1); return Math.hypot(hero.x + vx * u - p.x, hero.z + vz * u - p.y) > p.r || (u === 0 && p.r < 2); });
+    const q = (spot ??= spots.find(clear) ?? spots[0]), f = figures[star].root, d = Math.atan2(q.x - hero.x, q.z - hero.z) - f.rotation.y; if (since < 0 || since > GRAB) f.rotation.y += Math.atan2(Math.sin(d), Math.cos(d)) * (1 - Math.exp(-dt * 9));
+    eye.lerp(tagAt.set(q.x, 1.15, q.z), e); look.lerp(tagAt.set(hero.x, 1.55 + (hero.y > 0 ? Math.min(1.7, hero.y * 0.9) : 0) + hero.y * 0.86, hero.z), e); }
   stage.lens(34); stage.camera.position.copy(eye); stage.camera.lookAt(look); stage.camera.updateMatrixWorld();
   marker.visible &&= !hero; aim.visible &&= !hero; holder.visible &&= !hero;
   const tag = $('tag'); tag.hidden = !!hero || match.active < 0; tagAt.set(me.x, 3.75, me.z).project(stage.camera);
@@ -223,6 +248,7 @@ function board(): void {
   match.breakers.forEach((h, i) => { const el = $(`br${i}`); el.dataset.team = String(h); el.style.setProperty('--left', h < 0 ? '1' : (match.springs[i] / BREAKER.holds).toFixed(2)); });
   for (const [id, team] of [['mult-a', 0], ['mult-b', 1]] as const) { put(id, heldBy(match, team) > 1 ? `×${multiplier(match, team)}` : ''); }
   match.power.forEach((left, team) => left.forEach((n, kind) => { const el = chips[team][kind]; if (el.hidden !== n <= 0) el.hidden = n <= 0; if (n > 0) el.style.setProperty('--left', String(n / OVERLOAD.lasts)); }));
+  (['bench-a', 'bench-b'] as const).forEach((id, team) => { const n = String(match.bench[team].length); if ($(id).dataset.n !== n) $(id).dataset.n = n; });
   put('arrow-a', right ? '▶' : '◀'); put('arrow-b', right ? '◀' : '▶');
   stage.goals.forEach((g, i) => g.emissive.setHex((i === 1) === right ? COLORS.cyan : COLORS.red));
 }
@@ -242,12 +268,12 @@ function frame(t: number): void {
   draw(dt, bank / TICK);
 }
 
-function reset(): void { match = createMatch((Math.random() * 1e9) | 0); prev = now = snap(); past.length = 0; hurt.fill(0); say('', ''); scorer = -1; bank = 0; stage.clean(); }
+function reset(): void { match = createMatch((Math.random() * 1e9) | 0); prev = now = snap(); past.length = 0; hurt.fill(0); say('', ''); scorer = -1; bank = 0; stage.clean(); gantry.park(); field(); }
 function open(to: 'title' | 'lineup' | 'match', watch = false): void {
   paused = false; $('paused').hidden = true; if (to !== 'title') sound.unlock();
   if (to === 'match') { demo = watch; reset(); stage.crowd.excite(1); sound.clock(true); figures.forEach((f, i) => { f.root.rotation.y = Math.atan2(match.players[i].fx, match.players[i].fy); }); }
   marker.visible = aim.visible = holder.visible = trail.visible = to === 'match'; $('tag').hidden = true;
-  if (to !== 'match') overloads.clear();
+  if (to !== 'match') { overloads.clear(); gantry.park(); reset(); figures.forEach((f) => { f.root.position.y = 0; }); }
   screens.go(to, match); if (to === 'title') menu.arm(); if (to === 'lineup') $('kick').focus();
 }
 /** Kept between visits. A blocked or damaged store falls back to the defaults. */
@@ -309,7 +335,7 @@ $('copy').onclick = async () => { await navigator.clipboard.writeText(JSON.strin
 $('quality').onclick = () => setQuality(quality === 'high' ? 'low' : 'high');
 buildPanel();
 // Draw a shattered pylon once, off the clock, so its first appearance in play costs nothing.
-stage.updatePylon(0, 3, 0); draw(0, 0); if (demo) open('match', true); else open('title');
+gantry.update(1, 0, 0, harness.set(0, 1, 0)); stage.updatePylon(0, 3, 0); draw(0, 0); gantry.park(); if (demo) open('match', true); else open('title');
 requestAnimationFrame(frame);
 
 if (import.meta.env.DEV) Object.assign(window, { __hit: { get match() { return match; }, meter, stage, open, screens } });

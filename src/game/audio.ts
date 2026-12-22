@@ -118,6 +118,17 @@ export class Sound {
     if (!this.ctx || near < 0.08) return; const out = this.stone(620, 0.5 * this.weight, 0.5);
     this.voice('triangle', 165, 82, 0.4 * near, 0.22, out, 0.004); this.thud(420, 1.1 * near, 0.09, out, 0.14); this.strike(0.18 * near, 0.3);
   }
+  /** An injury: one dry snap, then the crane. Bridge rolling, hydraulics down, the claw, the slow lift, a brief siren far under it. */
+  injury(): void {
+    if (!this.ctx) return; const out = this.stone(900, 0.7 * this.weight, 0.5), far = this.stone(420, 0.8 * this.weight, 0.7);
+    this.thud(2400, 1.5, 0.025, out); this.thud(1100, 1.2, 0.05, out, 0.02); this.strike(0.55, 0.2);
+    this.voice('triangle', 44, 52, 0.5, 0.9, far, 0.15, 0.1); this.thud(260, 0.7, 0.8, far, 0.1);
+    this.voice('sawtooth', 70, 48, 0.28, 0.75, far, 0.08, 0.45); this.thud(700, 0.35, 0.7, far, 0.45);
+    this.voice('triangle', 150, 88, 0.7, 0.14, out, 0.003, 1.22); this.thud(900, 1.3, 0.07, out, 1.22); this.voice('sine', 62, 40, 0.9, 0.4, far, 0.005, 1.24);
+    this.voice('sawtooth', 46, 66, 0.3, 1.9, far, 0.2, 1.45);
+    for (const at of [0.5, 1.0, 1.5]) this.voice('triangle', 208, 156, 0.2, 0.42, far, 0.06, at);
+    this.cheer(0.3, 2.6);
+  }
   /** The last of a man's strength: a dull crack, then the air going out of him. */
   spent(near: number): void {
     if (!this.ctx || near < 0.08) return; const out = this.stone(480, 0.6 * this.weight, 0.5);

@@ -107,3 +107,7 @@ body.goal :is(#hint, .stamina, #panel) { visibility: hidden; }
   .menu { bottom: 3vh; max-height: 94vh; width: min(54vw, 640px); } .menu section { background: rgba(10, 11, 14, .93); padding: 10px 16px; } .menu p { font-size: 14px; margin-top: 6px; } .menu nav { margin-bottom: 0; }
   .menu table { font-size: 13px; } .menu section > button { margin-top: 6px; } .menu nav button { font-size: 28px; min-height: 40px; }
 }
+/* Three men on the bench, one mark each. */
+.club b { position: relative; } .bench { position: absolute; left: 0; bottom: -9px; display: flex; gap: 4px; } .b .bench { left: auto; right: 0; }
+.bench u { width: 13px; height: 4px; background: rgba(233, 226, 210, .2); } .a .bench u { --on: var(--cyan); } .b .bench u { --on: var(--red); }
+.bench[data-n="3"] u, .bench[data-n="2"] u:nth-child(-n + 2), .bench[data-n="1"] u:first-child { background: var(--on); }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ENERGY, damageOf, ARENA, BALL_R, BREAKER, BREAKERS, OVERLOAD, LOCKDOWN, SURGE, DEAD_WEIGHT, SPOTS, SHUTTER, SHUTTERS, multiplier, shutterShut, NO_INPUT, attackDir, createMatch, step, type GameEvent, type Input, type Match } from '../src/core/match';
+import { ENERGY, INJURY, INJURY_TICKS, damageOf, ARENA, BALL_R, BREAKER, BREAKERS, OVERLOAD, LOCKDOWN, SURGE, DEAD_WEIGHT, SPOTS, SHUTTER, SHUTTERS, multiplier, shutterShut, NO_INPUT, attackDir, createMatch, step, type GameEvent, type Input, type Match } from '../src/core/match';
 import { aiInputs } from '../src/core/ai';
 import { play } from '../src/core/session';
 import { ARCHETYPE, type Attributes, type Role, type Squad } from '../src/core/squads';
@@ -283,4 +283,32 @@ describe('energy', () => {
     const m = duel(); m.players[0].energy = 30; m.players[1].energy = 95; run(m, 300, () => [idle, idle]); expect(m.players[0].energy).toBe(30);
     m.phase = 'half'; m.timer = 1; run(m, 2, () => [idle, idle]); expect(m.half).toBe(2); expect(m.players.map((p) => p.energy)).toEqual([50, 100]);
   });
+});
+
+describe('injuries', () => {
+  const real = () => { const m = createMatch(3); m.phase = 'play'; return m; };
+  /** Morozov's team hits player `id`, who has nothing left, until he stays down. */
+  const break_ = (m: Match, id: number, by: number, energy = 0) => {
+    const was = { ...INJURY }; INJURY.base = 1;
+    m.players.forEach((p, i) => { if (i !== id && i !== by) { p.y = p.team ? 15 : -15; } });
+    Object.assign(m.ball, { x: 20, y: -10, owner: -1, vx: 0, vy: 0 });
+    Object.assign(m.players[by], { x: -8, y: 0, fx: 1, fy: 0, mode: 'free', vx: 6, fireHeld: 0 }); Object.assign(m.players[id], { x: -5.6, y: 0, vx: 0, mode: 'free', timer: 0, energy });
+    const ev = run(m, 20, (i) => m.players.map((p) => (p.id === by ? { ...idle, x: 1, fire: i < 2 } : idle))); Object.assign(INJURY, was);
+    return ev.find((e) => e.type === 'injury');
+  };
+  const quiet = (m: Match) => () => m.players.map(() => idle);
+  it('is worth half a goal, multiplied by the breakers', () => {
+    for (const [held, points] of [[0, 5], [2, 8], [3, 10]] as const) { const m = real(); for (let i = 0; i < held; i++) { m.breakers[i] = 1; m.springs[i] = 600; } expect(break_(m, 6, 16)).toMatchObject({ victim: 6, team: 1, points }); expect(m.score).toEqual([0, points]); }
+  });
+  it('stops the clock, brings on the closest profile fresh, and keeps the breakers', () => {
+    const m = real(); m.breakers[1] = 0; m.springs[1] = 500; m.players[7].energy = 40; break_(m, 7, 16);
+    const clock = m.clock, spring = m.springs[1]; expect(m.phase).toBe('injury');
+    run(m, INJURY_TICKS + 5, quiet(m)); expect(m.phase).toBe('kickoff'); expect(m.clock).toBe(clock); expect(m.springs[1]).toBe(spring); expect(m.breakers).toEqual([-1, 0, -1]);
+    expect(m.players[7]).toMatchObject({ id: 7, team: 0, role: 'Striker', number: 10, energy: 100, mode: 'free' }); expect(m.bench[0]).toHaveLength(2);
+  });
+  it('with an empty bench the team plays short, and the match still ends', () => {
+    const m = real(); m.bench[0] = []; break_(m, 6, 16); run(m, INJURY_TICKS + 5, quiet(m)); expect(m.players[6].out).toBe(true);
+    let guard = 0; while (m.phase !== 'over' && guard++ < 60000) { play(m); expect(m.ball.owner).not.toBe(6); } expect(m.phase).toBe('over'); expect(m.players[6].y).toBe(-80);
+  });
+  it('spares anyone who still has energy', () => { const m = real(); expect(break_(m, 6, 16, 90)).toBeUndefined(); expect(m.players[6].energy).toBeLessThan(90); expect(m.phase).toBe('play'); });
 });

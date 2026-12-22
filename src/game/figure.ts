@@ -18,7 +18,7 @@ const cache = new Map<string, { geometry: THREE.BufferGeometry; shade: THREE.Buf
 /** Drawn only into the shadow map. */
 const UNSEEN = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false });
 const light = (look: Look) => { detail.value = 0.45; const g = buildBody(look); detail.value = 1; return g; };
-export type Pose = 'run' | 'tackle' | 'down' | 'windup' | 'recover' | 'dive' | 'proud' | 'fists' | 'folded' | 'ball' | 'cheer';
+export type Pose = 'run' | 'tackle' | 'down' | 'windup' | 'recover' | 'dive' | 'proud' | 'fists' | 'folded' | 'ball' | 'cheer' | 'hung';
 export interface Motion {
   pose: Pose;
   /** World velocity, metres per second. */
@@ -102,6 +102,10 @@ export class Figure {
     } else if (pose === 'cheer') {
       const act = q.act ?? 'fist', s = celebrate(act, this.since, set); drop = s.drop; stiff = s.stiff / Math.sqrt(m); swift = 24; fl = s.feet.slice(0, 3); fr = s.feet.slice(3);
       if (STRIKES[act].at.some((t) => this.since >= t && this.since - dt < t)) { this.yv -= STRIKES[act].floor ? 1.2 * m : 0.35; this.onStrike?.(STRIKES[act].floor); }
+    } else if (pose === 'hung') {
+      // Held by the harness: nothing answers any more, everything swings.
+      drop = 0; plant = false; stiff = 6.5 / Math.sqrt(m); damp = 0.22; set('hips', 0.1); set('spine', 0.22); set('chest', 0.3); set('neck', 0.45); set('head', 0.5, 0.12, 0.2);
+      set('armL', -0.3, 0.2); set('armR', -0.22, -0.16); set('foreL', -0.3); set('foreR', -0.2); set('legL', -0.3, 0.07); set('legR', -0.12, -0.08); set('shinL', 0.45); set('shinR', 0.25); set('footL', 0.55); set('footR', 0.6);
     } else if (pose === 'down') [drop, plant, stiff, damp] = this.fallen(q.left ?? 60, set, fl, fr);
     else if (pose === 'dive') [drop, plant, stiff, damp] = this.diving(q, set, fl, fr);
     else if (pose === 'tackle') {
