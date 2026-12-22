@@ -14,13 +14,13 @@ def RETOUCH(IM, folder):
     def lay(im, patch, alpha, x, y):
         h, w = patch.shape[:2]; a = alpha[..., None]; im[y:y + h, x:x + w] = (im[y:y + h, x:x + w] * (1 - a) + patch * a).astype(np.uint8)
     for v in ('front', 'back'):
-        im = IM[v]; k = im.shape[1] / 1659; s = (.86 if v == 'front' else 1.12) * k; patch = cv2.resize(pic, None, fx=s, fy=s, interpolation=cv2.INTER_CUBIC); h, w = patch.shape[:2]; alpha = np.zeros((h, w), np.float32)
+        im = IM[v]; k = im.shape[1] / 1659; s = (.86 if v == 'front' else 1.12 * R.LOW[1]) * k; patch = cv2.resize(pic, None, fx=s, fy=s, interpolation=cv2.INTER_CUBIC); h, w = patch.shape[:2]; alpha = np.zeros((h, w), np.float32)
         if v == 'front':  # his whole painted chest, melted into the plate
             cv2.rectangle(alpha, (int(w * .1), int(h * .13)), (int(w * .9), int(h * .9)), 1, -1); lay(im, patch, cv2.GaussianBlur(alpha, (0, 0), 7 * k), int(829 * k - w * .496), int(606 * k))
         else:             # only the figure, once the 1 is lifted off
             hide = np.zeros(im.shape[:2], np.uint8); y0, y1, x0, x1 = (int(a * k) for a in (572, 826, 768, 888)); box = im[y0:y1, x0:x1].min(2) > 128; hide[y0:y1, x0:x1] = cv2.dilate(cv2.morphologyEx(box.astype(np.uint8) * 255, cv2.MORPH_CLOSE, np.ones((25, 25))), np.ones((9, 9)))
             im[:] = cv2.inpaint(im, hide, 9, cv2.INPAINT_TELEA)
             for p in TWO: cv2.fillPoly(alpha, [(p * s).astype(np.int32)], 1, cv2.LINE_AA)
-            lay(im, patch, cv2.GaussianBlur(alpha, (0, 0), .8), int(829 * k - w * .496), int(700 * k - h * .488))
+            lay(im, patch, cv2.GaussianBlur(alpha, (0, 0), .8), int(829 * k - w * .496), int((R.LOW[0] + 2) * k - h * .488))
     # The teal guards of his forearms become leather.
     R.repaint(IM, (.5, .7, .98), R.FOREARMS)

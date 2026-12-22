@@ -24,6 +24,7 @@ def figure(pic, n, turn=0):
 
 def number(IM, view, old, fig, centre, height, pale=150):
     """Lift the painted number inside the box `old` off the plate and stencil the new one."""
+    if view == 'back' and pale == 128: centre, height = (centre[0], LOW[0]), height * LOW[1]
     im = IM[view]; k = im.shape[1] / 1659; x0, y0, x1, y1 = (int(a * k) for a in old); hide = np.zeros(im.shape[:2], np.uint8)
     box = (im[y0:y1, x0:x1].min(2) > pale).astype(np.uint8); hide[y0:y1, x0:x1] = cv2.dilate(cv2.morphologyEx(box, cv2.MORPH_CLOSE, np.ones((25, 25))), np.ones((9, 9))) * 255; im[:] = cv2.inpaint(im, hide, 9, cv2.INPAINT_TELEA)
     pic, ink = fig; s = height * k / pic.shape[0]; pic, ink = (cv2.resize(a, None, fx=s, fy=s, interpolation=cv2.INTER_AREA if s < 1 else cv2.INTER_CUBIC) for a in (pic, ink)); h, w = ink.shape
@@ -59,3 +60,22 @@ def band(IM, mid, front, tint, lift=0):
         im = IM[v].copy(); k = im.shape[1] / 1659; m = np.zeros(im.shape[:2], np.float32); cv2.fillPoly(m, [(np.array([(x if v == 'front' else 2 * mid - x, y) for x, y in front]) * k).astype(np.int32)], 1, cv2.LINE_AA)
         f = im.astype(np.float32); lum = f @ np.array([.114, .587, .299], np.float32); a = np.clip((f[..., 0] - f[..., 2] - 12) / 22, 0, 1) * m; a = cv2.GaussianBlur(a, (0, 0), .8)[..., None]
         IM[v + 'L'] = np.clip(f * (1 - a) + (lum[..., None] + lift * np.clip(lum[..., None] / 60, 0, 1)) * np.array(tint) * a, 0, 255).astype(np.uint8)
+
+# The name on his back: over the plate on the shirt for number 9's armour, on the plate itself for the goalkeeper's, whose number makes room. Pale on cloth, black on steel.
+LOW = (735, .8)
+def lettering(who, height, wide, tone):
+    """His name in paint that has seen some matches: chipped, and squeezed if it is long."""
+    from PIL import Image, ImageDraw, ImageFont
+    f = ImageFont.truetype('impact.ttf', 200); gap = 14; s = [f.getbbox(c) for c in who]; w = sum(b[2] - b[0] + gap for b in s) - gap; top, foot = min(b[1] for b in s), max(b[3] for b in s); im = Image.new('L', (w, foot - top)); d = ImageDraw.Draw(im); x = 0
+    for c, b in zip(who, s): d.text((x - b[0], -top), c, 255, f); x += b[2] - b[0] + gap
+    w = min(wide, w * height / im.height); ink = np.array(im.resize((int(w), int(height)), Image.LANCZOS), np.float32) / 255; h, w = ink.shape; g = np.random.default_rng(sum(map(ord, who)))
+    cloud = lambda r: (lambda a: (a - a.mean()) / a.std())(cv2.GaussianBlur(g.standard_normal((h, w)).astype(np.float32), (0, 0), r)); chips = np.clip(np.clip(cloud(2.4) * 2 - 4, 0, 1) + np.clip(cloud(1.3) * 2 - 4.6, 0, 1), 0, 1)
+    return np.clip((tone + 8 * cloud(6))[..., None] * np.array([.93, .98, 1.03]), 0, 235).astype(np.uint8), ink * (1 - .7 * chips)
+def name(IM, who, heavy):
+    im = IM['back']; k = im.shape[1] / 1659; x, y, height, wide = (829, 598, 52, 290) if heavy else (836, 557, 46, 212)
+    pic, ink = lettering(who.upper(), height * k, wide * k, 30 if heavy else 200); h, w = ink.shape; lay(im, pic, ink * .94, int(x * k - w / 2), int(y * k - h / 2))
+ONE = [(806,582),(857,582),(857,773),(882,774),(882,816),(781,816),(781,774),(802,773),(802,643),(776,642),(776,615),(786,607),(787,600)]
+def lower(IM):
+    """The goalkeeper's own number, painted with him, makes room too."""
+    im = IM['back']; k = im.shape[1] / 1659; x0, y0, x1, y1 = (int(a * k) for a in (770, 576, 888, 822)); m = np.zeros(im.shape[:2], np.uint8); cv2.fillPoly(m, [(np.array(ONE) * k).astype(np.int32)], 255, cv2.LINE_AA)
+    number(IM, 'back', (768, 572, 888, 826), (im[y0:y1, x0:x1].copy(), m[y0:y1, x0:x1].astype(np.float32) / 255), (829, 698), 246, 128)

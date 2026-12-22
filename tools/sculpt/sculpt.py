@@ -205,8 +205,18 @@ def preview(pieces, names, dst):
     for f in glob.glob(os.path.join(tmp, '*.png')): shutil.copy(f, dst)
     shutil.rmtree(tmp)
 
+def sign():
+    """His name goes on his back; the game says who he is."""
+    import re, retouch as R
+    who = {f: n for n, f in re.findall(r"(\w+): '(\w+)'", re.search(r'SCULPTED.*?\{(.*?)\}', open(os.path.join(HERE, '..', '..', 'src', 'game', 'sculpt.ts'), encoding='utf8').read(), re.S)[1])}[NAME]
+    heavy = FILES['back'].startswith('1-')
+    if NAME in ('one', 'anvil_one'): R.lower(IM)
+    # A bright patch of the plate was taken for the background: the paint of the letters would run into it.
+    if heavy: MASK['back'][540:660, 690:970] = 1
+    R.name(IM, who, heavy)
+
 def main():
-    load(sys.argv[2]); globals().get('RETOUCH', lambda *_: None)(IM, sys.argv[2]); os.makedirs(OUT, exist_ok=True); rec = os.path.join(HERE, NAME + '.sculta'); obj = os.path.join(HERE, NAME + '.obj'); open(rec, 'w').write(recipe())
+    load(sys.argv[2]); globals().get('RETOUCH', lambda *_: None)(IM, sys.argv[2]); sign(); os.makedirs(OUT, exist_ok=True); rec = os.path.join(HERE, NAME + '.sculta'); obj = os.path.join(HERE, NAME + '.obj'); open(rec, 'w').write(recipe())
     r = subprocess.run(f'npx -y sculta-3d@0.4.7 eval --scene --out "{obj}" "{rec}"', shell=True, capture_output=True, text=True, encoding='utf8'); print(r.stdout[-1500:], r.stderr[-500:])
     pos, nor, uv, bi, bw, idx, ink = [], [], [], [], [], [], []; base = 0; solids = read(obj); pieces = bake(solids); pieces = pieces + extras(pieces); os.remove(obj)
     if len(sys.argv) > 3: preview([p[:2] for p in pieces], [n for n in solids for _ in range(2 if n in ('arm', 'leg', 'pad') else 1)], sys.argv[3])
