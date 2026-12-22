@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { Crowd, type Seat } from './crowd';
 import { ARENA, BREAKERS, BREAKER_HALF, SHUTTER, SHUTTERS, GOAL, PYLON_BROKEN_R, PYLON_R, type Pylon } from '../core/match';
@@ -53,39 +54,72 @@ function gear(g: CanvasRenderingContext2D, x: number, y: number, r: number, teet
   g.closePath(); g.fill();
 }
 
-/** Worn concrete, freight paint, and pools of light already baked under the lamps. */
+/** Lines sprayed on steel years ago: the plate shows through. */
+const LINE = '#aaa99c', YARD = '#a8822a', WASH = '#2b7f92';
+/** Gunmetal plates and poured concrete, washed-out paint, oil, cracks, and pools of light already baked under the lamps. */
 /** `standing`: painted to be read with a goal at the top of the picture, for the Classic View. */
 function floorArt(standing: boolean): THREE.CanvasTexture {
-  const S = 34, W = ARENA.halfX * 2 * S, H = ARENA.halfY * 2 * S, rnd = dice(77);
+  const S = 34, W = ARENA.halfX * 2 * S, H = ARENA.halfY * 2 * S, rnd = dice(77), ph = H / 7;
   return canvas(W, H, (g) => {
-    g.fillStyle = '#4b4e52'; g.fillRect(0, 0, W, H);
-    for (let x = 0; x < W; x += 5 * S) for (let y = 0; y < H; y += (H / 7)) { const v = 66 + rnd() * 22; g.fillStyle = `rgb(${v},${v + 2},${v + 5})`; g.fillRect(x, y, 5 * S, H / 7); }
-    // Club emblem and halves
-    g.save(); g.translate(W / 2, H / 2); if (standing) g.rotate(Math.PI / 2); g.fillStyle = standing ? '#10788f' : '#0c5f76'; gear(g, 0, 0, 7.6 * S, 18); g.fillStyle = '#3a3e43'; g.beginPath(); g.arc(0, 0, 5.7 * S, 0, 7); g.fill();
-    g.fillStyle = standing ? '#f0a030' : '#d8902a'; g.beginPath(); g.moveTo(-1.9 * S, 2.9 * S); g.bezierCurveTo(-4.2 * S, -0.4 * S, -0.9 * S, -1 * S, -0.6 * S, -4.4 * S); g.bezierCurveTo(1.6 * S, -2.6 * S, 1.2 * S, -1.1 * S, 1.7 * S, -0.7 * S); g.bezierCurveTo(2 * S, -1.2 * S, 2 * S, -1.6 * S, 2 * S, -2 * S); g.bezierCurveTo(4 * S, 0.4 * S, 3 * S, 2.4 * S, 1.8 * S, 2.9 * S); g.closePath(); g.fill();
-    g.fillStyle = '#e8e0d0'; g.font = `${1.5 * S}px ${HEAVY}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('2075', 0, 4.1 * S); g.restore();
-    for (const k of [-1, 1]) {
-      g.save(); g.translate(W / 2 + k * 18.2 * S, H / 2); g.rotate(((standing ? -1 : k) * -Math.PI) / 2); g.fillStyle = 'rgba(226,218,202,.17)'; g.font = `${5.6 * S}px ${HEAVY}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(k < 0 ? 'NEW SHEFFIELD' : 'IRON BOILER', 0, 0, H * 0.94); g.restore();
-      const gx = k < 0 ? 0 : W; g.fillStyle = 'rgba(216,144,42,.24)'; g.beginPath(); g.arc(gx, H / 2, 7 * S, 0, 7); g.fill();
-      g.save(); g.beginPath(); g.rect(k < 0 ? 0 : W - 1.1 * S, 0, 1.1 * S, H); g.clip(); for (let y = -4 * S; y < H + 4 * S; y += 1.5 * S) { g.fillStyle = '#c98a1e'; g.beginPath(); g.moveTo(gx - 2 * S, y + 1.4 * S); g.lineTo(gx + 2 * S, y - 1.4 * S); g.lineTo(gx + 2 * S, y - 0.6 * S); g.lineTo(gx - 2 * S, y + 2.2 * S); g.fill(); } g.restore();
-      g.strokeStyle = '#ded6c6'; g.lineWidth = 0.2 * S; g.beginPath(); g.arc(gx, H / 2, 7 * S, 0, 7); g.stroke();
+    g.fillStyle = '#4c4d4c'; g.fillRect(0, 0, W, H);
+    for (let x = 0; x < W; x += 5 * S) for (let y = 0; y < H - 2; y += ph) {
+      const v = 68 + rnd() * 20, tread = rnd() < 0.2; g.fillStyle = `rgb(${v + 1},${v + 1},${v})`; g.fillRect(x, y, 5 * S, ph);
+      // Some plates are tread steel: small bars laid crosswise.
+      if (tread) { g.lineWidth = 2.5; for (let a = 8; a < 5 * S; a += 15) for (let b = 8; b < ph; b += 15) { const up = ((a + b) / 15) & 1; g.strokeStyle = 'rgba(150,152,150,.34)'; g.beginPath(); g.moveTo(x + a - 4, y + b - (up ? 4 : -4)); g.lineTo(x + a + 4, y + b + (up ? 4 : -4)); g.stroke(); } }
     }
-    g.strokeStyle = '#ded6c6'; g.lineWidth = 0.2 * S; g.beginPath(); g.moveTo(W / 2, 0); g.lineTo(W / 2, H / 2 - 7.8 * S); g.moveTo(W / 2, H / 2 + 7.8 * S); g.lineTo(W / 2, H); g.stroke();
-    // Seams, bolts, wear
-    g.strokeStyle = 'rgba(10,12,15,.6)'; g.lineWidth = 3;
-    for (let x = 0; x <= W; x += 5 * S) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, H); g.stroke(); } for (let y = 0; y <= H + 1; y += H / 7) { g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); }
-    for (let i = 0; i < 15000; i++) { const d = rnd() > 0.45; g.fillStyle = d ? `rgba(14,16,20,${rnd() * 0.3})` : `rgba(190,190,185,${rnd() * 0.12})`; const q = 1 + rnd() * 5; g.fillRect(rnd() * W, rnd() * H, q, q * (0.4 + rnd())); }
-    for (let i = 0; i < 150; i++) { g.strokeStyle = `rgba(12,13,16,${0.12 + rnd() * 0.3})`; g.lineWidth = 1 + rnd() * 5; const x = rnd() * W, y = rnd() * H, a = rnd() * 7, l = 30 + rnd() * 190; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + Math.cos(a) * l * 0.5 + 20, y + Math.sin(a) * l * 0.5, x + Math.cos(a) * l, y + Math.sin(a) * l); g.stroke(); }
+    const line = (color: string, w: number, path: () => void) => { g.strokeStyle = color; g.lineWidth = w * S; g.beginPath(); path(); g.stroke(); };
+    // The club's emblem, almost walked away
+    g.save(); g.translate(W / 2, H / 2); if (standing) g.rotate(Math.PI / 2); g.globalAlpha = 0.5; g.fillStyle = '#1d5b6b'; gear(g, 0, 0, 7.6 * S, 18); g.globalAlpha = 1; g.fillStyle = '#454645'; g.beginPath(); g.arc(0, 0, 5.7 * S, 0, 7); g.fill();
+    g.globalAlpha = 0.55; g.fillStyle = '#b87a26'; g.beginPath(); g.moveTo(-1.9 * S, 2.9 * S); g.bezierCurveTo(-4.2 * S, -0.4 * S, -0.9 * S, -1 * S, -0.6 * S, -4.4 * S); g.bezierCurveTo(1.6 * S, -2.6 * S, 1.2 * S, -1.1 * S, 1.7 * S, -0.7 * S); g.bezierCurveTo(2 * S, -1.2 * S, 2 * S, -1.6 * S, 2 * S, -2 * S); g.bezierCurveTo(4 * S, 0.4 * S, 3 * S, 2.4 * S, 1.8 * S, 2.9 * S); g.closePath(); g.fill();
+    g.globalAlpha = 0.8; g.fillStyle = LINE; g.font = `${1.5 * S}px ${HEAVY}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('2075', 0, 4.1 * S); g.restore();
+    g.globalAlpha = 0.85; line(LINE, 0.16, () => g.arc(W / 2, H / 2, 5.7 * S, 0, 7)); line(YARD, 0.18, () => g.arc(W / 2, H / 2, 8.1 * S, 0, 7));
+    line(LINE, 0.18, () => { g.moveTo(W / 2, 0); g.lineTo(W / 2, H / 2 - 8.1 * S); g.moveTo(W / 2, H / 2 + 8.1 * S); g.lineTo(W / 2, H); });
+    for (const k of [-1, 1]) {
+      const at = (d: number) => (k < 0 ? d * S : W - d * S), gx = at(0);
+      g.save(); g.translate(W / 2 + k * 18.2 * S, H / 2); g.rotate(((standing ? -1 : k) * -Math.PI) / 2); g.fillStyle = 'rgba(200,198,186,.12)'; g.font = `${5.6 * S}px ${HEAVY}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(k < 0 ? 'NEW SHEFFIELD' : 'IRON BOILER', 0, 0, H * 0.94); g.restore();
+      // The box in front of the cage, twice: white for the league, blue and yellow for older games.
+      line(WASH, 0.3, () => { g.moveTo(at(0), H / 2 - 8.6 * S); g.lineTo(at(9.4), H / 2 - 8.6 * S); g.lineTo(at(9.4), H / 2 + 8.6 * S); g.lineTo(at(0), H / 2 + 8.6 * S); });
+      line(LINE, 0.2, () => { g.moveTo(at(0), H / 2 - 7.6 * S); g.lineTo(at(8.2), H / 2 - 5.6 * S); g.lineTo(at(8.2), H / 2 + 5.6 * S); g.lineTo(at(0), H / 2 + 7.6 * S); });
+      line(LINE, 0.16, () => g.arc(at(8.2), H / 2, 2.7 * S, k < 0 ? -Math.PI / 2 : Math.PI / 2, k < 0 ? Math.PI / 2 : Math.PI * 1.5));
+      for (const q of [-1, 1]) { const y = (d: number) => (q < 0 ? d * S : H - d * S); line(YARD, 0.24, () => { g.moveTo(at(0.9), y(8)); g.lineTo(at(0.9), y(3.2)); g.lineTo(at(3.2), y(0.9)); g.lineTo(at(15), y(0.9)); }); }
+      g.save(); g.beginPath(); g.rect(k < 0 ? 0 : W - 0.7 * S, 0, 0.7 * S, H); g.clip(); for (let y = -4 * S; y < H + 4 * S; y += 1.5 * S) { g.fillStyle = YARD; g.beginPath(); g.moveTo(gx - 2 * S, y + 1.4 * S); g.lineTo(gx + 2 * S, y - 1.4 * S); g.lineTo(gx + 2 * S, y - 0.6 * S); g.lineTo(gx - 2 * S, y + 2.2 * S); g.fill(); } g.restore();
+    }
+    // Old blue paint, dragged by boots
+    for (let i = 0; i < 46; i++) { g.globalAlpha = 0.1 + rnd() * 0.22; g.strokeStyle = WASH; g.lineWidth = 5 + rnd() * 16; const x = rnd() * W, y = rnd() * H, up = rnd() < 0.5, l = 30 + rnd() * 120; g.beginPath(); g.moveTo(x, y); g.lineTo(x + (up ? rnd() * 12 : l), y + (up ? l : rnd() * 12)); g.stroke(); }
+    // Flaking: bare plate eats every line
+    g.globalAlpha = 1; for (let i = 0; i < 9000; i++) { const v = 66 + rnd() * 20; g.fillStyle = `rgba(${v},${v},${v - 2},${0.4 + rnd() * 0.5})`; const q = 1 + rnd() * 6; g.fillRect(rnd() * W, rnd() * H, q * (0.5 + rnd() * 2), q * 0.6); }
+    // Seams, rivets
+    for (const [o, c] of [[0, 'rgba(8,9,11,.75)'], [2.5, 'rgba(170,172,168,.16)']] as const) { g.strokeStyle = c; g.lineWidth = o ? 1.5 : 3.5; for (let x = 0; x <= W; x += 5 * S) { g.beginPath(); g.moveTo(x + o, 0); g.lineTo(x + o, H); g.stroke(); } for (let y = 0; y <= H + 1; y += ph) { g.beginPath(); g.moveTo(0, y + o); g.lineTo(W, y + o); g.stroke(); } }
+    for (let x = 0; x <= W; x += 5 * S) for (let y = 0; y <= H; y += ph / 6) for (const q of [-8, 9]) { g.fillStyle = 'rgba(10,11,13,.6)'; g.beginPath(); g.arc(x + q, y, 2.6, 0, 7); g.fill(); g.fillStyle = 'rgba(190,192,188,.3)'; g.fillRect(x + q - 1.5, y - 2, 1.6, 1.6); }
+    // Oil, rust, skid marks
+    const stain = (x: number, y: number, r: number, c: string, a: number) => { const d = g.createRadialGradient(x, y, 0, x, y, r); d.addColorStop(0, `rgba(${c},${a})`); d.addColorStop(0.65, `rgba(${c},${a * 0.6})`); d.addColorStop(1, `rgba(${c},0)`); g.fillStyle = d; g.fillRect(x - r, y - r, r * 2, r * 2); };
+    for (let i = 0; i < 60; i++) { const x = rnd() * W, y = rnd() * H; for (let q = 0; q < 4; q++) stain(x + (rnd() - 0.5) * 70, y + (rnd() - 0.5) * 50, 12 + rnd() * 46, '14,14,15', 0.14 + rnd() * 0.2); }
+    for (let i = 0; i < 70; i++) stain(Math.round((rnd() * W) / (5 * S)) * 5 * S, rnd() * H, 12 + rnd() * 34, '104,58,30', 0.1 + rnd() * 0.18);
+    for (let i = 0; i < 9000; i++) { const d = rnd() > 0.45; g.fillStyle = d ? `rgba(14,15,17,${rnd() * 0.3})` : `rgba(190,190,184,${rnd() * 0.12})`; const q = 1 + rnd() * 4; g.fillRect(rnd() * W, rnd() * H, q, q * (0.4 + rnd())); }
+    for (let i = 0; i < 120; i++) { g.strokeStyle = `rgba(12,13,15,${0.1 + rnd() * 0.26})`; g.lineWidth = 1 + rnd() * 6; const x = rnd() * W, y = rnd() * H, a = rnd() * 7, l = 30 + rnd() * 190; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + Math.cos(a) * l * 0.5 + 20, y + Math.sin(a) * l * 0.5, x + Math.cos(a) * l, y + Math.sin(a) * l); g.stroke(); }
+    // Cracks where heavy men have landed for years
+    for (let i = 0; i < 26; i++) { const x0 = rnd() * W, y0 = rnd() * H; for (let b = 0; b < 3 + rnd() * 4; b++) { let x = x0, y = y0, a = rnd() * 7; const l = 4 + Math.floor(rnd() * 7); for (let q = 0; q < l; q++) { g.strokeStyle = 'rgba(8,9,10,.8)'; g.lineWidth = 3 * (1 - q / l) + 0.6; g.beginPath(); g.moveTo(x, y); a += (rnd() - 0.5) * 1.3; x += Math.cos(a) * 15; y += Math.sin(a) * 15; g.lineTo(x, y); g.stroke(); } } }
     // Light pools
-    g.globalCompositeOperation = 'multiply'; g.fillStyle = standing ? '#a9b0c2' : '#8b90a0'; g.fillRect(0, 0, W, H);
+    g.globalCompositeOperation = 'multiply'; g.fillStyle = standing ? '#aeb2b6' : '#989b9e'; g.fillRect(0, 0, W, H);
     if (standing) {
       // Nothing but floor on this screen: the light has to give it depth. Dark along the walls, a lit lane down the middle.
-      for (const [y0, y1] of [[0, 0.2], [1, 0.8]]) { const d = g.createLinearGradient(0, H * y0, 0, H * y1); d.addColorStop(0, '#5c6272'); d.addColorStop(1, '#ffffff'); g.fillStyle = d; g.fillRect(0, 0, W, H); }
+      for (const [y0, y1] of [[0, 0.2], [1, 0.8]]) { const d = g.createLinearGradient(0, H * y0, 0, H * y1); d.addColorStop(0, '#62666c'); d.addColorStop(1, '#ffffff'); g.fillStyle = d; g.fillRect(0, 0, W, H); }
     }
     g.globalCompositeOperation = 'color-dodge';
-    for (const x of [0.1, 0.37, 0.63, 0.9]) for (const y of [0.24, 0.76]) { const r = g.createRadialGradient(W * x, H * y, 0, W * x, H * y, 11 * S); r.addColorStop(0, standing ? 'rgba(168,140,98,.74)' : 'rgba(150,132,104,.62)'); r.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = r; g.fillRect(0, 0, W, H); }
+    for (const x of [0.1, 0.37, 0.63, 0.9]) for (const y of [0.24, 0.76]) { const r = g.createRadialGradient(W * x, H * y, 0, W * x, H * y, 11 * S); r.addColorStop(0, standing ? 'rgba(120,124,118,.62)' : 'rgba(124,128,122,.6)'); r.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = r; g.fillRect(0, 0, W, H); }
   });
 }
+/** Boiler plate for the walls: ribs, rivets, and rust running down from every seam. */
+const plating = () => canvas(1024, 256, (g) => {
+  const rnd = dice(23); for (let x = 0; x < 1024; x += 256) { const v = 92 + rnd() * 22; g.fillStyle = `rgb(${v - 4},${v},${v + 1})`; g.fillRect(x, 0, 256, 256); }
+  for (let i = 0; i < 1500; i++) { g.fillStyle = rnd() < 0.5 ? `rgba(24,26,28,${rnd() * 0.3})` : `rgba(170,176,176,${rnd() * 0.14})`; g.fillRect(rnd() * 1024, rnd() * 256, 2 + rnd() * 30, 1 + rnd() * 3); }
+  for (let i = 0; i < 150; i++) { const x = rnd() < 0.6 ? Math.round(rnd() * 4) * 256 + (rnd() - 0.5) * 40 : rnd() * 1024, y = rnd() < 0.7 ? 18 : rnd() * 160, l = 30 + rnd() * 170, d = g.createLinearGradient(0, y, 0, y + l); d.addColorStop(0, `rgba(122,62,30,${0.25 + rnd() * 0.45})`); d.addColorStop(1, 'rgba(96,48,26,0)'); g.fillStyle = d; g.fillRect(x, y, 3 + rnd() * 16, l); }
+  const low = g.createLinearGradient(0, 170, 0, 256); low.addColorStop(0, 'rgba(12,12,13,0)'); low.addColorStop(1, 'rgba(12,12,13,.75)'); g.fillStyle = low; g.fillRect(0, 0, 1024, 256);
+  for (let x = 0; x <= 1024; x += 256) { g.fillStyle = 'rgba(10,11,12,.85)'; g.fillRect(x - 3, 0, 6, 256); g.fillStyle = 'rgba(200,204,200,.18)'; g.fillRect(x + 3, 0, 2, 256); } g.fillStyle = 'rgba(10,11,12,.7)'; g.fillRect(0, 14, 1024, 4);
+  for (let x = 0; x <= 1024; x += 256) for (let y = 34; y < 256; y += 34) for (const q of [-18, 18]) { g.fillStyle = 'rgba(12,12,13,.8)'; g.beginPath(); g.arc(x + q, y, 5, 0, 7); g.fill(); g.fillStyle = 'rgba(190,194,190,.6)'; g.beginPath(); g.arc(x + q - 1, y - 1.5, 2.6, 0, 7); g.fill(); }
+});
+/** Chain-link, tiled by the metre. */
+const mesh = (w: number, h: number) => { const t = canvas(64, 64, (g) => { g.clearRect(0, 0, 64, 64); g.strokeStyle = '#8b8f90'; g.lineWidth = 7; g.beginPath(); for (const o of [-64, 0, 64]) { g.moveTo(o, 0); g.lineTo(o + 64, 64); g.moveTo(o + 64, 0); g.lineTo(o, 64); } g.stroke(); }, [w * 1.7, h * 1.7]); return new THREE.MeshStandardMaterial({ map: t, transparent: true, side: THREE.DoubleSide, roughness: 0.6, metalness: 0.5, depthWrite: false }); };
 const brick = () => canvas(512, 512, (g) => {
   const rnd = dice(5); g.fillStyle = '#0c0c0e'; g.fillRect(0, 0, 512, 512);
   for (let r = 0; r < 16; r++) for (let c = -1; c < 8; c++) { const v = 22 + rnd() * 22; g.fillStyle = `rgb(${v + 9 * rnd()},${v},${v})`; g.fillRect(c * 64 + (r % 2) * 32 + 2, r * 32 + 2, 60, 28); }
@@ -130,13 +164,15 @@ export class Stage {
     canvas.addEventListener('webglcontextrestored', () => { this.lost = false; });
     const s = this.scene;
     s.background = new THREE.Color(0x07080b); s.fog = new THREE.Fog(0x0d0b0c, 45, 120);
-    s.add(new THREE.HemisphereLight(0x8fa6c4, 0x35261c, 1.15));
-    const sun = (this.sun = new THREE.DirectionalLight(0xffe6c2, 3.1));
+    s.add(new THREE.HemisphereLight(0x9aa9b4, 0x2c2622, 1.1));
+    const sun = (this.sun = new THREE.DirectionalLight(0xfff0da, 3.1));
     sun.position.set(-15, 34, 17); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
     Object.assign(sun.shadow.camera, { left: -36, right: 36, top: 26, bottom: -26, near: 5, far: 80 });
     sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.03;
-    const back = new THREE.DirectionalLight(0x4fc4e6, 1.1); back.position.set(14, 12, -30);
+    const back = new THREE.DirectionalLight(0x79b4c6, 0.7); back.position.set(14, 12, -30);
     s.add(sun, back);
+    // Steel needs something to reflect: a plain lit room, seen only in the metal.
+    const pm = new THREE.PMREMGenerator(this.renderer); s.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture; s.environmentIntensity = 0.32; pm.dispose();
     this.buildArena(); this.crowd = new Crowd(s, this.buildStands()); const built = new Set(s.children); this.buildHall(); this.roof = s.children.filter((o) => !built.has(o) && o !== this.sign && !(o instanceof THREE.Sprite) && o.position.y > 9); this.buildGallery(); pylons.forEach((p) => this.buildPylon(p)); this.buildMarks(); this.buildMachines();
     const target = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4 });
     this.composer = new EffectComposer(this.renderer, target);
@@ -154,9 +190,9 @@ export class Stage {
     this.paint = [floorArt(false), floorArt(true)]; this.ground = new THREE.MeshStandardMaterial({ map: this.paint[0], roughness: 0.62, metalness: 0.12 });
     const floor = new THREE.Mesh(new THREE.PlaneGeometry(hx * 2, hy * 2), this.ground);
     floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; s.add(floor);
-    const wallTex = concrete(31, true); wallTex.repeat.set(12, 1);
-    const wall = new THREE.MeshStandardMaterial({ map: wallTex, color: 0x9a9ca0, roughness: 0.95 });
-    const strip = new THREE.MeshStandardMaterial({ color: 0x100a00, emissive: COLORS.amber, emissiveIntensity: 1.7 });
+    const wallTex = plating(); wallTex.wrapS = THREE.RepeatWrapping; wallTex.repeat.set(4, 1);
+    const wall = new THREE.MeshStandardMaterial({ map: wallTex, color: 0xb4b6b6, roughness: 0.7, metalness: 0.3 });
+    const strip = new THREE.MeshStandardMaterial({ color: 0x100a00, emissive: COLORS.amber, emissiveIntensity: 0.75 });
     const add = this.box.bind(this);
     for (const k of [-1, 1]) {
       add(hx * 2 + 8, 2.4, 3, 0, 1.2, k * (hy + 1.5), wall);
@@ -166,7 +202,7 @@ export class Stage {
       add(hx * 2, 0.1, 0.1, 0, 2.2, k * (hy - 0.02), strip);
     }
     // House boards along the far wall and behind the goals
-    const words: [string, string, string][] = [['MIND THE STEAM', '#e9e2d2', '#11333d'], ['NEW SHEFFIELD BOILERMEN', '#ffae00', '#15171a'], ['BUILT HERE. BROKEN HERE.', '#15171a', '#c98a1e'], ['FORGED ON SHIFT', '#e9e2d2', '#5a1a1a'], ['THE IRON BOILER', '#ffae00', '#15171a']];
+    const words: [string, string, string][] = [['MIND THE STEAM', '#a9a493', '#1b3138'], ['NEW SHEFFIELD BOILERMEN', '#b98a2c', '#1a1b1c'], ['BUILT HERE. BROKEN HERE.', '#1a1b1c', '#96702a'], ['FORGED ON SHIFT', '#a9a493', '#4a1f1b'], ['THE IRON BOILER', '#b98a2c', '#1a1b1c']];
     words.forEach(([t, ink, paper], i) => {
       const m = new THREE.Mesh(new THREE.PlaneGeometry(11.4, 1.42), new THREE.MeshStandardMaterial({ map: board(t, ink, paper), roughness: 0.8 })); m.position.set(-24 + i * 12, 1.15, -hy + 0.03); m.receiveShadow = true; s.add(m);
     });
@@ -187,6 +223,9 @@ export class Stage {
     // Rusted rail in front of the first row
     this.box(hx * 2 + 8, 0.12, 0.12, 0, 3.15, -(hy + 2.7), rust); for (let x = -32; x <= 32; x += 4) this.box(0.12, 0.8, 0.12, x, 2.75, -(hy + 2.7), rust);
     for (const k of [-1, 1]) this.box(0.12, 0.12, hy * 2 + 4, k * (hx + 3.8), 3.15, 1, rust);
+    // Chain-link between the crowd and the ball
+    const fence = new THREE.Mesh(new THREE.PlaneGeometry(hx * 2 + 8, 2), mesh(hx * 2 + 8, 2)); fence.position.set(0, 3.4, -(hy + 2.75)); this.scene.add(fence);
+    for (let x = -32; x <= 32; x += 8) this.box(0.14, 2.2, 0.14, x, 3.4, -(hy + 2.7), rust); this.box(hx * 2 + 8, 0.1, 0.1, 0, 4.42, -(hy + 2.7), rust);
     return seats;
   }
 
@@ -203,8 +242,8 @@ export class Stage {
       const W = w * 24, rnd = dice(w * 13 + text.length); g.fillStyle = '#34383e'; g.fillRect(0, 0, W, 72);
       for (let x = 0; x < W; x += 96) { const v = 46 + rnd() * 16; g.fillStyle = `rgb(${v},${v + 3},${v + 7})`; g.fillRect(x + 1, 0, 94, 72); g.fillStyle = 'rgba(8,9,11,.75)'; for (const q of [8, 88]) for (const y of [20, 64]) { g.beginPath(); g.arc(x + q, y, 2.6, 0, 7); g.fill(); } }
       for (let i = 0; i < W / 3; i++) { g.fillStyle = rnd() > 0.5 ? `rgba(122,66,36,${rnd() * 0.3})` : `rgba(10,11,14,${rnd() * 0.35})`; g.fillRect(rnd() * W, rnd() * 72, 2 + rnd() * 26, 1 + rnd() * 3); }
-      g.save(); g.beginPath(); g.rect(0, 0, W, 12); g.clip(); g.fillStyle = '#15171a'; g.fillRect(0, 0, W, 12); g.fillStyle = '#c98a1e'; for (let x = -24; x < W + 24; x += 32) { g.beginPath(); g.moveTo(x, 12); g.lineTo(x + 16, 12); g.lineTo(x + 28, 0); g.lineTo(x + 12, 0); g.fill(); } g.restore();
-      if (text) { g.fillStyle = 'rgba(233,226,210,.82)'; g.font = `40px ${HEAVY}`; g.textAlign = 'center'; g.textBaseline = 'middle'; for (let i = 0; i < 3; i++) { g.save(); g.translate((W * (i + 0.5)) / 3, 40); if (flip) g.rotate(Math.PI); g.fillText(text, 0, 2); g.restore(); } }
+      g.save(); g.beginPath(); g.rect(0, 0, W, 12); g.clip(); g.fillStyle = '#15171a'; g.fillRect(0, 0, W, 12); g.fillStyle = '#96702a'; for (let x = -24; x < W + 24; x += 32) { g.beginPath(); g.moveTo(x, 12); g.lineTo(x + 16, 12); g.lineTo(x + 28, 0); g.lineTo(x + 12, 0); g.fill(); } g.restore();
+      if (text) { g.fillStyle = 'rgba(170,166,150,.5)'; g.font = `40px ${HEAVY}`; g.textAlign = 'center'; g.textBaseline = 'middle'; for (let i = 0; i < 3; i++) { g.save(); g.translate((W * (i + 0.5)) / 3, 40); if (flip) g.rotate(Math.PI); g.fillText(text, 0, 2); g.restore(); } }
       if (ends) { g.fillStyle = 'rgba(201,138,30,.5)'; g.fillRect(0, 60, W, 4); }
     });
     // Each plate is laid with its striped edge toward the pitch. The stencils on the long walls climb the screen, like the boards.
@@ -240,16 +279,25 @@ export class Stage {
     // Lamps and their shafts of light
     const shaft = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
       vertexShader: 'varying float h; varying vec3 n, v; void main(){ h = uv.y; vec4 p = modelViewMatrix * vec4(position, 1.0); n = normalMatrix * normal; v = -p.xyz; gl_Position = projectionMatrix * p; }',
-      fragmentShader: 'varying float h; varying vec3 n, v; void main(){ float f = pow(abs(dot(normalize(n), normalize(v))), 2.5); gl_FragColor = vec4(vec3(1.0, 0.82, 0.58) * f * h * h * 0.16, 1.0); }' }), bulb = new THREE.MeshBasicMaterial({ color: new THREE.Color(0xffe2b0).multiplyScalar(2.2) });
-    for (const x of [-24, -8, 8, 24]) { const c = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 5, 20, 28, 1, true), shaft); c.position.set(x, 10.5, -21); s.add(c); const b = new THREE.Mesh(new THREE.CylinderGeometry(1, 0.7, 0.4, 14), bulb); b.position.set(x, 20.7, -21); s.add(b); }
+      fragmentShader: 'varying float h; varying vec3 n, v; void main(){ float f = pow(abs(dot(normalize(n), normalize(v))), 2.5); gl_FragColor = vec4(vec3(0.8, 0.95, 1.0) * f * h * h * 0.2, 1.0); }' }), bulb = new THREE.MeshBasicMaterial({ color: new THREE.Color(0xeaf6ff).multiplyScalar(2) });
+    // Banks of stadium lamps, five by three, and a cold shaft under each
+    const spots = new THREE.InstancedMesh(new THREE.CircleGeometry(0.34, 12), bulb, 60), one = new THREE.Object3D(); spots.position.y = 19.4; spots.frustumCulled = false; s.add(spots);
+    [-25, -9, 9, 25].forEach((x, n) => {
+      const c = new THREE.Mesh(new THREE.CylinderGeometry(1.6, 6, 20, 28, 1, true), shaft); c.position.set(x, 9.6, -20.5); s.add(c);
+      const rack = this.box(4.7, 2.9, 0.3, x, 19.4, -21, iron); rack.rotation.x = 0.5;
+      for (let i = 0; i < 15; i++) { one.position.set(x + ((i % 5) - 2) * 0.88, (Math.floor(i / 5) - 1) * 0.86 * Math.cos(0.5) - 0.1, -20.8 + (Math.floor(i / 5) - 1) * 0.86 * Math.sin(0.5)); one.rotation.set(0.5, 0, 0); one.updateMatrix(); spots.setMatrixAt(n * 15 + i, one.matrix); }
+    });
+    // Chains left hanging from the trusses
+    const hung: [number, number, number][] = [[-19, 9, -19], [-3.5, 6, -20], [16, 8, -19.5], [31, 11, -18], [-31, 7, -18]], links = hung.reduce((n, h) => n + Math.floor(h[1] / 0.42), 0), chain = new THREE.InstancedMesh(new THREE.TorusGeometry(0.2, 0.06, 5, 10).scale(0.7, 1.25, 1), iron, links); let at = 0; chain.position.y = 21; chain.frustumCulled = false; s.add(chain);
+    for (const [x, l, z] of hung) for (let i = 0; i < Math.floor(l / 0.42); i++) { one.position.set(x, -i * 0.42, z); one.rotation.set(0, i % 2 ? Math.PI / 2 : 0, 0); one.updateMatrix(); chain.setMatrixAt(at++, one.matrix); }
     // Banners hung over the terrace
-    [['BOILERMEN', '#0c5f76', '#e9e2d2'], ['STEAM', '#c98a1e', '#15171a'], ['PRESSURE', '#c98a1e', '#15171a'], ['BOILERMEN', '#0c5f76', '#e9e2d2']].forEach(([t, paper, ink], i) => {
+    [['BOILERMEN', '#164451', '#a9a493'], ['STEAM', '#7d5a20', '#151617'], ['PRESSURE', '#7d5a20', '#151617'], ['BOILERMEN', '#164451', '#a9a493']].forEach(([t, paper, ink], i) => {
       const m = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 8.4), new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, roughness: 1, map: canvas(192, 620, (g) => { g.fillStyle = paper; g.fillRect(0, 0, 192, 620); g.fillStyle = ink; g.fillRect(0, 0, 192, 14); g.fillRect(0, 606, 192, 14); g.translate(96, 310); g.rotate(-Math.PI / 2); g.font = `128px ${HEAVY}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(t, 0, 6, 560); }) }));
       m.position.set([-29, -15, 15, 29][i], 14.6, -27.4); s.add(m);
     });
     const puff = canvas(128, 128, (g) => { const r = g.createRadialGradient(64, 64, 4, 64, 64, 62); r.addColorStop(0, 'rgba(255,240,220,.5)'); r.addColorStop(1, 'rgba(255,240,220,0)'); g.fillStyle = r; g.fillRect(0, 0, 128, 128); });
     for (let i = 0; i < 20; i++) {
-      const q = new THREE.Sprite(new THREE.SpriteMaterial({ map: puff, transparent: true, opacity: 0, depthWrite: false, color: 0xd8c4ac })), n = i % 4;
+      const q = new THREE.Sprite(new THREE.SpriteMaterial({ map: puff, transparent: true, opacity: 0, depthWrite: false, color: 0xb9c0c2 })), n = i % 4;
       this.steam.push({ s: q, x: [-33.5, -14, 14, 33.5][n], y: n % 3 ? 10.5 : 2.6, t: (i * 0.61) % 3, v: 0.8 + (i % 5) * 0.12 }); q.position.z = n % 3 ? -27 : -16; s.add(q);
     }
     for (let i = 0; i < 72; i++) { const q = new THREE.Sprite(new THREE.SpriteMaterial({ map: puff, transparent: true, opacity: 0, depthWrite: false, color: 0xd6cfc4 })); q.visible = false; s.add(q); this.smokes.push({ s: q, t: 9 }); }
@@ -260,21 +308,31 @@ export class Stage {
     const frame = new THREE.MeshStandardMaterial({ color: 0x050505, emissive: COLORS.amber, emissiveIntensity: 1.6 });
     const pit = new THREE.MeshStandardMaterial({ color: 0x14171b, roughness: 0.8, metalness: 0.4 });
     add(3, 0.1, g * 2, k * (hx + 1.5), 0, 0, pit); add(0.3, 2.4, g * 2, k * (hx + 3), 1.2, 0, pit);
-    for (let i = -4; i <= 4; i++) add(3, 0.06, 0.08, k * (hx + 1.5), 0.08, (i / 4) * g, frame);
-    for (const q of [-1, 1]) add(0.3, 2.6, 0.3, k * hx, 1.3, q * (g + 0.1), frame);
-    add(0.3, 0.3, g * 2 + 0.5, k * hx, 2.6, 0, frame);
+    for (let i = -4; i <= 4; i++) add(3, 0.05, 0.06, k * (hx + 1.5), 0.07, (i / 4) * g, frame);
+    // A cage of riveted beams and chain-link. The only light on it says who attacks it.
+    const beam = new THREE.MeshStandardMaterial({ color: 0x6c7072, roughness: 0.5, metalness: 0.55 }), top = GOAL.height;
+    for (const q of [-1, 1]) {
+      add(0.5, top + 0.2, 0.5, k * (hx + 0.1), top / 2 + 0.1, q * (g + 0.22), beam); add(0.12, top - 0.5, 0.12, k * (hx - 0.17), top / 2, q * (g + 0.2), frame); add(0.3, top, 0.3, k * (hx + 3), top / 2, q * (g + 0.2), beam);
+      add(3, 0.22, 0.22, k * (hx + 1.5), top + 0.1, q * (g + 0.2), beam); for (let y = 0.3; y < top; y += 0.55) add(0.08, 0.13, 0.13, k * (hx - 0.16), y, q * (g + 0.38), beam);
+    }
+    add(0.5, 0.42, g * 2 + 1, k * (hx + 0.1), top + 0.15, 0, beam); add(0.12, 0.13, g * 2, k * (hx - 0.18), top + 0.12, 0, frame); add(0.26, 0.26, g * 2 + 0.6, k * (hx + 3), top + 0.1, 0, beam); add(3, 0.18, 0.18, k * (hx + 1.5), top + 0.12, 0, beam);
+    for (const q of [-0.62, 0.62]) add(0.5, 0.34, 0.8, k * (hx + 0.1), top + 0.52, q * g, frame);
+    const net = (w: number, h: number, x: number, y: number, z: number, rx: number, ry: number) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mesh(w, h)); m.position.set(x, y, z); m.rotation.set(rx, ry, 0); this.scene.add(m); };
+    net(3, g * 2, k * (hx + 1.5), top + 0.1, 0, -Math.PI / 2, 0); net(g * 2, top, k * (hx + 2.82), top / 2, 0, 0, Math.PI / 2);
     this.goals.push(frame);
       }
 
   private buildPylon(p: Pylon): void {
     const group = new THREE.Group(); group.position.set(p.x, 0, p.y);
-    const tex = concrete(97, false);
-    const stone = new THREE.MeshStandardMaterial({ map: tex, color: 0xf2ece2, roughness: 0.92 });
-    const whole = new THREE.Mesh(new THREE.CylinderGeometry(PYLON_R * 0.94, PYLON_R, 3, 8), stone); whole.position.y = 1.5;
-    const core = new THREE.Mesh(new THREE.CylinderGeometry(PYLON_BROKEN_R * 0.55, PYLON_BROKEN_R, 2.1, 5), stone);
-    core.position.y = 0.95; core.rotation.set(0.12, 0.5, 0.2 * p.twist); core.visible = false;
+    // A bumper of turned steel, bolted down, with its lamp under the cap.
+    const tex = concrete(97, false), R = PYLON_R, steel = new THREE.MeshStandardMaterial({ map: tex, color: 0xf2f4f2, roughness: 0.36, metalness: 0.45 }), turned = (pts: [number, number][], n = 28) => new THREE.LatheGeometry(pts.map(([x, y]) => new THREE.Vector2(x, y)), n);
+    const whole = new THREE.Mesh(turned([[R, 0], [R, 0.22], [R * 0.86, 0.3], [R * 0.8, 0.5], [R * 0.8, 1.15], [R * 0.98, 1.3], [R * 0.98, 1.62], [R * 0.9, 1.82], [R * 0.62, 2.1], [R * 0.58, 2.24], [R * 0.3, 2.42], [0, 2.48]]), steel);
+    const core = new THREE.Mesh(turned([[PYLON_BROKEN_R, 0], [PYLON_BROKEN_R, 0.2], [PYLON_BROKEN_R * 0.7, 0.34], [PYLON_BROKEN_R * 0.62, 1.2], [PYLON_BROKEN_R * 0.78, 1.36], [PYLON_BROKEN_R * 0.3, 1.1], [0, 0.9]], 9), steel);
+    core.rotation.set(0.12, 0.5, 0.2 * p.twist); core.visible = false;
     const ring = new THREE.MeshStandardMaterial({ color: 0x120c00, emissive: COLORS.amber, emissiveIntensity: 1 });
-    const band = new THREE.Mesh(new THREE.TorusGeometry(PYLON_R + 0.04, 0.09, 8, 40), ring); band.rotation.x = Math.PI / 2; band.position.y = 0.7;
+    const band = new THREE.Mesh(new THREE.TorusGeometry(R + 0.03, 0.08, 8, 40), ring); band.rotation.x = Math.PI / 2; band.position.y = 0.16;
+    const lamp = new THREE.Mesh(new THREE.CylinderGeometry(R * 0.83, R * 0.83, 0.3, 28, 1, true), ring); lamp.position.y = 0.92; whole.add(lamp); const halo = new THREE.Mesh(new THREE.TorusGeometry(R * 0.6, 0.045, 6, 32), ring); halo.rotation.x = Math.PI / 2; halo.position.y = 2.17; whole.add(halo);
+    const bolt = new THREE.CylinderGeometry(0.1, 0.1, 0.12, 6); for (let i = 0; i < 8; i++) { const b = new THREE.Mesh(bolt, steel), t = (i / 8) * Math.PI * 2; b.position.set(Math.cos(t) * R * 0.92, 0.3, Math.sin(t) * R * 0.92); whole.add(b); }
     for (const q of [whole, core]) { q.castShadow = q.receiveShadow = true; }
     group.add(whole, core, band); this.scene.add(group);
     this.pylons.push({ group, ring, whole, core, glow: 0 });
@@ -300,7 +358,7 @@ export class Stage {
     const stripes = canvas(1024, 384, (g) => {
       g.fillStyle = '#565b63'; g.fillRect(0, 0, 1024, 384); const rnd = dice(41);
       for (let i = 0; i < 700; i++) { const v = 60 + rnd() * 70; g.fillStyle = `rgba(${v},${v},${v + 6},.35)`; g.fillRect(rnd() * 1024, rnd() * 384, 4 + rnd() * 60, 1 + rnd() * 3); }
-      g.save(); g.beginPath(); g.rect(0, 0, 1024, 96); g.clip(); g.fillStyle = '#15171a'; g.fillRect(0, 0, 1024, 96); g.fillStyle = '#e0a020'; for (let x = -120; x < 1100; x += 120) { g.beginPath(); g.moveTo(x, 96); g.lineTo(x + 60, 96); g.lineTo(x + 120, 0); g.lineTo(x + 60, 0); g.fill(); } g.restore();
+      g.save(); g.beginPath(); g.rect(0, 0, 1024, 96); g.clip(); g.fillStyle = '#15171a'; g.fillRect(0, 0, 1024, 96); g.fillStyle = '#a67c24'; for (let x = -120; x < 1100; x += 120) { g.beginPath(); g.moveTo(x, 96); g.lineTo(x + 60, 96); g.lineTo(x + 120, 0); g.lineTo(x + 60, 0); g.fill(); } g.restore();
       g.fillStyle = 'rgba(12,13,16,.8)'; for (const x of [256, 512, 768]) g.fillRect(x - 3, 96, 6, 288); for (let x = 32; x < 1024; x += 64) { g.beginPath(); g.arc(x, 124, 7, 0, 7); g.arc(x, 360, 7, 0, 7); g.fill(); }
     });
     const slabMat = new THREE.MeshStandardMaterial({ map: stripes, roughness: 0.55, metalness: 0.35 });
@@ -374,7 +432,7 @@ export class Stage {
   animate(dt: number): void {
     this.clock += dt; this.crowd.update(dt); if (this.near.visible) { this.gallery.excite(this.crowd.mood); this.gallery.update(dt); }
     for (const p of this.puffs) if (p.m.visible) { p.t += dt; const a = p.t / 0.38; p.m.visible = a < 1; p.m.scale.setScalar(0.4 + p.r * (1 - (1 - Math.min(1, a)) ** 3)); p.m.material.opacity = 0.42 * (1 - a) ** 2; }
-    this.fires.forEach((m, i) => m.color.setHex(0xff8424).multiplyScalar(0.85 + 0.2 * Math.sin(this.clock * (3 + (i % 3)) + i * 2) + 0.12 * Math.sin(this.clock * 11 + i)));
+    this.fires.forEach((m, i) => m.color.setHex(0xc85a1c).multiplyScalar(0.45 + 0.12 * Math.sin(this.clock * (3 + (i % 3)) + i * 2) + 0.12 * Math.sin(this.clock * 11 + i)));
     for (const p of this.smokes) if (p.s.visible) { p.t += dt; const a = p.t / 0.85; p.s.visible = a < 1; p.s.position.y += dt * 2.1; p.s.scale.setScalar(0.7 + a * 1.1); p.s.material.opacity = 1 * (1 - a * 0.5) * Math.sin(Math.min(1, a + 0.12) * Math.PI); }
     for (const p of this.steam) { p.t = (p.t + dt * p.v) % 3; const a = p.t / 3; p.s.position.x = p.x + Math.sin(p.t * 2 + p.x) * 0.6; p.s.position.y = p.y + a * 8; p.s.scale.setScalar(1.5 + a * 5.5); p.s.material.opacity = 0.3 * Math.sin(a * Math.PI); }
   }
