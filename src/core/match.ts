@@ -30,7 +30,13 @@ const BUFFER = 7;
 const TAP = 10;
 const AFTERTOUCH = 40;
 const TACKLE_TICKS = 17;
+const SPENT = -1e6;
 const RECOVER_TICKS = 18;
+/**
+ * FIRE kept down turns a tackle that has not landed into a slide: longer, wider, takes the legs of anybody whatever he
+ * weighs, and hardly hurts. Missing one leaves the man on the floor. A Disruptor's servo knees go further and steal clean.
+ */
+export const SLIDE = { from: 8, time: 22, servo: 1.25, speed: 15, drag: 17, steer: 9, home: 26, reach: 0.65, square: 0.55, see: 2.2, cone: -0.25, low: 1.3, down: 40, up: 30, far: 6.5, spring: 14, harm: 0.35 };
 /** 22 ticks in the air, then the landing, the slide and the way back up. */
 export const DIVE_TICKS = 58;
 export const DIVE_GROUND = 36;
@@ -45,7 +51,7 @@ export const NO_INPUT: Input = { x: 0, y: 0, fire: false, sprint: false, curve: 
 /** Hits wear a player down for the match. It tells below `tires`. `slow`, `weak` and `soft`: what a spent one loses in speed, tackle force and knockback; `breath`: the sprint nobody can take away; `rest`: given back at half time; `low`: where it shows. */
 export const ENERGY = { full: 100, tires: 40, slow: 0.12, weak: 0.05, soft: 0.2, breath: 0.35, rest: 20, low: 25 };
 
-export type Mode = 'free' | 'tackle' | 'recover' | 'down' | 'dive' | 'air';
+export type Mode = 'free' | 'tackle' | 'recover' | 'down' | 'dive' | 'air' | 'slide';
 export interface Player {
   id: number; team: 0 | 1; role: Role; attr: Attributes; number: number; name?: string; home: [number, number];
   mass: number; x: number; y: number; vx: number; vy: number; fx: number; fy: number;
@@ -98,9 +104,11 @@ export type GameEvent =
   | { type: 'wall'; x: number; y: number; z: number; speed: number; post: boolean }
   | { type: 'shot'; x: number; y: number; lob: boolean; by: number }
   | { type: 'pickup'; by: number; speed: number }
+  | { type: 'slide'; by: number; x: number; y: number }
+  | { type: 'trip'; by: number; victim: number; x: number; y: number; dx: number; dy: number; stripped: boolean; clean: boolean; frozen: boolean }
   | { type: 'lunge'; by: number; heavy: boolean };
 
-export interface Brain { windup: number; cooldown: number; held: number; wait: number; roam: number; alert: boolean }
+export interface Brain { windup: number; cooldown: number; held: number; wait: number; roam: number; alert: boolean; legs: boolean }
 export interface Match {
   tick: number; freeze: number; rng: number;
   phase: Phase; timer: number; clock: number; half: 1 | 2; score: [number, number]; goals: [number, number];
@@ -159,7 +167,7 @@ export function createMatch(seed = 2075, squads: [Squad, Squad] = [BOILERMEN, AN
   const m: Match = {
     tick: 0, freeze: 0, rng: seed | 0,
     phase: 'kickoff', timer: 0, clock: t.halfSeconds * 60, half: 1, score: [0, 0], goals: [0, 0],
-    players, brains: players.map(() => ({ windup: 0, cooldown: 0, held: 0, wait: 0, roam: 0, alert: false })),
+    players, brains: players.map(() => ({ windup: 0, cooldown: 0, held: 0, wait: 0, roam: 0, alert: false, legs: false })),
     ball: { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, owner: -1, shooter: -1, aftertouch: 0, chain: 0 },
     pylons: [[-14, -8, 1], [14, -8, -1], [-14, 8, -1], [14, 8, 1]].map(([x, y, twist]) => ({ x, y, hits: 0, twist })),
     breakers: [-1, -1, -1], springs: [0, 0, 0], overload: { kind: 0, spot: -1, age: 0, wait: 0 }, power: [[0, 0, 0], [0, 0, 0]], gate: 0, active: -1, activeFor: 0, squads, bench: [[...(squads[0].bench ?? [])], [...(squads[1].bench ?? [])]], hurt: -1, swaps: [[], []], lost: [0, 0], rally: [false, false], links: [undefined, undefined], events: [],
@@ -285,7 +293,7 @@ export function step(m: Match, inputs: (Input | undefined)[], t: Tuning = defaul
   // A keeper shuffles sideways with the eyes on the ball.
   for (const p of m.players) if (p.role === 'Goalkeeper' && p.mode === 'free' && m.ball.owner !== p.id) { const dx = m.ball.x - p.x, dy = m.ball.y - p.y, d = len(dx, dy); if (d > 1) { p.fx = dx / d; p.fy = dy / d; } }
   separate(m.players);
-  turnOrder(m).forEach((p) => resolveTackle(m, p.id, t));
+  turnOrder(m).forEach((p) => resolveTackle(m, p.id, t, read(p.id)));
   if (m.phase === 'kickoff') return;
   moveBall(m, inputs, t);
   if (live && m.phase === 'play' && --m.clock <= 0) setPhase(m, m.half === 1 ? 'half' : 'over', 200);
@@ -314,7 +322,7 @@ function nextPhase(m: Match, t: Tuning): void {
 
 function replace(m: Match, p: Player): void {
   const on = closest(m, p); m.swaps[p.team] = m.swaps[p.team].filter((s) => s.out !== p.id && s.on !== on?.number);
-  m.brains[p.id] = { windup: 0, cooldown: 0, held: 0, wait: 0, roam: 0, alert: false };
+  m.brains[p.id] = { windup: 0, cooldown: 0, held: 0, wait: 0, roam: 0, alert: false, legs: false };
   // Far from everything, so that nobody marks, passes to or runs into him.
   if (!on) { Object.assign(p, { out: true, mode: 'down', timer: 0, x: 0, y: -80, vx: 0, vy: 0 }); return; }
   m.bench[p.team] = m.bench[p.team].filter((q) => q !== on);
@@ -434,6 +442,61 @@ function lunge(m: Match, p: Player, i: number, t: Tuning): void {
   m.events.push({ type: 'lunge', by: i, heavy: p.heavy });
 }
 
+/** Will what is left of this charge still reach somebody? Then the shoulder stays up: The Hit is never given away. */
+function lands(m: Match, p: Player): boolean {
+  return m.players.some((o) => {
+    if (o.team === p.team || o.mode === 'down' || o.mode === 'air') return false;
+    const x = o.x - p.x, y = o.y - p.y, along = x * p.fx + y * p.fy, off = Math.abs(x * p.fy - y * p.fx), closing = (p.vx - o.vx) * p.fx + (p.vy - o.vy) * p.fy;
+    return along > 0 && off < PLAYER_R * 2 && along - PLAYER_R * 2 <= closing * p.timer * TICK + 0.6;
+  });
+}
+
+/**
+ * His own slide. SPD launches it, ATT and AGR hold it, weight and worn armour eat it, servo knees stretch it.
+ * About 3 m for a Tank, 4.5 m for most, 5.5 m for a Disruptor.
+ */
+export function slideOf(p: Player): { speed: number; time: number; length: number; up: number } {
+  const speed = ((SLIDE.speed + (p.attr.SPD - 70) * 0.12) / p.mass ** 0.35) * (1 - ENERGY.slow * worn(p));
+  const time = Math.round((SLIDE.time + ((p.attr.ATT + p.attr.AGR) / 2 - 70) * 0.25) * (p.role === 'Disruptor' ? SLIDE.servo : 1)), s = time * TICK;
+  return { speed, time, length: speed * s - (SLIDE.drag * s * s) / 2, up: p.role === 'Disruptor' ? SLIDE.spring : Math.round(SLIDE.up * Math.sqrt(p.mass)) };
+}
+
+/** Where the legs should go: ahead of the carrier, or of a loose ball, by the time it takes to get there. */
+function prey(m: Match, p: Player): { x: number; y: number; d: number } | undefined {
+  const o = m.players[m.ball.owner]; if (o && (o.team === p.team || o.mode === 'air')) return undefined;
+  const q = o ?? m.ball, own = slideOf(p), lead = Math.min(0.4, len(q.x - p.x, q.y - p.y) / own.speed), x = q.x + q.vx * lead - p.x, y = q.y + q.vy * lead - p.y, d = len(x, y);
+  return d > 0.2 && d < own.length + SLIDE.see ? { x: x / d, y: y / d, d } : undefined;
+}
+
+/** Down on the floor, feet first. The stick says which way, and the eye does the rest: only a man right behind is out of it. */
+function slide(m: Match, p: Player, input: Input): void {
+  const mag = len(input.x, input.y); if (mag > 0.15) { p.fx = input.x / mag; p.fy = input.y / mag; }
+  const to = prey(m, p); if (to && to.x * p.fx + to.y * p.fy > SLIDE.cone) { p.fx = to.x; p.fy = to.y; }
+  const own = slideOf(p); p.vx = p.fx * own.speed; p.vy = p.fy * own.speed;
+  // The press is spent: letting go later must never shoot a ball won on the way.
+  p.mode = 'slide'; p.heavy = false; p.timer = own.time; p.fireHeld = SPENT;
+  m.events.push({ type: 'slide', by: p.id, x: p.x, y: p.y });
+}
+
+/** The legs go. Weight is no help, and the ball stays with the slider's side of the tackle. */
+function resolveSlide(m: Match, p: Player, t: Tuning): void {
+  // Wide for the man with the ball. Anybody else has to stand square in the way.
+  const hit = (q: Player) => {
+    if (q.team === p.team || q.mode === 'down' || q.mode === 'air') return false;
+    const x = q.x - p.x, y = q.y - p.y, d = len(x, y), on = m.ball.owner === q.id;
+    return d <= PLAYER_R * 2 + (on ? SLIDE.reach : 0.1) && x * p.fx + y * p.fy >= -0.2 * d && (on || Math.abs(x * p.fy - y * p.fx) < SLIDE.square);
+  };
+  const c = m.players[m.ball.owner], o = c && hit(c) ? c : m.players.find(hit); if (!o) return;
+  const b = m.ball, stripped = c === o; if (stripped && charged(m) === o.team) { shock(m, p, -p.fx, -p.fy, t); return; }
+  Object.assign(o, { mode: 'down', timer: SLIDE.down, buffer: 0, fireHeld: 0, noPickup: 30, vx: o.vx * 0.5 + p.fx * 4, vy: o.vy * 0.5 + p.fy * 4 });
+  wear(m, p, o, SLIDE.harm);
+  const clean = stripped && p.role === 'Disruptor', frozen = m.active === p.id || m.active === o.id;
+  if (stripped) Object.assign(b, { owner: clean ? p.id : -1, shooter: -1, aftertouch: 0, chain: 0, x: p.x + p.fx, y: p.y + p.fy, vx: p.fx * 5, vy: p.fy * 5, vz: 2, z: 0.5 });
+  p.mode = 'recover'; p.timer = stripped ? 8 : SLIDE.spring; p.vx *= 0.5; p.vy *= 0.5;
+  if (frozen) m.freeze = Math.ceil(t.hitstopTicks * 0.7);
+  m.events.push({ type: 'trip', by: p.id, victim: o.id, x: o.x, y: o.y, dx: p.fx, dy: p.fy, stripped, clean, frozen });
+}
+
 function dive(m: Match, p: Player, d: Dive): void {
   p.mode = 'dive'; p.timer = DIVE_TICKS; p.side = Math.sign(d.vy) || 1; p.reach = Math.max(0.2, Math.min(2.3, d.z));
   p.vy = d.vy; p.vx *= 0.2; m.events.push({ type: 'dive', by: p.id });
@@ -458,9 +521,10 @@ function movePlayer(p: Player, input: Input, hasBall: boolean, t: Tuning, load =
     p.vx += ax * k; p.vy += ay * k;
     if (moving) { p.fx = input.x / mag; p.fy = input.y / mag; }
   } else {
-    if (p.mode !== 'tackle' && p.mode !== 'air' && !(p.mode === 'dive' && p.timer > DIVE_GROUND)) { const v = len(p.vx, p.vy), k = v > 0 ? Math.max(0, 1 - (t.slide * TICK) / v) : 0; p.vx *= k; p.vy *= k; }
+    if (p.mode !== 'tackle' && p.mode !== 'slide' && p.mode !== 'air' && !(p.mode === 'dive' && p.timer > DIVE_GROUND)) { const v = len(p.vx, p.vy), k = v > 0 ? Math.max(0, 1 - (t.slide * TICK) / v) : 0; p.vx *= k; p.vy *= k; }
+    if (p.mode === 'slide') { const v = len(p.vx, p.vy), k = v > 0 ? Math.max(0, 1 - (SLIDE.drag * TICK) / v) : 0, on = Math.max(0, input.x * p.fx + input.y * p.fy); p.vx = p.vx * k + (input.x - on * p.fx) * SLIDE.steer * TICK; p.vy = p.vy * k + (input.y - on * p.fy) * SLIDE.steer * TICK; }
     if (--p.timer <= 0) {
-      if (p.mode === 'tackle') { p.mode = 'recover'; p.timer = RECOVER_TICKS; } else if (p.mode === 'air') { p.mode = 'recover'; p.timer = SLING.land; } else p.mode = 'free';
+      if (p.mode === 'slide') { p.mode = 'recover'; p.timer = slideOf(p).up; p.vx *= 0.6; p.vy *= 0.6; } else if (p.mode === 'tackle') { p.mode = 'recover'; p.timer = RECOVER_TICKS; } else if (p.mode === 'air') { p.mode = 'recover'; p.timer = SLING.land; } else p.mode = 'free';
     }
     const u = p.mode === 'air' ? p.timer / SLING.time : 0; p.lift = 4 * SLING.high * u * (1 - u);
   }
@@ -506,7 +570,7 @@ function shutterBall(m: Match): void {
 function separate(players: Player[]): void {
   for (let i = 0; i < players.length; i++) for (let j = i + 1; j < players.length; j++) {
     const a = players[i], b = players[j];
-    if (a.mode === 'air' || b.mode === 'air' || a.mode === 'down' || b.mode === 'down' || a.mode === 'tackle' || b.mode === 'tackle') continue;
+    if (a.mode === 'air' || b.mode === 'air' || a.mode === 'down' || b.mode === 'down' || a.mode === 'tackle' || b.mode === 'tackle' || a.mode === 'slide' || b.mode === 'slide') continue;
     const dx = b.x - a.x, dy = b.y - a.y, gap = PLAYER_R * 2 - len(dx, dy);
     if (gap <= 0 || gap === PLAYER_R * 2) continue;
     const d = PLAYER_R * 2 - gap, ux = dx / d, uy = dy / d, share = b.mass / (a.mass + b.mass);
@@ -595,17 +659,26 @@ function slam(m: Match, l: Link, o: Player, men: Player[], t: Tuning): void {
   risk(m, p, o, excess, t);
 }
 
-function resolveTackle(m: Match, i: number, t: Tuning): void {
+/** The hips turn a little on the way: a carrier who only jogs aside is still caught, one who cuts hard is not. */
+function track(m: Match, p: Player): void {
+  const to = prey(m, p), v = len(p.vx, p.vy); if (!to || v < 6 || (p.vx * to.x + p.vy * to.y) / v < 0.3) return;
+  const side = Math.sign(p.vx * to.y - p.vy * to.x), off = Math.abs(p.vx * to.y - p.vy * to.x), push = Math.min(off, SLIDE.home * TICK), nx = -p.vy / v, ny = p.vx / v;
+  p.vx += nx * side * push; p.vy += ny * side * push; const w = len(p.vx, p.vy); p.vx *= v / w; p.vy *= v / w; p.fx = p.vx / v; p.fy = p.vy / v;
+}
+
+function resolveTackle(m: Match, i: number, t: Tuning, input: Input = NO_INPUT): void {
   const p = m.players[i], pow = p.attr.POW * pack(m, p.team);
   if (p.mode === 'air') return;
   pushOut(m, p); shutterBody(m, p);
+  if (p.mode === 'slide') { track(m, p); return resolveSlide(m, p, t); }
   if (p.mode !== 'tackle' || linkOf(m, i)) return;
   const o = m.players.find((q) => {
     if (q.team === p.team || q.mode === 'down' || q.mode === 'air') return false;
     const dx = q.x - p.x, dy = q.y - p.y;
     return len(dx, dy) <= PLAYER_R * 2 + 0.35 && dx * p.fx + dy * p.fy >= 0;
   });
-  if (!o) return;
+  if (!o) { if (p.fireHeld > SLIDE.from && !lands(m, p)) slide(m, p, input); return; }
+  if (p.fireHeld > 0) p.fireHeld = SPENT;
   const carrier = m.ball.owner === o.id;
   // Laying hands on a charged carrier: the one who tackles takes the current.
   if (carrier && charged(m) === o.team) { shock(m, p, -p.fx, -p.fy, t); return; }
@@ -733,12 +806,13 @@ function tryPickup(m: Match, p: Player, input: Input, t: Tuning): boolean {
   // The wall man of a one-two never holds it.
   const l = m.links[p.team]; if (l?.kind === SHOWSTOPPER && l.b === p.id && l.step < 2) return false;
   if (p.role === 'Goalkeeper') return trySave(m, p, input, t);
-  if (p.mode !== 'free' || b.z > 2 || len(b.x - p.x, b.y - p.y) > PLAYER_R + BALL_R + 0.35) return false;
+  const low = p.mode === 'slide';
+  if ((p.mode !== 'free' && !low) || b.z > (low ? SLIDE.low : 2) || len(b.x - p.x, b.y - p.y) > PLAYER_R + BALL_R + (low ? 0.8 : 0.35)) return false;
   if (charged(m) === (p.team ? 0 : 1)) return shockBall(m, p, t);
   const speed = len(b.vx, b.vy), friendly = b.shooter >= 0 && m.players[b.shooter].team === p.team;
   if (friendly || speed <= 17) return take(m, p, speed, input, t);
   // One honest roll per pass near the body: reading the game (INT) and hands (ATT) against ball speed.
-  const chance = 0.3 + (p.attr.ATT - 70) * 0.008 + (p.attr.INT - 70) * 0.004 - (speed - 26) * 0.014 - (b.z > 1.3 ? 0.12 : 0);
+  const chance = 0.3 + (p.attr.ATT - 70) * 0.008 + (p.attr.INT - 70) * 0.004 - (speed - 26) * 0.014 - (b.z > 1.3 ? 0.12 : 0) + (low ? 0.25 : 0);
   if (random(m) <= chance) return take(m, p, speed, input, t);
   p.noPickup = 24;
   // Wide of the body it flies by. Square on, it hits: the ball comes off and the player feels it.

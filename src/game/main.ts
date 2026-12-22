@@ -140,6 +140,11 @@ function onEvent(e: GameEvent): void {
       if (e.move === 'broken') { sound.snapped(loud); stage.crowd.excite(0.7); for (const id of [e.a, e.b]) for (let i = 0; i < 3; i++) stage.smoke(match.players[id].x, 1.5 + i * 0.3, match.players[id].y); notice(e.team, 'Broken Link', true); if (mine) controls.rumble(0.7, 0.2, 260); }
       break;
     }
+    case 'slide': { const n = nearby(e.x, e.y); sound.slide(Math.max(n * 0.7, +(e.by === match.active))); if (e.by === match.active) controls.rumble(0.25, 0.5, 300); break; }
+    case 'trip': {
+      const n = nearby(e.x, e.y), mine = e.by === match.active || e.victim === match.active; sound.trip(mine ? 1 : n * 0.6, e.clean); hurt[e.victim] = 0.6; stage.crowd.excite(e.stripped ? 0.5 : 0.2); stage.dust(e.x, e.y, 1.7);
+      debris.burst(e.x, 0.3, e.y, 22, 7, COLORS.amber, 0.09, e.dx * 7, e.dy * 7); if (mine) { trauma = Math.min(1, trauma + 0.35); controls.rumble(0.6, 0.5, 170); } break;
+    }
     case 'hurl': { const n = nearby(e.x, e.y); hurled[e.by] = 0.4; sound.hurl(Math.max(n, +(e.id === match.active || e.by === match.active))); stage.dust(e.x, e.y, 2); trauma = Math.min(1, trauma + 0.3 * n); break; }
     case 'rally': { sound.rally(); stage.crowd.excite(1.1); match.players.forEach((p) => { if (p.team === e.team && !p.out) { wake[p.id] = 1; stage.dust(p.x, p.y, 1); } }); if (e.team === 0) controls.rumble(0.5, 0.2, 380); break; }
     case 'injury': {
@@ -213,6 +218,7 @@ function draw(dt: number, a: number, pace = 1): void {
     const f = figures[i], q = prev.p[i], r = now.p[i];
     f.root.position.set(q.x + (r.x - q.x) * a, q.lift + (r.lift - q.lift) * a, q.y + (r.y - q.y) * a);
     const l = p.mode === 'down' ? undefined : linkOf(match, i); hurled[i] = Math.max(0, hurled[i] - fdt);
+    if (p.mode === 'slide' && Math.random() < fdt * 50) debris.burst(p.x - p.fx * 0.3, 0.08, p.y - p.fy * 0.3, 3, 2.5, COLORS.amber, 0.07, p.vx * 0.25, p.vy * 0.25);
     const stance: Pose | undefined = p.mode === 'air' ? 'air' : hurled[i] > 0 && p.mode !== 'down' ? 'hurl' : l?.kind === TRAP ? 'wall' : l?.kind === SLINGSHOT && l.at === i && !l.step ? 'grip' : undefined;
     const gone = since >= 0 && i === match.hurt; if (gone && since > GRAB) { f.root.position.y = lifted(since); f.root.rotation.z = Math.sin((since - GRAB) * 3.2) * 0.09 * Math.exp(-(since - GRAB) * 0.4); }
     const want = Math.atan2(p.fx, p.fy), d = Math.atan2(Math.sin(want - f.root.rotation.y), Math.cos(want - f.root.rotation.y));

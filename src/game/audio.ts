@@ -187,6 +187,16 @@ export class Sound {
     if (kind) { const out = this.stone(420, 0.9 * this.weight, 0.8); this.strike(1, 0.5); this.voice('sine', 70, 26, 1.1 * near, 0.7, out, 0.003); this.thud(240, 1.6 * near, 0.4, out, 0.03); this.cheer(0.2, 1.4); }
     else { this.gong(0.32 * near, 0.7, 196); this.gong(0.24 * near, 0.8, 294); this.cheer(0.12, 0.8); }
   }
+  /** Steel on concrete, long and low, with a short breath of the pistons. */
+  slide(near: number): void {
+    if (!this.ctx || near < 0.08) return; const out = this.stone(900, 0.6 * this.weight, 0.35);
+    this.hiss(1500, 1.6, 0.34 * near, 0.5, 0.3); this.hiss(430, 1.1, 0.5 * near, 0.55, 0.3); this.voice('sawtooth', 74, 46, 0.22 * near, 0.45, out, 0.02);
+  }
+  /** Legs taken: a dry knock of shin plates, then the fall. */
+  trip(near: number, clean: boolean): void {
+    if (!this.ctx || near < 0.08) return; const out = this.stone(480, 0.8 * this.weight, 0.5);
+    this.strike(0.45 * near, 0.25); this.thud(280, 1.3 * near, 0.22, out, 0.06); if (clean) this.gong(0.16 * near, 0.5, 220); this.cheer(0.1 * near, 0.5);
+  }
   /** The throw: a heavy breath out, and a body cutting the air. */
   hurl(near: number): void {
     if (!this.ctx || near < 0.08) return; const out = this.stone(520, 0.7 * this.weight, 0.4);

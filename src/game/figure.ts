@@ -18,7 +18,7 @@ const cache = new Map<string, { geometry: THREE.BufferGeometry; shade: THREE.Buf
 /** Drawn only into the shadow map. */
 const UNSEEN = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false });
 const light = (look: Look) => { detail.value = 0.45; const g = buildBody(look); detail.value = 1; return g; };
-export type Pose = 'run' | 'tackle' | 'down' | 'windup' | 'recover' | 'dive' | 'proud' | 'fists' | 'folded' | 'ball' | 'cheer' | 'hung' | 'air' | 'grip' | 'hurl' | 'wall';
+export type Pose = 'run' | 'tackle' | 'down' | 'windup' | 'recover' | 'dive' | 'proud' | 'fists' | 'folded' | 'ball' | 'cheer' | 'hung' | 'air' | 'grip' | 'hurl' | 'wall' | 'slide';
 export interface Motion {
   pose: Pose;
   /** World velocity, metres per second. */
@@ -117,6 +117,13 @@ export class Figure {
       set('hips', 1.2 * (1 - e) + 0.15 * e); set('spine', -0.08 * (1 - e) + 0.2 * e); set('chest', -0.12 * (1 - e) + 0.15 * e); set('neck', -0.4 * (1 - e)); set('head', -0.55 * (1 - e) - 0.1);
       set('armL', -1.0, 0.1); set('armR', -1.0, -0.1); set('foreL', -1.25, -0.5); set('foreR', -1.25, 0.5);
       set('legL', 0.12 + k - 1.0 * e, 0.12); set('legR', 0.28 - k - 0.7 * e, -0.12); set('shinL', 0.35 + 0.5 * e); set('shinR', 0.6 + 0.3 * e); set('footL', 0.7 * (1 - e)); set('footR', 0.7 * (1 - e));
+    } else if (pose === 'slide') {
+      // Sat back on one hip, lead boot out, the other leg folded under, a hand dragging behind.
+      plant = false; drop = 0.86; stiff = 26; damp = 0.8;
+      set('hips', -0.62, 0.22, 0.3); set('spine', 0.1, 0, -0.08); set('chest', 0.18, 0, -0.1); set('neck', 0.2); set('head', 0.24, 0, -0.1);
+      set('legL', -0.98, 0.1); set('shinL', 0.12); set('footL', -0.35);
+      set('legR', -0.9, -0.42); set('shinR', 1.75); set('footR', 0.5);
+      set('armL', -0.85, 0.75); set('foreL', -0.5); set('armR', 0.95, -0.6); set('foreR', -0.35); set('handR', -0.6);
     } else if (pose === 'down') [drop, plant, stiff, damp] = this.fallen(q.left ?? 60, set, fl, fr);
     else if (pose === 'dive') [drop, plant, stiff, damp] = this.diving(q, set, fl, fr);
     else if (pose === 'tackle') {
