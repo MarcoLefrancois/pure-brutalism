@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="intent-sha256" content="b1bfc697c45677d74dc52d0e2b45f186dff27b2896851b58ce0150feb02aadf7">
+<meta name="generator" content="intent-sdlc render_canvas.py">
+<title>The Season, première Blood Feud</title>
+<style>
+:root{--bg:#faf9f5;--card:#efe9de;--ink:#141413;--muted:#5e5d59;--accent:#b5603f;--ok:#2f8f7d;--line:#d8d2c4}
+@media (prefers-color-scheme: dark){:root{--bg:#1f1e1d;--card:#2b2a27;--ink:#f0eee6;--muted:#b7b5ab;--accent:#e0906f;--ok:#6cc5b2;--line:#45433e}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 system-ui,"Segoe UI",sans-serif;padding:24px 16px}
+.wrap{max-width:1100px;margin:0 auto}
+.kicker{color:var(--accent);font-weight:600;letter-spacing:.04em;font-size:12px;text-transform:uppercase}
+h1{font-size:26px;line-height:1.25;margin:4px 0 4px}
+.sub{color:var(--muted);margin:0 0 14px}
+.status{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+.pill{border:1px solid var(--line);border-radius:999px;padding:2px 10px;font-size:13px}
+.pill.ok{border-color:var(--ok)}.pill.warn{border-color:var(--accent)}
+.summary{background:var(--card);border-left:4px solid var(--accent);padding:12px 16px;margin-bottom:18px}
+.summary p{margin:2px 0}.summary strong.k{color:var(--accent)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.card{background:var(--card);border-radius:10px;padding:14px 16px;min-width:0}
+.card h2{font-size:15px;margin:0 0 6px}
+.card ul{margin:0;padding-left:18px}.card li{margin:2px 0}
+.wide{grid-column:1/-1}
+.diagram{overflow-x:auto;margin:4px 0 10px}.diagram svg{max-width:100%;height:auto}
+.diagram-note{color:var(--muted);font-size:12px;margin:0 0 6px}
+pre.mermaid-source{background:var(--bg);border:1px dashed var(--line);border-radius:8px;padding:10px 12px;margin:0 0 10px;overflow-x:auto;font:13px/1.45 ui-monospace,Consolas,monospace}
+code{font:13px ui-monospace,Consolas,monospace;background:var(--bg);padding:0 4px;border-radius:4px}
+.src{color:var(--muted);font-size:12px;margin-top:16px}
+.full{margin:0 0 18px}
+.full summary{cursor:pointer;color:var(--accent);font-weight:600}
+.full .open{color:var(--muted);font-size:13px;margin:8px 0 6px}
+.full .open a{color:var(--accent)}
+pre.markdown{background:var(--card);border-radius:8px;padding:12px 14px;margin:0;overflow-x:auto;white-space:pre-wrap;font:13px/1.5 ui-monospace,Consolas,monospace}
+@media (max-width:720px){.grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="kicker">Intention · first-blood-feud</div>
+<h1>The Season, première Blood Feud</h1>
+<p class="sub">deux matchs contre Krasnometal Anvil, reliés par une promo et par une rancune née sur le terrain.</p>
+<div class="status"><span class="pill ok">acceptée par Marco le 2026-12-22.</span><span class="pill warn">6 questions ouvertes</span><span class="pill">Author: Marco. Status: accepted by Marco, 2026-12-22 (« Je confirme »).</span></div>
+<details class="full"><summary>Version complète (markdown)</summary><p class="open">Le texte intégral de <code>intent.md</code>, détail et sources compris, tel qu'accepté. <a href="intent.md">Ouvrir intent.md</a> (depuis le dossier du chantier) ; on corrige toujours <code>intent.md</code>, puis on régénère ce canevas.</p><pre class="markdown"># Intent: The Season, première Blood Feud
+Author: Marco. Status: accepted by Marco, 2026-12-22 (« Je confirme »).
+Format: visual
+
+## At a glance
+- **Delivers** : deux matchs contre Krasnometal Anvil, reliés par une promo et par une rancune née sur le terrain.
+- **Sacrifices** : pas de saison, pas d'autres clubs, pas de crédits ; un match sans blessé ne crée pas de Blood Feud, sauf par une promo agressive.
+- **Key decision** : le deuxième match se sent d'abord par un rival précis qui te cherche.
+- **Status** : acceptée par Marco le 2026-12-22.
+
+```mermaid
+flowchart LR
+  A[Match 1] --&gt; B{Blessure ?}
+  B --&gt;|oui| C[Blood Feud]
+  B --&gt;|non| D[Promo]
+  C --&gt; D
+  D --&gt;|ton et promesse| E[Match 2]
+  E --&gt; F[Dénouement]
+```
+
+## Problem
+- **Question de l'étape** : « Les décisions entre les matchs changent-elles les matchs ? »[^1]
+- **Aucune mémoire** : chaque match repart de zéro, avec les mêmes joueurs au complet[^2].
+- **Un rival sans visage** : 64 % des blessures infligées à New Sheffield viennent d'un Enforcer sans nom.
+
+## Proposed outcome
+- **Histoire** : ce qui est vraiment arrivé dans le match 1 allume la Blood Feud.
+- **Choix** : trois tons de promo, Respectful, Cocky et Aggressive, avec une promesse chacun.
+- **Promesses** : Respectful, aucun titulaire blessé ; Cocky, deux buts de Mercer ; Aggressive, blesser un rival.
+- **Sensation** : dans le match 2, un rival précis cherche le joueur que tu contrôles.
+- **Visages** : tous les joueurs des deux clubs ont un nom, bancs compris.
+- **Jauges** : Crowd Hype et Heat se voient entre les matchs seulement ; en match, on les devine par la foule et le rival.
+- **Fin** : la promesse est jugée, un dénouement tombe, puis c'est fini.
+
+## Affected users and systems
+- **Marco** : joue les deux matchs et juge si le deuxième est différent.
+- **Le jeu** : le moteur de match, les écrans et le menu.
+
+## Constraints
+- Les tons, les promesses et leur mémoire suivent la matrice narrative déjà décidée[^3].
+- Un blessé léger se repose, ou joue avec un risque d'aggravation, comme dans les fiches de carrière[^4].
+- Les noms sont originaux ; Marco les valide avant qu'ils soient acquis.
+- Les matchs gardent leurs règles et leur équilibre validés à l'étape 2.
+- Hors périmètre : calendrier, autres clubs, transferts, crédits, simulation des matchs, Deflect et la surveillance.
+
+## Open questions
+- Qui est le rival quand la blessure vient d'un joueur lui-même sorti du match, ou quand c'est toi qui as blessé quelqu'un ?
+- Que devient la promesse de Mercer s'il est blessé avant le match 2, ou pendant ?
+- Jusqu'où le rival peut-il te chercher sans défaire l'équilibre et les trois niveaux de difficulté ?
+- Qu'est-ce que Crowd Hype et Heat changent dans le match 2, et de combien ?
+- Que se passe-t-il si on quitte entre les deux matchs ?
+- Par où entre-t-on dans cette histoire depuis le menu ?
+
+## Detail
+Ronde 1, réponses de Marco le 2026-12-22 (confiance 3 sur 5) :
+- Q1 : « A — Ce qui est vraiment arrivé dans le match 1 »
+- Q2 : « A — Respectful, Cocky et Aggressive, une promesse chacun »
+- Q3 : « A — Un rival précis qui me cherche »
+- Q4 : « A — Un dénouement, puis c'est fini »
+
+Ronde 2, réponses de Marco le 2026-12-22 :
+- Q5 : « A — Aucun titulaire blessé, deux buts de Mercer, blesser un rival »
+- Q6 : « A — Le joueur que je contrôle »
+- Q7 : « A — Oui, tu proposes et je valide »
+- Q8 : « A — Seulement entre les matchs »
+
+Mesures, 1 000 matchs IA contre IA, New Sheffield contre Krasnometal, chances qu'une promesse se réalise sans la viser :
+- Finir sans titulaire blessé : 48 %. Blesser un rival : 49 %. Deux buts de Mercer : 16 %. Un but de Mercer : 52 %. Tenir les trois Breakers : 10 %. Réussir The Guillotine : 8 %.
+- Au moins une blessure dans le match : 80 %. Morozov blessé : 0 %.
+
+[^1]: `C:/git/projects/SpeedBall/analyse/roadmap.md:11`
+[^2]: `src/core/match.ts:175`
+[^3]: `C:/git/projects/SpeedBall/analyse/narrative-matrix.md:3`
+[^4]: `C:/git/projects/SpeedBall/design/02-career.md:28`
+</pre></details>
+<div class="summary"><p><strong class="k">Delivers</strong> : deux matchs contre Krasnometal Anvil, reliés par une promo et par une rancune née sur le terrain.</p><p><strong class="k">Sacrifices</strong> : pas de saison, pas d'autres clubs, pas de crédits ; un match sans blessé ne crée pas de Blood Feud, sauf par une promo agressive.</p><p><strong class="k">Key decision</strong> : le deuxième match se sent d'abord par un rival précis qui te cherche.</p></div>
+<div class="grid">
+<section class="card"><h2>1 · Problem</h2><ul><li><strong>Question de l'étape</strong> : « Les décisions entre les matchs changent-elles les matchs ? »</li><li><strong>Aucune mémoire</strong> : chaque match repart de zéro, avec les mêmes joueurs au complet.</li><li><strong>Un rival sans visage</strong> : 64 % des blessures infligées à New Sheffield viennent d'un Enforcer sans nom.</li></ul></section>
+<section class="card"><h2>2 · Proposed outcome</h2><ul><li><strong>Histoire</strong> : ce qui est vraiment arrivé dans le match 1 allume la Blood Feud.</li><li><strong>Choix</strong> : trois tons de promo, Respectful, Cocky et Aggressive, avec une promesse chacun.</li><li><strong>Promesses</strong> : Respectful, aucun titulaire blessé ; Cocky, deux buts de Mercer ; Aggressive, blesser un rival.</li><li><strong>Sensation</strong> : dans le match 2, un rival précis cherche le joueur que tu contrôles.</li><li><strong>Visages</strong> : tous les joueurs des deux clubs ont un nom, bancs compris.</li><li><strong>Jauges</strong> : Crowd Hype et Heat se voient entre les matchs seulement ; en match, on les devine par la foule et le rival.</li><li><strong>Fin</strong> : la promesse est jugée, un dénouement tombe, puis c'est fini.</li></ul></section>
+<section class="card wide"><h2>3 · Affected users and systems</h2><div class="diagram" id="diagram"></div><pre class="mermaid-source" aria-label="Code Mermaid du schéma">flowchart LR
+  A[Match 1] --&gt; B{Blessure ?}
+  B --&gt;|oui| C[Blood Feud]
+  B --&gt;|non| D[Promo]
+  C --&gt; D
+  D --&gt;|ton et promesse| E[Match 2]
+  E --&gt; F[Dénouement]</pre><ul><li><strong>Marco</strong> : joue les deux matchs et juge si le deuxième est différent.</li><li><strong>Le jeu</strong> : le moteur de match, les écrans et le menu.</li></ul></section>
+<section class="card"><h2>4 · Constraints</h2><ul><li>Les tons, les promesses et leur mémoire suivent la matrice narrative déjà décidée.</li><li>Un blessé léger se repose, ou joue avec un risque d'aggravation, comme dans les fiches de carrière.</li><li>Les noms sont originaux ; Marco les valide avant qu'ils soient acquis.</li><li>Les matchs gardent leurs règles et leur équilibre validés à l'étape 2.</li><li>Hors périmètre : calendrier, autres clubs, transferts, crédits, simulation des matchs, Deflect et la surveillance.</li></ul></section>
+<section class="card"><h2>5 · Open questions</h2><ul><li>Qui est le rival quand la blessure vient d'un joueur lui-même sorti du match, ou quand c'est toi qui as blessé quelqu'un ?</li><li>Que devient la promesse de Mercer s'il est blessé avant le match 2, ou pendant ?</li><li>Jusqu'où le rival peut-il te chercher sans défaire l'équilibre et les trois niveaux de difficulté ?</li><li>Qu'est-ce que Crowd Hype et Heat changent dans le match 2, et de combien ?</li><li>Que se passe-t-il si on quitte entre les deux matchs ?</li><li>Par où entre-t-on dans cette histoire depuis le menu ?</li></ul></section>
+</div>
+<p class="src">Tiré de <code>intent.md</code> (empreinte <code>b1bfc697c456</code>), la source acceptée : les sources (notes de bas de page) et le détail y restent. Généré par <code>render_canvas.py</code> ; ne pas modifier à la main.</p>
+</div>
+<script type="module">
+const source = document.querySelector("pre.mermaid-source");
+const target = document.getElementById("diagram");
+if (source && target) {
+  try {
+    const { default: mermaid } = await import("https://cdn.jsdelivr.net/npm/mermaid@11.4.1/dist/mermaid.esm.min.mjs");
+    const dark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+    mermaid.initialize({ startOnLoad: false, securityLevel: "strict", theme: dark ? "dark" : "neutral" });
+    const { svg } = await mermaid.render("diagram-svg", source.textContent);
+    target.innerHTML = svg;
+    source.hidden = true;
+  } catch (error) {
+    target.innerHTML = '<p class="diagram-note">Schéma non dessiné (Mermaid indisponible) : son code ci-dessous en tient lieu.</p>';
+  }
+}
+</script>
+</body>
+</html>
