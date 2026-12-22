@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ARENA, BALL_R, BREAKER, BREAKERS, OVERLOAD, LOCKDOWN, SURGE, DEAD_WEIGHT, SPOTS, SHUTTER, SHUTTERS, multiplier, shutterShut, NO_INPUT, attackDir, createMatch, step, type GameEvent, type Input, type Match } from '../src/core/match';
+import { ENERGY, damageOf, ARENA, BALL_R, BREAKER, BREAKERS, OVERLOAD, LOCKDOWN, SURGE, DEAD_WEIGHT, SPOTS, SHUTTER, SHUTTERS, multiplier, shutterShut, NO_INPUT, attackDir, createMatch, step, type GameEvent, type Input, type Match } from '../src/core/match';
 import { aiInputs } from '../src/core/ai';
 import { play } from '../src/core/session';
 import { ARCHETYPE, type Attributes, type Role, type Squad } from '../src/core/squads';
@@ -258,4 +258,29 @@ describe('full match', () => {
     for (let s = 1; s <= 8; s++) for (const human of [false, true]) { const { m, sides } = full(s, human); expect(m.phase).toBe('over'); expect(sides.size).toBe(2); }
   });
   it('replays identically', () => { expect(full(7, true).state).toBe(full(7, true).state); });
+});
+
+describe('energy', () => {
+  /** Player 0 runs into player 1 and tackles. */
+  const hit = (m: Match) => { Object.assign(m.ball, { x: -20, y: -14, owner: -1, vx: 0, vy: 0 }); Object.assign(m.players[0], { x: -8, y: 0, fx: 1, fy: 0, mode: 'free', vx: 6 }); Object.assign(m.players[1], { x: -5.6, y: 0, vx: 0, mode: 'free', timer: 0 }); return run(m, 20, (i) => [{ ...idle, x: 1, fire: i < 2 }, idle]); };
+  const sprint = (m: Match, n: number) => { Object.assign(m.players[1], { x: 28, y: -14 }); Object.assign(m.players[0], { x: -28, y: 14 }); run(m, n, () => [{ ...idle, x: 1, sprint: true }, idle]); return m.players[0]; };
+  it('follows the notebook formula, and never less than 5', () => {
+    expect(damageOf(ARCHETYPE.Tank, ARCHETYPE.Striker)).toBeCloseTo(88 * 0.45 + 66 * 0.15 - 46 * 0.35 - 6.6);
+    expect(damageOf(ARCHETYPE.Playmaker, ARCHETYPE.Tank)).toBe(5);
+  });
+  it('a tackle costs the victim, not the tackler, and says once when nothing is left', () => {
+    const m = duel(); expect(hit(m).some((e) => e.type === 'tackle')).toBe(true);
+    expect(m.players[0].energy).toBe(100); expect(m.players[1].energy).toBeCloseTo(100 - damageOf(NEUTRAL, NEUTRAL));
+    m.players[1].energy = 3; run(m, 120, () => [idle, idle]); expect(hit(m).filter((e) => e.type === 'spent')).toHaveLength(1); expect(m.players[1].energy).toBe(0);
+    run(m, 120, () => [idle, idle]); expect(hit(m).some((e) => e.type === 'spent')).toBe(false);
+  });
+  it('a spent player is slower but still runs, with a short breath', () => {
+    const top = (energy: number) => { const m = duel(); m.players[0].energy = energy; m.players[0].stamina = 0; return sprint(m, 50).vx; };
+    const m = duel(); run(m, 60, () => [idle, idle]); expect(m.players[0].stamina).toBe(1); m.players[0].energy = 0; run(m, 60, () => [idle, idle]); expect(m.players[0].stamina).toBeCloseTo(ENERGY.breath);
+    expect(top(0) / top(100)).toBeGreaterThan(0.86); expect(top(0) / top(100)).toBeLessThan(0.95);
+  });
+  it('comes back a little at half time, never during play or after a goal', () => {
+    const m = duel(); m.players[0].energy = 30; m.players[1].energy = 95; run(m, 300, () => [idle, idle]); expect(m.players[0].energy).toBe(30);
+    m.phase = 'half'; m.timer = 1; run(m, 2, () => [idle, idle]); expect(m.half).toBe(2); expect(m.players.map((p) => p.energy)).toEqual([50, 100]);
+  });
 });

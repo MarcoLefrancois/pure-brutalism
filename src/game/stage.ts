@@ -210,6 +210,7 @@ export class Stage {
       const q = new THREE.Sprite(new THREE.SpriteMaterial({ map: puff, transparent: true, opacity: 0, depthWrite: false, color: 0xd8c4ac })), n = i % 4;
       this.steam.push({ s: q, x: [-33.5, -14, 14, 33.5][n], y: n % 3 ? 10.5 : 2.6, t: (i * 0.61) % 3, v: 0.8 + (i % 5) * 0.12 }); q.position.z = n % 3 ? -27 : -16; s.add(q);
     }
+    for (let i = 0; i < 72; i++) { const q = new THREE.Sprite(new THREE.SpriteMaterial({ map: puff, transparent: true, opacity: 0, depthWrite: false, color: 0xd6cfc4 })); q.visible = false; s.add(q); this.smokes.push({ s: q, t: 9 }); }
   }
 
   private buildGoal(k: number, add: (w: number, h: number, d: number, x: number, y: number, z: number, m: THREE.Material) => THREE.Mesh): void {
@@ -312,8 +313,11 @@ export class Stage {
     if (end) { q.position.set(Math.sign(x) * (ARENA.halfX - 0.05), y, z); q.rotation.set(0, (-Math.sign(x) * Math.PI) / 2, 0); } else { q.position.set(x, y, Math.sign(z) * (ARENA.halfY - 0.05)); q.rotation.set(0, z > 0 ? Math.PI : 0, 0); }
     q.scale.setScalar(size);
   }
+  private readonly smokes: { s: THREE.Sprite; t: number }[] = []; private nextSmoke = 0;
+  /** A wisp from cracked armour. */
+  smoke(x: number, y: number, z: number): void { const p = this.smokes[this.nextSmoke]; this.nextSmoke = (this.nextSmoke + 1) % this.smokes.length; p.t = 0; p.s.position.set(x, y, z); p.s.visible = true; }
   dust(x: number, z: number, r: number): void { const p = this.puffs[this.nextPuff]; this.nextPuff = (this.nextPuff + 1) % this.puffs.length; p.t = 0; p.r = r; p.m.position.set(x, 0.04, z); p.m.visible = true; }
-  clean(): void { this.marks.forEach((q) => { q.visible = false; }); }
+  clean(): void { this.smokes.forEach((q) => { q.s.visible = false; }); this.marks.forEach((q) => { q.visible = false; }); }
   /** The title fades the hall back, so that the name stands out. */
   private sign!: THREE.Object3D;
   /** Darker behind the title, where the game's own sign hangs in place of the arena's. */
@@ -323,6 +327,7 @@ export class Stage {
     this.clock += dt; this.crowd.update(dt);
     for (const p of this.puffs) if (p.m.visible) { p.t += dt; const a = p.t / 0.38; p.m.visible = a < 1; p.m.scale.setScalar(0.4 + p.r * (1 - (1 - Math.min(1, a)) ** 3)); p.m.material.opacity = 0.42 * (1 - a) ** 2; }
     this.fires.forEach((m, i) => m.color.setHex(0xff8424).multiplyScalar(0.85 + 0.2 * Math.sin(this.clock * (3 + (i % 3)) + i * 2) + 0.12 * Math.sin(this.clock * 11 + i)));
+    for (const p of this.smokes) if (p.s.visible) { p.t += dt; const a = p.t / 0.85; p.s.visible = a < 1; p.s.position.y += dt * 2.1; p.s.scale.setScalar(0.7 + a * 1.1); p.s.material.opacity = 1 * (1 - a * 0.5) * Math.sin(Math.min(1, a + 0.12) * Math.PI); }
     for (const p of this.steam) { p.t = (p.t + dt * p.v) % 3; const a = p.t / 3; p.s.position.x = p.x + Math.sin(p.t * 2 + p.x) * 0.6; p.s.position.y = p.y + a * 8; p.s.scale.setScalar(1.5 + a * 5.5); p.s.material.opacity = 0.3 * Math.sin(a * Math.PI); }
   }
   resize(): void {

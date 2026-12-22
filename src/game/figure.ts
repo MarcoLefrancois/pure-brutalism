@@ -30,6 +30,8 @@ export interface Motion {
   act?: Celebration;
   /** Where the eyes go, in the player's own frame (radians). */
   gaze?: number;
+  /** 0 fresh, 1 finished: bent over, one leg giving way, an arm on the ribs. */
+  tired?: number;
 }
 type Turn = [x: number, z: number, y?: number];
 interface Held { drop: number; feet: [number, number, number, number]; turns: Partial<Record<Bone, Turn>> }
@@ -129,6 +131,11 @@ export class Figure {
       const pitch = clamp(this.az * 0.011, -0.36, 0.38) + 0.13 * go * Math.sign(vz || 1) + crouch * 1.5, roll = clamp(-this.ax * 0.0105, -0.34, 0.34);
       set('hips', pitch * 0.55, roll * 0.6 + 0.05 * Math.sin(u * Math.PI * 2) * go, -0.24 * w); set('spine', pitch * 0.3 + 0.06, roll * 0.25, 0.2 * w); set('chest', pitch * 0.25 + breath + 0.05, roll * 0.15, 0.36 * w);
       set('neck', -pitch * 0.35, -roll * 0.4, -0.14 * w); set('head', -pitch * 0.45 - 0.05, -roll * 0.4, -0.16 * w + clamp(q.gaze ?? 0, -0.9, 0.9));
+      const limp = (q.tired ?? 0) * (1 - guard), dip = limp * Math.max(0, Math.cos((u - duty / 2) * Math.PI * 2)) * move;
+      if (limp > 0) {
+        drop += limp * 0.05 + dip * 0.13;
+        for (const [n, x, z] of [['hips', 0.08, -0.2 * dip], ['spine', 0.16, -0.12 * dip], ['chest', 0.18, 0.1 * dip], ['head', 0.2 + 0.18 * dip, 0]] as const) { const t = T[n]!; T[n] = [t[0] + x * limp, t[1] + z, t[2]]; }
+      }
       if (q.carrying) {
         set('armL', -0.62 + 0.1 * w, 0.12); set('armR', -0.62 - 0.1 * w, -0.12); set('foreL', -1.05, -0.42); set('foreR', -1.05, 0.42); set('handL', -0.2, -0.3); set('handR', -0.2, 0.3); set('clavL', 0, 0, -0.15); set('clavR', 0, 0, 0.15);
       } else if (guard) {
@@ -136,7 +143,7 @@ export class Figure {
         set('armL', -0.62, 0.62); set('armR', -0.62, -0.62); set('foreL', -0.85, 0.1); set('foreR', -0.85, -0.1); set('handL', -0.5, 0.2); set('handR', -0.5, -0.2);
       } else {
         const open = 0.16 + (1 - go) * 0.14 + (m - 0.85) * 0.12, ready = pose === 'windup' ? 0.75 : 0;
-        set('armL', 0.12 + 0.95 * w + ready, open); set('armR', 0.12 - 0.95 * w + ready, -open); set('foreL', -0.45 - 0.95 * go + 0.25 * w, -0.12); set('foreR', -0.45 - 0.95 * go - 0.25 * w, 0.12); set('handL', -0.15 + 0.2 * w); set('handR', -0.15 - 0.2 * w);
+        set('armL', 0.12 + 0.95 * w + ready, open); set('armR', 0.12 - 0.95 * w * (1 - limp * 0.8) + ready - 0.35 * limp, -open * (1 - limp * 0.5)); set('foreL', -0.45 - 0.95 * go + 0.25 * w, -0.12); set('foreR', -0.45 - 0.95 * go * (1 - limp) - 0.25 * w * (1 - limp) - 1.15 * limp, 0.12 + 0.75 * limp); set('handL', -0.15 + 0.2 * w); set('handR', -0.15 - 0.2 * w);
         set('clavL', 0, 0, 0.16 * w); set('clavR', 0, 0, 0.16 * w);
       }
       if (this.since < 0.25) swift = 22;

@@ -39,11 +39,18 @@ export interface Dive { vy: number; z: number }
 export interface Kick { x: number; y: number; speed: number; lob: boolean }
 export const NO_INPUT: Input = { x: 0, y: 0, fire: false, sprint: false, curve: false };
 
+/** Hits wear a player down for the match. It tells below `tires`. `slow`, `weak` and `soft`: what a spent one loses in speed, tackle force and knockback; `breath`: the sprint nobody can take away; `rest`: given back at half time; `low`: where it shows. */
+export const ENERGY = { full: 100, tires: 40, slow: 0.12, weak: 0.05, soft: 0.2, breath: 0.35, rest: 20, low: 25 };
+
 export type Mode = 'free' | 'tackle' | 'recover' | 'down' | 'dive';
 export interface Player {
   id: number; team: 0 | 1; role: Role; attr: Attributes; number: number; name?: string; home: [number, number];
   mass: number; x: number; y: number; vx: number; vy: number; fx: number; fy: number;
-  mode: Mode; timer: number; heavy: boolean; stamina: number;
+  mode: Mode; timer: number; heavy: boolean;
+  /** Breath for sprinting, 0 to 1, never above what the energy left allows. */
+  stamina: number;
+  /** 100 at kickoff, taken by tackles. */
+  energy: number;
   fireHeld: number; buffer: number; noPickup: number;
   /** Side (-1 or 1, along y) and hand height of the current dive. */
   side: number; reach: number;
@@ -56,6 +63,7 @@ export interface Pylon { x: number; y: number; hits: number; twist: number }
 export type Phase = 'kickoff' | 'play' | 'goal' | 'half' | 'over';
 export type GameEvent =
   | { type: 'goal'; team: 0 | 1; by: number; x: number; points: number }
+  | { type: 'spent'; by: number; victim: number; x: number; y: number }
   | { type: 'spring'; index: number; x: number; y: number }
   | { type: 'breaker'; index: number; team: 0 | 1; by: number; held: number; speed: number; x: number; y: number }
   | { type: 'shutter'; index: number; move: 'warn' | 'shut' | 'open' }
@@ -99,7 +107,7 @@ export interface Match {
 const enlist = (m: Member, team: 0 | 1, id: number): Player => ({
   id, team, role: m.role, attr: m.attr, number: m.number, name: m.name, home: m.home, mass: MASS[m.role],
   x: 0, y: 0, vx: 0, vy: 0, fx: 1, fy: 0, mode: 'free', timer: 0, heavy: false,
-  stamina: 1, fireHeld: 0, buffer: 0, noPickup: 0, side: 1, reach: 0,
+  stamina: 1, energy: ENERGY.full, fireHeld: 0, buffer: 0, noPickup: 0, side: 1, reach: 0,
 });
 
 /** Long enough to stop, turn and celebrate. */
@@ -126,7 +134,7 @@ function kickoff(m: Match): void {
   for (const p of m.players) {
     const d = attackDir(m, p.team);
     p.x = Math.min(p.home[0], p.home[0] > 0 ? -7 : p.home[0]) * d; p.y = p.home[1] * d;
-    Object.assign(p, { vx: 0, vy: 0, fx: d, fy: 0, mode: 'free', timer: 0, buffer: 0, noPickup: 0, fireHeld: 0, stamina: Math.min(1, p.stamina + 0.5) });
+    Object.assign(p, { vx: 0, vy: 0, fx: d, fy: 0, mode: 'free', timer: 0, buffer: 0, noPickup: 0, fireHeld: 0, stamina: Math.min(breathOf(p), p.stamina + 0.5) });
   }
   m.ball = { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, owner: -1, shooter: -1, aftertouch: 0, chain: 0 };
   m.breakers = [-1, -1, -1]; m.springs = [0, 0, 0]; m.gate = 0; m.overload = { kind: 0, spot: -1, age: 0, wait: OVERLOAD.first }; m.power = [[0, 0, 0], [0, 0, 0]];
@@ -242,7 +250,7 @@ function nextPhase(m: Match, t: Tuning): void {
     m.ball.vy = (random(m) - 0.5) * 16; m.ball.vz = 5;
     setPhase(m, 'play', 0); return;
   }
-  if (m.phase === 'half') { m.half = 2; m.clock = t.halfSeconds * 60; m.pylons.forEach((p) => { p.hits = 0; }); }
+  if (m.phase === 'half') { m.half = 2; m.clock = t.halfSeconds * 60; m.pylons.forEach((p) => { p.hits = 0; }); m.players.forEach((p) => { p.energy = Math.min(ENERGY.full, p.energy + ENERGY.rest); }); }
   kickoff(m);
 }
 
@@ -254,7 +262,13 @@ function scoreGoal(m: Match, team: 0 | 1, by: number, t: Tuning): void {
   const lx = ARENA.halfX - BALL_R; m.ball.x = Math.max(-lx, Math.min(lx, m.ball.x));
 }
 
-const speedOf = (p: Player) => 1 + (p.attr.SPD - 70) * 0.004;
+/** 0 above `tires`, then up to 1 for a spent player. */
+const worn = (p: Player) => Math.max(0, 1 - p.energy / ENERGY.tires);
+/** The most breath a player can hold with the energy left. */
+export const breathOf = (p: Player) => Math.max(ENERGY.breath, p.energy / ENERGY.full);
+/** What a tackle costs the one who takes it: the notebook formula, on the raw attributes. */
+export const damageOf = (a: Attributes, b: Attributes) => Math.max(5, a.POW * 0.45 + a.AGR * 0.15 - (b.DEF * 0.35 + b.STA * 0.1));
+const speedOf = (p: Player) => (1 + (p.attr.SPD - 70) * 0.004) * (1 - ENERGY.slow * worn(p));
 const throwOf = (p: Player) => 1 + (p.attr.THR - 70) * 0.005;
 
 function readFire(m: Match, p: Player, i: number, input: Input, t: Tuning): void {
@@ -337,7 +351,7 @@ function movePlayer(p: Player, input: Input, hasBall: boolean, t: Tuning, load =
   const mag = len(input.x, input.y);
   const moving = mag > 0.15;
   const sprinting = p.mode === 'free' && input.sprint && moving && p.stamina > 0;
-  p.stamina = Math.max(0, Math.min(1, p.stamina + (sprinting ? -0.45 * (1.7 - p.attr.STA / 100) : 0.22) * TICK));
+  p.stamina = Math.max(0, Math.min(breathOf(p), p.stamina + (sprinting ? -0.45 * (1.7 - p.attr.STA / 100) : 0.22) * TICK));
   if (p.mode === 'free') {
     const nx = moving ? input.x / Math.max(1, mag) : 0;
     const ny = moving ? input.y / Math.max(1, mag) : 0;
@@ -429,14 +443,16 @@ function resolveTackle(m: Match, i: number, t: Tuning): void {
   // Follow-through: a heavy body keeps going through the one it hits.
   const through = 0.2 + 0.2 * p.mass; p.mode = 'recover'; p.vx *= through; p.vy *= through;
   // A Tank shrugs off a weak tackle: force against resistance, both on the archetype attributes.
-  const force = speed * 0.5 + p.attr.POW * 0.006 + p.attr.AGR * 0.002 + (p.heavy ? 0.12 : 0) + (p.mass - 1) * 0.12, resist = (o.mass - 1) * 0.12 + o.attr.DEF * 0.005 + o.attr.POW * 0.003;
+  const force = speed * 0.5 + p.attr.POW * 0.006 + p.attr.AGR * 0.002 + (p.heavy ? 0.12 : 0) + (p.mass - 1) * 0.12 - ENERGY.weak * worn(p), resist = (o.mass - 1) * 0.12 + o.attr.DEF * 0.005 + o.attr.POW * 0.003;
   const holds = force < resist;
   p.timer = holds ? 26 : 8;
   if (holds) { o.vx *= 0.4; o.vy *= 0.4; } else {
-    const push = (p.heavy ? t.heavyKnockback : t.knockback) * Math.max(0.7, Math.min(1.35, Math.sqrt(p.mass / o.mass)));
+    const push = (p.heavy ? t.heavyKnockback : t.knockback) * Math.max(0.7, Math.min(1.35, Math.sqrt(p.mass / o.mass))) * (1 - ENERGY.soft * worn(p));
     o.mode = 'down'; o.timer = p.heavy ? t.heavyDownTicks : t.downTicks; o.buffer = 0; o.fireHeld = 0;
     o.vx = p.fx * push; o.vy = p.fy * push; o.fx = -p.fx; o.fy = -p.fy;
   }
+  const damage = damageOf(p.attr, o.attr), had = o.energy; o.energy = Math.max(0, had - damage);
+  if (had > 0 && o.energy === 0) m.events.push({ type: 'spent', by: p.id, victim: o.id, x: o.x, y: o.y });
   const stripped = carrier && !holds;
   if (stripped) {
     const b = m.ball, side = random(m) < 0.5 ? -1 : 1;

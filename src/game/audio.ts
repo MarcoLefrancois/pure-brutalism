@@ -118,6 +118,11 @@ export class Sound {
     if (!this.ctx || near < 0.08) return; const out = this.stone(620, 0.5 * this.weight, 0.5);
     this.voice('triangle', 165, 82, 0.4 * near, 0.22, out, 0.004); this.thud(420, 1.1 * near, 0.09, out, 0.14); this.strike(0.18 * near, 0.3);
   }
+  /** The last of a man's strength: a dull crack, then the air going out of him. */
+  spent(near: number): void {
+    if (!this.ctx || near < 0.08) return; const out = this.stone(480, 0.6 * this.weight, 0.5);
+    this.strike(0.4 * near, 0.25); this.voice('sine', 92, 38, 0.8 * near, 0.7, out, 0.01, 0.05); this.thud(520, 1.2 * near, 0.55, out, 0.12); this.cheer(0.14 * near, 0.9);
+  }
   /** Two dull knocks announce it, then stone and steel meet. */
   shutter(move: 'warn' | 'shut' | 'open', near: number): void {
     if (!this.ctx || near < 0.08) return; const out = this.stone(move === 'warn' ? 620 : 380, 0.5 * this.weight, 0.45);
