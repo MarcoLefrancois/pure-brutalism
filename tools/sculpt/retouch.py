@@ -32,9 +32,17 @@ def number(IM, view, old, fig, centre, height, pale=150):
     lay(im, pic, np.clip(cv2.GaussianBlur(ink, (0, 0), .8), 0, 1) * .94, int(centre[0] * k - w / 2), int(centre[1] * k - h / 2))
 
 FACE = [(758,390),(892,390),(893,470),(880,506),(862,521),(795,521),(778,506),(757,470)]
-def face(IM, pic, marks, to=((778,415),(873,415),(827,506)), hole=FACE):
+ASIDE = (((352, 8), (395, 13), (425, 20), (455, 24), (478, 13), (500, 4), (555, 0)), 97)
+def straighten(im, k, line, out, side=1, half=80, mid=826):
+    """He was painted looking aside. `line`: how far his nose, brow to chin, stands from the middle; it comes back, and the cheeks share the room. `out`: where his right cheek really ends, so that the whole lens fits. `side` -1: the same face, mirrored."""
+    ys, off = zip(*line); gy, gx = np.mgrid[0:im.shape[0], 0:im.shape[1]].astype(np.float32); y, x = gy / k, (gx / k - mid) * side
+    o = np.interp(y, ys, off); src = np.where(x < 0, o + x * (o + out) / half, o + x * (half + 4 - o) / half)
+    return cv2.remap(im, ((src * side + mid) * k).astype(np.float32), gy, cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE)
+
+def face(IM, pic, marks, to=((778,415),(873,415),(827,506)), hole=FACE, aside=None):
     """His face in the helmet of number 9: both eyes and the mouth land where the relief expects them."""
     im = IM['front']; k = im.shape[1] / 1659; h, w = im.shape[:2]; m = cv2.getAffineTransform(np.float32(marks), np.float32(to) * np.float32(k)); own = cv2.warpAffine(pic, m, (w, h), flags=cv2.INTER_CUBIC)
+    if aside: own = straighten(own, k, *aside)
     a = np.zeros((h, w), np.float32); cv2.fillPoly(a, [(np.array(hole) * k).astype(np.int32)], 1); lay(im, own, cv2.GaussianBlur(a, (0, 0), 3 * k), 0, 0)
 
 def repaint(IM, tint, boxes, keep=1):
