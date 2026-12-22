@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0c0e11"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><title>PURE BRUTALISM</title>  <script type="module" crossorigin src="./assets/index-CqxKzU7W.js"></script>
-  <link rel="stylesheet" crossorigin href="./assets/index-Bau6r6tI.css">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0c0e11"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><title>PURE BRUTALISM</title>  <script type="module" crossorigin src="./assets/index-DoNnbCsT.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-NUEFcC_k.css">
 </head>
 <body>
 <canvas id="view"></canvas>
@@ -23,21 +23,23 @@
       <table class="thumbs"><tbody>
         <tr><th>Move</th><td>Left thumb, anywhere</td></tr>
         <tr><th>Sprint</th><td>Push past the ring</td></tr>
-        <tr><th>Shoot, pass, tackle</th><td>Tap anywhere on the right</td></tr>
-        <tr><th>Lob, slide tackle</th><td>Hold anywhere on the right</td></tr>
-        <tr><th>Curve a shot</th><td>Slide from the big button to the small one</td></tr>
+        <tr><th>Pass, tackle</th><td>PASS / TACKLE. Hold PASS for a lob</td></tr>
+        <tr><th>Shoot, slide</th><td>SHOOT / SLIDE. Hold SHOOT for power</td></tr>
+        <tr><th>Curve a shot</th><td>Press again while it flies, and steer</td></tr>
         <tr><th>Switch player</th><td>Tap the small button</td></tr>
         <tr><th>Link-Up</th><td>Its button, when it lights up</td></tr>
         <tr><th>Bench, pause</th><td>Top corners</td></tr>
       </tbody></table>
       <table class="desk"><thead><tr><th></th><th>Keyboard</th><th>Gamepad</th></tr></thead><tbody>
         <tr><th>Move</th><td>WASD or arrows</td><td>Left stick</td></tr>
-        <tr><th>Shoot, pass, tackle</th><td>Space</td><td>A</td></tr>
-        <tr><th>Slide tackle</th><td>Hold Space</td><td>Hold A</td></tr>
+        <tr><th>Pass, tackle</th><td>Space</td><td>A</td></tr>
+        <tr><th>Shoot, hold for power</th><td>J or F</td><td>X</td></tr>
+        <tr><th>Slide tackle</th><td>J or F</td><td>X</td></tr>
         <tr><th>Lob, clears a shutter</th><td>Hold Space</td><td>Hold A</td></tr>
         <tr><th>Sprint</th><td>Shift</td><td>B or RT</td></tr>
-        <tr><th>Switch player, curve a shot</th><td>Q</td><td>Y or LT</td></tr>
-        <tr><th>Link-Up, when the floor lights up</th><td>E</td><td>X</td></tr>
+        <tr><th>Switch player</th><td>Q</td><td>LB or LT</td></tr>
+        <tr><th>Curve a shot in flight</th><td>Space, J or Q, and steer</td><td>A or X</td></tr>
+        <tr><th>Link-Up, when the floor lights up</th><td>E</td><td>Y</td></tr>
         <tr><th>Bench</th><td>B</td><td>View</td></tr>
         <tr><th>Camera, pause, title</th><td>C, P, Esc</td><td></td></tr>
       </tbody></table>
@@ -76,14 +78,14 @@
 <div id="paused" hidden><b>PAUSED</b><button id="go-on">PLAY ON</button><button id="quit">QUIT TO TITLE</button></div>
 <div id="touch">
   <div id="deck"></div><div id="thumb-left"></div>
-  <div id="thumb-right"><span id="t-link">Link-Up</span><span id="t-curve">Switch</span><span id="t-fire">Tackle</span></div>
+  <div id="thumb-right"><span id="t-link">Link-Up</span><span id="t-curve">Switch</span><span id="t-fire">Tackle</span><span id="t-strike">Slide</span></div>
   <div id="stick"><i></i></div><div id="teach" role="status" hidden></div>
   <button id="t-pause" aria-label="Pause"><i></i></button><button id="t-bench">BENCH</button>
 </div>
 <div class="stamina"><span id="who"></span><div><i id="energy"></i><i id="stamina"></i></div></div>
 <div id="hint">
-  <span><kbd>WASD</kbd>Move</span><span><kbd>Space</kbd>Pass, shoot / tackle (hold: lob / slide)</span><span><kbd>Shift</kbd>Sprint</span>
-  <span><kbd>E</kbd>Link-Up</span><span><kbd>Q</kbd>Switch player / curve the shot</span><span class="bench-key"><kbd>B</kbd>Bench</span><span><kbd>C</kbd>Camera</span><span><kbd>R</kbd>New match</span><span><kbd>P</kbd>Pause</span>
+  <span><kbd>WASD</kbd>Move</span><span><kbd>Space</kbd>Pass / tackle</span><span><kbd>J</kbd>Shoot (hold: power) / slide</span><span><kbd>Shift</kbd>Sprint</span>
+  <span><kbd>E</kbd>Link-Up</span><span><kbd>Q</kbd>Switch player</span><span class="bench-key"><kbd>B</kbd>Bench</span><span><kbd>C</kbd>Camera</span><span><kbd>R</kbd>New match</span><span><kbd>P</kbd>Pause</span>
 </div>
 <aside id="panel" lang="fr" hidden><div id="sliders"></div><button id="quality">Qualité : haute</button><button id="copy">Copier mes réglages</button><button id="defaults">Remettre les valeurs de départ</button></aside>
 <div id="lost" hidden>3D display lost. Trying to restore it…<br>If nothing happens, reload the page.</div>
