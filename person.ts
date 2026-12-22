@@ -30,7 +30,7 @@ function human(m: Match): Input {
 }
 let w = 0, a = 0, b = 0, run = 0, onMe = 0, byMe = 0, sw = 0;
 for (let g = 0; g < Number(n); g++) {
-  const m = createMatch(Number(process.argv[7] ?? 50) + g); queue = []; whom = -1;
+  const m = createMatch(Number(process.argv[7] ?? 50) + g); queue = []; whom = -1; if (process.argv[8]) m.skill = { ...m.skill, ...JSON.parse(process.argv[8]) };
   while (m.phase !== 'over') {
     const was = m.active, held = m.ball.owner; const heldFor = held >= 0 ? m.brains[held].held : 0; play(m, human(m)); if (m.active !== was) sw++;
     for (const e of m.events) {

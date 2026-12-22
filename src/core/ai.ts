@@ -1,4 +1,5 @@
 import { SHOW, SLING } from './combos';
+import { skillOf } from './skill';
 import { GUILLOTINE, LINK, RELAY, SHOWSTOPPER, SLINGSHOT, TRAP, linkFor, linkOf } from './links';
 import { ARENA, SLIDE, BREAKERS, SPOTS, SURGE, LOCKDOWN, charged, sealed, GOAL, SHUTTER, SHUTTERS, shutterAcross, shutterShut, heldBy, NO_INPUT, attackDir, pylonRadius, random, type Input, type Kick, type Match, type Player } from './match';
 
@@ -116,7 +117,7 @@ function support(m: Match, p: Player, v: View): Input | undefined {
 
 /** Close in, telegraph, lunge. The warning is longer against a person, so the hit can be read and dodged. */
 function hunt(m: Match, p: Player, o: Player): Input {
-  const brain = m.brains[p.id], d = len(o.x - p.x, o.y - p.y), lead = Math.min(0.35, d / 30);
+  const brain = m.brains[p.id], d = len(o.x - p.x, o.y - p.y), lead = Math.min(0.35, d / 30), skill = skillOf(m, p);
   // With the goal at their back, defenders stop waiting for a clean chance.
   const danger = len(o.x + attackDir(m, p.team) * ARENA.halfX, o.y) < 22;
   const run = go(m, p, o.x + o.vx * lead, o.y + o.vy * lead, d > 3.5 || p.role === 'Enforcer');
@@ -131,7 +132,7 @@ function hunt(m: Match, p: Player, o: Player): Input {
     brain.legs = true; brain.cooldown = danger ? 150 : 260; return { ...run, fire: true };
   }
   // The carrier gets a moment to look up before anyone may launch.
-  if (d < 3.4 && brain.cooldown === 0 && p.fireHeld === 0 && m.brains[o.id].held > 20) brain.windup = m.active === o.id ? (danger ? 10 : 13) : 9;
+  if (d < 3.4 && brain.cooldown === 0 && p.fireHeld === 0 && m.brains[o.id].held > 20 + skill.grace) brain.windup = (m.active === o.id ? (danger ? 10 : 13) : 9) + skill.tell;
   return run;
 }
 
@@ -250,7 +251,7 @@ function carry(m: Match, p: Player, v: View): Input {
   // answered sooner, more often by a sharper mind, and never every time: hits must keep landing.
   const boss = m.players[m.active], hot = !keeper && !!boss && boss.team !== p.team && boss.mode === 'free' && len(boss.x - p.x, boss.y - p.y) < 4.5;
   if (brain.held === 1) brain.alert = random(m) < 0.38 + (p.attr.INT - 50) * 0.008;
-  const think = keeper ? 34 : hot && brain.alert ? 9 + Math.round((90 - p.attr.INT) * 0.25) : 24 + Math.round((90 - p.attr.INT) * 0.5);
+  const think = keeper ? 34 : skillOf(m, p).dwell + (hot && brain.alert ? 9 + Math.round((90 - p.attr.INT) * 0.25) : 24 + Math.round((90 - p.attr.INT) * 0.5));
   // Two men closing at once: a sharp carrier sees it and gets rid of the ball. One look, one chance.
   const jaws = m.links[p.team ? 0 : 1], blind = (jaws?.kind === GUILLOTINE || jaws?.kind === TRAP) && jaws.at === p.id;
   if (blind && jaws.age === (jaws.kind === TRAP ? 6 : LINK.wind - 5) && random(m) < 0.25 + (p.attr.INT - 50) * 0.01) {

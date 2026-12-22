@@ -1,3 +1,4 @@
+import { FULL, type Skill } from './skill';
 import { SHOW, SLING, oneTwo, sling, steer, trap } from './combos';
 import { closest, coach, type Swap } from './coach';
 import { GUILLOTINE, LINK, RELAY, SHOWSTOPPER, SLINGSHOT, TRAP, bend, linkFor, linkOf, runTo, type Kind, type Link } from './links';
@@ -110,6 +111,8 @@ export type GameEvent =
 
 export interface Brain { windup: number; cooldown: number; held: number; wait: number; roam: number; alert: boolean; legs: boolean }
 export interface Match {
+  /** Level of the team facing the person. */
+  skill: Skill;
   tick: number; freeze: number; rng: number;
   phase: Phase; timer: number; clock: number; half: 1 | 2; score: [number, number]; goals: [number, number];
   players: Player[]; brains: Brain[]; ball: Ball; pylons: Pylon[];
@@ -165,7 +168,7 @@ export const INJURY = { base: 0.12, excess: 0.005 };
 export function createMatch(seed = 2075, squads: [Squad, Squad] = [BOILERMEN, ANVIL], t: Tuning = defaultTuning): Match {
   const players = squads.flatMap((s, team) => s.members.map((q) => ({ q, team: team as 0 | 1 }))).map(({ q, team }, id) => enlist(q, team, id));
   const m: Match = {
-    tick: 0, freeze: 0, rng: seed | 0,
+    tick: 0, freeze: 0, rng: seed | 0, skill: FULL,
     phase: 'kickoff', timer: 0, clock: t.halfSeconds * 60, half: 1, score: [0, 0], goals: [0, 0],
     players, brains: players.map(() => ({ windup: 0, cooldown: 0, held: 0, wait: 0, roam: 0, alert: false, legs: false })),
     ball: { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, owner: -1, shooter: -1, aftertouch: 0, chain: 0 },

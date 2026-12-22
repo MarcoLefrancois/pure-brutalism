@@ -4,6 +4,7 @@ import { aiInputs } from '../src/core/ai';
 import { COACH, order } from '../src/core/coach';
 import { linkFor } from '../src/core/links';
 import { play } from '../src/core/session';
+import { FULL, LEVELS, skillOf } from '../src/core/skill';
 import { ARCHETYPE, type Attributes, type Role, type Squad } from '../src/core/squads';
 
 const idle = NO_INPUT;
@@ -112,6 +113,22 @@ describe('tackle', () => {
     const m = duel(); m.players[1].y = 14;
     run(m, 19, (i) => [{ ...idle, y: -1, fire: i === 0 }, idle]);
     expect(m.players[0].mode).toBe('recover');
+  });
+});
+
+describe('difficulty', () => {
+  it('changes the habits of the opponents only, and only when a person plays', () => {
+    const m = createMatch(3); m.skill = LEVELS[0].skill; m.active = 7;
+    expect(skillOf(m, m.players[10])).toBe(LEVELS[0].skill); expect(skillOf(m, m.players[3])).toBe(FULL);
+    m.active = -1; expect(skillOf(m, m.players[10])).toBe(FULL);
+  });
+  it('an easier opponent warns longer before he tackles', () => {
+    const warning = (level: number) => {
+      const m = createMatch(3); m.phase = 'play'; m.skill = LEVELS[level].skill; m.active = 7; m.ball.owner = 7; m.overload.wait = 9999;
+      m.players.forEach((p, i) => Object.assign(p, { x: (p.team ? 24 : -28), y: -15 + (i % 9) * 0.1 })); Object.assign(m.players[7], { x: 0, y: 5 }); Object.assign(m.players[12], { x: 2.4, y: 5 });
+      for (let i = 0; i < 200; i++) { step(m, aiInputs(m).map((q, id) => (id === 7 ? idle : q))); if (m.events.some((e) => e.type === 'lunge' && e.by === 12)) return i; } return 999;
+    };
+    expect(warning(0)).toBeGreaterThan(warning(1)); expect(warning(1)).toBeGreaterThan(warning(2)); expect(warning(0)).toBeLessThan(200);
   });
 });
 
