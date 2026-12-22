@@ -212,8 +212,10 @@ def main():
         pos.append(Q[v]); nor.append(N[v]); uv.append(t); o = np.argsort(-W[v], 1)[:, :4]; q = np.take_along_axis(W[v], o, 1); bi.append(o); bw.append(q / q.sum(1, keepdims=True)); idx.append(inv.reshape(-1, 3) + base); base += len(v)
     pos, nor, uv, bi, bw, idx = map(np.concatenate, (pos, nor, uv, bi, bw, idx))
     head = json.dumps({'vertices': int(base), 'triangles': int(len(idx))}).encode().ljust(64)
-    with open(os.path.join(OUT, NAME + '.bin'), 'wb') as f:
+    raw = os.path.join(HERE, NAME + '.raw')
+    with open(raw, 'wb') as f:
         f.write(head)
         for a, t in ((pos, '<f4'), (nor, '<f4'), (uv, '<f4'), (bw, '<f4'), (idx, '<u4'), (bi, '<u2')): f.write(a.astype(t).tobytes())
+    r = subprocess.run(['node', os.path.join(HERE, 'thin.mjs'), raw, os.path.join(OUT, NAME + '.bin')], capture_output=True, text=True, encoding='utf8'); print(r.stdout, r.stderr); os.remove(raw)
     print(base, 'vertices', len(idx), 'triangles', pos.min(0), pos.max(0)); cv2.imencode('.webp', atlas, [cv2.IMWRITE_WEBP_QUALITY, 90])[1].tofile(os.path.join(OUT, NAME + '.webp'))
 main()
