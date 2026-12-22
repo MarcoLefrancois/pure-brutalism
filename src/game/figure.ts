@@ -18,7 +18,7 @@ const cache = new Map<string, { geometry: THREE.BufferGeometry; shade: THREE.Buf
 /** Drawn only into the shadow map. */
 const UNSEEN = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false });
 const light = (look: Look) => { detail.value = 0.45; const g = buildBody(look); detail.value = 1; return g; };
-export type Pose = 'run' | 'tackle' | 'down' | 'windup' | 'recover' | 'dive' | 'proud' | 'fists' | 'folded' | 'ball' | 'cheer' | 'hung';
+export type Pose = 'run' | 'tackle' | 'down' | 'windup' | 'recover' | 'dive' | 'proud' | 'fists' | 'folded' | 'ball' | 'cheer' | 'hung' | 'air' | 'grip' | 'hurl' | 'wall';
 export interface Motion {
   pose: Pose;
   /** World velocity, metres per second. */
@@ -36,6 +36,11 @@ export interface Motion {
 type Turn = [x: number, z: number, y?: number];
 interface Held { drop: number; feet: [number, number, number, number]; turns: Partial<Record<Bone, Turn>> }
 const HELD: Partial<Record<Pose, Held>> = {
+  // The Tank waits for his man, hands low; then the whole back goes into the throw.
+  grip: { drop: 0.26, feet: [0.36, 0.16, -0.36, -0.2], turns: { hips: [0.42, 0], spine: [0.16, 0], chest: [0.1, 0], head: [-0.4, 0], armL: [-0.7, 0.5], armR: [-0.7, -0.5], foreL: [-0.7, -0.2], foreR: [-0.7, 0.2], handL: [-0.4, 0], handR: [-0.4, 0] } },
+  hurl: { drop: 0.02, feet: [0.3, 0.42, -0.3, -0.4], turns: { hips: [0.12, 0], spine: [-0.16, 0], chest: [-0.22, 0], head: [-0.2, 0], clavL: [0, 0.2], clavR: [0, -0.2], armL: [-2.5, 0.25], armR: [-2.5, -0.25], foreL: [-0.2, 0], foreR: [-0.2, 0] } },
+  // Shoulders square, arms spread: a door, not a tackle.
+  wall: { drop: 0.3, feet: [0.42, 0.1, -0.42, -0.06], turns: { hips: [0.34, 0], spine: [0.12, 0], chest: [0.08, 0], neck: [-0.2, 0], head: [-0.3, 0], armL: [-0.5, 1.15], armR: [-0.5, -1.15], foreL: [-0.75, 0.1], foreR: [-0.75, -0.1], handL: [-0.4, 0], handR: [-0.4, 0] } },
   proud: { drop: 0.05, feet: [0.3, 0.05, -0.3, -0.06], turns: { chest: [-0.06, 0], head: [0.05, 0, 0.12], clavL: [0, 0.1], clavR: [0, -0.1], armL: [0.12, 0.28], armR: [0.12, -0.28], foreL: [-0.4, -0.15], foreR: [-0.4, 0.15] } },
   fists: { drop: 0.13, feet: [0.26, 0.24, -0.26, -0.26], turns: { hips: [0.08, 0, -0.3], chest: [0.12, 0], head: [-0.08, 0, 0.25], armL: [-0.75, 0.3], armR: [-0.55, -0.35], foreL: [-1.65, -0.45], foreR: [-1.75, 0.5] } },
   folded: { drop: 0.04, feet: [0.28, 0.02, -0.28, 0.02], turns: { chest: [-0.08, 0], head: [0.12, 0], armL: [-0.55, 0.12], armR: [-0.62, -0.12], foreL: [-1.15, -1.25], foreR: [-1.05, 1.3] } },
@@ -106,6 +111,12 @@ export class Figure {
       // Held by the harness: nothing answers any more, everything swings.
       drop = 0; plant = false; stiff = 6.5 / Math.sqrt(m); damp = 0.22; set('hips', 0.1); set('spine', 0.22); set('chest', 0.3); set('neck', 0.45); set('head', 0.5, 0.12, 0.2);
       set('armL', -0.3, 0.2); set('armR', -0.22, -0.16); set('foreL', -0.3); set('foreR', -0.2); set('legL', -0.3, 0.07); set('legR', -0.12, -0.08); set('shinL', 0.45); set('shinR', 0.25); set('footL', 0.55); set('footR', 0.6);
+    } else if (pose === 'air') {
+      // Thrown flat out, the ball hugged under the chest; the legs come through for the landing.
+      const e = smooth(16, 4, q.left ?? 0), k = Math.sin(this.clock * 15) * 0.07; plant = false; drop = 0.1 * e; stiff = 17; damp = 0.66;
+      set('hips', 1.2 * (1 - e) + 0.15 * e); set('spine', -0.08 * (1 - e) + 0.2 * e); set('chest', -0.12 * (1 - e) + 0.15 * e); set('neck', -0.4 * (1 - e)); set('head', -0.55 * (1 - e) - 0.1);
+      set('armL', -1.0, 0.1); set('armR', -1.0, -0.1); set('foreL', -1.25, -0.5); set('foreR', -1.25, 0.5);
+      set('legL', 0.12 + k - 1.0 * e, 0.12); set('legR', 0.28 - k - 0.7 * e, -0.12); set('shinL', 0.35 + 0.5 * e); set('shinR', 0.6 + 0.3 * e); set('footL', 0.7 * (1 - e)); set('footR', 0.7 * (1 - e));
     } else if (pose === 'down') [drop, plant, stiff, damp] = this.fallen(q.left ?? 60, set, fl, fr);
     else if (pose === 'dive') [drop, plant, stiff, damp] = this.diving(q, set, fl, fr);
     else if (pose === 'tackle') {

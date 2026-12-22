@@ -396,4 +396,38 @@ describe('Link-Up Moves', () => {
     const m = trap(), ev = run(m, 60, (i) => m.players.map((p) => (p.id === 1 && i === 0 ? { ...idle, link: true } : p.id === 15 && i === 10 ? { ...idle, kick: { x: 0, y: 1, speed: 25, lob: false } } : idle)));
     expect(moves(ev)).toEqual(['start', 'broken']); expect(m.players[15].mode).toBe('free'); expect(m.players[15].energy).toBe(100);
   });
+
+  const only = (m: Match, id: number, first: Partial<Input>, later: Partial<Input> = {}) => (i: number) => m.players.map((p) => (p.id === id ? { ...idle, ...(i ? later : first) } : idle));
+  const sling = (owner: number) => scene({ 1: [-2, 0], 6: [-4, 3], 12: [4, 0] }, owner);
+  it('Slingshot Launch: the Tank throws the Striker and the ball over the defence, whoever carried it', () => {
+    for (const owner of [1, 6]) {
+      const m = sling(owner); let high = 0; const ev: GameEvent[] = []; for (let i = 0; i < 90; i++) { step(m, only(m, owner, { link: true })(i)); high = Math.max(high, m.players[6].lift); ev.push(...m.events); }
+      expect(moves(ev)).toEqual(['start', 'made']); expect(high).toBeGreaterThan(3); expect(m.ball.owner).toBe(6); expect(m.players[6].x).toBeGreaterThan(10); expect(m.players[6].lift).toBe(0);
+    }
+  });
+  it('nobody can touch him in the air, and a Tank floored before the throw breaks it', () => {
+    const m = sling(6); let guard = 0; while (m.players[6].mode !== 'air' && guard++ < 60) step(m, only(m, 6, { link: true })(guard - 1)); expect(m.players[6].mode).toBe('air');
+    Object.assign(m.players[12], { x: m.players[6].x + 1.5, y: m.players[6].y, fx: -1, fy: 0 }); run(m, 10, only(m, 12, { fire: true })); expect(m.players[6].mode).toBe('air');
+    const n = sling(6); run(n, 2, only(n, 6, { link: true })); n.players[1].mode = 'down'; n.players[1].timer = 50; expect(moves(run(n, 2, only(n, 6, {})))).toEqual(['broken']);
+  });
+  it('a half that ends in mid-flight brings him down', () => { const m = sling(6); let g = 0; while (m.players[6].mode !== 'air' && g++ < 60) step(m, only(m, 6, { link: true })(g - 1)); m.clock = 1; run(m, 90, only(m, 6, {})); expect(m.phase).toBe('half'); expect(m.players[6].lift).toBe(0); });
+  const door = () => scene({ 1: [-20, 3], 2: [-20, -3], 15: [-15, 0] }, 15);
+  it('Iron Wall Trap: two men in front, no blow, and the ball changes hands with the breath given back', () => {
+    const m = door(), ev = run(m, 50, only(m, 2, { link: true })); expect(moves(ev)).toEqual(['start', 'made']); expect(ev.some((e) => e.type === 'tackle')).toBe(false);
+    expect(m.ball.owner).toBe(2); expect(m.players[15].energy).toBe(100); expect(m.players[2].stamina).toBeGreaterThan(0.95);
+  });
+  it('the wall stops a shot, a pass to the side goes round it', () => {
+    const go = (kick: { x: number; y: number }) => { const m = door(); return moves(run(m, 60, (i) => m.players.map((p) => (p.id === 2 && !i ? { ...idle, link: true } : p.id === 15 && i === 17 ? { ...idle, kick: { ...kick, speed: 30, lob: false } } : idle)))); };
+    expect(go({ x: -1, y: 0 })).toEqual(['start', 'made']); expect(go({ x: 0, y: 1 })).toEqual(['start', 'broken']);
+  });
+  it('the trap needs a Disruptor and its own third', () => {
+    const m = scene({ 1: [-20, 3], 3: [-20, -3], 15: [-15, 0] }, 15); expect(linkFor(m, m.players[1])?.kind).not.toBe(3); const n = scene({ 1: [-2, 3], 2: [-2, -3], 15: [3, 0] }, 15); expect(linkFor(n, n.players[2])).toBeUndefined();
+  });
+  const duo = () => scene({ 7: [16, -3], 8: [20, 4], 9: [28.5, 0] }, 7);
+  it('Showstopper Finish: out, back first time, then a harder strike', () => {
+    const m = duo(); m.active = 7; const ev = run(m, 40, only(m, 7, { link: true })); expect(moves(ev)).toEqual(['start']); expect(m.ball.owner).toBe(7);
+    const shot = run(m, 1, () => m.players.map((p) => (p.id === 7 ? { ...idle, kick: { x: 1, y: 0, speed: 30, lob: false } } : idle))); expect(moves(shot)).toEqual(['made']); expect(m.ball.vx).toBeGreaterThan(36);
+  });
+  it('FIRE pressed early strikes the return, it never lunges', () => { const m = duo(); m.active = 7; const ev = run(m, 60, (i) => m.players.map((p) => (p.id === 7 ? { ...idle, link: i === 0, fire: i === 6 } : idle))); expect(ev.some((e) => e.type === 'lunge')).toBe(false); expect(moves(ev)).toEqual(['start', 'made']); });
+  it('needs the star of the club', () => { const m = duo(); expect(linkFor(m, m.players[7])?.kind).toBe(4); m.players[7].star = false; expect(linkFor(m, m.players[7])?.kind).not.toBe(4); });
 });

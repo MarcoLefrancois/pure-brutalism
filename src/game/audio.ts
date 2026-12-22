@@ -175,13 +175,22 @@ export class Sound {
   link(kind: number, near: number): void {
     if (!this.ctx || near < 0.08) return; const out = this.stone(1100, 0.5 * this.weight, 0.4);
     for (const at of [0, 0.085]) { this.voice('triangle', 330 + at * 1200, 210, 0.55 * near, 0.09, out, 0.002, at); this.thud(1500, 0.5 * near, 0.04, out, at); }
-    if (kind) this.voice('sawtooth', 52, 88, 0.3 * near, 0.42, this.stone(320, 0.6 * this.weight, 0.4), 0.05, 0.08);
+    if (kind === 1 || kind === 3) this.voice('sawtooth', 52, 88, 0.3 * near, 0.42, this.stone(320, 0.6 * this.weight, 0.4), 0.05, 0.08);
   }
   /** It comes off: a low ringing for the relay, two hammers on one anvil for the Guillotine. */
   linked(kind: number, near: number): void {
     if (!this.ctx || near < 0.08) return;
+    if (kind === 2) { const out = this.stone(380, 0.9 * this.weight, 0.7); this.voice('sine', 78, 30, 1.1 * near, 0.5, out, 0.003); this.thud(260, 1.5 * near, 0.35, out); this.cheer(0.19, 1.3); return; }
+    // A steel door shut in his face.
+    if (kind === 3) { const out = this.stone(520, 0.8 * this.weight, 0.8); this.strike(0.8 * near, 0.7); this.gong(0.4 * near, 1.3, 104); this.thud(300, 1.3 * near, 0.3, out, 0.02); this.cheer(0.16, 1); return; }
+    if (kind === 4) { const out = this.stone(700, 0.8 * this.weight, 0.7); this.strike(0.9 * near, 0.5); this.voice('sine', 96, 34, 1 * near, 0.5, out, 0.003); this.gong(0.34 * near, 1, 196); this.gong(0.3 * near, 1.2, 247); this.cheer(0.22, 1.8); return; }
     if (kind) { const out = this.stone(420, 0.9 * this.weight, 0.8); this.strike(1, 0.5); this.voice('sine', 70, 26, 1.1 * near, 0.7, out, 0.003); this.thud(240, 1.6 * near, 0.4, out, 0.03); this.cheer(0.2, 1.4); }
     else { this.gong(0.32 * near, 0.7, 196); this.gong(0.24 * near, 0.8, 294); this.cheer(0.12, 0.8); }
+  }
+  /** The throw: a heavy breath out, and a body cutting the air. */
+  hurl(near: number): void {
+    if (!this.ctx || near < 0.08) return; const out = this.stone(520, 0.7 * this.weight, 0.4);
+    this.voice('sawtooth', 112, 58, 0.5 * near, 0.3, out, 0.02); this.thud(300, 1.2 * near, 0.16, out); this.hiss(520, 0.9, 0.3 * near, 0.65, 0.5); this.cheer(0.13 * near, 0.7);
   }
   /** Broken Link: a chain parts, and the air goes out of the stand. */
   snapped(near: number): void {

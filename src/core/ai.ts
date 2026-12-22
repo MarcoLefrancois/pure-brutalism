@@ -1,4 +1,5 @@
-import { GUILLOTINE, LINK, RELAY, linkFor, linkOf } from './links';
+import { SHOW, SLING } from './combos';
+import { GUILLOTINE, LINK, RELAY, SHOWSTOPPER, SLINGSHOT, TRAP, linkFor, linkOf } from './links';
 import { ARENA, BREAKERS, SPOTS, SURGE, LOCKDOWN, charged, sealed, GOAL, SHUTTER, SHUTTERS, shutterAcross, shutterShut, heldBy, NO_INPUT, attackDir, pylonRadius, random, type Input, type Kick, type Match, type Player } from './match';
 
 const len = (x: number, y: number) => Math.sqrt(x * x + y * y);
@@ -69,7 +70,12 @@ function go(m: Match, p: Player, x: number, y: number, sprint = false): Input {
 function think(m: Match, p: Player, v: View): Input {
   const brain = m.brains[p.id];
   if (brain.cooldown > 0) brain.cooldown--;
-  if (linkOf(m, p.id)) return NO_INPUT;
+  const own = linkOf(m, p.id);
+  if (own) {
+    if (own.kind !== SHOWSTOPPER || own.step !== 2 || own.a !== p.id || m.ball.owner !== p.id) return NO_INPUT;
+    // The return of a one-two is struck at once, away from the keeper.
+    const foe = v.foes.find((o) => o.role === 'Goalkeeper')!; return aimed(m, p, v.dir * ARENA.halfX, (foe.y > 0 ? -1 : 1) * (1.6 + random(m) * 1.3), 34, false);
+  }
   if (p.mode !== 'free') { brain.windup = 0; return NO_INPUT; }
   if (m.phase !== 'play') return go(m, p, Math.min(p.home[0], -3) * v.dir, p.home[1] * v.dir);
   if (m.ball.owner === p.id) return carry(m, p, v);
@@ -79,6 +85,8 @@ function think(m: Match, p: Player, v: View): Input {
     if (p.id === v.first) return go(m, p, v.bx, v.by, len(v.bx - p.x, v.by - p.y) > 5);
     if (p.id === v.second && (p.role === 'Enforcer' || p.role === 'Disruptor')) return go(m, p, v.bx, v.by, true);
   } else if (!v.ours) {
+    // Two men in front of him, in their own third: shut the door.
+    if (brain.cooldown === 0 && (p.role === 'Disruptor' || p.role === 'Tank') && m.brains[v.carrier.id].held > 14 && linkFor(m, p)?.kind === TRAP && random(m) < p.attr.INT * LINK.wit) return { ...NO_INPUT, link: true };
     const jaws = squeeze(m, p, v); if (jaws) return jaws;
     if (p.id === v.first) return hunt(m, p, v.carrier);
     if (p.id === v.guard) return go(m, p, v.gx, v.gy, len(v.gx - p.x, v.gy - p.y) > 1.5);
@@ -87,7 +95,21 @@ function think(m: Match, p: Player, v: View): Input {
     if (p.id === v.second && p.role !== 'Striker') return go(m, p, v.carrier.x - v.dir * 6, v.carrier.y * 0.75, true);
     const rough = bully(m, p, v); if (rough) return rough;
   }
+  else { const near = support(m, p, v); if (near) return near; }
   return shape(m, p, v);
+}
+
+/** Somebody has the ball where a move is possible: the man it takes comes within reach. */
+function support(m: Match, p: Player, v: View): Input | undefined {
+  const o = v.carrier!, up = o.x * v.dir, d = len(p.x - o.x, p.y - o.y);
+  // He has to arrive with breath left: he only sprints on what the move will not need.
+  const spare = p.stamina > LINK.cost + 0.15;
+  if (m.links[p.team] || p.stamina < LINK.cost || o.stamina < LINK.cost || d > LINK.call) return undefined;
+  const throws = Math.abs(up) < SLING.middle + 3 && ((p.role === 'Tank' && o.role === 'Striker') || (p.role === 'Striker' && o.role === 'Tank'));
+  if (throws) { const s = p.y >= o.y ? 1 : -1; return go(m, p, clamp(o.x + o.vx * 0.25, -28, 28), clamp(o.y + s * 2.6, -15.5, 15.5), spare); }
+  const eye = (q: Player) => q.role === 'Striker' || q.role === 'Playmaker', gate = v.dir * ARENA.halfX;
+  if (len(gate - o.x, o.y) < SHOW.near + 4 && ((p.star && eye(o)) || (o.star && eye(p)))) { const s = p.y >= o.y ? 1 : -1; return go(m, p, clamp(o.x + v.dir * 3, -24, 24), clamp(o.y + s * 7, -13, 13), spare); }
+  return undefined;
 }
 
 /** Close in, telegraph, lunge. The warning is longer against a person, so the hit can be read and dodged. */
@@ -224,11 +246,16 @@ function carry(m: Match, p: Player, v: View): Input {
   if (brain.held === 1) brain.alert = random(m) < 0.38 + (p.attr.INT - 50) * 0.008;
   const think = keeper ? 34 : hot && brain.alert ? 9 + Math.round((90 - p.attr.INT) * 0.25) : 24 + Math.round((90 - p.attr.INT) * 0.5);
   // Two men closing at once: a sharp carrier sees it and gets rid of the ball. One look, one chance.
-  const jaws = m.links[p.team ? 0 : 1], blind = jaws?.kind === GUILLOTINE && jaws.at === p.id;
-  if (blind && jaws.age === LINK.wind - 5 && random(m) < 0.25 + (p.attr.INT - 50) * 0.01) {
+  const jaws = m.links[p.team ? 0 : 1], blind = (jaws?.kind === GUILLOTINE || jaws?.kind === TRAP) && jaws.at === p.id;
+  if (blind && jaws.age === (jaws.kind === TRAP ? 6 : LINK.wind - 5) && random(m) < 0.25 + (p.attr.INT - 50) * 0.01) {
     const out = bestPass(m, p, v); return out ? aimed(m, p, out.x, out.y, out.lob ? 23 : 32, out.lob) : aimed(m, p, p.x + v.dir * 14, p.y > 0 ? 13 : -13, 23, true);
   }
   if (!blind && brain.held >= think && (brain.held - think) % (hot && brain.alert ? 6 : 10) === 0) {
+    if (!keeper && !shut) {
+      // Near goal the star and his partner look for each other before anyone shoots.
+      const l = linkFor(m, p), q = l && m.players[l.b];
+      if (l && q && l.kind === SHOWSTOPPER && lane(v.foes, p.x, p.y, q.x, q.y) > 1.1 && lane(v.foes, q.x, q.y, p.x + v.dir * 3, p.y) > 1.1 && random(m) < LINK.show) return { ...NO_INPUT, link: true };
+    }
     const eager = p.role === 'Striker' ? 1 : p.role === 'Playmaker' ? 0.75 : 0.6;
     if (!keeper && !shut && gd < 9 + 8 * eager + (charged(m) === p.team ? 4 : 0)) {
       const foe = v.foes.find((o) => o.role === 'Goalkeeper')!, side = foe.y > 0 ? -1 : 1;
@@ -238,6 +265,7 @@ function carry(m: Match, p: Player, v: View): Input {
     if (!keeper && !shut) {
       const l = linkFor(m, p), q = l && m.players[l.b];
       if (l && q && l.kind === RELAY && lane(v.foes, p.x, p.y, l.x, l.y) > 1 && lane(v.foes, l.x, l.y, q.x + v.dir * 4, q.y) > 1.1 && random(m) < 0.7) return { ...NO_INPUT, link: true };
+      if (l && l.kind === SLINGSHOT && press > 2 && nearest(v.foes, l.x, l.y) > 3 && random(m) < LINK.hurl) return { ...NO_INPUT, link: true };
     }
     // Pinball specialists take a free bank shot when nobody is on them.
     if ((p.role === 'Striker' || p.role === 'Playmaker') && press > 4 && random(m) < 0.4) {

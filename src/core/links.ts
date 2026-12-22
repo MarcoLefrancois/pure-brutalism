@@ -1,15 +1,17 @@
+import { showstopper, slingshot, wall } from './combos';
 import { ARENA, BALL_R, TICK, attackDir, charged, pylonRadius, shutterAcross, type Match, type Player } from './match';
 
-export const MOVES = ['Pinball Relay', 'The Guillotine'] as const;
-export const RELAY = 0, GUILLOTINE = 1;
+export const MOVES = ['Pinball Relay', 'The Guillotine', 'Slingshot Launch', 'Iron Wall Trap', 'Showstopper Finish'] as const;
+export const RELAY = 0, GUILLOTINE = 1, SLINGSHOT = 2, TRAP = 3, SHOWSTOPPER = 4;
+export type Kind = 0 | 1 | 2 | 3 | 4;
 /**
  * Link-Up Moves: two men, one button. `cost`: breath taken from each. The Guillotine: `wind` ticks of warning, then both
  * arrive together; `reach` is how far each may start from, `harm` the notebook's
- * context factor on damage, `nerve` how readily the simulated players go for it.
+ * context factor on damage. `nerve`, `wit`, `show`, `hurl`: how readily the simulated players go for the Guillotine, the Trap, the Showstopper and the Slingshot; `call`: from how far a partner comes to offer himself.
  */
-export const LINK = { cost: 0.5, wind: 16, reach: 6.5, near: 13, pace: 23, late: 14, harm: 1.5, down: 110, speed: 38, bend: 85, lasts: 110, nerve: 0.01 };
-/** A move under way. `a` called it, `b` is the partner. Relay: `at` is the pylon. Guillotine: `at` is the victim. */
-export interface Link { kind: 0 | 1; a: number; b: number; at: number; age: number; x: number; y: number; bounced: boolean }
+export const LINK = { cost: 0.5, wind: 16, reach: 6.5, near: 13, pace: 23, late: 14, harm: 1.5, down: 110, speed: 38, bend: 85, lasts: 110, nerve: 0.01, wit: 0.0004, show: 0.9, hurl: 0.9, call: 20 };
+/** A move under way. `a` called it, `b` is the partner. Relay: `at` is the pylon. Guillotine and Trap: `at` is the victim. Slingshot: `at` is the Tank, `x`, `y` the landing. `step`: how far it has come. */
+export interface Link { kind: Kind; a: number; b: number; at: number; age: number; x: number; y: number; bounced: boolean; step: number }
 
 const len = (x: number, y: number) => Math.sqrt(x * x + y * y);
 const pair = (p: Player, q: Player, r: string, s: string) => (p.role === r && q.role === s) || (p.role === s && q.role === r);
@@ -21,7 +23,7 @@ export function linkFor(m: Match, p: Player): Link | undefined {
   // Nobody takes the controls out of a person's hands.
   const mates = m.players.filter((q) => q.team === p.team && q !== p && q.id !== m.active && q.mode === 'free' && q.stamina >= LINK.cost);
   const o = m.players[m.ball.owner];
-  return !o ? undefined : o === p ? relay(m, p, mates) : o.team !== p.team ? guillotine(m, p, o, mates) : undefined;
+  return !o ? undefined : o === p ? showstopper(m, p, mates) ?? relay(m, p, mates) ?? slingshot(m, p, mates) : o.team !== p.team ? wall(m, p, o, mates) ?? guillotine(m, p, o, mates) : undefined;
 }
 
 function relay(m: Match, p: Player, mates: Player[]): Link | undefined {
@@ -35,7 +37,7 @@ function relay(m: Match, p: Player, mates: Player[]): Link | undefined {
     if (b < 2.6 || forward <= gain || (ax * bx + ay * by) / (a * b) < -0.8) return;
     const ux = ax / a + bx / b, uy = ay / a + by / b, u = len(ux, uy), r = pylonRadius(py) + BALL_R, cx = py.x + (ux / u) * r, cy = py.y + (uy / u) * r;
     if (shutterAcross(m, p.x, p.y, cx, cy, 10) >= 0 || shutterAcross(m, cx, cy, x, y, 25) >= 0 || shutterAcross(m, q.x, q.y, x, y, 25) >= 0) return;
-    gain = forward; best = { kind: RELAY, a: p.id, b: q.id, at, age: 0, x: cx, y: cy, bounced: false };
+    gain = forward; best = { kind: RELAY, a: p.id, b: q.id, at, age: 0, x: cx, y: cy, bounced: false, step: 0 };
   });
   return best;
 }
@@ -48,7 +50,7 @@ function guillotine(m: Match, p: Player, o: Player, mates: Player[]): Link | und
   for (const q of mates) {
     const qx = q.x - o.x, qy = q.y - o.y, e = len(qx, qy);
     if (e < 1.3 || e >= near || !pair(p, q, 'Tank', 'Enforcer') || (px * qx + py * qy) / (d * e) > -0.25) continue;
-    near = e; best = { kind: GUILLOTINE, a: p.id, b: q.id, at: o.id, age: 0, x: o.x, y: o.y, bounced: false };
+    near = e; best = { kind: GUILLOTINE, a: p.id, b: q.id, at: o.id, age: 0, x: o.x, y: o.y, bounced: false, step: 0 };
   }
   return best;
 }

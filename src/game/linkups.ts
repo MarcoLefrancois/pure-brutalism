@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import { LINK, RELAY, linkFor, type Link } from '../core/links';
-import type { Match } from '../core/match';
+import { LINK, RELAY, SHOWSTOPPER, SLINGSHOT, TRAP, linkFor, type Link } from '../core/links';
+import { attackDir, type Match } from '../core/match';
 import { COLORS } from './stage';
 
 const DASHES = 150, STEP = 0.62;
@@ -24,8 +24,19 @@ export class LinkUps {
   private ring(x: number, y: number, c: number, size = 1): void {
     const r = this.rings[this.ringed++]; if (!r) return; r.visible = true; r.position.set(x, 0.055, y); r.rotation.z = this.clock * 1.6; r.scale.setScalar(size * (1 + Math.sin(this.clock * 9) * 0.06)); r.material.color.setHex(c);
   }
-  private draw(l: Link, at: (id: number) => THREE.Vector3, c: number, on: boolean): void {
-    const a = at(l.a), b = at(l.b); this.ring(b.x, b.z, c);
+  private draw(l: Link, at: (id: number) => THREE.Vector3, c: number, on: boolean, dir = 1): void {
+    const a = at(l.a), b = at(l.b);
+    if (l.kind === SHOWSTOPPER) {
+      // Out and back; then the ring closes on the man who has to strike.
+      if (on && l.step === 2) { this.ring(a.x, a.z, COLORS.amber, 1.7); return; }
+      this.ring(b.x, b.z, c); if (l.step) this.line(b.x, b.z, a.x, a.z, c); else this.line(a.x, a.z, b.x, b.z, c); return;
+    }
+    this.ring(b.x, b.z, c);
+    if (l.kind === SLINGSHOT) { const t = at(l.at); this.line(t.x, t.z, l.x, l.y, c); this.ring(l.x, l.y, c, 1.5); return; }
+    if (l.kind === TRAP) {
+      const o = at(l.at), gx = -dir * 30 - o.x, g = Math.hypot(gx, o.z) || 1, x = o.x + (gx / g) * 1.3, z = o.z - (o.z / g) * 1.3;
+      this.line(a.x, a.z, x, z, c); this.line(b.x, b.z, x, z, c); this.ring(o.x, o.z, c, 1.25); if (on) this.ring(a.x, a.z, c); return;
+    }
     if (l.kind === RELAY) { if (!on) this.line(a.x, a.z, l.x, l.y, c); this.line(l.x, l.y, b.x, b.z, c); }
     else {
       // The jaws: both lines run to the victim, whose ring tightens until the blow.
@@ -36,8 +47,8 @@ export class LinkUps {
   /** Returns the move on offer, for the tag above the player. */
   update(m: Match, at: (id: number) => THREE.Vector3, dt: number): Link | undefined {
     this.clock += dt; this.used = this.ringed = 0;
-    const me = m.players[m.active], offer = me && linkFor(m, me); if (offer) this.draw(offer, at, COLORS.amber, false);
-    m.links.forEach((l, team) => { if (l) this.draw(l, at, team ? COLORS.red : COLORS.cyan, true); });
+    const me = m.players[m.active], offer = me && linkFor(m, me); if (offer) this.draw(offer, at, COLORS.amber, false, attackDir(m, me.team));
+    m.links.forEach((l, team) => { if (l) this.draw(l, at, team ? COLORS.red : COLORS.cyan, true, attackDir(m, team as 0 | 1)); });
     this.dashes.count = this.used; this.dashes.instanceMatrix.needsUpdate = true; if (this.dashes.instanceColor) this.dashes.instanceColor.needsUpdate = true;
     this.rings.forEach((r, i) => { if (i >= this.ringed) r.visible = false; });
     return offer;

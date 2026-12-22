@@ -1,7 +1,7 @@
 /** Attributes and roles from the archetype sheet. 70 is neutral: it reproduces the feel validated in The Hit. */
 export type Role = 'Goalkeeper' | 'Tank' | 'Enforcer' | 'Disruptor' | 'Playmaker' | 'Striker';
 export interface Attributes { AGR: number; ATT: number; DEF: number; SPD: number; THR: number; POW: number; STA: number; INT: number }
-export interface Member { role: Role; number: number; name?: string; home: [number, number]; attr: Attributes }
+export interface Member { role: Role; number: number; name?: string; home: [number, number]; attr: Attributes; /** The club's name on the poster. */ star?: boolean }
 /** What a club's Starting Nine has that no other has. */
 export type Synergy = 'Pack Mentality' | 'Heavy Impact';
 export interface Squad { club: string; short: string; synergy?: Synergy; members: Member[]; bench?: Member[] }
@@ -19,18 +19,18 @@ export const ARCHETYPE: Record<Role, Attributes> = {
 export const MASS: Record<Role, number> = { Goalkeeper: 1.1, Tank: 1.6, Enforcer: 1.3, Disruptor: 1, Playmaker: 0.85, Striker: 0.85 };
 /** Positions in the attacking frame: own goal at x = -30, opposing goal at x = +30. */
 const HOME: [number, number][] = [[-28.3, 0], [-17, -6], [-17, 6], [-5, -10.5], [-7, 0], [-5, 10.5], [11, -9.5], [13, 0], [11, 9.5]];
-const build = (roles: Role[], names: Record<number, string>): Member[] =>
-  roles.map((role, i) => ({ role, number: i + 1, name: names[i], home: HOME[i], attr: { ...ARCHETYPE[role] } }));
+const build = (roles: Role[], names: Record<number, string>, star: number): Member[] =>
+  roles.map((role, i) => ({ role, number: i + 1, name: names[i], home: HOME[i], attr: { ...ARCHETYPE[role] }, star: i === star }));
 /** Three on the bench. They take the place, and the ground, of the man they replace. */
 const reserve = (roles: Role[]): Member[] => roles.map((role, i) => ({ role, number: 10 + i, home: [-5, 0], attr: { ...ARCHETYPE[role] } }));
 
 export const BOILERMEN: Squad = {
   club: 'New Sheffield Boilermen', short: 'BOILERMEN', synergy: 'Pack Mentality',
-  members: build(['Goalkeeper', 'Tank', 'Disruptor', 'Enforcer', 'Playmaker', 'Disruptor', 'Striker', 'Striker', 'Striker'], { 7: 'Mercer', 8: 'Ramsden' }),
+  members: build(['Goalkeeper', 'Tank', 'Disruptor', 'Enforcer', 'Playmaker', 'Disruptor', 'Striker', 'Striker', 'Striker'], { 7: 'Mercer', 8: 'Ramsden' }, 7),
   bench: reserve(['Striker', 'Disruptor', 'Enforcer']),
 };
 export const ANVIL: Squad = {
   club: 'Krasnometal Anvil', short: 'ANVIL', synergy: 'Heavy Impact',
-  members: build(['Goalkeeper', 'Tank', 'Disruptor', 'Enforcer', 'Playmaker', 'Enforcer', 'Striker', 'Tank', 'Striker'], { 7: 'Morozov' }),
+  members: build(['Goalkeeper', 'Tank', 'Disruptor', 'Enforcer', 'Playmaker', 'Enforcer', 'Striker', 'Tank', 'Striker'], { 7: 'Morozov' }, 7),
   bench: reserve(['Striker', 'Enforcer', 'Tank']),
 };

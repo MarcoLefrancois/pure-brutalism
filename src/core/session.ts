@@ -1,4 +1,5 @@
 import { aiInputs } from './ai';
+import { SHOWSTOPPER } from './links';
 import { step, type Input, type Match, type Player } from './match';
 import { defaultTuning, type Tuning } from './tuning';
 
@@ -9,6 +10,8 @@ import { defaultTuning, type Tuning } from './tuning';
 export function chooseActive(m: Match, team: 0 | 1, input: Input, switchPressed: boolean): void {
   m.activeFor++;
   const set = (id: number) => { if (id !== m.active) { m.active = id; m.activeFor = 0; } };
+  // A one-two comes back to the one who called it.
+  const l = m.links[team]; if (l?.kind === SHOWSTOPPER && l.a === m.active) return;
   const b = m.ball, owner = m.players[b.owner];
   if (owner?.team === team && owner.role !== 'Goalkeeper') return set(owner.id);
   const mates = m.players.filter((p) => p.team === team && p.role !== 'Goalkeeper');
