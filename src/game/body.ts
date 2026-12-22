@@ -20,14 +20,14 @@ export const AT = { hips: [0, HIP_Y, 0], spine: [0, 1.14, 0], chest: [0, 1.34, 0
 /** main: the paint of the plates. dark: their shadow and the stencils. trim: edges and knees. steel: helmets and cuirasses. rim: the light of the eyepieces. */
 export interface Kit { main: number; dark: number; trim: number; rim: number; steel: number }
 export interface Look { role: Role; number: number; name?: string; kit: Kit; seed: number }
-const SUIT = 0x24262f, LEATHER = 0x4a3427, GLOVE = 0x2e2622, BOOT = 0x46362c, TAPE = 0x7a684f, INK = 0x0b0c0f, TEETH = 0xd9d0ba, SKIN = [0xb0724c, 0x9d623f, 0xb9805a, 0x6b412a, 0x8a5735];
+const SUIT = 0x24262f, LEATHER = 0x4a3427, GLOVE = 0x2e2622, BOOT = 0x46362c, TAPE = 0x94866c, INK = 0x0b0c0f, TEETH = 0xd9d0ba, SKIN = [0xb0724c, 0x9d623f, 0xb9805a, 0x6b412a, 0x8a5735];
 const HAIR = [0x1a1512, 0x3a2114, 0x2a1d16, 0x4a4038];
 
 /** What each place of the nine wears, from the reference sheets: the number says who he is before the name does. */
-interface Gear { cage?: boolean; horns?: number; spikes?: boolean; stripe?: 1 | 2; eye?: 1 | -1; fins?: boolean; arms: 'bracer' | 'tape' | 'steel'; mouth: 'roar' | 'teeth' | 'shut'; strap?: boolean; chain?: boolean; braid?: boolean }
+interface Gear { cage?: boolean; horns?: number; spikes?: boolean; stripe?: 1 | 2; eye?: 1 | -1; fins?: boolean; arms: 'bracer' | 'tape' | 'steel'; mouth: 'roar' | 'teeth' | 'shut'; strap?: boolean; chain?: boolean; braid?: boolean; /** Pistons on the knees. */ servo?: boolean; /** The captain's band. */ band?: boolean; wrapped?: boolean }
 const GEAR: Record<number, Gear> = {
   1: { cage: true, stripe: 2, arms: 'tape', mouth: 'roar', chain: true }, 2: { cage: true, horns: 0.2, stripe: 2, arms: 'tape', mouth: 'roar' }, 3: { cage: true, spikes: true, arms: 'steel', mouth: 'teeth' },
-  4: { eye: -1, arms: 'bracer', mouth: 'teeth' }, 5: { stripe: 1, arms: 'bracer', mouth: 'shut' }, 6: { eye: 1, arms: 'bracer', mouth: 'teeth', braid: true },
+  4: { eye: -1, arms: 'bracer', mouth: 'teeth', servo: true }, 5: { stripe: 1, arms: 'bracer', mouth: 'shut', band: true }, 6: { eye: 1, arms: 'bracer', mouth: 'teeth', braid: true, strap: true, wrapped: true },
   7: { eye: -1, fins: true, arms: 'bracer', mouth: 'teeth' }, 8: { eye: -1, arms: 'bracer', mouth: 'teeth', strap: true }, 9: { arms: 'tape', mouth: 'teeth', strap: true },
   10: { arms: 'tape', mouth: 'shut', stripe: 1 }, 11: { eye: 1, arms: 'steel', mouth: 'teeth', strap: true }, 12: { cage: true, arms: 'steel', mouth: 'roar' },
 };
@@ -52,7 +52,7 @@ export function buildBody({ role, number, name, kit, seed }: Look): THREE.Buffer
   const tone = (c: number) => (c === steel ? METAL : c === main || c === trim ? PAINT : 0);
   const add = (bone: Bone, g: THREE.BufferGeometry, x: number, y: number, z: number, color: number, rot?: V3, glow = tone(color)) => out.push(part(g, { at: [x, y, z], color, rot, glow, bone: B(bone) }));
   const flex = (g: THREE.BufferGeometry, color: number, w: (x: number, y: number, z: number) => [number, number, number], at: V3 = [0, 0, 0], rot?: V3) => out.push(part(g, { at, color, rot, skin: w, glow: tone(color) }));
-  const cone = (r: number, h: number, s = 7) => new THREE.ConeGeometry(r, h, s), tube = (r: number, h: number, s = 12) => new THREE.CylinderGeometry(r, r, h, s), stud = (r = 0.013) => block(r, r, r, 2.1, 0, 6);
+  const cone = (r: number, h: number, s = 7) => new THREE.ConeGeometry(r, h, s), tube = (r: number, h: number, s = 12) => new THREE.CylinderGeometry(r, r, h, s), stud = (r = 0.013) => block(r, r, r, 2.1, 0, 5);
   const core = along([['chest', 9], ['spine', 1.33], ['hips', 1.14]], 0.07);
 
   // Trunk: a shirt from the pelvis to the collar, abdominals of steel on the heavy ones.
@@ -64,13 +64,13 @@ export function buildBody({ role, number, name, kit, seed }: Look): THREE.Buffer
   const shell = (g: THREE.BufferGeometry, y: number) => out.push(part(g, { at: [0, y, 0], color: 0xffffff, bone: B('chest'), glow: PAINT, wrap: (x, yy, z) => [(z >= 0 ? 0.34 : 0.79) + (z >= 0 ? x : -x) * 0.5, 0.5 + (yy - 1.49) * 1.02] }));
   {
     // Wide at the shoulders, drawn in to the ribs, with two pectorals beaten out of the sheet.
-    const g = limb([[0.235, 0, -0.01, 0.16 * W, 0.12], [0.2, 0, -0.005, 0.3 * W, 0.185 * W], [0.12, 0, 0, 0.392 * W, 0.24 * W], [0.02, 0, 0.004, 0.4 * W, 0.258 * W], [-0.07, 0, 0.004, 0.368 * W, 0.246 * W], [-0.13, 0, 0, 0.33 * W, 0.226 * W], [-0.15, 0, 0, 0.25 * W, 0.17 * W]], 30, 4), q = g.attributes.position;
+    const g = limb([[0.235, 0, -0.01, 0.16 * W, 0.12], [0.2, 0, -0.005, 0.3 * W, 0.185 * W], [0.12, 0, 0, 0.392 * W, 0.24 * W], [0.02, 0, 0.004, 0.4 * W, 0.258 * W], [-0.07, 0, 0.004, 0.368 * W, 0.246 * W], [-0.13, 0, 0, 0.33 * W, 0.226 * W], [-0.15, 0, 0, 0.25 * W, 0.17 * W]], 26, 3), q = g.attributes.position;
     for (let i = 0; i < q.count; i++) { const x = q.getX(i), y = q.getY(i), z = q.getZ(i); if (z > 0) q.setZ(i, z + 0.034 * Math.exp(-(((Math.abs(x) - 0.17) / 0.13) ** 2) - ((y - 0.03) / 0.085) ** 2)); }
     shell(g, 1.49);
   }
   add('chest', block(0.318 * W, 0.062, 0.224 * W, 3.2, 0.12), 0, 1.325, 0, steel);
   for (const s of [1, -1]) { add('chest', stud(0.016), 0.27 * s * W, 1.335, 0.2 * W, steel); add('chest', block(0.022, 0.05, 0.12, 4), 0.335 * s * W, 1.36, 0, LEATHER); }
-  if (heavy) { const ring = new THREE.TorusGeometry(0.19, 0.036, 7, 20); ring.rotateX(Math.PI / 2 - 0.2); ring.scale(1.08, 1, 0.98); add('chest', ring, 0, 1.735, 0.015, steel); for (const s of [1, -1]) for (const z of [0.12, 0.19]) add('chest', stud(0.014), (z > 0.15 ? 0.09 : 0.17) * s, 1.75, z + 0.02, trim); }
+  if (heavy) { const ring = new THREE.TorusGeometry(0.19, 0.036, 6, 16); ring.rotateX(Math.PI / 2 - 0.2); ring.scale(1.08, 1, 0.98); add('chest', ring, 0, 1.735, 0.015, steel); for (const s of [1, -1]) for (const z of [0.12, 0.19]) add('chest', stud(0.014), (z > 0.15 ? 0.09 : 0.17) * s, 1.75, z + 0.02, trim); }
   else for (const s of [1, -1]) { add('chest', block(0.042, 0.1, 0.2, 4), 0.185 * s, 1.675, 0.02, LEATHER, [0, 0, -0.12 * s]); add('chest', block(0.045, 0.045, 0.02, 4), 0.19 * s, 1.655, 0.236, steel, [-0.35, 0, 0]); add('chest', stud(0.011), 0.19 * s, 1.665, 0.258, trim); }
 
   // Belt, buckle, and the plate below it
@@ -100,18 +100,21 @@ export function buildBody({ role, number, name, kit, seed }: Look): THREE.Buffer
     if (gear.fins) flex(block(0.022, 0.1, 0.12, 2.6, -0.5), main, ride, [0.52 * s, 1.845, -0.05], [-0.45, 0, -0.3 * s]);
     // Forearm: a plate, steel, or tape
     if (gear.arms === 'tape') { for (let i = 0; i < 5; i++) { const y = 1.17 - i * 0.045, r = (0.116 - Math.abs(i - 0.6) * 0.0095) * a; add(b('fore'), block(r, 0.029, r * 1.03, 3.2), X(y), y, 0, heavy ? LEATHER : TAPE, [0.12 * (i % 2 ? 1 : -1), 0, 0.16 * s]); } add(b('fore'), block(0.071 * m, 0.03, 0.074 * m, 4), X(0.965), 0.965, 0, heavy ? steel : main); }
-    else { const c = gear.arms === 'steel' ? steel : main, e = gear.arms === 'steel' ? LEATHER : trim; add(b('fore'), block(0.094 * m, 0.09, 0.096 * m, 3.4, 0.12), X(1.07), 1.07, 0, gear.arms === 'steel' ? LEATHER : SUIT); add(b('fore'), block(0.05 * m, 0.13, 0.096 * m, 3.8, 0.22), X(1.08) + 0.066 * s * m, 1.085, 0.012, c, [0, 0, 0.22 * s]); add(b('fore'), block(0.054 * m, 0.016, 0.12 * m, 4), X(1.2) + 0.056 * s * m, 1.21, 0.012, e, [0, 0, 0.22 * s]); add(b('fore'), block(0.047 * m, 0.014, 0.088 * m, 4), X(0.96) + 0.05 * s * m, 0.962, 0.012, e, [0, 0, 0.22 * s]); }
+    else { const c = gear.arms === 'steel' ? steel : main, e = gear.arms === 'steel' ? LEATHER : trim; add(b('fore'), block(0.094 * m, 0.09, 0.096 * m, 3.4, 0.12), X(1.07), 1.07, 0, gear.arms === 'steel' ? LEATHER : gear.wrapped ? TAPE : SUIT); add(b('fore'), block(0.05 * m, 0.13, 0.096 * m, 3.8, 0.22), X(1.08) + 0.066 * s * m, 1.085, 0.012, c, [0, 0, 0.22 * s]); add(b('fore'), block(0.054 * m, 0.016, 0.12 * m, 4), X(1.2) + 0.056 * s * m, 1.21, 0.012, e, [0, 0, 0.22 * s]); add(b('fore'), block(0.047 * m, 0.014, 0.088 * m, 4), X(0.96) + 0.05 * s * m, 0.962, 0.012, e, [0, 0, 0.22 * s]); }
+    if (gear.band && s === -1) flex(block(0.128 * a, 0.034, 0.142 * a, 3), trim, arm, [X(1.42), 1.42, 0.012], [0, 0, 0.2 * s]);
+    if (spiked) for (const z of [-0.05, 0.05]) for (const y of [1.14, 1.05]) add(b('fore'), cone(0.02, 0.075, 5), X(y) + 0.14 * s * m, y, z, steel, [0, 0, -1.4 * s]);
     // Hand: a fingerless glove with a plate and four studs. The keeper's is all plate.
     const keeper = role === 'Goalkeeper', g = keeper ? 1.7 : heavy ? 1.26 : her ? 1.02 : 1.12, tip = keeper ? steel : skin, hx = 0.562 * s, hy = 0.93 - 0.075 * g;
     add(b('hand'), block(0.036 * g, 0.06 * g, 0.056 * g, 3), hx, hy, 0.006, GLOVE); add(b('hand'), block(0.014 * g, 0.036 * g, 0.044 * g, 4), hx + 0.036 * s * g, hy + 0.018 * g, 0.006, heavy ? steel : main);
-    for (let f = 0; f < 4; f++) { const z = (-0.042 + f * 0.028) * g + 0.006; add(b('hand'), block(0.015 * g, 0.034 * g, 0.014 * g, 2.6, 0, 8), hx - 0.004 * s, hy - 0.078 * g, z, keeper ? steel : GLOVE, [0, 0, -0.3 * s]); add(b('hand'), block(0.014 * g, 0.026 * g, 0.013 * g, 2.6, 0, 8), hx - 0.027 * s * g, hy - 0.112 * g, z, tip, [0, 0, -1 * s]); if (!keeper) add(b('hand'), stud(0.0095 * g), hx + 0.02 * s * g, hy - 0.056 * g, z, steel); }
-    add(b('hand'), block(0.016 * g, 0.042 * g, 0.017 * g, 2.6, 0, 8), hx - 0.02 * s * g, hy - 0.012 * g, 0.066 * g, tip, [-0.55, 0, -0.3 * s]);
+    for (let f = 0; f < 4; f++) { const z = (-0.042 + f * 0.028) * g + 0.006; add(b('hand'), block(0.015 * g, 0.034 * g, 0.014 * g, 2.6, 0, 6), hx - 0.004 * s, hy - 0.078 * g, z, keeper ? steel : GLOVE, [0, 0, -0.3 * s]); add(b('hand'), block(0.014 * g, 0.026 * g, 0.013 * g, 2.6, 0, 6), hx - 0.027 * s * g, hy - 0.112 * g, z, tip, [0, 0, -1 * s]); if (!keeper) add(b('hand'), stud(0.0095 * g), hx + 0.02 * s * g, hy - 0.056 * g, z, steel); }
+    add(b('hand'), block(0.016 * g, 0.042 * g, 0.017 * g, 2.6, 0, 6), hx - 0.02 * s * g, hy - 0.012 * g, 0.066 * g, tip, [-0.55, 0, -0.3 * s]);
     // Leg: quad, knee, calf set back, ankle
     const L = HIP_X * s, q = m * 0.98;
     flex(limb([[1.0, L * 0.95, 0, 0.1, 0.1], [0.93, L, 0, 0.138 * q, 0.16 * q], [0.8, L * 1.04, 0.012, 0.138 * q, 0.16 * q], [0.66, L * 1.02, 0.012, 0.11 * q, 0.126 * q], [0.56, L, 0.006, 0.086 * q, 0.096 * q], [0.5, L, 0, 0.083 * q, 0.09 * q], [0.4, L * 1.03, -0.024, 0.098 * q, 0.11 * q], [0.28, L * 1.01, -0.012, 0.078 * q, 0.086 * q], [0.16, L, 0, 0.055 * q, 0.062 * q], [0.09, L, 0, 0.055, 0.06]], 16, 4), heavy ? 0x2f2824 : SUIT, leg);
     add(b('leg'), block(0.094 * q, 0.135, 0.036, 4.4, 0.1), L + 0.028 * s, 0.81, 0.152 * q, main, [-0.05, 0.22 * s, 0]); add(b('leg'), block(0.034, 0.15, 0.092 * q, 4.4, 0.08), L + 0.138 * s * q, 0.83, 0.0, main, [0, 0, 0.06 * s]);
     add(b('leg'), block(0.122 * q, 0.024, 0.138 * q, 4), L * 1.02, 0.665, 0.012, LEATHER); add(b('leg'), stud(), L + 0.085 * s, 0.74, 0.17 * q, edge);
     flex(block(0.086 * q, 0.086, 0.056, 2.7), edge, leg, [L, 0.535, 0.076 * q]); flex(tube(0.03, 0.02, 10), dark, leg, [L, 0.53, 0.126 * q], [Math.PI / 2, 0, 0]); flex(stud(0.017), edge, leg, [L, 0.53, 0.137 * q]);
+    if (heavy || gear.servo) for (const o of gear.servo ? [1, -1] : [1]) { flex(tube(0.05, 0.03, 12), steel, leg, [L + 0.1 * q * s * o, 0.535, 0.01], [0, 0, Math.PI / 2]); if (gear.servo) for (const y of [0.66, 0.42]) flex(tube(0.014, 0.2, 6), steel, leg, [L + 0.118 * q * s * o, y, 0.01]); }
     // Shin: a keeled plate with its pale band, a strap behind, a flap on the instep
     add(b('shin'), block(0.096 * q, 0.158, 0.066, 3.4, 0.2), L, 0.33, 0.056 * q, main); add(b('shin'), block(0.03, 0.15, 0.03, 3.6, 0.2), L, 0.332, 0.113 * q, trim); for (const y of [0.4, 0.25]) add(b('shin'), block(0.1 * q, 0.02, 0.108 * q, 4), L, y, -0.014, LEATHER);
     add(b('foot'), block(0.076 * q, 0.036, 0.06, 3.4), L, 0.158, 0.072, main, [0.5, 0, 0]);
@@ -139,12 +142,12 @@ export function buildBody({ role, number, name, kit, seed }: Look): THREE.Buffer
   if (gear.strap) { head(block(0.055, 0.03, 0.045, 3), 0, -0.192, 0.1, dark); for (const s of [1, -1]) head(block(0.01, 0.06, 0.014, 3), 0.105 * s, -0.155, 0.075, dark, [0.2, 0, -0.75 * s]); }
   if (heavy) {
     head(block(0.034, 0.05, 0.215, 3.4), 0, 0.212, -0.012, steel); head(block(0.055, 0.03, 0.03, 4), 0, 0.118, 0.198, steel);
-    for (const [y, r] of [[0.062, 0.19], [-0.062, 0.186], [-0.108, 0.18], [-0.172, 0.155]]) { const t = new THREE.TorusGeometry(r, 0.0105, 5, 12, Math.PI); t.rotateX(Math.PI / 2); head(t, 0, y, 0.045, steel); }
+    for (const [y, r] of [[0.062, 0.19], [-0.062, 0.186], [-0.108, 0.18], [-0.172, 0.155]]) { const t = new THREE.TorusGeometry(r, 0.0105, 4, 9, Math.PI); t.rotateX(Math.PI / 2); head(t, 0, y, 0.045, steel); }
     for (const x of [-0.066, 0.066]) head(tube(0.0095, 0.125, 6), x, -0.115, 0.214, steel, [0.14, 0, 0]);
     head(cone(0.02, 0.07), 0, 0.29, 0, steel); for (const s of [1, -1]) head(cone(0.015, 0.05), 0.09 * s, 0.24, 0, steel, [0, 0, -0.5 * s]);
     if (gear.horns) for (const s of [1, -1]) head(cone(gear.horns * 0.22, gear.horns, 9), (0.17 + gear.horns * 0.25) * s, 0.17 + gear.horns * 0.33, 0.01, steel, [0, 0, -0.72 * s]);
   } else for (const x of [-0.07, 0, 0.07]) head(block(0.005, 0.006, 0.13, 3), x, 0.24 - Math.abs(x) * 0.32, 0.02, dark, [0.08, 0, 0]);
-  if (gear.eye) { const x = 0.06 * gear.eye; head(tube(0.043, 0.055, 14), x, 0.014, 0.19, steel, [Math.PI / 2, 0, 0]); head(tube(0.032, 0.012, 14), x, 0.014, 0.219, dark, [Math.PI / 2, 0, 0]); head(block(0.024, 0.024, 0.014, 2.1), x, 0.014, 0.222, kit.rim, undefined, 0.8); head(block(0.05, 0.017, 0.024, 4), x * 2.05, 0.014, 0.15, steel, [0, 0.8 * gear.eye, 0]); }
+  if (gear.eye) { const x = 0.06 * gear.eye; head(tube(0.043, 0.055, 14), x, 0.014, 0.19, steel, [Math.PI / 2, 0, 0]); head(tube(0.032, 0.012, 14), x, 0.014, 0.219, dark, [Math.PI / 2, 0, 0]); head(block(0.024, 0.024, 0.014, 2.1), x, 0.014, 0.222, kit.rim, undefined, 0.35); head(block(0.05, 0.017, 0.024, 4), x * 2.05, 0.014, 0.15, steel, [0, 0.8 * gear.eye, 0]); }
   if (her) for (let i = 0; i < 6; i++) head(block(0.036 - i * 0.003, 0.034, 0.036 - i * 0.003, 2.2, 0, 8), 0.03 * (i % 2 ? 1 : -1) * 0.3, -0.15 - i * 0.048, -0.165 - i * 0.012, hair);
   return weld(out);
 }

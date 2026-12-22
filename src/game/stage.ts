@@ -9,8 +9,8 @@ import { ARENA, BREAKERS, BREAKER_HALF, SHUTTER, SHUTTERS, GOAL, PYLON_BROKEN_R,
 export const COLORS = { amber: 0xffae00, cyan: 0x00e5ff, red: 0xff2a2a };
 /** What each club wears: paint, shadow, lettering and the neon that cuts its outline. */
 export const KITS = {
-  boilermen: { main: 0x125872, dark: 0x14181d, trim: 0xa69c86, rim: 0x2fe6ff, steel: 0x4c4e51 }, boilermenKeeper: { main: 0x125872, dark: 0x14181d, trim: 0xa69c86, rim: 0x2fe6ff, steel: 0x4c4e51 },
-  anvil: { main: 0x7c1716, dark: 0x160f10, trim: 0x9d8b72, rim: 0xff5a32, steel: 0x2f3035 }, anvilKeeper: { main: 0x7c1716, dark: 0x160f10, trim: 0x9d8b72, rim: 0xff5a32, steel: 0x2f3035 },
+  boilermen: { main: 0x125872, dark: 0x14181d, trim: 0xb9b3a4, rim: 0x2fe6ff, steel: 0x5f6164 }, boilermenKeeper: { main: 0x125872, dark: 0x14181d, trim: 0xb9b3a4, rim: 0x2fe6ff, steel: 0x5f6164 },
+  anvil: { main: 0x7c1716, dark: 0x160f10, trim: 0xb3a996, rim: 0xff5a32, steel: 0x55555a }, anvilKeeper: { main: 0x7c1716, dark: 0x160f10, trim: 0xb3a996, rim: 0xff5a32, steel: 0x55555a },
 };
 export type Quality = 'high' | 'low';
 

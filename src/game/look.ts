@@ -63,7 +63,7 @@ type V3 = [number, number, number];
 export const detail = { value: 1 };
 const seg4 = (n: number) => Math.max(4, Math.round(n * detail.value));
 /** Rounded block: n = 2 is an egg, n = 6 is almost a box. `taper` widens (+) or narrows (-) the top. */
-export function block(rx: number, ry: number, rz: number, n = 3, taper = 0, seg = Math.max(rx, ry, rz) < 0.06 ? 7 : Math.max(rx, ry, rz) < 0.14 ? 10 : 15): THREE.BufferGeometry {
+export function block(rx: number, ry: number, rz: number, n = 3, taper = 0, seg = Math.max(rx, ry, rz) < 0.03 ? 5 : Math.max(rx, ry, rz) < 0.06 ? 6 : Math.max(rx, ry, rz) < 0.14 ? 9 : 14): THREE.BufferGeometry {
   seg = seg4(seg); const g = new THREE.SphereGeometry(1, seg, Math.max(3, Math.round(seg * 0.7))), p = g.attributes.position;
   for (let i = 0; i < p.count; i++) {
     const x = p.getX(i), y = p.getY(i), z = p.getZ(i), k = 1 / (Math.abs(x) ** n + Math.abs(y) ** n + Math.abs(z) ** n) ** (1 / n), w = 1 + taper * y * k;
