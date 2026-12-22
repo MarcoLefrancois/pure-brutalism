@@ -3,7 +3,7 @@ export type Role = 'Goalkeeper' | 'Tank' | 'Enforcer' | 'Disruptor' | 'Playmaker
 export interface Attributes { AGR: number; ATT: number; DEF: number; SPD: number; THR: number; POW: number; STA: number; INT: number }
 export interface Member { role: Role; number: number; name?: string; home: [number, number]; attr: Attributes; /** The club's name on the poster. */ star?: boolean; /** Carried off last time, and playing anyway. */ hurt?: boolean; /** What the matches before have left him, 100 when absent. */ energy?: number }
 /** What a club's Starting Nine has that no other has. */
-export type Synergy = 'Pack Mentality' | 'Heavy Impact';
+export type Synergy = 'Pack Mentality' | 'Heavy Impact' | 'Iron Grip' | 'Overdrive';
 export interface Squad { club: string; short: string; synergy?: Synergy; members: Member[]; bench?: Member[] }
 
 const a = (AGR: number, ATT: number, DEF: number, SPD: number, THR: number, POW: number, STA: number, INT: number): Attributes => ({ AGR, ATT, DEF, SPD, THR, POW, STA, INT });
@@ -36,13 +36,13 @@ export const ANVIL: Squad = {
 };
 /** Shipyard men: a wall in front of a great keeper, and long throws to the few who wait up the floor. */
 export const IRONPORT: Squad = {
-  club: 'Ironport Dreadnoughts', short: 'IRONPORT',
+  club: 'Ironport Dreadnoughts', short: 'IRONPORT', synergy: 'Iron Grip',
   members: build(['Goalkeeper', 'Tank', 'Tank', 'Disruptor', 'Playmaker', 'Disruptor', 'Striker', 'Disruptor', 'Striker'], ['Reid', 'Galbraith', 'Struthers', 'Tulloch', 'Penhallow', 'Haldane', 'Lockhart', 'Rennick', 'Kinnaird'], 0),
   bench: reserve(['Striker', 'Disruptor', 'Tank'], ['Muir', 'Dunmore', 'Balfour']),
 };
 /** The Nightshift comes to hurt and to score, in that order. */
 export const VESPERA: Squad = {
-  club: 'Vespera Nightshift', short: 'VESPERA',
+  club: 'Vespera Nightshift', short: 'VESPERA', synergy: 'Overdrive',
   members: build(['Goalkeeper', 'Tank', 'Enforcer', 'Enforcer', 'Playmaker', 'Disruptor', 'Striker', 'Striker', 'Striker'], ['Calloway', 'Broussard', 'Vance', 'Rourke', 'Delacroix', 'Montoya', 'Fontaine', 'Escarra', 'Whitlock'], 2),
   bench: reserve(['Striker', 'Enforcer', 'Disruptor'], ['Ledoux', 'Barragan', 'Pruitt']),
 };

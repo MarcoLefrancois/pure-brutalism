@@ -2,7 +2,7 @@ import { FULL, type Skill } from './skill';
 import { SHOW, SLING, oneTwo, sling, steer, trap } from './combos';
 import { closest, coach, type Swap } from './coach';
 import { GUILLOTINE, LINK, costOf, RELAY, SHOWSTOPPER, SLINGSHOT, TRAP, bend, linkFor, linkOf, runTo, type Kind, type Link } from './links';
-import { ANVIL, BOILERMEN, MASS, type Attributes, type Member, type Role, type Squad } from './squads';
+import { ANVIL, BOILERMEN, MASS, type Attributes, type Member, type Role, type Squad, type Synergy } from './squads';
 import { defaultTuning, type Tuning } from './tuning';
 
 export const TICK = 1 / 60;
@@ -145,6 +145,8 @@ export interface Match {
   swaps: [Swap[], Swap[]];
   /** Starters carried off, by team: the synergy goes with them. `rally`: whether the pack was up on the last tick. */
   lost: [number, number]; rally: [boolean, boolean];
+  /** Ticks left of a strength that comes in bursts, by team. */
+  burst: [number, number];
   /** The Link-Up Move each team has under way. */
   links: [Link | undefined, Link | undefined];
   events: GameEvent[];
@@ -176,15 +178,22 @@ export const INJURY_TICKS = 200;
 /**
  * Line synergies. Pack Mentality: while behind, the team runs longer, tackles harder and loses less energy when hit.
  * Heavy Impact: tackles cost more energy, and so injure more. Each starter carried off takes a third of it away.
+ * Iron Grip: after a clean save, passes leave faster and hands reach further. Overdrive: a pass cut out sends everybody running.
  * The notebook gives the pack 10 %; it takes 20 % to bring the Boilermen level with the Anvil (50 % of 1300 matches).
  */
-export const SYNERGY = { pack: 0.2, impact: 0.1, fade: 1 / 3 };
+export const SYNERGY = { pack: 0.2, impact: 0.1, fade: 1 / 3, throw: 0.2, hands: 0.2, grip: 360, drive: 0.08, run: 240 };
+const BURST: Partial<Record<Synergy, number>> = { 'Iron Grip': SYNERGY.grip, Overdrive: SYNERGY.run };
 export function synergy(m: Match, team: 0 | 1): number {
-  const name = m.squads[team].synergy, on = name === 'Heavy Impact' || (name === 'Pack Mentality' && m.score[team] < m.score[1 - team]);
+  const name = m.squads[team].synergy, on = name === 'Heavy Impact' || (name === 'Pack Mentality' && m.score[team] < m.score[1 - team]) || m.burst[team] > 0;
   return on ? Math.max(0, 1 - m.lost[team] * SYNERGY.fade) : 0;
 }
 const pack = (m: Match, team: 0 | 1) => (m.squads[team].synergy === 'Pack Mentality' ? 1 + SYNERGY.pack * synergy(m, team) : 1);
 const impact = (m: Match, team: 0 | 1) => (m.squads[team].synergy === 'Heavy Impact' ? 1 + SYNERGY.impact * synergy(m, team) : 1);
+/** What a burst is worth right now, for the club that has that strength. Exactly 1 for all the others. */
+export const gripOf = (m: Match, team: 0 | 1, by: number) => (m.squads[team].synergy === 'Iron Grip' ? 1 + by * synergy(m, team) : 1);
+const drive = (m: Match, team: 0 | 1) => (m.squads[team].synergy === 'Overdrive' ? 1 + SYNERGY.drive * synergy(m, team) : 1);
+/** It starts again from the top each time. Told once, when it lights up. */
+function spur(m: Match, team: 0 | 1, name: Synergy): void { if (m.squads[team].synergy !== name) return; if (!m.burst[team] && m.lost[team] < 3) m.events.push({ type: 'rally', team }); m.burst[team] = BURST[name]!; }
 /** Notebook formula: 12 % at zero energy, plus half of the damage beyond it. */
 export const INJURY = { base: 0.12, excess: 0.005 };
 
@@ -196,7 +205,7 @@ export function createMatch(seed = 2075, squads: [Squad, Squad] = [BOILERMEN, AN
     players, brains: players.map(() => ({ windup: 0, cooldown: 0, held: 0, wait: 0, roam: 0, alert: false, legs: false })),
     ball: { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, owner: -1, shooter: -1, aftertouch: 0, chain: 0 },
     pylons: [[-14, -8, 1], [14, -8, -1], [-14, 8, -1], [14, 8, 1]].map(([x, y, twist]) => ({ x, y, hits: 0, twist })),
-    breakers: [-1, -1, -1], springs: [0, 0, 0], overload: { kind: 0, spot: -1, age: 0, wait: 0 }, power: [[0, 0, 0], [0, 0, 0]], gate: 0, active: -1, activeFor: 0, squads, bench: [[...(squads[0].bench ?? [])], [...(squads[1].bench ?? [])]], hurt: -1, swaps: [[], []], lost: [0, 0], rally: [false, false], links: [undefined, undefined], events: [],
+    breakers: [-1, -1, -1], springs: [0, 0, 0], overload: { kind: 0, spot: -1, age: 0, wait: 0 }, power: [[0, 0, 0], [0, 0, 0]], gate: 0, active: -1, activeFor: 0, squads, bench: [[...(squads[0].bench ?? [])], [...(squads[1].bench ?? [])]], hurt: -1, swaps: [[], []], lost: [0, 0], rally: [false, false], burst: [0, 0], links: [undefined, undefined], events: [],
   };
   kickoff(m);
   return m;
@@ -309,13 +318,13 @@ export function step(m: Match, inputs: (Input | undefined)[], t: Tuning = defaul
   m.tick++;
   if (!live && --m.timer <= 0) return nextPhase(m, t);
   if (live) {
-    m.gate++; overloads(m); springs(m); links(m, t);
+    m.gate++; for (const team of [0, 1] as const) if (m.burst[team] > 0) m.burst[team]--; overloads(m); springs(m); links(m, t);
     // Told once play is on again, so that it never drowns under a goal.
     for (const team of [0, 1] as const) { const up = m.squads[team].synergy === 'Pack Mentality' && synergy(m, team) > 0; if (up && !m.rally[team]) m.events.push({ type: 'rally', team }); m.rally[team] = up; }
     SHUTTERS.forEach((_, index) => { const b = beat(m, index, 0); if (b === SHUTTER.open - SHUTTER.warn) m.events.push({ type: 'shutter', index, move: 'warn' }); if (b === SHUTTER.open) m.events.push({ type: 'shutter', index, move: 'shut' }); if (b === 0) m.events.push({ type: 'shutter', index, move: 'open' }); });
   }
-  const grit = [pack(m, 0), pack(m, 1)];
-  m.players.forEach((p, i) => movePlayer(p, read(i), m.ball.owner === i, t, m.power[p.team ? 0 : 1][DEAD_WEIGHT] > 0 ? OVERLOAD.slow : 1, grit[p.team], p.team === 0 ? m.mood?.breath ?? 1 : 1));
+  const grit = [pack(m, 0), pack(m, 1)], legs = [drive(m, 0), drive(m, 1)];
+  m.players.forEach((p, i) => movePlayer(p, read(i), m.ball.owner === i, t, (m.power[p.team ? 0 : 1][DEAD_WEIGHT] > 0 ? OVERLOAD.slow : 1) * legs[p.team], grit[p.team], p.team === 0 ? m.mood?.breath ?? 1 : 1));
   // A keeper shuffles sideways with the eyes on the ball.
   for (const p of m.players) if (p.role === 'Goalkeeper' && p.mode === 'free' && m.ball.owner !== p.id) { const dx = m.ball.x - p.x, dy = m.ball.y - p.y, d = len(dx, dy); if (d > 1) { p.fx = dx / d; p.fy = dy / d; } }
   separate(m.players);
@@ -471,12 +480,12 @@ export function shotOf(m: Match, p: Player, input: Input, t: Tuning, power = 0):
 
 /** The pass: the mate he looks at, near before far. The keeper only when he is looked at squarely. Nobody there: straight ahead. */
 export function passOf(m: Match, p: Player, lob: boolean, t: Tuning): Kick {
-  const full = (lob ? t.lobSpeed : t.shotSpeed) * throwOf(p);
-  let best = 0.55, aim: Kick = { x: p.fx, y: p.fy, speed: lob ? full : Math.min(full, 26), lob };
+  const grip = gripOf(m, p.team, SYNERGY.throw), full = (lob ? t.lobSpeed : t.shotSpeed) * throwOf(p) * grip;
+  let best = 0.55, aim: Kick = { x: p.fx, y: p.fy, speed: lob ? full : Math.min(full, 26 * grip), lob };
   for (const o of m.players) {
     if (o.team !== p.team || o === p || o.mode === 'down' || o.out) continue;
     const d0 = len(o.x - p.x, o.y - p.y); if (d0 < 3 || d0 > 28) continue;
-    const speed = lob ? full : Math.min(full, 17 + d0 * 0.8), lead = d0 / speed;
+    const speed = lob ? full : Math.min(full, (17 + d0 * 0.8) * grip), lead = d0 / speed;
     const x = o.x + o.vx * lead - p.x, y = o.y + o.vy * lead - p.y, n = len(x, y), cos = (x * p.fx + y * p.fy) / n, rank = cos - d0 * 0.008;
     if (cos > (o.role === 'Goalkeeper' ? 0.93 : 0.6) && rank > best - 0.2) { best = rank + 0.2; aim = { x: x / n, y: y / n, speed, lob }; }
   }
@@ -867,6 +876,7 @@ function take(m: Match, p: Player, speed: number, input: Input, t: Tuning): true
   const b = m.ball;
   // The ball arrives with its own weight: the receiver gives ground.
   if (speed > 8) { p.vx += (b.vx * 0.09) / p.mass; p.vy += (b.vy * 0.09) / p.mass; }
+  if (b.shooter >= 0 && m.players[b.shooter].team !== p.team && p.role !== 'Goalkeeper') spur(m, p.team, 'Overdrive');
   b.owner = p.id; b.aftertouch = 0; b.chain = 0;
   const l = m.links[p.team]; if (l?.kind === SHOWSTOPPER && l.a === p.id && l.step === 1) { l.step = 2; l.age = 0; }
   m.events.push({ type: 'pickup', by: p.id, speed });
@@ -881,7 +891,7 @@ function tryPickup(m: Match, p: Player, input: Input, t: Tuning): boolean {
   const l = m.links[p.team]; if (l?.kind === SHOWSTOPPER && l.b === p.id && l.step < 2) return false;
   if (p.role === 'Goalkeeper') return trySave(m, p, input, t);
   const low = p.mode === 'slide';
-  if ((p.mode !== 'free' && !low) || b.z > (low ? SLIDE.low : 2) || len(b.x - p.x, b.y - p.y) > PLAYER_R + BALL_R + (low ? 0.8 : 0.35)) return false;
+  if ((p.mode !== 'free' && !low) || b.z > (low ? SLIDE.low : 2) || len(b.x - p.x, b.y - p.y) > (PLAYER_R + BALL_R + (low ? 0.8 : 0.35)) * gripOf(m, p.team, SYNERGY.hands)) return false;
   if (charged(m) === (p.team ? 0 : 1)) return shockBall(m, p, t);
   const speed = len(b.vx, b.vy), friendly = b.shooter >= 0 && m.players[b.shooter].team === p.team;
   if (friendly || speed <= 17) return take(m, p, speed, input, t);
@@ -919,6 +929,7 @@ function trySave(m: Match, p: Player, input: Input, t: Tuning): boolean {
   const square = diving ? Math.abs(along) < KEEPER.chest : Math.abs((p.x - b.x) * b.vy - (p.y - b.y) * b.vx) / speed < KEEPER.square;
   const how: Save = good ? (random(m) < 0.62 + skill - (speed - 20) * 0.028 ? 'held' : 'beaten') : square ? 'spilled' : 'touched';
   m.events.push({ type: 'save', by: p.id, x: b.x, y: b.y, speed, how }); m.freeze = t.hitstopTicks;
+  if (how === 'held') spur(m, p.team, 'Iron Grip');
   if (how === 'held') return take(m, p, speed, input, t);
   if (how === 'touched') {
     const away = Math.sign(b.y - p.y) || p.side; p.noPickup = 24; b.aftertouch = 0;

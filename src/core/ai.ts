@@ -1,7 +1,7 @@
 import { SHOW, SLING } from './combos';
 import { skillOf } from './skill';
 import { GUILLOTINE, LINK, costOf, RELAY, SHOWSTOPPER, SLINGSHOT, TRAP, linkFor, linkOf } from './links';
-import { ARENA, KEEPER, SLIDE, BREAKERS, SPOTS, SURGE, LOCKDOWN, charged, sealed, GOAL, SHUTTER, SHUTTERS, shutterAcross, shutterShut, heldBy, NO_INPUT, attackDir, pylonRadius, random, rivalOf, type Grudge, type Input, type Kick, type Match, type Player } from './match';
+import { gripOf, SYNERGY, ARENA, KEEPER, SLIDE, BREAKERS, SPOTS, SURGE, LOCKDOWN, charged, sealed, GOAL, SHUTTER, SHUTTERS, shutterAcross, shutterShut, heldBy, NO_INPUT, attackDir, pylonRadius, random, rivalOf, type Grudge, type Input, type Kick, type Match, type Player } from './match';
 
 const len = (x: number, y: number) => Math.sqrt(x * x + y * y);
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
@@ -254,10 +254,10 @@ function lane(foes: Player[], x: number, y: number, tx: number, ty: number): num
   }, 99);
 }
 
-function aimed(m: Match, p: Player, tx: number, ty: number, speed: number, lob: boolean): Input {
+function aimed(m: Match, p: Player, tx: number, ty: number, speed: number, lob: boolean, pass = false): Input {
   const spread = (100 - p.attr.THR) * 0.0032, dx = tx - p.x, dy = ty - p.y, d = len(dx, dy) || 1;
   const e = (random(m) + random(m) - 1) * spread, x = dx / d - (dy / d) * e, y = dy / d + (dx / d) * e, n = len(x, y);
-  const kick: Kick = { x: x / n, y: y / n, speed: speed * (1 + (p.attr.THR - 70) * 0.005), lob };
+  const kick: Kick = { x: x / n, y: y / n, speed: speed * (1 + (p.attr.THR - 70) * 0.005) * (pass ? gripOf(m, p.team, SYNERGY.throw) : 1), lob };
   return { ...NO_INPUT, kick };
 }
 
@@ -284,7 +284,7 @@ function carry(m: Match, p: Player, v: View): Input {
   // Two men closing at once: a sharp carrier sees it and gets rid of the ball. One look, one chance.
   const jaws = m.links[p.team ? 0 : 1], blind = (jaws?.kind === GUILLOTINE || jaws?.kind === TRAP) && jaws.at === p.id;
   if (blind && jaws.age === (jaws.kind === TRAP ? 6 : LINK.wind - 5) && random(m) < 0.25 + (p.attr.INT - 50) * 0.01) {
-    const out = bestPass(m, p, v); return out ? aimed(m, p, out.x, out.y, out.lob ? 23 : 32, out.lob) : aimed(m, p, p.x + v.dir * 14, p.y > 0 ? 13 : -13, 23, true);
+    const out = bestPass(m, p, v); return out ? aimed(m, p, out.x, out.y, out.lob ? 23 : 32, out.lob, true) : aimed(m, p, p.x + v.dir * 14, p.y > 0 ? 13 : -13, 23, true);
   }
   if (!blind && brain.held >= think && (brain.held - think) % (hot && brain.alert ? 6 : 10) === 0) {
     if (!keeper && !shut) {
@@ -308,7 +308,7 @@ function carry(m: Match, p: Player, v: View): Input {
     // Pinball specialists take a free bank shot when nobody is on them.
     if ((p.role === 'Striker' || p.role === 'Playmaker') && press > 4 && random(m) < 0.4) {
       const q = m.pylons.find((k) => k.hits < 3 && (k.x - p.x) * v.dir > 0 && len(k.x - p.x, k.y - p.y) < 9);
-      if (q) return aimed(m, p, q.x, q.y, 28, false);
+      if (q) return aimed(m, p, q.x, q.y, 28, false, true);
     }
     // Two or three breakers change what every goal is worth. The bank shot gives the ball up, so it needs room.
     // One already thrown is a clock running: the second has to follow before it springs back.
@@ -317,10 +317,10 @@ function carry(m: Match, p: Player, v: View): Input {
       const mine = heldBy(m, p.team), foes = heldBy(m, p.team ? 0 : 1);
       const will = (p.role === 'Playmaker' ? 0.8 : p.role === 'Striker' ? 0.5 : 0.4) + (foes >= 2 ? 0.6 : mine === 1 ? 0.5 : 0) - (mine === 2 && foes === 0 && gd < 14 ? 0.25 : 0);
       const q = breakerFor(m, p, foes >= 2 || mine === 1 ? 21 : 16);
-      if (q && lane(v.foes, p.x, p.y, q.x, q.y) > 0.9 && random(m) < will) return aimed(m, p, q.x, q.y, 32, false);
+      if (q && lane(v.foes, p.x, p.y, q.x, q.y) > 0.9 && random(m) < will) return aimed(m, p, q.x, q.y, 32, false, true);
     }
     const pass = bestPass(m, p, v), need = keeper ? -99 : hot && brain.alert ? 0 : press < 3 ? 1 : p.role === 'Playmaker' ? 5.5 : 7.5;
-    if (pass && pass.value > need) return aimed(m, p, pass.x, pass.y, pass.lob ? 23 : Math.min(34, 21 + pass.d * 0.6), pass.lob);
+    if (pass && pass.value > need) return aimed(m, p, pass.x, pass.y, pass.lob ? 23 : Math.min(34, 21 + pass.d * 0.6), pass.lob, true);
     if (keeper && brain.held > 90) return aimed(m, p, p.x + v.dir * 20, p.y > 0 ? 12 : -12, 23, true);
   }
   if (keeper) return go(m, p, gx * -0.86, 0);
