@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ENERGY, INJURY, INJURY_TICKS, SYNERGY, synergy, damageOf, ARENA, BALL_R, BREAKER, BREAKERS, OVERLOAD, LOCKDOWN, SURGE, DEAD_WEIGHT, SPOTS, SHUTTER, SHUTTERS, multiplier, shutterShut, NO_INPUT, attackDir, createMatch, step, type GameEvent, type Input, type Match } from '../src/core/match';
 import { aiInputs } from '../src/core/ai';
+import { COACH, order } from '../src/core/coach';
 import { linkFor } from '../src/core/links';
 import { play } from '../src/core/session';
 import { ARCHETYPE, type Attributes, type Role, type Squad } from '../src/core/squads';
@@ -337,6 +338,28 @@ describe('line synergies', () => {
   it('fades with every starter carried off, not with a substitute', () => {
     const m = real(), carry = (id: number) => { m.phase = 'injury'; m.timer = 1; m.hurt = id; run(m, 2, () => m.players.map(() => idle)); };
     carry(16); expect(synergy(m, 1)).toBeCloseTo(2 / 3); carry(16); expect(synergy(m, 1)).toBeCloseTo(2 / 3); carry(15); carry(14); expect(synergy(m, 1)).toBeCloseTo(0);
+  });
+});
+
+describe('substitutions', () => {
+  const real = () => { const m = createMatch(3); m.phase = 'play'; m.active = 1; return m; }, quiet = (m: Match) => () => m.players.map(() => idle);
+  const stop = (m: Match, phase: 'goal' | 'half' | 'injury') => { m.phase = phase; m.timer = 1; return run(m, 1, quiet(m)); };
+  it('waits for the next stoppage, then sends him on fresh in the same place', () => {
+    const m = real(); m.players[6].energy = 20; expect(order(m, 0, { out: 6, on: 12 })).toBe(true); run(m, 60, quiet(m)); expect(m.players[6].number).toBe(7);
+    const home = m.players[6].home, ev = stop(m, 'goal'); expect(ev.filter((e) => e.type === 'swap')).toMatchObject([{ team: 0, id: 6, off: { number: 7, role: 'Striker' }, on: { number: 12, role: 'Enforcer' } }]);
+    expect(m.players[6]).toMatchObject({ number: 12, role: 'Enforcer', energy: 100, home }); expect(m.bench[0].map((q) => q.number)).toEqual([10, 11]); expect(m.swaps[0]).toEqual([]); expect(m.phase).toBe('kickoff');
+  });
+  it('refuses the keeper, the other team, a man not on the bench and a finished match', () => {
+    const m = real(); expect([order(m, 0, { out: 0, on: 10 }), order(m, 0, { out: 12, on: 10 }), order(m, 0, { out: 6, on: 3 })]).toEqual([false, false, false]); m.phase = 'over'; expect(order(m, 0, { out: 6, on: 10 })).toBe(false);
+  });
+  it('one reserve goes to one place only', () => { const m = real(); order(m, 0, { out: 6, on: 10 }); order(m, 0, { out: 7, on: 10 }); expect(m.swaps[0]).toEqual([{ out: 7, on: 10 }]); });
+  it('keeps the synergy whole, unlike an injury', () => { const m = real(); order(m, 1, { out: 16, on: 12 }); stop(m, 'half'); expect(m.players[16].number).toBe(12); expect(synergy(m, 1)).toBe(1); });
+  it('an injured man is replaced by the one already asked for him, and spares the one promised elsewhere', () => {
+    const m = real(); order(m, 0, { out: 6, on: 12 }); m.hurt = 6; stop(m, 'injury'); expect(m.players[6].number).toBe(12); expect(m.bench[0]).toHaveLength(2);
+    const n = real(); order(n, 0, { out: 7, on: 10 }); n.hurt = 6; stop(n, 'injury'); expect(n.players[7].number).toBe(10); expect(n.players[6].number).not.toBe(10); expect(n.bench[0]).toHaveLength(1);
+  });
+  it('the simulated bench rests its most worn man and keeps one reserve, a person decides alone', () => {
+    const m = real(); m.players.forEach((p) => { if (p.role !== 'Goalkeeper') p.energy = 10; }); m.players[15].energy = 5; stop(m, 'goal'); expect(m.players[15].number).toBeGreaterThan(9); expect(m.bench[1]).toHaveLength(2); stop(m, 'goal'); stop(m, 'goal'); expect(m.bench[1]).toHaveLength(COACH.keep); expect(m.bench[0]).toHaveLength(3);
   });
 });
 

@@ -11,6 +11,7 @@ import { Figure, type Pose } from './figure';
 import { Debris } from './fx';
 import { GRAB, Gantry, lifted } from './gantry';
 import { MOVES } from '../core/links';
+import { Changes, calls } from './changes';
 import { ImpactCam } from './impact';
 import { LinkUps } from './linkups';
 import { Menu } from './menu';
@@ -79,6 +80,7 @@ trail.frustumCulled = false; stage.scene.add(ball, trail);
 const screens = new Screens(stage, figures, ball), eye = new THREE.Vector3(), look = new THREE.Vector3(), tagAt = new THREE.Vector3();
 const overloads = new Overloads(stage.scene, stage.shutters[0].slab.material as THREE.MeshStandardMaterial, match.players.length); let sparkIn = 0;
 const linkups = new LinkUps(stage.scene), impact = new ImpactCam($('flash'), (on) => sound.hush(on));
+const changes = new Changes({ tick: () => sound.step(1.3, 0.8), press: () => sound.tackle(false, 0.7), closed: () => controls.drop() });
 const past: THREE.Vector3[] = [], dummy = new THREE.Object3D();
 
 interface Snap { p: { x: number; y: number }[]; b: THREE.Vector3 }
@@ -174,6 +176,10 @@ function onEvent(e: GameEvent): void {
       if (e.speed > 10) { trauma = Math.min(1, trauma + (e.post ? 0.5 : 0.28) * hard); debris.burst(e.x, e.z + 0.4, e.y, Math.round(26 * hard), 8, e.post ? 0xffe2a0 : 0xa6abb3, 0.14, -Math.sign(e.x) * 3 * +(Math.abs(e.x) > 29), -Math.sign(e.y) * 3 * +(Math.abs(e.y) > 16)); if (!e.post) stage.scar(e.x, Math.min(2, e.z + 0.35), e.y, 0.5 + hard); }
       break;
     }
+    case 'swap': {
+      const all = match.events.filter((q) => q.type === 'swap' && q.team === e.team); if (all[0] !== e) break;
+      notice(e.team, all.length > 1 ? `${all.length} changes` : `${e.on.number} ${e.on.role} on`); sound.land(1.2, 0.6); break;
+    }
     case 'shot': sound.shot(e.lob); break;
     case 'pickup': sound.pickup(Math.min(1, e.speed / 34)); break;
     case 'lunge': sound.lunge(); break;
@@ -184,8 +190,9 @@ function tick(): void {
   const input = controls.read(), pressed = input.curve && !switchHeld; switchHeld = input.curve;
   const was = match.phase; prev = now; play(match, demo ? undefined : input, pressed, tuning); now = snap();
   // Kickoff teleports everyone: do not interpolate across it.
-  if (match.phase === 'kickoff' && was !== 'kickoff') { prev = now; past.length = 0; hurt.fill(0); wake.fill(0); closeUp = 0; scorer = -1; if (was === 'injury') { field(); gantry.park(); } if (was !== 'half') say('', ''); else say('SECOND HALF', '', undefined); }
+  if (match.phase === 'kickoff' && was !== 'kickoff') { prev = now; past.length = 0; hurt.fill(0); wake.fill(0); closeUp = 0; scorer = -1; field(); if (was === 'injury') gantry.park(); if (was !== 'half') say('', ''); else say('SECOND HALF', '', undefined); }
   match.events.forEach(onEvent);
+  if (match.phase === 'half' && match.timer === 130 && !demo) changes.open(match, true);
 }
 
 /** Last man on the ball: with nobody at the controls, the display and the camera stay with the play. */
@@ -279,6 +286,7 @@ function board(): void {
   for (const [id, team] of [['mult-a', 0], ['mult-b', 1]] as const) { put(id, heldBy(match, team) > 1 ? `×${multiplier(match, team)}` : ''); }
   match.power.forEach((left, team) => left.forEach((n, kind) => { const el = chips[team][kind]; if (el.hidden !== n <= 0) el.hidden = n <= 0; if (n > 0) el.style.setProperty('--left', String(n / OVERLOAD.lasts)); }));
   (['bench-a', 'bench-b'] as const).forEach((id, team) => { const n = String(match.bench[team].length); if ($(id).dataset.n !== n) $(id).dataset.n = n; });
+  const asked = String(match.swaps[0].length), call = String(!demo && calls(match)); if ($('bench-a').dataset.asked !== asked) $('bench-a').dataset.asked = asked; if (document.body.dataset.call !== call) document.body.dataset.call = call;
   notices.forEach((n) => { if (!n.el.hidden && performance.now() > n.until) n.el.hidden = true; });
   plates.forEach((el, team) => { const n = synergy(match, team as 0 | 1); if (el.hidden !== n <= 0) el.hidden = n <= 0; if (n > 0) el.style.setProperty('--left', n.toFixed(2)); });
   put('arrow-a', right ? '▶' : '◀'); put('arrow-b', right ? '◀' : '▶');
@@ -293,14 +301,14 @@ function frame(t: number): void {
   $('lost').hidden = !stage.lost;
   menuPad(t);
   if (screens.staged && !stage.lost) { screens.draw(dt); return; }
-  if (paused || stage.lost) { stage.render(); return; }
+  if (paused || changes.on || stage.lost) { stage.render(); return; }
   const pace = impact.pace(dt, match.freeze > 0); bank += dt * pace; let n = 0;
   while (bank >= TICK && n++ < 6) { tick(); bank -= TICK; }
   if (n > 6) bank = 0;
   draw(dt, bank / TICK, pace);
 }
 
-function reset(): void { impact.stop(); match = createMatch((Math.random() * 1e9) | 0); prev = now = snap(); past.length = 0; hurt.fill(0); wake.fill(0); say('', ''); scorer = -1; bank = 0; stage.clean(); gantry.park(); field(); }
+function reset(): void { changes.close(); impact.stop(); match = createMatch((Math.random() * 1e9) | 0); prev = now = snap(); past.length = 0; hurt.fill(0); wake.fill(0); say('', ''); scorer = -1; bank = 0; stage.clean(); gantry.park(); field(); }
 function open(to: 'title' | 'lineup' | 'match', watch = false): void {
   paused = false; $('paused').hidden = true; if (to !== 'title') sound.unlock();
   if (to === 'match') { demo = watch; reset(); stage.crowd.excite(1); sound.clock(true); figures.forEach((f, i) => { f.root.rotation.y = Math.atan2(match.players[i].fx, match.players[i].fy); }); }
@@ -323,19 +331,22 @@ const menu = new Menu([
   { name: 'Impact Cam', value: () => (saved.slow ? 'On' : 'Off'), change: () => { impact.enabled = saved.slow = !saved.slow; keep(); } },
   { name: 'Graphics', value: () => (saved.quality === 'high' ? 'High' : 'Low'), change: () => { saved.quality = saved.quality === 'high' ? 'low' : 'high'; setQuality(saved.quality); keep(); } },
 ], { start: () => open('lineup'), watch: () => open('match', true), tick: () => { sound.unlock(); sound.step(1.3, 0.8); }, press: () => { sound.unlock(); sound.tackle(false, 0.7); } });
-let padA = true, padB = true;
+let padA = true, padB = true, padV = true;
 function menuPad(t: number): void {
   const g = [...navigator.getGamepads()].find((q) => q?.connected) ?? undefined, a = !!g?.buttons[0]?.pressed, b = !!g?.buttons[1]?.pressed;
   if (screens.now === 'title') menu.pad(g, t); else if (screens.now === 'lineup') { if (a && !padA) open('match'); else if (b && !padB) open('title'); }
-  padA = a; padB = b;
+  else if (changes.on) changes.pad(g, t); else if (g?.buttons[8]?.pressed && !padV && !demo && !paused && match.phase !== 'over') changes.open(match);
+  padA = a; padB = b; padV = !!g?.buttons[8]?.pressed;
 }
 $('kick').onclick = () => open('match'); $('back').onclick = () => open('title');
 addEventListener('keydown', (e) => {
   if (screens.now === 'title') { menu.key(e); return; }
+  if (changes.on) { changes.key(e); return; }
   if (e.repeat) return;
   if (e.code === 'Escape') { open('title'); return; }
   if (screens.staged) { if (e.code === 'Enter' || e.code === 'Space') { e.preventDefault(); open(document.activeElement === $('back') ? 'title' : 'match'); } return; }
   if (e.code === 'KeyR') { reset(); closeUp = 0; }
+  if (e.code === 'KeyB' && !demo && !paused && match.phase !== 'over') changes.open(match);
   if (e.code === 'KeyC') view = view === 'classic' ? 'broadcast' : 'classic';
   if (e.code === 'KeyT') $('panel').hidden = !$('panel').hidden;
   if (e.code === 'KeyP') { paused = !paused; $('paused').hidden = !paused; }

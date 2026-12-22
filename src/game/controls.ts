@@ -15,14 +15,17 @@ export class Controls {
     addEventListener('keyup', (e) => this.keys.delete(e.code));
     addEventListener('blur', () => { this.keys.clear(); this.tapped.clear(); });
   }
+  /** Leaves a menu: whatever is still held down there does not shoot here. */
+  drop(): void { this.keys.clear(); this.tapped.clear(); this.let = true; }
+  private let = false;
   private pad(): Gamepad | undefined { return [...navigator.getGamepads()].find((g) => g?.connected) ?? undefined; }
   read(): Input {
-    const on = (...c: string[]) => c.some((k) => this.keys.has(k) || this.tapped.has(k)), g = this.pad();
+    const on = (...c: string[]) => c.some((k) => this.keys.has(k) || this.tapped.has(k)), g = this.pad(); if (!g?.buttons[0]?.pressed) this.let = false;
     const i: Input = {
       ...NO_INPUT,
       x: Number(on('KeyD', 'ArrowRight')) - Number(on('KeyA', 'ArrowLeft')),
       y: Number(on('KeyS', 'ArrowDown')) - Number(on('KeyW', 'ArrowUp')),
-      fire: on('Space') || !!g?.buttons[0]?.pressed,
+      fire: on('Space') || (!!g?.buttons[0]?.pressed && !this.let),
       sprint: on('ShiftLeft', 'ShiftRight') || !!g?.buttons[1]?.pressed || !!g?.buttons[7]?.pressed,
       link: on('KeyE') || !!g?.buttons[2]?.pressed,
       curve: on('KeyQ') || !!g?.buttons[3]?.pressed || !!g?.buttons[6]?.pressed,

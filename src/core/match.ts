@@ -1,3 +1,4 @@
+import { closest, coach, type Swap } from './coach';
 import { GUILLOTINE, LINK, RELAY, bend, linkFor, linkOf, runTo, type Link } from './links';
 import { ANVIL, BOILERMEN, MASS, type Attributes, type Member, type Role, type Squad } from './squads';
 import { defaultTuning, type Tuning } from './tuning';
@@ -67,6 +68,8 @@ export type Phase = 'kickoff' | 'play' | 'goal' | 'injury' | 'half' | 'over';
 export type GameEvent =
   | { type: 'goal'; team: 0 | 1; by: number; x: number; points: number }
   | { type: 'injury'; victim: number; by: number; team: 0 | 1; points: number; x: number; y: number; on?: Member }
+  /** A change made at a stoppage, not after an injury. */
+  | { type: 'swap'; team: 0 | 1; id: number; off: { number: number; role: Role }; on: Member }
   /** `made`: it came off. `broken`: an opponent cut it. `end`: it fizzled out, nobody to blame. */
   | { type: 'link'; move: 'start' | 'made' | 'broken' | 'end'; kind: 0 | 1; team: 0 | 1; a: number; b: number; x: number; y: number }
   | { type: 'rally'; team: 0 | 1 }
@@ -110,6 +113,8 @@ export interface Match {
   squads: [Squad, Squad];
   /** Who can still come on, and who is being carried off (-1 when nobody is). */
   bench: [Member[], Member[]]; hurt: number;
+  /** Changes asked for, by team, made at the next stoppage. */
+  swaps: [Swap[], Swap[]];
   /** Starters carried off, by team: the synergy goes with them. `rally`: whether the pack was up on the last tick. */
   lost: [number, number]; rally: [boolean, boolean];
   /** The Link-Up Move each team has under way. */
@@ -150,7 +155,7 @@ export function createMatch(seed = 2075, squads: [Squad, Squad] = [BOILERMEN, AN
     players, brains: players.map(() => ({ windup: 0, cooldown: 0, held: 0, wait: 0, roam: 0, alert: false })),
     ball: { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, owner: -1, shooter: -1, aftertouch: 0, chain: 0 },
     pylons: [[-14, -8, 1], [14, -8, -1], [-14, 8, -1], [14, 8, 1]].map(([x, y, twist]) => ({ x, y, hits: 0, twist })),
-    breakers: [-1, -1, -1], springs: [0, 0, 0], overload: { kind: 0, spot: -1, age: 0, wait: 0 }, power: [[0, 0, 0], [0, 0, 0]], gate: 0, active: -1, activeFor: 0, squads, bench: [[...(squads[0].bench ?? [])], [...(squads[1].bench ?? [])]], hurt: -1, lost: [0, 0], rally: [false, false], links: [undefined, undefined], events: [],
+    breakers: [-1, -1, -1], springs: [0, 0, 0], overload: { kind: 0, spot: -1, age: 0, wait: 0 }, power: [[0, 0, 0], [0, 0, 0]], gate: 0, active: -1, activeFor: 0, squads, bench: [[...(squads[0].bench ?? [])], [...(squads[1].bench ?? [])]], hurt: -1, swaps: [[], []], lost: [0, 0], rally: [false, false], links: [undefined, undefined], events: [],
   };
   kickoff(m);
   return m;
@@ -292,19 +297,16 @@ function nextPhase(m: Match, t: Tuning): void {
     m.ball.vy = (random(m) - 0.5) * 16; m.ball.vz = 5;
     setPhase(m, 'play', 0); return;
   }
-  if (m.phase === 'injury') { replace(m, m.players[m.hurt]); m.hurt = -1; return kickoff(m, true); }
+  if (m.phase === 'injury') {
+    const p = m.players[m.hurt]; if (m.squads[p.team].members.some((q) => q.number === p.number)) m.lost[p.team]++;
+    replace(m, p); m.hurt = -1; changes(m); return kickoff(m, true);
+  }
   if (m.phase === 'half') { m.half = 2; m.clock = t.halfSeconds * 60; m.pylons.forEach((p) => { p.hits = 0; }); m.players.forEach((p) => { p.energy = Math.min(ENERGY.full, p.energy + ENERGY.rest); }); }
-  kickoff(m);
-}
-
-/** The closest profile on the bench: the same role if there is one. */
-function nextOn(m: Match, p: Player): Member | undefined {
-  const gap = (q: Member) => (Object.keys(p.attr) as (keyof Attributes)[]).reduce((n, k) => n + Math.abs(q.attr[k] - p.attr[k]), q.role === p.role ? -1000 : 0);
-  return m.bench[p.team].reduce<Member | undefined>((best, q) => (best && gap(best) <= gap(q) ? best : q), undefined);
+  changes(m); kickoff(m);
 }
 
 function replace(m: Match, p: Player): void {
-  const on = nextOn(m, p); if (m.squads[p.team].members.some((q) => q.number === p.number)) m.lost[p.team]++;
+  const on = closest(m, p); m.swaps[p.team] = m.swaps[p.team].filter((s) => s.out !== p.id && s.on !== on?.number);
   m.brains[p.id] = { windup: 0, cooldown: 0, held: 0, wait: 0, roam: 0, alert: false };
   // Far from everything, so that nobody marks, passes to or runs into him.
   if (!on) { Object.assign(p, { out: true, mode: 'down', timer: 0, x: 0, y: -80, vx: 0, vy: 0 }); return; }
@@ -314,9 +316,21 @@ function replace(m: Match, p: Player): void {
   Object.assign(p, { ...enlist({ ...on, home: p.home }, p.team, p.id), role });
 }
 
+/** Everything the two benches asked for since the last stoppage. A person's team only changes when told to. */
+function changes(m: Match): void {
+  for (const team of [0, 1] as const) {
+    if (team || m.active < 0) coach(m, team);
+    for (const s of [...m.swaps[team]]) {
+      const p = m.players[s.out], on = m.bench[team].find((q) => q.number === s.on); if (!on || p.out) continue;
+      m.events.push({ type: 'swap', team, id: p.id, off: { number: p.number, role: p.role }, on }); replace(m, p);
+    }
+    m.swaps[team] = [];
+  }
+}
+
 function injure(m: Match, p: Player, by: Player, t: Tuning): void {
   const points = Math.round((t.goalPoints / 2) * multiplier(m, by.team)); m.score[by.team] += points;
-  m.events.push({ type: 'injury', victim: p.id, by: by.id, team: by.team, points, x: p.x, y: p.y, on: nextOn(m, p) });
+  m.events.push({ type: 'injury', victim: p.id, by: by.id, team: by.team, points, x: p.x, y: p.y, on: closest(m, p) });
   m.phase = 'injury'; m.timer = INJURY_TICKS; m.hurt = p.id; p.mode = 'down'; p.timer = 9999;
   Object.assign(m.ball, { owner: -1, shooter: -1, aftertouch: 0, vx: m.ball.vx * 0.2, vy: m.ball.vy * 0.2 });
 }
