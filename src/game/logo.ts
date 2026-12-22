@@ -42,8 +42,12 @@ function word(text: string, depth: number, face: THREE.Material, side: THREE.Mat
 }
 /** Two storeys: PURE on top, BRUTALISM below, both cut to the same width. */
 export function monument(texture: THREE.Texture, width: number): THREE.Group {
-  const face = new THREE.MeshStandardMaterial({ map: texture, color: 0xffffff, roughness: 0.92, emissive: 0xffe3bd, emissiveMap: texture, emissiveIntensity: 0.95 }), side = new THREE.MeshStandardMaterial({ map: texture, color: 0x4b4744, roughness: 0.95 });
+  const face = new THREE.MeshStandardMaterial({ map: texture, color: 0xffffff, roughness: 0.92, emissive: 0xffe3bd, emissiveMap: texture, emissiveIntensity: 0.95 }), side = new THREE.MeshStandardMaterial({ map: texture, color: 0xffa31a, roughness: 0.8, emissive: 0xff8a00, emissiveMap: texture, emissiveIntensity: 0.75 });
   const g = new THREE.Group(), low = word('BRUTALISM', 2.2, face, side), top = word('PURE', 2.2, face, side);
   const a = width / low.userData.width, b = a * 1.12; low.scale.set(a, a * 1.12, a); top.scale.set(b, b, a);
-  low.position.x = -width / 2; top.position.set(-width / 2, a * 1.12 * 5 + 0.3, 0); g.add(low, top); return g;
+  low.position.x = -width / 2; top.position.set(-width / 2, a * 1.12 * 5 + 0.3, 0); g.add(low, top);
+  // It hangs from the gantry: one chain on each storey.
+  const link = new THREE.TorusGeometry(0.17, 0.055, 6, 12).scale(0.72, 1.25, 1), chain = new THREE.InstancedMesh(link, new THREE.MeshStandardMaterial({ color: 0x8b8f96, roughness: 0.4, metalness: 0.7, emissive: 0x2a2622 }), 96), m = new THREE.Matrix4();
+  for (let i = 0; i < 96; i++) { const right = i % 2; m.makeRotationY((i >> 1) % 2 ? Math.PI / 2 : 0.2).setPosition(right ? width * 0.4 : -width * 0.4, (right ? a * 5.6 : a * 5.6 + 0.3 + b * 5) + 0.1 + (i >> 1) * 0.33, a * 1.1); chain.setMatrixAt(i, m); }
+  chain.frustumCulled = false; g.add(chain); g.userData = { width, height: a * 5.6 + 0.3 + b * 5 }; return g;
 }

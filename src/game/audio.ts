@@ -106,6 +106,21 @@ export class Sound {
       for (const d of [1, 1.006]) this.voice('sine', pitch * k * d, pitch * k * d * 0.995, l * 0.5, dur / (1 + n * 0.22), f, 0.012);
     });
   }
+  /** A knife switch thrown in a stone hall: contactor slam, a dull arc, and a hum that climbs with each one held. */
+  breaker(held: number, near: number): void {
+    if (!this.ctx) return; const k = 0.45 + 0.55 * near, out = this.stone(900, 0.6 * this.weight, 0.5);
+    this.strike(0.42 * k, 0.35); this.thud(1300, 1.3 * k, 0.05, out); this.thud(700, 1.1 * k, 0.09, out, 0.07);
+    for (const [n, f] of [55, 82.5, 110].slice(0, held).entries()) this.voice('sawtooth', f, f * 0.99, 0.28 * k, 0.7 + 0.2 * held, out, 0.03, 0.08 + n * 0.04);
+    if (held === 3) { this.gong(0.7, 2.6, 110); this.gong(0.5, 2.6, 165); this.cheer(0.2, 1.4); } else if (held === 2) this.cheer(0.12, 0.6);
+  }
+  /** Two dull knocks announce it, then stone and steel meet. */
+  shutter(move: 'warn' | 'shut' | 'open', near: number): void {
+    if (!this.ctx || near < 0.08) return; const out = this.stone(move === 'warn' ? 620 : 380, 0.5 * this.weight, 0.45);
+    if (move === 'warn') { for (const at of [0, 0.3]) this.voice('triangle', 196, 150, 0.4 * near, 0.12, out, 0.005, at); this.thud(240, 0.5 * near, 0.7, out, 0.1); }
+    else if (move === 'shut') { this.strike(0.4 * near, 0.4); this.voice('sine', 64, 38, 0.9 * near, 0.35, out); }
+    else this.thud(260, 0.9 * near, 0.35, out);
+  }
+  clang(hard: number, near: number): void { if (this.ctx && near > 0.08) { this.strike((0.3 + 0.35 * hard) * near, 0.55); this.gong(0.35 * hard * near, 0.9, 123); } }
   clock(long: boolean): void { if (this.ctx) { this.gong(long ? 0.6 : 0.35, long ? 2.4 : 1.1, long ? 98 : 131); if (long) this.cheer(0.12); } }
   goal(): void { if (!this.ctx) return; this.strike(1, 0.8); this.wobble(0.8, 3); this.gong(0.85, 3, 82); this.cheer(0.2, 1.6); }
   /** Gloves on a steel ball: a flat slap when held, a hollow punch when beaten away. */

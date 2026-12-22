@@ -60,7 +60,7 @@ export class Figure {
   private readonly feet = [HIP_X, ANKLE, 0, 0, -HIP_X, ANKLE, 0, 0];
 
   constructor(look: Look, bulk = 1, private readonly mass = 1) {
-    const key = `${look.role}|${look.number}|${look.kit.main}`; let c = cache.get(key);
+    const key = `${look.role}|${look.number}|${look.kit.main}|${look.name ?? ''}`; let c = cache.get(key);
     if (!c) cache.set(key, (c = { geometry: buildBody(look), shade: light(look), map: plate(look.number, look.kit) }));
     this.clock = look.seed * 1.7; this.phase = (look.seed * 0.37) % 1;
     const list = BONES.map((name) => {

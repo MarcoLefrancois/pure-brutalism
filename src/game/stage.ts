@@ -4,7 +4,7 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { Crowd, type Seat } from './crowd';
-import { ARENA, GOAL, PYLON_BROKEN_R, PYLON_R, type Pylon } from '../core/match';
+import { ARENA, BREAKERS, BREAKER_HALF, SHUTTER, SHUTTERS, GOAL, PYLON_BROKEN_R, PYLON_R, type Pylon } from '../core/match';
 
 export const COLORS = { amber: 0xffae00, cyan: 0x00e5ff, red: 0xff2a2a };
 /** What each club wears: paint, shadow, lettering and the neon that cuts its outline. */
@@ -96,6 +96,9 @@ export class Stage {
   readonly camera = new THREE.PerspectiveCamera(34, 1, 0.5, 170);
   readonly pylons: { group: THREE.Group; ring: THREE.MeshStandardMaterial; whole: THREE.Mesh; core: THREE.Mesh; glow: number }[] = [];
   readonly crowd: Crowd;
+  /** Wall breakers: a lever, a lamp panel and a strip of light on the floor, all in the colour of the holder. */
+  readonly breakers: { lever: THREE.Group; glow: THREE.MeshStandardMaterial; flash: number; side: number }[] = [];
+  readonly shutters: { slab: THREE.Mesh; lamps: THREE.MeshStandardMaterial; shake: number }[] = [];
   private readonly sun: THREE.DirectionalLight;
   private readonly composer: EffectComposer; private readonly bloom: UnrealBloomPass;
   private readonly steam: { s: THREE.Sprite; x: number; y: number; t: number; v: number }[] = [];
@@ -121,7 +124,7 @@ export class Stage {
     sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.03;
     const back = new THREE.DirectionalLight(0x4fc4e6, 1.1); back.position.set(14, 12, -30);
     s.add(sun, back);
-    this.buildArena(); this.crowd = new Crowd(s, this.buildStands()); this.buildHall(); pylons.forEach((p) => this.buildPylon(p)); this.buildMarks();
+    this.buildArena(); this.crowd = new Crowd(s, this.buildStands()); this.buildHall(); pylons.forEach((p) => this.buildPylon(p)); this.buildMarks(); this.buildMachines();
     const target = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4 });
     this.composer = new EffectComposer(this.renderer, target);
     this.bloom = new UnrealBloomPass(new THREE.Vector2(4, 4), 0.34, 0.5, 0.95);
@@ -190,7 +193,7 @@ export class Stage {
     // The boiler, over the far terrace
     const tank = new THREE.Mesh(new THREE.CylinderGeometry(4.2, 4.2, 22, 28), copper); tank.rotation.z = Math.PI / 2; tank.position.set(0, 17.2, -30.5); s.add(tank);
     for (const x of [-11, -6, 0, 6, 11]) { const h = new THREE.Mesh(new THREE.TorusGeometry(4.25, 0.24, 8, 32), iron); h.rotation.y = Math.PI / 2; h.position.set(x, 17.2, -30.5); s.add(h); }
-    const sign = new THREE.Mesh(new THREE.PlaneGeometry(15, 2.3), new THREE.MeshBasicMaterial({ map: canvas(1200, 184, (g) => { g.fillStyle = '#120d08'; g.fillRect(0, 0, 1200, 184); g.fillStyle = '#ffae3a'; g.font = `150px ${HEAVY}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('THE IRON BOILER', 600, 98, 1120); }) })); sign.position.set(0, 13.4, -26); s.add(sign); this.box(15.5, 2.8, 0.2, 0, 13.4, -26.15, iron);
+    const sign = new THREE.Mesh(new THREE.PlaneGeometry(15, 2.3), new THREE.MeshBasicMaterial({ map: canvas(1200, 184, (g) => { g.fillStyle = '#120d08'; g.fillRect(0, 0, 1200, 184); g.fillStyle = '#ffae3a'; g.font = `150px ${HEAVY}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('THE IRON BOILER', 600, 98, 1120); }) })); sign.position.set(0, 13.4, -26); s.add(sign); this.sign = sign; this.box(15.5, 2.8, 0.2, 0, 13.4, -26.15, iron);
     for (const [x, y] of [[-24, 11.6], [24, 11.6], [-24, 19.5], [24, 19.5]]) { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.55, 26, 12), y > 15 ? copper : iron); p.rotation.z = Math.PI / 2; p.position.set(x, y, -31.8); s.add(p); }
     // Lamps and their shafts of light
     const shaft = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
@@ -234,6 +237,48 @@ export class Stage {
     this.pylons.push({ group, ring, whole, core, glow: 0 });
   }
 
+  private buildMachines(): void {
+    const steel = new THREE.MeshStandardMaterial({ color: 0x3b4048, roughness: 0.5, metalness: 0.6 }), dark = new THREE.MeshStandardMaterial({ color: 0x15171b, roughness: 0.7, metalness: 0.4 }), bone = new THREE.MeshStandardMaterial({ color: 0xe9e2d2, roughness: 0.6 });
+    for (const q of BREAKERS) {
+      const side = Math.sign(q.y), group = new THREE.Group(), glow = new THREE.MeshStandardMaterial({ color: 0x0a0a0a, emissive: 0xe9e2d2, emissiveIntensity: 0.5 }), w = BREAKER_HALF * 2;
+      const put = (g: THREE.BufferGeometry, m: THREE.Material, x: number, y: number, z: number, to: THREE.Object3D = group) => { const o = new THREE.Mesh(g, m); o.position.set(x, y, z); o.castShadow = o.receiveShadow = true; to.add(o); return o; };
+      // Built facing the arena along +z, then turned to its wall.
+      put(new THREE.BoxGeometry(w, 2.9, 0.5), steel, 0, 1.45, -0.18); put(new THREE.BoxGeometry(w - 0.5, 2.1, 0.12), dark, 0, 1.4, 0.1);
+      for (const k of [-1, 1]) put(new THREE.BoxGeometry(0.22, 2.5, 0.16), glow, k * (BREAKER_HALF - 0.14), 1.45, 0.12);
+      put(new THREE.BoxGeometry(w, 0.24, 0.75), glow, 0, 3, -0.2); put(new THREE.BoxGeometry(w, 0.03, 0.42), glow, 0, 0.03, 0.75);
+      const lever = new THREE.Group(); lever.position.set(0, 1.4, 0.2); put(new THREE.CylinderGeometry(0.3, 0.3, 1.1, 12).rotateZ(Math.PI / 2), steel, 0, 0, 0, lever);
+      for (const k of [-1, 1]) put(new THREE.BoxGeometry(0.16, 1.05, 0.16), bone, k * 0.42, 0.5, 0.12, lever); put(new THREE.CylinderGeometry(0.13, 0.13, 1.2, 10).rotateZ(Math.PI / 2), glow, 0, 1.02, 0.12, lever);
+      group.add(lever); group.position.set(q.x, 0, q.y); group.rotation.y = side > 0 ? Math.PI : 0; this.scene.add(group);
+      this.breakers.push({ lever, glow, flash: 0, side });
+    }
+    const stripes = canvas(1024, 384, (g) => {
+      g.fillStyle = '#565b63'; g.fillRect(0, 0, 1024, 384); const rnd = dice(41);
+      for (let i = 0; i < 700; i++) { const v = 60 + rnd() * 70; g.fillStyle = `rgba(${v},${v},${v + 6},.35)`; g.fillRect(rnd() * 1024, rnd() * 384, 4 + rnd() * 60, 1 + rnd() * 3); }
+      g.save(); g.beginPath(); g.rect(0, 0, 1024, 96); g.clip(); g.fillStyle = '#15171a'; g.fillRect(0, 0, 1024, 96); g.fillStyle = '#e0a020'; for (let x = -120; x < 1100; x += 120) { g.beginPath(); g.moveTo(x, 96); g.lineTo(x + 60, 96); g.lineTo(x + 120, 0); g.lineTo(x + 60, 0); g.fill(); } g.restore();
+      g.fillStyle = 'rgba(12,13,16,.8)'; for (const x of [256, 512, 768]) g.fillRect(x - 3, 96, 6, 288); for (let x = 32; x < 1024; x += 64) { g.beginPath(); g.arc(x, 124, 7, 0, 7); g.arc(x, 360, 7, 0, 7); g.fill(); }
+    });
+    const slabMat = new THREE.MeshStandardMaterial({ map: stripes, roughness: 0.55, metalness: 0.35 });
+    for (const q of SHUTTERS) {
+      const lamps = new THREE.MeshStandardMaterial({ color: 0x120c00, emissive: COLORS.amber, emissiveIntensity: 0.4 }), long = SHUTTER.half * 2;
+      this.box(SHUTTER.thick * 2 + 0.36, 0.03, long + 0.4, 0, 0.012, q.y, dark);
+      for (const k of [-1, 1]) this.box(0.11, 0.05, long + 0.4, k * (SHUTTER.thick + 0.24), 0.03, q.y, lamps);
+      for (const k of [-1, 1]) this.box(0.75, 0.1, 0.24, 0, 0.05, q.y + k * (SHUTTER.half + 0.3), lamps);
+      const slab = this.box(SHUTTER.thick * 2, SHUTTER.height, long, 0, -SHUTTER.height / 2 - 0.05, q.y, slabMat); slab.castShadow = true;
+      this.shutters.push({ slab, lamps, shake: 0 });
+    }
+  }
+  updateBreaker(i: number, holder: number, dt: number): void {
+    const b = this.breakers[i], want = holder === 0 ? -0.95 : holder === 1 ? 0.95 : 0; b.flash = Math.max(0, b.flash - dt * 2.2);
+    // Thrown one way or the other for each club: the lever reads even without the colour.
+    b.lever.rotation.z += (want * b.side * -1 - b.lever.rotation.z) * (1 - Math.exp(-dt * 26));
+    b.glow.emissive.setHex(holder === 0 ? COLORS.cyan : holder === 1 ? COLORS.red : 0xe9e2d2); b.glow.emissiveIntensity = (holder < 0 ? 0.35 : 1.5) + b.flash * 5;
+  }
+  updateShutter(i: number, lift: number, warns: boolean, dt: number): void {
+    const s = this.shutters[i]; s.shake = Math.max(0, s.shake - dt * 4);
+    s.slab.position.y = -SHUTTER.height / 2 - 0.05 + lift * (SHUTTER.height + 0.05); s.slab.visible = lift > 0; s.slab.position.x = Math.sin(this.clock * 90) * 0.07 * s.shake;
+    s.lamps.emissive.setHex(lift >= 1 ? COLORS.red : COLORS.amber); s.lamps.emissiveIntensity = lift >= 1 ? 1.5 : warns ? (Math.sin(this.clock * 32) > 0 ? 2.6 : 0.2) : 0.4;
+  }
+
   updatePylon(i: number, hits: number, dt: number): void {
     const p = this.pylons[i], broken = hits >= 3;
     p.glow = Math.max(0, p.glow - dt * 2.6);
@@ -270,7 +315,9 @@ export class Stage {
   dust(x: number, z: number, r: number): void { const p = this.puffs[this.nextPuff]; this.nextPuff = (this.nextPuff + 1) % this.puffs.length; p.t = 0; p.r = r; p.m.position.set(x, 0.04, z); p.m.visible = true; }
   clean(): void { this.marks.forEach((q) => { q.visible = false; }); }
   /** The title fades the hall back, so that the name stands out. */
-  backdrop(dim: boolean): void { const f = this.scene.fog as THREE.Fog; f.near = dim ? 15 : 45; f.far = dim ? 44 : 120; f.color.setHex(dim ? 0x120b08 : 0x0d0b0c); }
+  private sign!: THREE.Object3D;
+  /** Darker behind the title, where the game's own sign hangs in place of the arena's. */
+  backdrop(dim: boolean): void { this.sign.visible = !dim; const f = this.scene.fog as THREE.Fog; f.near = dim ? 15 : 45; f.far = dim ? 44 : 120; f.color.setHex(dim ? 0x120b08 : 0x0d0b0c); }
   /** Moves the crowd, the steam and the furnaces. */
   animate(dt: number): void {
     this.clock += dt; this.crowd.update(dt);

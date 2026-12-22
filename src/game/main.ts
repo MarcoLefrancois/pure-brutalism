@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import './style.css';
-import { BALL_R, TICK, attackDir, createMatch, type GameEvent, type Match, GOAL_TICKS } from '../core/match';
+import { SHUTTERS, heldBy, multiplier, shutterLift, shutterWarns, BALL_R, TICK, attackDir, createMatch, type GameEvent, type Match, GOAL_TICKS } from '../core/match';
 import { play } from '../core/session';
 import { CELEBRATIONS, type Celebration } from './celebrate';
 import { MASS, type Role } from '../core/squads';
@@ -9,6 +9,7 @@ import { Sound } from './audio';
 import { Controls } from './controls';
 import { Figure, type Pose } from './figure';
 import { Debris } from './fx';
+import { Menu } from './menu';
 import { Meter } from './meter';
 import { Screens } from './screens';
 import { COLORS, KITS, Stage, type Quality } from './stage';
@@ -38,6 +39,7 @@ figures.forEach((f, i) => {
   stage.scene.add(f.root); const mass = MASS[match.players[i].role], at = f.root.position;
   f.onStep = (v) => { const n = nearby(at.x, at.z); if (mass > 1.2 || i === match.active) sound.step(mass, n * Math.min(1, v / 9)); if (mass > 1.5) trauma = Math.max(trauma, 0.17 * n); if (v > 7) debris.burst(at.x, 0.05, at.z, mass > 1.2 ? 4 : 1, 1.6, 0x6d6a66, 0.07 * mass); };
   f.onStrike = (floor) => {
+    if (screens.staged) { if (floor) { screens.thump(); sound.land(mass, 0.5); stage.crack(at.x, at.z + 0.3, 2.6); stage.dust(at.x, at.z, 3); } return; }
     if (!floor) { sound.land(mass * 0.7, 0.8); trauma = Math.max(trauma, 0.22); return; }
     sound.land(mass * 1.3, 1); trauma = Math.min(1, 0.55 + 0.2 * mass); stage.crack(at.x, at.z + 0.3, 2.6 + mass); stage.dust(at.x, at.z, 2.4 + mass); debris.burst(at.x, 0.1, at.z, 34, 6, 0x8b8680, 0.16); stage.crowd.excite(1.2); controls.rumble(0.8, 0.4, 220);
   };
@@ -84,12 +86,19 @@ function onEvent(e: GameEvent): void {
       // Never the same gesture twice in a row.
       if (scorer >= 0) { const own = CELEBRATIONS[match.players[scorer].role].filter((a) => a !== act); act = own[party++ % own.length]; }
       stage.crowd.excite(2.1); debris.burst(e.x, 1.2, 0, 120, 13, e.team ? COLORS.red : COLORS.cyan, 0.2, -Math.sign(e.x) * 9);
-      const p = match.players[e.by]; say(`GOAL ${match.squads[e.team].short}`, p ? (p.team === e.team ? label(p.id) : 'Own goal') : '', e.team); break;
+      const p = match.players[e.by]; say(`GOAL ${match.squads[e.team].short}`, `${p ? (p.team === e.team ? label(p.id) : 'Own goal') : 'Loose ball'} · ${e.points} points`, e.team); break;
     }
     case 'save': {
       const hard = Math.min(1, e.speed / 34); sound.save(e.caught, hard); stage.crowd.excite(0.9); trauma = Math.min(1, trauma + 0.35 * hard);
       debris.burst(e.x, 1.2, e.y, 16, 7, 0xf0e6d0, 0.1); stage.dust(e.x, e.y, 1.4); break;
     }
+    case 'breaker': {
+      const n = nearby(e.x, e.y), c = e.team ? COLORS.red : COLORS.cyan; sound.breaker(e.held, n); stage.breakers[e.index].flash = 1; stage.crowd.excite(0.3 + 0.35 * e.held);
+      debris.burst(e.x, 1.7, e.y * 0.97, 34 + 14 * e.held, 10, c, 0.11, 0, -Math.sign(e.y) * 5); trauma = Math.min(1, trauma + 0.2 + 0.1 * e.held); if (match.players[e.by].team === 0) controls.rumble(0.1, 0.9, 80);
+      $('power').animate([{ transform: 'translateX(-50%) scale(1.22)' }, { transform: 'translateX(-50%) scale(1)' }], { duration: 260, easing: 'ease-out' }); break;
+    }
+    case 'shutter': { const z = SHUTTERS[e.index].y, n = nearby(0, z); sound.shutter(e.move, n); if (e.move === 'shut') { trauma = Math.max(trauma, 0.3 * n); stage.dust(0, z - 2, 1.6); stage.dust(0, z + 2, 1.6); debris.burst(0, 0.2, z, 14, 4, 0x77736e, 0.12); } break; }
+    case 'clang': { const h = Math.min(1, e.speed / 30), n = nearby(e.x, e.y); sound.clang(h, n); stage.shutters[e.y < 0 ? 0 : 1].shake = 0.4 + 0.6 * h; trauma = Math.min(1, trauma + (e.body ? 0.5 : 0.3) * h * n); debris.burst(e.x, e.z + 0.3, e.y, 16, 7, 0xffe2a0, 0.1); break; }
     case 'dive': sound.lunge(); break;
     case 'body': {
       const n = e.frozen ? 1 : nearby(e.x, e.y), hard = Math.min(1, e.speed / 34); sound.body(hard, n); hurt[e.by] = 0.7; trauma = Math.min(1, trauma + 0.45 * hard * n); if (e.by === match.active) { kick.set(e.dx, e.dy).multiplyScalar(0.5); controls.rumble(0.5, 0.5, 120); }
@@ -141,6 +150,7 @@ function draw(dt: number, a: number): void {
     f.material.emissive.setRGB(1, 0.85, 0.6); hurt[i] = Math.max(0, hurt[i] - fdt * 7); f.material.emissiveIntensity = hurt[i];
   });
   const lead = match.active >= 0 ? match.active : Math.max(0, match.ball.owner), me = figures[lead].root.position, p0 = match.players[lead], owner = match.players[match.ball.owner];
+  match.breakers.forEach((h, i) => stage.updateBreaker(i, h, fdt)); SHUTTERS.forEach((_, i) => stage.updateShutter(i, shutterLift(match, i), shutterWarns(match, i), fdt));
   marker.visible = aim.visible = match.active >= 0;
   holder.visible = !!owner; if (owner) holder.position.set(figures[owner.id].root.position.x, 0.025, figures[owner.id].root.position.z);
   marker.position.set(me.x, 0.03, me.z); aim.position.set(me.x + p0.fx * 1.5, 0.12, me.z + p0.fy * 1.5); aim.rotation.z = -Math.atan2(p0.fx, p0.fy);
@@ -189,6 +199,8 @@ function board(): void {
   const s = Math.ceil(match.clock / 60), right = attackDir(match, 0) === 1;
   put('score-a', String(match.score[0])); put('score-b', String(match.score[1]));
   put('clock', `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`); put('half', match.half === 1 ? '1st half' : '2nd half');
+  match.breakers.forEach((h, i) => { $(`br${i}`).dataset.team = String(h); });
+  for (const [id, team] of [['mult-a', 0], ['mult-b', 1]] as const) { put(id, heldBy(match, team) > 1 ? `×${multiplier(match, team)}` : ''); }
   put('arrow-a', right ? '▶' : '◀'); put('arrow-b', right ? '◀' : '▶');
   stage.goals.forEach((g, i) => g.emissive.setHex((i === 1) === right ? COLORS.cyan : COLORS.red));
 }
@@ -199,7 +211,7 @@ function frame(t: number): void {
   const ms = last ? t - last : 16.7, dt = Math.min(ms / 1000, 0.1); last = t;
   if (meter.frame(t, ms)) $('fps').textContent = `${meter.fps} fps · worst ${meter.worstMs} ms`;
   $('lost').hidden = !stage.lost;
-  menuPad();
+  menuPad(t);
   if (screens.staged && !stage.lost) { screens.draw(dt); return; }
   if (paused || stage.lost) { stage.render(); return; }
   bank += dt; let n = 0;
@@ -212,18 +224,35 @@ function reset(): void { match = createMatch((Math.random() * 1e9) | 0); prev = 
 function open(to: 'title' | 'lineup' | 'match', watch = false): void {
   paused = false; $('paused').hidden = true; if (to !== 'title') sound.unlock();
   if (to === 'match') { demo = watch; reset(); stage.crowd.excite(1); sound.clock(true); figures.forEach((f, i) => { f.root.rotation.y = Math.atan2(match.players[i].fx, match.players[i].fy); }); }
-  marker.visible = aim.visible = holder.visible = trail.visible = to === 'match'; $('tag').hidden = true; $('controls').hidden = true;
-  screens.go(to, match);
+  marker.visible = aim.visible = holder.visible = trail.visible = to === 'match'; $('tag').hidden = true;
+  screens.go(to, match); if (to === 'title') menu.arm(); if (to === 'lineup') $('kick').focus();
 }
-const forward = () => { if (screens.now === 'title') open('lineup'); else if (screens.now === 'lineup') open('match'); };
-let padHeld = true;
-function menuPad(): void { const on = !![...navigator.getGamepads()].find((g) => g?.connected)?.buttons[0]?.pressed; if (on && !padHeld && screens.staged) forward(); padHeld = on; }
-$('go').onclick = $('kick').onclick = forward; $('watch').onclick = () => open('match', true); $('back').onclick = () => open('title');
-$('keys').onclick = () => { $('controls').hidden = !$('controls').hidden; };
+/** Kept between visits. A blocked or damaged store falls back to the defaults. */
+const saved = { volume: 0.8, shake: 1, view: 'broadcast' as 'broadcast' | 'classic', quality: 'high' as Quality };
+try { const o = JSON.parse(localStorage.getItem('pure-brutalism') ?? '{}'); if (o.volume >= 0 && o.volume <= 1) saved.volume = o.volume; if (o.shake >= 0 && o.shake <= 1.5) saved.shake = o.shake; if (o.view === 'classic') saved.view = 'classic'; if (o.quality === 'low') saved.quality = 'low'; } catch { /* defaults */ }
+const keep = () => { try { localStorage.setItem('pure-brutalism', JSON.stringify(saved)); } catch { /* private window */ } };
+const setQuality = (q: Quality) => { quality = q; stage.setQuality(q); $('quality').textContent = `Qualité : ${q === 'high' ? 'haute' : 'basse'}`; };
+feel.volume = saved.volume; sound.setVolume(saved.volume); feel.shake = saved.shake; view = saved.view; if (saved.quality !== quality) setQuality(saved.quality);
+const cycle = (v: number, step: number, max: number) => (v + step + max + 1) % (max + 1);
+const SHAKES: [number, string][] = [[0, 'Off'], [0.5, 'Low'], [1, 'Full'], [1.5, 'Brutal']];
+const menu = new Menu([
+  { name: 'Volume', value: () => `${Math.round(saved.volume * 10)} / 10`, change: (d) => { saved.volume = cycle(Math.round(saved.volume * 10), d, 10) / 10; feel.volume = saved.volume; sound.setVolume(saved.volume); keep(); } },
+  { name: 'Screen shake', value: () => SHAKES.find(([v]) => v === saved.shake)?.[1] ?? 'Full', change: (d) => { saved.shake = SHAKES[cycle(Math.max(0, SHAKES.findIndex(([v]) => v === saved.shake)), d, 3)][0]; feel.shake = saved.shake; keep(); } },
+  { name: 'Camera', value: () => (saved.view === 'classic' ? 'Classic' : 'Broadcast'), change: () => { view = saved.view = saved.view === 'classic' ? 'broadcast' : 'classic'; keep(); } },
+  { name: 'Graphics', value: () => (saved.quality === 'high' ? 'High' : 'Low'), change: () => { saved.quality = saved.quality === 'high' ? 'low' : 'high'; setQuality(saved.quality); keep(); } },
+], { start: () => open('lineup'), watch: () => open('match', true), tick: () => { sound.unlock(); sound.step(1.3, 0.8); }, press: () => { sound.unlock(); sound.tackle(false, 0.7); } });
+let padA = true, padB = true;
+function menuPad(t: number): void {
+  const g = [...navigator.getGamepads()].find((q) => q?.connected) ?? undefined, a = !!g?.buttons[0]?.pressed, b = !!g?.buttons[1]?.pressed;
+  if (screens.now === 'title') menu.pad(g, t); else if (screens.now === 'lineup') { if (a && !padA) open('match'); else if (b && !padB) open('title'); }
+  padA = a; padB = b;
+}
+$('kick').onclick = () => open('match'); $('back').onclick = () => open('title');
 addEventListener('keydown', (e) => {
+  if (screens.now === 'title') { menu.key(e); return; }
   if (e.repeat) return;
-  if (e.code === 'Escape' && screens.now !== 'title') { open('title'); return; }
-  if (screens.staged) { if ((e.code === 'Enter' || e.code === 'Space') && !(e.target instanceof HTMLButtonElement)) forward(); return; }
+  if (e.code === 'Escape') { open('title'); return; }
+  if (screens.staged) { if (e.code === 'Enter' || e.code === 'Space') { e.preventDefault(); open(document.activeElement === $('back') ? 'title' : 'match'); } return; }
   if (e.code === 'KeyR') { reset(); closeUp = 0; }
   if (e.code === 'KeyC') view = view === 'classic' ? 'broadcast' : 'classic';
   if (e.code === 'KeyT') $('panel').hidden = !$('panel').hidden;
@@ -254,7 +283,7 @@ function buildPanel(): void {
 }
 $('defaults').onclick = () => { tuning = { ...defaultTuning }; feel.shake = 1; feel.weight = sound.weight = 1; feel.metal = sound.metal = 1; buildPanel(); };
 $('copy').onclick = async () => { await navigator.clipboard.writeText(JSON.stringify({ ...tuning, ...feel }, null, 1)); $('copy').textContent = 'Copié'; setTimeout(() => ($('copy').textContent = 'Copier mes réglages'), 1500); };
-$('quality').onclick = () => { quality = quality === 'high' ? 'low' : 'high'; stage.setQuality(quality); $('quality').textContent = `Qualité : ${quality === 'high' ? 'haute' : 'basse'}`; };
+$('quality').onclick = () => setQuality(quality === 'high' ? 'low' : 'high');
 buildPanel();
 // Draw a shattered pylon once, off the clock, so its first appearance in play costs nothing.
 stage.updatePylon(0, 3, 0); draw(0, 0); if (demo) open('match', true); else open('title');

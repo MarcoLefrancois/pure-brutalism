@@ -6,8 +6,29 @@
 <div class="vignette"></div>
 <main id="title">
   <h1>PURE BRUTALISM</h1>
-  <nav><button id="go"><b>KICK OFF</b><span>Boilermen v Anvil. Two halves of 90 seconds.</span></button><button id="watch"><b>WATCH</b><span>Both clubs play without you.</span></button><button id="keys"><b>CONTROLS</b></button></nav>
-  <dl id="controls" hidden><dt>WASD</dt><dd>Move</dd><dt>Space</dt><dd>Pass, shoot or tackle. Hold for a lob.</dd><dt>Shift</dt><dd>Sprint</dd><dt>Q</dt><dd>Switch player, or curve your shot</dd><dt>C</dt><dd>Change camera</dd><dt>P</dt><dd>Pause</dd><dt>Esc</dt><dd>Back to title</dd></dl>
+  <div class="menu">
+    <nav data-page="root" aria-label="Main menu">
+      <button id="go" data-about="Boilermen v Anvil at The Iron Boiler. Two halves of 90 seconds.">KICK OFF</button>
+      <button id="watch" data-about="Both clubs play without you.">WATCH</button>
+      <button id="keys" data-about="Keyboard and gamepad.">CONTROLS</button>
+      <button id="setup" data-about="Sound, camera and graphics.">SETTINGS</button>
+      <p id="about"></p>
+    </nav>
+    <section data-page="controls" hidden>
+      <h2>CONTROLS</h2>
+      <table><thead><tr><th></th><th>Keyboard</th><th>Gamepad</th></tr></thead><tbody>
+        <tr><th>Move</th><td>WASD or arrows</td><td>Left stick</td></tr>
+        <tr><th>Shoot, pass, tackle</th><td>Space</td><td>A</td></tr>
+        <tr><th>Lob, clears a shutter</th><td>Hold Space</td><td>Hold A</td></tr>
+        <tr><th>Sprint</th><td>Shift</td><td>B or RT</td></tr>
+        <tr><th>Switch player, curve a shot</th><td>Q</td><td>Y or LT</td></tr>
+        <tr><th>Camera, pause, title</th><td>C, P, Esc</td><td></td></tr>
+      </tbody></table>
+      <p>Hit the wall breakers with the ball. Two are worth ×1.5, three ×2.</p>
+      <button data-back>BACK</button>
+    </section>
+    <section data-page="settings" hidden><h2>SETTINGS</h2><div id="settings-list"></div><button data-back>BACK</button></section>
+  </div>
 </main>
 <main id="lineup">
   <section class="a"><h2>BOILERMEN</h2><p>New Sheffield</p><h3>MERCER</h3><p>Striker, number 8. Learned to shoot between the pipes.</p></section>
@@ -20,6 +41,7 @@
   <div class="time"><strong id="clock">1:30</strong><span id="half">1st half</span></div>
   <div class="club b"><strong id="score-b">0</strong><b>ANVIL</b><span id="arrow-b"></span></div>
 </header>
+<div id="power" aria-label="Breakers"><b id="mult-a"></b><i id="br0"></i><i id="br1"></i><i id="br2"></i><b id="mult-b"></b></div>
 <div id="fps"></div>
 <div id="banner" role="status" hidden><div id="banner-big"></div><div id="banner-small"></div></div>
 <div id="paused" hidden>PAUSED</div>

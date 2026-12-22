@@ -23,5 +23,5 @@ Dans `src/core` : pas de `Math.random`, de `Math.sin` ni d'horloge. Le hasard pa
 Jeu sans joueur humain : http://localhost:5175/?demo
 
 ## Affichage
-`look.ts` : peinture en aplats, contour noir, arête néon · `body.ts` : corps et armures par archétype · `figure.ts` : squelette, démarche, chutes, plongeons · `/celebrations.html` : les six célébrations en boucle · `/sheet.html?a=run&role=Tank` : planche d'une action (`run`, `stop`, `tackle`, `down`, `dive`) · `stage.ts` et `crowd.ts` : The Iron Boiler et sa foule · `logo.ts` et `screens.ts` : titre et présentation · touche `C` : caméra Broadcast ou Classic.
+`look.ts` : peinture en aplats, contour noir, arête néon · `body.ts` : corps et armures par archétype · `figure.ts` : squelette, démarche, chutes, plongeons · `/celebrations.html` : les six célébrations en boucle · `/sheet.html?a=run&role=Tank` : planche d'une action (`run`, `stop`, `tackle`, `down`, `dive`) · `stage.ts` et `crowd.ts` : The Iron Boiler et sa foule · `logo.ts`, `screens.ts` et `menu.ts` : titre, menu, réglages et présentation · touche `C` : caméra Broadcast ou Classic.
 Le panneau du navigateur bride les pages masquées (10 à 14 images par seconde) : ne mesurer la fluidité que panneau affiché.

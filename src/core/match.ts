@@ -8,6 +8,12 @@ export const BALL_R = 0.35;
 export const PYLON_R = 1.6;
 export const PYLON_BROKEN_R = 1.1;
 export const GOAL = { half: 3.6, height: 2.6 };
+/** Three shared breakers on the walls, in a triangle: no side of the arena is worth more than the other. */
+export const BREAKERS = [{ x: -18, y: -17 }, { x: 0, y: 17 }, { x: 18, y: -17 }] as const;
+export const BREAKER_HALF = 1.7;
+/** Two steel shutters rise out of the halfway line, in turn. A lob clears them. */
+export const SHUTTERS = [{ y: -6.8 }, { y: 6.8 }] as const;
+export const SHUTTER = { half: 3, thick: 0.25, height: 2.1, open: 270, period: 480, warn: 50 };
 /** Design sheet: 120 ms input buffer. */
 const BUFFER = 7;
 const TAP = 10;
@@ -41,24 +47,31 @@ export interface Ball {
 export interface Pylon { x: number; y: number; hits: number; twist: number }
 export type Phase = 'kickoff' | 'play' | 'goal' | 'half' | 'over';
 export type GameEvent =
-  | { type: 'goal'; team: 0 | 1; by: number; x: number }
+  | { type: 'goal'; team: 0 | 1; by: number; x: number; points: number }
+  | { type: 'breaker'; index: number; team: 0 | 1; by: number; held: number; speed: number; x: number; y: number }
+  | { type: 'shutter'; index: number; move: 'warn' | 'shut' | 'open' }
+  | { type: 'clang'; x: number; y: number; z: number; speed: number; body: boolean }
   | { type: 'whistle'; phase: Phase }
   | { type: 'save'; by: number; x: number; y: number; speed: number; caught: boolean }
   | { type: 'dive'; by: number }
   | { type: 'body'; by: number; x: number; y: number; dx: number; dy: number; speed: number; frozen: boolean }
   | { type: 'bounce'; x: number; y: number; speed: number }
   | { type: 'tackle'; by: number; frozen: boolean; x: number; y: number; dx: number; dy: number; heavy: boolean; power: number; mass: number; victim: number; stripped: boolean }
-  | { type: 'pylon'; x: number; y: number; index: number; hits: number; scored: boolean; chain: number }
+  | { type: 'pylon'; x: number; y: number; index: number; hits: number; scored: boolean; chain: number; points: number }
   | { type: 'wall'; x: number; y: number; z: number; speed: number; post: boolean }
   | { type: 'shot'; x: number; y: number; lob: boolean; by: number }
   | { type: 'pickup'; by: number; speed: number }
   | { type: 'lunge'; by: number; heavy: boolean };
 
-export interface Brain { windup: number; cooldown: number; held: number; wait: number; roam: number }
+export interface Brain { windup: number; cooldown: number; held: number; wait: number; roam: number; alert: boolean }
 export interface Match {
   tick: number; freeze: number; rng: number;
   phase: Phase; timer: number; clock: number; half: 1 | 2; score: [number, number]; goals: [number, number];
   players: Player[]; brains: Brain[]; ball: Ball; pylons: Pylon[];
+  /** Team holding each breaker, or -1. */
+  breakers: (-1 | 0 | 1)[];
+  /** Ticks of play since kickoff: the shutters keep time on it. */
+  gate: number;
   /** Player under human control, or -1 when both sides are simulated. */
   active: number; activeFor: number;
   squads: [Squad, Squad];
@@ -79,10 +92,10 @@ export function createMatch(seed = 2075, squads: [Squad, Squad] = [BOILERMEN, AN
   const m: Match = {
     tick: 0, freeze: 0, rng: seed | 0,
     phase: 'kickoff', timer: 0, clock: t.halfSeconds * 60, half: 1, score: [0, 0], goals: [0, 0],
-    players, brains: players.map(() => ({ windup: 0, cooldown: 0, held: 0, wait: 0, roam: 0 })),
+    players, brains: players.map(() => ({ windup: 0, cooldown: 0, held: 0, wait: 0, roam: 0, alert: false })),
     ball: { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, owner: -1, shooter: -1, aftertouch: 0, chain: 0 },
     pylons: [[-14, -8, 1], [14, -8, -1], [-14, 8, -1], [14, 8, 1]].map(([x, y, twist]) => ({ x, y, hits: 0, twist })),
-    active: -1, activeFor: 0, squads, events: [],
+    breakers: [-1, -1, -1], gate: 0, active: -1, activeFor: 0, squads, events: [],
   };
   kickoff(m);
   return m;
@@ -98,6 +111,7 @@ function kickoff(m: Match): void {
     Object.assign(p, { vx: 0, vy: 0, fx: d, fy: 0, mode: 'free', timer: 0, buffer: 0, noPickup: 0, fireHeld: 0, stamina: Math.min(1, p.stamina + 0.5) });
   }
   m.ball = { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, owner: -1, shooter: -1, aftertouch: 0, chain: 0 };
+  m.breakers = [-1, -1, -1]; m.gate = 0;
   m.phase = 'kickoff'; m.timer = 75;
 }
 
@@ -111,6 +125,26 @@ export function random(m: Match): number {
 
 const len = (x: number, y: number) => Math.sqrt(x * x + y * y);
 
+export const heldBy = (m: Match, team: 0 | 1) => m.breakers.filter((b) => b === team).length;
+/** Two breakers are worth x1.5, all three x2. */
+export const multiplier = (m: Match, team: 0 | 1) => [1, 1, 1.5, 2][heldBy(m, team)];
+const beat = (m: Match, i: number, ahead: number) => (m.gate + ahead + (i * SHUTTER.period) / 2) % SHUTTER.period;
+/** Is the shutter up, now or in `ahead` ticks? */
+export const shutterShut = (m: Match, i: number, ahead = 0) => beat(m, i, ahead) >= SHUTTER.open;
+/** 0 flush with the floor, 1 fully up. It is up by the time it blocks. */
+export function shutterLift(m: Match, i: number): number {
+  const t = beat(m, i, 0);
+  return t >= SHUTTER.open ? 1 : t > SHUTTER.open - 12 ? (t - SHUTTER.open + 12) / 12 : m.gate > 240 && t < 14 ? 1 - t / 14 : 0;
+}
+/** True while the lamps announce that it is about to rise. */
+export const shutterWarns = (m: Match, i: number) => { const t = beat(m, i, 0); return t < SHUTTER.open && t >= SHUTTER.open - SHUTTER.warn; };
+/** The shutter that stands across a straight path, if any. */
+export function shutterAcross(m: Match, x: number, y: number, tx: number, ty: number, ahead = 0, room = 0.5): number {
+  if (x * tx >= 0) return -1;
+  const at = y + ((ty - y) * -x) / (tx - x);
+  return SHUTTERS.findIndex((s, i) => Math.abs(at - s.y) < SHUTTER.half + room && shutterShut(m, i, ahead));
+}
+
 export function step(m: Match, inputs: (Input | undefined)[], t: Tuning = defaultTuning): void {
   m.events = [];
   if (m.phase === 'over') return;
@@ -122,6 +156,10 @@ export function step(m: Match, inputs: (Input | undefined)[], t: Tuning = defaul
   if (m.freeze > 0) { m.freeze--; return; }
   m.tick++;
   if (!live && --m.timer <= 0) return nextPhase(m, t);
+  if (live) {
+    m.gate++;
+    SHUTTERS.forEach((_, index) => { const b = beat(m, index, 0); if (b === SHUTTER.open - SHUTTER.warn) m.events.push({ type: 'shutter', index, move: 'warn' }); if (b === SHUTTER.open) m.events.push({ type: 'shutter', index, move: 'shut' }); if (b === 0) m.events.push({ type: 'shutter', index, move: 'open' }); });
+  }
   m.players.forEach((p, i) => movePlayer(p, read(i), m.ball.owner === i, t));
   // A keeper shuffles sideways with the eyes on the ball.
   for (const p of m.players) if (p.role === 'Goalkeeper' && p.mode === 'free' && m.ball.owner !== p.id) { const dx = m.ball.x - p.x, dy = m.ball.y - p.y, d = len(dx, dy); if (d > 1) { p.fx = dx / d; p.fy = dy / d; } }
@@ -150,8 +188,8 @@ function nextPhase(m: Match, t: Tuning): void {
 }
 
 function scoreGoal(m: Match, team: 0 | 1, by: number, t: Tuning): void {
-  m.score[team] += t.goalPoints; m.goals[team]++;
-  m.events.push({ type: 'goal', team, by, x: m.ball.x });
+  const points = Math.round(t.goalPoints * multiplier(m, team)); m.score[team] += points; m.goals[team]++;
+  m.events.push({ type: 'goal', team, by, x: m.ball.x, points });
   m.phase = 'goal'; m.timer = GOAL_TICKS; m.ball.owner = -1; m.ball.aftertouch = 0;
   m.ball.vx *= 0.1; m.ball.vy *= 0.1;
   const lx = ARENA.halfX - BALL_R; m.ball.x = Math.max(-lx, Math.min(lx, m.ball.x));
@@ -195,6 +233,11 @@ function shoot(m: Match, p: Player, i: number, lob: boolean, input: Input, t: Tu
     const x = o.x + o.vx * lead - p.x, y = o.y + o.vy * lead - p.y, n = len(x, y), cos = (x * p.fx + y * p.fy) / n;
     if (cos > best) { best = cos; aim = { x: x / n, y: y / n, speed, lob }; }
   }
+  // A breaker still to be thrown, square in front, is worth more than a pass that happens to be there.
+  BREAKERS.forEach((q, index) => {
+    const x = q.x - p.x, y = q.y - p.y, n = len(x, y), cos = (x * p.fx + y * p.fy) / n;
+    if (m.breakers[index] !== p.team && n < 13 && cos > 0.93 && cos > best - 0.03) { best = cos; aim = { x: x / n, y: y / n, speed: full, lob: false }; }
+  });
   kick(m, p, i, aim);
 }
 
@@ -266,6 +309,32 @@ function pushOut(m: Match, p: Player): void {
   }
 }
 
+/** Steel does not give way: a standing body stops, a flying one rebounds. */
+function shutterBody(m: Match, p: Player): void {
+  const reach = SHUTTER.thick + PLAYER_R;
+  if (Math.abs(p.x) >= reach) return;
+  SHUTTERS.forEach((s, i) => {
+    const dy = p.y - s.y, over = SHUTTER.half + PLAYER_R - Math.abs(dy);
+    if (over <= 0 || !shutterShut(m, i)) return;
+    const from = Math.sign(p.x - p.vx * TICK) || (p.team ? 1 : -1);
+    if (over < reach - Math.abs(p.x)) { p.y += (Math.sign(dy) || 1) * over; return; }
+    const speed = Math.abs(p.vx); p.x = from * reach;
+    if (p.vx * from < 0) { if (speed > 9) m.events.push({ type: 'clang', x: 0, y: p.y, z: 1, speed, body: true }); p.vx *= p.mode === 'down' ? -0.45 : 0; }
+  });
+}
+
+function shutterBall(m: Match): void {
+  const b = m.ball, reach = SHUTTER.thick + BALL_R;
+  if (Math.abs(b.x) >= reach || b.z > SHUTTER.height) return;
+  SHUTTERS.forEach((s, i) => {
+    if (Math.abs(b.y - s.y) >= SHUTTER.half + BALL_R || !shutterShut(m, i)) return;
+    const from = Math.sign(b.x - b.vx * TICK) || 1; b.x = from * reach;
+    if (b.vx * from >= 0) return;
+    const speed = len(b.vx, b.vy); b.vx *= -0.8; b.aftertouch = 0;
+    if (speed > 5) m.events.push({ type: 'clang', x: b.x, y: b.y, z: b.z, speed, body: false });
+  });
+}
+
 function separate(players: Player[]): void {
   for (let i = 0; i < players.length; i++) for (let j = i + 1; j < players.length; j++) {
     const a = players[i], b = players[j];
@@ -282,7 +351,7 @@ function separate(players: Player[]): void {
 
 function resolveTackle(m: Match, i: number, t: Tuning): void {
   const p = m.players[i];
-  pushOut(m, p);
+  pushOut(m, p); shutterBody(m, p);
   if (p.mode !== 'tackle') return;
   const o = m.players.find((q) => {
     if (q.team === p.team || q.mode === 'down') return false;
@@ -331,6 +400,8 @@ function moveBall(m: Match, inputs: (Input | undefined)[], t: Tuning): void {
     b.vx = p.vx; b.vy = p.vy; b.vz = 0;
     const lx = ARENA.halfX - BALL_R, ly = ARENA.halfY - BALL_R;
     b.x = Math.max(-lx, Math.min(lx, b.x)); b.y = Math.max(-ly, Math.min(ly, b.y));
+    // The ball cannot poke through a shutter its carrier is leaning on.
+    if (b.x * p.x < 0) SHUTTERS.forEach((s, i) => { if (Math.abs(b.y - s.y) < SHUTTER.half && shutterShut(m, i)) b.x = Math.sign(p.x) * (SHUTTER.thick + BALL_R); });
     // Running the ball over the line counts too.
     if (m.phase === 'play' && b.x * attackDir(m, p.team) >= lx - 0.01 && Math.abs(b.y) < GOAL.half) scoreGoal(m, p.team, p.id, t);
     return;
@@ -367,10 +438,21 @@ function moveBall(m: Match, inputs: (Input | undefined)[], t: Tuning): void {
   }
   if (b.y < -ly || b.y > ly) {
     m.events.push({ type: 'wall', x: b.x, y: b.y, z: b.z, speed: len(b.vx, b.vy), post: false });
+    flip(m);
     b.y = Math.max(-ly, Math.min(ly, b.y)); b.vy *= -t.wallBounce;
   }
+  shutterBall(m);
   m.pylons.forEach((py, index) => bouncePylon(m, py, index, t));
   if (m.phase === 'play') for (const p of turnOrder(m)) if (tryPickup(m, p, inputs[p.id] ?? NO_INPUT, t)) break;
+}
+
+/** A ball sent by a player throws the breaker it hits to that player's team. */
+function flip(m: Match): void {
+  const b = m.ball, speed = len(b.vx, b.vy);
+  if (m.phase !== 'play' || b.shooter < 0 || speed < 8 || b.z > 2.6) return;
+  const index = BREAKERS.findIndex((q) => q.y * b.y > 0 && Math.abs(b.x - q.x) < BREAKER_HALF + BALL_R), team = m.players[b.shooter].team;
+  if (index < 0 || m.breakers[index] === team) return;
+  m.breakers[index] = team; m.events.push({ type: 'breaker', index, team, by: b.shooter, held: heldBy(m, team), speed, x: b.x, y: BREAKERS[index].y });
 }
 
 function take(m: Match, p: Player, speed: number, input: Input, t: Tuning): true {
@@ -452,6 +534,7 @@ function bouncePylon(m: Match, py: Pylon, index: number, t: Tuning): void {
   b.chain++;
   const scored = !broken && m.phase === 'play' && b.shooter >= 0;
   if (!broken) py.hits++;
-  if (scored) m.score[m.players[b.shooter].team] += t.pylonPoints;
-  m.events.push({ type: 'pylon', x: b.x, y: b.y, index, hits: py.hits, scored, chain: b.chain });
+  const points = scored ? Math.round(t.pylonPoints * multiplier(m, m.players[b.shooter].team)) : 0;
+  if (scored) m.score[m.players[b.shooter].team] += points;
+  m.events.push({ type: 'pylon', x: b.x, y: b.y, index, hits: py.hits, scored, chain: b.chain, points });
 }

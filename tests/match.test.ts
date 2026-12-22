@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { ARENA, BALL_R, NO_INPUT, attackDir, createMatch, step, type GameEvent, type Input, type Match } from '../src/core/match';
+import { ARENA, BALL_R, BREAKERS, SHUTTER, SHUTTERS, multiplier, shutterShut, NO_INPUT, attackDir, createMatch, step, type GameEvent, type Input, type Match } from '../src/core/match';
+import { aiInputs } from '../src/core/ai';
 import { play } from '../src/core/session';
 import { ARCHETYPE, type Attributes, type Role, type Squad } from '../src/core/squads';
 
@@ -112,6 +113,49 @@ describe('tackle', () => {
   });
 });
 
+describe('breakers', () => {
+  /** Player 0 sends the ball straight at a breaker. */
+  const bank = (m: Match, index: number, team = 0) => { const q = BREAKERS[index], s = Math.sign(q.y); Object.assign(m.ball, { x: q.x, y: q.y - s * 3, z: 0.6, vx: 0, vy: s * 25, vz: 0, owner: -1, shooter: team }); return run(m, 12, () => [idle, idle]); };
+  const quiet = () => { const m = duel(); m.players[0].x = -28; m.players[1].x = 28; m.players[0].y = m.players[1].y = 10; return m; };
+  it('takes the colour of whoever hits it, and can be taken back', () => {
+    const m = quiet();
+    expect(bank(m, 0).find((e) => e.type === 'breaker')).toMatchObject({ index: 0, team: 0, held: 1 });
+    expect(bank(m, 0).some((e) => e.type === 'breaker')).toBe(false);
+    bank(m, 0, 1); expect(m.breakers).toEqual([1, -1, -1]);
+  });
+  it('a slow ball, a loose ball or bare wall throws nothing', () => {
+    const m = quiet();
+    bank(m, 0, -1); expect(m.breakers[0]).toBe(-1);
+    Object.assign(m.ball, { x: 8, y: -14, vx: 0, vy: -25, shooter: 0 }); run(m, 12, () => [idle, idle]); expect(m.breakers).toEqual([-1, -1, -1]);
+  });
+  it('two are worth x1.5, three x2, on goals and pylons, and a goal clears them', () => {
+    for (const [held, goal, pylon] of [[1, 10, 2], [2, 15, 3], [3, 20, 4]] as const) {
+      const m = quiet(); for (let i = 0; i < held; i++) bank(m, i);
+      expect(multiplier(m, 0)).toBe(goal / 10); expect(multiplier(m, 1)).toBe(1);
+      Object.assign(m.ball, { x: -14, y: -3, z: 0.6, vx: 0, vy: -20, shooter: 0 }); run(m, 20, () => [idle, idle]); expect(m.score[0]).toBe(pylon);
+      Object.assign(m.ball, { x: 27, y: 0, z: 0, vx: 30, vy: 0, owner: -1, shooter: 0 }); run(m, 12, () => [idle, idle]); expect(m.score[0]).toBe(pylon + goal);
+      run(m, 290, () => [idle, idle]); expect(m.breakers).toEqual([-1, -1, -1]);
+    }
+  });
+});
+
+describe('shutters', () => {
+  const shut = (up: boolean) => { const m = duel(); m.players[0].y = m.players[1].y = 14; m.gate = up ? SHUTTER.open + 5 : 60; expect(shutterShut(m, 0)).toBe(up); return m; };
+  const fire = (up: boolean, z = 0.6, vz = 0) => { const m = shut(up); Object.assign(m.ball, { x: -5, y: SHUTTERS[0].y, z, vx: 30, vz, shooter: 0 }); run(m, 25, () => [idle, idle]); return m.ball.x; };
+  it('stops a low shot, lets it through when down, and a lob clears it', () => {
+    expect(fire(true)).toBeLessThan(-0.5); expect(fire(false)).toBeGreaterThan(2); expect(fire(true, 1.5, 9)).toBeGreaterThan(2);
+  });
+  it('stops a sprinting player, and the gaps stay open', () => {
+    const dash = (y: number) => { const m = shut(true); Object.assign(m.players[0], { x: -6, y }); run(m, 70, () => [{ ...idle, x: 1, sprint: true }, idle]); return m.players[0].x; };
+    expect(dash(SHUTTERS[0].y)).toBeLessThan(-0.8); expect(dash(0)).toBeGreaterThan(2);
+  });
+  it('announces itself, then alternates with the other one', () => {
+    const m = duel(); m.players[0].y = m.players[1].y = 14; const ev = run(m, 960, () => { m.ball.vx = 0; return [idle, idle]; }).filter((e) => e.type === 'shutter' && e.index === 0).map((e) => (e.type === 'shutter' ? e.move : ''));
+    expect(ev).toEqual(['warn', 'shut', 'open', 'warn', 'shut', 'open']);
+    m.gate = 300; expect([shutterShut(m, 0), shutterShut(m, 1)]).toEqual([true, false]);
+  });
+});
+
 describe('mass and keeper', () => {
   it('a Tank takes longer than a Striker to get going', () => {
     const covered = (role: Role) => { const m = duel(undefined, role); m.players[1].y = 14; m.ball.y = 12; run(m, 12, () => [{ ...idle, x: 1 }, idle]); return m.players[0].x + 9; };
@@ -129,6 +173,26 @@ describe('mass and keeper', () => {
       if (run(m, 45, (i) => [idle, dive && i === 14 ? { ...idle, dive: { vy: 8, z: 1 } } : idle]).some((e) => e.type === 'save')) stopped++;
     } return stopped; };
     const standing = shots(false), diving = shots(true); expect(diving).toBeGreaterThan(standing + 10);
+  });
+});
+
+describe('team sense', () => {
+  /** Boilermen Striker with the ball, Anvil defending the right-hand goal. */
+  const attack = (x: number, y: number) => { const m = createMatch(5); m.phase = 'play'; const s = m.players.find((p) => p.team === 0 && p.role === 'Striker')!; Object.assign(s, { x, y }); m.ball.owner = s.id; m.active = s.id; return { m, s }; };
+  it('someone stands in the line of a shot', () => {
+    const { m, s } = attack(14, 3);
+    for (const p of m.players) if (p.team === 1 && p.role !== 'Goalkeeper') Object.assign(p, { x: 20, y: p.y });
+    const off = () => Math.min(...m.players.filter((p) => p.team === 1 && p.role !== 'Goalkeeper' && p.x > s.x).map((p) => Math.abs((p.x - s.x) * -s.y - (p.y - s.y) * (30 - s.x)) / Math.hypot(30 - s.x, s.y)));
+    for (let i = 0; i < 50; i++) { step(m, aiInputs(m).map((q, id) => (id === s.id ? idle : q))); if (m.ball.owner !== s.id) return; }
+    expect(off()).toBeLessThan(1);
+  });
+  it('a carrier pressed by a person gets rid of the ball sooner than one pressed by the machine', () => {
+    const kept = (human: boolean) => { let sum = 0; for (let g = 0; g < 60; g++) {
+      const m = createMatch(100 + g); m.phase = 'play'; const c = m.players.find((p) => p.team === 1 && p.role === 'Playmaker')!, foe = m.players.find((p) => p.team === 0 && p.role === 'Disruptor')!;
+      Object.assign(c, { x: 4, y: 0 }); Object.assign(foe, { x: 0.5, y: 0 }); m.ball.owner = c.id; m.active = human ? foe.id : -1;
+      let i = 0; for (; i < 60 && m.ball.owner === c.id; i++) { m.active = human ? foe.id : -1; step(m, aiInputs(m).map((q, id) => (id === foe.id ? idle : q))); } sum += i;
+    } return sum / 60; };
+    expect(kept(true)).toBeLessThan(kept(false) - 4);
   });
 });
 

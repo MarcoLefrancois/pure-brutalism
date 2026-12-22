@@ -7,23 +7,30 @@ import { concrete, type Stage } from './stage';
 
 export type Screen = 'title' | 'lineup' | 'match';
 type Spot = [id: number, x: number, z: number, turn: number, pose: Pose];
-const TITLE: Spot[] = [[7, 3.8, 3.4, -0.35, 'ball']];
-const LINEUP: Spot[] = [[7, -3.3, 2.3, 0.4, 'proud'], [1, -5.4, -0.7, 0.45, 'folded'], [3, -7.3, 0.9, 0.55, 'fists'], [16, 3.5, 2.1, -0.4, 'folded'], [12, 6.0, -0.7, -0.45, 'proud'], [11, 7.8, 0.9, -0.55, 'fists']];
+/** Mercer in front, Morozov over his shoulder. Placed from the frame, see `title()`. */
+const HERO = 7, RIVAL = 16, TITLE: Spot[] = [[HERO, 0, 0, 0, 'ball'], [RIVAL, 0, 0, 0, 'folded']];
+const STILL = matchMedia('(prefers-reduced-motion: reduce)');
+const LINEUP: Spot[] = [[7, -3.3, 2.3, 0.4, 'proud'], [1, -5.4, -0.7, 0.45, 'folded'], [8, -7.3, 0.9, 0.55, 'fists'], [16, 3.5, 2.1, -0.4, 'folded'], [12, 6.0, -0.7, -0.45, 'proud'], [11, 7.8, 0.9, -0.55, 'fists']];
 const STATS: [keyof Attributes, string][] = [['AGR', 'Aggression'], ['ATT', 'Attack'], ['DEF', 'Defence'], ['SPD', 'Speed'], ['THR', 'Throwing'], ['POW', 'Power'], ['STA', 'Stamina'], ['INT', 'Intelligence']];
 
 /** Title and line-ups, staged in the arena itself. */
 export class Screens {
   now: Screen = 'title';
-  private readonly logo: THREE.Group; private t = 0; private readonly at = new THREE.Vector3();
+  private readonly logo: THREE.Group; private t = 0; private age = 0; private jolt = 0; private landed = false; private readonly at = new THREE.Vector3();
   constructor(private readonly stage: Stage, private readonly figures: Figure[], private readonly ball: THREE.Object3D) {
-    const tex = concrete(53, false); tex.repeat.set(0.16, 0.16); this.logo = monument(tex, 11.4); this.logo.position.set(-2.1, 1.5, -5.2); const base = new THREE.Mesh(new THREE.BoxGeometry(12.6, 1.5, 3.4), new THREE.MeshStandardMaterial({ map: tex, color: 0x7d766d, roughness: 0.95 })); base.position.set(0, -0.75, 0.2); this.logo.add(base); stage.scene.add(this.logo);
+    const tex = concrete(53, false); tex.repeat.set(0.16, 0.16); this.logo = monument(tex, 11.4); stage.scene.add(this.logo);
   }
   get staged(): boolean { return this.now !== 'match'; }
   go(to: Screen, match: Match): void {
-    this.now = to; this.t = 0; document.body.dataset.screen = to; this.logo.visible = to === 'title'; this.stage.backdrop(to === 'title'); this.ball.scale.setScalar(this.staged ? 0.55 : 1);
+    this.now = to; this.t = 0;
+    // The arena is reset behind the title: no shutter left standing, no colour on the breakers.
+    if (to !== 'match') { this.stage.clean(); [0, 1].forEach((i) => this.stage.updateShutter(i, 0, false, 1)); [0, 1, 2].forEach((i) => this.stage.updateBreaker(i, -1, 1)); }
+    document.body.dataset.screen = to; this.logo.visible = to === 'title'; this.stage.backdrop(to === 'title'); this.ball.scale.setScalar(this.staged ? 0.55 : 1);
     const cast = to === 'title' ? TITLE : LINEUP;
     this.figures.forEach((f, i) => { f.root.visible = !this.staged || cast.some((c) => c[0] === i); });
     if (to === 'lineup') this.fill(match);
+    // Let the springs settle out of sight, so that nobody is seen getting up from a crouch.
+    if (to === 'title') for (let i = 0; i < 60; i++) for (const [id, , , turn, pose] of TITLE) { this.figures[id].root.rotation.y = turn; this.figures[id].root.position.set(0, 0, 0); this.figures[id].update(1 / 30, { pose }); }
   }
   private fill(m: Match): void {
     const mean = (t: 0 | 1, k: keyof Attributes) => { const l = m.squads[t].members; return Math.round(l.reduce((n, p) => n + p.attr[k], 0) / l.length); };
@@ -34,18 +41,40 @@ export class Screens {
   }
   draw(dt: number): void {
     this.t += dt; const cam = this.stage.camera, title = this.now === 'title', ease = 1 - Math.exp(-this.t * 1.6), wide = cam.aspect >= 1.2;
-    for (const [id, x, z, turn, pose] of title ? TITLE : LINEUP) {
-      const f = this.figures[id];
-      f.root.position.set(x + (title ? 0 : Math.sign(x) * Math.exp(-this.t * 5) * 7), 0, z); f.root.rotation.y = turn; f.update(dt, { pose });
-    }
-    if (title) {
-      // The ball rests in the raised hand.
-      const f = this.figures[7]; f.root.updateMatrixWorld(true); f.bones.handR.localToWorld(this.at.set(0.02, -0.12, 0.16)); this.ball.position.copy(this.at); 
-      this.stage.lens(34); cam.position.set(0.5 + Math.sin(this.t * 0.22) * 0.35, 1.75, 15 - ease * 1.4); cam.lookAt(0.5, wide ? 2.75 : 3.1, -4);
-    } else {
+    if (title) this.title(dt); else {
+      for (const [id, x, z, turn, pose] of LINEUP) {
+        const f = this.figures[id];
+        f.root.position.set(x + Math.sign(x) * Math.exp(-this.t * 5) * 7, 0, z); f.root.rotation.y = turn; f.update(dt, { pose });
+      }
       this.ball.position.set(0, 0.3, 5);
       this.stage.lens(34); cam.position.set(Math.sin(this.t * 0.25) * 0.4, 2.5, (cam.aspect < 1.65 ? 20.5 : 18) - ease * 1.6); cam.lookAt(0, wide ? 2.75 : 2.2, 0);
     }
     this.stage.animate(dt); this.stage.render();
   }
+
+  /** The name, the two men and the menu each own a part of the frame, whatever its shape: nothing is ever cut. */
+  private title(dt: number): void {
+    const cam = this.stage.camera, a = cam.aspect, wide = a >= 1.25, still = STILL.matches, FAR = 9, BACK = 15;
+    // Height of the view at the players' distance, then where their boots land in the frame.
+    const H = wide ? Math.max(4.1, 7.2 / a) : Math.max(8.1, 4.3 / a), W = H * a, eye = (wide ? 0.84 : 0.34) * (H / 2), z = 3;
+    const fov = (2 * Math.atan(H / 2 / FAR) * 180) / Math.PI; if (Math.abs(cam.fov - fov) > 0.01) { cam.fov = fov; cam.updateProjectionMatrix(); }
+    this.age += dt; this.jolt = Math.max(0, this.jolt - dt * 2.6);
+    const sway = still ? 0 : Math.sin(this.t * 0.35) * 0.16, shake = still ? 0 : Math.sin(this.age * 70) * 0.05 * this.jolt ** 2;
+    cam.position.set(sway, eye + shake, z + FAR); cam.lookAt(sway * 0.3, eye + shake, 0);
+
+    // Every so often Morozov lets the floor know he is there.
+    const cx = wide ? 0.46 * (W / 2) : 0, beat = this.t % 13, slam = !still && beat > 8 && beat < 11.2, rival = this.figures[RIVAL], hero = this.figures[HERO];
+    hero.root.position.set(cx - 0.78, 0, z + 0.35); hero.root.rotation.y = wide ? -0.22 : 0.18; hero.update(dt, { pose: 'ball' });
+    rival.root.position.set(cx + 0.98, 0, z - 0.75); rival.root.rotation.y = -0.38; rival.update(dt, slam ? { pose: 'cheer', act: 'hammer' } : { pose: 'folded' });
+    hero.root.updateMatrixWorld(true); hero.bones.handR.localToWorld(this.at.set(0.02, -0.12, 0.16)); this.ball.position.copy(this.at);
+
+    const hh = (H / 2 / FAR) * BACK, { width, height } = this.logo.userData as { width: number; height: number };
+    const span = wide ? Math.min(0.9, 1.95 / a) : Math.min(1.84, 1.65 / a), size = (span * hh * a) / width, x = wide ? (-0.91 + span / 2) * hh * a : 0, top = eye + (wide ? 0.88 : 0.93) * hh;
+    // The sign drops once, is caught by its chains, and settles.
+    const p = still ? 1 : Math.min(1, this.age / 0.55), fall = (1 - p * p) * hh * 1.6, late = Math.max(0, this.age - 0.55), swing = still || p < 1 ? 0 : Math.exp(-late * 1.7) * Math.sin(late * 9) * 0.035 + Math.sin(this.t * 0.6) * 0.004;
+    if (p >= 1 && !this.landed) { this.landed = true; this.jolt = 1; this.stage.crowd.excite(1.4); }
+    this.logo.scale.setScalar(size); this.logo.position.set(x, top - height * size + fall - (p < 1 ? 0 : Math.exp(-late * 7) * Math.cos(late * 24) * 0.16), z + FAR - BACK); this.logo.rotation.set(0, wide ? 0.06 : 0, swing);
+  }
+  /** A strike on the floor in the title shakes the view. */
+  thump(): void { this.jolt = 1; this.stage.crowd.excite(0.8); }
 }
