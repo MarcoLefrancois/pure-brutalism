@@ -1,0 +1,173 @@
+/** All sound is synthesised here: no sample, nothing borrowed. Three layers per impact (see the audio sheet). */
+/** Plate modes: [Hz, level]. Deliberately not multiples of one another, which is what makes them sound like steel. */
+const STEEL = [[187, 0.13], [311, 0.15], [494, 0.12], [743, 0.075], [1097, 0.035]] as const;
+const SATURATION = Float32Array.from({ length: 1025 }, (_, i) => Math.tanh((i / 512 - 1) * 2.4));
+
+export class Sound {
+  private ctx?: AudioContext;
+  private master!: GainNode;
+  private tail!: GainNode;
+  private crowd!: GainNode;
+  private noise!: AudioBuffer;
+  volume = 0.8;
+  /** Live tuning: body of the hit, and steel ring. */
+  weight = 1;
+  metal = 1;
+
+  /** Browsers only allow audio after a key press or a click. */
+  unlock(): void { if (this.ctx?.state === 'suspended') void this.ctx.resume(); }
+
+  /** Built at load time: doing it on the first key press caused a visible hitch. */
+  prepare(): void {
+    const c = (this.ctx = new AudioContext({ latencyHint: 'interactive' }));
+    const comp = c.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 6; comp.attack.value = 0.002; comp.release.value = 0.12;
+    this.master = c.createGain(); this.master.gain.value = this.volume; this.master.connect(comp).connect(c.destination);
+    this.noise = c.createBuffer(1, c.sampleRate * 2, c.sampleRate);
+    const d = this.noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    const ir = c.createBuffer(2, c.sampleRate * 1.7, c.sampleRate);
+    for (let ch = 0; ch < 2; ch++) { const q = ir.getChannelData(ch); for (let i = 0; i < q.length; i++) q[i] = (Math.random() * 2 - 1) * (1 - i / q.length) ** 3.2; }
+    const conv = c.createConvolver(); conv.buffer = ir; this.tail = c.createGain(); this.tail.gain.value = 0.32; this.tail.connect(conv).connect(this.master);
+    const crowd = c.createBufferSource(); crowd.buffer = this.noise; crowd.loop = true;
+    const lp = c.createBiquadFilter(); lp.type = 'bandpass'; lp.frequency.value = 380; lp.Q.value = 0.7;
+    this.crowd = c.createGain(); this.crowd.gain.value = 0.022; crowd.connect(lp).connect(this.crowd).connect(this.master); crowd.start();
+  }
+  setVolume(v: number): void { this.volume = v; if (this.ctx) this.master.gain.value = v; }
+
+  private env(peak: number, dur: number, wet = 1): GainNode {
+    const c = this.ctx!, g = c.createGain(), t = c.currentTime;
+    g.gain.setValueAtTime(peak, t); g.gain.exponentialRampToValueAtTime(0.0008, t + dur);
+    g.connect(this.master); if (wet) { const w = c.createGain(); w.gain.value = wet; g.connect(w).connect(this.tail); }
+    return g;
+  }
+  private tone(type: OscillatorType, from: number, to: number, peak: number, dur: number, wet = 1): void {
+    const c = this.ctx!, o = c.createOscillator(), t = c.currentTime; o.type = type;
+    o.frequency.setValueAtTime(from, t); o.frequency.exponentialRampToValueAtTime(to, t + dur * 0.6);
+    o.connect(this.env(peak, dur, wet)); o.start(); o.stop(t + dur);
+  }
+  private hiss(freq: number, q: number, peak: number, dur: number, wet = 1, type: BiquadFilterType = 'bandpass'): void {
+    const c = this.ctx!, s = c.createBufferSource(), f = c.createBiquadFilter(); s.buffer = this.noise;
+    f.type = type; f.frequency.value = freq; f.Q.value = q; s.connect(f).connect(this.env(peak, dur, wet)); s.start(0, Math.random()); s.stop(c.currentTime + dur);
+  }
+
+  /**
+   * A temple pillar that wobbles: stone mass first, reinforcing steel ringing inside it.
+   * `power` (0 to 1) comes from the real closing speed. A standard tackle is one short knock; only a heavy one rocks.
+   */
+  tackle(heavy: boolean, power: number, near = 1): void {
+    if (!this.ctx) return;
+    // Hits away from the action stay a short, distant knock: the wobble is kept for the ones that matter.
+    if (near < 0.6) { this.strike((heavy ? 0.42 : 0.26) * near, 0.2); return; }
+    const force = heavy ? 0.6 + 0.4 * power : 0.36 + 0.24 * power;
+    this.strike(force, heavy ? 0.7 + 0.45 * power : 0.32);
+    if (heavy) { this.wobble(force, 3 + Math.round(power)); this.cheer(0.1 + 0.14 * power); }
+  }
+
+  /** The contact itself. The harder the hit, the lower and longer it is. */
+  private strike(force: number, ring: number): void {
+    const out = this.stone(840 - 330 * force, 0.6 * this.weight, 0.25 + 0.35 * force);
+    this.voice('sine', 112 - 28 * force, 36, 0.9 * force, 0.2 + 0.26 * force, out);
+    this.voice('triangle', 290 - 75 * force, 125 - 30 * force, 1.6 * force, 0.14 + 0.18 * force, out);
+    this.thud(420 - 140 * force, 2.4 * force, 0.07 + 0.1 * force, out);
+    const plate = this.ctx!.createBiquadFilter(); plate.type = 'lowpass'; plate.frequency.value = 1500; plate.Q.value = 0.5;
+    this.send(plate, this.metal, 0.9);
+    STEEL.forEach(([f, level], n) => {
+      for (const detune of [1, 1.011]) this.voice('sine', f * detune * (1.05 - 0.18 * force), f * detune * (1.04 - 0.18 * force), level * force, ring / (1 + n * 0.28), plate, 0.007);
+    });
+  }
+
+  /** The pillar rocks on its base: each swing lands softer and sooner than the last, with stone grinding under it. */
+  private wobble(force: number, swings: number): void {
+    const out = this.stone(430, 0.62 * this.weight, 0.7);
+    let at = 0.24, gap = 0.25 + 0.05 * force, level = 0.62 * force;
+    for (let n = 0; n < swings; n++) {
+      const low = n % 2 ? 78 : 66;
+      this.voice('sine', low, low * 0.72, level, gap * 0.95, out, 0.045, at);
+      this.voice('triangle', low * 2.6, low * 2, level * 0.8, gap * 0.85, out, 0.04, at);
+      this.thud(210, level * 1.5, gap * 0.7, out, at);
+      STEEL.slice(0, 3).forEach(([f, l]) => this.voice('sine', f * 0.87, f * 0.86, l * level * 0.5 * this.metal, gap, out, 0.03, at));
+      at += gap; gap *= 0.86; level *= 0.66;
+    }
+  }
+
+  /** Shared path for stone: saturation adds harmonics to the lows, so the mass survives small laptop speakers. */
+  private stone(cutoff: number, dry: number, wet: number): AudioNode {
+    const c = this.ctx!, body = c.createGain(), drive = c.createWaveShaper(), dull = c.createBiquadFilter();
+    drive.curve = SATURATION; drive.oversample = '2x'; dull.type = 'lowpass'; dull.frequency.value = cutoff; dull.Q.value = 0.4;
+    body.connect(drive).connect(dull); this.send(dull, dry, wet);
+    return body;
+  }
+  /** A huge steel plate struck inside the stone. Low, slow to fade, no edge: used for goals and for the clock. */
+  private gong(level: number, dur: number, pitch: number): void {
+    const c = this.ctx!, f = c.createBiquadFilter(); f.type = 'lowpass'; f.Q.value = 0.3;
+    // The brightness dies first, as it does on a real plate.
+    f.frequency.setValueAtTime(1100, c.currentTime); f.frequency.exponentialRampToValueAtTime(240, c.currentTime + dur * 0.7);
+    this.send(f, level * (0.6 + 0.4 * this.metal), 0.7);
+    [[1, 0.5], [1.52, 0.26], [2.09, 0.3], [2.74, 0.16], [3.61, 0.1], [4.83, 0.05]].forEach(([k, l], n) => {
+      for (const d of [1, 1.006]) this.voice('sine', pitch * k * d, pitch * k * d * 0.995, l * 0.5, dur / (1 + n * 0.22), f, 0.012);
+    });
+  }
+  clock(long: boolean): void { if (this.ctx) { this.gong(long ? 0.6 : 0.35, long ? 2.4 : 1.1, long ? 98 : 131); if (long) this.cheer(0.12); } }
+  goal(): void { if (!this.ctx) return; this.strike(1, 0.8); this.wobble(0.8, 3); this.gong(0.85, 3, 82); this.cheer(0.2, 1.6); }
+  /** Gloves on a steel ball: a flat slap when held, a hollow punch when beaten away. */
+  save(caught: boolean, hard: number): void {
+    if (!this.ctx) return; const out = this.stone(caught ? 900 : 620, 0.55 * this.weight, 0.35);
+    this.voice('triangle', caught ? 230 : 170, 70, 0.9 + hard, 0.16, out); this.thud(caught ? 1500 : 800, 1.8 * (0.5 + hard), caught ? 0.06 : 0.1, out); this.strike(0.25 + 0.3 * hard, 0.25); this.cheer(0.15, 0.7);
+  }
+  /** A boot taking the weight of the body above it. */
+  step(mass: number, near: number): void {
+    if (!this.ctx || near < 0.12) return; const k = near * (mass - 0.6) * 0.42, out = this.stone(330, 0.5 * this.weight, 0.2);
+    this.voice('sine', 88 - 14 * mass, 40, k, 0.1 + 0.05 * mass, out); this.thud(320, k * 1.5, 0.05, out);
+  }
+  /** A body in armour dropping flat on concrete. */
+  land(mass: number, near: number): void {
+    if (!this.ctx || near < 0.1) return; const k = near * (0.3 + 0.32 * mass); this.strike(k, 0.26);
+    const out = this.stone(420, 0.5 * this.weight, 0.5); this.voice('sine', 74, 38, k * 1.2, 0.3, out, 0.004, 0.03); this.thud(260, k * 1.8, 0.2, out, 0.02); this.thud(700, k * 0.7, 0.05, out, 0.16);
+  }
+  /** Steel ball into armour. */
+  body(hard: number, near: number): void { if (this.ctx && near > 0.1) { this.strike((0.3 + 0.4 * hard) * near, 0.45); this.hiss(1700, 0.8, 0.35 * hard * near, 0.05); } }
+  /** The frame of the goal: stone thud under a long steel note. */
+  post(hard: number): void {
+    if (!this.ctx) return; this.strike(0.4 + 0.4 * hard, 0.6); this.gong(0.5 + 0.3 * hard, 1.5, 147); this.cheer(0.16, 0.6);
+  }
+  bounce(hard: number, near: number): void { if (this.ctx && near > 0.1) { const out = this.stone(500, 0.5 * this.weight, 0.3), k = hard * near; this.voice('triangle', 160, 62, k, 0.12, out); this.thud(480, k * 1.4, 0.06, out); } }
+
+  private send(from: AudioNode, dry: number, wet: number): void {
+    const c = this.ctx!, d = c.createGain(), w = c.createGain(); d.gain.value = dry; w.gain.value = dry * wet;
+    from.connect(d).connect(this.master); from.connect(w).connect(this.tail);
+  }
+  private voice(type: OscillatorType, from: number, to: number, peak: number, dur: number, out: AudioNode, attack = 0.002, at = 0): void {
+    const c = this.ctx!, o = c.createOscillator(), g = c.createGain(), t = c.currentTime + at; o.type = type;
+    o.frequency.setValueAtTime(from, t); o.frequency.exponentialRampToValueAtTime(to, t + dur * 0.5);
+    g.gain.setValueAtTime(0.0008, t); g.gain.exponentialRampToValueAtTime(peak, t + attack); g.gain.exponentialRampToValueAtTime(0.0008, t + dur);
+    o.connect(g).connect(out); o.start(t); o.stop(t + dur);
+  }
+  private thud(cutoff: number, peak: number, dur: number, out: AudioNode, at = 0): void {
+    const c = this.ctx!, s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(), t = c.currentTime + at;
+    s.buffer = this.noise; f.type = 'lowpass'; f.frequency.value = cutoff;
+    g.gain.setValueAtTime(peak, t); g.gain.exponentialRampToValueAtTime(0.0008, t + dur);
+    s.connect(f).connect(g).connect(out); s.start(t, Math.random()); s.stop(t + dur);
+  }
+
+  pylon(chain: number, broke: boolean): void {
+    if (!this.ctx) return;
+    const f = 520 * 2 ** (Math.min(chain - 1, 8) / 6);
+    for (const [m, g] of [[1, 0.34], [2.76, 0.16], [5.4, 0.07]]) this.tone('sine', f * m, f * m, g, 0.95 / m ** 0.5);
+    this.hiss(3200, 1, 0.35, 0.03);
+    if (broke) this.collapse();
+  }
+  /** Same stone family, but this one gives way: strike, two swings, then falling blocks. */
+  private collapse(): void {
+    this.strike(1, 1.2); this.wobble(1, 2); this.cheer(0.16);
+    const out = this.stone(560, 0.5 * this.weight, 0.6);
+    for (let n = 0; n < 11; n++) this.thud(180 + Math.random() * 380, 1.5 * 0.86 ** n, 0.09 + Math.random() * 0.12, out, 0.3 + n * 0.075 + Math.random() * 0.05);
+  }
+  wall(speed: number): void { if (this.ctx && speed > 5) { const k = Math.min(1, speed / 34); const out = this.stone(560, 0.6 * this.weight, 0.5); this.voice('sine', 104, 42, 1.1 * k, 0.24, out); this.voice('triangle', 215, 92, 1.2 * k, 0.15, out); this.thud(520, 2.1 * k, 0.1, out); this.hiss(900, 0.7, 0.3 * k * k, 0.05); } }
+  shot(lob: boolean): void { if (this.ctx) { const out = this.stone(lob ? 520 : 760, 0.55 * this.weight, 0.25); this.voice('triangle', lob ? 180 : 230, 62, 1.3, 0.15, out); this.thud(lob ? 480 : 800, 1.7, 0.07, out); this.hiss(lob ? 800 : 1500, 0.8, 0.3, 0.12, 0.3); } }
+  pickup(hard: number): void { if (this.ctx) { const out = this.stone(900, 0.45 * this.weight, 0.15), k = 0.3 + 0.7 * hard; this.voice('triangle', 220 - 50 * hard, 96, 0.8 * k, 0.09, out); this.thud(1200, k, 0.045, out); } }
+  lunge(): void { if (this.ctx) this.hiss(700, 0.6, 0.32, 0.18, 0.2); }
+  /** The crowd swells and settles; `hold` keeps it up for the big moments. */
+  private cheer(peak: number, hold = 0.45): void {
+    const g = this.crowd.gain, t = this.ctx!.currentTime; g.cancelScheduledValues(t);
+    g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(peak, t + 0.18 + hold * 0.25); g.setTargetAtTime(0.022, t + 0.2 + hold, 0.7);
+  }
+}

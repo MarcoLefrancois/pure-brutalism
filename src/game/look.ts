@@ -1,0 +1,89 @@
+import * as THREE from 'three';
+import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
+
+/** The house style: banded paint, a hard black contour, and a neon edge cut by the arena lights. */
+const ramp = new THREE.DataTexture(new Uint8Array([70, 135, 215, 255]), 4, 1, THREE.RedFormat);
+ramp.minFilter = ramp.magFilter = THREE.NearestFilter; ramp.needsUpdate = true;
+
+export interface ToonOptions { rim: number; rimPower?: number; crowd?: { value: number }[]; map?: THREE.Texture }
+export function toon({ rim, rimPower = 1, crowd, map }: ToonOptions): THREE.MeshToonMaterial {
+  const m = new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: ramp, map: map ?? null });
+  const rimColor = { value: new THREE.Color(rim).multiplyScalar(rimPower) };
+  m.onBeforeCompile = (s) => {
+    s.uniforms.rimColor = rimColor;
+    s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nattribute float glow; varying float vGlow;${crowd ? '\nattribute float seat; uniform float time; uniform float roar;' : ''}`)
+      .replace('#include <color_vertex>', crowd
+        // Skin keeps its own colour; only the clothes take the colour of the seat.
+        ? 'vGlow = 0.0; vColor = vec4(color * mix(vec3(1.0), instanceColor, glow), 1.0);'
+        : '#include <color_vertex>\nvGlow = glow;');
+    if (crowd) {
+      s.uniforms.time = crowd[0] as { value: number }; s.uniforms.roar = crowd[1] as { value: number };
+      s.vertexShader = s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+        transformed.y += abs(sin(time * (2.2 + fract(seat * 7.0) * 1.6 + roar * 5.0) + seat * 40.0)) * (0.04 + roar * 0.42);
+        transformed.x += sin(time * 1.3 + seat * 60.0) * 0.05 * position.y;`);
+    }
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 rimColor; varying float vGlow;')
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+        vec3 eye = normalize(vViewPosition); float edge = 1.0 - max(dot(normal, eye), 0.0);
+        float side = smoothstep(-0.25, 0.5, normal.y * 0.8 + abs(normal.x) * 0.55);
+        totalEmissiveRadiance += rimColor * smoothstep(0.62, 0.74, edge) * side;
+        totalEmissiveRadiance += diffuseColor.rgb * vGlow * 2.6;`);
+  };
+  m.customProgramCacheKey = () => (crowd ? 'crowd' : 'toon');
+  return m;
+}
+
+/** Black contour: the same body, pushed out along smooth normals and drawn inside out. */
+export function contour(width: number): THREE.MeshBasicMaterial {
+  const m = new THREE.MeshBasicMaterial({ color: 0x050608, side: THREE.BackSide });
+  m.onBeforeCompile = (s) => {
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 hull;')
+      .replace('#include <begin_vertex>', `vec3 transformed = position + hull * ${width.toFixed(4)};`);
+  };
+  m.customProgramCacheKey = () => `contour${width}`;
+  return m;
+}
+
+type V3 = [number, number, number];
+/** Mesh density. The shadow only needs the silhouette, so it is built from a much lighter body. */
+export const detail = { value: 1 };
+const seg4 = (n: number) => Math.max(4, Math.round(n * detail.value));
+/** Rounded block: n = 2 is an egg, n = 6 is almost a box. `taper` widens (+) or narrows (-) the top. */
+export function block(rx: number, ry: number, rz: number, n = 3, taper = 0, seg = Math.max(rx, ry, rz) < 0.06 ? 7 : Math.max(rx, ry, rz) < 0.14 ? 10 : 15): THREE.BufferGeometry {
+  seg = seg4(seg); const g = new THREE.SphereGeometry(1, seg, Math.max(3, Math.round(seg * 0.7))), p = g.attributes.position;
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i), y = p.getY(i), z = p.getZ(i), k = 1 / (Math.abs(x) ** n + Math.abs(y) ** n + Math.abs(z) ** n) ** (1 / n), w = 1 + taper * y * k;
+    p.setXYZ(i, x * k * rx * w, y * k * ry, z * k * rz * w);
+  }
+  return g;
+}
+/** One ring of a limb: height, centre x, centre z, half-width, half-depth. */
+export type Ring = [y: number, x: number, z: number, rx: number, rz: number];
+/** A continuous limb through its rings, smoothed between them: thigh, knee and calf are one skin. */
+export function limb(rings: Ring[], around = 14, between = 3): THREE.BufferGeometry {
+  around = Math.max(6, Math.round(around * 0.85 * detail.value)); between = detail.value < 1 ? 1 : Math.min(3, between);
+  const at = (k: number, f: number) => { const q = (i: number) => rings[Math.max(0, Math.min(rings.length - 1, i))][k], i = Math.floor(f), u = f - i, a = q(i - 1), b = q(i), c = q(i + 1), d = q(i + 2); return 0.5 * (2 * b + (c - a) * u + (2 * a - 5 * b + 4 * c - d) * u * u + (3 * b - a - 3 * c + d) * u ** 3); };
+  const rows = (rings.length - 1) * between + 1, pos: number[] = [], idx: number[] = [];
+  for (let r = 0; r < rows; r++) { const f = Math.min(rings.length - 1, r / between); for (let a = 0; a < around; a++) { const t = (a / around) * Math.PI * 2; pos.push(at(1, f) + Math.cos(t) * at(3, f), at(0, f), at(2, f) + Math.sin(t) * at(4, f)); } }
+  for (let r = 0; r < rows - 1; r++) for (let a = 0; a < around; a++) { const n = (a + 1) % around, p = r * around + a, q = r * around + n; idx.push(p, q, p + around, q, q + around, p + around); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); return g;
+}
+export interface PartOptions { at: V3; skin?: (x: number, y: number, z: number) => [number, number, number]; color: number; rot?: V3; glow?: number; uv?: [number, number, number, number]; bone?: number }
+export function part(geo: THREE.BufferGeometry, o: PartOptions): THREE.BufferGeometry {
+  let g = geo.clone(); if (!o.uv) g.deleteAttribute('uv'); g.deleteAttribute('normal');
+  g = mergeVertices(g, 1e-4); if (o.rot) g.applyMatrix4(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(...o.rot)));
+  g.translate(...o.at); g.computeVertexNormals();
+  const n = g.attributes.position.count, c = new THREE.Color(o.color), hull = (g.attributes.normal.array as Float32Array).slice();
+  const col = new Float32Array(n * 3), uv = new Float32Array(n * 2).fill(0.004), idx = new Uint16Array(n * 4), w = new Float32Array(n * 4), old = g.attributes.uv;
+  for (let i = 0; i < n; i++) {
+    // Painted form: undersides fall into shadow, tops catch the lamps.
+    c.toArray(col, i * 3); const shade = o.glow || o.uv ? 1 : 0.9 + 0.16 * hull[i * 3 + 1]; col[i * 3] *= shade; col[i * 3 + 1] *= shade; col[i * 3 + 2] *= shade;
+    const p = g.attributes.position, s = o.skin?.(p.getX(i), p.getY(i), p.getZ(i));
+    idx[i * 4] = s ? s[0] : o.bone ?? 0; w[i * 4] = s ? 1 - s[2] : 1; if (s) { idx[i * 4 + 1] = s[1]; w[i * 4 + 1] = s[2]; }
+    if (o.uv && old) { uv[i * 2] = o.uv[0] + old.getX(i) * o.uv[2]; uv[i * 2 + 1] = o.uv[1] + old.getY(i) * o.uv[3]; }
+  }
+  const set = (k: string, a: THREE.TypedArray, s: number) => g.setAttribute(k, new THREE.BufferAttribute(a, s));
+  set('color', col, 3); set('uv', uv, 2); set('skinIndex', idx, 4); set('skinWeight', w, 4); set('hull', hull, 3); set('glow', new Float32Array(n).fill(o.glow ?? 0), 1);
+  return g;
+}
+export const weld = (parts: THREE.BufferGeometry[]): THREE.BufferGeometry => mergeGeometries(parts);

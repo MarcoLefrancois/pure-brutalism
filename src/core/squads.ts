@@ -1,0 +1,30 @@
+/** Attributes and roles from the archetype sheet. 70 is neutral: it reproduces the feel validated in The Hit. */
+export type Role = 'Goalkeeper' | 'Tank' | 'Enforcer' | 'Disruptor' | 'Playmaker' | 'Striker';
+export interface Attributes { AGR: number; ATT: number; DEF: number; SPD: number; THR: number; POW: number; STA: number; INT: number }
+export interface Member { role: Role; number: number; name?: string; home: [number, number]; attr: Attributes }
+export interface Squad { club: string; short: string; members: Member[] }
+
+const a = (AGR: number, ATT: number, DEF: number, SPD: number, THR: number, POW: number, STA: number, INT: number): Attributes => ({ AGR, ATT, DEF, SPD, THR, POW, STA, INT });
+export const ARCHETYPE: Record<Role, Attributes> = {
+  Goalkeeper: a(50, 45, 82, 62, 74, 66, 74, 80),
+  Tank: a(66, 66, 80, 64, 60, 88, 82, 62),
+  Enforcer: a(86, 80, 60, 74, 55, 72, 68, 56),
+  Disruptor: a(64, 78, 76, 75, 60, 62, 70, 76),
+  Playmaker: a(48, 56, 56, 74, 82, 52, 68, 86),
+  Striker: a(54, 58, 46, 84, 82, 54, 66, 76),
+};
+/** 1 = an ordinary athlete in armour. Mass drives launch, braking, shoves and knockback. */
+export const MASS: Record<Role, number> = { Goalkeeper: 1.1, Tank: 1.6, Enforcer: 1.3, Disruptor: 1, Playmaker: 0.85, Striker: 0.85 };
+/** Positions in the attacking frame: own goal at x = -30, opposing goal at x = +30. */
+const HOME: [number, number][] = [[-28.3, 0], [-17, -6], [-17, 6], [-5, -10.5], [-7, 0], [-5, 10.5], [11, -9.5], [13, 0], [11, 9.5]];
+const build = (roles: Role[], star: number, name: string): Member[] =>
+  roles.map((role, i) => ({ role, number: i + 1, name: i === star ? name : undefined, home: HOME[i], attr: { ...ARCHETYPE[role] } }));
+
+export const BOILERMEN: Squad = {
+  club: 'New Sheffield Boilermen', short: 'BOILERMEN',
+  members: build(['Goalkeeper', 'Tank', 'Disruptor', 'Enforcer', 'Playmaker', 'Disruptor', 'Striker', 'Striker', 'Striker'], 7, 'Mercer'),
+};
+export const ANVIL: Squad = {
+  club: 'Krasnometal Anvil', short: 'ANVIL',
+  members: build(['Goalkeeper', 'Tank', 'Disruptor', 'Enforcer', 'Playmaker', 'Enforcer', 'Striker', 'Tank', 'Striker'], 7, 'Morozov'),
+};

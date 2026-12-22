@@ -1,0 +1,212 @@
+import * as THREE from 'three';
+import { ANKLE, AT, BONES, HIP_X, HIP_Y, PARENT, SHIN, THIGH, buildBody, type Bone, type Kit, type Look } from './body';
+import { STRIKES, celebrate, type Celebration } from './celebrate';
+import { contour, detail, toon } from './look';
+
+/** Shirt number plates: stencilled digits, worn like freight markings. Cell 0,0 stays white for plain paint. */
+function plate(number: number, kit: Kit): THREE.CanvasTexture {
+  const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d')!;
+  const css = (n: number) => `#${n.toString(16).padStart(6, '0')}`;
+  g.fillStyle = '#fff'; g.fillRect(0, 0, 256, 256); g.fillStyle = css(kit.dark); g.fillRect(24, 0, 232, 232);
+  g.fillStyle = css(kit.trim); g.font = '900 210px Impact, "Arial Black", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(String(number), 140, 124);
+  g.fillStyle = css(kit.dark);
+  for (let i = 0; i < 60; i++) { g.globalAlpha = 0.5; g.fillRect(24 + ((i * 73) % 226), (i * 131) % 226, 2 + (i % 6), 2); }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
+}
+
+const cache = new Map<string, { geometry: THREE.BufferGeometry; shade: THREE.BufferGeometry; map: THREE.Texture }>();
+/** Drawn only into the shadow map. */
+const UNSEEN = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false });
+const light = (look: Look) => { detail.value = 0.45; const g = buildBody(look); detail.value = 1; return g; };
+export type Pose = 'run' | 'tackle' | 'down' | 'windup' | 'recover' | 'dive' | 'proud' | 'fists' | 'folded' | 'ball' | 'cheer';
+export interface Motion {
+  pose: Pose;
+  /** World velocity, metres per second. */
+  vx?: number; vz?: number;
+  carrying?: boolean;
+  /** Ticks left in the current action; for a dive, its side in the player's own frame and the height of the hands. */
+  left?: number; side?: number; reach?: number;
+  /** Which celebration, for the 'cheer' pose. */
+  act?: Celebration;
+  /** Where the eyes go, in the player's own frame (radians). */
+  gaze?: number;
+}
+type Turn = [x: number, z: number, y?: number];
+interface Held { drop: number; feet: [number, number, number, number]; turns: Partial<Record<Bone, Turn>> }
+const HELD: Partial<Record<Pose, Held>> = {
+  proud: { drop: 0.05, feet: [0.3, 0.05, -0.3, -0.06], turns: { chest: [-0.06, 0], head: [0.05, 0, 0.12], clavL: [0, 0.1], clavR: [0, -0.1], armL: [0.12, 0.28], armR: [0.12, -0.28], foreL: [-0.4, -0.15], foreR: [-0.4, 0.15] } },
+  fists: { drop: 0.13, feet: [0.26, 0.24, -0.26, -0.26], turns: { hips: [0.08, 0, -0.3], chest: [0.12, 0], head: [-0.08, 0, 0.25], armL: [-0.75, 0.3], armR: [-0.55, -0.35], foreL: [-1.65, -0.45], foreR: [-1.75, 0.5] } },
+  folded: { drop: 0.04, feet: [0.28, 0.02, -0.28, 0.02], turns: { chest: [-0.08, 0], head: [0.12, 0], armL: [-0.55, 0.12], armR: [-0.62, -0.12], foreL: [-1.15, -1.25], foreR: [-1.05, 1.3] } },
+  ball: { drop: 0.07, feet: [0.3, 0.12, -0.2, -0.1], turns: { hips: [0, -0.05, -0.2], spine: [0, 0.06], chest: [-0.03, 0.04], head: [0.04, 0, 0.22], armL: [0.1, 0.4], foreL: [-0.4, -0.25], armR: [-0.5, -0.24], foreR: [-1.25, 0.1], handR: [-0.2, 0] } },
+};
+const smooth = (a: number, b: number, v: number) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
+const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
+
+/**
+ * A body with mass. The legs are solved from where the feet stand, so a planted foot does not slide; the pelvis sinks at
+ * each step; every joint is a spring, slower and deeper for the heavy ones.
+ */
+export class Figure {
+  readonly root = new THREE.Group();
+  readonly material: THREE.MeshToonMaterial;
+  readonly bones = {} as Record<Bone, THREE.Bone>;
+  /** Called when a foot takes the weight, and when the body hits the floor. */
+  onStep?: (speed: number) => void; onLand?: () => void; onStrike?: (floor: boolean) => void;
+  private readonly line: THREE.SkinnedMesh;
+  private readonly spring = {} as Record<Bone, Float64Array>;
+  private readonly scale: number;
+  private phase: number; private clock: number; private since = 0; private was: Pose = 'run'; private landed = false; private foot = -1;
+  private y = 0; private yv = 0; private lx = 0; private lz = 0; private ax = 0; private az = 0; private planted = 1;
+  private readonly feet = [HIP_X, ANKLE, 0, 0, -HIP_X, ANKLE, 0, 0];
+
+  constructor(look: Look, bulk = 1, private readonly mass = 1) {
+    const key = `${look.role}|${look.number}|${look.kit.main}`; let c = cache.get(key);
+    if (!c) cache.set(key, (c = { geometry: buildBody(look), shade: light(look), map: plate(look.number, look.kit) }));
+    this.clock = look.seed * 1.7; this.phase = (look.seed * 0.37) % 1;
+    const list = BONES.map((name) => {
+      const b = new THREE.Bone(), p = PARENT[name], at = AT[name], from = p ? AT[p] : [0, 0, 0];
+      b.position.set(at[0] - from[0], at[1] - from[1], at[2] - from[2]);
+      if (name.startsWith('leg')) b.rotation.order = 'ZXY';
+      if (p) this.bones[p].add(b);
+      this.bones[name] = b; this.spring[name] = new Float64Array(6); return b;
+    });
+    this.material = toon({ rim: look.kit.rim, rimPower: 0.95, map: c.map });
+    const mesh = new THREE.SkinnedMesh(c.geometry, this.material);
+    mesh.frustumCulled = false; mesh.add(this.bones.hips); mesh.updateMatrixWorld(true);
+    const skeleton = new THREE.Skeleton(list); mesh.bind(skeleton);
+    this.line = new THREE.SkinnedMesh(c.geometry, contour(0.014)); this.line.frustumCulled = false; this.line.bind(skeleton, mesh.bindMatrix);
+    const shade = new THREE.SkinnedMesh(c.shade, UNSEEN); shade.castShadow = true; shade.frustumCulled = false; shade.bind(skeleton, mesh.bindMatrix);
+    this.root.add(mesh, this.line, shade); this.scale = 1.45 * (1 + (bulk - 1) * 0.6);
+    this.root.scale.set(1.45 * bulk, this.scale, 1.45 * bulk);
+  }
+  get cheering(): boolean { return this.was === 'cheer'; }
+  set outlined(on: boolean) { this.line.visible = on; }
+
+  update(dt: number, q: Motion): void {
+    if (dt <= 0) return;
+    const { pose } = q; this.clock += dt; this.since += dt; if (pose !== this.was) { this.was = pose; this.since = 0; this.landed = false; }
+    const T: Partial<Record<Bone, Turn>> = {}, set = (n: Bone, x: number, z = 0, y = 0) => { T[n] = [x, z, y]; };
+    // Velocity and acceleration in the player's own frame.
+    const yaw = this.root.rotation.y, wx = q.vx ?? 0, wz = q.vz ?? 0, sn = Math.sin(yaw), cs = Math.cos(yaw), vx = wx * cs - wz * sn, vz = wx * sn + wz * cs, sp = Math.hypot(vx, vz), k = 1 - Math.exp(-dt * 9);
+    const dx = (wx - this.lx) / dt, dz = (wz - this.lz) / dt; this.lx = wx; this.lz = wz;
+    this.ax += (clamp(dx * cs - dz * sn, -60, 60) - this.ax) * k; this.az += (clamp(dx * sn + dz * cs, -60, 60) - this.az) * k;
+    const go = Math.min(1, sp / 8.5), move = smooth(0.4, 1.8, sp), breath = Math.sin(this.clock * (2 + go * 2)) * 0.022, m = this.mass;
+    let drop = 0.05, plant = true, swift = 70, stiff = 21 / Math.sqrt(m), damp = 0.72, fl = [0.25, 0.04, 0], fr = [-0.25, -0.04, 0], hop = [0, 0];
+
+    const held = HELD[pose];
+    if (held) {
+      Object.assign(T, held.turns); drop = held.drop; const f = held.feet; fl = [f[0], f[1], 0]; fr = [f[2], f[3], 0];
+      T.chest = [(T.chest?.[0] ?? 0) + breath, T.chest?.[1] ?? 0, T.chest?.[2]];
+    } else if (pose === 'cheer') {
+      const act = q.act ?? 'fist', s = celebrate(act, this.since, set); drop = s.drop; stiff = s.stiff / Math.sqrt(m); swift = 24; fl = s.feet.slice(0, 3); fr = s.feet.slice(3);
+      if (STRIKES[act].at.some((t) => this.since >= t && this.since - dt < t)) { this.yv -= STRIKES[act].floor ? 1.2 * m : 0.35; this.onStrike?.(STRIKES[act].floor); }
+    } else if (pose === 'down') [drop, plant, stiff, damp] = this.fallen(q.left ?? 60, set, fl, fr);
+    else if (pose === 'dive') [drop, plant, stiff, damp] = this.diving(q, set, fl, fr);
+    else if (pose === 'tackle') {
+      // Shoulder first, low, driven off the back leg.
+      drop = 0.27; stiff = 34; swift = 34; fl = [0.2, 0.52, 0.05]; fr = [-0.17, -0.66, 0.16]; hop = [0, 0.9];
+      set('hips', 0.52, 0, -0.25); set('spine', 0.22, 0, -0.18); set('chest', 0.2, -0.12, -0.32); set('neck', -0.35); set('head', -0.4, 0, 0.55);
+      set('clavL', 0, 0, -0.3); set('armL', -0.95, 0.2); set('foreL', -2.0, -0.3); set('armR', 0.85, -0.35); set('foreR', -1.1); set('handR', -0.3);
+    } else {
+      // Gait. One cycle covers a real distance, and a foot on the ground travels back exactly as fast as the body goes forward.
+      const cycle = (2 + sp * 0.33 + (m - 1) * 0.3) / this.scale, duty = 0.62 - 0.33 * go, reach = Math.min(1.08, duty * cycle);
+      this.phase = (this.phase + (sp / this.scale) * dt / cycle) % 1;
+      const ux = sp > 0.1 ? vx / sp : 0, uz = sp > 0.1 ? vz / sp : 1, step = (u: number, s: number) => {
+        const lift = 0.1 + 0.2 * go; let along: number, y = 0, tip = 0;
+        if (u < duty) { const p = u / duty; along = reach * (0.5 - p); tip = 0.75 * smooth(0.62, 1, p) * go; y = tip * 0.13; }
+        else { const p = (u - duty) / (1 - duty), e = p * p * (3 - 2 * p); along = reach * (e - 0.5); y = Math.sin(p * Math.PI) ** 0.8 * lift + 0.1 * go * (1 - p) * smooth(0, 0.2, p); tip = 0.75 * go * (1 - smooth(0, 0.6, p)) - 0.3 * go * smooth(0.55, 0.95, p); }
+        // Running brings the feet under the body; standing sets them wide.
+        return [s * (0.25 - 0.12 * go) * 1 + ux * along, uz * along, y, tip] as const;
+      };
+      const u = this.phase, a = step(u, 1), b = step((u + 0.5) % 1, -1), mix = (p: number[], g: readonly number[]) => [p[0] + (g[0] - p[0]) * move, p[1] + (g[1] - p[1]) * move, g[2] * move];
+      fl = mix(fl, a); fr = mix(fr, b); hop = [a[3] * move, b[3] * move];
+      const now = u < duty ? 0 : (u + 0.5) % 1 < duty ? 1 : -1;
+      if (now !== this.foot) { if (now >= 0 && move > 0.6) { this.yv -= (0.5 + 0.75 * (m - 0.6)) * go; this.onStep?.(sp); } this.foot = now; }
+      const crouch = pose === 'windup' ? 0.17 : pose === 'recover' ? 0.13 : 0, w = Math.cos(u * Math.PI * 2) * go * move, bob = Math.cos((u - duty / 2) * Math.PI * 4) * 0.035 * go * move;
+      const guard = pose === 'run' && q.gaze !== undefined ? 1 : 0;
+      drop = 0.07 + 0.05 * go + (1 - go) * 0.05 + crouch + bob + guard * 0.1;
+      // Lean comes from real acceleration: into the launch, back on the brakes, over in the turns.
+      const pitch = clamp(this.az * 0.011, -0.36, 0.38) + 0.13 * go * Math.sign(vz || 1) + crouch * 1.5, roll = clamp(-this.ax * 0.0105, -0.34, 0.34);
+      set('hips', pitch * 0.55, roll * 0.6 + 0.05 * Math.sin(u * Math.PI * 2) * go, -0.24 * w); set('spine', pitch * 0.3 + 0.06, roll * 0.25, 0.2 * w); set('chest', pitch * 0.25 + breath + 0.05, roll * 0.15, 0.36 * w);
+      set('neck', -pitch * 0.35, -roll * 0.4, -0.14 * w); set('head', -pitch * 0.45 - 0.05, -roll * 0.4, -0.16 * w + clamp(q.gaze ?? 0, -0.9, 0.9));
+      if (q.carrying) {
+        set('armL', -0.62 + 0.1 * w, 0.12); set('armR', -0.62 - 0.1 * w, -0.12); set('foreL', -1.05, -0.42); set('foreR', -1.05, 0.42); set('handL', -0.2, -0.3); set('handR', -0.2, 0.3); set('clavL', 0, 0, -0.15); set('clavR', 0, 0, 0.15);
+      } else if (guard) {
+        // Keeper's set position: low, hands out, ready to spring.
+        set('armL', -0.62, 0.62); set('armR', -0.62, -0.62); set('foreL', -0.85, 0.1); set('foreR', -0.85, -0.1); set('handL', -0.5, 0.2); set('handR', -0.5, -0.2);
+      } else {
+        const open = 0.16 + (1 - go) * 0.14 + (m - 0.85) * 0.12, ready = pose === 'windup' ? 0.75 : 0;
+        set('armL', 0.12 + 0.95 * w + ready, open); set('armR', 0.12 - 0.95 * w + ready, -open); set('foreL', -0.45 - 0.95 * go + 0.25 * w, -0.12); set('foreR', -0.45 - 0.95 * go - 0.25 * w, 0.12); set('handL', -0.15 + 0.2 * w); set('handR', -0.15 - 0.2 * w);
+        set('clavL', 0, 0, 0.16 * w); set('clavR', 0, 0, 0.16 * w);
+      }
+      if (this.since < 0.25) swift = 22;
+    }
+
+    // Springs, in small fixed steps so that a slow frame never blows them up.
+    const n = Math.max(1, Math.ceil(dt * 120)), h = dt / n, up = HIP_Y - drop, hk = (15 / Math.sqrt(m)) ** 2;
+    for (let i = 0; i < n; i++) { this.yv += ((up - this.y) * hk - this.yv * 2 * 0.62 * Math.sqrt(hk)) * h; this.y += this.yv * h; }
+    for (const name of BONES) {
+      if (/^(leg|shin|foot)/.test(name) && plant) continue;
+      const t = T[name] ?? [0, 0, 0], s = this.spring[name], goal = [t[0], t[2] ?? 0, t[1]], w = name.startsWith('hand') || name === 'head' ? stiff * 0.85 : stiff;
+      for (let j = 0; j < 3; j++) for (let i = 0; i < n; i++) { s[j + 3] += ((goal[j] - s[j]) * w * w - s[j + 3] * 2 * damp * w) * h; s[j] += s[j + 3] * h; }
+      this.bones[name].rotation.set(s[0], s[1], s[2]);
+    }
+    const hips = this.bones.hips; hips.position.y = Math.max(0.17, this.y);
+    this.planted += ((plant ? 1 : 0) - this.planted) * (1 - Math.exp(-dt * 13));
+    if (plant) {
+      const e = 1 - Math.exp(-dt * swift), f = this.feet, goal = [...fl, hop[0], ...fr, hop[1]];
+      for (let i = 0; i < 8; i += 4) { f[i] += (goal[i] - f[i]) * e; f[i + 2] += (goal[i + 1] - f[i + 2]) * e; f[i + 1] += (ANKLE + goal[i + 2] - f[i + 1]) * e; f[i + 3] += (goal[i + 3] - f[i + 3]) * e; }
+      hips.updateMatrix(); this.leg('L', HIP_X, 0); this.leg('R', -HIP_X, 4);
+    }
+  }
+
+  private readonly target = new THREE.Vector3(); private readonly inverse = new THREE.Matrix4();
+  /** Two-bone solve from hip to ankle: knee forward, boot flat unless the gait tips it. */
+  private leg(k: 'L' | 'R', x: number, i: number): void {
+    const t = this.target.set(this.feet[i], this.feet[i + 1], this.feet[i + 2]).applyMatrix4(this.inverse.copy(this.bones.hips.matrix).invert()); t.x -= x; t.y += HIP_Y - 0.95;
+    const d = clamp(t.length(), 0.25, THIGH + SHIN - 0.004), flat = Math.hypot(t.x, t.y), roll = Math.atan2(t.x, -t.y), pitch = -Math.atan2(t.z, flat);
+    const bend = Math.PI - Math.acos(clamp((THIGH ** 2 + SHIN ** 2 - d * d) / (2 * THIGH * SHIN), -1, 1)), up = Math.acos(clamp((THIGH ** 2 + d * d - SHIN ** 2) / (2 * THIGH * d), -1, 1));
+    const leg = this.bones[`leg${k}`], shin = this.bones[`shin${k}`], foot = this.bones[`foot${k}`], w = this.planted, hx = this.bones.hips.rotation.x, hz = this.bones.hips.rotation.z;
+    const to = (b: THREE.Bone, ax: number, az: number) => { b.rotation.x += (ax - b.rotation.x) * w; b.rotation.z += (az - b.rotation.z) * w; b.rotation.y *= 1 - w; };
+    to(leg, pitch - up, roll); to(shin, bend, 0); to(foot, -(hx + pitch - up + bend) + this.feet[i + 3], -(hz + roll) * 0.8);
+    // The springs pick up from here if the player is knocked off the feet.
+    for (const n of [`leg${k}`, `shin${k}`, `foot${k}`] as Bone[]) { const r = this.bones[n].rotation, s = this.spring[n]; s[0] = r.x; s[1] = r.y; s[2] = r.z; s[3] = s[4] = s[5] = 0; }
+  }
+
+  private land(): void { if (!this.landed) { this.landed = true; this.yv = -1.4 * this.mass; this.onLand?.(); } }
+
+  /** Knocked off the feet, a flight, the floor, a dead stop, then the climb back up. */
+  private fallen(left: number, set: (n: Bone, x: number, z?: number, y?: number) => void, fl: number[], fr: number[]): [number, boolean, number, number] {
+    const t = this.since, air = 0.2 + 0.05 / this.mass, sway = Math.sin(this.clock * 3 + this.mass * 9) > 0 ? 1 : -1;
+    if (left < 26) {
+      // Up through one knee, a hand on the ground, head last.
+      const p = 1 - left / 26, e = smooth(0.25, 1, p); fl[0] = 0.24; fl[1] = 0.22; fr[0] = -0.24; fr[1] = -0.3 * (1 - e) - 0.05;
+      set('hips', 0.55 * (1 - e) + 0.1); set('spine', 0.35 * (1 - e)); set('chest', 0.25 * (1 - e)); set('head', 0.3 * (1 - e) - 0.1);
+      set('armL', -0.75 * (1 - e), 0.25); set('foreL', -0.8); set('armR', -0.5 * (1 - e), -0.3); set('foreR', -0.25 - 0.4 * e); return [0.5 * (1 - e) + 0.09, true, 12 / Math.sqrt(this.mass), 0.95];
+    }
+    if (t < air) {
+      const p = t / air; set('hips', -0.5 - 0.95 * p, 0.12 * sway); set('spine', 0.4 * (1 - p)); set('chest', 0.35 * (1 - p)); set('neck', 0.3); set('head', 0.45);
+      set('armL', -1.5, 0.55); set('armR', -1.35, -0.6); set('foreL', -0.4); set('foreR', -0.5); set('legL', -1.0, 0.12); set('legR', -0.7, -0.14); set('shinL', 0.55); set('shinR', 0.8);
+      return [-0.1 * Math.sin(p * Math.PI) + 0.62 * p * p, false, 26, 0.7];
+    }
+    this.land(); const jolt = Math.exp(-(t - air) * 7);
+    set('hips', -1.48, 0.1 * sway); set('spine', -0.05 + 0.2 * jolt); set('chest', -0.1 + 0.25 * jolt); set('neck', 0.12); set('head', 0.12 + 0.5 * jolt, 0, 0.35 * sway * (1 - jolt));
+    set('armL', -0.35 - 0.8 * jolt, 1.05); set('armR', -0.2 - 0.9 * jolt, -1.15); set('foreL', -0.45); set('foreR', -0.55); set('legL', -0.35 - 0.5 * jolt, 0.22); set('legR', -0.05 - 0.55 * jolt, -0.26); set('shinL', 0.65); set('shinR', 0.2 + 0.3 * jolt); set('footL', 0.35); set('footR', 0.4);
+    return [HIP_Y - 0.21 - 0.1 * Math.abs(Math.sin((t - air) * 13)) * jolt, false, 19, 0.6];
+  }
+
+  /** The keeper's dive: push, full stretch, hip and shoulder on the floor, slide, up. */
+  private diving(q: Motion, set: (n: Bone, x: number, z?: number, y?: number) => void, fl: number[], fr: number[]): [number, boolean, number, number] {
+    const left = q.left ?? 0, s = q.side ?? 1, hold = q.carrying, high = clamp((q.reach ?? 1) / 2.3, 0, 1);
+    if (left < 20) { const e = smooth(0.2, 1, 1 - left / 20); fl[0] = 0.26; fl[1] = 0.12; fr[0] = -0.26; fr[1] = -0.12; set('hips', 0.4 * (1 - e) + 0.1); set('spine', 0.25 * (1 - e)); set('armL', -0.7, 0.3); set('armR', -0.7, -0.3); set('foreL', -1, hold ? -0.4 : 0); set('foreR', -1, hold ? 0.4 : 0); return [0.42 * (1 - e) + 0.12, true, 14, 0.9]; }
+    // Lying along the dive: the whole trunk rolls toward the side, both arms past the head.
+    const air = left > 36, p = air ? 1 - (left - 36) / 22 : 1; if (!air) this.land();
+    const lean = -s * (0.45 + 0.95 * smooth(0, 0.6, p)), tuck = hold && !air ? 1 : 0;
+    set('hips', 0.05, lean); set('spine', 0, -s * 0.12); set('chest', -0.05, -s * 0.12, 0); set('neck', 0, s * 0.25); set('head', -0.05, s * 0.3);
+    set('armL', tuck ? -0.9 : -0.15, tuck ? 0.1 : s > 0 ? 2.5 : 2.85); set('armR', tuck ? -0.9 : -0.15, tuck ? -0.1 : s > 0 ? -2.85 : -2.5); set('foreL', tuck ? -1.7 : -0.12, tuck ? -0.5 : 0); set('foreR', tuck ? -1.7 : -0.12, tuck ? 0.5 : 0);
+    set('legL', s > 0 ? -0.75 * p : 0.1, s > 0 ? 0.05 : 0.18); set('legR', s > 0 ? 0.1 : -0.75 * p, s > 0 ? -0.18 : -0.05); set('shinL', s > 0 ? 1.15 * p : 0.2); set('shinR', s > 0 ? 0.2 : 1.15 * p); set('footL', 0.5); set('footR', 0.5);
+    const y = air ? HIP_Y - 0.12 + (0.05 + 0.3 * high) * Math.sin(p * Math.PI) - 0.45 * p * p * (1 - 0.35 * high) : 0.24;
+    return [HIP_Y - y, false, 27, 0.75];
+  }
+}
+export type { Kit, Look } from './body';

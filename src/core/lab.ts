@@ -1,0 +1,26 @@
+import { createMatch, type Match } from './match';
+import { play } from './session';
+import type { Squad } from './squads';
+
+/** Plays full matches without display and returns averages per match. Run with: npm run lab */
+export function simulate(games: number, squads?: [Squad, Squad], watch?: (m: Match) => void) {
+  const s = { goals: 0, goalsA: 0, goalsB: 0, pylons: 0, tackles: 0, heavy: 0, stripped: 0, shrugged: 0, saves: 0, shots: 0, turnovers: 0, winA: 0, winB: 0, draws: 0, pointsA: 0, pointsB: 0, looseShare: 0, seconds: 0, passOk: 0 };
+  for (let g = 0; g < games; g++) {
+    const m = createMatch(1000 + g, squads); let last = -1, live = 0, loose = 0;
+    while (m.phase !== 'over') {
+      play(m); watch?.(m); s.seconds += 1 / 60;
+      if (m.phase === 'play') { live++; if (m.ball.owner < 0) loose++; }
+      for (const e of m.events) {
+        if (e.type === 'goal') { s.goals++; if (e.team === 0) s.goalsA++; else s.goalsB++; last = -1; }
+        else if (e.type === 'pylon' && e.scored) s.pylons++;
+        else if (e.type === 'tackle') { s.tackles++; if (e.heavy) s.heavy++; if (e.stripped) s.stripped++; if (m.players[e.victim].mode !== 'down') s.shrugged++; }
+        else if (e.type === 'save') s.saves++;
+        else if (e.type === 'shot') s.shots++;
+        else if (e.type === 'pickup') { const team = m.players[e.by].team; if (last >= 0 && last !== team) s.turnovers++; else if (last === team) s.passOk++; last = team; }
+      }
+    }
+    s.looseShare += loose / live; s.pointsA += m.score[0]; s.pointsB += m.score[1];
+    if (m.score[0] > m.score[1]) s.winA++; else if (m.score[0] < m.score[1]) s.winB++; else s.draws++;
+  }
+  return Object.fromEntries(Object.entries(s).map(([k, v]) => [k, +(v / games).toFixed(2)]));
+}

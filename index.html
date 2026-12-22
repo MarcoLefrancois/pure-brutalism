@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>PURE BRUTALISM</title></head>
+<body>
+<canvas id="view"></canvas>
+<div class="vignette"></div>
+<main id="title">
+  <h1>PURE BRUTALISM</h1>
+  <nav><button id="go"><b>KICK OFF</b><span>Boilermen v Anvil. Two halves of 90 seconds.</span></button><button id="watch"><b>WATCH</b><span>Both clubs play without you.</span></button><button id="keys"><b>CONTROLS</b></button></nav>
+  <dl id="controls" hidden><dt>WASD</dt><dd>Move</dd><dt>Space</dt><dd>Pass, shoot or tackle. Hold for a lob.</dd><dt>Shift</dt><dd>Sprint</dd><dt>Q</dt><dd>Switch player, or curve your shot</dd><dt>C</dt><dd>Change camera</dd><dt>P</dt><dd>Pause</dd><dt>Esc</dt><dd>Back to title</dd></dl>
+</main>
+<main id="lineup">
+  <section class="a"><h2>BOILERMEN</h2><p>New Sheffield</p><h3>MERCER</h3><p>Striker, number 8. Learned to shoot between the pipes.</p></section>
+  <div class="mid"><div id="stats"></div><button id="kick">KICK OFF</button><button id="back">Back</button></div>
+  <section class="b"><h2>ANVIL</h2><p>Krasnometal</p><h3>MOROZOV</h3><p>Tank, number 8. Doors open for him, or they come off.</p></section>
+</main>
+<div id="tag" hidden></div>
+<header id="board">
+  <div class="club a"><span id="arrow-a"></span><b>BOILERMEN</b><strong id="score-a">0</strong></div>
+  <div class="time"><strong id="clock">1:30</strong><span id="half">1st half</span></div>
+  <div class="club b"><strong id="score-b">0</strong><b>ANVIL</b><span id="arrow-b"></span></div>
+</header>
+<div id="fps"></div>
+<div id="banner" role="status" hidden><div id="banner-big"></div><div id="banner-small"></div></div>
+<div id="paused" hidden>PAUSED</div>
+<div class="stamina"><span id="who"></span><div><div id="stamina"></div></div></div>
+<div id="hint">
+  <span><kbd>WASD</kbd>Move</span><span><kbd>Space</kbd>Pass, shoot / tackle (hold: lob)</span><span><kbd>Shift</kbd>Sprint</span>
+  <span><kbd>Q</kbd>Switch player / curve the shot</span><span><kbd>C</kbd>Camera</span><span><kbd>R</kbd>New match</span><span><kbd>P</kbd>Pause</span>
+</div>
+<aside id="panel" lang="fr" hidden><div id="sliders"></div><button id="quality">Qualité : haute</button><button id="copy">Copier mes réglages</button><button id="defaults">Remettre les valeurs de départ</button></aside>
+<div id="lost" hidden>3D display lost. Trying to restore it…<br>If nothing happens, reload the page.</div>
+<script type="module" src="/src/game/main.ts"></script>
+</body></html>

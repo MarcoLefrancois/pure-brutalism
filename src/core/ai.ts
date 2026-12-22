@@ -1,0 +1,201 @@
+import { ARENA, GOAL, NO_INPUT, attackDir, pylonRadius, random, type Input, type Kick, type Match, type Player } from './match';
+
+const len = (x: number, y: number) => Math.sqrt(x * x + y * y);
+const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
+
+/** What the whole team sees this tick, computed once per team. */
+interface View { dir: 1 | -1; mates: Player[]; foes: Player[]; carrier?: Player; ours: boolean; first: number; second: number; bx: number; by: number }
+
+function look(m: Match, team: 0 | 1): View {
+  const mates = m.players.filter((p) => p.team === team), foes = m.players.filter((p) => p.team !== team);
+  const b = m.ball, carrier = b.owner >= 0 ? m.players[b.owner] : undefined, ours = carrier?.team === team;
+  const bx = b.x + b.vx * 0.3, by = b.y + b.vy * 0.3;
+  const rank = mates.filter((p) => p.role !== 'Goalkeeper' && p.mode !== 'down')
+    .map((p) => ({ p, d: len(bx - p.x, by - p.y) - (p.role === 'Enforcer' ? 3 : p.role === 'Disruptor' && !carrier ? 1.5 : 0) + (p.role === 'Tank' ? 1.5 : 0) }))
+    .sort((q, r) => q.d - r.d || q.p.id - r.p.id);
+  return { dir: attackDir(m, team), mates, foes, carrier, ours, first: rank[0]?.p.id ?? -1, second: rank[1]?.p.id ?? -1, bx, by };
+}
+
+/** Inputs for every simulated player. The human's slot is filled by the caller. */
+export function aiInputs(m: Match): Input[] {
+  if (m.freeze > 0) return m.players.map(() => NO_INPUT);
+  // Counted here, not in carry(): the human carrier deserves the same grace period.
+  if (m.ball.owner >= 0) m.brains[m.ball.owner].held++;
+  const views = [look(m, 0), look(m, 1)] as const;
+  return m.players.map((p) => {
+    if (m.ball.owner !== p.id) m.brains[p.id].held = 0;
+    return think(m, p, views[p.team]);
+  });
+}
+
+/** Move toward a point, sliding around pylons instead of running into them. */
+function go(m: Match, p: Player, x: number, y: number, sprint = false): Input {
+  let dx = x - p.x, dy = y - p.y;
+  const d = len(dx, dy);
+  if (d < 0.5) return NO_INPUT;
+  dx /= d; dy /= d;
+  for (const q of m.pylons) {
+    const px = q.x - p.x, py = q.y - p.y, along = px * dx + py * dy, off = px * dy - py * dx;
+    if (along <= 0 || along > Math.min(d, 4.5) || Math.abs(off) > pylonRadius(q) + 0.8) continue;
+    const s = off >= 0 ? 1 : -1; dx -= dy * s * 0.9; dy += (x - p.x) / d * s * 0.9;
+  }
+  const n = len(dx, dy), pace = Math.min(1, d / 1.5);
+  return { ...NO_INPUT, x: (dx / n) * pace, y: (dy / n) * pace, sprint: sprint && p.stamina > 0.12 };
+}
+
+function think(m: Match, p: Player, v: View): Input {
+  const brain = m.brains[p.id];
+  if (brain.cooldown > 0) brain.cooldown--;
+  if (p.mode !== 'free') { brain.windup = 0; return NO_INPUT; }
+  if (m.phase !== 'play') return go(m, p, Math.min(p.home[0], -3) * v.dir, p.home[1] * v.dir);
+  if (m.ball.owner === p.id) return carry(m, p, v);
+  if (p.role === 'Goalkeeper') return keep(m, p, v);
+  if (!v.carrier) {
+    if (p.id === v.first) return go(m, p, v.bx, v.by, len(v.bx - p.x, v.by - p.y) > 5);
+    if (p.id === v.second && (p.role === 'Enforcer' || p.role === 'Disruptor')) return go(m, p, v.bx, v.by, true);
+  } else if (!v.ours) {
+    if (p.id === v.first) return hunt(m, p, v.carrier);
+    // The second man cuts the way to goal instead of piling in, unless he is a hunter by trade.
+    if (p.id === v.second && p.role === 'Enforcer') return hunt(m, p, v.carrier);
+    if (p.id === v.second && p.role !== 'Striker') return go(m, p, v.carrier.x - v.dir * 6, v.carrier.y * 0.75, true);
+    const rough = bully(m, p, v); if (rough) return rough;
+  }
+  return shape(m, p, v);
+}
+
+/** Close in, telegraph, lunge. The warning is longer against a person, so the hit can be read and dodged. */
+function hunt(m: Match, p: Player, o: Player): Input {
+  const brain = m.brains[p.id], d = len(o.x - p.x, o.y - p.y), lead = Math.min(0.35, d / 30);
+  const run = go(m, p, o.x + o.vx * lead, o.y + o.vy * lead, d > 3.5 || p.role === 'Enforcer');
+  if (brain.windup > 0) {
+    if (--brain.windup === 0) { brain.cooldown = 200 - Math.round((p.attr.AGR - 50) * 1.8); return { ...run, fire: true }; }
+    return m.active === o.id && !run.sprint ? { ...run, x: run.x * 0.5, y: run.y * 0.5 } : run;
+  }
+  // The carrier gets a moment to look up before anyone may launch.
+  if (d < 3.4 && brain.cooldown === 0 && p.fireHeld === 0 && m.brains[o.id].held > 20) brain.windup = m.active === o.id ? 13 : 9;
+  return run;
+}
+
+/** No fouls: Enforcers and Tanks also hit people who do not have the ball. */
+function bully(m: Match, p: Player, v: View): Input | undefined {
+  if ((p.role !== 'Enforcer' && p.role !== 'Tank') || m.brains[p.id].cooldown > 0) return undefined;
+  const o = v.foes.find((q) => q.mode === 'free' && len(q.x - p.x, q.y - p.y) < 2.8);
+  if (!o || random(m) > p.attr.AGR * 0.0003) return undefined;
+  m.brains[p.id].cooldown = 420;
+  return { ...go(m, p, o.x, o.y), fire: true };
+}
+
+/** Formation, stretched toward the ball. Each role bends it in its own way. */
+function shape(m: Match, p: Player, v: View): Input {
+  const b = m.ball, bx = b.x * v.dir, [hx, hy] = p.home, brain = m.brains[p.id];
+  let x = hx * 0.8 + bx * 0.55 + (v.ours ? 5 : -5), y = hy * v.dir * (v.ours ? 1.1 : 0.8) + b.y * 0.22;
+  if (v.ours && (p.role === 'Striker' || p.role === 'Playmaker')) {
+    if (--brain.roam < -70) brain.roam = 40 + Math.floor(random(m) * 60);
+    y += (brain.roam > 0 ? 3.2 : -3.2); if (p.role === 'Striker') x += 3;
+  }
+  if (!v.ours && v.carrier && (p.role === 'Disruptor' || p.role === 'Tank' || p.role === 'Playmaker')) {
+    // Stand between the most dangerous free opponent and the ball (Disruptor) or the goal (Tank).
+    let worst: Player | undefined, best = 11;
+    for (const o of v.foes) { if (o === v.carrier) continue; const d = len(o.x - x * v.dir, o.y - y); if (d < best) { best = d; worst = o; } }
+    if (worst) {
+      const lane = p.role === 'Disruptor' ? 0.3 : 0, gx = p.role === 'Tank' ? 0.22 : 0.06;
+      x = (worst.x + (v.carrier.x - worst.x) * lane) * v.dir; x += (-ARENA.halfX - x) * gx; y = worst.y + (v.carrier.y - worst.y) * lane - worst.y * gx;
+    }
+  }
+  x = clamp(x, -25, 25); y = clamp(y, -15.5, 15.5);
+  const far = len(x * v.dir - p.x, y - p.y);
+  return go(m, p, x * v.dir, y, far > 8);
+}
+
+function keep(m: Match, p: Player, v: View): Input {
+  const b = m.ball, gx = -v.dir * ARENA.halfX, bx = b.x - gx, d = len(bx, b.y);
+  if (!v.carrier && d < 7 && len(b.vx, b.vy) < 14) return go(m, p, b.x, b.y, true);
+  // A carrier who walks into the box meets the keeper, shoulder first.
+  if (v.carrier && !v.ours && d < 8.5) {
+    const o = v.carrier, near = len(o.x - p.x, o.y - p.y), run = go(m, p, o.x + o.vx * 0.12, o.y + o.vy * 0.12, true);
+    if (near < 3.2 && m.brains[p.id].cooldown === 0 && p.fireHeld === 0) { m.brains[p.id].cooldown = 75; return { ...run, fire: true }; }
+    if (near < 6) return run;
+  }
+  // Dives when the ball will pass beyond a step's reach. A sharper mind leaves the ground sooner.
+  if (b.owner < 0 && b.vx * v.dir < -13) {
+    const time = (p.x - b.x) / b.vx, seen = b.aftertouch === 0 || 40 - b.aftertouch >= 15 - p.attr.INT * 0.11;
+    if (seen && time > 0.03 && time < 0.42) {
+      const y = b.y + b.vy * time, z = Math.max(0.2, b.z + b.vz * time - 13 * time * time), miss = y - p.y;
+      if (Math.abs(miss) > 0.85 && Math.abs(y) < GOAL.half + 0.5 && z < GOAL.height + 0.4) return { ...NO_INPUT, dive: { vy: Math.sign(miss) * clamp((Math.abs(miss) - 0.9) / time, 3, 10.5), z } };
+    }
+  }
+  // Reads a shot by projecting it onto the goal line; a sharper mind reads it sooner.
+  let y = (b.y / Math.max(d, 1)) * 2.6;
+  if (b.owner < 0 && b.vx * v.dir < -8) {
+    const time = (p.x - b.x) / b.vx;
+    if (time > 0 && time < 0.35 + p.attr.INT * 0.006) y = b.y + b.vy * time;
+  }
+  const out = d < 14 ? 2.6 : 1.5;
+  return go(m, p, gx + v.dir * out, clamp(y, -GOAL.half - 0.2, GOAL.half + 0.2), true);
+}
+
+const nearest = (list: Player[], x: number, y: number) => list.reduce((best, o) => (o.mode === 'down' ? best : Math.min(best, len(o.x - x, o.y - y))), 99);
+/** Distance from the closest opponent to the path of a pass. */
+function lane(foes: Player[], x: number, y: number, tx: number, ty: number): number {
+  const dx = tx - x, dy = ty - y, l2 = dx * dx + dy * dy || 1;
+  return foes.reduce((best, o) => {
+    if (o.mode === 'down') return best;
+    const k = clamp(((o.x - x) * dx + (o.y - y) * dy) / l2, 0, 1);
+    return k < 0.08 ? best : Math.min(best, len(o.x - x - dx * k, o.y - y - dy * k));
+  }, 99);
+}
+
+function aimed(m: Match, p: Player, tx: number, ty: number, speed: number, lob: boolean): Input {
+  const spread = (100 - p.attr.THR) * 0.0032, dx = tx - p.x, dy = ty - p.y, d = len(dx, dy) || 1;
+  const e = (random(m) + random(m) - 1) * spread, x = dx / d - (dy / d) * e, y = dy / d + (dx / d) * e, n = len(x, y);
+  const kick: Kick = { x: x / n, y: y / n, speed: speed * (1 + (p.attr.THR - 70) * 0.005), lob };
+  return { ...NO_INPUT, kick };
+}
+
+function carry(m: Match, p: Player, v: View): Input {
+  const brain = m.brains[p.id];
+  const gx = v.dir * ARENA.halfX, gd = len(gx - p.x, p.y), press = nearest(v.foes, p.x, p.y), keeper = p.role === 'Goalkeeper';
+  const think = keeper ? 34 : 24 + Math.round((90 - p.attr.INT) * 0.5);
+  if (brain.held >= think && (brain.held - think) % 10 === 0) {
+    const eager = p.role === 'Striker' ? 1 : p.role === 'Playmaker' ? 0.75 : 0.6;
+    if (!keeper && gd < 9 + 8 * eager) {
+      const foe = v.foes.find((o) => o.role === 'Goalkeeper')!, side = foe.y > 0 ? -1 : 1;
+      const ty = side * (1.4 + random(m) * 1.5);
+      if (lane(v.foes.filter((o) => o !== foe), p.x, p.y, gx, ty) > 0.8 && random(m) < 0.75) return aimed(m, p, gx, ty, 34, gd > 9 && random(m) < 0.2);
+    }
+    // Pinball specialists take a free bank shot when nobody is on them.
+    if ((p.role === 'Striker' || p.role === 'Playmaker') && press > 4 && random(m) < 0.4) {
+      const q = m.pylons.find((k) => k.hits < 3 && (k.x - p.x) * v.dir > 0 && len(k.x - p.x, k.y - p.y) < 9);
+      if (q) return aimed(m, p, q.x, q.y, 28, false);
+    }
+    const pass = bestPass(m, p, v), need = keeper ? -99 : press < 3 ? 1 : p.role === 'Playmaker' ? 5.5 : 7.5;
+    if (pass && pass.value > need) return aimed(m, p, pass.x, pass.y, pass.lob ? 23 : Math.min(34, 21 + pass.d * 0.6), pass.lob);
+    if (keeper && brain.held > 90) return aimed(m, p, p.x + v.dir * 20, p.y > 0 ? 12 : -12, 23, true);
+  }
+  if (keeper) return go(m, p, gx * -0.86, 0);
+  // Dribble: toward goal, pushed away from whoever stands in front. Tanks barely care.
+  let x = gx - p.x, y = -p.y * 0.7; const n = len(x, y) || 1; x /= n; y /= n;
+  const fear = p.role === 'Tank' ? 0.5 : p.role === 'Striker' ? 2 : 1.4;
+  for (const o of v.foes) {
+    const dx = p.x - o.x, dy = p.y - o.y, d = len(dx, dy);
+    if (o.mode === 'down' || d > 6 || d === 0 || -dx * v.dir < -1.5) continue;
+    x += (dx / d) * (fear / (d + 0.6)) * 0.6; y += ((dy === 0 ? 1 : dy) / d) * (fear / (d + 0.6)) * 1.5;
+  }
+  return go(m, p, clamp(p.x + x * 6, -29, 29), clamp(p.y + y * 6, -16, 16), press > 2.5 || gd < 12);
+}
+
+function bestPass(m: Match, p: Player, v: View): { x: number; y: number; d: number; lob: boolean; value: number } | undefined {
+  let best: { x: number; y: number; d: number; lob: boolean; value: number } | undefined;
+  for (const o of v.mates) {
+    if (o === p || o.mode !== 'free' || o.role === 'Goalkeeper') continue;
+    const d0 = len(o.x - p.x, o.y - p.y); if (d0 < 4 || d0 > 30) continue;
+    const time = d0 / (20 + d0 * 0.5), x = clamp(o.x + o.vx * time, -28, 28), y = clamp(o.y + o.vy * time, -15.5, 15.5), d = len(x - p.x, y - p.y);
+    const clear = lane(v.foes, p.x, p.y, x, y), lob = clear < 1.3 && d > 12;
+    if (clear < 1.3 && !lob) continue;
+    if (m.pylons.some((q) => { const l2 = d * d, k = clamp(((q.x - p.x) * (x - p.x) + (q.y - p.y) * (y - p.y)) / l2, 0, 1); return len(q.x - p.x - (x - p.x) * k, q.y - p.y - (y - p.y) * k) < pylonRadius(q) + 0.7; })) continue;
+    const forward = (x - p.x) * v.dir, open = Math.min(6, nearest(v.foes, x, y));
+    const value = forward * 0.35 + open * 0.9 + Math.min(clear, 3) * 0.6 - (lob ? 3 : 0) + (o.role === 'Striker' ? 1 : 0) + random(m) * 1.5 - 3;
+    if (!best || value > best.value) best = { x, y, d, lob, value };
+  }
+  return best;
+}
