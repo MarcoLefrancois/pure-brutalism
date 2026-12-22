@@ -14,6 +14,12 @@ export const BREAKER_HALF = 1.7;
 /** Two steel shutters rise out of the halfway line, in turn. A lob clears them. */
 export const SHUTTERS = [{ y: -6.8 }, { y: 6.8 }] as const;
 export const SHUTTER = { half: 3, thick: 0.25, height: 2.1, open: 270, period: 480, warn: 50 };
+/** Overloads come up on the halfway line, as far from one team as from the other, one at a time. */
+export const KINDS = ['Lockdown', 'Surge', 'Dead Weight'] as const;
+export const LOCKDOWN = 0, SURGE = 1, DEAD_WEIGHT = 2;
+export const SPOTS = [{ y: -11.6 }, { y: 0 }, { y: 11.6 }] as const;
+/** Ticks: effect, announcement, time on offer, first arrival and the gap that follows (plus a random part). */
+export const OVERLOAD = { lasts: 300, arm: 60, stay: 660, first: 420, gap: 660, vary: 300, reach: 1.15, slow: 0.62, shock: 85 };
 /** Design sheet: 120 ms input buffer. */
 const BUFFER = 7;
 const TAP = 10;
@@ -51,6 +57,9 @@ export type GameEvent =
   | { type: 'breaker'; index: number; team: 0 | 1; by: number; held: number; speed: number; x: number; y: number }
   | { type: 'shutter'; index: number; move: 'warn' | 'shut' | 'open' }
   | { type: 'clang'; x: number; y: number; z: number; speed: number; body: boolean }
+  | { type: 'overload'; move: 'warn' | 'up' | 'gone'; kind: number; spot: number }
+  | { type: 'overload'; move: 'taken' | 'end'; kind: number; spot: number; team: 0 | 1; by: number }
+  | { type: 'shock'; victim: number; team: 0 | 1; x: number; y: number; dx: number; dy: number; frozen: boolean }
   | { type: 'whistle'; phase: Phase }
   | { type: 'save'; by: number; x: number; y: number; speed: number; caught: boolean }
   | { type: 'dive'; by: number }
@@ -70,6 +79,10 @@ export interface Match {
   players: Player[]; brains: Brain[]; ball: Ball; pylons: Pylon[];
   /** Team holding each breaker, or -1. */
   breakers: (-1 | 0 | 1)[];
+  /** The overload on the floor. `age` runs from -arm (announced) through 0 (up for grabs); spot -1 = none, `wait` until the next. */
+  overload: { kind: number; spot: number; age: number; wait: number };
+  /** Ticks left, per team, of each overload in KINDS order. Dead Weight is listed under the team that took it. */
+  power: [number[], number[]];
   /** Ticks of play since kickoff: the shutters keep time on it. */
   gate: number;
   /** Player under human control, or -1 when both sides are simulated. */
@@ -95,7 +108,7 @@ export function createMatch(seed = 2075, squads: [Squad, Squad] = [BOILERMEN, AN
     players, brains: players.map(() => ({ windup: 0, cooldown: 0, held: 0, wait: 0, roam: 0, alert: false })),
     ball: { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, owner: -1, shooter: -1, aftertouch: 0, chain: 0 },
     pylons: [[-14, -8, 1], [14, -8, -1], [-14, 8, -1], [14, 8, 1]].map(([x, y, twist]) => ({ x, y, hits: 0, twist })),
-    breakers: [-1, -1, -1], gate: 0, active: -1, activeFor: 0, squads, events: [],
+    breakers: [-1, -1, -1], overload: { kind: 0, spot: -1, age: 0, wait: 0 }, power: [[0, 0, 0], [0, 0, 0]], gate: 0, active: -1, activeFor: 0, squads, events: [],
   };
   kickoff(m);
   return m;
@@ -111,7 +124,7 @@ function kickoff(m: Match): void {
     Object.assign(p, { vx: 0, vy: 0, fx: d, fy: 0, mode: 'free', timer: 0, buffer: 0, noPickup: 0, fireHeld: 0, stamina: Math.min(1, p.stamina + 0.5) });
   }
   m.ball = { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, owner: -1, shooter: -1, aftertouch: 0, chain: 0 };
-  m.breakers = [-1, -1, -1]; m.gate = 0;
+  m.breakers = [-1, -1, -1]; m.gate = 0; m.overload = { kind: 0, spot: -1, age: 0, wait: OVERLOAD.first }; m.power = [[0, 0, 0], [0, 0, 0]];
   m.phase = 'kickoff'; m.timer = 75;
 }
 
@@ -145,6 +158,47 @@ export function shutterAcross(m: Match, x: number, y: number, tx: number, ty: nu
   return SHUTTERS.findIndex((s, i) => Math.abs(at - s.y) < SHUTTER.half + room && shutterShut(m, i, ahead));
 }
 
+/** Is the goal at this end (sign of x) behind steel? */
+export const sealed = (m: Match, end: number) => m.power[attackDir(m, 0) === Math.sign(end) ? 1 : 0][LOCKDOWN] > 0;
+/** Team whose touch electrifies the ball, or -1. */
+export const charged = (m: Match): -1 | 0 | 1 => (m.power[0][SURGE] > 0 ? 0 : m.power[1][SURGE] > 0 ? 1 : -1);
+
+function overloads(m: Match): void {
+  m.power.forEach((left, team) => left.forEach((n, kind) => { if (n > 0 && --left[kind] === 0) m.events.push({ type: 'overload', move: 'end', kind, spot: -1, team: team as 0 | 1, by: -1 }); }));
+  const o = m.overload, clear = () => { o.spot = -1; o.wait = OVERLOAD.gap + Math.floor(random(m) * OVERLOAD.vary); };
+  if (o.spot < 0) {
+    if (--o.wait > 0) return;
+    o.kind = Math.floor(random(m) * 3); o.spot = Math.floor(random(m) * 3); o.age = -OVERLOAD.arm;
+    m.events.push({ type: 'overload', move: 'warn', kind: o.kind, spot: o.spot }); return;
+  }
+  if (++o.age === 0) m.events.push({ type: 'overload', move: 'up', kind: o.kind, spot: o.spot });
+  if (o.age < 0) return;
+  if (o.age > OVERLOAD.stay) { m.events.push({ type: 'overload', move: 'gone', kind: o.kind, spot: o.spot }); clear(); return; }
+  const p = turnOrder(m).find((q) => q.mode === 'free' && len(q.x, q.y - SPOTS[o.spot].y) < PLAYER_R + OVERLOAD.reach);
+  if (!p) return;
+  m.power[p.team][o.kind] = OVERLOAD.lasts;
+  // Only one team at a time can own the current in the ball.
+  if (o.kind === SURGE) m.power[p.team ? 0 : 1][SURGE] = 0;
+  m.events.push({ type: 'overload', move: 'taken', kind: o.kind, spot: o.spot, team: p.team, by: p.id }); clear();
+}
+
+/** The whole charge goes into the first opponent to touch the ball, or the man who holds it. */
+function shock(m: Match, p: Player, dx: number, dy: number, t: Tuning): void {
+  const team = charged(m) as 0 | 1, frozen = m.active === p.id || m.ball.owner === m.active;
+  m.power[team][SURGE] = 0;
+  Object.assign(p, { mode: 'down', timer: OVERLOAD.shock, heavy: false, buffer: 0, fireHeld: 0, noPickup: 30, vx: (dx * 11) / p.mass, vy: (dy * 11) / p.mass, fx: -dx, fy: -dy });
+  if (frozen) m.freeze = t.heavyHitstopTicks;
+  m.events.push({ type: 'shock', victim: p.id, team, x: p.x, y: p.y, dx, dy, frozen });
+}
+/** A loose ball drops at the feet of whoever it struck down: a rebound to win, not a free goal. */
+function shockBall(m: Match, p: Player, t: Tuning): false {
+  const b = m.ball, v = len(b.vx, b.vy), d = len(p.x - b.x, p.y - b.y) || 1;
+  const dx = v > 3 ? b.vx / v : (p.x - b.x) / d, dy = v > 3 ? b.vy / v : (p.y - b.y) / d, side = random(m) < 0.5 ? -1 : 1;
+  shock(m, p, dx, dy, t);
+  b.vx = -dx * 5 - dy * side * 4; b.vy = -dy * 5 + dx * side * 4; b.vz = 5; b.aftertouch = 0; b.shooter = -1; b.chain = 0;
+  return false;
+}
+
 export function step(m: Match, inputs: (Input | undefined)[], t: Tuning = defaultTuning): void {
   m.events = [];
   if (m.phase === 'over') return;
@@ -157,10 +211,10 @@ export function step(m: Match, inputs: (Input | undefined)[], t: Tuning = defaul
   m.tick++;
   if (!live && --m.timer <= 0) return nextPhase(m, t);
   if (live) {
-    m.gate++;
+    m.gate++; overloads(m);
     SHUTTERS.forEach((_, index) => { const b = beat(m, index, 0); if (b === SHUTTER.open - SHUTTER.warn) m.events.push({ type: 'shutter', index, move: 'warn' }); if (b === SHUTTER.open) m.events.push({ type: 'shutter', index, move: 'shut' }); if (b === 0) m.events.push({ type: 'shutter', index, move: 'open' }); });
   }
-  m.players.forEach((p, i) => movePlayer(p, read(i), m.ball.owner === i, t));
+  m.players.forEach((p, i) => movePlayer(p, read(i), m.ball.owner === i, t, m.power[p.team ? 0 : 1][DEAD_WEIGHT] > 0 ? OVERLOAD.slow : 1));
   // A keeper shuffles sideways with the eyes on the ball.
   for (const p of m.players) if (p.role === 'Goalkeeper' && p.mode === 'free' && m.ball.owner !== p.id) { const dx = m.ball.x - p.x, dy = m.ball.y - p.y, d = len(dx, dy); if (d > 1) { p.fx = dx / d; p.fy = dy / d; } }
   separate(m.players);
@@ -273,7 +327,7 @@ function dive(m: Match, p: Player, d: Dive): void {
   p.vy = d.vy; p.vx *= 0.2; m.events.push({ type: 'dive', by: p.id });
 }
 
-function movePlayer(p: Player, input: Input, hasBall: boolean, t: Tuning): void {
+function movePlayer(p: Player, input: Input, hasBall: boolean, t: Tuning, load = 1): void {
   if (p.noPickup > 0) p.noPickup--;
   const mag = len(input.x, input.y);
   const moving = mag > 0.15;
@@ -282,7 +336,7 @@ function movePlayer(p: Player, input: Input, hasBall: boolean, t: Tuning): void 
   if (p.mode === 'free') {
     const nx = moving ? input.x / Math.max(1, mag) : 0;
     const ny = moving ? input.y / Math.max(1, mag) : 0;
-    const top = (sprinting ? t.sprintSpeed : t.runSpeed) * (hasBall ? 0.94 : 1) * speedOf(p);
+    const top = (sprinting ? t.sprintSpeed : t.runSpeed) * (hasBall ? 0.94 : 1) * speedOf(p) * load;
     const ax = nx * top - p.vx, ay = ny * top - p.vy, a = len(ax, ay);
     // Braking or cutting back bites harder than launching. A keeper lives on short steps.
     const slowing = nx * p.vx + ny * p.vy < 0 || !moving;
@@ -360,6 +414,8 @@ function resolveTackle(m: Match, i: number, t: Tuning): void {
   });
   if (!o) return;
   const carrier = m.ball.owner === o.id;
+  // Laying hands on a charged carrier: the one who tackles takes the current.
+  if (carrier && charged(m) === o.team) { shock(m, p, -p.fx, -p.fy, t); return; }
   // Closing speed: about 9 m/s when catching a runner from behind, 33 m/s in a head-on sprint.
   const closing = (p.vx - o.vx) * p.fx + (p.vy - o.vy) * p.fy;
   const speed = Math.max(0, Math.min(1, (closing - 9) / 24));
@@ -403,7 +459,7 @@ function moveBall(m: Match, inputs: (Input | undefined)[], t: Tuning): void {
     // The ball cannot poke through a shutter its carrier is leaning on.
     if (b.x * p.x < 0) SHUTTERS.forEach((s, i) => { if (Math.abs(b.y - s.y) < SHUTTER.half && shutterShut(m, i)) b.x = Math.sign(p.x) * (SHUTTER.thick + BALL_R); });
     // Running the ball over the line counts too.
-    if (m.phase === 'play' && b.x * attackDir(m, p.team) >= lx - 0.01 && Math.abs(b.y) < GOAL.half) scoreGoal(m, p.team, p.id, t);
+    if (m.phase === 'play' && b.x * attackDir(m, p.team) >= lx - 0.01 && Math.abs(b.y) < GOAL.half && !sealed(m, b.x)) scoreGoal(m, p.team, p.id, t);
     return;
   }
   if (b.aftertouch > 0) {
@@ -427,13 +483,15 @@ function moveBall(m: Match, inputs: (Input | undefined)[], t: Tuning): void {
   }
   const lx = ARENA.halfX - BALL_R, ly = ARENA.halfY - BALL_R;
   if (b.x < -lx || b.x > lx) {
-    if (m.phase === 'play' && Math.abs(b.y) < GOAL.half && b.z < GOAL.height) {
+    const shut = m.phase === 'play' && Math.abs(b.y) < GOAL.half && b.z < GOAL.height && sealed(m, b.x);
+    if (m.phase === 'play' && !shut && Math.abs(b.y) < GOAL.half && b.z < GOAL.height) {
       const team = Math.sign(b.x) === attackDir(m, 0) ? 0 : 1;
       return scoreGoal(m, team, b.shooter, t);
     }
     if (m.phase === 'goal') { b.x = Math.sign(b.x) * lx; b.vx = 0; b.vy = 0; return; }
     const post = (Math.abs(Math.abs(b.y) - GOAL.half) < 0.55 && b.z < GOAL.height + 0.4) || (Math.abs(b.y) < GOAL.half && b.z < GOAL.height + 0.6);
-    m.events.push({ type: 'wall', x: b.x, y: b.y, z: b.z, speed: len(b.vx, b.vy), post });
+    if (shut) { m.events.push({ type: 'clang', x: b.x, y: b.y, z: b.z, speed: len(b.vx, b.vy), body: false }); b.aftertouch = 0; }
+    else m.events.push({ type: 'wall', x: b.x, y: b.y, z: b.z, speed: len(b.vx, b.vy), post });
     b.x = Math.max(-lx, Math.min(lx, b.x)); b.vx *= -t.wallBounce;
   }
   if (b.y < -ly || b.y > ly) {
@@ -470,6 +528,7 @@ function tryPickup(m: Match, p: Player, input: Input, t: Tuning): boolean {
   if (p.noPickup > 0) return false;
   if (p.role === 'Goalkeeper') return trySave(m, p, input, t);
   if (p.mode !== 'free' || b.z > 2 || len(b.x - p.x, b.y - p.y) > PLAYER_R + BALL_R + 0.35) return false;
+  if (charged(m) === (p.team ? 0 : 1)) return shockBall(m, p, t);
   const speed = len(b.vx, b.vy), friendly = b.shooter >= 0 && m.players[b.shooter].team === p.team;
   if (friendly || speed <= 17) return take(m, p, speed, input, t);
   // One honest roll per pass near the body: reading the game (INT) and hands (ATT) against ball speed.
@@ -497,6 +556,7 @@ function trySave(m: Match, p: Player, input: Input, t: Tuning): boolean {
     ? Math.abs(b.x - p.x) < 0.95 && along > -0.7 && along < 2.05 && (air ? Math.abs(b.z - p.reach) < 1.15 : b.z < 0.9)
     : len(b.x - p.x, b.y - p.y) < PLAYER_R + BALL_R + 0.45 && b.z < 2.7;
   if (!touch) return false;
+  if (charged(m) === (p.team ? 0 : 1)) return shockBall(m, p, t);
   const speed = len(b.vx, b.vy), friendly = b.shooter >= 0 && m.players[b.shooter].team === p.team;
   if (friendly || speed <= 15) return take(m, p, speed, input, t);
   const skill = (p.attr.DEF - 70) * 0.006 + (p.attr.INT - 70) * 0.004;

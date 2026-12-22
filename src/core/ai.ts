@@ -1,4 +1,4 @@
-import { ARENA, BREAKERS, GOAL, SHUTTER, SHUTTERS, shutterAcross, shutterShut, heldBy, NO_INPUT, attackDir, pylonRadius, random, type Input, type Kick, type Match, type Player } from './match';
+import { ARENA, BREAKERS, SPOTS, SURGE, LOCKDOWN, charged, sealed, GOAL, SHUTTER, SHUTTERS, shutterAcross, shutterShut, heldBy, NO_INPUT, attackDir, pylonRadius, random, type Input, type Kick, type Match, type Player } from './match';
 
 const len = (x: number, y: number) => Math.sqrt(x * x + y * y);
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
@@ -6,7 +6,9 @@ const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 /** What the whole team sees this tick, computed once per team. */
 interface View { dir: 1 | -1; mates: Player[]; foes: Player[]; carrier?: Player; ours: boolean; first: number; second: number; bx: number; by: number;
   /** Close to our goal, one more player stands in the line of the shot. */
-  guard: number; gx: number; gy: number }
+  guard: number; gx: number; gy: number;
+  /** Who goes for the overload on the floor. */
+  fetch: number }
 
 function look(m: Match, team: 0 | 1): View {
   const mates = m.players.filter((p) => p.team === team), foes = m.players.filter((p) => p.team !== team);
@@ -24,7 +26,13 @@ function look(m: Match, team: 0 | 1): View {
       let near = 14; for (const p of mates) { const q = len(p.x - gx, p.y - gy); if (p.role !== 'Goalkeeper' && p.mode === 'free' && p.id !== first && q < near) { near = q; guard = p.id; } }
     }
   }
-  return { dir, mates, foes, carrier, ours, first, second, bx, by, guard, gx, gy };
+  // An overload is worth a short trip, for a Playmaker a longer one, never for the man on the ball.
+  let fetch = -1; const o = m.overload;
+  if (o.spot >= 0 && o.age > -40) {
+    const y = SPOTS[o.spot].y; let near = 13;
+    for (const p of mates) { const d = len(p.x, p.y - y) - (p.role === 'Playmaker' ? 6 : 0) - (p.attr.INT - 70) * 0.06; if (p.role !== 'Goalkeeper' && p.mode === 'free' && p !== carrier && p.id !== first && p.id !== guard && d < near) { near = d; fetch = p.id; } }
+  }
+  return { dir, mates, foes, carrier, ours, first, second, bx, by, guard, gx, gy, fetch };
 }
 
 /** Inputs for every simulated player. The human's slot is filled by the caller. */
@@ -64,6 +72,7 @@ function think(m: Match, p: Player, v: View): Input {
   if (m.phase !== 'play') return go(m, p, Math.min(p.home[0], -3) * v.dir, p.home[1] * v.dir);
   if (m.ball.owner === p.id) return carry(m, p, v);
   if (p.role === 'Goalkeeper') return keep(m, p, v);
+  if (p.id === v.fetch) return go(m, p, 0, SPOTS[m.overload.spot].y, true);
   if (!v.carrier) {
     if (p.id === v.first) return go(m, p, v.bx, v.by, len(v.bx - p.x, v.by - p.y) > 5);
     if (p.id === v.second && (p.role === 'Enforcer' || p.role === 'Disruptor')) return go(m, p, v.bx, v.by, true);
@@ -88,6 +97,8 @@ function hunt(m: Match, p: Player, o: Player): Input {
     if (--brain.windup === 0) { brain.cooldown = Math.round((200 - (p.attr.AGR - 50) * 1.8) * (danger ? 0.4 : 0.8)); return { ...run, fire: true }; }
     return m.active === o.id && !run.sprint ? { ...run, x: run.x * 0.5, y: run.y * 0.5 } : run;
   }
+  // A thinking man lets the charge run out. Tanks and Enforcers find out the hard way.
+  if (charged(m) === o.team && p.attr.INT > 65 && m.power[o.team][SURGE] > 25) return d < 3 ? { ...run, x: 0, y: 0, sprint: false } : run;
   // The carrier gets a moment to look up before anyone may launch.
   if (d < 3.4 && brain.cooldown === 0 && p.fireHeld === 0 && m.brains[o.id].held > 20) brain.windup = m.active === o.id ? (danger ? 10 : 13) : 9;
   return run;
@@ -187,6 +198,8 @@ function breakerFor(m: Match, p: Player, range: number): { x: number; y: number 
 function carry(m: Match, p: Player, v: View): Input {
   const brain = m.brains[p.id];
   const gx = v.dir * ARENA.halfX, gd = len(gx - p.x, p.y), press = nearest(v.foes, p.x, p.y), keeper = p.role === 'Goalkeeper';
+  // Steel in front of their goal: keep the ball, turn a breaker, come back when it drops.
+  const shut = sealed(m, v.dir) && m.power[p.team ? 0 : 1][LOCKDOWN] > 20;
   // Simulated players let a carrier look up before they launch; a person does not. So a person closing in is
   // answered sooner, more often by a sharper mind, and never every time: hits must keep landing.
   const boss = m.players[m.active], hot = !keeper && !!boss && boss.team !== p.team && boss.mode === 'free' && len(boss.x - p.x, boss.y - p.y) < 4.5;
@@ -194,7 +207,7 @@ function carry(m: Match, p: Player, v: View): Input {
   const think = keeper ? 34 : hot && brain.alert ? 9 + Math.round((90 - p.attr.INT) * 0.25) : 24 + Math.round((90 - p.attr.INT) * 0.5);
   if (brain.held >= think && (brain.held - think) % (hot && brain.alert ? 6 : 10) === 0) {
     const eager = p.role === 'Striker' ? 1 : p.role === 'Playmaker' ? 0.75 : 0.6;
-    if (!keeper && gd < 9 + 8 * eager) {
+    if (!keeper && !shut && gd < 9 + 8 * eager + (charged(m) === p.team ? 4 : 0)) {
       const foe = v.foes.find((o) => o.role === 'Goalkeeper')!, side = foe.y > 0 ? -1 : 1;
       const ty = side * (1.4 + random(m) * 1.5);
       if (lane(v.foes.filter((o) => o !== foe), p.x, p.y, gx, ty) > 0.8 && random(m) < 0.75) return aimed(m, p, gx, ty, 34, gd > 9 && random(m) < 0.2);
@@ -217,9 +230,11 @@ function carry(m: Match, p: Player, v: View): Input {
   }
   if (keeper) return go(m, p, gx * -0.86, 0);
   // Dribble: toward goal, pushed away from whoever stands in front. Tanks barely care.
-  let x = gx - p.x, y = -p.y * 0.7; const n = len(x, y) || 1; x /= n; y /= n;
+  let x = gx * (shut ? 0.55 : 1) - p.x, y = -p.y * 0.7; const n = len(x, y) || 1; x /= n; y /= n;
   const want = gd > 18 && (p.role === 'Playmaker' || heldBy(m, p.team ? 0 : 1) >= 2) && heldBy(m, p.team) < 2 ? breakerFor(m, p, 20) : undefined;
   if (want) { const d = len(want.x - p.x, want.y - p.y); x = x * 0.7 + ((want.x - p.x) / d) * 0.4; y = y * 0.7 + ((want.y - p.y) / d) * 0.4; }
+  // An overload within a few strides is picked up on the way.
+  const o = m.overload; if (o.spot >= 0 && o.age > -25 && gd > 14) { const qx = -p.x, qy = SPOTS[o.spot].y - p.y, d = len(qx, qy); if (d < 7 && d > 0) { x += (qx / d) * 1.3; y += (qy / d) * 1.3; } }
   const fear = p.role === 'Tank' ? 0.5 : p.role === 'Striker' ? 2 : 1.4;
   for (const o of v.foes) {
     const dx = p.x - o.x, dy = p.y - o.y, d = len(dx, dy);

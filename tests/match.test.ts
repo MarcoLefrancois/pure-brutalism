@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ARENA, BALL_R, BREAKERS, SHUTTER, SHUTTERS, multiplier, shutterShut, NO_INPUT, attackDir, createMatch, step, type GameEvent, type Input, type Match } from '../src/core/match';
+import { ARENA, BALL_R, BREAKERS, OVERLOAD, LOCKDOWN, SURGE, DEAD_WEIGHT, SPOTS, SHUTTER, SHUTTERS, multiplier, shutterShut, NO_INPUT, attackDir, createMatch, step, type GameEvent, type Input, type Match } from '../src/core/match';
 import { aiInputs } from '../src/core/ai';
 import { play } from '../src/core/session';
 import { ARCHETYPE, type Attributes, type Role, type Squad } from '../src/core/squads';
@@ -153,6 +153,45 @@ describe('shutters', () => {
     const m = duel(); m.players[0].y = m.players[1].y = 14; const ev = run(m, 960, () => { m.ball.vx = 0; return [idle, idle]; }).filter((e) => e.type === 'shutter' && e.index === 0).map((e) => (e.type === 'shutter' ? e.move : ''));
     expect(ev).toEqual(['warn', 'shut', 'open', 'warn', 'shut', 'open']);
     m.gate = 300; expect([shutterShut(m, 0), shutterShut(m, 1)]).toEqual([true, false]);
+  });
+});
+
+describe('overloads', () => {
+  it('is announced, offered on the halfway line, then withdrawn', () => {
+    const m = duel(); m.overload.wait = 1; m.players[1].x = 20;
+    const ev = run(m, OVERLOAD.arm + OVERLOAD.stay + 5, () => [idle, idle]).filter((e) => e.type === 'overload');
+    expect(ev.map((e) => e.move)).toEqual(['warn', 'up', 'gone']); expect(m.overload.wait).toBeGreaterThan(OVERLOAD.gap - 10);
+  });
+  it('goes to the first one over it, once it is up, for five seconds', () => {
+    const m = duel(); Object.assign(m.overload, { kind: DEAD_WEIGHT, spot: 1, age: -10 }); Object.assign(m.players[1], { x: 0.5, y: 0 }); m.ball.x = 25;
+    expect(run(m, 8, () => [idle, idle]).some((e) => e.type === 'overload')).toBe(false);
+    const ev = run(m, 305, () => [idle, idle]).filter((e) => e.type === 'overload');
+    expect(ev.map((e) => e.move)).toEqual(['up', 'taken', 'end']); expect(ev[1]).toMatchObject({ team: 1, by: 1 });
+  });
+  it('Lockdown stops shots and runs at the goal of whoever took it, and only that one', () => {
+    const shoot = (team: 0 | 1) => { const m = duel(); m.power[team][LOCKDOWN] = 200; m.players[1].y = 14; Object.assign(m.ball, { x: 24, y: 0, z: 0.6, vx: 34, shooter: 0 }); return { ev: run(m, 25, () => [idle, idle]), m }; };
+    const mine = shoot(1); expect(mine.m.score).toEqual([0, 0]); expect(mine.ev.some((e) => e.type === 'clang')).toBe(true);
+    expect(shoot(0).m.score).toEqual([10, 0]);
+    const m = duel(); m.power[1][LOCKDOWN] = 200; m.players[1].y = 14; Object.assign(m.players[0], { x: 26, y: 0 }); m.ball.owner = 0;
+    run(m, 90, () => [{ ...idle, x: 1 }, idle]); expect(m.score).toEqual([0, 0]);
+  });
+  it('Surge strikes down the first opponent to touch the ball, once, and a friend not at all', () => {
+    const m = duel(); m.power[0][SURGE] = 200; Object.assign(m.ball, { x: 5, y: 0, z: 0.6, vx: 25, shooter: 0 });
+    const ev = run(m, 40, () => [idle, idle]); expect(ev.filter((e) => e.type === 'shock')).toHaveLength(1); expect(m.players[1].mode).toBe('down'); expect(m.power[0][SURGE]).toBe(0);
+    const f = duel(); f.power[0][SURGE] = 200; Object.assign(f.ball, { x: -13, y: 0, z: 0.6, vx: 14 }); run(f, 30, () => [idle, idle]); expect(f.ball.owner).toBe(0);
+  });
+  it('Surge punishes whoever tackles the carrier, who keeps the ball', () => {
+    const m = duel(); m.power[0][SURGE] = 200; Object.assign(m.players[1], { x: -6, y: 0, fx: -1, fy: 0 }); m.ball.owner = 0;
+    const ev = run(m, 20, (i) => [idle, { ...idle, fire: i === 1 }]); expect(ev.some((e) => e.type === 'shock')).toBe(true); expect(m.ball.owner).toBe(0); expect(m.players[0].mode).toBe('free');
+  });
+  it('a charged shot fells the keeper but does not go in by itself', () => {
+    const m = duel(undefined, 'Goalkeeper'); m.power[0][SURGE] = 200; Object.assign(m.players[1], { x: 28, y: 0 }); Object.assign(m.ball, { x: 18, y: 0, z: 0.6, vx: 34, shooter: 0 });
+    run(m, 60, () => [idle, idle]); expect(m.players[1].mode).toBe('down'); expect(m.score).toEqual([0, 0]);
+  });
+  it('Dead Weight slows the other side only, and a new kickoff clears everything', () => {
+    const m = duel(); m.power[0][DEAD_WEIGHT] = 250; m.players[0].y = 14; m.players[1].y = -14; m.ball.x = 25; m.ball.y = 5;
+    run(m, 60, () => [{ ...idle, x: 1 }, { ...idle, x: -1 }]); expect(-m.players[1].vx / m.players[0].vx).toBeCloseTo(OVERLOAD.slow, 2);
+    m.phase = 'goal'; m.timer = 1; run(m, 1, () => [idle, idle]); expect(m.power.flat().every((n) => n === 0)).toBe(true); expect(SPOTS.reduce((n, s) => n + s.y, 0)).toBe(0);
   });
 });
 

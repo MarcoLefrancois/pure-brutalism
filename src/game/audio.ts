@@ -120,6 +120,25 @@ export class Sound {
     else if (move === 'shut') { this.strike(0.4 * near, 0.4); this.voice('sine', 64, 38, 0.9 * near, 0.35, out); }
     else this.thud(260, 0.9 * near, 0.35, out);
   }
+  /** Stone hatch, then each overload in its own matter: gate, current, chain. */
+  overload(kind: number, move: 'warn' | 'up' | 'gone' | 'taken' | 'end', near: number): void {
+    if (!this.ctx) return; const k = 0.35 + 0.65 * near, out = this.stone(move === 'taken' ? 760 : 460, 0.5 * this.weight, 0.5);
+    if (move === 'warn') { this.thud(220, 0.8 * k, 0.8, out); this.voice('triangle', 82, 123, 0.4 * k, 0.9, out, 0.3); return; }
+    if (move === 'up') { this.voice('triangle', 147, 146, 0.55 * k, 0.3, out, 0.01); this.voice('triangle', 220, 219, 0.5 * k, 0.5, out, 0.01, 0.13); return; }
+    if (move !== 'taken') { this.thud(240, 0.6 * k, 0.3, out); return; }
+    this.cheer(0.12, 0.6);
+    if (kind === 0) { this.strike(0.75, 0.7); this.gong(0.5, 1.6, 87); }
+    else if (kind === 1) { this.voice('sawtooth', 55, 110, 0.4, 0.7, out, 0.1); for (let n = 0; n < 6; n++) this.thud(2200, 0.7, 0.03, out, n * 0.07 + Math.random() * 0.04); }
+    else { this.strike(0.6, 0.3); this.voice('sine', 70, 34, 0.9, 0.6, out); for (let n = 0; n < 7; n++) this.voice('triangle', 420 - n * 24, 300 - n * 18, 0.22, 0.09, out, 0.002, 0.08 + n * 0.055); }
+  }
+  /** One spark of the current that crawls over the charged ball. */
+  spark(near: number): void { if (this.ctx && near > 0.1) this.hiss(1500 + Math.random() * 1500, 2.5, 0.16 * near, 0.03 + Math.random() * 0.03, 0.4); }
+  /** The whole charge at once, like an industrial taser, with the body behind it. */
+  shock(near: number): void {
+    if (!this.ctx) return; const k = 0.4 + 0.6 * near, out = this.stone(1100, 0.55 * this.weight, 0.5); this.strike(0.65 * k, 0.4);
+    for (let n = 0; n < 9; n++) { this.thud(2600, 0.95 * k * 0.9 ** n, 0.035, out, n * 0.042); this.voice('sawtooth', 98, 92, 0.42 * k * 0.88 ** n, 0.036, out, 0.002, n * 0.042); }
+    this.cheer(0.18, 0.8);
+  }
   clang(hard: number, near: number): void { if (this.ctx && near > 0.08) { this.strike((0.3 + 0.35 * hard) * near, 0.55); this.gong(0.35 * hard * near, 0.9, 123); } }
   clock(long: boolean): void { if (this.ctx) { this.gong(long ? 0.6 : 0.35, long ? 2.4 : 1.1, long ? 98 : 131); if (long) this.cheer(0.12); } }
   goal(): void { if (!this.ctx) return; this.strike(1, 0.8); this.wobble(0.8, 3); this.gong(0.85, 3, 82); this.cheer(0.2, 1.6); }

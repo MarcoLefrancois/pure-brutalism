@@ -37,7 +37,7 @@ kbd { font: inherit; background: var(--panel); border: 1px solid var(--border); 
 .vignette { position: fixed; inset: 0; pointer-events: none; background: radial-gradient(ellipse at 50% 46%, transparent 52%, rgba(4, 5, 8, .62) 100%); }
 main, #tag { display: none; }
 body[data-screen="title"] #title, body[data-screen="match"] #tag { display: block; } body[data-screen="lineup"] #lineup { display: grid; }
-body:not([data-screen="match"]) :is(#board, #power, #fps, .stamina, #hint, #banner, #panel, #tag) { display: none !important; }
+body:not([data-screen="match"]) :is(#board, #power, #boosts, #fps, .stamina, #hint, #banner, #panel, #tag) { display: none !important; }
 main button { font: inherit; color: var(--bone); background: none; border: 0; cursor: pointer; text-align: left; }
 #lineup { position: fixed; inset: 0; grid-template-columns: 1fr minmax(260px, 320px) 1fr; gap: 20px; padding: clamp(20px, 4vh, 48px) clamp(20px, 4vw, 64px); }
 #lineup h2 { margin: 0; font: 400 clamp(38px, 6.4vw, 96px)/.95 var(--heavy); color: var(--bone); } #lineup p { margin: 4px 0 0; max-width: 30ch; font-size: 16px; }
@@ -74,7 +74,13 @@ body.goal :is(#hint, .stamina, #panel) { visibility: hidden; }
 #power i { height: 12px; background: rgba(233, 226, 210, .28); border: 1px solid rgba(8, 9, 11, .8); } #power #br1 { transform: translateY(9px); }
 #power i[data-team="0"] { background: var(--cyan); } #power i[data-team="1"] { background: var(--red); }
 #power b { font: 400 30px/1 var(--heavy); text-shadow: 0 2px 6px #000; } #mult-a { color: var(--cyan); text-align: right; } #mult-b { color: #ff6a5a; }
-@media (max-width: 900px), (max-aspect-ratio: 11/10) { #power { top: 60px; } }
+#boosts { position: fixed; top: 112px; left: 50%; transform: translateX(-50%); display: grid; grid-template-columns: 1fr 1fr; gap: 12px; width: min(360px, 92vw); }
+#boosts div { display: grid; gap: 5px; align-content: start; justify-items: end; } #boost-b { justify-items: start !important; }
+#boosts span { position: relative; padding: 3px 12px 7px; font: 400 21px/1.1 var(--heavy); color: #fff; background: rgba(10, 11, 14, .86); border-bottom: 0; text-transform: uppercase; animation: pop .22s ease-out; } #boosts span[hidden] { display: none; }
+#boost-a span { border-left: 5px solid var(--cyan); } #boost-b span { border-right: 5px solid var(--red); }
+#boosts span::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 4px; background: var(--tint); transform-origin: left; transform: scaleX(var(--left)); }
+@keyframes pop { from { transform: scale(1.35); } }
+@media (max-width: 900px), (max-aspect-ratio: 11/10) { #power { top: 60px; } #boosts { top: 100px; } }
 
 /* Title: the sign and the two players are placed in 3D from the frame; the menu takes the space they leave. */
 #title { position: fixed; inset: 0; background: radial-gradient(ellipse 62vw 68vh at 0% 100%, rgba(6, 7, 9, .92) 35%, transparent); }

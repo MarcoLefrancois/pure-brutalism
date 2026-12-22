@@ -1,4 +1,4 @@
-import { BREAKERS, NO_INPUT, attackDir, createMatch, type Input, type Match } from './src/core/match';
+import { BREAKERS, SPOTS, NO_INPUT, attackDir, createMatch, type Input, type Match } from './src/core/match';
 import { play } from './src/core/session';
 // Simple human strategies against the AI: none of them should win every time.
 const [mode = 'rush', n = '60'] = process.argv.slice(2);
@@ -12,7 +12,8 @@ function person(m: Match): Input {
     // Always goes for the breakers first, then shoots.
     if (mode === 'breaker') { const i = m.breakers.findIndex((o, k) => o !== 0 && Math.hypot(BREAKERS[k].x - me.x, BREAKERS[k].y - me.y) < 16); if (i >= 0) { x = BREAKERS[i].x - me.x; y = BREAKERS[i].y - me.y; fire = Math.hypot(x, y) < 10 && m.tick % 14 < 4; } else fire = me.x * d > 12 && m.tick % 14 < 4; }
     if (mode === 'mix') fire = (me.x * d > 15 || m.brains[me.id].held % 70 > 60) && m.tick % 14 < 4;
-  } else { const o = m.players[b.owner] ?? b; x = o.x - me.x; y = o.y - me.y; fire = b.owner >= 9 && Math.hypot(x, y) < 3.4 && m.tick % 8 < 3; }
+    if (mode === 'fetch') fire = me.x * d > 12 && m.tick % 14 < 4;
+  } else if (mode === 'fetch' && m.overload.spot >= 0 && Math.hypot(me.x, SPOTS[m.overload.spot].y - me.y) < 14) { x = -me.x; y = SPOTS[m.overload.spot].y - me.y; } else { const o = m.players[b.owner] ?? b; x = o.x - me.x; y = o.y - me.y; fire = b.owner >= 9 && Math.hypot(x, y) < 3.4 && m.tick % 8 < 3; }
   const q = Math.hypot(x, y) || 1;
   return mode === 'idle' ? NO_INPUT : { x: key(x / q), y: key(y / q), sprint: m.tick % 240 < 130, fire, curve: false };
 }
