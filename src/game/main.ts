@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import './style.css';
-import { INJURY_TICKS, BREAKER, ENERGY, breathOf, KINDS, OVERLOAD, SPOTS, charged, SHUTTERS, heldBy, multiplier, shutterLift, shutterWarns, BALL_R, TICK, attackDir, createMatch, type GameEvent, type Match, GOAL_TICKS } from '../core/match';
+import { synergy, INJURY_TICKS, BREAKER, ENERGY, breathOf, KINDS, OVERLOAD, SPOTS, charged, SHUTTERS, heldBy, multiplier, shutterLift, shutterWarns, BALL_R, TICK, attackDir, createMatch, type GameEvent, type Match, GOAL_TICKS } from '../core/match';
 import { play } from '../core/session';
 import { CELEBRATIONS, type Celebration } from './celebrate';
 import { MASS, type Role } from '../core/squads';
@@ -81,6 +81,7 @@ interface Snap { p: { x: number; y: number }[]; b: THREE.Vector3 }
 const snap = (): Snap => ({ p: match.players.map(({ x, y }) => ({ x, y })), b: new THREE.Vector3(match.ball.x, match.ball.z, match.ball.y) });
 let prev = snap(), now = snap();
 const hurt = new Float32Array(18), smoulder = new Float32Array(18);
+const wake = match.players.map(() => 0);
 const label = (id: number) => { const p = match.players[id]; return `${p.number} ${p.name ? `${p.name} · ` : ''}${p.role}`; };
 function say(big: string, small: string, team?: 0 | 1): void {
   $('banner').hidden = !big; $('banner-big').textContent = big; $('banner-small').textContent = small;
@@ -96,6 +97,7 @@ function onEvent(e: GameEvent): void {
       if (big) { trauma = Math.min(1, trauma + (e.heavy ? 0.65 + 0.35 * e.power : 0.34 + 0.2 * e.power)); kick.set(e.dx, e.dy).multiplyScalar(e.heavy ? 1.3 : 0.5); }
       debris.burst(e.x, 1.3, e.y, e.heavy ? 40 : 14, e.heavy ? 11 : 7, COLORS.amber, 0.13, e.dx * 7, e.dy * 7);
       debris.burst(e.x, 0.3, e.y, e.heavy ? 22 : 8, 6, 0x8b94a3, 0.2, e.dx * 4, e.dy * 4);
+      { const by = match.players[e.by]; if (match.squads[by.team].synergy === 'Heavy Impact' && synergy(match, by.team) > 0) { sound.press(big ? 1 : near * 0.55); stage.dust(e.x, e.y, e.heavy ? 2 : 1.3); debris.burst(e.x, 1, e.y, 10, 6, COLORS.red, 0.12, e.dx * 5, e.dy * 5); } }
       if (mine) controls.rumble(e.heavy ? 0.7 + 0.3 * e.power : 0.4 + 0.3 * e.power, 0.4, e.heavy ? 260 + 400 * e.power : 130);
       break;
     }
@@ -115,6 +117,7 @@ function onEvent(e: GameEvent): void {
       debris.burst(e.x, 1.7, e.y * 0.97, 34 + 14 * e.held, 10, c, 0.11, 0, -Math.sign(e.y) * 5); trauma = Math.min(1, trauma + 0.2 + 0.1 * e.held); if (match.players[e.by].team === 0) controls.rumble(0.1, 0.9, 80);
       $('power').animate([{ transform: 'translateX(-50%) scale(1.22)' }, { transform: 'translateX(-50%) scale(1)' }], { duration: 260, easing: 'ease-out' }); break;
     }
+    case 'rally': { sound.rally(); stage.crowd.excite(1.1); match.players.forEach((p) => { if (p.team === e.team && !p.out) { wake[p.id] = 1; stage.dust(p.x, p.y, 1); } }); if (e.team === 0) controls.rumble(0.5, 0.2, 380); break; }
     case 'injury': {
       sound.injury(); trauma = 1; spot = undefined; stage.crowd.excite(2.2); hurt[e.victim] = 1; debris.burst(e.x, 1.2, e.y, 46, 9, COLORS.amber, 0.12); controls.rumble(1, 1, 700);
       say(`${label(e.victim).toUpperCase()} IS OUT`, `+${e.points} points ${match.squads[e.team].short} · ${e.on ? `${e.on.number} ${e.on.role} comes on` : 'Bench empty'}`, e.team); break;
@@ -165,7 +168,7 @@ function tick(): void {
   const input = controls.read(), pressed = input.curve && !switchHeld; switchHeld = input.curve;
   const was = match.phase; prev = now; play(match, demo ? undefined : input, pressed, tuning); now = snap();
   // Kickoff teleports everyone: do not interpolate across it.
-  if (match.phase === 'kickoff' && was !== 'kickoff') { prev = now; past.length = 0; hurt.fill(0); closeUp = 0; scorer = -1; if (was === 'injury') { field(); gantry.park(); } if (was !== 'half') say('', ''); else say('SECOND HALF', '', undefined); }
+  if (match.phase === 'kickoff' && was !== 'kickoff') { prev = now; past.length = 0; hurt.fill(0); wake.fill(0); closeUp = 0; scorer = -1; if (was === 'injury') { field(); gantry.park(); } if (was !== 'half') say('', ''); else say('SECOND HALF', '', undefined); }
   match.events.forEach(onEvent);
 }
 
@@ -187,7 +190,9 @@ function draw(dt: number, a: number): void {
     f.update(fdt, { pose, vx: p.vx, vz: p.vy, carrying: match.ball.owner === i, left: p.timer, side: p.side * (Math.sin(f.root.rotation.y) > 0 ? -1 : 1), reach: p.reach, act, tired: match.phase === 'over' ? 0 : THREE.MathUtils.clamp(1.3 - p.energy / ENERGY.low, 0, 1) * +(p.energy < ENERGY.low), gaze: goalie ? Math.atan2(Math.sin(bear), Math.cos(bear)) : undefined });
     if (gone) { f.root.updateMatrixWorld(true); f.bones.chest.getWorldPosition(harness); if (since < GRAB) harness.y = 0.9; else harness.y += 0.35; gantry.update(since, r.x, r.y, harness); }
     if (p.energy < ENERGY.low && (smoulder[i] -= fdt) <= 0) { smoulder[i] = 0.07 + 0.16 * (p.energy / ENERGY.low) + Math.random() * 0.04; stage.smoke(f.root.position.x + (Math.random() - 0.5) * 0.25, f.root.position.y + (p.mode === 'down' && !gone ? 0.6 : 1.8), f.root.position.z + (Math.random() - 0.5) * 0.25); }
-    f.material.emissive.setRGB(1, 0.85, 0.6); hurt[i] = Math.max(0, hurt[i] - fdt * 7); f.material.emissiveIntensity = hurt[i];
+    // The pack lights up in its colour, twice, in time with the stand.
+    hurt[i] = Math.max(0, hurt[i] - fdt * 7); wake[i] = Math.max(0, wake[i] - fdt / 1.7); const beat = wake[i] * Math.abs(Math.cos((1 - wake[i]) * Math.PI * 2)) * 0.36;
+    if (hurt[i] >= beat) f.material.emissive.setRGB(1, 0.85, 0.6); else f.material.emissive.setHex(p.team ? COLORS.red : COLORS.cyan); f.material.emissiveIntensity = Math.max(hurt[i], beat);
   });
   if (match.ball.owner >= 0) lastOn = match.ball.owner;
   const lead = match.active >= 0 ? match.active : lastOn, me = figures[lead].root.position, p0 = match.players[lead], owner = match.players[match.ball.owner];
@@ -238,6 +243,8 @@ function draw(dt: number, a: number): void {
 }
 
 const chips = ['boost-a', 'boost-b'].map((id) => KINDS.map((name, kind) => { const el = document.createElement('span'); el.textContent = name; el.style.setProperty('--tint', `#${OVERLOAD_COLORS[kind].toString(16)}`); el.hidden = true; $(id).append(el); return el; }));
+/** The club's own strength: lit while it works, its bar shorter with every starter carried off. */
+const plates = (['boost-a', 'boost-b'] as const).map((id, team) => { const el = document.createElement('span'); el.className = 'synergy'; el.textContent = match.squads[team].synergy ?? ''; el.style.setProperty('--tint', `var(--${team ? 'red' : 'cyan'})`); el.hidden = true; $(id).prepend(el); return el; });
 const shown: Record<string, string> = {};
 /** Writes to the page only when a value changes. */
 function put(id: string, text: string): void { if (shown[id] !== text) { shown[id] = text; $(id).textContent = text; } }
@@ -249,6 +256,7 @@ function board(): void {
   for (const [id, team] of [['mult-a', 0], ['mult-b', 1]] as const) { put(id, heldBy(match, team) > 1 ? `×${multiplier(match, team)}` : ''); }
   match.power.forEach((left, team) => left.forEach((n, kind) => { const el = chips[team][kind]; if (el.hidden !== n <= 0) el.hidden = n <= 0; if (n > 0) el.style.setProperty('--left', String(n / OVERLOAD.lasts)); }));
   (['bench-a', 'bench-b'] as const).forEach((id, team) => { const n = String(match.bench[team].length); if ($(id).dataset.n !== n) $(id).dataset.n = n; });
+  plates.forEach((el, team) => { const n = synergy(match, team as 0 | 1); if (el.hidden !== n <= 0) el.hidden = n <= 0; if (n > 0) el.style.setProperty('--left', n.toFixed(2)); });
   put('arrow-a', right ? '▶' : '◀'); put('arrow-b', right ? '◀' : '▶');
   stage.goals.forEach((g, i) => g.emissive.setHex((i === 1) === right ? COLORS.cyan : COLORS.red));
 }
@@ -268,7 +276,7 @@ function frame(t: number): void {
   draw(dt, bank / TICK);
 }
 
-function reset(): void { match = createMatch((Math.random() * 1e9) | 0); prev = now = snap(); past.length = 0; hurt.fill(0); say('', ''); scorer = -1; bank = 0; stage.clean(); gantry.park(); field(); }
+function reset(): void { match = createMatch((Math.random() * 1e9) | 0); prev = now = snap(); past.length = 0; hurt.fill(0); wake.fill(0); say('', ''); scorer = -1; bank = 0; stage.clean(); gantry.park(); field(); }
 function open(to: 'title' | 'lineup' | 'match', watch = false): void {
   paused = false; $('paused').hidden = true; if (to !== 'title') sound.unlock();
   if (to === 'match') { demo = watch; reset(); stage.crowd.excite(1); sound.clock(true); figures.forEach((f, i) => { f.root.rotation.y = Math.atan2(match.players[i].fx, match.players[i].fy); }); }

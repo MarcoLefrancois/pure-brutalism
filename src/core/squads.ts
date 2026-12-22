@@ -2,7 +2,9 @@
 export type Role = 'Goalkeeper' | 'Tank' | 'Enforcer' | 'Disruptor' | 'Playmaker' | 'Striker';
 export interface Attributes { AGR: number; ATT: number; DEF: number; SPD: number; THR: number; POW: number; STA: number; INT: number }
 export interface Member { role: Role; number: number; name?: string; home: [number, number]; attr: Attributes }
-export interface Squad { club: string; short: string; members: Member[]; bench?: Member[] }
+/** What a club's Starting Nine has that no other has. */
+export type Synergy = 'Pack Mentality' | 'Heavy Impact';
+export interface Squad { club: string; short: string; synergy?: Synergy; members: Member[]; bench?: Member[] }
 
 const a = (AGR: number, ATT: number, DEF: number, SPD: number, THR: number, POW: number, STA: number, INT: number): Attributes => ({ AGR, ATT, DEF, SPD, THR, POW, STA, INT });
 export const ARCHETYPE: Record<Role, Attributes> = {
@@ -23,12 +25,12 @@ const build = (roles: Role[], names: Record<number, string>): Member[] =>
 const reserve = (roles: Role[]): Member[] => roles.map((role, i) => ({ role, number: 10 + i, home: [-5, 0], attr: { ...ARCHETYPE[role] } }));
 
 export const BOILERMEN: Squad = {
-  club: 'New Sheffield Boilermen', short: 'BOILERMEN',
+  club: 'New Sheffield Boilermen', short: 'BOILERMEN', synergy: 'Pack Mentality',
   members: build(['Goalkeeper', 'Tank', 'Disruptor', 'Enforcer', 'Playmaker', 'Disruptor', 'Striker', 'Striker', 'Striker'], { 7: 'Mercer', 8: 'Ramsden' }),
   bench: reserve(['Striker', 'Disruptor', 'Enforcer']),
 };
 export const ANVIL: Squad = {
-  club: 'Krasnometal Anvil', short: 'ANVIL',
+  club: 'Krasnometal Anvil', short: 'ANVIL', synergy: 'Heavy Impact',
   members: build(['Goalkeeper', 'Tank', 'Disruptor', 'Enforcer', 'Playmaker', 'Enforcer', 'Striker', 'Tank', 'Striker'], { 7: 'Morozov' }),
   bench: reserve(['Striker', 'Enforcer', 'Tank']),
 };

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ENERGY, INJURY, INJURY_TICKS, damageOf, ARENA, BALL_R, BREAKER, BREAKERS, OVERLOAD, LOCKDOWN, SURGE, DEAD_WEIGHT, SPOTS, SHUTTER, SHUTTERS, multiplier, shutterShut, NO_INPUT, attackDir, createMatch, step, type GameEvent, type Input, type Match } from '../src/core/match';
+import { ENERGY, INJURY, INJURY_TICKS, SYNERGY, synergy, damageOf, ARENA, BALL_R, BREAKER, BREAKERS, OVERLOAD, LOCKDOWN, SURGE, DEAD_WEIGHT, SPOTS, SHUTTER, SHUTTERS, multiplier, shutterShut, NO_INPUT, attackDir, createMatch, step, type GameEvent, type Input, type Match } from '../src/core/match';
 import { aiInputs } from '../src/core/ai';
 import { play } from '../src/core/session';
 import { ARCHETYPE, type Attributes, type Role, type Squad } from '../src/core/squads';
@@ -249,7 +249,7 @@ describe('full match', () => {
       play(m, human ? person(i) : undefined, i % 90 === 0); sides.add(attackDir(m, 0));
       const b = m.ball;
       if (!(Math.abs(b.x) <= ARENA.halfX - BALL_R + 1e-9 && Math.abs(b.y) <= ARENA.halfY - BALL_R + 1e-9)) throw new Error(`ball out at ${i}: ${b.x},${b.y}`);
-      for (const p of m.players) if (!(Math.abs(p.x) <= ARENA.halfX && Math.abs(p.y) <= ARENA.halfY)) throw new Error(`player ${p.id} out at ${i}`);
+      for (const p of m.players) if (!p.out && !(Math.abs(p.x) <= ARENA.halfX && Math.abs(p.y) <= ARENA.halfY)) throw new Error(`player ${p.id} out at ${i}`);
       if (human && m.players[m.active].team !== 0) throw new Error('control left the team');
     }
     return { m, sides, state: JSON.stringify(m) };
@@ -311,4 +311,30 @@ describe('injuries', () => {
     let guard = 0; while (m.phase !== 'over' && guard++ < 60000) { play(m); expect(m.ball.owner).not.toBe(6); } expect(m.phase).toBe('over'); expect(m.players[6].y).toBe(-80);
   });
   it('spares anyone who still has energy', () => { const m = real(); expect(break_(m, 6, 16, 90)).toBeUndefined(); expect(m.players[6].energy).toBeLessThan(90); expect(m.phase).toBe('play'); });
+});
+
+describe('line synergies', () => {
+  const real = () => { const m = createMatch(3); m.phase = 'play'; return m; };
+  /** Energy taken by one identical tackle. */
+  const cost = (m: Match, by: number, on: number) => {
+    m.players.forEach((p, i) => { if (i !== by && i !== on) p.y = p.team ? 15 : -15; }); Object.assign(m.ball, { x: 20, y: -10, owner: -1, vx: 0, vy: 0 });
+    Object.assign(m.players[by], { x: -8, y: 0, fx: 1, fy: 0, vx: 6 }); Object.assign(m.players[on], { x: -5.6, y: 0, vx: 0 });
+    run(m, 20, (i) => m.players.map((p) => (p.id === by ? { ...idle, x: 1, fire: i < 2 } : idle))); return 100 - m.players[on].energy;
+  };
+  it('the pack is up only while its team is behind, and says so once', () => {
+    const m = real(), quiet = () => m.players.map(() => idle); expect(synergy(m, 0)).toBe(0); m.score = [0, 2]; expect(synergy(m, 0)).toBe(1);
+    expect(run(m, 30, quiet).filter((e) => e.type === 'rally')).toEqual([{ type: 'rally', team: 0 }]); m.score = [2, 2]; expect(synergy(m, 0)).toBe(0);
+  });
+  it('the pack hits harder while behind', () => { const even = real(), behind = real(); behind.score = [0, 2]; expect(cost(behind, 3, 15)).toBeGreaterThan(cost(even, 3, 15)); });
+  it('the pack lasts longer while behind', () => {
+    const left = (score: [number, number]) => { const m = real(); m.score = score; Object.assign(m.players[6], { x: -20, y: -12 }); run(m, 60, () => m.players.map((p) => (p.id === 6 ? { ...idle, x: 1, sprint: true } : idle))); return m.players[6].stamina; };
+    expect(left([0, 2])).toBeGreaterThan(left([0, 0]));
+  });
+  it('Heavy Impact costs more energy, whatever the score', () => {
+    const plain = real(); plain.squads = [plain.squads[0], { ...plain.squads[1], synergy: undefined }]; expect(cost(real(), 16, 6) / cost(plain, 16, 6)).toBeCloseTo(1 + SYNERGY.impact);
+  });
+  it('fades with every starter carried off, not with a substitute', () => {
+    const m = real(), carry = (id: number) => { m.phase = 'injury'; m.timer = 1; m.hurt = id; run(m, 2, () => m.players.map(() => idle)); };
+    carry(16); expect(synergy(m, 1)).toBeCloseTo(2 / 3); carry(16); expect(synergy(m, 1)).toBeCloseTo(2 / 3); carry(15); carry(14); expect(synergy(m, 1)).toBeCloseTo(0);
+  });
 });

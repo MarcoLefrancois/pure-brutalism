@@ -163,6 +163,14 @@ export class Sound {
   clang(hard: number, near: number): void { if (this.ctx && near > 0.08) { this.strike((0.3 + 0.35 * hard) * near, 0.55); this.gong(0.35 * hard * near, 0.9, 123); } }
   clock(long: boolean): void { if (this.ctx) { this.gong(long ? 0.6 : 0.35, long ? 2.4 : 1.1, long ? 98 : 131); if (long) this.cheer(0.12); } }
   goal(): void { if (!this.ctx) return; this.strike(1, 0.8); this.wobble(0.8, 3); this.gong(0.85, 3, 82); this.cheer(0.2, 1.6); }
+  /** The pack wakes: the whole stand stamps twice and claps once, and the men grunt under it. */
+  rally(): void {
+    if (!this.ctx) return; const out = this.stone(420, 0.8 * this.weight, 0.6), clap = this.stone(1300, 0.45 * this.weight, 0.5);
+    for (const bar of [0, 0.84]) { for (const at of [0, 0.21]) { this.thud(190, 1.5, 0.22, out, bar + at); this.voice('sine', 74, 44, 0.8, 0.26, out, 0.005, bar + at); } for (const at of [0.42, 0.435, 0.455]) this.thud(1500, 0.55, 0.06, clap, bar + at); }
+    this.cheer(0.16, 1.9);
+  }
+  /** Heavy Impact: something big gives way a moment after the hit. */
+  press(near: number): void { if (!this.ctx || near < 0.08) return; const out = this.stone(300, 0.7 * this.weight, 0.5); this.voice('sine', 58, 30, 0.9 * near, 0.45, out, 0.004, 0.03); this.thud(210, 1.1 * near, 0.35, out, 0.04); }
   /** Gloves on a steel ball: a flat slap when held, a hollow punch when beaten away. */
   save(caught: boolean, hard: number): void {
     if (!this.ctx) return; const out = this.stone(caught ? 900 : 620, 0.55 * this.weight, 0.35);

@@ -66,6 +66,7 @@ export type Phase = 'kickoff' | 'play' | 'goal' | 'injury' | 'half' | 'over';
 export type GameEvent =
   | { type: 'goal'; team: 0 | 1; by: number; x: number; points: number }
   | { type: 'injury'; victim: number; by: number; team: 0 | 1; points: number; x: number; y: number; on?: Member }
+  | { type: 'rally'; team: 0 | 1 }
   | { type: 'spent'; by: number; victim: number; x: number; y: number }
   | { type: 'spring'; index: number; x: number; y: number }
   | { type: 'breaker'; index: number; team: 0 | 1; by: number; held: number; speed: number; x: number; y: number }
@@ -106,6 +107,8 @@ export interface Match {
   squads: [Squad, Squad];
   /** Who can still come on, and who is being carried off (-1 when nobody is). */
   bench: [Member[], Member[]]; hurt: number;
+  /** Starters carried off, by team: the synergy goes with them. `rally`: whether the pack was up on the last tick. */
+  lost: [number, number]; rally: [boolean, boolean];
   events: GameEvent[];
 }
 
@@ -119,6 +122,18 @@ const enlist = (m: Member, team: 0 | 1, id: number): Player => ({
 export const GOAL_TICKS = 210;
 /** Time for the Gantry to come, take hold and lift. The clock is stopped. */
 export const INJURY_TICKS = 200;
+/**
+ * Line synergies. Pack Mentality: while behind, the team runs longer, tackles harder and loses less energy when hit.
+ * Heavy Impact: tackles cost more energy, and so injure more. Each starter carried off takes a third of it away.
+ * The notebook gives the pack 10 %; it takes 20 % to bring the Boilermen level with the Anvil (50 % of 1300 matches).
+ */
+export const SYNERGY = { pack: 0.2, impact: 0.1, fade: 1 / 3 };
+export function synergy(m: Match, team: 0 | 1): number {
+  const name = m.squads[team].synergy, on = name === 'Heavy Impact' || (name === 'Pack Mentality' && m.score[team] < m.score[1 - team]);
+  return on ? Math.max(0, 1 - m.lost[team] * SYNERGY.fade) : 0;
+}
+const pack = (m: Match, team: 0 | 1) => (m.squads[team].synergy === 'Pack Mentality' ? 1 + SYNERGY.pack * synergy(m, team) : 1);
+const impact = (m: Match, team: 0 | 1) => (m.squads[team].synergy === 'Heavy Impact' ? 1 + SYNERGY.impact * synergy(m, team) : 1);
 /** Notebook formula: 12 % at zero energy, plus half of the damage beyond it. */
 export const INJURY = { base: 0.12, excess: 0.005 };
 
@@ -130,7 +145,7 @@ export function createMatch(seed = 2075, squads: [Squad, Squad] = [BOILERMEN, AN
     players, brains: players.map(() => ({ windup: 0, cooldown: 0, held: 0, wait: 0, roam: 0, alert: false })),
     ball: { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, owner: -1, shooter: -1, aftertouch: 0, chain: 0 },
     pylons: [[-14, -8, 1], [14, -8, -1], [-14, 8, -1], [14, 8, 1]].map(([x, y, twist]) => ({ x, y, hits: 0, twist })),
-    breakers: [-1, -1, -1], springs: [0, 0, 0], overload: { kind: 0, spot: -1, age: 0, wait: 0 }, power: [[0, 0, 0], [0, 0, 0]], gate: 0, active: -1, activeFor: 0, squads, bench: [[...(squads[0].bench ?? [])], [...(squads[1].bench ?? [])]], hurt: -1, events: [],
+    breakers: [-1, -1, -1], springs: [0, 0, 0], overload: { kind: 0, spot: -1, age: 0, wait: 0 }, power: [[0, 0, 0], [0, 0, 0]], gate: 0, active: -1, activeFor: 0, squads, bench: [[...(squads[0].bench ?? [])], [...(squads[1].bench ?? [])]], hurt: -1, lost: [0, 0], rally: [false, false], events: [],
   };
   kickoff(m);
   return m;
@@ -236,9 +251,12 @@ export function step(m: Match, inputs: (Input | undefined)[], t: Tuning = defaul
   if (!live && --m.timer <= 0) return nextPhase(m, t);
   if (live) {
     m.gate++; overloads(m); springs(m);
+    // Told once play is on again, so that it never drowns under a goal.
+    for (const team of [0, 1] as const) { const up = m.squads[team].synergy === 'Pack Mentality' && synergy(m, team) > 0; if (up && !m.rally[team]) m.events.push({ type: 'rally', team }); m.rally[team] = up; }
     SHUTTERS.forEach((_, index) => { const b = beat(m, index, 0); if (b === SHUTTER.open - SHUTTER.warn) m.events.push({ type: 'shutter', index, move: 'warn' }); if (b === SHUTTER.open) m.events.push({ type: 'shutter', index, move: 'shut' }); if (b === 0) m.events.push({ type: 'shutter', index, move: 'open' }); });
   }
-  m.players.forEach((p, i) => movePlayer(p, read(i), m.ball.owner === i, t, m.power[p.team ? 0 : 1][DEAD_WEIGHT] > 0 ? OVERLOAD.slow : 1));
+  const grit = [pack(m, 0), pack(m, 1)];
+  m.players.forEach((p, i) => movePlayer(p, read(i), m.ball.owner === i, t, m.power[p.team ? 0 : 1][DEAD_WEIGHT] > 0 ? OVERLOAD.slow : 1, grit[p.team]));
   // A keeper shuffles sideways with the eyes on the ball.
   for (const p of m.players) if (p.role === 'Goalkeeper' && p.mode === 'free' && m.ball.owner !== p.id) { const dx = m.ball.x - p.x, dy = m.ball.y - p.y, d = len(dx, dy); if (d > 1) { p.fx = dx / d; p.fy = dy / d; } }
   separate(m.players);
@@ -273,7 +291,7 @@ function nextOn(m: Match, p: Player): Member | undefined {
 }
 
 function replace(m: Match, p: Player): void {
-  const on = nextOn(m, p);
+  const on = nextOn(m, p); if (m.squads[p.team].members.some((q) => q.number === p.number)) m.lost[p.team]++;
   m.brains[p.id] = { windup: 0, cooldown: 0, held: 0, wait: 0, roam: 0, alert: false };
   // Far from everything, so that nobody marks, passes to or runs into him.
   if (!on) { Object.assign(p, { out: true, mode: 'down', timer: 0, x: 0, y: -80, vx: 0, vy: 0 }); return; }
@@ -382,13 +400,13 @@ function dive(m: Match, p: Player, d: Dive): void {
   p.vy = d.vy; p.vx *= 0.2; m.events.push({ type: 'dive', by: p.id });
 }
 
-function movePlayer(p: Player, input: Input, hasBall: boolean, t: Tuning, load = 1): void {
+function movePlayer(p: Player, input: Input, hasBall: boolean, t: Tuning, load = 1, grit = 1): void {
   if (p.out) return;
   if (p.noPickup > 0) p.noPickup--;
   const mag = len(input.x, input.y);
   const moving = mag > 0.15;
   const sprinting = p.mode === 'free' && input.sprint && moving && p.stamina > 0;
-  p.stamina = Math.max(0, Math.min(breathOf(p), p.stamina + (sprinting ? -0.45 * (1.7 - p.attr.STA / 100) : 0.22) * TICK));
+  p.stamina = Math.max(0, Math.min(breathOf(p), p.stamina + (sprinting ? (-0.45 * (1.7 - p.attr.STA / 100)) / grit : 0.22 * grit) * TICK));
   if (p.mode === 'free') {
     const nx = moving ? input.x / Math.max(1, mag) : 0;
     const ny = moving ? input.y / Math.max(1, mag) : 0;
@@ -460,7 +478,7 @@ function separate(players: Player[]): void {
 }
 
 function resolveTackle(m: Match, i: number, t: Tuning): void {
-  const p = m.players[i];
+  const p = m.players[i], pow = p.attr.POW * pack(m, p.team);
   pushOut(m, p); shutterBody(m, p);
   if (p.mode !== 'tackle') return;
   const o = m.players.find((q) => {
@@ -475,12 +493,12 @@ function resolveTackle(m: Match, i: number, t: Tuning): void {
   // Closing speed: about 9 m/s when catching a runner from behind, 33 m/s in a head-on sprint.
   const closing = (p.vx - o.vx) * p.fx + (p.vy - o.vy) * p.fy;
   const speed = Math.max(0, Math.min(1, (closing - 9) / 24));
-  const power = Math.max(0, Math.min(1, speed * (0.65 + p.attr.POW / 200) + (p.attr.POW - 70) * 0.004));
+  const power = Math.max(0, Math.min(1, speed * (0.65 + pow / 200) + (pow - 70) * 0.004));
   const involved = m.active === p.id || m.active === o.id;
   // Follow-through: a heavy body keeps going through the one it hits.
   const through = 0.2 + 0.2 * p.mass; p.mode = 'recover'; p.vx *= through; p.vy *= through;
   // A Tank shrugs off a weak tackle: force against resistance, both on the archetype attributes.
-  const force = speed * 0.5 + p.attr.POW * 0.006 + p.attr.AGR * 0.002 + (p.heavy ? 0.12 : 0) + (p.mass - 1) * 0.12 - ENERGY.weak * worn(p), resist = (o.mass - 1) * 0.12 + o.attr.DEF * 0.005 + o.attr.POW * 0.003;
+  const force = speed * 0.5 + pow * 0.006 + p.attr.AGR * 0.002 + (p.heavy ? 0.12 : 0) + (p.mass - 1) * 0.12 - ENERGY.weak * worn(p), resist = (o.mass - 1) * 0.12 + o.attr.DEF * 0.005 + o.attr.POW * 0.003;
   const holds = force < resist;
   p.timer = holds ? 26 : 8;
   if (holds) { o.vx *= 0.4; o.vy *= 0.4; } else {
@@ -488,7 +506,7 @@ function resolveTackle(m: Match, i: number, t: Tuning): void {
     o.mode = 'down'; o.timer = p.heavy ? t.heavyDownTicks : t.downTicks; o.buffer = 0; o.fireHeld = 0;
     o.vx = p.fx * push; o.vy = p.fy * push; o.fx = -p.fx; o.fy = -p.fy;
   }
-  const damage = damageOf(p.attr, o.attr), had = o.energy; o.energy = Math.max(0, had - damage);
+  const damage = damageOf({ ...p.attr, POW: pow }, o.attr) * impact(m, p.team) / pack(m, o.team), had = o.energy; o.energy = Math.max(0, had - damage);
   if (had > 0 && o.energy === 0) m.events.push({ type: 'spent', by: p.id, victim: o.id, x: o.x, y: o.y });
   const stripped = carrier && !holds;
   if (stripped) {
