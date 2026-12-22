@@ -29,12 +29,13 @@ export class Controls {
       x: Number(on('KeyD', 'ArrowRight')) - Number(on('KeyA', 'ArrowLeft')),
       y: Number(on('KeyS', 'ArrowDown')) - Number(on('KeyW', 'ArrowUp')),
       fire: on('Space') || (!!g?.buttons[0]?.pressed && !this.let),
+      strike: on('KeyJ', 'KeyF') || !!g?.buttons[2]?.pressed,
       sprint: on('ShiftLeft', 'ShiftRight') || !!g?.buttons[1]?.pressed || !!g?.buttons[7]?.pressed,
-      link: on('KeyE') || !!g?.buttons[2]?.pressed,
-      curve: on('KeyQ') || !!g?.buttons[3]?.pressed || !!g?.buttons[6]?.pressed,
+      link: on('KeyE') || !!g?.buttons[3]?.pressed,
+      curve: on('KeyQ') || !!g?.buttons[4]?.pressed || !!g?.buttons[6]?.pressed,
     };
     if (g && Math.hypot(g.axes[0], g.axes[1]) > 0.2) { i.x = g.axes[0]; i.y = g.axes[1]; }
-    const t = this.touch?.read(); if (t) { if (t.x || t.y) { i.x = t.x!; i.y = t.y!; } i.sprint ||= !!t.sprint; i.fire ||= !!t.fire; i.curve ||= !!t.curve; i.link ||= !!t.link; }
+    const t = this.touch?.read(); if (t) { if (t.x || t.y) { i.x = t.x!; i.y = t.y!; } i.sprint ||= !!t.sprint; i.fire ||= !!t.fire; i.strike ||= !!t.strike; i.curve ||= !!t.curve; i.link ||= !!t.link; }
     this.tapped.clear();
     return i;
   }

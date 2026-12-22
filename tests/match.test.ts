@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { defaultTuning } from '../src/core/tuning';
-import { aimOf, ENERGY, INJURY, INJURY_TICKS, SYNERGY, synergy, damageOf, ARENA, BALL_R, BREAKER, BREAKERS, OVERLOAD, LOCKDOWN, SURGE, DEAD_WEIGHT, SPOTS, SHUTTER, SHUTTERS, multiplier, shutterShut, NO_INPUT, attackDir, createMatch, step, type GameEvent, type Input, type Match } from '../src/core/match';
+import { shotOf, passOf, powerOf, STRIKE, ENERGY, INJURY, INJURY_TICKS, SYNERGY, synergy, damageOf, ARENA, BALL_R, BREAKER, BREAKERS, OVERLOAD, LOCKDOWN, SURGE, DEAD_WEIGHT, SPOTS, SHUTTER, SHUTTERS, multiplier, shutterShut, NO_INPUT, attackDir, createMatch, step, type GameEvent, type Input, type Match } from '../src/core/match';
 import { aiInputs } from '../src/core/ai';
 import { COACH, order } from '../src/core/coach';
 import { linkFor } from '../src/core/links';
@@ -24,7 +24,7 @@ const run = (m: Match, n: number, f: (i: number) => Input[]) => {
 };
 
 describe('ball', () => {
-  it('a tap shoots low and fast, a hold shoots a lob', () => {
+  it('a tap passes low, a hold passes a lob', () => {
     for (const [ticks, lob] of [[3, false], [20, true]] as const) {
       const m = duel(); m.ball.owner = 0;
       const ev = run(m, ticks + 1, (i) => [{ ...idle, fire: i < ticks }, idle]);
@@ -134,33 +134,32 @@ describe('difficulty', () => {
 });
 
 describe('slide', () => {
-  const hold = (m: Match, n: number, from = 0, other: Input = idle) => run(m, n, (i) => [{ ...idle, x: 1, fire: i >= from }, other]);
-  it('a tap stays a shoulder charge, a press kept down goes to the floor', () => {
-    const tap = duel(), held = duel(); tap.players[1].y = held.players[1].y = 14;
-    expect(run(tap, 70, (i) => [{ ...idle, x: 1, fire: i < 4 }, idle]).some((e) => e.type === 'slide')).toBe(false);
-    expect(hold(held, 70).some((e) => e.type === 'slide')).toBe(true);
+  const hold = (m: Match, n: number, from = 0, other: Input = idle) => run(m, n, (i) => [{ ...idle, x: 1, strike: i >= from }, other]);
+  it('has its own button: a tackle kept down stays a tackle', () => {
+    const kinds = (key: 'fire' | 'strike') => { const m = duel(); m.players[1].y = 14; return run(m, 30, () => [{ ...idle, x: 1, [key]: true }, idle]).map((e) => e.type).filter((e) => e === 'lunge' || e === 'slide'); };
+    expect(kinds('fire')).toEqual(['lunge']); expect(kinds('strike')).toEqual(['slide']);
   });
-  it('a charge that lands never becomes a slide', () => {
-    const m = duel(); m.ball.owner = 1; m.players[1].x = -7;
-    const ev = hold(m, 30); expect(ev.some((e) => e.type === 'tackle')).toBe(true); expect(ev.some((e) => e.type === 'slide')).toBe(false);
+  it('saves a charge that is about to miss, never one that lands', () => {
+    const kinds = (x: number, y: number) => { const m = duel(); m.ball.owner = 1; Object.assign(m.players[1], { x, y }); return run(m, 40, (i) => [{ ...idle, x: 1, fire: i === 0, strike: i > 0 }, idle]).map((e) => e.type); };
+    const miss = kinds(12, 14), hit = kinds(-7, 0); expect(miss).toContain('slide'); expect(hit).toContain('tackle'); expect(hit).not.toContain('slide');
   });
   it('takes the legs of a Tank and frees the ball, for little harm', () => {
-    const m = duel([ARCHETYPE.Playmaker, ARCHETYPE.Tank]); m.ball.owner = 1; m.players[1].x = -1;
+    const m = duel([ARCHETYPE.Playmaker, ARCHETYPE.Tank]); m.ball.owner = 1; m.players[1].x = -4.5;
     const trip = hold(m, 40).find((e) => e.type === 'trip');
     expect(trip).toMatchObject({ victim: 1, stripped: true, clean: false }); expect(m.ball.owner).not.toBe(1);
     expect(m.players[1].energy).toBeGreaterThan(ENERGY.full * 0.9);
   });
-  it('a Disruptor comes up with the ball, and letting go of FIRE does not shoot it', () => {
-    const m = duel([NEUTRAL, NEUTRAL], 'Disruptor'); m.ball.owner = 1; m.players[1].x = -1;
-    const ev = run(m, 90, (i) => [{ ...idle, x: 1, fire: i < 60 }, idle]);
+  it('a Disruptor comes up with the ball, and letting go of the button does not shoot it', () => {
+    const m = duel([NEUTRAL, NEUTRAL], 'Disruptor'); m.ball.owner = 1; m.players[1].x = -4.5;
+    const ev = run(m, 90, (i) => [{ ...idle, x: 1, strike: i < 60 }, idle]);
     expect(ev.find((e) => e.type === 'trip')).toMatchObject({ clean: true }); expect(m.ball.owner).toBe(0); expect(ev.some((e) => e.type === 'shot')).toBe(false);
   });
   it('missing one leaves the man on the floor longer than a missed charge', () => {
-    const up = (fire: (i: number) => boolean) => { const m = duel(); m.players[1].y = 14; let n = 0; run(m, 120, (i) => { if (m.players[0].mode !== 'free') n++; return [{ ...idle, x: 1, fire: fire(i) }, idle]; }); return n; };
-    expect(up((i) => i < 40)).toBeGreaterThan(up((i) => i < 3) + 12);
+    const up = (key: 'fire' | 'strike') => { const m = duel(); m.players[1].y = 14; let n = 0; run(m, 120, (i) => { if (m.players[0].mode !== 'free') n++; return [{ ...idle, x: 1, [key]: i < 3 }, idle]; }); return n; };
+    expect(up('strike')).toBeGreaterThan(up('fire') + 4);
   });
   it('is as long as the man is made for it: speed, technique, weight and wear', () => {
-    const far = (role: Role, change: Partial<Attributes> = {}, energy = ENERGY.full) => { const m = duel([{ ...ARCHETYPE[role], ...change }, NEUTRAL], role); Object.assign(m.players[0], { x: -20, energy }); m.players[1].y = 14; let from = 0; for (let i = 0; i < 90; i++) { step(m, [{ ...idle, x: 1, fire: true }, idle]); if (m.events.some((e) => e.type === 'slide')) from = m.players[0].x; if (from && m.players[0].mode === 'recover') break; } return m.players[0].x - from; };
+    const far = (role: Role, change: Partial<Attributes> = {}, energy = ENERGY.full) => { const m = duel([{ ...ARCHETYPE[role], ...change }, NEUTRAL], role); Object.assign(m.players[0], { x: -20, energy }); m.players[1].y = 14; let from = 0; for (let i = 0; i < 90; i++) { step(m, [{ ...idle, x: 1, strike: true }, idle]); if (m.events.some((e) => e.type === 'slide')) from = m.players[0].x; if (from && m.players[0].mode === 'recover') break; } return m.players[0].x - from; };
     const [tank, striker, disruptor] = (['Tank', 'Striker', 'Disruptor'] as const).map((q) => far(q));
     expect(tank).toBeLessThan(3.8); expect(striker).toBeGreaterThan(tank + 0.8); expect(disruptor).toBeGreaterThan(striker + 0.4); expect(disruptor).toBeLessThan(6);
     expect(far('Enforcer', { SPD: 90 })).toBeGreaterThan(far('Enforcer') + 0.4); expect(far('Enforcer', { ATT: 40, AGR: 40 })).toBeLessThan(far('Enforcer') - 0.8);
@@ -168,8 +167,8 @@ describe('slide', () => {
   });
   it('leaves a bystander alone and goes for the carrier behind him', () => {
     const m = duel(); const extra = { ...m.players[1], id: 2, attr: { ...NEUTRAL } }; m.players.push(extra); m.brains.push({ ...m.brains[1] });
-    m.ball.owner = 1; Object.assign(m.players[1], { x: -1, y: 0 }); Object.assign(extra, { x: -2.2, y: 1.25 });
-    const trips = run(m, 60, () => [{ ...idle, x: 1, fire: true }, idle, idle]).filter((e) => e.type === 'trip');
+    m.ball.owner = 1; Object.assign(m.players[1], { x: -4.5, y: 0 }); Object.assign(extra, { x: -5.7, y: 1.25 });
+    const trips = run(m, 60, () => [{ ...idle, x: 1, strike: true }, idle, idle]).filter((e) => e.type === 'trip');
     expect(trips).toHaveLength(1); expect(trips[0]).toMatchObject({ victim: 1, stripped: true });
   });
   it('turns to a carrier off to the side, never to one right behind', () => {
@@ -177,7 +176,28 @@ describe('slide', () => {
     expect(won(-6, 5)).toBe(true); expect(won(-17, 0)).toBe(false);
   });
   it('gathers a loose ball on the floor, never one overhead', () => {
-    for (const [z, owner] of [[0.3, 0], [4, -1]] as const) { const m = duel(); m.players[1].y = 14; Object.assign(m.ball, { x: -2, y: 0.6, z, vx: 0, vy: 0, vz: 0, owner: -1 }); let mine = -1; for (let i = 0; i < 26; i++) { step(m, [{ ...idle, x: 1, fire: true }, idle]); if (z > 1) { m.ball.z = z; m.ball.vz = 0; } if (m.ball.owner === 0) mine = 0; } expect(mine).toBe(owner); }
+    for (const [z, owner] of [[0.3, 0], [4, -1]] as const) { const m = duel(); m.players[1].y = 14; Object.assign(m.ball, { x: -5.5, y: 0.6, z, vx: 0, vy: 0, vz: 0, owner: -1 }); let mine = -1; for (let i = 0; i < 26; i++) { step(m, [{ ...idle, x: 1, strike: true }, idle]); if (z > 1) { m.ball.z = z; m.ball.vz = 0; } if (m.ball.owner === 0) mine = 0; } expect(mine).toBe(owner); }
+  });
+});
+
+describe('the shot', () => {
+  const ready = () => { const m = duel(); m.players[1].y = 14; m.ball.owner = 0; return m; };
+  const loose = (ticks: number) => { const m = ready(), e = run(m, ticks + 1, (i) => [{ ...idle, strike: i < ticks }, idle]).find((q) => q.type === 'shot'); return e?.type === 'shot' ? e.speed : 0; };
+  it('leaves harder the longer it is held, up to a limit', () => {
+    const tap = loose(3), half = loose(19), full = loose(STRIKE.late + STRIKE.time), more = loose(120);
+    expect(half).toBeGreaterThan(tap + 3); expect(full).toBeGreaterThan(half + 3); expect(more).toBeCloseTo(full, 5); expect(powerOf(0)).toBe(0);
+  });
+  it('costs the legs while it builds, and is lost with the ball', () => {
+    const far = (strike: boolean) => { const m = ready(); run(m, 60, () => [{ ...idle, x: 1, sprint: true, strike }, idle]); return m.players[0].x; }; expect(far(true)).toBeLessThan(far(false) - 2);
+    const m = ready(); Object.assign(m.players[1], { x: -6.5, y: 0, fx: -1 }); const ev = run(m, 40, (i) => [{ ...idle, strike: true }, { ...idle, x: -1, fire: i === 2 }]);
+    expect(ev.some((e) => e.type === 'tackle')).toBe(true); expect(ev.some((e) => e.type === 'shot')).toBe(false); expect(m.players[0].strikeHeld).toBeLessThan(40);
+  });
+  it('goes for the goal, where a pass goes to a mate', () => {
+    const m = createMatch(3); m.phase = 'play'; const p = m.players[7], o = m.players[8]; Object.assign(p, { x: 12, y: 0, fx: 1, fy: 0 }); Object.assign(o, { x: 20, y: 5, vx: 0, vy: 0 }); m.ball.owner = 7;
+    const k = passOf(m, p, false, defaultTuning), g = shotOf(m, p, idle, defaultTuning); expect(k.y / k.x).toBeCloseTo(5 / 8, 1); expect(Math.abs(p.y + (g.y / g.x) * (ARENA.halfX - p.x))).toBeLessThan(2.9);
+  });
+  it('bends in flight on either button, and never sends the shooter to the floor', () => {
+    for (const key of ['fire', 'strike'] as const) { const m = ready(); m.active = 0; const ev = run(m, 25, (i) => [{ ...idle, y: i > 3 ? 1 : 0, strike: i < 2, ...(i > 3 ? { [key]: true } : {}) }, idle]); expect(m.ball.y).toBeGreaterThan(2); expect(ev.some((e) => e.type === 'slide' || e.type === 'lunge')).toBe(false); }
   });
 });
 
@@ -220,7 +240,7 @@ describe('a chain of breakers', () => {
   });
   it('is what a carrier aims at when he faces it, and not when he faces away', () => {
     const m = createMatch(3), p = m.players[6]; m.players.forEach((q, i) => { if (i !== 6) Object.assign(q, { x: -25, y: 10 }); }); Object.assign(p, { x: 18, y: -9, fx: 0, fy: -1 }); m.ball.owner = 6;
-    expect(aimOf(m, p, false, idle, defaultTuning).breaker).toBe(2); p.fy = 1; expect(aimOf(m, p, false, idle, defaultTuning).breaker).toBeUndefined();
+    expect(shotOf(m, p, idle, defaultTuning).breaker).toBe(2); p.fy = 1; expect(shotOf(m, p, idle, defaultTuning).breaker).toBeUndefined();
   });
 });
 

@@ -137,6 +137,6 @@ export function oneTwo(m: Match, l: Link): void {
   if (l.step === 0 && b.z < 2.2 && len(b.x - q.x, b.y - q.y) < 1.35) {
     const time = len(a.x - b.x, a.y - b.y) / SHOW.speed, x = a.x + a.vx * time - b.x, y = a.y + a.vy * time - b.y, d = len(x, y) || 1;
     l.step = 1; Object.assign(b, { shooter: q.id, aftertouch: 0, vx: (x / d) * SHOW.speed, vy: (y / d) * SHOW.speed, vz: 2 }); q.fx = x / d; q.fy = y / d; q.noPickup = 20; a.noPickup = 0;
-    m.events.push({ type: 'shot', x: b.x, y: b.y, lob: false, by: q.id });
+    m.events.push({ type: 'shot', x: b.x, y: b.y, lob: false, by: q.id, speed: SHOW.speed });
   }
 }
