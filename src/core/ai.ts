@@ -1,6 +1,6 @@
 import { SHOW, SLING } from './combos';
 import { skillOf } from './skill';
-import { GUILLOTINE, LINK, RELAY, SHOWSTOPPER, SLINGSHOT, TRAP, linkFor, linkOf } from './links';
+import { GUILLOTINE, LINK, costOf, RELAY, SHOWSTOPPER, SLINGSHOT, TRAP, linkFor, linkOf } from './links';
 import { ARENA, KEEPER, SLIDE, BREAKERS, SPOTS, SURGE, LOCKDOWN, charged, sealed, GOAL, SHUTTER, SHUTTERS, shutterAcross, shutterShut, heldBy, NO_INPUT, attackDir, pylonRadius, random, rivalOf, type Grudge, type Input, type Kick, type Match, type Player } from './match';
 
 const len = (x: number, y: number) => Math.sqrt(x * x + y * y);
@@ -108,8 +108,8 @@ function think(m: Match, p: Player, v: View): Input {
 function support(m: Match, p: Player, v: View): Input | undefined {
   const o = v.carrier!, up = o.x * v.dir, d = len(p.x - o.x, p.y - o.y);
   // He has to arrive with breath left: he only sprints on what the move will not need.
-  const spare = p.stamina > LINK.cost + 0.15;
-  if (m.links[p.team] || p.stamina < LINK.cost || o.stamina < LINK.cost || d > LINK.call) return undefined;
+  const spare = p.stamina > costOf(m, p.team) + 0.15;
+  if (m.links[p.team] || p.stamina < costOf(m, p.team) || o.stamina < costOf(m, p.team) || d > LINK.call) return undefined;
   const throws = Math.abs(up) < SLING.middle + 3 && ((p.role === 'Tank' && o.role === 'Striker') || (p.role === 'Striker' && o.role === 'Tank'));
   if (throws) { const s = p.y >= o.y ? 1 : -1; return go(m, p, clamp(o.x + o.vx * 0.25, -28, 28), clamp(o.y + s * 2.6, -15.5, 15.5), spare); }
   const eye = (q: Player) => q.role === 'Striker' || q.role === 'Playmaker', gate = v.dir * ARENA.halfX;
@@ -165,7 +165,7 @@ function squeeze(m: Match, p: Player, v: View): Input | undefined {
   if (d < LINK.reach && brain.cooldown === 0 && m.brains[o.id].held > 20 && linkFor(m, p)?.kind === GUILLOTINE) {
     if (random(m) < p.attr.AGR * LINK.nerve) return { ...NO_INPUT, link: true };
   }
-  if (p.id === v.first || d > 13 || p.stamina < LINK.cost || o.role === 'Goalkeeper') return undefined;
+  if (p.id === v.first || d > 13 || p.stamina < costOf(m, p.team) || o.role === 'Goalkeeper') return undefined;
   const q = v.mates.find((r) => r !== p && r.mode === 'free' && r.role !== p.role && (r.role === 'Tank' || r.role === 'Enforcer') && len(r.x - o.x, r.y - o.y) < 6);
   if (!q) return undefined;
   const qx = o.x - q.x, qy = o.y - q.y, e = len(qx, qy) || 1;

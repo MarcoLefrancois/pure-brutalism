@@ -25,6 +25,12 @@ Status: accepted by Marco, 2026-12-22 (« Oui, code »).
 9. **La mesure finale** (R14) : 1 000 matchs par niveau, avec et sans la chasse, puis parcours complet dans le navigateur.
 10. **Validation de Marco**, puis fusion dans `main` et envoi sur `MarcoLefrancois/pure-brutalism` (public). *Accord réservé à Marco.* Changé le 2026-12-22 à sa demande : « J'aimerais envoyé mon jeu sur github » ; le plan disait « aucun envoi ».
 
+## Changes agreed on the way
+- **Promesse Aggressive** (R6) : sortir le rival nommé, plutôt que n'importe quel joueur ; sans blessé au match 1, « un des leurs » reste. Mesuré : l'ancienne se tenait sans la viser dans 72 à 95 % des histoires, la nouvelle dans 27 à 45 %. Marco, 2026-12-22 : « Oui, le rival nommé ».
+- **Cadence d'un Tank** (R9) : 35 à 25 secondes au lieu de 14 à 7, sinon il défait l'équilibre (R14).
+- **Mesure finale** (R14) : 1 050 histoires par niveau ; victoires sans et avec la chasse : 89,9 / 87,7 %, 49,7 / 48,6 %, 9,9 / 8,2 %.
+- **Validation** : « je valide la Blood Feud » (Marco, 2026-12-22).
+
 ## Risks
 - **Étape la plus risquée** : la 3, parce que la chasse peut agacer ou briser l'équilibre. D'où l'essai dès l'étape 4.
 - **Le hasard du moteur** : un seul tirage de plus dans le match simple change tous ses résultats. La gravité se tire donc dans l'histoire, après le match, et la chasse ne tire rien quand il n'y a pas de rival.

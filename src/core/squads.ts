@@ -1,7 +1,7 @@
 /** Attributes and roles from the archetype sheet. 70 is neutral: it reproduces the feel validated in The Hit. */
 export type Role = 'Goalkeeper' | 'Tank' | 'Enforcer' | 'Disruptor' | 'Playmaker' | 'Striker';
 export interface Attributes { AGR: number; ATT: number; DEF: number; SPD: number; THR: number; POW: number; STA: number; INT: number }
-export interface Member { role: Role; number: number; name?: string; home: [number, number]; attr: Attributes; /** The club's name on the poster. */ star?: boolean }
+export interface Member { role: Role; number: number; name?: string; home: [number, number]; attr: Attributes; /** The club's name on the poster. */ star?: boolean; /** Carried off last time, and playing anyway. */ hurt?: boolean }
 /** What a club's Starting Nine has that no other has. */
 export type Synergy = 'Pack Mentality' | 'Heavy Impact';
 export interface Squad { club: string; short: string; synergy?: Synergy; members: Member[]; bench?: Member[] }

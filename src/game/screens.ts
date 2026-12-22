@@ -5,7 +5,7 @@ import type { Figure, Pose } from './figure';
 import { monument } from './logo';
 import { concrete, type Stage } from './stage';
 
-export type Screen = 'title' | 'lineup' | 'match' | 'tale';
+export type Screen = 'title' | 'lineup' | 'match' | 'tale' | 'rival';
 type Spot = [id: number, x: number, z: number, turn: number, pose: Pose];
 /** Mercer in front, Morozov over his shoulder. Placed from the frame, see `title()`. */
 const HERO = 7, RIVAL = 16, TITLE: Spot[] = [[HERO, 0, 0, 0, 'ball'], [RIVAL, 0, 0, 0, 'folded']];
@@ -15,7 +15,7 @@ const STATS: [keyof Attributes, string][] = [['AGR', 'Aggression'], ['ATT', 'Att
 
 /** Title and line-ups, staged in the arena itself. */
 export class Screens {
-  now: Screen = 'title';
+  now: Screen = 'title'; /** Whose face fills the frame before the second match. */ face = -1;
   private readonly logo: THREE.Group; private t = 0; private age = 0; private jolt = 0; private landed = false; private readonly at = new THREE.Vector3();
   constructor(private readonly stage: Stage, private readonly figures: Figure[], private readonly ball: THREE.Object3D) {
     const tex = concrete(53, false); tex.repeat.set(0.16, 0.16); this.logo = monument(tex, 11.4); stage.scene.add(this.logo);
@@ -29,7 +29,7 @@ export class Screens {
     // The match may have left the camera hanging over the pitch: upright again, then the haze of this screen.
     this.stage.camera.up.set(0, 1, 0); this.stage.above(0); this.stage.backdrop(to === 'title'); this.ball.scale.setScalar(this.staged ? 0.55 : 1);
     const cast = to === 'title' ? TITLE : LINEUP;
-    this.figures.forEach((f, i) => { f.root.visible = !this.staged || cast.some((c) => c[0] === i); });
+    this.figures.forEach((f, i) => { f.root.visible = !this.staged || (to === 'rival' ? i === this.face : cast.some((c) => c[0] === i)); });
     if (to === 'lineup') this.fill(match);
     // Let the springs settle out of sight, so that nobody is seen getting up from a crouch.
     if (to === 'title') for (let i = 0; i < 60; i++) for (const [id, , , turn, pose] of TITLE) { this.figures[id].root.rotation.y = turn; this.figures[id].root.position.set(0, 0, 0); this.figures[id].update(1 / 30, { pose }); }
@@ -43,7 +43,7 @@ export class Screens {
   }
   draw(dt: number): void {
     this.t += dt; const cam = this.stage.camera, title = this.now === 'title', ease = 1 - Math.exp(-this.t * 1.6), wide = cam.aspect >= 1.2;
-    if (title) this.title(dt); else {
+    if (title) this.title(dt); else if (this.now === 'rival') this.close(dt); else {
       for (const [id, x, z, turn, pose] of LINEUP) {
         const f = this.figures[id];
         f.root.position.set(x + Math.sign(x) * Math.exp(-this.t * 5) * 7, 0, z); f.root.rotation.y = turn; f.update(dt, { pose });
@@ -53,6 +53,13 @@ export class Screens {
       this.stage.lens(cam.aspect < 1.65 ? 39 : 34); cam.position.set(Math.sin(this.t * 0.25) * 0.4, 2.5, 18 - ease * 1.6); cam.lookAt(0, wide ? 2.75 : 2.2, 0);
     }
     this.stage.animate(dt); this.stage.render();
+  }
+
+  /** One man, from below, and the camera walking in on him. */
+  private close(dt: number): void {
+    const cam = this.stage.camera, f = this.figures[this.face], walk = STILL.matches ? 1 : 1 - Math.exp(-this.t * 0.9); if (!f) return;
+    f.root.position.set(1.1, 0, 0); f.root.rotation.y = -0.3; f.update(dt, { pose: this.t > 1.1 ? 'fists' : 'folded' });
+    this.ball.position.set(0, -5, 0); this.stage.lens(34); cam.position.set(-0.3, 1.25, 7.4 - walk * 1.9); cam.lookAt(0.1, 1.62, 0);
   }
 
   /** The name, the two men and the menu each own a part of the frame, whatever its shape: nothing is ever cut. */

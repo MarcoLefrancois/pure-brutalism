@@ -1,7 +1,7 @@
 import { FULL, type Skill } from './skill';
 import { SHOW, SLING, oneTwo, sling, steer, trap } from './combos';
 import { closest, coach, type Swap } from './coach';
-import { GUILLOTINE, LINK, RELAY, SHOWSTOPPER, SLINGSHOT, TRAP, bend, linkFor, linkOf, runTo, type Kind, type Link } from './links';
+import { GUILLOTINE, LINK, costOf, RELAY, SHOWSTOPPER, SLINGSHOT, TRAP, bend, linkFor, linkOf, runTo, type Kind, type Link } from './links';
 import { ANVIL, BOILERMEN, MASS, type Attributes, type Member, type Role, type Squad } from './squads';
 import { defaultTuning, type Tuning } from './tuning';
 
@@ -68,6 +68,8 @@ export interface Player {
   stamina: number;
   /** 100 at kickoff, taken by tackles. */
   energy: number;
+  /** Playing with an injury from the match before. */
+  hurt: boolean;
   /** Carried off with nobody left to come on: the team plays a man short. */
   out: boolean;
   fireHeld: number; buffer: number; noPickup: number; linkHeld: boolean;
@@ -147,17 +149,23 @@ export interface Match {
   events: GameEvent[];
   /** One man of the other club has a score to settle. Absent in an ordinary match, which then plays exactly as it always did. */
   grudge?: Grudge;
+  /** What the crowd and the bad blood change. Absent in an ordinary match. */
+  mood?: Mood;
 }
+/** `breath` and `link`: how fast team 0 gets its breath back, and what a Link-Up costs it. `risk`: added to every injury roll, both clubs. */
+export interface Mood { breath: number; link: number; risk: number }
 
 /** `every`: ticks of play between two charges. `wait`: ticks left before the next one. `chase`: ticks spent on this one. */
 export interface Grudge { team: 0 | 1; number: number; every: number; wait: number; chase: number }
 /** The man himself, as long as he is on the floor. */
 export const rivalOf = (m: Match): Player | undefined => m.grudge && m.players.find((p) => p.team === m.grudge!.team && p.number === m.grudge!.number && !p.out);
 
+/** A man who plays hurt starts worn, and breaks sooner. */
+export const HURT = { energy: 60, risk: 0.1 };
 const enlist = (m: Member, team: 0 | 1, id: number): Player => ({
   id, team, role: m.role, attr: m.attr, number: m.number, name: m.name, home: m.home, mass: MASS[m.role],
   x: 0, y: 0, vx: 0, vy: 0, fx: 1, fy: 0, mode: 'free', timer: 0, heavy: false,
-  stamina: 1, energy: ENERGY.full, out: false, fireHeld: 0, buffer: 0, noPickup: 0, linkHeld: false, star: !!m.star, lift: 0, side: 1, reach: 0,
+  stamina: 1, energy: m.hurt ? HURT.energy : ENERGY.full, hurt: !!m.hurt, out: false, fireHeld: 0, buffer: 0, noPickup: 0, linkHeld: false, star: !!m.star, lift: 0, side: 1, reach: 0,
 });
 
 /** Long enough to stop, turn and celebrate. */
@@ -306,7 +314,7 @@ export function step(m: Match, inputs: (Input | undefined)[], t: Tuning = defaul
     SHUTTERS.forEach((_, index) => { const b = beat(m, index, 0); if (b === SHUTTER.open - SHUTTER.warn) m.events.push({ type: 'shutter', index, move: 'warn' }); if (b === SHUTTER.open) m.events.push({ type: 'shutter', index, move: 'shut' }); if (b === 0) m.events.push({ type: 'shutter', index, move: 'open' }); });
   }
   const grit = [pack(m, 0), pack(m, 1)];
-  m.players.forEach((p, i) => movePlayer(p, read(i), m.ball.owner === i, t, m.power[p.team ? 0 : 1][DEAD_WEIGHT] > 0 ? OVERLOAD.slow : 1, grit[p.team]));
+  m.players.forEach((p, i) => movePlayer(p, read(i), m.ball.owner === i, t, m.power[p.team ? 0 : 1][DEAD_WEIGHT] > 0 ? OVERLOAD.slow : 1, grit[p.team], p.team === 0 ? m.mood?.breath ?? 1 : 1));
   // A keeper shuffles sideways with the eyes on the ball.
   for (const p of m.players) if (p.role === 'Goalkeeper' && p.mode === 'free' && m.ball.owner !== p.id) { const dx = m.ball.x - p.x, dy = m.ball.y - p.y, d = len(dx, dy); if (d > 1) { p.fx = dx / d; p.fy = dy / d; } }
   separate(m.players);
@@ -525,13 +533,13 @@ function dive(m: Match, p: Player, d: Dive): void {
   p.vy = d.vy; p.vx *= 0.2; m.events.push({ type: 'dive', by: p.id });
 }
 
-function movePlayer(p: Player, input: Input, hasBall: boolean, t: Tuning, load = 1, grit = 1): void {
+function movePlayer(p: Player, input: Input, hasBall: boolean, t: Tuning, load = 1, grit = 1, lung = 1): void {
   if (p.out) return;
   if (p.noPickup > 0) p.noPickup--;
   const mag = len(input.x, input.y);
   const moving = mag > 0.15;
   const sprinting = p.mode === 'free' && input.sprint && moving && p.stamina > 0;
-  p.stamina = Math.max(0, Math.min(breathOf(p), p.stamina + (sprinting ? (-0.45 * (1.7 - p.attr.STA / 100)) / grit : 0.22 * grit) * TICK));
+  p.stamina = Math.max(0, Math.min(breathOf(p), p.stamina + (sprinting ? (-0.45 * (1.7 - p.attr.STA / 100)) / grit : 0.22 * grit * lung) * TICK));
   if (p.mode === 'free') {
     const nx = moving ? input.x / Math.max(1, mag) : 0;
     const ny = moving ? input.y / Math.max(1, mag) : 0;
@@ -611,12 +619,12 @@ function wear(m: Match, p: Player, o: Player, harm = 1): number {
   return damage - had;
 }
 function risk(m: Match, p: Player, o: Player, excess: number, t: Tuning): void {
-  if (o.energy === 0 && m.phase === 'play' && random(m) < INJURY.base + excess * INJURY.excess) injure(m, o, p, t);
+  if (o.energy === 0 && m.phase === 'play' && random(m) < INJURY.base + excess * INJURY.excess + (o.hurt ? HURT.risk : 0) + (m.mood?.risk ?? 0)) injure(m, o, p, t);
 }
 
 function startLink(m: Match, p: Player, t: Tuning): boolean {
   const l = linkFor(m, p); if (!l) return false;
-  m.links[p.team] = l; for (const q of [p, m.players[l.b]]) { q.stamina -= LINK.cost; q.buffer = 0; q.fireHeld = 0; }
+  m.links[p.team] = l; for (const q of [p, m.players[l.b]]) { q.stamina -= costOf(m, p.team); q.buffer = 0; q.fireHeld = 0; }
   m.events.push({ type: 'link', move: 'start', kind: l.kind, team: p.team, a: l.a, b: l.b, x: l.x, y: l.y });
   if (l.kind === SHOWSTOPPER) {
     const q = m.players[l.b], x = q.x + q.vx * 0.12 - p.x, y = q.y + q.vy * 0.12 - p.y, d = len(x, y) || 1;

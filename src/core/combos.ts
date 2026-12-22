@@ -1,4 +1,4 @@
-import { LINK, SHOWSTOPPER, SLINGSHOT, TRAP, type Link } from './links';
+import { costOf, SHOWSTOPPER, SLINGSHOT, TRAP, type Link } from './links';
 import { ARENA, TICK, attackDir, breathOf, charged, endLink, pylonRadius, type Input, type Match, type Player, NO_INPUT } from './match';
 import type { Tuning } from './tuning';
 
@@ -98,7 +98,7 @@ export function trap(m: Match, l: Link, t: Tuning): void {
   if (men.some((p) => p.mode === 'down')) return over('broken', 26);
   const steal = (p: Player) => {
     const out = Math.sign(p.y - o.y) || 1;
-    for (const q of men) q.stamina = Math.min(breathOf(q), q.stamina + LINK.cost);
+    for (const q of men) q.stamina = Math.min(breathOf(q), q.stamina + costOf(m, q.team));
     Object.assign(b, { owner: p.id, shooter: -1, aftertouch: 0, chain: 0 }); Object.assign(p, { mode: 'free', timer: 0, fx: dir * 0.8, fy: out * 0.6, vx: dir * 7, vy: out * 5, noPickup: 0 });
     Object.assign(o, { mode: 'recover', timer: WALL.stun, vx: dir * 4, vy: 0, noPickup: 40, buffer: 0, fireHeld: 0 });
     m.freeze = t.heavyHitstopTicks; m.events.push({ type: 'pickup', by: p.id, speed: 0 }); endLink(m, l, 'made');

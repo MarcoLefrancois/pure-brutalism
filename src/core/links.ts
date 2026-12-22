@@ -17,11 +17,14 @@ const len = (x: number, y: number) => Math.sqrt(x * x + y * y);
 const pair = (p: Player, q: Player, r: string, s: string) => (p.role === r && q.role === s) || (p.role === s && q.role === r);
 export const linkOf = (m: Match, id: number): Link | undefined => m.links.find((l) => l && (l.a === id || l.b === id)) ?? undefined;
 
+/** What a move takes from the breath of each of its men. */
+export const costOf = (m: Match, team: 0 | 1): number => (team === 0 && m.mood ? LINK.cost * m.mood.link : LINK.cost);
+
 /** The move this player could call right now, if any. */
 export function linkFor(m: Match, p: Player): Link | undefined {
-  if (m.phase !== 'play' || m.links[p.team] || p.mode !== 'free' || p.stamina < LINK.cost) return undefined;
+  if (m.phase !== 'play' || m.links[p.team] || p.mode !== 'free' || p.stamina < costOf(m, p.team)) return undefined;
   // Nobody takes the controls out of a person's hands.
-  const mates = m.players.filter((q) => q.team === p.team && q !== p && q.id !== m.active && q.mode === 'free' && q.stamina >= LINK.cost);
+  const mates = m.players.filter((q) => q.team === p.team && q !== p && q.id !== m.active && q.mode === 'free' && q.stamina >= costOf(m, p.team));
   const o = m.players[m.ball.owner];
   return !o ? undefined : o === p ? showstopper(m, p, mates) ?? relay(m, p, mates) ?? slingshot(m, p, mates) : o.team !== p.team ? wall(m, p, o, mates) ?? guillotine(m, p, o, mates) : undefined;
 }

@@ -217,6 +217,8 @@ export class Sound {
     this.voice('sine', 120, 52, 0.6 * near, 0.6, out, 0.02, 0.08); this.thud(330, 0.6 * near, 0.9, out, 0.1);
   }
   /** The pack wakes: the drums of the terrace, and the whole stand on the last stroke. */
+  /** A full house before the whistle. */
+  packed(): void { if (!this.ctx) return; this.hit('roar', 0.45, { crowd: true, wet: 0.4 }); this.cheer(0.2, 3); }
   rally(): void { if (!this.ctx) return; this.hit('drums', 0.85, { wet: 0.4 }); this.cheer(0.14, 2.4); }
   /** Heavy Impact: something big gives way a moment after the hit. */
   press(near: number): void { if (near >= 0.08) this.hit('quake', 0.95 * near, { at: 0.05, wet: 0.35 }); }

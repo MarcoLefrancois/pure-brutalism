@@ -1,6 +1,6 @@
 # PURE BRUTALISM
 
-Prototype du jeu, étape 2 de la feuille de route : **The Match**. Question posée : a-t-on envie de rejouer un match complet ?
+Prototype du jeu, étape 3 de la feuille de route : **The Season**, première tranche. Question posée : les décisions entre deux matchs changent-elles le match suivant ? L'étape 2, **The Match**, est validée.
 
 La conception vit dans `C:\git\projects\SpeedBall` (GDD, fiches, feuille de route).
 
@@ -15,7 +15,8 @@ npm run lab      # 600 matchs simulés : clubs, inversion, miroir
 | :--- | :--- |
 | `src/core` | Règles du match, sans affichage ni navigateur. 60 pas par seconde, rejouable à l'identique. |
 | `src/game` | Three.js, son synthétisé, commandes, banc d'essai. |
-| `tests` | Règles, et 16 matchs complets. |
+| `src/core/story.ts`, `src/game/tale.ts` | Blood Feud : deux matchs reliés par les blessés, la promo, Crowd Hype et Heat. |
+| `tests` | Règles, et 16 matchs complets. `tests/baseline` : 200 matchs simples enregistrés avant The Season, à ne jamais réenregistrer. |
 | `lab.ts`, `person.ts` | Équilibrage : IA contre IA, puis tactiques humaines simples contre l'IA. |
 
 Dans `src/core` : pas de `Math.random`, de `Math.sin` ni d'horloge. Le hasard passe par `random(match)`.
