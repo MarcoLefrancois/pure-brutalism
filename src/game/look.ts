@@ -11,23 +11,37 @@ export function toon({ rim, rimPower = 1, crowd, map }: ToonOptions): THREE.Mesh
   const rimColor = { value: new THREE.Color(rim).multiplyScalar(rimPower) };
   m.onBeforeCompile = (s) => {
     s.uniforms.rimColor = rimColor;
-    s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nattribute float glow; varying float vGlow;${crowd ? '\nattribute float seat; uniform float time; uniform float roar;' : ''}`)
+    s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nattribute float glow; varying float vGlow; varying vec3 vRest;${crowd ? '\nattribute float seat; uniform float time; uniform float roar;' : ''}`)
       .replace('#include <color_vertex>', crowd
         // Skin keeps its own colour; only the clothes take the colour of the seat.
         ? 'vGlow = 0.0; vColor = vec4(color * mix(vec3(1.0), instanceColor, glow), 1.0);'
-        : '#include <color_vertex>\nvGlow = glow;');
+        : '#include <color_vertex>\nvGlow = glow; vRest = position;');
     if (crowd) {
       s.uniforms.time = crowd[0] as { value: number }; s.uniforms.roar = crowd[1] as { value: number };
       s.vertexShader = s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
         transformed.y += abs(sin(time * (2.2 + fract(seat * 7.0) * 1.6 + roar * 5.0) + seat * 40.0)) * (0.04 + roar * 0.42);
         transformed.x += sin(time * 1.3 + seat * 60.0) * 0.05 * position.y;`);
     }
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 rimColor; varying float vGlow;')
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nuniform vec3 rimColor; varying float vGlow; varying vec3 vRest;
+        float hash(vec3 p) { p = fract(p * 0.3183 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
+        float cloud(vec3 x) { vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
+          return mix(mix(mix(hash(i), hash(i + vec3(1, 0, 0)), f.x), mix(hash(i + vec3(0, 1, 0)), hash(i + vec3(1, 1, 0)), f.x), f.y), mix(mix(hash(i + vec3(0, 0, 1)), hash(i + vec3(1, 0, 1)), f.x), mix(hash(i + vec3(0, 1, 1)), hash(i + vec3(1, 1, 1)), f.x), f.y), f.z); }`)
+      .replace('#include <color_fragment>', `#include <color_fragment>
+        ${crowd ? '' : `if (vGlow < -0.1) {
+          // Seven years of matches: grime in broad stains, chips where the paint went, long scratches.
+          float grime = cloud(vRest * 13.0), chip = cloud(vRest * vec3(80.0, 48.0, 80.0) + 9.0), cut = cloud(vec3(vRest.x * 60.0 + vRest.y * 46.0, vRest.y * 7.0 - vRest.x * 5.0, vRest.z * 9.0));
+          diffuseColor.rgb *= 0.72 + 0.46 * grime;
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.15, 0.075, 0.04), 0.6 * smoothstep(0.76, 0.82, chip) * smoothstep(0.45, 0.6, grime));
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.06, 0.05, 0.05), 0.75 * smoothstep(0.82, 0.86, cut));
+        }`}`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
         vec3 eye = normalize(vViewPosition); float edge = 1.0 - max(dot(normal, eye), 0.0);
         float side = smoothstep(-0.25, 0.5, normal.y * 0.8 + abs(normal.x) * 0.55);
         totalEmissiveRadiance += rimColor * smoothstep(0.62, 0.74, edge) * side;
-        totalEmissiveRadiance += diffuseColor.rgb * vGlow * 2.6;`);
+        totalEmissiveRadiance += diffuseColor.rgb * max(vGlow, 0.0) * 2.6;
+        // One hard highlight, as a brush would leave it: wide on bare steel, thin on paint.
+        float hit = dot(normal, normalize(vec3(-0.38, 0.6, 0.7)));
+        totalEmissiveRadiance += (vGlow < -0.75 ? vec3(0.3, 0.31, 0.32) * smoothstep(0.86, 0.9, hit) : vGlow < -0.1 ? diffuseColor.rgb * 0.5 * smoothstep(0.93, 0.95, hit) : vec3(0.0));`);
   };
   m.customProgramCacheKey = () => (crowd ? 'crowd' : 'toon');
   return m;
@@ -68,18 +82,19 @@ export function limb(rings: Ring[], around = 14, between = 3): THREE.BufferGeome
   for (let r = 0; r < rows - 1; r++) for (let a = 0; a < around; a++) { const n = (a + 1) % around, p = r * around + a, q = r * around + n; idx.push(p, q, p + around, q, q + around, p + around); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); return g;
 }
-export interface PartOptions { at: V3; skin?: (x: number, y: number, z: number) => [number, number, number]; color: number; rot?: V3; glow?: number; uv?: [number, number, number, number]; bone?: number }
+export interface PartOptions { at: V3; /** Where this point is on the painted sheet of the figure. */ wrap?: (x: number, y: number, z: number) => [number, number]; skin?: (x: number, y: number, z: number) => [number, number, number]; color: number; rot?: V3; glow?: number; uv?: [number, number, number, number]; bone?: number }
 export function part(geo: THREE.BufferGeometry, o: PartOptions): THREE.BufferGeometry {
   let g = geo.clone(); if (!o.uv) g.deleteAttribute('uv'); g.deleteAttribute('normal');
   g = mergeVertices(g, 1e-4); if (o.rot) g.applyMatrix4(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(...o.rot)));
   g.translate(...o.at); g.computeVertexNormals();
   const n = g.attributes.position.count, c = new THREE.Color(o.color), hull = (g.attributes.normal.array as Float32Array).slice();
-  const col = new Float32Array(n * 3), uv = new Float32Array(n * 2).fill(0.004), idx = new Uint16Array(n * 4), w = new Float32Array(n * 4), old = g.attributes.uv;
+  const col = new Float32Array(n * 3), uv = new Float32Array(n * 2).fill(0.045), idx = new Uint16Array(n * 4), w = new Float32Array(n * 4), old = g.attributes.uv;
   for (let i = 0; i < n; i++) {
     // Painted form: undersides fall into shadow, tops catch the lamps.
-    c.toArray(col, i * 3); const shade = o.glow || o.uv ? 1 : 0.9 + 0.16 * hull[i * 3 + 1]; col[i * 3] *= shade; col[i * 3 + 1] *= shade; col[i * 3 + 2] *= shade;
+    c.toArray(col, i * 3); const shade = (o.glow ?? 0) > 0 || o.uv ? 1 : 0.9 + 0.16 * hull[i * 3 + 1]; col[i * 3] *= shade; col[i * 3 + 1] *= shade; col[i * 3 + 2] *= shade;
     const p = g.attributes.position, s = o.skin?.(p.getX(i), p.getY(i), p.getZ(i));
     idx[i * 4] = s ? s[0] : o.bone ?? 0; w[i * 4] = s ? 1 - s[2] : 1; if (s) { idx[i * 4 + 1] = s[1]; w[i * 4 + 1] = s[2]; }
+    if (o.wrap) { const [u, v] = o.wrap(p.getX(i), p.getY(i), p.getZ(i)); uv[i * 2] = u; uv[i * 2 + 1] = v; }
     if (o.uv && old) { uv[i * 2] = o.uv[0] + old.getX(i) * o.uv[2]; uv[i * 2 + 1] = o.uv[1] + old.getY(i) * o.uv[3]; }
   }
   const set = (k: string, a: THREE.TypedArray, s: number) => g.setAttribute(k, new THREE.BufferAttribute(a, s));

@@ -3,17 +3,21 @@ import { ANKLE, AT, BONES, HIP_X, HIP_Y, PARENT, SHIN, THIGH, buildBody, type Bo
 import { STRIKES, celebrate, type Celebration } from './celebrate';
 import { contour, detail, toon } from './look';
 
-/** Shirt number plates: stencilled digits, worn like freight markings. Cell 0,0 stays white for plain paint. */
+/** The cuirass, painted: dented steel, a stencilled number in front, the name over it on the back. The left strip stays white for plain paint. */
 function plate(number: number, kit: Kit, name = ''): THREE.CanvasTexture {
-  const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d')!;
-  const css = (n: number) => `#${n.toString(16).padStart(6, '0')}`;
-  g.fillStyle = '#fff'; g.fillRect(0, 0, 256, 256); g.fillStyle = css(kit.dark); g.fillRect(24, 0, 232, 232);
+  const c = document.createElement('canvas'); c.width = 768; c.height = 384; const g = c.getContext('2d')!, css = (n: number) => `#${n.toString(16).padStart(6, '0')}`;
+  let r = number * 977 + name.length * 131 + 7; const rnd = () => (r = (r * 16807) % 2147483647) / 2147483647;
+  g.fillStyle = css(kit.steel); g.fillRect(0, 0, 768, 384); g.fillStyle = '#fff'; g.fillRect(0, 0, 80, 384);
+  g.save(); g.beginPath(); g.rect(80, 0, 688, 384); g.clip();
+  // Pectorals: one keel down the middle, a hard shadow under each.
+  g.strokeStyle = 'rgba(12, 13, 16, .8)'; g.lineWidth = 5; for (const x of [261, 607]) { g.beginPath(); g.moveTo(x - 130, 236); g.quadraticCurveTo(x - 60, 300, x, 262); g.quadraticCurveTo(x + 60, 300, x + 130, 236); g.stroke(); g.lineWidth = 3; g.beginPath(); g.moveTo(x, 262); g.lineTo(x, 330); g.stroke(); g.lineWidth = 5; }
   g.fillStyle = css(kit.trim); g.textAlign = 'center'; g.textBaseline = 'middle';
-  g.font = `900 ${name ? 172 : 210}px Impact, "Arial Black", sans-serif`; g.fillText(String(number), 140, name ? 146 : 124);
-  if (name) { g.font = '900 50px Impact, "Arial Black", sans-serif'; g.fillText(name.toUpperCase(), 140, 32, 214); }
-  g.fillStyle = css(kit.dark);
-  for (let i = 0; i < 60; i++) { g.globalAlpha = 0.5; g.fillRect(24 + ((i * 73) % 226), (i * 131) % 226, 2 + (i % 6), 2); }
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
+  const digits = (x: number, y: number, size: number) => { g.font = `900 ${size}px "Bahnschrift", "Arial Black", Impact, sans-serif`; const t = String(number); g.save(); g.translate(x, y); g.scale(t.length > 1 ? 0.8 : 1.05, 1.12); g.fillText(t, 0, 0); g.restore(); g.fillStyle = css(kit.steel); g.fillRect(x - 3, y - size * 0.55, 6, size * 1.1); g.fillStyle = css(kit.trim); };
+  digits(261, 188, 196); digits(607, name ? 206 : 200, name ? 112 : 170); if (name) { g.font = '900 42px Impact, "Arial Black", sans-serif'; g.fillText(name.toUpperCase(), 607, 128, 180); }
+  // Wear goes over the paint: flakes, scratches, a few dents.
+  for (let i = 0; i < 150; i++) { g.globalAlpha = 0.35 + 0.4 * rnd(); g.fillStyle = css(kit.steel); g.fillRect(80 + rnd() * 688, rnd() * 384, 1 + rnd() * 5, 1 + rnd() * 3); }
+  for (let i = 0; i < 26; i++) { const x = 90 + rnd() * 670, y = 60 + rnd() * 280, l = 8 + rnd() * 34, up = rnd() < 0.75 ? -1 : 1; g.globalAlpha = 0.85; g.strokeStyle = i % 6 ? '#1a1a1d' : '#6b211b'; g.lineWidth = 1 + rnd() * (i % 6 ? 1.6 : 3); g.beginPath(); g.moveTo(x, y); g.lineTo(x + l, y + l * 0.7 * up); g.stroke(); g.globalAlpha = 0.4; g.strokeStyle = '#fff'; g.lineWidth = 1; g.beginPath(); g.moveTo(x + 1, y + 3); g.lineTo(x + l + 1, y + l * 0.7 * up + 3); g.stroke(); }
+  g.restore(); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
 }
 
 const cache = new Map<string, { geometry: THREE.BufferGeometry; shade: THREE.BufferGeometry; map: THREE.Texture }>();
@@ -84,7 +88,7 @@ export class Figure {
       if (p) this.bones[p].add(b);
       this.bones[name] = b; this.spring[name] = new Float64Array(6); return b;
     });
-    this.material = toon({ rim: look.kit.rim, rimPower: 0.95, map: c.map });
+    this.material = toon({ rim: look.kit.rim, rimPower: 0.4, map: c.map });
     const mesh = new THREE.SkinnedMesh(c.geometry, this.material);
     mesh.frustumCulled = false; mesh.add(this.bones.hips); mesh.updateMatrixWorld(true);
     const skeleton = new THREE.Skeleton(list); mesh.bind(skeleton);
