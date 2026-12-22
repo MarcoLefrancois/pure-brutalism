@@ -54,17 +54,18 @@ function gear(g: CanvasRenderingContext2D, x: number, y: number, r: number, teet
 }
 
 /** Worn concrete, freight paint, and pools of light already baked under the lamps. */
-function floorArt(): THREE.CanvasTexture {
+/** `standing`: painted to be read with a goal at the top of the picture, for the Classic View. */
+function floorArt(standing: boolean): THREE.CanvasTexture {
   const S = 34, W = ARENA.halfX * 2 * S, H = ARENA.halfY * 2 * S, rnd = dice(77);
   return canvas(W, H, (g) => {
     g.fillStyle = '#4b4e52'; g.fillRect(0, 0, W, H);
     for (let x = 0; x < W; x += 5 * S) for (let y = 0; y < H; y += (H / 7)) { const v = 66 + rnd() * 22; g.fillStyle = `rgb(${v},${v + 2},${v + 5})`; g.fillRect(x, y, 5 * S, H / 7); }
     // Club emblem and halves
-    g.save(); g.translate(W / 2, H / 2); g.fillStyle = '#0c5f76'; gear(g, 0, 0, 7.6 * S, 18); g.fillStyle = '#3a3e43'; g.beginPath(); g.arc(0, 0, 5.7 * S, 0, 7); g.fill();
+    g.save(); g.translate(W / 2, H / 2); if (standing) g.rotate(Math.PI / 2); g.fillStyle = '#0c5f76'; gear(g, 0, 0, 7.6 * S, 18); g.fillStyle = '#3a3e43'; g.beginPath(); g.arc(0, 0, 5.7 * S, 0, 7); g.fill();
     g.fillStyle = '#d8902a'; g.beginPath(); g.moveTo(-1.9 * S, 2.9 * S); g.bezierCurveTo(-4.2 * S, -0.4 * S, -0.9 * S, -1 * S, -0.6 * S, -4.4 * S); g.bezierCurveTo(1.6 * S, -2.6 * S, 1.2 * S, -1.1 * S, 1.7 * S, -0.7 * S); g.bezierCurveTo(2 * S, -1.2 * S, 2 * S, -1.6 * S, 2 * S, -2 * S); g.bezierCurveTo(4 * S, 0.4 * S, 3 * S, 2.4 * S, 1.8 * S, 2.9 * S); g.closePath(); g.fill();
     g.fillStyle = '#e8e0d0'; g.font = `${1.5 * S}px ${HEAVY}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('2075', 0, 4.1 * S); g.restore();
     for (const k of [-1, 1]) {
-      g.save(); g.translate(W / 2 + k * 18.2 * S, H / 2); g.rotate((k * -Math.PI) / 2); g.fillStyle = 'rgba(226,218,202,.17)'; g.font = `${5.6 * S}px ${HEAVY}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(k < 0 ? 'NEW SHEFFIELD' : 'IRON BOILER', 0, 0, H * 0.94); g.restore();
+      g.save(); g.translate(W / 2 + k * 18.2 * S, H / 2); g.rotate(((standing ? -1 : k) * -Math.PI) / 2); g.fillStyle = 'rgba(226,218,202,.17)'; g.font = `${5.6 * S}px ${HEAVY}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(k < 0 ? 'NEW SHEFFIELD' : 'IRON BOILER', 0, 0, H * 0.94); g.restore();
       const gx = k < 0 ? 0 : W; g.fillStyle = 'rgba(216,144,42,.24)'; g.beginPath(); g.arc(gx, H / 2, 7 * S, 0, 7); g.fill();
       g.save(); g.beginPath(); g.rect(k < 0 ? 0 : W - 1.1 * S, 0, 1.1 * S, H); g.clip(); for (let y = -4 * S; y < H + 4 * S; y += 1.5 * S) { g.fillStyle = '#c98a1e'; g.beginPath(); g.moveTo(gx - 2 * S, y + 1.4 * S); g.lineTo(gx + 2 * S, y - 1.4 * S); g.lineTo(gx + 2 * S, y - 0.6 * S); g.lineTo(gx - 2 * S, y + 2.2 * S); g.fill(); } g.restore();
       g.strokeStyle = '#ded6c6'; g.lineWidth = 0.2 * S; g.beginPath(); g.arc(gx, H / 2, 7 * S, 0, 7); g.stroke();
@@ -95,12 +96,15 @@ const AMBER = new THREE.Color(COLORS.amber);
 export class Stage {
   readonly renderer: THREE.WebGLRenderer;
   readonly scene = new THREE.Scene();
-  readonly camera = new THREE.PerspectiveCamera(34, 1, 0.5, 170);
+  readonly camera = new THREE.PerspectiveCamera(34, 1, 0.5, 200);
   readonly pylons: { group: THREE.Group; ring: THREE.MeshStandardMaterial; whole: THREE.Mesh; core: THREE.Mesh; glow: number }[] = [];
   readonly crowd: Crowd;
   /** Wall breakers: a lever, a lamp panel and a strip of light on the floor, all in the colour of the holder. */
   readonly breakers: { lever: THREE.Group; glow: THREE.MeshStandardMaterial; flash: number; side: number; path: THREE.MeshBasicMaterial; aim: number }[] = [];
   readonly shutters: { slab: THREE.Mesh; lamps: THREE.MeshStandardMaterial; shake: number }[] = [];
+  private paint: THREE.Texture[] = []; private ground!: THREE.MeshStandardMaterial;
+  /** Trusses, lamps and pipes: between the pitch and a camera that hangs over it. */
+  private roof: THREE.Object3D[] = [];
   private readonly sun: THREE.DirectionalLight;
   private readonly composer: EffectComposer; private readonly bloom: UnrealBloomPass;
   private readonly steam: { s: THREE.Sprite; x: number; y: number; t: number; v: number }[] = [];
@@ -126,7 +130,7 @@ export class Stage {
     sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.03;
     const back = new THREE.DirectionalLight(0x4fc4e6, 1.1); back.position.set(14, 12, -30);
     s.add(sun, back);
-    this.buildArena(); this.crowd = new Crowd(s, this.buildStands()); this.buildHall(); pylons.forEach((p) => this.buildPylon(p)); this.buildMarks(); this.buildMachines();
+    this.buildArena(); this.crowd = new Crowd(s, this.buildStands()); const built = new Set(s.children); this.buildHall(); this.roof = s.children.filter((o) => !built.has(o) && o !== this.sign && !(o instanceof THREE.Sprite) && o.position.y > 9); pylons.forEach((p) => this.buildPylon(p)); this.buildMarks(); this.buildMachines();
     const target = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4 });
     this.composer = new EffectComposer(this.renderer, target);
     this.bloom = new UnrealBloomPass(new THREE.Vector2(4, 4), 0.34, 0.5, 0.95);
@@ -140,7 +144,8 @@ export class Stage {
 
   private buildArena(): void {
     const { halfX: hx, halfY: hy } = ARENA, s = this.scene;
-    const floor = new THREE.Mesh(new THREE.PlaneGeometry(hx * 2, hy * 2), new THREE.MeshStandardMaterial({ map: floorArt(), roughness: 0.62, metalness: 0.12 }));
+    this.paint = [floorArt(false), floorArt(true)]; this.ground = new THREE.MeshStandardMaterial({ map: this.paint[0], roughness: 0.62, metalness: 0.12 });
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(hx * 2, hy * 2), this.ground);
     floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; s.add(floor);
     const wallTex = concrete(31, true); wallTex.repeat.set(12, 1);
     const wall = new THREE.MeshStandardMaterial({ map: wallTex, color: 0x9a9ca0, roughness: 0.95 });
@@ -346,6 +351,11 @@ export class Stage {
   lens(fov: number): void {
     const a = this.camera.aspect, want = a >= 1.5 ? fov : Math.min(78, (2 * Math.atan((Math.tan((fov * Math.PI) / 360) * 1.5) / a) * 180) / Math.PI);
     if (Math.abs(this.camera.fov - want) > 0.01) { this.camera.fov = want; this.camera.updateProjectionMatrix(); }
+  }
+  /** 0: seen from the side of the pitch. 1: from right above it: no roof, no haze, and the paint turned to be read. */
+  above(k: number): void {
+    const f = this.scene.fog as THREE.Fog, high = k > 0.2, map = this.paint[k > 0.5 ? 1 : 0]; f.near = 45 + 75 * k; f.far = 120 + 80 * k;
+    if (this.ground.map !== map) this.ground.map = map; if (this.roof[0].visible === high) for (const o of this.roof) o.visible = !high;
   }
   render(): void { if (this.lost) return; if (this.quality === 'high') this.composer.render(); else this.renderer.render(this.scene, this.camera); }
 }

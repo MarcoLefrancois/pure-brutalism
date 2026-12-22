@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import './style.css';
-import { aimOf, NO_INPUT, synergy, INJURY_TICKS, BREAKER, ENERGY, breathOf, KINDS, OVERLOAD, SPOTS, charged, SHUTTERS, heldBy, multiplier, shutterLift, shutterWarns, BALL_R, TICK, attackDir, createMatch, type GameEvent, type Match, GOAL_TICKS } from '../core/match';
+import { ARENA, aimOf, NO_INPUT, synergy, INJURY_TICKS, BREAKER, ENERGY, breathOf, KINDS, OVERLOAD, SPOTS, charged, SHUTTERS, heldBy, multiplier, shutterLift, shutterWarns, BALL_R, TICK, attackDir, createMatch, type GameEvent, type Match, GOAL_TICKS } from '../core/match';
 import { play } from '../core/session';
 import { CELEBRATIONS, type Celebration } from './celebrate';
 import { MASS, type Role } from '../core/squads';
@@ -15,6 +15,7 @@ import { LEVELS } from '../core/skill';
 import { MOVES, SHOWSTOPPER, SLINGSHOT, TRAP, linkOf } from '../core/links';
 import { Changes, calls } from './changes';
 import { ImpactCam } from './impact';
+import { OVERHEAD, turned } from './overhead';
 import { LinkUps } from './linkups';
 import { Menu } from './menu';
 import { Meter } from './meter';
@@ -26,7 +27,7 @@ const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as 
 let match: Match = createMatch();
 let tuning: Tuning = { ...defaultTuning };
 const feel = { shake: 1, volume: 0.8, weight: 1, metal: 1 };
-let view: 'broadcast' | 'classic' = 'broadcast', tilt = 0, closeUp = 0, scorer = -1, act: Celebration = 'fist', party = 0, spot: { x: number; z: number } | undefined;
+let view: 'broadcast' | 'classic' = 'classic', tilt = 1, closeUp = 0, scorer = -1, act: Celebration = 'fist', party = 0, spot: { x: number; z: number } | undefined;
 let quality: Quality = 'high', paused = false, switchHeld = false, demo = new URLSearchParams(location.search).has('demo'), trauma = 0, zoom = 1;
 const kick = new THREE.Vector2(), focus = new THREE.Vector3();
 
@@ -200,7 +201,7 @@ function onEvent(e: GameEvent): void {
 }
 
 function tick(): void {
-  const input = controls.read(), pressed = input.curve && !switchHeld; switchHeld = input.curve;
+  const raw = controls.read(), input = view === 'classic' ? turned(raw) : raw, pressed = input.curve && !switchHeld; switchHeld = input.curve;
   const was = match.phase; prev = now; play(match, demo ? undefined : input, pressed, tuning); now = snap();
   // Kickoff teleports everyone: do not interpolate across it.
   if (match.phase === 'kickoff' && was !== 'kickoff') { prev = now; past.length = 0; hurt.fill(0); wake.fill(0); closeUp = 0; scorer = -1; field(); if (was === 'injury') gantry.park(); if (was !== 'half') say('', ''); else say('SECOND HALF', '', undefined); }
@@ -256,16 +257,23 @@ function draw(dt: number, a: number, pace = 1): void {
   overloads.update(match, (id) => figures[id].root.position, ball.position, fdt);
   match.pylons.forEach((p, i) => stage.updatePylon(i, p.hits, dt)); debris.update(fdt);
   trauma = Math.max(0, trauma - dt * 2.4); kick.multiplyScalar(Math.exp(-dt * 11));
-  // Classic View: leads toward the ball, pulls back when it is far, and never lets the player leave the frame.
-  const who = match.active >= 0 ? me : ball.position, k = 1 - Math.exp(-dt * 5), tx = THREE.MathUtils.clamp(THREE.MathUtils.clamp(who.x * 0.42 + ball.position.x * 0.58, who.x - 14, who.x + 14), -18, 18), tz = THREE.MathUtils.clamp(THREE.MathUtils.clamp(who.z * 0.42 + ball.position.z * 0.58, who.z - 6, who.z + 6), -9, 8);
+  // Both views lead toward the ball, pull back when it is far, and never let the player leave the frame.
+  const who = match.active >= 0 ? me : ball.position, k = 1 - Math.exp(-dt * 5), over = view === 'classic', { clamp, lerp } = THREE.MathUtils;
+  let tx = THREE.MathUtils.clamp(THREE.MathUtils.clamp(who.x * 0.42 + ball.position.x * 0.58, who.x - 14, who.x + 14), -18, 18), tz = THREE.MathUtils.clamp(THREE.MathUtils.clamp(who.z * 0.42 + ball.position.z * 0.58, who.z - 6, who.z + 6), -9, 8);
+  if (over) {
+    // The whole width fits on a wide screen: only a narrow one slides sideways.
+    const side = Math.max(0, ARENA.halfY + 1.5 - (OVERHEAD.rows * Math.max(1.5, stage.camera.aspect)) / 2), mid = who.x * 0.42 + ball.position.x * 0.58 + (owner ? attackDir(match, owner.team) * OVERHEAD.lead : 0);
+    tx = clamp(clamp(mid, who.x - 8, who.x + 8), -OVERHEAD.end, OVERHEAD.end); tz = clamp(tz, -side, side);
+  }
   focus.x += (tx - focus.x) * k; focus.z += (tz - focus.z) * k;
-  const gap = Math.max(Math.abs(who.x - ball.position.x) / 1.8, Math.abs(who.z - ball.position.z));
+  const gx = Math.abs(who.x - ball.position.x), gz = Math.abs(who.z - ball.position.z), gap = over ? Math.max(gx, gz / 1.8) : Math.max(gx / 1.8, gz);
   zoom += (THREE.MathUtils.clamp(1.08 + (gap - 6) * 0.045, 1.08, 1.6) - zoom) * (1 - Math.exp(-dt * 3));
   const s = trauma * trauma * 0.8 * feel.shake, j = () => (Math.random() * 2 - 1) * s;
   const cx = focus.x + kick.x * feel.shake + j(), cz = focus.z + kick.y * feel.shake + j();
-  // Broadcast is low and close, Classic looks down on the bounces. The switch glides.
+  // Broadcast is low and close, from the side. Classic hangs over the pitch. The switch glides.
   tilt += ((view === 'classic' ? 1 : 0) - tilt) * (1 - Math.exp(-dt * 6));
-  const far = 0.84 + (zoom - 1.08) * 1.15; eye.set(cx, (17.5 + 13 * tilt) * far, cz + (22.5 - 9 * tilt) * far); look.set(cx, 0.8, cz - 0.6 + tilt);
+  const far = 0.84 + (zoom - 1.08) * 1.15, high = (OVERHEAD.rows * clamp(far / 0.84, 1, 1.3)) / 2 / Math.tan((OVERHEAD.fov * Math.PI) / 360), lean = (OVERHEAD.lean * Math.PI) / 180;
+  eye.set(cx - Math.sin(lean) * high * tilt, lerp(17.5 * far, Math.cos(lean) * high, tilt), cz + 22.5 * far * (1 - tilt)); look.set(cx, 0.8 * (1 - tilt), cz - 0.6 * (1 - tilt));
   // A goal belongs to its scorer: the camera drops to their eye level.
   // An injury belongs to the injured, all the way up.
   const star = match.phase === 'goal' && match.timer < GOAL_TICKS - 24 ? scorer : since > 0.22 ? match.hurt : -1, hero = star >= 0 ? figures[star].root.position : undefined;
@@ -279,9 +287,11 @@ function draw(dt: number, a: number, pace = 1): void {
     eye.lerp(tagAt.set(q.x, 1.15, q.z), e); look.lerp(tagAt.set(hero.x, 1.55 + (hero.y > 0 ? Math.min(1.7, hero.y * 0.9) : 0) + hero.y * 0.86, hero.z), e); }
   const low = impact.frame(eye, look, impact.on && match.phase !== 'goal' && match.hurt >= 0 ? tagAt.set(match.players[match.hurt].x, 0, match.players[match.hurt].y) : undefined), wide = !!hero || low > 0.3;
   if (low) document.body.classList.add('goal');
-  stage.lens(34 + 14 * low); stage.camera.position.copy(eye); stage.camera.lookAt(look); stage.camera.updateMatrixWorld();
+  // Close shots stand upright again, whatever the view.
+  const above = tilt * (1 - Math.max(low, hero ? closeUp : 0)); stage.above(above); stage.camera.up.set(above, 1 - above, 0).normalize();
+  stage.lens(34 + 14 * low - (34 - OVERHEAD.fov) * above); stage.camera.position.copy(eye); stage.camera.lookAt(look); stage.camera.updateMatrixWorld();
   marker.visible &&= !wide; aim.visible &&= !wide; holder.visible &&= !wide;
-  const tag = $('tag'); tag.hidden = wide || match.active < 0; tagAt.set(me.x, 3.75 + me.y * 0.9, me.z).project(stage.camera);
+  const tag = $('tag'); tag.hidden = wide || match.active < 0; tagAt.set(me.x + 1.5 * above, 3.75 * (1 - above) + me.y * 0.9, me.z).project(stage.camera);
   tag.style.transform = `translate(${(((tagAt.x + 1) / 2) * innerWidth).toFixed(1)}px, ${(((1 - tagAt.y) / 2) * innerHeight).toFixed(1)}px) translate(-50%, -100%)`; const mine = match.links[0]; put('tag', mine?.kind === SHOWSTOPPER && mine.a === match.active ? 'Strike it!' : offer ? `E · ${MOVES[offer.kind]}` : p0.name ?? p0.role); tag.classList.toggle('offer', !!offer || (mine?.kind === SHOWSTOPPER && mine.a === match.active));
   const left = p0.energy / ENERGY.full; $('energy').style.transform = `scaleX(${left})`; $('stamina').style.transform = `scaleX(${left * Math.min(1, p0.stamina / breathOf(p0))})`; $('energy').parentElement!.dataset.state = p0.energy < ENERGY.low ? 'low' : p0.energy < ENERGY.tires ? 'tired' : ''; $('who').textContent = label(lead);
   board();
@@ -308,7 +318,7 @@ function board(): void {
   const asked = String(match.swaps[0].length), call = String(!demo && calls(match)); if ($('bench-a').dataset.asked !== asked) $('bench-a').dataset.asked = asked; if (document.body.dataset.call !== call) document.body.dataset.call = call;
   notices.forEach((n) => { if (!n.el.hidden && performance.now() > n.until) n.el.hidden = true; });
   plates.forEach((el, team) => { const n = synergy(match, team as 0 | 1); if (el.hidden !== n <= 0) el.hidden = n <= 0; if (n > 0) el.style.setProperty('--left', n.toFixed(2)); });
-  put('arrow-a', right ? '▶' : '◀'); put('arrow-b', right ? '◀' : '▶');
+  const [to, from] = view === 'classic' ? ['▲', '▼'] : ['▶', '◀']; put('arrow-a', right ? to : from); put('arrow-b', right ? from : to); document.body.classList.toggle('classic', view === 'classic');
   stage.goals.forEach((g, i) => g.emissive.setHex((i === 1) === right ? COLORS.cyan : COLORS.red));
 }
 
@@ -336,7 +346,7 @@ function open(to: 'title' | 'lineup' | 'match', watch = false): void {
   screens.go(to, match); if (to === 'title') menu.arm(); if (to === 'lineup') $('kick').focus();
 }
 /** Kept between visits. A blocked or damaged store falls back to the defaults. */
-const saved = { level: 0, volume: 0.8, shake: 1, view: 'broadcast' as 'broadcast' | 'classic', quality: 'high' as Quality, slow: !matchMedia('(prefers-reduced-motion: reduce)').matches };
+const saved = { level: 0, volume: 0.8, shake: 1, view: 'classic' as 'broadcast' | 'classic', quality: 'high' as Quality, slow: !matchMedia('(prefers-reduced-motion: reduce)').matches };
 try { const o = JSON.parse(localStorage.getItem('pure-brutalism') ?? '{}'); if (LEVELS[o.level]) saved.level = o.level; if (o.volume >= 0 && o.volume <= 1) saved.volume = o.volume; if (o.shake >= 0 && o.shake <= 1.5) saved.shake = o.shake; if (o.view === 'classic') saved.view = 'classic'; if (o.quality === 'low') saved.quality = 'low'; if (typeof o.slow === 'boolean') saved.slow = o.slow; } catch { /* defaults */ }
 const keep = () => { try { localStorage.setItem('pure-brutalism', JSON.stringify(saved)); } catch { /* private window */ } };
 const setQuality = (q: Quality) => { quality = q; stage.setQuality(q); $('quality').textContent = `Qualité : ${q === 'high' ? 'haute' : 'basse'}`; };
@@ -368,7 +378,7 @@ addEventListener('keydown', (e) => {
   if (screens.staged) { if (e.code === 'Enter' || e.code === 'Space') { e.preventDefault(); open(document.activeElement === $('back') ? 'title' : 'match'); } return; }
   if (e.code === 'KeyR') { reset(); closeUp = 0; }
   if (e.code === 'KeyB' && !demo && !paused && match.phase !== 'over') changes.open(match);
-  if (e.code === 'KeyC') view = view === 'classic' ? 'broadcast' : 'classic';
+  if (e.code === 'KeyC') { view = saved.view = view === 'classic' ? 'broadcast' : 'classic'; keep(); }
   if (e.code === 'KeyT') $('panel').hidden = !$('panel').hidden;
   if (e.code === 'KeyP') { paused = !paused; $('paused').hidden = !paused; }
 });

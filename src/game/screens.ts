@@ -25,7 +25,9 @@ export class Screens {
     this.now = to; this.t = 0;
     // The arena is reset behind the title: no shutter left standing, no colour on the breakers.
     if (to !== 'match') { this.stage.clean(); [0, 1].forEach((i) => this.stage.updateShutter(i, 0, false, 1)); [0, 1, 2].forEach((i) => this.stage.updateBreaker(i, -1, 1)); }
-    document.body.dataset.screen = to; this.logo.visible = to === 'title'; this.stage.backdrop(to === 'title'); this.ball.scale.setScalar(this.staged ? 0.55 : 1);
+    document.body.dataset.screen = to; this.logo.visible = to === 'title'; 
+    // The match may have left the camera hanging over the pitch: upright again, then the haze of this screen.
+    this.stage.camera.up.set(0, 1, 0); this.stage.above(0); this.stage.backdrop(to === 'title'); this.ball.scale.setScalar(this.staged ? 0.55 : 1);
     const cast = to === 'title' ? TITLE : LINEUP;
     this.figures.forEach((f, i) => { f.root.visible = !this.staged || cast.some((c) => c[0] === i); });
     if (to === 'lineup') this.fill(match);
@@ -47,7 +49,8 @@ export class Screens {
         f.root.position.set(x + Math.sign(x) * Math.exp(-this.t * 5) * 7, 0, z); f.root.rotation.y = turn; f.update(dt, { pose });
       }
       this.ball.position.set(0, 0.3, 5);
-      this.stage.lens(34); cam.position.set(Math.sin(this.t * 0.25) * 0.4, 2.5, (cam.aspect < 1.65 ? 20.5 : 18) - ease * 1.6); cam.lookAt(0, wide ? 2.75 : 2.2, 0);
+      // A narrow window takes a wider lens, not a step back: a breaker stands on the near wall.
+      this.stage.lens(cam.aspect < 1.65 ? 39 : 34); cam.position.set(Math.sin(this.t * 0.25) * 0.4, 2.5, 18 - ease * 1.6); cam.lookAt(0, wide ? 2.75 : 2.2, 0);
     }
     this.stage.animate(dt); this.stage.render();
   }

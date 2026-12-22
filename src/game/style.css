@@ -73,6 +73,8 @@ body.goal :is(#hint, .stamina, #panel) { visibility: hidden; }
 /* The three breakers, laid out as they stand in the arena: the middle one is on the near wall. */
 #power { position: fixed; top: 70px; left: 50%; transform: translateX(-50%); display: grid; grid-template-columns: 74px 26px 26px 26px 74px; align-items: center; gap: 6px; }
 #power i { height: 12px; background: rgba(233, 226, 210, .28); border: 1px solid rgba(8, 9, 11, .8); } #power #br1 { transform: translateY(9px); }
+/* Classic View stands the pitch up: two breakers on the left wall, one on the right. */
+.classic #power #br2 { transform: translate(-54px, -8px); } .classic #power #br0 { transform: translate(10px, 8px); } .classic #power #br1 { transform: translate(14px, 0); }
 #power i[data-team="0"] { --held: var(--cyan); } #power i[data-team="1"] { --held: var(--red); }
 #power i:is([data-team="0"], [data-team="1"]) { background: linear-gradient(to right, var(--held) calc(var(--left, 1) * 100%), rgba(10, 11, 14, .82) 0); }
 #power b { font: 400 30px/1 var(--heavy); text-shadow: 0 2px 6px #000; } #mult-a { color: var(--cyan); text-align: right; } #mult-b { color: #ff6a5a; }
