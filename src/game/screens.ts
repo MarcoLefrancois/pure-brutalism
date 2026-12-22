@@ -42,15 +42,16 @@ export class Screens {
     }).join('');
   }
   draw(dt: number): void {
-    this.t += dt; const cam = this.stage.camera, title = this.now === 'title', ease = 1 - Math.exp(-this.t * 1.6), wide = cam.aspect >= 1.2;
+    this.t += dt; const cam = this.stage.camera, title = this.now === 'title', ease = 1 - Math.exp(-this.t * 1.6), wide = cam.aspect >= 1.2, slim = cam.aspect < 1;
     if (title) this.title(dt); else if (this.now === 'rival') this.close(dt); else {
       for (const [id, x, z, turn, pose] of LINEUP) {
-        const f = this.figures[id];
-        f.root.position.set(x + Math.sign(x) * Math.exp(-this.t * 5) * 7, 0, z); f.root.rotation.y = turn; f.update(dt, { pose });
+        const f = this.figures[id], at = slim ? x * 0.44 : x;
+        f.root.position.set(at + Math.sign(x) * Math.exp(-this.t * 5) * 7, 0, z); f.root.rotation.y = turn; f.update(dt, { pose });
       }
       this.ball.position.set(0, 0.3, 5);
       // A narrow window takes a wider lens, not a step back: a breaker stands on the near wall.
-      this.stage.lens(cam.aspect < 1.65 ? 39 : 34); cam.position.set(Math.sin(this.t * 0.25) * 0.4, 2.5, 18 - ease * 1.6); cam.lookAt(0, wide ? 2.75 : 2.2, 0);
+      // It starts inside the near wall: from behind it, a slow phone would show the wall and nobody.
+      this.stage.lens(cam.aspect < 1.65 ? 39 : 34, slim ? 0.72 : 1.5); cam.position.set(Math.sin(this.t * 0.25) * (slim ? 0.15 : 0.4), 2.5, 16.6 - ease * (slim ? 1.6 : 0.4)); cam.lookAt(0, wide ? 2.75 : slim ? 0.1 : 2.2, 0);
     }
     this.stage.animate(dt); this.stage.render();
   }
