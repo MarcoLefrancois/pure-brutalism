@@ -7,7 +7,7 @@ const el = (tag: string, text = '', cls = '') => { const e = document.createElem
 type Page = 'root' | 'settings' | 'controls' | 'restart' | 'quit' | 'final';
 type Item = { name: string; act?: () => void; setting?: Setting };
 /** `season`: leaving goes back to the table. `watching`: nobody plays, so there is no bench to call. */
-export interface Scene { match: Match; tally: Tally; season: boolean; watching: boolean }
+export interface Scene { match: Match; tally: Tally; season: boolean; watching: boolean; /** A word under the result. */ note?: string }
 interface Told { tick(): void; press(): void; resume(): void; bench(): void; restart(): void; leave(): void; onward(): void; title(): void }
 
 /** The match stops here: the pause and, after the last whistle, the result. One list on the left, the match in numbers on the right. */
@@ -37,7 +37,7 @@ export class Halt {
       : season ? [{ name: 'CONTINUE', act: t.onward }] : [{ name: watching ? 'WATCH ANOTHER' : 'REMATCH', act: t.restart }, { name: 'MAIN MENU', act: t.title }];
     $('halt').dataset.page = page;
     $('halt-title').textContent = { root: 'PAUSED', settings: 'SETTINGS', controls: 'CONTROLS', restart: 'RESTART?', quit: 'QUIT?', final: a === b ? 'DRAW' : watching ? `${match.squads[a > b ? 0 : 1].short} WIN` : a > b ? 'VICTORY' : 'DEFEAT' }[page];
-    $('halt-note').textContent = page === 'restart' ? 'This match starts again from the kick-off. The score is lost.' : page === 'quit' ? (season ? 'You go back to the season. This match does not count: it waits for you, from the kick-off.' : 'You go back to the main menu. The score is lost.') : '';
+    $('halt-note').textContent = page === 'restart' ? 'This match starts again from the kick-off. The score is lost.' : page === 'quit' ? (season ? 'You go back to the season. This match does not count: it waits for you, from the kick-off.' : 'You go back to the main menu. The score is lost.') : page === 'final' ? this.s.note ?? '' : '';
     $('halt-list').replaceChildren(...this.items.map((i, n) => {
       const b = document.createElement('button'); b.append(el('b', i.name)); if (i.setting) b.append(el('span', i.setting.value()));
       b.onclick = () => { if (!this.ready) return; this.at = n; if (i.setting) this.change(1); else { t.press(); i.act!(); } }; b.onpointermove = (e) => { if (e.pointerType === 'mouse') this.move(n); }; return b;

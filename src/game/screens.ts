@@ -3,7 +3,7 @@ import type { Figure } from './figure';
 import type { Stage } from './stage';
 import { Wall } from './wall';
 
-export type Screen = 'title' | 'lineup' | 'match' | 'tale' | 'rival' | 'season';
+export type Screen = 'title' | 'lineup' | 'match' | 'tale' | 'rival' | 'season' | 'log';
 const STILL = matchMedia('(prefers-reduced-motion: reduce)');
 
 /** The title is a painted wall; everything else is staged in the arena itself. */

@@ -24,22 +24,22 @@ export const restOf = (club: number) => CLUBS[club].club.replace(new RegExp(`\\b
 export const starOf = (club: number) => CLUBS[club].members.find((p) => p.star)!;
 
 const $ = (id: string) => document.getElementById(id)!;
-export interface Asks { tick(): void; press(): void; /** Another club on one side. */ changed(p: Pair): void; /** Its name, after `step` levels up or down. */ level(step: number): string; go(watch: boolean): void; leave(): void }
+export interface Asks { tick(): void; press(): void; /** Another club on one side. */ changed(p: Pair): void; /** Its name, after `step` levels up or down. */ level(step: number): string; go(watch: boolean): void; log(): void; leave(): void }
 
 /** Two clubs face to face, each behind its star. Every row answers to the arrows, a stick or a finger. */
 export class Versus {
   watch = false; private pair: Pair = [0, 1]; private readonly stick = new Stick();
   constructor(private readonly on: Asks) {
     ([0, 1] as const).forEach((side) => { const s = $(`side-${side}`); s.querySelectorAll('button').forEach((b, i) => { b.onclick = () => { this.mark(s); this.other(side, i ? 1 : -1); }; }); s.onfocus = () => this.mark(s); });
-    $('level').onclick = () => { this.mark($('level')); this.harder(1); }; $('kick').onclick = () => { on.press(); on.go(this.watch); }; $('back').onclick = () => { on.press(); on.leave(); };
-    for (const id of ['level', 'kick', 'back']) { const b = $(id); b.onfocus = () => this.mark(b); b.onpointermove = (e) => { if (e.pointerType === 'mouse') this.mark(b); }; }
+    $('level').onclick = () => { this.mark($('level')); this.harder(1); }; $('kick').onclick = () => { on.press(); on.go(this.watch); }; $('log-open').onclick = () => { on.press(); on.log(); }; $('back').onclick = () => { on.press(); on.leave(); };
+    for (const id of ['level', 'kick', 'log-open', 'back']) { const b = $(id); b.onfocus = () => this.mark(b); b.onpointermove = (e) => { if (e.pointerType === 'mouse') this.mark(b); }; }
     for (const c of CLUBS) new Image().src = this.face(c.members.find((p) => p.star)!.name!); // No blank frame at the first press.
   }
   private face(name: string): string { return `./portraits/${name.toLowerCase()}.webp`; }
-  private get rows(): HTMLElement[] { return ['side-0', 'side-1', 'level', 'kick', 'back'].map($).filter((e) => !e.hidden); }
+  private get rows(): HTMLElement[] { return ['side-0', 'side-1', 'level', 'kick', 'log-open', 'back'].map($).filter((e) => !e.hidden); }
   private get at(): HTMLElement { return this.rows.find((e) => e.classList.contains('on')) ?? $('kick'); }
   show(pair: Pair, watch: boolean): void {
-    this.pair = [...pair]; this.watch = watch; $('level').hidden = watch; $('kick').textContent = watch ? 'WATCH' : 'KICK OFF'; $('you').textContent = watch ? '' : 'YOU'; this.stick.arm();
+    this.pair = [...pair]; this.watch = watch; $('level').hidden = watch; $('log-open').hidden = !watch; $('kick').textContent = watch ? 'WATCH' : 'KICK OFF'; $('you').textContent = watch ? '' : 'YOU'; this.stick.arm();
     $('level').querySelector('span')!.textContent = this.on.level(0); this.draw(); this.mark($('kick')); $('lineup').scrollTop = 0;
   }
   private draw(): void {
