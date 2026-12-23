@@ -260,7 +260,7 @@ const crowded = (hero: { x: number; z: number }, q: { x: number; z: number }, st
 let lastOn = 0;
 /** `pace`: how fast the match runs under the Impact Cam. The camera itself keeps real time. */
 function draw(dt: number, a: number, pace = 1): void {
-  const frozen = match.freeze > 0, fdt = frozen ? 0 : dt * pace;
+  const frozen = match.freeze > 0, fdt = frozen ? 0 : dt * pace * SPEEDS[saved.speed].rate;
   const since = match.phase === 'injury' ? (INJURY_TICKS - match.timer + a) / 60 : -1;
   match.players.forEach((p, i) => {
     if (p.out) return;
@@ -395,7 +395,7 @@ function frame(t: number): void {
   if (screens.staged && !stage.lost) { screens.draw(dt); if (screens.now === 'rival' && t - faced > 3600) open('match'); return; }
   if (paused || changes.on || stage.lost) { stage.render(); return; }
   ease(ms);
-  const pace = impact.pace(dt, match.freeze > 0); bank += dt * pace; let n = 0;
+  const pace = impact.pace(dt, match.freeze > 0); bank += dt * pace * SPEEDS[saved.speed].rate; let n = 0;
   while (bank >= TICK && n++ < 6) { tick(); bank -= TICK; }
   if (n > 6) bank = 0;
   draw(dt, bank / TICK, pace);
@@ -446,9 +446,11 @@ function open(to: Screen, watch = false): void {
   if (to === 'match' && match.mood) { const { breath, risk, team = 0 } = match.mood; if (breath > 1) { stage.crowd.excite(2.2); sound.packed(); } if (risk) say('RIVALRY NIGHT', breath > 1 ? `The crowd carries ${match.squads[team].short}` : 'Men break more easily'); else say('FULL HOUSE', `The crowd carries ${match.squads[team].short}`, team); }
   screens.go(to, match); document.body.classList.toggle('demo', demo); controls.drop(); seat(); if (to === 'season') desk.show(season!); if (to === 'tale') tale.show(feud(season!)!); if (to === 'title') menu.arm(); if (to === 'lineup') $('kick').focus();
 }
+/** How fast the match is fed. The rules see the same ticks at every speed, so nothing in the balance moves; only the time to read and react does. */
+const SPEEDS = [{ name: 'Slow', rate: 0.8 }, { name: 'Medium', rate: 0.9 }, { name: 'Fast', rate: 1 }] as const;
 /** Kept between visits. A blocked or damaged store falls back to the defaults. */
-const saved = { level: 0, volume: 0.8, shake: 1, view: 'classic' as 'broadcast' | 'classic', quality: 'high' as Quality, slow: !matchMedia('(prefers-reduced-motion: reduce)').matches };
-try { const o = JSON.parse(localStorage.getItem('pure-brutalism') ?? '{}'); if (LEVELS[o.level]) saved.level = o.level; if (o.volume >= 0 && o.volume <= 1) saved.volume = o.volume; if (o.shake >= 0 && o.shake <= 1.5) saved.shake = o.shake; if (o.view === 'classic') saved.view = 'classic'; if (o.quality === 'low') saved.quality = 'low'; if (typeof o.slow === 'boolean') saved.slow = o.slow; } catch { /* defaults */ }
+const saved = { level: 0, speed: 1, volume: 0.8, shake: 1, view: 'classic' as 'broadcast' | 'classic', quality: 'high' as Quality, slow: !matchMedia('(prefers-reduced-motion: reduce)').matches };
+try { const o = JSON.parse(localStorage.getItem('pure-brutalism') ?? '{}'); if (LEVELS[o.level]) saved.level = o.level; if (SPEEDS[o.speed]) saved.speed = o.speed; if (o.volume >= 0 && o.volume <= 1) saved.volume = o.volume; if (o.shake >= 0 && o.shake <= 1.5) saved.shake = o.shake; if (o.view === 'classic') saved.view = 'classic'; if (o.quality === 'low') saved.quality = 'low'; if (typeof o.slow === 'boolean') saved.slow = o.slow; } catch { /* defaults */ }
 const keep = () => { try { localStorage.setItem('pure-brutalism', JSON.stringify(saved)); } catch { /* private window */ } };
 const setQuality = (q: Quality) => { quality = q; stage.setQuality(q); $('quality').textContent = `Qualité : ${q === 'high' ? 'haute' : 'basse'}`; };
 feel.volume = saved.volume; sound.setVolume(saved.volume); feel.shake = saved.shake; view = saved.view; impact.enabled = saved.slow; if (saved.quality !== quality) setQuality(saved.quality);
@@ -457,6 +459,7 @@ const announce = () => { $('go').dataset.about = `Boilermen v Anvil at The Iron 
 const SHAKES: [number, string][] = [[0, 'Off'], [0.5, 'Low'], [1, 'Full'], [1.5, 'Brutal']];
 const menu = new Menu([
   { name: 'Difficulty', value: () => LEVELS[saved.level].name, change: (d) => { saved.level = cycle(saved.level, d, LEVELS.length - 1); announce(); keep(); } },
+  { name: 'Game speed', value: () => SPEEDS[saved.speed].name, change: (d) => { saved.speed = cycle(saved.speed, d, SPEEDS.length - 1); keep(); } },
   { name: 'Volume', value: () => `${Math.round(saved.volume * 10)} / 10`, change: (d) => { saved.volume = cycle(Math.round(saved.volume * 10), d, 10) / 10; feel.volume = saved.volume; sound.setVolume(saved.volume); keep(); } },
   { name: 'Screen shake', value: () => SHAKES.find(([v]) => v === saved.shake)?.[1] ?? 'Full', change: (d) => { saved.shake = SHAKES[cycle(Math.max(0, SHAKES.findIndex(([v]) => v === saved.shake)), d, 3)][0]; feel.shake = saved.shake; keep(); } },
   { name: 'Camera', value: () => (saved.view === 'classic' ? 'Classic' : 'Broadcast'), change: () => { view = saved.view = saved.view === 'classic' ? 'broadcast' : 'classic'; keep(); } },
