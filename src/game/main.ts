@@ -37,7 +37,7 @@ import { Table } from './season';
 import { Shelf } from './shelf';
 import { away, pace } from './simulate';
 import { pass } from '../core/purse';
-import { bout, CLUBS, close, enter, feud, foeOf, follow, isFinal, kickOff, mine, over, press, sheet, start, today, type Season, type Sheet } from '../core/season';
+import { bout, CLUBS, close, enter, feud, foeOf, follow, isFinal, kickOff, mine, over, next, press, sheet, start, today, type Season, type Sheet } from '../core/season';
 import { count, tally } from '../core/tally';
 import type { Club as House } from './houses';
 import { SIDES, paintClubs, paintSides } from './colours';
@@ -475,7 +475,7 @@ function face(): void { const f = season && feud(season), r = f && rival(f); if 
 let faced = 0;
 const stare = () => { if (screens.now === 'rival' && performance.now() - faced > 450) open('match'); };
 /** What is written on the shelf is written before anything is shown. */
-const shelf = new Shelf(() => localStorage), keepSeason = () => { if (season) shelf.keep(season); };
+const shelf = new Shelf(() => localStorage), keepSeason = () => { if (season) { shelf.keep(season); shelf.engrave(season); } };
 /** Into a season. A day left before its other matches were played is finished first. */
 function resume(s: Season): void { season = s; keepSeason(); open('season'); if (s.mine) void finish(); }
 /** The other matches of the day, then the day is closed. A season left in the meantime is finished by the next visit. */
@@ -540,7 +540,7 @@ const halt = new Halt(settings.filter((s) => s.name !== 'Difficulty'), {
   leave: () => open(season ? 'season' : 'title'), onward: () => onward(), title: () => open('title'), drill: (i) => { paused = false; drill = i; again(); },
 });
 const tale = new Tale({ tick: () => sound.step(1.3, 0.8), press: () => sound.tackle(false, 0.7), speak: (t) => { season!.tone = t; keepSeason(); go(going); }, leave: () => open('season') });
-const desk = new Table({ cards: (l, at, against) => card.open(l, at, against), tick: () => sound.step(1.3, 0.8), press: () => sound.tackle(false, 0.7), changed: () => keepSeason(), play: () => go('play'), simulate: () => { if (mine(season!)) go('simulate'); else void simulated(); }, watch: () => { fill(); open('match', true); }, onward: () => go(going), fresh: (club) => { shelf.clear(); resume(start((Math.random() * 1e9) | 0, club)); }, older: () => !!shelf.older(), resume: () => { const s = shelf.swap(season!); if (s) resume(s); }, leave: () => open('title') });
+const desk = new Table({ cards: (l, at, against) => card.open(l, at, against), tick: () => sound.step(1.3, 0.8), press: () => sound.tackle(false, 0.7), changed: () => keepSeason(), play: () => go('play'), simulate: () => { if (mine(season!)) go('simulate'); else void simulated(); }, watch: () => { fill(); open('match', true); }, onward: () => go(going), fresh: (club) => { shelf.clear(); resume(start((Math.random() * 1e9) | 0, club)); }, again: () => resume(next(season!, (Math.random() * 1e9) | 0)), honours: () => shelf.honours(), older: () => !!shelf.older(), resume: () => { const s = shelf.swap(season!); if (s) resume(s); }, leave: () => open('title') });
 $('foe').parentElement!.addEventListener('pointerdown', stare);
 let padS = true, padA = true, padV = true;
 function menuPad(t: number): void {

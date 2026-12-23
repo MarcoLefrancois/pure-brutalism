@@ -15,7 +15,7 @@ An original arena sport game in the browser: six clubs, nine men a side, two 90-
 | ![Club selection: Boilermen and Anvil, their star players and eight ratings compared](docs/clubs.jpg) | ![YOUR NINE: the starting nine, the bench, and the card of Mercer](docs/your-nine.jpg) |
 | *Pick your club, then theirs* | *Your nine, before a season match* |
 
-This is a prototype. The **The Match** stage is validated. The current stage, **The Season**, is playable with any of the six clubs: ten matches and a final, linked by tired and injured men, by what you tell the press and by rivals who remember.
+This is a prototype. The **The Match** and **The Season** stages are validated: ten matches and a final with any of the six clubs, linked by tired and injured men, by what you tell the press and by rivals who remember. The current stage, **The Legacy**, has started: NEXT SEASON keeps your men, their implants and your credits, and HONOURS keeps every season you finished.
 
 ## Run the game locally
 

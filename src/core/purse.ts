@@ -8,9 +8,9 @@ export const PRICE = { heal: 300, fit: 600, sign: 900, transfer: 1500 } as const
 /** What the man who makes room for a transfer is worth to somebody else. */
 export const RESALE = 400;
 export type Deal = keyof typeof PRICE;
-/** `day`: the match it was bought before. `out`: the man who left to make room. */
+/** `day`: the match it was bought before, or -1 in a season already over. `out`: the man who left to make room. */
 export interface Buy { day: number; club: Club; deal: Deal; number: number; out?: number }
-export const OPENING = 600;
+export const OPENING = 600, BEFORE = -1;
 export const GATE = { door: 300, /** For each point of Crowd Hype above the opening one, or below. */ seat: 3, /** A Rivalry Night fills the place whoever plays. */ rivalry: 150, goal: 40, hurt: 50, late: 100, win: 200, promise: 100, /** Seconds left when the side that ends in front takes the lead. */ last: 30 };
 
 export type Line = [what: 'door' | 'goal' | 'hurt' | 'late' | 'win' | 'promise' | 'rivalry' | 'coins', count: number, paid: number];
@@ -35,6 +35,15 @@ export function crew(s: Season, c: Club): Member[] {
   for (const b of s.buys) if (b.club === c && b.deal === 'sign') { const i = all.findIndex((p) => p.number === b.out), on = FREE.find((p) => p.number === b.number); if (i >= 0 && on) all[i] = { ...on, home: all[i].home }; }
     else if (b.deal === 'transfer') { const q = WANTED[b.number - 21], [out, on] = c === ours(s) ? [b.out, fitted(q.man)] : [c === b.number - 20 ? q.was : -1, q.boy], i = all.findIndex((p) => p.number === out); if (i >= 0) all[i] = { ...on, home: all[i].home, star: false }; }
   const worn = s.buys.filter((b) => b.club === c && b.deal === 'fit').map((b) => b.number); return all.map((p) => (worn.includes(p.number) ? fitted(p) : p));
+}
+
+/** What is left of all the buying when a season ends, as if bought in one morning. My men stay, and so does every implant still worn. The free agents the others signed leave them, and a man I bought and let go is back where he came from. */
+export function stay(s: Season): Buy[] {
+  const me = ours(s), old = [...CLUBS[me].members, ...CLUBS[me].bench!], l: Buy[] = [];
+  crew(s, me).forEach((p, i) => { const out = old[i].number; if (p.number === out) return; l.push({ day: BEFORE, club: me, deal: p.number > 20 ? 'transfer' : 'sign', number: p.number, out }); });
+  const after = { ...s, buys: l };
+  for (const c of ALL) { const now = crew(after, c); for (const p of crew(s, c)) if (p.implant && s.buys.some((b) => b.deal === 'fit' && b.club === c && b.number === p.number) && now.some((q) => q.number === p.number && !q.implant)) l.push({ day: BEFORE, club: c, deal: 'fit', number: p.number }); }
+  return l;
 }
 
 /** Who is without a club before the match of the day. The same two always meet the same club, painted in its colours; on the days of the two last clubs there is nobody. */
@@ -81,7 +90,7 @@ export const GEARED = 3;
 export function spend(s: Season, c: Club): void {
   const nine = () => crew(s, c).slice(0, 9), spares = crew(s, c).slice(9).filter((q) => !s.men[c][q.number].miss), hurt = nine().filter((p) => s.men[c][p.number].miss && (p.star || !spares.some((q) => q.role === p.role))).sort((p, q) => s.men[c][p.number].miss - s.men[c][q.number].miss);
   for (const p of hurt) buy(s, c, 'heal', p.number);
-  for (const p of nine().sort((a, b) => Number(!!b.star) - Number(!!a.star) || ORDER.indexOf(a.role) - ORDER.indexOf(b.role) || a.number - b.number)) { const on = nine().filter((q) => q.implant); if (on.length < GEARED + Math.floor(s.day / 3) && !s.men[c][p.number].miss && (on.length >= GEARED || !on.some((q) => q.role === p.role))) buy(s, c, 'fit', p.number); }
+  for (const p of nine().sort((a, b) => Number(!!b.star) - Number(!!a.star) || ORDER.indexOf(a.role) - ORDER.indexOf(b.role) || a.number - b.number)) { const on = nine().filter((q) => q.implant); if (on.length < GEARED * (1 + (s.year ?? 0)) + Math.floor(s.day / 3) && !s.men[c][p.number].miss && (on.length >= GEARED || !on.some((q) => q.role === p.role))) buy(s, c, 'fit', p.number); }
 }
 /** What wins matches first, as measured over thousands of them. */
 const ORDER = ['Striker', 'Enforcer', 'Goalkeeper', 'Disruptor', 'Tank', 'Playmaker'];
@@ -95,10 +104,10 @@ export const opened = (s: Season): Season => (s.purse === undefined && s.buys ==
 /** Every purchase on file holds: the right man, once, by somebody who was there. */
 export function honest(s: Season): boolean {
   if (!Array.isArray(s.purse) || s.purse.length !== ALL.length || !s.purse.every((v) => Number.isInteger(v) && v >= 0) || !Array.isArray(s.buys)) return false;
-  const twelve = CLUBS.map((q) => [...q.members, ...q.bench!].map((p) => p.number)), fit = new Set<string>(), signed = new Set<number>(); let day = 0;
+  const twelve = CLUBS.map((q) => [...q.members, ...q.bench!].map((p) => p.number)), fit = new Set<string>(), signed = new Set<number>(); let day = s.year ? BEFORE : 0;
   return s.buys.every((b) => {
     if (!b || !Number.isInteger(b.day) || b.day < day || b.day > s.day || !ALL.includes(b.club) || !Object.hasOwn(PRICE, b.deal)) return false; day = b.day; const l = twelve[b.club], k = `${b.club}/${b.number}`;
-    if (b.deal === 'transfer') { const w = WANTED[b.number - 21], i = l.indexOf(b.out!), j = w ? twelve[b.number - 20].indexOf(w.was) : -1; if (b.club !== ours(s) || b.number - 20 === b.club || !WINDOW.includes(b.day) || i < 1 || j < 0) return false; l[i] = b.number; twelve[b.number - 20][j] = b.number; fit.add(k); return true; }
+    if (b.deal === 'transfer') { const w = WANTED[b.number - 21], i = l.indexOf(b.out!), j = w ? twelve[b.number - 20].indexOf(w.was) : -1; if (b.club !== ours(s) || b.number - 20 === b.club || ![BEFORE, ...WINDOW].includes(b.day) || i < 1 || j < 0) return false; l[i] = b.number; twelve[b.number - 20][j] = b.number; fit.add(k); return true; }
     if (b.deal !== 'sign') { if (!l.includes(b.number) || b.out !== undefined || (b.deal === 'fit' && fit.has(k))) return false; if (b.deal === 'fit') fit.add(k); return true; }
     const i = l.indexOf(b.out!); if (i < 1 || signed.has(b.number) || !FREE.some((p) => p.number === b.number)) return false; signed.add(b.number); l[i] = b.number; return true;
   });

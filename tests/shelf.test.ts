@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { close, enter, sheet, start, type Season } from '../src/core/season';
-import { ASIDE, LEDGER, ROOM, Shelf } from '../src/game/shelf';
+import { close, enter, next, over, sheet, start, type Season } from '../src/core/season';
+import { ASIDE, HONOURS, LEDGER, ROOM, Shelf } from '../src/game/shelf';
 
 let kept: Map<string, string>, shelf: Shelf;
 beforeEach(() => { kept = new Map(); shelf = new Shelf(() => ({ getItem: (k) => kept.get(k) ?? null, setItem: (k, v) => { kept.set(k, v); } })); });
@@ -27,4 +27,10 @@ describe('the shelf of the season', () => {
   });
   it('does not put aside a season nobody has played', () => { kept.set(ASIDE, JSON.stringify([JSON.stringify(played(9))])); shelf.swap(start(10)); expect(JSON.parse(kept.get(ASIDE)!)).toEqual([]); expect(shelf.older()).toBeUndefined(); });
   it('works without a store', () => { const none = new Shelf(() => { throw new Error('blocked'); }); expect(none.read()).toBeUndefined(); none.keep(start(1)); none.clear(); expect(none.older()).toBeUndefined(); expect(none.swap(start(1))).toBeUndefined(); });
+  it('engraves a season once it is over, once, and keeps what a new club would erase', () => {
+    const end = (s: Season) => { while (!over(s)) { enter(s, { ...sheet(), score: [10, 0] }, true); close(s, ...(s.day < 10 ? [sheet(), sheet()] : [])); } return s; };
+    const s = start(11); shelf.engrave(s); expect(shelf.honours()).toEqual([]); end(s); shelf.engrave(s); shelf.engrave(s); expect(shelf.honours()).toMatchObject([{ year: 2075, club: 0, place: 1, champion: 0 }]);
+    shelf.engrave(end(next(s, 12))); shelf.clear(); shelf.keep(start(13, 3)); expect(shelf.honours().map((h) => h.year)).toEqual([2075, 2076]);
+  });
+  it('leaves out a line of the honours that does not hold', () => { const good = { seed: 1, year: 2075, club: 2, place: 3, champion: 5 }; kept.set(HONOURS, JSON.stringify([good, null, { ...good, club: 9 }, { ...good, place: 0 }, { ...good, scorer: { name: 4 } }])); expect(shelf.honours()).toEqual([good]); kept.set(HONOURS, '{'); expect(shelf.honours()).toEqual([]); });
 });

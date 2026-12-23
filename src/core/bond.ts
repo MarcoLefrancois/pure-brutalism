@@ -3,10 +3,11 @@ import { ours, side, type Club, type Season } from './season';
 import { CLUBS } from './squads';
 
 /** Team Chemistry: how well nine men know each other. Read from the results, never written down: any season on file has it. */
-export const BOND = { /** Two men who start together since before the season. */ first: 8, /** One of them, at least, comes from the bench, or was bought from another club: he has met you. */ bench: 5, /** One of them has just signed. */ signed: 0, full: 12 };
+export const BOND = { /** Two men who start together since before the season. */ first: 8, /** One of them, at least, comes from the bench, or was bought from another club: he has met you. */ bench: 5, /** One of them has signed this season. */ signed: 0, full: 12 };
 /** What two men of a club are to each other: where they come from, plus every match both set foot in. */
 export function tie(s: Season, c: Club, a: number, b: number): number {
-  const top = Math.max(a, b), from = top > 20 ? BOND.bench : top > 12 ? BOND.signed : top > CLUBS[c].members.length ? BOND.bench : BOND.first;
+  // Whoever was bought in a season before this one has been here for a while: he is nobody's new man any more.
+  const old = (n: number) => s.buys.some((q) => q.day < 0 && q.number === n && q.deal !== 'fit' && q.deal !== 'heal'), top = Math.max(0, ...[a, b].filter((n) => !old(n))), from = top > 20 ? BOND.bench : top > 12 ? BOND.signed : top > CLUBS[c].members.length ? BOND.bench : BOND.first;
   const together = s.results.filter((r) => { const at = r.clubs.indexOf(c); return at >= 0 && a in r.spent[at as 0 | 1] && b in r.spent[at as 0 | 1]; }).length;
   return Math.min(BOND.full, from + together);
 }

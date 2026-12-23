@@ -1,7 +1,7 @@
-import { revive, type Season } from '../core/season';
+import { ALL, FOUNDED, honour, over, revive, type Honour, type Season } from '../core/season';
 
 /** The season has its own shelf, and those this version cannot read have another one next to it. */
-export const LEDGER = 'pure-brutalism-season', ASIDE = 'pure-brutalism-season-aside', ROOM = 5;
+export const LEDGER = 'pure-brutalism-season', ASIDE = 'pure-brutalism-season-aside', ROOM = 5, HONOURS = 'pure-brutalism-honours', YEARS = 200;
 type Store = Pick<Storage, 'getItem' | 'setItem'>;
 
 /** A season on the shelf is opened, or left exactly where it is. Nothing is written over one that cannot be read before it has a copy. */
@@ -13,6 +13,13 @@ export class Shelf {
   /** The season kept here. 'lost': there is one, and this version cannot read it. */
   read(): Season | 'lost' | undefined { const t = this.text(); return t ? revive(t) ?? 'lost' : undefined; }
   keep(s: Season): void { try { this.store().setItem(LEDGER, JSON.stringify(s)); } catch { /* private window */ } }
+  /** Every season finished in this browser, whatever the club, the oldest first. A line that does not hold is left out. */
+  honours(): Honour[] {
+    const int = (v: unknown, a: number, z: number) => Number.isInteger(v) && (v as number) >= a && (v as number) <= z, club = (v: unknown) => int(v, 0, ALL.length - 1);
+    try { const l: unknown = JSON.parse(this.store().getItem(HONOURS) ?? '[]'); return Array.isArray(l) ? (l as Honour[]).filter((h) => h && int(h.seed, -(2 ** 31), 2 ** 31) && int(h.year, FOUNDED, FOUNDED + 9999) && club(h.club) && club(h.champion) && int(h.place, 1, ALL.length) && (h.scorer === undefined || (typeof h.scorer.name === 'string' && club(h.scorer.club) && int(h.scorer.goals, 1, 9999)))) : []; } catch { return []; }
+  }
+  /** A season that is over goes down in the honours, once. */
+  engrave(s: Season): void { if (!over(s)) return; const h = honour(s), l = this.honours(); if (l.some((o) => o.seed === h.seed && o.year === h.year)) return; try { this.store().setItem(HONOURS, JSON.stringify([...l, h].slice(-YEARS))); } catch { /* private window */ } }
   /** Before a new season: one that cannot be read is put aside. */
   clear(): void { const t = this.text(); if (t && !revive(t)) try { this.old = [...this.old.filter((o) => o !== t), t]; } catch { /* no room, and the person asked for a new season */ } }
   /** The last season put aside that this version can read. */

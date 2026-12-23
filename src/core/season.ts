@@ -1,6 +1,6 @@
 import { createMatch, type Grudge, type Match, type Mood } from './match';
 import { play } from './session';
-import { OPENING, bill, crew, honest, known, opened, paid, spend, type Buy } from './purse';
+import { OPENING, bill, crew, honest, known, opened, paid, spend, stay, type Buy } from './purse';
 import { chemistry } from './bond';
 import { COIN, stock } from './loot';
 import { airOf, heatOf, hypeOf, moodIn } from './air';
@@ -29,7 +29,7 @@ export interface Sheet extends Report { spent: [Record<number, number>, Record<n
 export interface Said { tone: Tone; kept: boolean; promise: string; line: string }
 export interface Result extends Sheet { day: number; clubs: [Club, Club]; played: boolean; said?: Said }
 /** `mine`: my match of the day is over, the other one is not in yet. `tone`: my words to the press today. */
-export interface Season { seed: number; /** The club I run. Missing from the seasons written before there was a choice: the Boilermen. */ club?: Club; day: number; men: Record<number, Shape>[]; results: Result[]; nine?: number[]; mine?: Result; tone?: Tone; /** Credits of each club, and everything bought since the first day. */ purse: number[]; buys: Buy[] }
+export interface Season { seed: number; /** Seasons played before this one with the same club. */ year?: number; /** The club I run. Missing from the seasons written before there was a choice: the Boilermen. */ club?: Club; day: number; men: Record<number, Shape>[]; results: Result[]; nine?: number[]; mine?: Result; tone?: Tone; /** Credits of each club, and everything bought since the first day. */ purse: number[]; buys: Buy[] }
 
 const fresh = (): Shape => ({ energy: 100, miss: 0, grave: false });
 /** My club, and the five others. */
@@ -39,6 +39,18 @@ export const blankSeason = (seed: number, club: Club = 0): Season => ({ seed: se
 
 /** The five others have opened their purse before the first match. */
 export const start = (seed: number, club: Club = 0): Season => { const s = blankSeason(seed, club); for (const c of rivals(s)) spend(s, c); return s; };
+
+/** The league was founded that year: the first season of everybody. */
+export const FOUNDED = 2075;
+export const yearOf = (s: Pick<Season, 'year'>): number => FOUNDED + (s.year ?? 0);
+/** The same club, a year later: its men, their implants and its credits stay. Everybody is rested and healed, the table is empty, and the quarrels are forgotten. */
+export function next(s: Season, seed: number): Season {
+  const n: Season = { ...blankSeason(seed, ours(s)), year: (s.year ?? 0) + 1, purse: [...s.purse], buys: stay(s) }; n.men = ALL.map((c) => Object.fromEntries(crew(n, c).map((p) => [p.number, fresh()])));
+  for (const c of rivals(n)) spend(n, c); return n;
+}
+/** One line of the honours: what is remembered of a season once it is over. */
+export interface Honour { seed: number; year: number; club: Club; /** Mine in the table, from 1. */ place: number; champion: Club; scorer?: { name: string; club: Club; goals: number } }
+export function honour(s: Season): Honour { const [b] = leaders(s).scorers; return { seed: s.seed, year: yearOf(s), club: ours(s), place: table(s).findIndex((r) => r.club === ours(s)) + 1, champion: champion(s), ...(b && { scorer: { name: b.man.name, club: b.club, goals: b.count } }) }; }
 
 /** Who plays whom, the home club first. My own match is always the first of the day: my club and the Boilermen trade places in the calendar. */
 export function fixtures(day: number, me: Club = 0): [Club, Club][] {
@@ -214,9 +226,9 @@ export function revive(text: string | null): Season | undefined {
       && Array.isArray(r.hurt) && r.hurt.every((h) => (h.team === 0 || h.team === 1) && typeof h.grave === 'boolean' && typeof h.starter === 'boolean' && one(h.man, r.clubs[h.team]) && one(h.by, r.clubs[1 - h.team]))
       && (r.turn === undefined || ([1, 2, 3].includes(r.turn.half) && int(r.turn.left) && [0, 1].includes(r.turn.from) && [-1, 0, 1].includes(r.turn.team) && ['goal', 'injury', 'pylon'].includes(r.turn.how) && (r.turn.by === undefined || int(r.turn.by))))
       && (r.said === undefined || (Object.hasOwn(TONES, r.said.tone) && typeof r.said.kept === 'boolean' && typeof r.said.promise === 'string' && typeof r.said.line === 'string'));
-    const whole = honest(s) && int(s.seed) && int(s.day) && s.day >= 0 && s.day <= DAYS + 1 && Array.isArray(s.results) && s.results.every(sound) && s.results.length === Math.min(s.day, DAYS) * (ALL.length / 2) + (s.day > DAYS ? 1 : 0)
+    const whole = honest(s) && int(s.seed) && (s.year === undefined || (int(s.year) && s.year >= 0)) && int(s.day) && s.day >= 0 && s.day <= DAYS + 1 && Array.isArray(s.results) && s.results.every(sound) && s.results.length === Math.min(s.day, DAYS) * (ALL.length / 2) + (s.day > DAYS ? 1 : 0)
       && Array.isArray(s.men) && s.men.length === ALL.length && ALL.every((c) => crew(s, c).every((p) => { const q = s.men[c][p.number]; return int(q.energy) && q.energy >= 0 && q.energy <= 100 && int(q.miss) && q.miss >= 0 && q.miss <= MISS.grave && typeof q.grave === 'boolean' && (q.healed === undefined || q.healed === true); }));
     if (!whole || (s.mine && (!sound(s.mine) || s.mine.day !== s.day)) || (s.tone !== undefined && !(Object.hasOwn(TONES, s.tone) && s.day >= RETURN && s.day < DAYS)) || (s.nine && !(Array.isArray(s.nine) && allowed(s, me, s.nine)))) return undefined;
-    return { seed: s.seed, club: me, day: s.day, men: s.men, results: s.results, nine: s.nine, mine: s.mine, tone: s.tone, purse: s.purse, buys: s.buys };
+    return { seed: s.seed, ...(s.year && { year: s.year }), club: me, day: s.day, men: s.men, results: s.results, nine: s.nine, mine: s.mine, tone: s.tone, purse: s.purse, buys: s.buys };
   } catch { return undefined; }
 }
