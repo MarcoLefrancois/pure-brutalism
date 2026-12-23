@@ -7,6 +7,8 @@ export type Shot = 'ko' | 'injury' | 'goal';
 const HOLD = 0.12, CUT = 0.09, BACK = 0.32, LASTS: Record<Shot, number> = { ko: 1.25, injury: 1.5, goal: 1.35 }, CRAWL = 0.3;
 /** Seconds between two knock-outs that earn it in open play: rare, or it stops being an event. */
 const REST = 20;
+/** And on a Rivalry Night: everybody is watching for it. */
+const HOT = 10;
 
 /**
  * Low angle, slow motion. It only slows down how fast the match is fed: the rules see the same ticks as ever,
@@ -21,7 +23,7 @@ export class ImpactCam {
   /** `dx`, `dy`: the way the blow went. The camera stands beside it, on the side where nothing is in the way. */
   start(shot: Shot, m: Match, x: number, y: number, dx: number, dy: number, ids: number[]): void {
     if (!this.enabled || (shot === 'ko' && (this.rest > 0 || this.on))) return;
-    this.shot = shot; this.t = 0; this.rest = REST; this.at.set(x, 0, y); this.hush(true);
+    this.shot = shot; this.t = 0; this.rest = m.mood?.risk ? HOT : REST; this.at.set(x, 0, y); this.hush(true);
     const away = Math.atan2(dy, dx), far = shot === 'goal' ? 7.5 : 6.7;
     const spots = [1.2, -1.2, 0.75, -0.75, 1.7, -1.7, 2.3, -2.3, 0.3, 2.9].map((a) => ({ x: x + Math.cos(away + a) * far, z: y + Math.sin(away + a) * far }));
     const blocks = [...m.pylons.map((p) => ({ x: p.x, z: p.y, r: 2.5 })), ...m.players.filter((p) => !p.out && !ids.includes(p.id)).map((p) => ({ x: p.x, z: p.y, r: 1.3 })), ...[-8.3, -6.8, -5.3, 5.3, 6.8, 8.3].map((z) => ({ x: 0, z, r: 0.9 }))];

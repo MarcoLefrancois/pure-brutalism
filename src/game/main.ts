@@ -434,7 +434,7 @@ function open(to: Screen, watch = false): void {
   if (to !== 'match') { overloads.clear(); gantry.park(); reset(); stage.wear.reset(0.5); figures.forEach((f) => { f.root.position.y = 0; }); }
   if (to === 'rival' || to === 'lineup') figures.forEach((f) => f.cover());
   if (to === 'rival') { faced = performance.now(); screens.face = match.players.findIndex((p) => p.team === 1 && p.number === match.grudge?.number); sound.land(1.6, 1); }
-  if (to === 'match' && match.mood && match.mood.breath > 1) { stage.crowd.excite(2.2); sound.packed(); }
+  if (to === 'match' && match.mood) { const { breath, risk, team = 0 } = match.mood; if (breath > 1) { stage.crowd.excite(2.2); sound.packed(); } if (risk) say('RIVALRY NIGHT', breath > 1 ? `The crowd carries ${match.squads[team].short}` : 'Men break more easily'); else say('FULL HOUSE', `The crowd carries ${match.squads[team].short}`, team); }
   screens.go(to, match); document.body.classList.toggle('demo', demo); controls.drop(); seat(); if (to === 'season') desk.show(season!); if (to === 'tale') tale.show(feud(season!)!); if (to === 'title') menu.arm(); if (to === 'lineup') $('kick').focus();
 }
 /** Kept between visits. A blocked or damaged store falls back to the defaults. */

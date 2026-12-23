@@ -8,8 +8,8 @@ export interface Hurt { team: 0 | 1; man: Man; by: Man; starter: boolean; grave:
 /** What a match leaves behind. `star`: goals of the club's name on the poster. */
 export interface Report { score: [number, number]; goals: [number, number]; star: number; hurt: Hurt[] }
 export type Tone = 'Respectful' | 'Cocky' | 'Aggressive';
-/** `squads`: who can walk out for the second match, mine first. `carry`: what an earlier promise already brought or cost. */
-export interface Story { first: Report; squads: [Squad, Squad]; tone?: Tone; second?: Report; carry?: Shift[] }
+/** `squads`: who can walk out for the second match, mine first. */
+export interface Story { first: Report; squads: [Squad, Squad]; tone?: Tone; second?: Report; /** Where a season stands that morning, instead of what the first match alone would say. */ gauges?: Gauges; /** Played at theirs: my crowd is not there to carry anybody. */ away?: boolean }
 
 /** What the words do at once, then what the promise brings or costs. Crowd Hype first, Heat second. */
 export type Shift = readonly [hype: number, heat: number];
@@ -61,11 +61,12 @@ export function rival(s: Story, tone = s.tone): Rival | undefined {
 
 export interface Gauges { hype: number; heat: number }
 export const START: Gauges = { hype: 50, heat: 40 }, LINE = 75;
-const clamp = (v: number) => Math.max(0, Math.min(100, v)), add = (g: Gauges, [hype, heat]: Shift): Gauges => ({ hype: clamp(g.hype + hype), heat: clamp(g.heat + heat) });
+export const clamp = (v: number) => Math.max(0, Math.min(100, v)), add = (g: Gauges, [hype, heat]: Shift): Gauges => ({ hype: clamp(g.hype + hype), heat: clamp(g.heat + heat) });
+/** Heat left by the men carried off in one match. */
+export const blood = (n: number): number => (n ? 20 + 10 * (n - 1) : 0);
 /** After the first match, before anybody has spoken. */
 export function afterFirst(s: Story): Gauges {
-  const f = s.first, n = f.hurt.length;
-  return (s.carry ?? []).reduce(add, add(START, [(f.score[0] > f.score[1] ? 15 : 0) + 3 * f.goals[0], n ? 20 + 10 * (n - 1) : 0]));
+  const f = s.first; return s.gauges ?? add(START, [(f.score[0] > f.score[1] ? 15 : 0) + 3 * f.goals[0], blood(f.hurt.length)]);
 }
 /** What the second match is played in. */
 export const spoken = (s: Story, tone = s.tone): Gauges => (tone ? add(afterFirst(s), TONES[tone].now) : afterFirst(s));

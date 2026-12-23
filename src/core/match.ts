@@ -155,8 +155,8 @@ export interface Match {
   /** What the crowd and the bad blood change. Absent in an ordinary match. */
   mood?: Mood;
 }
-/** `breath` and `link`: how fast team 0 gets its breath back, and what a Link-Up costs it. `risk`: added to every injury roll, both clubs. */
-export interface Mood { breath: number; link: number; risk: number }
+/** `breath` and `link`: how fast the side of the crowd gets its breath back, and what a Link-Up costs it. `team`: that side, 0 unless told. `risk`: added to every injury roll, both clubs. */
+export interface Mood { breath: number; link: number; risk: number; team?: 0 | 1; /** How much farther its Link-Ups reach. */ room?: number }
 
 /** `every`: ticks of play between two charges. `wait`: ticks left before the next one. `chase`: ticks spent on this one. */
 export interface Grudge { team: 0 | 1; number: number; every: number; wait: number; chase: number }
@@ -187,7 +187,7 @@ const BURST: Partial<Record<Synergy, number>> = { 'Iron Grip': SYNERGY.grip, Ove
 export const CHEMISTRY = { level: 67, pull: 1.6, room: 0.5 };
 const knit = (m: Match, team: 0 | 1) => { const c = m.squads[team].chemistry; return c === undefined ? 0 : ((c - CHEMISTRY.level) / 100) * CHEMISTRY.pull; };
 /** How much further apart two men may be and still find each other. Exactly 1 outside a season. */
-export const roomOf = (m: Match, team: 0 | 1): number => 1 + knit(m, team) * CHEMISTRY.room;
+export const roomOf = (m: Match, team: 0 | 1): number => (1 + knit(m, team) * CHEMISTRY.room) * (team === (m.mood?.team ?? 0) ? m.mood?.room ?? 1 : 1);
 export function synergy(m: Match, team: 0 | 1): number {
   const name = m.squads[team].synergy, on = name === 'Heavy Impact' || (name === 'Pack Mentality' && m.score[team] < m.score[1 - team]) || m.burst[team] > 0;
   return on ? Math.max(0, 1 - m.lost[team] * SYNERGY.fade) * (1 + knit(m, team)) : 0;
@@ -329,7 +329,7 @@ export function step(m: Match, inputs: (Input | undefined)[], t: Tuning = defaul
     SHUTTERS.forEach((_, index) => { const b = beat(m, index, 0); if (b === SHUTTER.open - SHUTTER.warn) m.events.push({ type: 'shutter', index, move: 'warn' }); if (b === SHUTTER.open) m.events.push({ type: 'shutter', index, move: 'shut' }); if (b === 0) m.events.push({ type: 'shutter', index, move: 'open' }); });
   }
   const grit = [pack(m, 0), pack(m, 1)], legs = [drive(m, 0), drive(m, 1)];
-  m.players.forEach((p, i) => movePlayer(p, read(i), m.ball.owner === i, t, (m.power[p.team ? 0 : 1][DEAD_WEIGHT] > 0 ? OVERLOAD.slow : 1) * legs[p.team], grit[p.team], p.team === 0 ? m.mood?.breath ?? 1 : 1));
+  m.players.forEach((p, i) => movePlayer(p, read(i), m.ball.owner === i, t, (m.power[p.team ? 0 : 1][DEAD_WEIGHT] > 0 ? OVERLOAD.slow : 1) * legs[p.team], grit[p.team], p.team === (m.mood?.team ?? 0) ? m.mood?.breath ?? 1 : 1));
   // A keeper shuffles sideways with the eyes on the ball.
   for (const p of m.players) if (p.role === 'Goalkeeper' && p.mode === 'free' && m.ball.owner !== p.id) { const dx = m.ball.x - p.x, dy = m.ball.y - p.y, d = len(dx, dy); if (d > 1) { p.fx = dx / d; p.fy = dy / d; } }
   separate(m.players);

@@ -34,7 +34,7 @@ export class Tale {
       d.append(el('b', name), el('strong', v === w ? String(v) : `${v} → ${w}`), i, el('span', over)); return d;
     };
     const hype = next.hype >= LINE, heat = next.heat > LINE;
-    $('tale-gauges').replaceChildren(bar('CROWD HYPE', now.hype, next.hype, hype ? 'The crowd carries you: breath back faster, cheaper Link-Ups' : 'From 75, the crowd carries your men'), bar('HEAT', now.heat, next.heat, heat ? 'Bad blood: men break more easily, on both sides' : 'Above 75, men break more easily'));
+    $('tale-gauges').replaceChildren(bar('CROWD HYPE', now.hype, next.hype, s.away ? 'Your crowd, at your next home match' : hype ? 'The crowd carries you: breath back faster, easier Link-Ups' : 'From 75, the crowd carries your men'), bar('HEAT', now.heat, next.heat, heat ? 'Bad blood: men break more easily, on both sides' : 'Above 75, men break more easily'));
   }
   private get ready(): boolean { return performance.now() - this.since > 450; }
   private mark(): void { this.items.forEach((c, i) => c.classList.toggle('on', i === this.at)); this.items[this.at]?.focus({ preventScroll: true }); this.items[this.at]?.scrollIntoView({ block: 'nearest' }); this.gauges(); }

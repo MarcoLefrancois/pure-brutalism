@@ -25,6 +25,7 @@ npm run deploy   # publie la page du jeu, depuis un `main` déjà poussé
 | `src/core` | Règles du match, sans affichage ni navigateur. 60 pas par seconde, rejouable à l'identique. |
 | `src/game` | Three.js, son synthétisé, commandes, banc d'essai. |
 | `src/core/story.ts`, `src/game/tale.ts` | Blood Feud : deux matchs reliés par les blessés, la promo, Crowd Hype et Heat. |
+| `src/core/bond.ts`, `src/core/air.ts` | Team Chemistry, puis Crowd Hype et Heat dans la saison. Tout se relit dans les résultats : rien de plus n'est enregistré. |
 | `tests` | Règles, et 16 matchs complets. `tests/baseline` : 200 matchs simples enregistrés avant The Season, à ne jamais réenregistrer. |
 | `lab.ts`, `person.ts` | Équilibrage : IA contre IA, puis tactiques humaines simples contre l'IA. |
 

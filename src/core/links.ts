@@ -18,7 +18,7 @@ const pair = (p: Player, q: Player, r: string, s: string) => (p.role === r && q.
 export const linkOf = (m: Match, id: number): Link | undefined => m.links.find((l) => l && (l.a === id || l.b === id)) ?? undefined;
 
 /** What a move takes from the breath of each of its men. */
-export const costOf = (m: Match, team: 0 | 1): number => (team === 0 && m.mood ? LINK.cost * m.mood.link : LINK.cost);
+export const costOf = (m: Match, team: 0 | 1): number => (m.mood && team === (m.mood.team ?? 0) ? LINK.cost * m.mood.link : LINK.cost);
 
 /** The move this player could call right now, if any. */
 export function linkFor(m: Match, p: Player): Link | undefined {
