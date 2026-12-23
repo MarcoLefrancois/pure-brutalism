@@ -59,7 +59,7 @@ export class Changes {
       b.classList.toggle('asked', !!s); (b as HTMLButtonElement).disabled = this.off < 0; return b;
     }));
     $('change').dataset.step = this.off < 0 ? 'off' : 'on'; $('change-ask').textContent = this.off < 0 ? 'Who goes off?' : `Who comes on for ${m.players[this.off].name ?? m.players[this.off].number}?`;
-    const l = this.items; $('change-cards').classList.remove('on'); l.forEach((b, i) => b.classList.toggle('on', i === this.at)); $('change-done').classList.toggle('on', this.off < 0 && this.at === l.length - 1); l[this.at]?.focus({ preventScroll: true });
+    const l = this.items; $('change-cards').classList.remove('on'); l.forEach((b, i) => b.classList.toggle('on', i === this.at)); $('change-done').classList.toggle('on', this.off < 0 && this.at === l.length - 1); l[this.at]?.focus({ preventScroll: true }); if (this.off >= 0) $('change-on').scrollIntoView({ block: 'nearest' }); l[this.at]?.scrollIntoView({ block: 'nearest' });
   }
   act(a: Action): void {
     const n = this.items.length;
