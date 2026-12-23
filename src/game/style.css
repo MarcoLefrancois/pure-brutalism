@@ -95,17 +95,18 @@ body.goal :is(#hint, .stamina, #panel, #power, #boosts) { visibility: hidden; }
 /* Title: a painted wall. --u is a hundredth of a 16:9 frame that fits the window: the name and the man keep their proportions. */
 #title { --u: min(1vh, .5625vw); position: fixed; inset: 0; overflow: hidden; background: #96928b; }
 #wall { position: absolute; inset: 0; width: 100%; height: 100%; } .art { position: absolute; inset: 0; overflow: hidden; }
-#name { position: absolute; margin: 0; left: max(3.75vw, env(safe-area-inset-left)); top: calc(6.2 * var(--u)); width: calc(85.5 * var(--u)); height: calc(39 * var(--u)); } #name svg { display: block; width: 100%; height: 100%; }
-.art img { position: absolute; left: max(71.2vw, calc(3.75vw + min(29vh, 273px) + 88 * var(--u))); top: calc(4.3 * var(--u)); height: calc(158 * var(--u)); width: auto; max-width: none; transform: translateX(-50%); }
-.menu { position: absolute; left: max(3.75vw, env(safe-area-inset-left)); bottom: calc(max(5.4vh, 30px) + 1.6vh); width: min(46vw, 640px); max-height: 90vh; overflow: auto; scrollbar-width: none; }
+#name { position: absolute; margin: 0; left: max(3vw, env(safe-area-inset-left)); top: calc(4.8 * var(--u)); width: calc(76.7 * var(--u)); height: calc(35.6 * var(--u)); } #name img { display: block; width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 .5vh .4vh rgba(10, 8, 6, .5)); }
+/* The picture of the man stops at his fists: he always stands on the lower edge of the window. */
+.art .man { position: absolute; left: max(71.2vw, calc(3.3vw + 25vh + 80 * var(--u))); bottom: 0; height: calc(96.3 * var(--u)); width: auto; max-width: none; transform: translateX(-50%); }
+.menu { position: absolute; left: max(3.3vw, env(safe-area-inset-left)); bottom: calc(max(6.4vh, 34px) + 8.4vh); width: min(46vw, 640px); max-height: 83vh; overflow: auto; scrollbar-width: none; }
 .menu nav, .menu section { display: grid; justify-items: start; } .menu section { background: rgba(10, 11, 14, .95); border-left: 8px solid var(--amber); padding: 18px 24px; }
 .menu button { font: 400 clamp(30px, 6.6vh, 62px)/1.12 var(--heavy); min-height: 44px; padding: 0 .5em 0 .32em; color: #b9b2a5; outline: 0; transition: padding .09s ease-out; }
 .menu button.on { background: var(--amber); color: var(--soot); padding-left: .62em; box-shadow: inset .2em 0 0 var(--bone); }
-.menu nav button { color: var(--soot); } .menu nav button.on { background: var(--soot); color: var(--amber); box-shadow: inset .2em 0 0 var(--red); }
+.menu nav button { color: var(--soot); font-size: clamp(30px, 5.8vh, 84px); line-height: 1.16; } .menu nav button.on { background: var(--soot); color: var(--amber); box-shadow: inset .2em 0 0 var(--red); }
 .menu button:active { background: var(--bone); }
 .menu p { margin: 14px 0 0; max-width: 46ch; font-size: 17px; color: var(--bone); min-height: 1.4em; text-wrap: balance; }
-/* What the chosen line does, on a plate along the foot of the wall: readable over the man too. */
-#about { position: fixed; left: 0; right: 0; bottom: 0; height: max(5.4vh, 30px); margin: 0; max-width: none; padding: 0 max(3.75vw, env(safe-area-inset-left)); display: flex; align-items: center; background: var(--soot); font-size: clamp(14px, 2.1vh, 20px); white-space: nowrap; }
+/* What the chosen line does, on a smoked plate: readable over the wall and over the man. */
+#about { position: fixed; left: max(3.3vw, env(safe-area-inset-left)); bottom: 4.6vh; min-height: max(6.4vh, 34px); margin: 0; max-width: 93vw; padding: .3em 2.6vh; display: flex; align-items: center; background: rgba(20, 19, 18, .84); border-radius: 1vh; color: #fff; font-size: clamp(14px, 2.4vh, 36px); font-weight: 500; line-height: 1.25; }
 .menu h2 { margin: 0 0 10px; font: 400 clamp(26px, 5vh, 46px)/1 var(--heavy); color: var(--amber); }
 .menu table { border-collapse: collapse; font-size: clamp(14px, 2.1vh, 17px); width: 100%; } .menu th, .menu td { text-align: left; padding: .28em 1.1em .28em 0; font-weight: 600; } .menu td { color: #fff; } .menu thead th { color: var(--amber); } .menu tbody th { color: #b9b2a5; }
 .menu section > button { margin-top: 14px; font-size: clamp(24px, 4.2vh, 38px); }
@@ -113,16 +114,16 @@ body.goal :is(#hint, .stamina, #panel, #power, #boosts) { visibility: hidden; }
 @media (max-aspect-ratio: 6/5) {
   /* Upright: the art takes what the menu leaves, and is measured from that. */
   body[data-screen="title"] #title { display: grid; grid-template-rows: minmax(0, 1fr) auto; } .art { position: relative; inset: auto; container-type: size; }
-  #name { left: 50%; transform: translateX(-50%); top: max(5cqh, env(safe-area-inset-top)); width: min(90cqw, 67cqh); height: 35cqh; } .art img { left: 50%; top: 41cqh; height: 156cqh; }
+  #name { left: 50%; transform: translateX(-50%); top: max(5cqh, env(safe-area-inset-top)); width: min(90cqw, 67cqh); height: 35cqh; } .art .man { left: 50%; top: 41cqh; bottom: auto; height: 107cqh; }
   .menu { position: relative; left: auto; bottom: auto; width: auto; max-height: none; overflow: visible; background: var(--amber); border-top: 10px solid var(--soot); padding: 12px 5vw max(12px, env(safe-area-inset-bottom)); }
   .menu button { width: 100%; font-size: clamp(28px, 4.9vh, 54px); } .menu nav button, .menu section > button { width: auto; }
-  #about { position: static; height: auto; min-height: 4.2em; margin-top: 6px; padding: 0; display: block; background: none; color: var(--soot); font-size: clamp(15px, 1.9vh, 22px); line-height: 1.4; white-space: normal; }
+  #about { position: static; min-height: 4.2em; max-width: 46ch; border-radius: 0; font-weight: 600; margin-top: 6px; padding: 0; display: block; background: none; color: var(--soot); font-size: clamp(15px, 1.9vh, 22px); line-height: 1.4; }
   /* The menu keeps its place under a page, so that the wall does not move. */
   .menu nav[hidden] { display: grid !important; visibility: hidden; } .menu section:not([hidden]) { position: fixed; left: 0; right: 0; bottom: 0; max-height: 100vh; overflow: auto; border-left: 0; border-top: 10px solid var(--amber); padding: 18px 5vw max(18px, env(safe-area-inset-bottom)); }
 }
 @media (max-width: 480px) { .menu table { font-size: 14px; } .menu th, .menu td { padding: .2em .7em .2em 0; } .menu section p { font-size: 15px; } }
 @media (max-height: 480px) and (min-aspect-ratio: 5/4) {
-  .art img { left: max(78vw, calc(266px + 82vh)); } .menu { max-height: 96vh; width: min(54vw, 640px); } .menu:has(section:not([hidden])) { top: 2vh; bottom: 2vh; } .menu section { padding: 10px 16px; } .menu section p { font-size: 14px; margin-top: 6px; }
+  .art .man { left: max(78vw, calc(266px + 82vh)); } .menu { max-height: 96vh; width: min(54vw, 640px); } .menu:has(section:not([hidden])) { top: 2vh; bottom: 2vh; } .menu section { padding: 10px 16px; } .menu section p { font-size: 14px; margin-top: 6px; }
   .menu table { font-size: 13px; } .menu section > button { margin-top: 6px; } .menu nav button { font-size: clamp(24px, 3.4vw, 28px); min-height: 40px; }
   /* Two columns: in one, the menu climbs over the name of the game. */
   .menu nav:not([hidden]) { grid-template-columns: auto auto; justify-content: start; column-gap: 14px; }
