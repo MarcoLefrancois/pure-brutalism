@@ -1,0 +1,95 @@
+# Changelog
+
+What a player can notice, the newest version first. The game reads this file: WHAT'S NEW on the title screen shows it, and `npm run deploy` refuses a changed game without a new version here.
+
+- Heading: `## number · date · name`. The middle number is the stage of the roadmap (2 The Match, 3 The Season, 4 The Legacy), the last one goes up at each publication.
+- Five lines at most per version, 110 characters at most per line, so that a version fits on a phone.
+- Versions up to 0.4.5 were numbered afterwards, on 2026-12-23: several publications of the same hours share one.
+
+## 0.4.6 · 2026-12-23 · The changelog
+- WHAT'S NEW on the title screen: every version of the game, and what changed in it.
+- A red number tells how many versions came out since you last looked.
+
+## 0.4.5 · 2026-12-23 · Payday
+- Your twelve are paid out of the takings of each match. Better men cost more.
+- Wages rise for the first two winters. All six clubs pay, and none goes into debt.
+- A season already started goes on.
+
+## 0.4.4 · 2026-12-23 · Four stories
+- What happens to one of your men may become a question with two answers, twice a season at most.
+- The Last Stand, The Return, Mentor vs. Protege and The Weight of the Crown.
+- The match decides how it ends, and his card remembers.
+
+## 0.4.3 · 2026-12-23 · Scars
+- A grave injury may leave a scar for good: weaker, angrier, and loved by the crowd.
+- Playing hurt doubles the risk. From thirty, a grave injury may end a career.
+- The press names whoever did it.
+- The Anvil hit less hard as a club.
+
+## 0.4.2 · 2026-12-23 · Hall of Fame
+- Trophies after the final. The winner of the Chrome Sphere is hunted all the next season.
+- Great men who leave go into the Hall of Fame, kept with your honours.
+- The implant of a man who leaves goes to a team-mate, with his name on it.
+- The six clubs are closer to one another.
+
+## 0.4.1 · 2026-12-23 · New blood
+- The oldest men say goodbye, and you choose one of two boys for each place.
+- A carrier shut in a corner gives the ball up instead of staying pinned there.
+
+## 0.4.0 · 2026-12-23 · The Legacy
+- NEXT SEASON: play on with the same men, their implants and your credits.
+- Men grow older. The young learn, the old lose their legs, and a winter screen shows it.
+- HONOURS keeps every season you finished.
+
+## 0.3.6 · 2026-12-23 · Your club
+- Run any of the six clubs through a season.
+- YOUR NINE: every man has a portrait, and a card beside the nine.
+- A calendar, the top scorers and the men most often hurt.
+- HOW TO PLAY gives the rules on one page. WATCH can draw two clubs at random.
+- Your man waits for you when you let go of the stick, and a season is never thrown away.
+
+## 0.3.5 · 2026-12-23 · Training ground
+- TRAINING: four short drills, then the arena to yourself.
+- Choose both clubs before KICK OFF and WATCH. Every club plays in its own colour.
+- A real pause, and a real end to a match, with the match in numbers.
+- Player cards: every man has numbers of his own.
+- MATCH LOG keeps the matches you watch.
+
+## 0.3.4 · 2026-12-23 · Six clubs
+- The Valkyrion Icebreakers and the Tarragona Bastion join: ten match days, then the final.
+- A transfer window on days four and five, and four local men in every twelve.
+- The arena is drawn in ink, and the ball is carried under one arm.
+- Lindqvist, Cruz and Ludlam get bodies of their own.
+
+## 0.3.3 · 2026-12-23 · Crowd and Heat
+- Team Chemistry: men who play together make their club stronger.
+- Crowd Hype and Heat: a full house carries its nine, bad blood makes a Rivalry Night.
+- Credits and armour lie on the floor of season matches.
+- Game speed in the settings: Slow, Medium or Fast.
+
+## 0.3.2 · 2026-12-22 · Locker room
+- Credits: the gate pays, and you spend it on the clinic, implants and new men.
+- Seven men without a club are looking for one. The other clubs spend too.
+- An implant glows on the man who wears it.
+- A new title screen: riveted steel letters, and Morozov in front.
+
+## 0.3.1 · 2026-12-22 · Blood Feud
+- Every return match goes past the press, and your rivals remember what you said.
+- The final can go to overtime.
+- Ironport and Vespera get a strength of their own, and their own colours.
+- Every man wears his name on his back, and the arena is dressed by the home club.
+
+## 0.3.0 · 2026-12-22 · The Season
+- SEASON: four clubs, a table, tired and hurt men, and a final.
+- Play your match, or simulate it.
+- Two buttons: one to pass and tackle, one to shoot and slide. Hold SHOOT for power.
+
+## 0.2.1 · 2026-12-22 · In your hands
+- The game plays on a phone, with a stick under the left thumb and buttons under the right one.
+- Both clubs are sculpted man by man.
+- The floor wears out where men run and fall.
+
+## 0.2.0 · 2026-12-22 · The Match
+- First version online: nine against nine, two halves, goals and shoulder charges.
+- Breakers, Shutters, Overloads, Link-Up Moves, injuries and a bench.
+- Three levels: Rookie, Pro and Brutal.

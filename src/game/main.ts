@@ -2,6 +2,8 @@ import * as THREE from 'three';
 import './style.css';
 import './rules.css';
 import './clubs.css';
+import './news.css';
+import { News } from './news';
 import { writeRules } from './rules';
 import { ARENA, shotOf, bending, powerOf, STRIKE, NO_INPUT, synergy, INJURY_TICKS, BREAKER, ENERGY, breathOf, KINDS, OVERLOAD, SPOTS, charged, SHUTTERS, heldBy, multiplier, shutterLift, shutterWarns, BALL_R, TICK, attackDir, createMatch, type GameEvent, type Match, GOAL_TICKS, rivalOf } from '../core/match';
 import { play } from '../core/session';
@@ -533,7 +535,7 @@ const settings: Setting[] = [
   { name: 'Graphics', value: () => (quality === 'high' ? 'High' : 'Low'), change: () => { chosen = true; saved.quality = quality === 'high' ? 'low' : 'high'; setQuality(saved.quality); keep(); } },
 ];
 writeRules($('rules'));
-const menu = new Menu(settings, { start: () => open('lineup'), season: () => { const s = shelf.read(); if (s && s !== 'lost') resume(s); else { season = undefined; open('season'); } }, watch: () => open('lineup', true), train: () => { fill(); const next = DRILLS.findIndex((_, i) => !(saved.drills >> i & 1)); open('match', false, next); }, tick: () => { sound.unlock(); sound.step(1.3, 0.8); }, press: () => { sound.unlock(); sound.tackle(false, 0.7); } });
+const menu = new Menu(settings, { start: () => open('lineup'), season: () => { const s = shelf.read(); if (s && s !== 'lost') resume(s); else { season = undefined; open('season'); } }, watch: () => open('lineup', true), train: () => { fill(); const next = DRILLS.findIndex((_, i) => !(saved.drills >> i & 1)); open('match', false, next); }, news: new News($('news'), $('new'), $('older'), $('newer'), () => localStorage), tick: () => { sound.unlock(); sound.step(1.3, 0.8); }, press: () => { sound.unlock(); sound.tackle(false, 0.7); } });
 /** The difficulty is set at the kick-off: it is not offered in the middle of a match. */
 const halt = new Halt(settings.filter((s) => s.name !== 'Difficulty'), {
   tick: () => sound.step(1.3, 0.8), press: () => sound.tackle(false, 0.7), resume: () => pause(false), bench: () => { pause(false); recall = true; changes.open(match); }, restart: () => { paused = false; again(); }, random: () => { paused = false; pair = saved.pair = drawn(pair); keep(); again(); },

@@ -1,7 +1,8 @@
 // Builds the game and puts it on the gh-pages branch, which GitHub Pages serves.
 // `npm run deploy -- --dry` does everything except the push.
+// `npm run deploy -- --quiet` publishes a changed game without a new version in CHANGELOG.md: only for what no player can notice.
 import { execFileSync, execSync } from 'node:child_process';
-import { copyFileSync, cpSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
@@ -16,15 +17,22 @@ if (git('status', '--porcelain')) stop('there are uncommitted changes.');
 const head = git('rev-parse', 'HEAD');
 if (!dry && head !== git('rev-parse', 'refs/remotes/origin/main')) stop('this commit is not the main branch on GitHub. Push main first.');
 
+// Each version is added on top of the previous one, so the push never needs --force.
+const last = git('ls-remote', 'origin', `refs/heads/${BRANCH}`).split('\t')[0];
+if (last) git('fetch', '--quiet', 'origin', last);
+
+// A game that changed comes with a version the players can read about.
+const newest = (md) => /^## (\d+\.\d+\.\d+) · /m.exec(md)?.[1], version = newest(readFileSync('CHANGELOG.md', 'utf8'));
+if (!version) stop('CHANGELOG.md has no version.');
+const online = last && /built from (\w+)/.exec(git('log', '-1', '--format=%s', last))?.[1];
+if (online && !process.argv.includes('--quiet') && git('ls-tree', '--name-only', online, 'CHANGELOG.md') && newest(git('show', `${online}:CHANGELOG.md`)) === version
+  && git('diff', '--name-only', online, head, '--', 'src', 'public', 'index.html')) stop(`the game changed since version ${version}. Write the next one at the top of CHANGELOG.md.`);
+
 execSync('npm run check && npm run build', { stdio: 'inherit' });
 writeFileSync('dist/.nojekyll', '');
 copyFileSync('node_modules/three/LICENSE', 'dist/three-license.txt');
 // The page of the clips and its videos. The README next to them is for GitHub.
 cpSync('replays', 'dist/replays', { recursive: true, filter: (f) => !f.endsWith('.md') });
-
-// Each version is added on top of the previous one, so the push never needs --force.
-const last = git('ls-remote', 'origin', `refs/heads/${BRANCH}`).split('\t')[0];
-if (last) git('fetch', '--quiet', 'origin', last);
 
 // A temporary index writes dist/ as a commit without touching the checked-out branch.
 const temp = mkdtempSync(join(tmpdir(), 'pure-brutalism-'));
@@ -35,7 +43,7 @@ try {
   const tree = run('git', ['write-tree'], env);
   const [name, email] = git('log', '-1', '--format=%an%n%ae').split('\n');
   const who = { GIT_AUTHOR_NAME: name, GIT_AUTHOR_EMAIL: email, GIT_COMMITTER_NAME: name, GIT_COMMITTER_EMAIL: email };
-  commit = run('git', ['commit-tree', tree, ...(last ? ['-p', last] : []), '-m', `Game built from ${head.slice(0, 7)}`], who);
+  commit = run('git', ['commit-tree', tree, ...(last ? ['-p', last] : []), '-m', `Game ${version} built from ${head.slice(0, 7)}`], who);
 } finally { rmSync(temp, { recursive: true, force: true }); }
 console.log(`\n${git('log', '-1', '--format=%h %an <%ae> %s', commit)}\n${git('ls-tree', '-r', '--name-only', commit)}\n`);
 if (dry) { console.log('Dry run: nothing was pushed.'); process.exit(0); }

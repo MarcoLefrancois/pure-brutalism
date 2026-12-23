@@ -1,8 +1,8 @@
 /** Title menu: one list at a time, driven the same way by mouse, keyboard and gamepad. */
 export interface Setting { name: string; value(): string; change(step: number): void }
-type Page = 'root' | 'rules' | 'controls' | 'settings';
+type Page = 'root' | 'rules' | 'controls' | 'settings' | 'news';
 /** The button of the first list that opens each page. */
-const DOOR = { rules: 'how', controls: 'keys', settings: 'setup' } as const;
+const DOOR = { rules: 'how', controls: 'keys', settings: 'setup', news: 'new' } as const;
 const $ = (id: string) => document.getElementById(id)!;
 
 export type Action = 'up' | 'down' | 'left' | 'right' | 'ok' | 'back';
@@ -24,13 +24,14 @@ export class Stick {
 
 export class Menu {
   private page: Page = 'root'; private readonly stick = new Stick();
-  constructor(private readonly settings: Setting[], private readonly on: { start(): void; season(): void; watch(): void; train(): void; tick(): void; press(): void }) {
+  constructor(private readonly settings: Setting[], private readonly on: { start(): void; season(): void; watch(): void; train(): void; news: { open(): void; turn(step: number): boolean }; tick(): void; press(): void }) {
     $('settings-list').replaceChildren(...settings.map((s, i) => {
       const b = document.createElement('button'), n = document.createElement('b'), v = document.createElement('span'); n.textContent = s.name; b.append(n, v); b.dataset.setting = String(i);
       b.onclick = () => this.change(b, 1); return b;
     }));
     $('go').onclick = () => { on.press(); on.start(); }; $('season-go').onclick = () => { on.press(); on.season(); }; $('watch').onclick = () => { on.press(); on.watch(); }; $('train').onclick = () => { on.press(); on.train(); };
     for (const [page, id] of Object.entries(DOOR) as [keyof typeof DOOR, string][]) $(id).onclick = () => { on.press(); this.open(page); };
+    $('older').onclick = () => this.turn(1); $('newer').onclick = () => this.turn(-1);
     document.querySelectorAll<HTMLElement>('#title [data-back]').forEach((b) => { b.onclick = () => this.back(); });
     document.querySelectorAll<HTMLElement>('#title button').forEach((b) => { b.onpointermove = () => this.focus(b, false); b.onfocus = () => this.focus(b, false); });
     this.refresh();
@@ -39,6 +40,7 @@ export class Menu {
   private get current(): HTMLElement { return this.items.find((b) => b.classList.contains('on')) ?? this.items[0]; }
   private refresh(): void { this.settings.forEach((s, i) => { document.querySelector(`[data-setting="${i}"] span`)!.textContent = s.value(); }); }
   private change(b: HTMLElement, step: number): void { this.settings[Number(b.dataset.setting)].change(step); this.refresh(); this.on.tick(); }
+  private turn(step: number): void { if (this.on.news.turn(step)) this.on.tick(); }
   private focus(b: HTMLElement, sound = true): void {
     if (b.classList.contains('on')) return;
     this.items.forEach((o) => o.classList.toggle('on', o === b)); if (document.activeElement !== b) b.focus({ preventScroll: true });
@@ -46,6 +48,7 @@ export class Menu {
   }
   open(page: Page, from?: string): void {
     this.refresh(); // The pause may have changed them.
+    if (page === 'news') this.on.news.open();
     this.page = page; document.querySelectorAll<HTMLElement>('#title [data-page]').forEach((p) => { p.hidden = p.dataset.page !== page; });
     this.items.forEach((b) => b.classList.remove('on')); this.focus((from && $(from)) || this.items[0], false);
   }
@@ -53,7 +56,7 @@ export class Menu {
   act(a: Action): void {
     const l = this.items, c = this.current, i = l.indexOf(c);
     if (a === 'up' || a === 'down') this.focus(l[(i + (a === 'up' ? l.length - 1 : 1)) % l.length]);
-    else if (a === 'back') this.back(); else if (a === 'ok') c.click(); else if (c.dataset.setting) this.change(c, a === 'left' ? -1 : 1);
+    else if (a === 'back') this.back(); else if (a === 'ok') c.click(); else if (c.dataset.setting) this.change(c, a === 'left' ? -1 : 1); else if (this.page === 'news') this.turn(a === 'left' ? 1 : -1);
   }
   key(e: KeyboardEvent): void { const a = actionOf(e); if (a) this.act(a); }
   pad(g: Gamepad | undefined, now: number): void { const a = this.stick.read(g, now); if (a) this.act(a); }

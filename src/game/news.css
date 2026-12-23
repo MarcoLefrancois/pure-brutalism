@@ -1,0 +1,14 @@
+/* WHAT'S NEW: one version on the plate, and a red number on its door while there is something to read. */
+.menu nav #new { display: flex; align-items: center; gap: .4em; }
+/* An eighth line would push the menu over the name of the game: its door stands in the corner, or beside SETTINGS on an upright phone. */
+@media (min-aspect-ratio: 6/5) and (min-height: 481px) { .menu nav #new { position: fixed; top: max(2.6vh, env(safe-area-inset-top)); right: max(1.6vw, env(safe-area-inset-right)); font-size: clamp(22px, 3.2vh, 46px); color: #fff; background: rgba(20, 19, 18, .84); border-radius: 1vh; } .menu nav #new.on { background: var(--soot); color: var(--amber); } }
+@media (max-aspect-ratio: 6/5) { .menu nav #setup { grid-area: 7 / 1; } .menu nav #new { grid-area: 7 / 1; justify-self: end; align-self: center; font-size: clamp(20px, 2.6vh, 34px); } }
+#new i, #news i { font: 400 .62em/1 var(--heavy); padding: .16em .4em .12em; color: #fff; background: #c21f1f; border-radius: var(--radius-sharp); }
+#news { width: 100%; min-height: clamp(210px, 37vh, 420px); }
+#news h3 { display: flex; align-items: center; gap: .4em; margin: 0; font: 400 clamp(22px, 3.8vh, 42px)/1.1 var(--heavy); text-transform: uppercase; color: var(--neon-amber); }
+#news p { margin: 2px 0 0; min-height: 0; max-width: none; font-size: clamp(13px, 1.9vh, 22px); color: var(--text-soft); }
+#news ul { display: grid; gap: clamp(4px, 1vh, 10px); margin: clamp(8px, 1.6vh, 16px) 0 0; padding: 0; list-style: none; } #news li { padding-left: 14px; border-left: 3px solid var(--neon-cyan); font-size: clamp(14px, 2.2vh, 26px); line-height: 1.3; text-wrap: pretty; color: var(--text-main); }
+.menu [data-page="news"] .turn { display: flex; gap: 10px; margin-top: 14px; } .menu [data-page="news"] .turn button { width: auto; font-size: clamp(24px, 4.2vh, 38px); } .menu [data-page="news"] .turn button[aria-disabled="true"] { opacity: .4; }
+/* On a phone BACK goes up beside the title, as in HOW TO PLAY. */
+@media (max-aspect-ratio: 1/1), (max-width: 640px), (max-height: 480px) { #title [data-page="news"]:not([hidden]) { grid-template-columns: 1fr auto; align-items: center; } #title [data-page="news"] h2 { margin: 0; } #news, .menu [data-page="news"] .turn { grid-column: 1 / 3; } #news { grid-row: 2; margin-top: 8px; } #title [data-page="news"] > button { grid-area: 1 / 2; margin: 0; font-size: 22px; } }
+@media (max-height: 480px) and (min-aspect-ratio: 1/1) { .menu:has([data-page="news"]:not([hidden])) { width: min(620px, calc(100vw - 44px)); max-width: none; } #title [data-page="news"] h2 { font-size: 22px; } #news { min-height: 0; margin-top: 2px; } #news p { margin: 0; font-size: 13px; } #news li { font-size: 14px; line-height: 1.2; } .menu [data-page="news"] .turn { margin-top: 6px; } .menu [data-page="news"] .turn button { margin: 0; font-size: 22px; } }
