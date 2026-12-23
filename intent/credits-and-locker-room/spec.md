@@ -43,7 +43,7 @@ Toutes les valeurs sont *proposées*, sauf celles des questions Q1 à Q20 de l'i
 - **R11, annonce** : l'écran du classement dit ce que l'adversaire du jour porte et qui il a engagé. S'il signe un joueur refusé, on l'apprend avant le coup d'envoi.
 - **R12, confirmation** : un achat demande deux touchers. Le premier montre le prix, l'avantage, le défaut et ce qu'il restera ; le second achète. Un achat est définitif.
 - **R13, achat impossible** : le bouton reste visible, éteint, avec la raison : argent manquant, déjà soigné, déjà équipé.
-- **R14, lueur** : un homme équipé porte une lueur ambre sur la partie du corps touchée, en match, et une icône sur la feuille d'équipe. La même couleur sert aux quatre clubs. *Précisé à l'étape 4, à confirmer par Marco* : une bande ambre sur le casque s'ajoute, parce que les épaules cachent le reste en vue Classic.
+- **R14, lueur** : un homme équipé porte une lueur ambre sur la partie du corps touchée, en match, et une icône sur la feuille d'équipe. La même couleur sert aux quatre clubs. *Précisé à l'étape 4, retenu par Marco le 2026-12-22 (« Oui, continue »)* : une bande ambre sur le casque s'ajoute, parce que les épaules cachent le reste en vue Classic.
 - **R15, allure des recrues** : un corps déjà sculpté, repeint, avec son nom et son numéro, de 13 à 19.
 - **R16, sauvegarde** : chaque achat s'enregistre avant d'être montré. Fermer la page ne rend ni ne retire d'argent. Recharger redonne le même joueur libre et les mêmes achats adverses.
 - **R17, ancienne saison** : une saison enregistrée avant les crédits continue avec zéro crédit partout. Une sauvegarde abîmée est ignorée, comme aujourd'hui.
