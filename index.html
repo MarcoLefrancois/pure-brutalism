@@ -39,7 +39,8 @@
         <tr><th>Curve a shot in flight</th><td>Space, J or Q, and steer</td><td>A or X</td></tr>
         <tr><th>Link-Up, when the floor lights up</th><td>E</td><td>Y</td></tr>
         <tr><th>Bench</th><td>B</td><td>View</td></tr>
-        <tr><th>Camera, pause, title</th><td>C, P, Esc</td><td></td></tr>
+        <tr><th>Camera</th><td>C</td><td></td></tr>
+        <tr><th>Pause</th><td>Esc or P</td><td>Menu</td></tr>
       </tbody></table>
       <p>Wall breakers: hit two with the ball for ×1.5, three for ×2, within 12 seconds. Lit hatches at halfway: five seconds of Lockdown, Surge or Dead Weight.</p>
       <button data-back>BACK</button>
@@ -74,7 +75,11 @@
   <div class="cols"><div id="change-off"></div><div id="change-on"></div></div>
   <button id="change-done">PLAY ON</button>
 </section>
-<div id="paused" hidden><b>PAUSED</b><button id="go-on">PLAY ON</button><button id="quit">QUIT TO TITLE</button></div>
+<section id="halt" role="dialog" aria-labelledby="halt-title" hidden>
+  <header id="halt-score"></header>
+  <div class="side"><h2 id="halt-title"></h2><p id="halt-note"></p><div id="halt-list"></div></div>
+  <div id="halt-body"></div>
+</section>
 <div id="touch">
   <div id="deck"></div><div id="thumb-left"></div>
   <div id="thumb-right"><span id="t-link">Link-Up</span><span id="t-curve">Switch</span><span id="t-fire">Tackle</span><span id="t-strike">Slide</span></div>
@@ -84,7 +89,7 @@
 <div class="stamina"><span id="worn"></span><span id="who"></span><div><i id="energy"></i><i id="stamina"></i></div></div>
 <div id="hint">
   <span><kbd>WASD</kbd>Move</span><span><kbd>Space</kbd>Pass / tackle</span><span><kbd>J</kbd>Shoot (hold: power) / slide</span><span><kbd>Shift</kbd>Sprint</span>
-  <span><kbd>E</kbd>Link-Up</span><span><kbd>Q</kbd>Switch player</span><span class="bench-key"><kbd>B</kbd>Bench</span><span><kbd>C</kbd>Camera</span><span><kbd>R</kbd>New match</span><span><kbd>P</kbd>Pause</span>
+  <span><kbd>E</kbd>Link-Up</span><span><kbd>Q</kbd>Switch player</span><span class="bench-key"><kbd>B</kbd>Bench</span><span><kbd>C</kbd>Camera</span><span><kbd>Esc</kbd>Pause</span>
 </div>
 <aside id="panel" lang="fr" hidden><div id="sliders"></div><button id="quality">Qualité : haute</button><button id="copy">Copier mes réglages</button><button id="defaults">Remettre les valeurs de départ</button></aside>
 <div id="lost" hidden>3D display lost. Trying to restore it…<br>If nothing happens, reload the page.</div>
