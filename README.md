@@ -25,6 +25,7 @@ npm run dev      # game: http://localhost:5175  test bench: /bench.html
 npm run check    # types and tests
 npm run lab      # 600 simulated matches: clubs, swapped sides, mirror
 npm run agent    # matches played with orders: a script or a language model
+npm run benchmark # does the game reward what it claims to teach? The free part, 40 seconds
 npm run deploy   # publishes the game page, from a `main` that is already pushed
 ```
 

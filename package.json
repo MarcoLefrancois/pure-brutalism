@@ -10,6 +10,7 @@
     "check": "tsc --noEmit && vitest run",
     "lab": "node lab.mjs",
     "agent": "node agent.mjs",
+    "benchmark": "node benchmark.mjs",
     "deploy": "node deploy.mjs"
   },
   "dependencies": {
