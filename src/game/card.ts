@@ -1,7 +1,7 @@
 import { ARCHETYPE, IMPLANTS, type Attributes, type Member } from '../core/squads';
 import { RATINGS } from '../core/ratings';
 import { Stick, actionOf, type Action } from './menu';
-import { LINES, STATS, face } from './versus';
+import { LINES, STATS, face, pictured } from './versus';
 
 /** A man as a screen knows him: `club` paints the card, `state` is a word on his health, `where` what he is doing here. */
 export interface Shown { man: Member; club: number; energy: number; state?: string; where: string }
@@ -30,8 +30,8 @@ export class Card {
   close(): void { if (!this.on || performance.now() - this.since < 200) return; this.on = false; this.held = true; $('card').hidden = true; this.told.press(); this.from?.focus({ preventScroll: true }); }
   private turn(step: number): void { this.at = (this.at + step + this.list.length) % this.list.length; this.told.tick(); this.draw(); }
   private draw(): void {
-    const { man: p, club, energy, state, where } = this.list[this.at], { rows, says } = read(p, this.first), line = LINES[p.name ?? ''], box = $('card'), img = $('card-face') as HTMLImageElement;
-    box.dataset.club = String(club); box.dataset.face = String(!!line); if (line) img.src = face(p.name!); img.alt = line ? p.name! : ''; $('card-number').textContent = String(p.number);
+    const { man: p, club, energy, state, where } = this.list[this.at], { rows, says } = read(p, this.first), line = LINES[p.name ?? ''], box = $('card'), img = $('card-face') as HTMLImageElement, seen = pictured(p, club);
+    box.dataset.club = String(club); box.dataset.face = String(seen); if (seen) img.src = face(p.name!); img.alt = seen ? p.name! : ''; $('card-number').textContent = String(p.number);
     $('card-name').textContent = p.name ?? `Number ${p.number}`; $('card-role').textContent = `${p.role}, number ${p.number}${p.from ? `, ${p.from}` : ''}`; $('card-where').textContent = where; $('card-line').textContent = line ?? RATINGS[p.name ?? '']?.[1] ?? '';
     const bar = $('card-energy'); bar.style.setProperty('--left', `${energy}%`); bar.dataset.state = energy < 40 ? 'low' : energy < 70 ? 'tired' : 'fresh'; $('card-left').textContent = `Energy ${Math.round(energy)}`; $('card-state').textContent = state ?? '';
     $('card-implant').replaceChildren(...(p.implant ? [el('b', p.implant), el('span', IMPLANTS[p.role].says)] : []));

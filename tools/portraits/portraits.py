@@ -1,6 +1,6 @@
-"""Portraits of the stars, cut out of Marco's paintings and painted in the colours of their club.
+"""Portraits of the stars and of the starting Boilermen, cut out of Marco's paintings and painted in the colours of their club.
 
-uv run --with pillow --with numpy --with opencv-python-headless python tools/portraits/portraits.py <folder of the paintings> [contact sheet]
+uv run --with pillow --with numpy --with opencv-python-headless python tools/portraits/portraits.py <folder of the paintings> [contact sheet or -] [names to repaint, all when absent]
 The colour formulas are those of tools/sculpt/guests.py, so a portrait and the man on the floor wear the same paint."""
 import sys, os, cv2, numpy as np
 from PIL import Image
@@ -20,9 +20,11 @@ FENCE = [(.69, .4035), (.68, .409), (.67, .416), (.661, .422), (.657, .431), (.6
          (.756, .485), (.752, .472), (.748, .465), (.74, .46), (.73, .451), (.722, .441), (.716, .431), (.707, .429), (.703, .423), (.698, .414)]
 STARS = [
     ('mercer', 'RightWingFoward.jpeg', 'boiler', .625, .235, .50, .36), ('morozov', None, 'anvil', .5, .36, .53, .44), ('reid', 'Callum Reid.jpeg', 'iron', .5, .225, .53, .36),
+    ('stannard', '1-front.jpg', 'boiler', .5, .225, .53, .36), ('garrick', 'defenseman1.jpeg', 'boiler', .507, .205, .53, .36), ('thackray', 'defenseman2.jpeg', 'boiler', .476, .235, .53, .36), ('boothroyd', 'LeftWingMidfield.jpeg', 'boiler', .56, .232, .50, .36),
+    ('quill', 'CenterMidfield.jpeg', 'boiler', .493, .175, .47, .34), ('ludlam', '6-front.jpeg', 'boiler', .5, .205, .47, .33), ('priestley', 'RightWingMidFiler.jpeg', 'boiler', .55, .235, .50, .36), ('ramsden', '9-front.jpg', 'boiler', .5, .205, .47, .33),
     ('vance', 'Dante Vance.jpeg', 'night', .5, .225, .53, .36), ('lindqvist', '8-front.jpeg', 'frost', .5, .205, .47, .33), ('cruz', '2-front.jpeg', 'forge', .5, .225, .53, .36),
 ]
-def cut(im, fx, fy):
+def cut(im, fx, fy, name):
     """Who is him and what is behind him: a pale sheet is flooded from its corners, an arena is told apart by its colours."""
     H, W = im.shape[:2]
     if im[5:60, 5:60].mean() > 190:
@@ -31,17 +33,25 @@ def cut(im, fx, fy):
         a = 255 - cv2.dilate(m[1:-1, 1:-1], np.ones((3, 3), np.uint8))
     else:
         k = 700 / W; s = cv2.resize(im, None, fx=k, fy=k, interpolation=cv2.INTER_AREA); h, w = s.shape[:2]; m = np.full((h, w), cv2.GC_BGD, np.uint8)
-        m[int(.1 * h):int(.62 * h), int(.08 * w):int(.98 * w)] = cv2.GC_PR_BGD
+        m[int(.03 * h):int(.62 * h), int(.08 * w):int(.98 * w)] = cv2.GC_PR_BGD
         cv2.ellipse(m, (int(fx * w), int((fy + .2) * h)), (int(.27 * w), int(.2 * h)), 0, 0, 360, cv2.GC_PR_FGD, -1)
         cv2.ellipse(m, (int(fx * w), int(fy * h)), (int(.08 * w), int(.07 * h)), 0, 0, 360, cv2.GC_FGD, -1); cv2.ellipse(m, (int((fx - .07) * w), int((fy + .17) * h)), (int(.13 * w), int(.09 * h)), 0, 0, 360, cv2.GC_FGD, -1)
         cv2.grabCut(s, m, None, np.zeros((1, 65)), np.zeros((1, 65)), 8, cv2.GC_INIT_WITH_MASK); a = np.where((m == 1) | (m == 3), 255, 0).astype(np.uint8)
         a = cv2.morphologyEx(cv2.morphologyEx(a, cv2.MORPH_OPEN, np.ones((5, 5))), cv2.MORPH_CLOSE, np.ones((7, 7))); n, l, st, _ = cv2.connectedComponentsWithStats(a); a = np.where(l == 1 + st[1:, 4].argmax(), 255, 0).astype(np.uint8)
         a = cv2.resize(a, (W, H), interpolation=cv2.INTER_CUBIC); a = np.where(cv2.GaussianBlur(a, (0, 0), 3) > 140, 255, 0).astype(np.uint8)
-    if im[5:60, 5:60].mean() <= 190:
+    if name != 'mercer':  # Buckles as grey as the arena leave small holes in him.
+        n, l, st, _ = cv2.connectedComponentsWithStats((a == 0).astype(np.uint8)); a[np.isin(l, [i for i in range(1, n) if st[i, 4] < .0016 * W * H])] = 255
+    if name == 'mercer':
         scale = lambda q: [(np.array(q) * (W, H)).astype(np.int32)]
         for q in HIS: cv2.fillPoly(a, scale(q), 255)
         cv2.fillPoly(a, scale(FENCE), 0)
     return cv2.GaussianBlur(a / 255., (0, 0), 1.3).astype(np.float32)
+# Arena left between an arm and a side: one point in each patch, in the finished frame. The black outline of the man stops the flood.
+LEFT = {'garrick': [(60, 385), (70, 412), (70, 460), (345, 455), (350, 476)], 'thackray': [(80, 360), (80, 387), (90, 400), (62, 412), (108, 418), (365, 440), (388, 450)],
+        'boothroyd': [(50, 330), (60, 380), (295, 440)], 'quill': [(75, 420), (80, 455), (79, 401)], 'priestley': [(50, 308), (55, 340)]}
+def sweep(f, a, name):
+    n, l = cv2.connectedComponents(((light(f) > 30) & (a > .5)).astype(np.uint8), connectivity=4); gone = np.isin(l, [l[y * 2, x * 2] for x, y in LEFT.get(name, []) if l[y * 2, x * 2]]).astype(np.uint8)
+    return a * (1 - cv2.GaussianBlur(cv2.dilate(gone, np.ones((5, 5), np.uint8)).astype(np.float32), (0, 0), 1))
 def dress(im, club, fx, fy):
     """The blue of the armour becomes the club's. The light of the painting stays, so every scratch does. Eyes keep their colour."""
     dye, pale, start, cloth, _ = CLUB[club]
@@ -53,15 +63,15 @@ def dress(im, club, fx, fy):
     dye, pale = np.array(dye, np.float32), np.array(pale, np.float32); shine = np.clip((l - start) / 110, 0, 1)[..., None]; coat = l[..., None] * dye * (1 - shine) + (l[..., None] * dye * .55 + l[..., None] * pale) * shine
     return f * (1 - a) + (coat * blue + l[..., None] * np.array(cloth, np.float32) * (1 - blue)) * a
 def portrait(folder, name, file, club, fx, fy, wide, down):
-    if file: im = cv2.imdecode(np.fromfile(os.path.join(folder, file), np.uint8), 1); alpha = cut(im, fx, fy); f = dress(im, club, fx, fy)
+    if file: im = cv2.imdecode(np.fromfile(os.path.join(folder, file), np.uint8), 1); alpha = cut(im, fx, fy, name); f = dress(im, club, fx, fy)
     else: p = np.array(Image.open(os.path.join(PUBLIC, 'title.webp')).convert('RGBA')); f = p[..., 2::-1].astype(np.float32); alpha = p[..., 3].astype(np.float32) / 255
     H, W = f.shape[:2]; w = wide * W; h = w * SIZE[1] / SIZE[0]; box = np.float32([[SIZE[0] * 2 / w, 0, -(fx * W - w / 2) * SIZE[0] * 2 / w], [0, SIZE[1] * 2 / h, -(fy * H - down * h) * SIZE[1] * 2 / h]])
-    S = (SIZE[0] * 2, SIZE[1] * 2); f = cv2.warpAffine(f, box, S, flags=cv2.INTER_AREA, borderMode=cv2.BORDER_REPLICATE); a = cv2.warpAffine(alpha, box, S, flags=cv2.INTER_AREA)[..., None]
+    S = (SIZE[0] * 2, SIZE[1] * 2); f = cv2.warpAffine(f, box, S, flags=cv2.INTER_AREA, borderMode=cv2.BORDER_REPLICATE); a = cv2.warpAffine(alpha, box, S, flags=cv2.INTER_AREA); a = sweep(f, a, name)[..., None]
     y, x = np.mgrid[0:S[1], 0:S[0]] / np.array(S[::-1], np.float32)[:, None, None]; d = np.hypot((x - .5) * 1.1, y - .36); glow = np.clip(1 - 1.35 * d, 0, 1)[..., None] ** 1.3
     o = f * a + (np.array([24, 21, 19], np.float32) + np.array(CLUB[club][4], np.float32) * glow) * (1 - a)
     return Image.fromarray(cv2.cvtColor(np.clip(o, 0, 255).astype(np.uint8), cv2.COLOR_BGR2RGB)).resize(SIZE, Image.LANCZOS)
 if __name__ == '__main__':
-    done = [(s[0], portrait(sys.argv[1], *s)) for s in STARS]
+    only = sys.argv[3:]; done = [(q[0], portrait(sys.argv[1], *q)) for q in STARS if not only or q[0] in only]
     for name, p in done: p.save(os.path.join(PUBLIC, 'portraits', name + '.webp'), quality=82, method=6)
-    if len(sys.argv) > 2:
-        sheet = Image.new('RGB', (410 * 3 + 10, 490 * 2 + 10), (12, 13, 15)); [sheet.paste(p, (10 + 410 * (i % 3), 10 + 490 * (i // 3))) for i, (_, p) in enumerate(done)]; sheet.save(sys.argv[2], quality=90)
+    if len(sys.argv) > 2 and sys.argv[2] != '-':
+        sheet = Image.new('RGB', (410 * 4 + 10, 490 * -(-len(done) // 4) + 10), (12, 13, 15)); [sheet.paste(p, (10 + 410 * (i % 4), 10 + 490 * (i // 4))) for i, (_, p) in enumerate(done)]; sheet.save(sys.argv[2], quality=90)

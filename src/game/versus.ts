@@ -1,4 +1,4 @@
-import { CLUBS, type Attributes, type Synergy } from '../core/squads';
+import { CLUBS, type Attributes, type Member, type Synergy } from '../core/squads';
 import { HOUSES, type Club } from './houses';
 import { actionOf, Stick, type Action } from './menu';
 
@@ -22,6 +22,8 @@ export const STATS: [keyof Attributes, string][] = [['AGR', 'Aggression'], ['ATT
 /** The full name without the short one: New Sheffield for the Boilermen, Nightshift for Vespera. */
 export const restOf = (club: number) => CLUBS[club].club.replace(new RegExp(`\\b${CLUBS[club].short}\\b`, 'i'), '').trim();
 export const face = (name: string): string => `./portraits/${name.toLowerCase()}.webp`;
+/** Whether there is a portrait of him in the colours of this club: every man who can wear ours, and the stars of the others. */
+export const pictured = (p: Member, club: number): boolean => !!p.name && (club === 0 || p.name in LINES);
 export const starOf = (club: number) => CLUBS[club].members.find((p) => p.star)!;
 
 const $ = (id: string) => document.getElementById(id)!;

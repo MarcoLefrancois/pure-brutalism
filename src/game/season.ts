@@ -6,6 +6,7 @@ import { LINE } from '../core/story';
 import { FREE, IMPLANTS, WANTED, fitted, local, type Attributes, type Member } from '../core/squads';
 import { pace } from './simulate';
 import type { Shown } from './card';
+import { ROWS, large, small } from './roster';
 import { Stick, actionOf, type Action } from './menu';
 
 const $ = (id: string) => document.getElementById(id)!;
@@ -32,7 +33,7 @@ export interface Asks { tick(): void; press(): void; /** The cards of these men,
 
 /** Everything between two matches of a season: the table, the nine, and what the day left behind. */
 export class Table {
-  private s!: Season; private view: View = 'table'; private since = 0; private picked = -1; /** The last man the arrows went over, by number. */ private seen = 0; /** In the locker room: the man from outside I am looking at, by number, and what I am about to pay for. */ private wanted = 0; private asked?: Deal; /** The button pressed once, that wants a second press. */ private sure = ''; private busy = false; private readonly stick = new Stick();
+  private s!: Season; private view: View = 'table'; private since = 0; private picked = -1; /** The last man the arrows went over, by number. */ private seen = 0; /** In the locker room: the man from outside I am looking at, by number, and what I am about to pay for. */ private wanted = 0; private asked?: Deal; /** The button pressed once, that wants a second press. */ private sure = ''; private busy = false; private readonly stick = new Stick(); /** Where the locker room was opened from. */ private came: View = 'table'; /** Draws the man looked at again, in YOUR NINE. */ private regard = (): void => {};
   constructor(private readonly on: Asks) {}
   show(s: Season, view: View = 'table'): void { this.s = s; this.view = view; this.busy = false; this.sure = ''; this.leave(); this.since = performance.now(); this.stick.arm(); this.draw(); $('season').scrollTop = 0; }
   /** There is a season on the shelf and this version cannot read it. Nothing is touched until a new one is asked for. */
@@ -49,12 +50,13 @@ export class Table {
     if (focus !== this.sure) this.sure = '';
     const box = $('season'); box.dataset.view = this.view; box.dataset.busy = 'false'; $('season-body').replaceChildren(); $('season-acts').replaceChildren();
     if (this.view === 'lost') this.gone(); else if (this.view === 'table') this.table(); else if (this.view === 'team') this.team(); else if (this.view === 'locker') this.locker(); else if (this.view === 'signed') this.signed(); else if (this.view === 'bill') this.paid(); else this.day();
-    const l = this.items; l.forEach((b) => { b.onpointermove = (e) => { if (e.pointerType === 'mouse') this.mark(b, false); }; b.onfocus = () => this.mark(b, false); });
+    const l = this.items; l.forEach((b) => this.wire(b)); if (this.view === 'team') focus ??= String(this.seen);
     const to = l.find((b) => b.dataset.key === focus) ?? $('season-acts').querySelector<HTMLElement>('button:not([disabled])') ?? l[0]; if (to) this.mark(to, false);
   }
+  private wire(b: HTMLElement): void { b.onpointermove = (e) => { if (e.pointerType === 'mouse') this.mark(b, false); }; b.onfocus = () => this.mark(b, false); }
   private mark(b: HTMLElement, sound = true): void {
     if (b.classList.contains('on')) return; this.items.forEach((o) => o.classList.toggle('on', o === b)); if (document.activeElement !== b) b.focus({ preventScroll: true });
-    const n = Number((b.dataset.key ?? '').replace(/^t/, '')); if (b.dataset.key === 'free') this.seen = offer(this.s)?.number ?? 0; else if (sound && n) this.seen = n; if (sound) { b.scrollIntoView({ block: 'nearest' }); this.on.tick(); }
+    const n = Number((b.dataset.key ?? '').replace(/^t/, '')); if (b.dataset.key === 'free') this.seen = offer(this.s)?.number ?? 0; else if (sound && n) { this.seen = n; if (this.view === 'team') this.regard(); } if (sound) { b.scrollIntoView({ block: 'nearest' }); this.on.tick(); }
   }
   private title(text: string, line: string): void { $('season-title').textContent = text; $('season-line').textContent = line; }
 
@@ -80,7 +82,7 @@ export class Table {
     if (mine(s)) {
       const st = states(s, 0), nine = s.nine ?? propose(s, 0), all = crew(s, 0), out = all.filter((p) => st[p.number] === 'light' || st[p.number] === 'grave'), rest = all.slice(0, 9).filter((p) => !nine.includes(p.number) && !out.includes(p));
       const lines = [out.length ? `Hurt: ${out.map((p) => `${p.name}${nine.includes(p.number) ? ' (plays)' : ''}`).join(', ')}.` : 'Nobody is hurt.', rest.length ? `Rested: ${rest.map((p) => `${p.name} (${s.men[0][p.number].energy})`).join(', ')}.` : ''].filter(Boolean);
-      const news = el('p', `${lines.join(' ')} Team Chemistry: ${chemistry(s, 0, nine)}. Theirs: ${side(s, foeOf(s)).chemistry}.`, 'news'); news.append(el('span', ` The higher, the stronger ${CLUBS[0].synergy}.`, 'why')); body.append(this.air(), this.scout(), news); const locker = this.button('LOCKER ROOM', () => { this.leave(); this.view = 'locker'; this.draw(); }); locker.append(el('small', isOpen(s) ? 'Transfers open' : `${money(s.purse[0])} credits`, 'purse'));
+      const news = el('p', `${lines.join(' ')} Team Chemistry: ${chemistry(s, 0, nine)}. Theirs: ${side(s, foeOf(s)).chemistry}.`, 'news'); news.append(el('span', ` The higher, the stronger ${CLUBS[0].synergy}.`, 'why')); body.append(this.air(), this.scout(), news); const locker = this.button('LOCKER ROOM', () => { this.leave(); this.came = 'table'; this.view = 'locker'; this.draw(); }); locker.append(el('small', isOpen(s) ? 'Transfers open' : `${money(s.purse[0])} credits`, 'purse'));
       $('season-acts').append(this.button('PLAY', this.on.play, 'main'), this.button('PICK THE NINE', () => { this.view = 'team'; this.draw(); }), locker, this.twice('simulate', 'SIMULATE', this.on.simulate));
       body.append(el('p', 'Simulated, nobody goes easy on you, whatever the difficulty.', 'small'));
     } else $('season-acts').append(this.button('SEE THE RESULT', this.on.simulate, 'main'));
@@ -146,8 +148,10 @@ export class Table {
       if (m.miss) pay('heal', 'HEAL', man.number, undefined, 'HEALED'); pay('fit', 'IMPLANT', man.number, undefined, 'FITTED');
     } else say('WHAT DO YOU NEED?', `Press a man. Heal, ${PRICE.heal}: one match less to sit out. Implant, ${PRICE.fit}: something gained, something lost, for the season.`);
     const box = el('div', '', 'men'); box.append(...all.map((p, i) => { const b = this.card(p, st[p.number], () => { this.asked = undefined; this.picked = this.picked === p.number ? -1 : p.number; this.draw(String(p.number)); }); (b as HTMLButtonElement).disabled = !!on && (!i || (!!move && !!p.star)); return b; }));
-    body.append(panel, box); acts.append(this.button('DONE', () => { this.leave(); this.view = 'table'; this.draw(); }, acts.childElementCount ? '' : 'main'), this.cards(all));
+    body.append(panel, box); acts.append(this.button('DONE', () => this.out(), acts.childElementCount ? '' : 'main'), this.cards(all));
   }
+  /** Back from the locker room, to the same man when it was opened on him. */
+  private out(): void { const n = this.picked; this.leave(); this.view = this.came; if (this.came === 'team' && n >= 0) this.seen = n; this.draw(); }
   /** Opens on the man pressed, or the last one the arrows went over. A man pressed is the one the others are measured with. */
   private cards(men: Member[]): HTMLElement {
     const b = this.button('CARDS', () => {
@@ -158,32 +162,50 @@ export class Table {
   }
   private look(n: number, key: string): void { if (this.busy || performance.now() - this.since < 300) return; this.on.press(); const was = this.wanted; this.leave(); this.wanted = was === n ? 0 : n; this.draw(key); }
   /** A man, what he has left and what is wrong with him. */
-  private card(p: Member, state: State, go: () => void, on = false, note = ''): HTMLElement {
-    const from = local(p, CLUBS[0]) ? p.role : `${p.role}, ${p.from}`, WORDS: Record<State, string> = { fit: '', light: on ? 'Plays hurt' : 'Light injury', grave: '', forced: 'Plays hurt, nobody left' }, m = this.s.men[0][p.number], b = el('button'), bar = el('i'), word = state === 'grave' ? `Out, ${many(m.miss, 'match', 'matches')}` : WORDS[state], name = el('b', `${p.number} ${p.name}`);
-    name.append(...gear(p)); bar.style.setProperty('--left', `${m.energy}%`); bar.dataset.state = m.energy < 40 ? 'low' : m.energy < 70 ? 'tired' : 'fresh'; b.append(name, el('span', String(m.energy)), el('small', word ? `${p.role}. ${word}` : from, word ? 'hurt' : ''), bar); if (note) b.append(el('small', note, 'bond'));
+  private card(p: Member, state: State, go: () => void): HTMLElement {
+    const from = local(p, CLUBS[0]) ? p.role : `${p.role}, ${p.from}`, WORDS: Record<State, string> = { fit: '', light: 'Light injury', grave: '', forced: 'Plays hurt, nobody left' }, m = this.s.men[0][p.number], b = el('button'), bar = el('i'), word = state === 'grave' ? `Out, ${many(m.miss, 'match', 'matches')}` : WORDS[state], name = el('b', `${p.number} ${p.name}`);
+    name.append(...gear(p)); bar.style.setProperty('--left', `${m.energy}%`); bar.dataset.state = m.energy < 40 ? 'low' : m.energy < 70 ? 'tired' : 'fresh'; b.append(name, el('span', String(m.energy)), el('small', word ? `${p.role}. ${word}` : from, word ? 'hurt' : ''), bar);
     b.dataset.key = String(p.number); b.setAttribute('aria-pressed', String(this.picked === p.number)); b.onclick = () => { if (this.busy || performance.now() - this.since < 300) return; this.on.press(); go(); }; return b;
   }
 
-  /** A man of the nine, then the one who takes his place. In either order. */
+  /** The nine by the place they hold, the bench under them, and beside them everything about the man looked at. */
   private team(): void {
-    const s = this.s, st = states(s, 0), nine = s.nine ?? propose(s, 0), all = crew(s, 0), others = all.filter((p) => !nine.includes(p.number));
-    this.title('YOUR NINE', `Chemistry ${chemistry(s, 0, nine)}. Local men: ${locals(s, 0, nine)}, at least ${needed(s, 0)}. ${this.picked < 0 ? 'Press a man, then who replaces him.' : `Who replaces ${named(0, this.picked)}?`}`);
-    const now = chemistry(s, 0, nine);
-    /** What the change would do to the nine, said before it is made. */
-    const note = (n: number, on: boolean) => { const old = this.picked; if (old < 0 || old === n || nine.includes(old) === on || st[n] === 'grave' || st[old] === 'grave') return ''; const [off, by] = on ? [n, old] : [old, n], next = nine.map((q) => (q === off ? by : q)); if (locals(s, 0, next) < needed(s, 0)) return 'Too few local men'; const d = chemistry(s, 0, next) - now; return `Chemistry ${d > 0 ? '+' : d < 0 ? '−' : '±'}${Math.abs(d)}`; };
-    const card = (n: number, on: boolean) => { const b = this.card(all.find((q) => q.number === n)!, st[n], () => this.pick(n, nine), on, note(n, on)); (b as HTMLButtonElement).disabled = st[n] === 'grave'; return b; };
-    const a = el('div', '', 'nine'), z = el('div', '', 'rest'); a.append(el('h3', 'STARTING'), ...nine.map((n) => card(n, true))); z.append(el('h3', 'BENCH'), ...others.map((p) => card(p.number, false))); $('season-body').append(a, z);
-    $('season-acts').append(this.button('DONE', () => { this.view = 'table'; this.draw(); }, 'main'), this.cards([...nine.map((n) => all.find((p) => p.number === n)!), ...others]), this.button('PROPOSED NINE', () => { delete s.nine; this.picked = -1; this.on.changed(); this.draw(); }));
+    const s = this.s, st = states(s, 0), nine = s.nine ?? propose(s, 0), all = crew(s, 0), others = all.filter((p) => !nine.includes(p.number)), old = this.picked, now = chemistry(s, 0, nine), man = (n: number) => all.find((p) => p.number === n)!;
+    if (!man(this.seen)) this.seen = old >= 0 ? old : (nine.find((n) => man(n).star) ?? nine[0]);
+    this.title('YOUR NINE', ''); const fact = (name: string, v: string) => { const e = el('span', `${name} `); e.append(el('b', v)); return e; }, line = $('season-line'), purse = el('b', `${money(s.purse[0])} CREDITS`, 'plate');
+    if (old >= 0) line.append(el('b', nine.includes(old) ? `Who replaces ${man(old).name}?` : `Whose place does ${man(old).name} take?`, 'ask')); line.append(fact('Chemistry', String(now)), fact('Local men', `${locals(s, 0, nine)} (min ${needed(s, 0)})`), purse);
+    const word = (n: number) => { const m = s.men[0][n], on = nine.includes(n); return { fit: '', light: on ? 'Plays hurt' : 'Light injury', grave: `Out, ${many(m.miss, 'match', 'matches')}`, forced: 'Plays hurt' }[st[n]]; };
+    const card = (n: number) => { const on = nine.includes(n), next = old >= 0 && old !== n && nine.includes(old) !== on ? this.swapped(nine, old, n) : undefined, ok = !!next && allowed(s, 0, next), d = ok ? chemistry(s, 0, next!) - now : 0;
+      const note = !next || st[n] === 'grave' ? '' : ok ? `Chemistry ${d > 0 ? '+' : d < 0 ? '−' : '±'}${Math.abs(d)}` : locals(s, 0, next) < needed(s, 0) ? 'Too few local men' : 'Cannot swap';
+      const b = small({ man: man(n), energy: s.men[0][n].energy, word: word(n), note, seen: this.seen === n, picked: old === n, shut: old >= 0 && old !== n && !ok }); b.onclick = () => { if (this.busy || performance.now() - this.since < 300) return; this.on.press(); this.pick(n, nine); }; return b; };
+    const plate = (name: string, cls: string) => { const e = el('section', '', `panel-steel ${cls}`); e.append(el('h3', name)); return e; }, a = plate('STARTING NINE', 'nine'), z = plate('BENCH / SUBS', 'rest'), detail = el('section', '', 'panel-steel player-card-detail'), acts = $('season-acts');
+    ROWS.forEach((r, i) => a.append(el('h4', r), ...nine.slice(i * 3, i * 3 + 3).map(card))); z.append(...others.map((p) => card(p.number))); $('season-body').append(a, z, detail);
+    const swap = this.button('', () => { if (this.picked >= 0) { this.picked = -1; this.draw('swap'); } else this.arm(this.seen, nine); }, 'btn-secondary'); swap.dataset.key = 'swap';
+    /** The arrows go over a man: only what is about him is drawn again. */
+    this.regard = () => {
+      const p = man(this.seen), n = p.number, on = nine.includes(n); document.querySelectorAll<HTMLElement>('#season .player-card-mini').forEach((b) => b.classList.toggle('seen', b.dataset.key === String(n)));
+      detail.replaceChildren(...large({ man: p, energy: s.men[0][n].energy, word: word(n), where: on ? 'Starting' : 'Bench', against: this.picked >= 0 ? man(this.picked) : undefined, fit: () => { const b = this.button(`EQUIP ${PRICE.fit}`, () => this.clinic(n), 'equip'); this.wire(b); b.dataset.key = 'equip'; return b; } }));
+      swap.textContent = this.picked >= 0 ? 'CANCEL SWAP' : on ? 'SWAP TO BENCH' : 'SEND IN'; (swap as HTMLButtonElement).disabled = this.picked < 0 && st[n] === 'grave';
+    }; this.regard();
+    acts.append(swap, this.button('CYBER-CLINIC', () => this.clinic(this.seen), 'btn-secondary'), this.button('PROPOSED NINE', () => { delete s.nine; this.picked = -1; this.on.changed(); this.draw(); }, 'btn-secondary'), this.cards([...nine.map(man), ...others]), this.button('DONE', () => { this.leave(); this.view = 'table'; this.draw(); }, 'btn-primary'));
   }
+  private swapped(nine: number[], a: number, b: number): number[] { const [off, on] = nine.includes(a) ? [a, b] : [b, a]; return nine.map((q) => (q === off ? on : q)); }
+  /** The locker room, open on this man. DONE comes back here. */
+  private clinic(n: number): void { this.leave(); this.picked = n; this.came = 'team'; this.view = 'locker'; this.draw(String(n)); }
+  /** He is the one to change. On to whoever does it best: same trade first, then the freshest. */
+  private arm(n: number, nine: number[]): void {
+    const s = this.s, all = crew(s, 0), st = states(s, 0), role = all.find((p) => p.number === n)!.role; if (st[n] === 'grave') return; this.picked = n;
+    const to = all.filter((p) => nine.includes(p.number) !== nine.includes(n) && allowed(s, 0, this.swapped(nine, n, p.number))).sort((p, q) => Number(q.role === role) - Number(p.role === role) || (s.men[0][q.number].energy - s.men[0][p.number].energy) * (nine.includes(n) ? 1 : -1))[0];
+    if (to) this.seen = to.number; this.draw(String(to?.number ?? n));
+  }
+  /** One press shows a man, a second one changes him. The arrows have already shown him. */
   private pick(n: number, nine: number[]): void {
     const old = this.picked;
-    if (old === n) this.picked = -1;
-    else if (old < 0 || nine.includes(old) === nine.includes(n)) this.picked = n;
-    else {
-      const [off, on] = nine.includes(n) ? [n, old] : [old, n], next = nine.map((q) => (q === off ? on : q)); this.picked = -1;
-      if (allowed(this.s, 0, next)) { this.s.nine = next; this.on.changed(); }
-    }
-    this.draw(String(n));
+    if (old < 0) { if (this.seen === n) { this.arm(n, nine); return; } this.seen = n; }
+    else if (old === n) this.picked = -1;
+    else if (nine.includes(old) === nine.includes(n)) this.seen = n;
+    else { const next = this.swapped(nine, old, n); this.seen = n; if (allowed(this.s, 0, next)) { this.picked = -1; this.seen = nine.includes(n) ? old : n; this.s.nine = next; this.on.changed(); } }
+    this.draw(String(this.seen));
   }
 
   private day(): void {
@@ -204,7 +226,7 @@ export class Table {
   act(a: Action): void {
     if (this.busy) return; const l = this.items, c = l.find((b) => b.classList.contains('on')) ?? l[0]; if (!c) return;
     if (a === 'ok') { c.click(); return; }
-    if (a === 'back') { if (this.sure) { const k = this.sure; this.on.press(); this.sure = ''; this.draw(k); } else if (this.view === 'table' || this.view === 'lost') this.on.leave(); else { this.on.press(); if (this.view === 'locker' && (this.asked || this.picked >= 0 || this.wanted)) { const k = String(this.picked); if (this.asked) this.asked = undefined; else this.leave(); this.draw(k); return; } this.leave(); this.view = 'table'; this.draw(); } return; }
+    if (a === 'back') { if (this.sure) { const k = this.sure; this.on.press(); this.sure = ''; this.draw(k); } else if (this.view === 'table' || this.view === 'lost') this.on.leave(); else { this.on.press(); if (this.view === 'locker' && this.came === 'team' && !this.asked && !this.wanted) { this.out(); return; } if (this.view === 'locker' && (this.asked || this.picked >= 0 || this.wanted)) { const k = String(this.picked); if (this.asked) this.asked = undefined; else this.leave(); this.draw(k); return; } if (this.view === 'team' && this.picked >= 0) { this.seen = this.picked; this.picked = -1; this.draw(); return; } if (this.view === 'locker') { this.out(); return; } this.leave(); this.view = 'table'; this.draw(); } return; }
     // The nearest button that way, straight ahead first.
     // Measured from edge to edge: between centres, a wide button is far from the one right beside it. Centres only settle a tie.
     const r = c.getBoundingClientRect(), flat = a === 'left' || a === 'right';
