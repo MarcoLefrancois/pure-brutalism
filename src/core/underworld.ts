@@ -2,7 +2,7 @@ import { ALL, foeOf, ours, over, side, mine, type Club, type Result, type Season
 import { crew } from './purse';
 import { airOf } from './air';
 import { endOf } from './scars';
-import { LINE } from './story';
+import { LINE, roll, type Tone, type Trap } from './story';
 import { AGES } from './years';
 import { isBoy } from './relief';
 import { CLUBS, effect, local, type Attributes, type Member, type Squad } from './squads';
@@ -11,7 +11,7 @@ import type { Grudge } from './match';
 /** What the league forbids, and how closely it looks. Only my club deals with these people. Rules only: no screen, no sound, no clock. */
 
 /** `scrutiny`: 0 to 100. `worn`: my men whose implant runs past what the league allows, by name. `fresh`: nobody has read their message yet. `dealt`: something was bought before the next match. */
-export interface Under { scrutiny: number; worn: string[]; fresh?: true; dealt?: true; /** Who is on Stims for the next match, by name. */ stim?: string; /** The man of the other club somebody is paid to carry off, by name. */ bounty?: string; /** The club whose locker room is in the papers, for the next match. */ leak?: Club; /** A man from abroad the league takes for one of ours, until the winter. */ papers?: string }
+export interface Under { scrutiny: number; worn: string[]; fresh?: true; dealt?: true; /** Who is on Stims for the next match, by name. */ stim?: string; /** The man of the other club somebody is paid to carry off, by name. */ bounty?: string; /** The club whose locker room is in the papers, for the next match. */ leak?: Club; /** A man from abroad the league takes for one of ours, until the winter. */ papers?: string; /** What the league knew when I answered the trap question of the day. */ asked?: number }
 /** An implant he already wears, doing twice what it did, for better and for worse. `wear`: what the winter takes from him, times this. `scar`: how many times more a grave injury marks him. */
 export const PROTO = { price: 600, wear: 1.25, scar: 2 };
 /** For one match: all his breath, and no pain. But nothing warns him either: `end`, how often the injury he gets that evening is his last, at any age. All of them are grave. */
@@ -79,15 +79,33 @@ export function settled(s: Season, number: number): No | undefined {
 }
 export function smuggle(s: Season, number: number): boolean { if (settled(s, number)) return false; const { name } = crew(s, ours(s)).find((q) => q.number === number)!; settle(s, PAPERS.price, SCRUTINY.papers).papers = name; return true; }
 
+/** What three silences in a row take off the gauge. From the third on, they print what they have. */
+export const SILENCE = [10, 5, 0];
+/** Crowd Hype lost when a lie is found out, or when they print their own version. */
+export const PRINTED = 15;
+/** Silences in a row before today. Any other answer to the press starts the count again. */
+export function silences(s: Season): number { let n = 0; for (const r of s.results) if (r.said) n = r.said.tone === 'Deflect' ? n + 1 : 0; return n; }
+export const hush = (n: number): number => SILENCE[Math.min(n, SILENCE.length - 1)];
+/** The question of the day, about something I did. Nobody asks anything before the league starts to look. */
+export function trap(s: Season): Trap | undefined {
+  const u = s.under; if (!u || u.scrutiny < STAGES.press) return undefined; const me = ours(s), row = silences(s), open = crew(s, me).filter((p) => p.proto), of = open[s.day % Math.max(1, open.length)], papers = crew(s, me).find((p) => p.papers);
+  const what = u.bounty ? `Somebody was paid to hurt ${u.bounty}. Was it you?` : u.stim ? `${u.stim} could hardly stand yesterday. What did you give him?` : u.leak !== undefined ? `Somebody sold us what ${CLUBS[u.leak].short} say in the showers. Was it you?` : papers && (s.day % 2 || !of) ? `${papers.name} was not born here. Who signed his papers?` : of ? `No clinic fits what ${of.name} is wearing. Where did it come from?` : 'The league keeps asking about your club. What are you hiding?';
+  return { ask: `${row >= SILENCE.length - 1 ? 'No comment again? Then we print what we have. ' : ''}${what}`, odds: u.scrutiny, row, fall: Math.min(u.scrutiny, hush(row)), print: row >= SILENCE.length - 1 };
+}
+/** Said once, and for good. */
+export function speak(s: Season, t: Tone): void { const q = trap(s); if (t === 'Deflect' && !q) return; s.tone = t; if (q) s.under!.asked = q.odds; }
+/** Do they print it? A silence too many, or a lie, drawn from the season's own chance. */
+export const burned = (s: Season): boolean => s.under?.asked !== undefined && (s.tone === 'Deflect' ? silences(s) >= SILENCE.length - 1 : roll(s.seed + s.day * 31 + 17)() * 100 < s.under.asked);
+
 /** The evening of a match. They write the first time I lose a man for long, or a Rivalry Night. After that, the league counts what it saw. */
 export function watched(s: Season, l: Result[]): void {
   const me = ours(s), r = l.find((q) => q.clubs.includes(me)), at = r?.clubs.indexOf(me) as 0 | 1 | undefined, u = s.under;
   if (!u) { if (r && (r.hurt.some((h) => h.team === at && h.grave) || (r.score[at!] < r.score[1 - at!] && airOf(s, r.clubs, r.day, r.said?.tone).heat > LINE))) s.under = { scrutiny: 0, worn: [], fresh: true }; return; }
-  const on = r ? crew(s, me).filter((p) => p.proto && p.number in r.spent[at!]).length : 0; more(u, on ? on * SCRUTINY.match : u.dealt || !r ? 0 : -SCRUTINY.quiet); delete u.dealt; delete u.stim; delete u.bounty; delete u.leak;
+  const on = r ? crew(s, me).filter((p) => p.proto && p.number in r.spent[at!]).length : 0; more(u, on ? on * SCRUTINY.match : u.dealt || !r ? 0 : -SCRUTINY.quiet); if (r?.said?.tone === 'Deflect') more(u, -hush(silences(s))); delete u.asked; delete u.dealt; delete u.stim; delete u.bounty; delete u.leak;
 }
 /** The league forgets half of it over the winter. `n`: the new season, whose men are known. */
 export function thaw(s: Season, n: Season): void { if (s.under) { n.under = { scrutiny: Math.floor(s.under.scrutiny * SCRUTINY.winter), worn: s.under.worn, ...(s.under.fresh && { fresh: true as const }) }; n.under.worn = crew(n, ours(n)).filter((p) => p.proto).map((p) => p.name!); } }
 /** A file from the shelf: a gauge that can be, and men who exist, once each. */
 export function shady(s: Season): boolean {
-  const u = s.under; if (u === undefined) return true; const real = (v: unknown) => typeof v === 'string' && (Object.hasOwn(AGES, v) || isBoy(v)); return !!u && Number.isInteger(u.scrutiny) && u.scrutiny >= 0 && u.scrutiny <= SCRUTINY.most && Array.isArray(u.worn) && new Set(u.worn).size === u.worn.length && u.worn.every(real) && [u.fresh, u.dealt].every((v) => v === undefined || v === true) && [u.stim, u.bounty].every((v) => v === undefined || (u.dealt === true && real(v))) && (u.leak === undefined || (u.dealt === true && ALL.includes(u.leak) && u.leak !== ours(s))) && (u.papers === undefined || real(u.papers));
+  const u = s.under; if (s.tone === 'Deflect' && u?.asked === undefined) return false; if (u === undefined) return true; const real = (v: unknown) => typeof v === 'string' && (Object.hasOwn(AGES, v) || isBoy(v)); return !!u && Number.isInteger(u.scrutiny) && u.scrutiny >= 0 && u.scrutiny <= SCRUTINY.most && Array.isArray(u.worn) && new Set(u.worn).size === u.worn.length && u.worn.every(real) && [u.fresh, u.dealt].every((v) => v === undefined || v === true) && [u.stim, u.bounty].every((v) => v === undefined || (u.dealt === true && real(v))) && (u.leak === undefined || (u.dealt === true && ALL.includes(u.leak) && u.leak !== ours(s))) && (u.papers === undefined || real(u.papers)) && (u.asked === undefined || (Number.isInteger(u.asked) && u.asked >= STAGES.press && u.asked <= SCRUTINY.most && !!s.tone));
 }

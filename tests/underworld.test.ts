@@ -1,11 +1,12 @@
+import { hypeOf } from '../src/core/air';
 import { describe, expect, it } from 'vitest';
-import { BOUNTY, LEAK, PAPERS, PROTO, SCRUTINY, STIM, barred, clean, hire, hunter, inject, leak, overclock, quiet, safe, settled, smuggle, stage, type Under } from '../src/core/underworld';
+import { PRINTED, SILENCE, burned, silences, speak, trap, BOUNTY, LEAK, PAPERS, PROTO, SCRUTINY, STIM, barred, clean, hire, hunter, inject, leak, overclock, quiet, safe, settled, smuggle, stage, type Under } from '../src/core/underworld';
 import { buy, crew, market, offer, refusal } from '../src/core/purse';
 import { winter } from '../src/core/years';
 import { choose, waiting } from '../src/core/relief';
 import { effect } from '../src/core/squads';
 import { play } from '../src/core/session';
-import { ALL, QUOTA, bout, close, enter, foeOf, kickOff, locals, isFinal, mine, next, over, propose, revive, sheet, side, start, states, today, type Season, type Sheet } from '../src/core/season';
+import { ALL, QUOTA, RETURN, feud, bout, close, enter, foeOf, kickOff, locals, isFinal, mine, next, over, propose, revive, sheet, side, start, states, today, type Season, type Sheet } from '../src/core/season';
 
 const nine = Object.fromEntries(Array.from({ length: 9 }, (_, i) => [i + 1, 50])), score = (o: Partial<Sheet> = {}): Sheet => ({ ...sheet(), score: [10, 0], goals: [1, 0], spent: [nine, nine], ...o });
 const day = (s: Season, o: Partial<Sheet> = {}): Season => { if (mine(s)) { enter(s, score(o), true); close(s, ...(isFinal(s) ? [] : [score(), score()])); } else close(s, score()); return s; };
@@ -85,4 +86,24 @@ describe('dirty ops', () => {
     while (locals(s, 0) > QUOTA.twelve) expect(buy(s, 0, 'transfer', on.shift()!, own.shift()!)).toBe(true); while (!over(s)) day(s); const n = next(s, 2); expect(n.under!.papers).toBeUndefined(); expect(locals(n, 0)).toBeLessThan(QUOTA.twelve); same(n); expect(side(n, 0).members.length).toBe(9); day(n); same(n);
   });
   it('are one deal like the others', () => { const s = open(); leak(s); expect(safe(s, theirs(s)[7].number)).toBe('today'); expect(barred(s, 8)).toBe('today'); s.under = { scrutiny: 0, worn: [] }; s.purse[0] = 0; expect([quiet(s), safe(s, theirs(s)[7].number)]).toEqual(['money', 'money']); for (const u of [{ leak: 0 }, { leak: 9 }, { bounty: 'Nobody' }, { papers: 'Nobody' }]) { const t = open(); t.under = { scrutiny: 0, worn: [], dealt: true, ...u } as Under; expect(revive(JSON.stringify(t))).toBeUndefined(); } });
+});
+describe('a press that knows something', () => {
+  /** The morning of a return match, with this much on the gauge. */
+  const morning = (scrutiny: number, seed = 1) => { const s = open(seed); while (s.day < RETURN) day(s); s.under = { scrutiny, worn: [] }; return s; };
+  it('asks nothing about it until the league looks closely', () => { expect(trap(morning(39))).toBeUndefined(); expect(feud(morning(39))!.trap).toBeUndefined(); const s = morning(39); speak(s, 'Deflect'); expect(s.tone).toBeUndefined(); expect(feud(morning(40))!.trap).toMatchObject({ odds: 40, row: 0, fall: SILENCE[0], print: false }); });
+  it('names what I really did', () => {
+    const s = morning(50); expect(trap(s)!.ask).toContain('your club'); s.purse[0] = 9000; const prey = side(s, foeOf(s)).members[7]; hire(s, prey.number); expect(trap(s)!.ask).toContain(prey.name!);
+    const t = morning(50); t.purse[0] = 9000; const man = crew(t, 0).find((p) => p.from !== 'Britain')!; t.day = 7; smuggle(t, man.number); expect(trap(t)!.ask).toContain(man.name!);
+  });
+  it('lets silence calm the league, less and less, then prints what it has', () => {
+    const s = morning(90), falls: number[] = [], printed: boolean[] = []; for (let i = 0; i < 4; i++) { speak(s, 'Deflect'); same(s); expect(silences(s)).toBe(i); s.under!.dealt = true; const was = s.under!.scrutiny, hype = hypeOf(s, 0); day(s); const r = s.results.filter((q) => q.said).pop()!; falls.push(was - s.under!.scrutiny); printed.push(!!r.said!.burned); expect(r.said!.kept).toBe(false); expect(r.said!.line).toContain('NOT A WORD'); expect(s.under!.asked).toBeUndefined(); same(s); void hype; }
+    expect(falls).toEqual([10, 5, 0, 0]); expect(printed).toEqual([false, false, true, true]);
+  });
+  it('starts the count again once I have said something', () => { const s = morning(90); for (const t of ['Deflect', 'Deflect', 'Cocky'] as const) { speak(s, t); day(s); } expect(silences(s)).toBe(0); expect(trap(s)!.fall).toBe(SILENCE[0]); });
+  it('finds a lie out as often as it said, and the crowd pays for it', () => {
+    const base = morning(60); let n = 0; for (let seed = 0; seed < 600; seed++) if (burned({ ...base, seed, tone: 'Cocky', under: { scrutiny: 60, worn: [], asked: 60 } } as Season)) n++; expect(n / 600).toBeGreaterThan(0.54); expect(n / 600).toBeLessThan(0.66);
+    const s = morning(60); speak(s, 'Respectful'); day(s); const t = structuredClone(s), at = (q: Season) => q.results.filter((r) => r.said).pop()!.said!; at(s).burned = true; delete at(t).burned; expect(hypeOf(t, 0) - hypeOf(s, 0)).toBe(PRINTED); expect(hypeOf(t, 1)).toBe(hypeOf(s, 1)); same(s);
+  });
+  it('keeps the odds I was shown, whatever I do afterwards', () => { const s = morning(41); speak(s, 'Cocky'); s.purse[0] = 9000; leak(s); expect(s.under!.asked).toBe(41); same(s); });
+  it('is not fooled by a file', () => { for (const [tone, asked] of [['Deflect', undefined], ['Deflect', 12], [undefined, 50], ['Cocky', 101]] as const) { const s = morning(50); if (tone) s.tone = tone; if (asked) s.under!.asked = asked; expect(revive(JSON.stringify(s))).toBeUndefined(); } });
 });

@@ -3,6 +3,7 @@ import { LINE, START, TONES, blood, clamp, moodOf, type Gauges, type Tone } from
 import type { Mood } from './match';
 import { returns } from './scars';
 import { swing } from './tales';
+import { PRINTED } from './underworld';
 
 /** What is in the air of an arena. Read from the results, like Team Chemistry: nothing more to keep. Rules only: no screen, no sound, no clock. */
 
@@ -11,7 +12,7 @@ export const HYPE = { keep: 0.7, win: 8, loss: -8, goal: 2, move: 2, blow: 5, /*
 
 /** Who opens the doors. In a final, the leader of the table. */
 export const homeOf = (s: Season, day: number, c: Club): Club => (day < DAYS ? fixtures(day, ours(s)).find((f) => f.includes(c))![0] : table(s)[0].club);
-const words = (r: Pick<Result, 'said'>, k: 0 | 1, at: 0 | 1): number => (r.said && !at ? TONES[r.said.tone].now[k] + TONES[r.said.tone][r.said.kept ? 'kept' : 'broken'][k] : 0);
+const words = (r: Pick<Result, 'said'>, k: 0 | 1, at: 0 | 1): number => (r.said && !at ? TONES[r.said.tone].now[k] + TONES[r.said.tone][r.said.kept ? 'kept' : 'broken'][k] - (r.said.burned && !k ? PRINTED : 0) : 0);
 
 /** Heat lies between two clubs: what their last meeting left, blood first, then the words. Older grudges have cooled. */
 export function heatOf(s: Season, a: Club, b: Club, day = s.day): number {

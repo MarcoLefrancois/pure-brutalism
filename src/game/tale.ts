@@ -1,3 +1,4 @@
+import { PRINTED } from '../core/underworld';
 import { LINE, TONES, afterFirst, rival, spoken, starOf, target, type Gauges, type Rival, type Story, type Tone } from '../core/story';
 import { Stick, actionOf, type Action } from './menu';
 
@@ -18,10 +19,13 @@ export class Tale {
     const { s } = this, { first } = s, [a, b] = first.score, foe = rival(s), star = starOf(s);
     $('tale-title').textContent = foe ? 'BLOOD FEUD' : 'NO BLOOD YET';
     $('tale-news').replaceChildren(el('p', `${a === b ? 'Drawn' : a > b ? 'Won' : 'Lost'} ${a}-${b} last time. ${s.squads[1].club} again.`), ...first.hurt.map((h) => el('p', `${h.man.name}, ${h.man.role}, carried off by ${h.by.name}.`, h.team ? 'theirs' : 'ours')), el('p', foe ? `${foe.man.name}: ${why(foe)}` : 'Everybody walked off. Nobody has a score to settle, unless you ask for it.', 'foe'));
-    $('tale-ask').textContent = 'WHAT DO YOU TELL THE PRESS?';
-    $('tale-acts').replaceChildren(...(Object.keys(TONES) as Tone[]).map((t) => {
+    const trap = s.trap; $('tale').dataset.trap = String(!!trap); $('tale-ask').textContent = trap ? `“${trap.ask}”` : 'WHAT DO YOU TELL THE PRESS?';
+    $('tale-acts').replaceChildren(...([...(trap ? ['Deflect'] : []), 'Respectful', 'Cocky', 'Aggressive'] as Tone[]).map((t) => {
       const c = el('button', ''), k = TONES[t], r = rival(s, t), heat = spoken(s, t).heat; c.dataset.tone = t;
-      c.append(el('b', t), el('q', k.quote(star, target(s)?.name)), el('span', `Now: ${shift(k.now)}`), el('span', `Promise: ${k.promise(star, target(s)?.name)}.`), el('small', `Kept: ${shift(k.kept)}. Broken: ${shift(k.broken)}.`), el('em', r ? `${r.man.name} comes ${heat > LINE ? 'again and again' : heat > 50 ? 'for you' : 'now and then'}.` : 'Nobody comes for you.'));
+      c.append(el('b', t), el('q', k.quote(star, target(s)?.name)), el('span', `Now: ${shift(k.now)}`));
+      if (t === 'Deflect') c.append(el('span', trap!.fall ? `League Scrutiny −${trap!.fall} tonight.` : 'The league is not impressed any more.'), el('small', trap!.print ? `They print their own version: Hype −${PRINTED}.` : trap!.row ? 'Once more after this, and they print their own version.' : 'No promise. It wears off if you say nothing again.', trap!.print ? 'lie' : ''));
+      else { c.append(el('span', `Promise: ${k.promise(star, target(s)?.name)}.`), el('small', `Kept: ${shift(k.kept)}. Broken: ${shift(k.broken)}.`)); if (trap) c.append(el('small', `And a lie: ${trap.odds} times in 100 they find out. Hype −${PRINTED}.`, 'lie')); }
+      c.append(el('em', r ? `${r.man.name} comes ${heat > LINE ? 'again and again' : heat > 50 ? 'for you' : 'now and then'}.` : 'Nobody comes for you.'));
       c.onclick = () => { if (this.peek) { this.peek = false; this.go(this.items.indexOf(c)); return; } if (this.ready) { this.told.press(); this.told.speak(t); } }; return c;
     }));
     this.items.forEach((c, i) => { c.onpointerdown = (e) => { this.peek = e.pointerType !== 'mouse' && this.at !== i && !!c.dataset.tone; }; c.onpointermove = (e) => { if (e.pointerType === 'mouse') this.go(i); }; c.onfocus = () => this.go(i); }); this.mark();

@@ -38,6 +38,7 @@ import { Shelf } from './shelf';
 import { away, pace } from './simulate';
 import { pass } from '../core/purse';
 import { bout, CLUBS, close, enter, feud, foeOf, follow, isFinal, kickOff, mine, over, next, press, sheet, start, today, type Season, type Sheet } from '../core/season';
+import { speak } from '../core/underworld';
 import { count, tally } from '../core/tally';
 import type { Club as House } from './houses';
 import { SIDES, paintClubs, paintSides } from './colours';
@@ -539,7 +540,7 @@ const halt = new Halt(settings.filter((s) => s.name !== 'Difficulty'), {
   tick: () => sound.step(1.3, 0.8), press: () => sound.tackle(false, 0.7), resume: () => pause(false), bench: () => { pause(false); recall = true; changes.open(match); }, restart: () => { paused = false; again(); }, random: () => { paused = false; pair = saved.pair = drawn(pair); keep(); again(); },
   leave: () => open(season ? 'season' : 'title'), onward: () => onward(), title: () => open('title'), drill: (i) => { paused = false; drill = i; again(); },
 });
-const tale = new Tale({ tick: () => sound.step(1.3, 0.8), press: () => sound.tackle(false, 0.7), speak: (t) => { season!.tone = t; keepSeason(); go(going); }, leave: () => open('season') });
+const tale = new Tale({ tick: () => sound.step(1.3, 0.8), press: () => sound.tackle(false, 0.7), speak: (t) => { speak(season!, t); keepSeason(); go(going); }, leave: () => open('season') });
 const desk = new Table({ cards: (l, at, against) => card.open(l, at, against), tick: () => sound.step(1.3, 0.8), press: () => sound.tackle(false, 0.7), changed: () => keepSeason(), play: () => go('play'), simulate: () => { if (mine(season!)) go('simulate'); else void simulated(); }, watch: () => { fill(); open('match', true); }, onward: () => go(going), fresh: (club) => { shelf.clear(); resume(start((Math.random() * 1e9) | 0, club)); }, again: () => { const was = season!; resume(next(was, (Math.random() * 1e9) | 0)); desk.winter(was); }, honours: () => shelf.honours(), older: () => !!shelf.older(), resume: () => { const s = shelf.swap(season!); if (s) resume(s); }, leave: () => open('title') });
 $('foe').parentElement!.addEventListener('pointerdown', stare);
 let padS = true, padA = true, padV = true;

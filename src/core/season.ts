@@ -9,7 +9,7 @@ import { forged, type Gear } from './gear';
 import { awards, genuine, hunt, legends, type Legend, type Medal } from './awards';
 import { returning, tell, written, type Tale } from './tales';
 import { endOf, healed, markOn, scarring, type Scar } from './scars';
-import { contract, numb, shady, thaw, watched, type Under } from './underworld';
+import { burned, contract, numb, shady, trap, thaw, watched, type Under } from './underworld';
 import { airOf, heatOf, hypeOf, moodIn } from './air';
 import { CLUBS, local, type Attributes, type Member, type Squad } from './squads';
 import { LIGHT, TONES, blank, headline, kept, roll, second, starOf, target, witness, type Man, type Report, type Story, type Tone } from './story';
@@ -33,7 +33,7 @@ export interface Turn { half: 1 | 2 | 3; left: number; team: 0 | 1 | -1; by?: nu
 /** All a season keeps of a match. `spent`: energy left to everybody who set foot on the floor. */
 export interface Sheet extends Report { spent: [Record<number, number>, Record<number, number>]; scorers: Scorer[]; turn?: Turn; /** Link-Ups each side brought off. Missing from the oldest seasons. */ moves?: [number, number]; /** Coins each side picked up. */ coins?: [number, number] }
 /** What I told the press before a match, and what came of it. */
-export interface Said { tone: Tone; kept: boolean; promise: string; line: string }
+export interface Said { tone: Tone; kept: boolean; promise: string; line: string; /** A lie found out, or a silence too many: the press had its own version. */ burned?: true }
 export interface Result extends Sheet { day: number; clubs: [Club, Club]; played: boolean; said?: Said; /** What each side paid its twelve. Missing from the seasons played before men were paid. */ wages?: [number, number] }
 /** `mine`: my match of the day is over, the other one is not in yet. `tone`: my words to the press today. */
 export interface Season { seed: number; /** Seasons played before this one with the same club. */ year?: number; /** The seed of the first of them: what a man has in him is drawn once. */ root?: number; /** What the years have done to the men, and what they did before. */ drift?: Drift; past?: Past; /** The boys who came up when a man grew too old, the first of them first. */ relief?: Relief[]; /** Implants handed down by the men who left, the first of them first. */ gear?: Gear[]; /** Who won what in the seasons before this one, the oldest first. */ medals?: Medal[]; /** What the worst injuries have left for good, the first of them first. */ scars?: Scar[]; /** What I was asked about my men, and what I said, the first of them first. */ tales?: Tale[]; /** Seasons before this one that my club won, from 0. Missing when nobody wrote it down. */ cups?: number[]; /** What I do that the league forbids. Missing until they write to me. */ under?: Under; /** The club I run. Missing from the seasons written before there was a choice: the Boilermen. */ club?: Club; day: number; men: Record<number, Shape>[]; results: Result[]; nine?: number[]; mine?: Result; tone?: Tone; /** Credits of each club, and everything bought since the first day. */ purse: number[]; buys: Buy[] }
@@ -170,13 +170,13 @@ export const RETURN = 5;
 export function feud(s: Season): Story | undefined {
   if (s.day < RETURN || !mine(s)) return undefined;
   const { clubs, squads } = sides(s, today(s)[0]), first = s.results.filter((r) => r.clubs[0] === ours(s) && r.clubs[1] === clubs[1]).pop(); if (!first) return undefined; const mark = markOn(s, clubs[1], first.day);
-  return { ...(mark && { mark }), first, squads, tone: s.tone, gauges: { hype: hypeOf(s, ours(s)), heat: heatOf(s, ours(s), clubs[1]) }, away: airOf(s, clubs).home !== ours(s) };
+  return { ...(mark && { mark }), first, squads, tone: s.tone, gauges: { hype: hypeOf(s, ours(s)), heat: heatOf(s, ours(s), clubs[1]) }, away: airOf(s, clubs).home !== ours(s), ...(!s.tone && trap(s) && { trap: trap(s) }) };
 }
 /** The press waits before a return match, once. Never before a final. */
 export const press = (s: Season): boolean => !isFinal(s) && !s.tone && !!feud(s);
 function said(s: Season, l: Sheet): Said | undefined {
   const f = feud(s); if (!f?.tone) return undefined; f.second = l;
-  return { tone: f.tone, kept: kept(f), promise: TONES[f.tone].promise(starOf(f), target(f)?.name), line: headline(f) };
+  return { tone: f.tone, kept: kept(f), promise: TONES[f.tone].promise(starOf(f), target(f)?.name), line: headline(f), ...(burned(s) && { burned: true as const }) };
 }
 
 const rested = (v: number, more: number) => Math.min(100, v + more);
@@ -237,7 +237,7 @@ export function revive(text: string | null): Season | undefined {
       && Array.isArray(r.scorers) && r.scorers.every((q) => (q.team === 0 || q.team === 1) && int(q.goals) && known(r.clubs[q.team], me).some((p) => p.number === q.number))
       && Array.isArray(r.hurt) && r.hurt.every((h) => (h.team === 0 || h.team === 1) && typeof h.grave === 'boolean' && typeof h.starter === 'boolean' && one(h.man, r.clubs[h.team]) && one(h.by, r.clubs[1 - h.team]))
       && (r.turn === undefined || ([1, 2, 3].includes(r.turn.half) && int(r.turn.left) && [0, 1].includes(r.turn.from) && [-1, 0, 1].includes(r.turn.team) && ['goal', 'injury', 'pylon'].includes(r.turn.how) && (r.turn.by === undefined || int(r.turn.by))))
-      && (r.said === undefined || (Object.hasOwn(TONES, r.said.tone) && typeof r.said.kept === 'boolean' && typeof r.said.promise === 'string' && typeof r.said.line === 'string'));
+      && (r.said === undefined || (Object.hasOwn(TONES, r.said.tone) && typeof r.said.kept === 'boolean' && typeof r.said.promise === 'string' && typeof r.said.line === 'string' && (r.said.burned === undefined || r.said.burned === true)));
     const whole = sane(s) && forged(s) && genuine(s) && healed(s) && written(s) && shady(s) && honest(s) && int(s.seed) && (s.year === undefined || (int(s.year) && s.year >= 0)) && int(s.day) && s.day >= 0 && s.day <= DAYS + 1 && Array.isArray(s.results) && s.results.every(sound) && s.results.length === Math.min(s.day, DAYS) * (ALL.length / 2) + (s.day > DAYS ? 1 : 0)
       && Array.isArray(s.men) && s.men.length === ALL.length && ALL.every((c) => crew(s, c).every((p) => { const q = s.men[c][p.number]; return int(q.energy) && q.energy >= 0 && q.energy <= 100 && int(q.miss) && q.miss >= 0 && q.miss <= MISS.grave && typeof q.grave === 'boolean' && (q.healed === undefined || q.healed === true); }));
     if (!whole || (s.mine && (!sound(s.mine) || s.mine.day !== s.day)) || (s.tone !== undefined && !(Object.hasOwn(TONES, s.tone) && s.day >= RETURN && s.day < DAYS)) || (s.nine && !(Array.isArray(s.nine) && allowed(s, me, s.nine)))) return undefined;

@@ -8,7 +8,7 @@ import { awaited, endOf, returns, scarsOf } from '../core/scars';
 import { answer, asking, lived, type Tale } from '../core/tales';
 import { TROPHIES, VOTE, awards, crowned, legends, medalsOf, rate, runners, type Legend, type Runner, type Vote } from '../core/awards';
 import { ageOf, deeds, greenAge, stageOf, type Stage } from '../core/years';
-import { BOUNTY, LEAK, PAPERS, PROTO, SCRUTINY, STIM, barred, clean, hire, hunter, inject, leak, numb, overclock, quiet, safe, settled, smuggle, stage, type No } from '../core/underworld';
+import { BOUNTY, LEAK, PAPERS, PRINTED, PROTO, SCRUTINY, STIM, barred, clean, hire, hunter, hush, inject, leak, numb, overclock, quiet, safe, settled, silences, smuggle, stage, type No } from '../core/underworld';
 import { LINE } from '../core/story';
 import { FREE, IMPLANTS, WANTED, fitted, local, total, type Attributes, type Member } from '../core/squads';
 import { pace } from './simulate';
@@ -388,7 +388,7 @@ export class Table {
   private day(): void {
     const s = this.s, d = s.day - 1, l = s.results.filter((r) => r.day === d), body = $('season-body'), own = l.find((r) => r.clubs.includes(this.me)) ?? l[0], [a, b] = own.score;
     this.title(d === DAYS ? 'THE FINAL' : !own.clubs.includes(this.me) ? 'RESULT' : a > b ? 'WON' : a < b ? 'LOST' : 'DRAWN', `${own.clubs.includes(this.me) ? `${own.played ? 'Full time' : 'Simulated'}. ` : ''}${turning(own)}`);
-    if (own.said) { const w = this.plate('THE PRESS', 'said'); w.dataset.kept = String(own.said.kept); w.append(el('b', own.said.kept ? 'PROMISE KEPT' : 'PROMISE BROKEN'), el('p', `${own.said.tone}: “${own.said.promise}.”`), el('blockquote', own.said.line)); body.append(w); }
+    if (own.said) { const w = this.plate('THE PRESS', 'said'); const mute = own.said.tone === 'Deflect', calm = mute ? hush(silences(s) - 1) : 0; w.dataset.kept = mute ? '' : String(own.said.kept); w.append(el('b', mute ? 'NO COMMENT' : own.said.kept ? 'PROMISE KEPT' : 'PROMISE BROKEN'), ...(mute ? [] : [el('p', `${own.said.tone}: “${own.said.promise}.”`)]), el('blockquote', own.said.line), ...(calm ? [el('p', `The league had nothing to read. Scrutiny −${calm}.`)] : []), ...(own.said.burned ? [el('p', `${mute ? 'You said nothing once too often, so they printed what they have' : 'You lied about the rest, and they found out'}. Crowd Hype −${PRINTED}.`, 'burned')] : [])); body.append(w); }
     if (own.clubs[0] === this.me && !over(s)) { const now = hypeOf(s, this.me), d2 = now - hypeOf(s, this.me, d); body.append(el('p', `Your Crowd Hype: ${now} (${d2 > 0 ? '+' : d2 < 0 ? '−' : '±'}${Math.abs(d2)}).${now >= LINE ? ' At home, they carry you.' : ''}`, 'hype')); }
     for (const q of (s.scars ?? []).filter((v) => v.club === this.me && v.day === d && v.year === (s.year ?? 0))) {
       const p = known(this.me).find((v) => v.name === q.name)!, w = this.plate(q.ended ? 'A CAREER ENDS' : 'MARKED FOR GOOD', `wound${q.ended ? ' ended' : ''}`), t = el('div'), carries = this.career(q.name).replace(/^.*Career: /, '');

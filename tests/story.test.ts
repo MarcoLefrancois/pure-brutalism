@@ -49,7 +49,7 @@ describe('the gauges', () => {
     expect(afterFirst(tale({ score: [99, 0], goals: [20, 0], hurt: Array.from({ length: 9 }, () => blow(0, 3, 4)) }))).toEqual({ hype: 100, heat: 100 });
   });
   it('move with the words, then with the promise', () => {
-    expect((Object.keys(TONES) as Tone[]).map((t) => spoken(tale(), t))).toEqual([{ hype: 50, heat: 20 }, { hype: 65, heat: 40 }, { hype: 50, heat: 60 }]);
+    expect((Object.keys(TONES) as Tone[]).map((t) => spoken(tale(), t))).toEqual([{ hype: 50, heat: 20 }, { hype: 65, heat: 40 }, { hype: 50, heat: 60 }, { hype: 50, heat: 45 }]);
     const end = (tone: Tone, r: Partial<Report>) => settled(tale({}, { tone, second: report(r) }));
     expect(end('Respectful', {})).toEqual({ hype: 58, heat: 20 }); expect(end('Respectful', { hurt: [blow(0, 2, 4)] })).toEqual({ hype: 45, heat: 20 });
     expect(end('Cocky', { star: 2 })).toEqual({ hype: 80, heat: 48 }); expect(end('Cocky', { star: 1 })).toEqual({ hype: 53, heat: 40 });

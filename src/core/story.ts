@@ -7,9 +7,11 @@ export interface Man { name: string; number: number; role: Role }
 export interface Hurt { team: 0 | 1; man: Man; by: Man; starter: boolean; grave: boolean }
 /** What a match leaves behind. `star`: goals of the club's shooter. */
 export interface Report { score: [number, number]; goals: [number, number]; star: number; hurt: Hurt[] }
-export type Tone = 'Respectful' | 'Cocky' | 'Aggressive';
+export type Tone = 'Respectful' | 'Cocky' | 'Aggressive' | 'Deflect';
+/** A question about what I did in the dark. `odds`: how many times in a hundred a lie is found out. `row`: silences in a row before this one. `fall`: what one more takes off the League Scrutiny. */
+export interface Trap { ask: string; odds: number; row: number; fall: number; /** They print their own version this time. */ print: boolean }
 /** `squads`: who can walk out for the second match, mine first. */
-export interface Story { /** Who left his mark on one of mine, for good: he comes before anybody else. */ mark?: { over: Man; by: Man; ended: boolean }; first: Report; squads: [Squad, Squad]; tone?: Tone; second?: Report; /** Where a season stands that morning, instead of what the first match alone would say. */ gauges?: Gauges; /** Played at theirs: my crowd is not there to carry anybody. */ away?: boolean }
+export interface Story { /** Who left his mark on one of mine, for good: he comes before anybody else. */ mark?: { over: Man; by: Man; ended: boolean }; first: Report; squads: [Squad, Squad]; tone?: Tone; second?: Report; /** Where a season stands that morning, instead of what the first match alone would say. */ gauges?: Gauges; /** Played at theirs: my crowd is not there to carry anybody. */ away?: boolean; /** The press has something on me. */ trap?: Trap }
 
 /** What the words do at once, then what the promise brings or costs. Crowd Hype first, Heat second. */
 export type Shift = readonly [hype: number, heat: number];
@@ -17,6 +19,7 @@ export const TONES: Record<Tone, { now: Shift; kept: Shift; broken: Shift; quote
   Respectful: { now: [0, -20], kept: [8, 0], broken: [-5, 0], quote: () => 'They play hard. So do we. Everybody walks off.', promise: () => 'None of your starting nine is carried off' },
   Cocky: { now: [15, 0], kept: [15, 8], broken: [-12, 0], quote: (s) => `Watch ${s}. Bring a second camera.`, promise: (s) => `${s} scores twice` },
   Aggressive: { now: [0, 20], kept: [0, 20], broken: [-10, 0], quote: (_, f) => `${f ?? 'One of them'} is leaving on the crane.`, promise: (_, f) => `You put ${f ?? 'one of theirs'} out of the match` },
+  Deflect: { now: [0, 5], kept: [0, 0], broken: [0, 0], quote: () => 'Next question.', promise: () => '' },
 };
 
 /** Whose goals the crowd counts, and the press: the name on the poster, unless he is there to stop goals or to break men. */
@@ -92,7 +95,7 @@ export function second(s: Story): { squads: [Squad, Squad]; mood: Mood; grudge?:
 /** The man an Aggressive promise names. Nobody in particular when it is the words alone that brought him. */
 export const target = (s: Story): Man | undefined => { const r = rival(s, 'Aggressive'); return r && r.why !== 'called' ? r.man : undefined; };
 export function kept(s: Story): boolean {
-  const r = s.second!, tone = s.tone!, him = target(s); if (tone === 'Respectful') return !r.hurt.some((h) => h.team === 0 && h.starter);
+  const r = s.second!, tone = s.tone!, him = target(s); if (tone === 'Deflect') return false; if (tone === 'Respectful') return !r.hurt.some((h) => h.team === 0 && h.starter);
   return tone === 'Cocky' ? r.star >= 2 : r.hurt.some((h) => h.team === 1 && (!him || h.man.number === him.number));
 }
 
@@ -102,6 +105,7 @@ export function headline(s: Story): string {
   const last = s.second!, foe = rival(s), star = starOf(s).toUpperCase(), [a, b] = last.score, won = a > b, ok = kept(s), theirs = last.hurt.filter((h) => h.team === 1), out = theirs[theirs.length - 1], mine = last.hurt.filter((h) => h.team === 0 && h.starter).pop();
   const end = a === b ? `NOBODY WINS, ${a} ALL` : `${s.squads[won ? 0 : 1].short} TAKE IT ${Math.max(a, b)}-${Math.min(a, b)}`;
   if (foe && theirs.some((h) => h.man.number === foe.man.number)) return s.tone === 'Aggressive' ? `PROMISE PAID: ${up(foe.man)} LEAVES ON THE CRANE. ${end}` : `${up(foe.man)} CAME LOOKING, LEFT ON THE CRANE. ${end}`;
+  if (s.tone === 'Deflect') return `ASKED ONCE, ASKED TWICE, NOT A WORD. ${end}`;
   if (s.tone === 'Respectful') return ok ? `NINE WALKED IN, NINE WALKED OUT. ${end}` : `SO MUCH FOR RESPECT: ${mine ? up(mine.man) : 'ONE MAN'} CARRIED OFF. ${end}`;
   if (s.tone === 'Cocky') return ok ? `${star} SAID IT, ${star} DID IT. ${end}` : `ALL TALK: ${star} SCORES ${last.star ? 'ONCE' : 'NOTHING'}. ${end}`;
   return ok ? `PROMISE PAID: ${out ? up(out.man) : 'ONE OF THEIRS'} IS OUT. ${end}` : `BIG WORDS, ${target(s) && foe ? `${up(foe.man)} STILL STANDS` : 'NO BODIES'}. ${end}`;
