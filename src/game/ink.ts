@@ -32,13 +32,13 @@ function hulled(g: THREE.BufferGeometry): THREE.BufferGeometry {
   g.setAttribute('hull', new THREE.BufferAttribute(hull, 3)); return g;
 }
 const crease = new THREE.LineBasicMaterial({ color: 0x050608 });
-/** Contour and creases of some geometries, in one draw each. */
-export function inked(parts: THREE.BufferGeometry[], width: number): THREE.Group {
-  const all = parts.map((g) => hulled(bare(g))), lines = parts.map((g) => new THREE.EdgesGeometry(g, 24)), out = new THREE.Group();
+/** Contour and creases of some geometries, in one draw each. `sharp`: degrees between two faces that make a crease; a round pipe must stay under it. */
+export function inked(parts: THREE.BufferGeometry[], width: number, sharp = 24): THREE.Group {
+  const all = parts.map((g) => hulled(bare(g))), lines = parts.map((g) => new THREE.EdgesGeometry(g, sharp)), out = new THREE.Group();
   out.add(new THREE.Mesh(mergeGeometries(all), contour(width)), new THREE.LineSegments(mergeGeometries(lines), crease));
   for (const g of [...all, ...lines]) g.dispose();
   return out;
 }
-/** The same, for pieces that already stand in the scene. */
-export const inkedInPlace = (pieces: THREE.Mesh[], width: number): THREE.Group =>
-  inked(pieces.map((m) => { m.updateMatrixWorld(); return m.geometry.clone().applyMatrix4(m.matrixWorld); }), width);
+/** The same, for pieces that already stand somewhere: the drawing belongs in their parent. */
+export const inkedInPlace = (pieces: THREE.Mesh[], width: number, sharp?: number): THREE.Group =>
+  inked(pieces.map((m) => { m.updateMatrix(); return m.geometry.clone().applyMatrix4(m.matrix); }), width, sharp);
