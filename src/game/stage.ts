@@ -143,9 +143,6 @@ const board = (text: string, ink: string, paper: string, w = 1024, size = 100) =
 
 const AMBER = new THREE.Color(COLORS.amber);
 
-/** On trial: ?ink draws the arena like the players. */
-const INKED = new URLSearchParams(location.search).has('ink');
-
 /** Arena, lights and renderer, shared by the game and the bench. */
 export class Stage {
   readonly renderer: THREE.WebGLRenderer;
@@ -192,7 +189,7 @@ export class Stage {
     s.add(sun, back);
     // Steel needs something to reflect: a plain lit room, seen only in the metal.
     const pm = new THREE.PMREMGenerator(this.renderer); s.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture; s.environmentIntensity = 0.32; pm.dispose();
-    this.buildArena(); this.crowd = new Crowd(s, this.buildStands()); const built = new Set(s.children); this.buildHall(); this.roof = s.children.filter((o) => !built.has(o) && o !== this.sign && !(o instanceof THREE.Sprite) && o.position.y > 9); this.buildGallery(); pylons.forEach((p) => this.buildPylon(p)); this.buildMarks(); this.buildMachines(); if (INKED) this.ink();
+    this.buildArena(); this.crowd = new Crowd(s, this.buildStands()); const built = new Set(s.children); this.buildHall(); this.roof = s.children.filter((o) => !built.has(o) && o !== this.sign && !(o instanceof THREE.Sprite) && o.position.y > 9); this.buildGallery(); pylons.forEach((p) => this.buildPylon(p)); this.buildMarks(); this.buildMachines(); this.ink();
     const target = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4 });
     this.composer = new EffectComposer(this.renderer, target);
     this.bloom = new UnrealBloomPass(new THREE.Vector2(4, 4), 0.34, 0.5, 0.95);
@@ -203,6 +200,7 @@ export class Stage {
   private readonly beams: THREE.Mesh[][] = [];
   /** Bare pieces to draw, by what they are made of. */
   private readonly bare: Record<'wall' | 'rail' | 'hall' | 'copper', THREE.Material[]> = { wall: [], rail: [], hall: [], copper: [] };
+  /** The arena is drawn like the players: black line, banded light. The floor is left alone, so that the men come first. */
   private ink(): void {
     const redo = (m: THREE.Mesh, to: THREE.Material) => { m.material = to; m.receiveShadow = false; }; // Banded light shows its own shadow as a weave on the faces that turn away from the lamp.
     // Turned steel keeps its reflections: banded, the bumper goes flat. It only takes the line.
