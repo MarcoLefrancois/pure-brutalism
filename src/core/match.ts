@@ -156,6 +156,8 @@ export interface Match {
   events: GameEvent[];
   /** One man of the other club has a score to settle. Absent in an ordinary match, which then plays exactly as it always did. */
   grudge?: Grudge;
+  /** One man is paid to go after another, whatever else lies between the two clubs. Absent in an ordinary match. */
+  bounty?: Grudge;
   /** What the crowd and the bad blood change. Absent in an ordinary match. */
   mood?: Mood;
   /** Credits and armour on the floor. Absent in an ordinary match. */
@@ -168,6 +170,9 @@ export interface Mood { breath: number; link: number; risk: number; team?: 0 | 1
 export interface Grudge { team: 0 | 1; number: number; every: number; wait: number; chase: number; /** The number of the one man he is after. Without it, whoever the person controls. */ on?: number }
 /** The man himself, as long as he is on the floor. */
 export const rivalOf = (m: Match): Player | undefined => m.grudge && m.players.find((p) => p.team === m.grudge!.team && p.number === m.grudge!.number && !p.out);
+
+/** Is he the man who was paid? */
+export const paidMan = (m: Match, p: Pick<Player, 'team' | 'number'>): boolean => m.bounty?.team === p.team && m.bounty.number === p.number;
 
 /** A man who plays hurt starts worn, and breaks sooner. */
 export const HURT = { energy: 60, risk: 0.1 };

@@ -56,7 +56,7 @@ export function crew(s: Season, c: Club): Member[] {
   for (const b of s.buys) if (b.club === c && b.deal === 'sign') { const i = all.findIndex((p) => p.number === b.out), on = FREE.find((p) => p.number === b.number); if (i >= 0 && on) all[i] = { ...on, home: all[i].home }; }
     else if (b.deal === 'transfer') { const q = WANTED[b.number - 21], [out, on] = c === ours(s) ? [b.out, q.man] : [c === b.number - 20 ? q.was : -1, q.boy], i = all.findIndex((p) => p.number === out); if (i >= 0) all[i] = { ...on, home: all[i].home, star: false }; }
   // The years count first, then the implant: a transfer comes with his.
-  const worn = s.buys.filter((b) => b.club === c && (b.deal === 'fit' || b.deal === 'transfer')).map((b) => b.number); const l = all.map((p) => { const q = aged(s, p), g = gearOf(s, c, p.number), w = g ? inherited(fitted(q), g) : worn.includes(p.number) ? fitted(q) : q; return w.implant && c === ours(s) && tuned(s, p.name) ? overclocked(w) : w; });
+  const worn = s.buys.filter((b) => b.club === c && (b.deal === 'fit' || b.deal === 'transfer')).map((b) => b.number); const l = all.map((p) => { const q = aged(s, p), g = gearOf(s, c, p.number), w = g ? inherited(fitted(q), g) : worn.includes(p.number) ? fitted(q) : q; return w.implant && c === ours(s) && tuned(s, p.name) ? overclocked(w) : w; }).map((p) => (c === ours(s) && s.under?.papers && s.under.papers === p.name ? { ...p, from: CLUBS[c].land, papers: true as const } : p));
   // The name on the poster has left: the best of the nine takes it over.
   if (!l.some((p) => p.star)) { const sum = (p: Member) => Object.values(p.attr).reduce((n, v) => n + v, 0), best = l.slice(0, 9).reduce((a, b) => (sum(b) > sum(a) ? b : a)); l[l.indexOf(best)] = { ...best, star: true }; }
   return l;

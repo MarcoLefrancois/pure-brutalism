@@ -9,7 +9,7 @@ import { forged, type Gear } from './gear';
 import { awards, genuine, hunt, legends, type Legend, type Medal } from './awards';
 import { returning, tell, written, type Tale } from './tales';
 import { endOf, healed, markOn, scarring, type Scar } from './scars';
-import { numb, shady, thaw, watched, type Under } from './underworld';
+import { contract, numb, shady, thaw, watched, type Under } from './underworld';
 import { airOf, heatOf, hypeOf, moodIn } from './air';
 import { CLUBS, local, type Attributes, type Member, type Squad } from './squads';
 import { LIGHT, TONES, blank, headline, kept, roll, second, starOf, target, witness, type Man, type Report, type Story, type Tone } from './story';
@@ -155,13 +155,13 @@ export function follow(l: Sheet, m: Match): void {
   }
   if (now !== was) l.turn = { half: m.half, left: Math.ceil(m.clock / 60), team: now > 0 ? 0 : now < 0 ? 1 : -1, ...(turn ?? { how: 'pylon', from: now > was ? 0 : 1 }) };
 }
-export interface Bout { seed: number; squads: [Squad, Squad]; mood?: Mood; grudge?: Grudge; golden?: boolean; /** Armour on the floor, and coins when true. Nothing at all when absent. */ coins?: boolean }
+export interface Bout { seed: number; squads: [Squad, Squad]; mood?: Mood; grudge?: Grudge; /** Paid for by my club. */ bounty?: Grudge; golden?: boolean; /** Armour on the floor, and coins when true. Nothing at all when absent. */ coins?: boolean }
 /** Another seed for a match somebody plays: only a simulated one has to come out the same twice. */
-export function kickOff(b: Bout, seed = b.seed): Match { const m = createMatch(seed, b.squads); m.mood = b.mood; m.grudge = b.grudge && { ...b.grudge }; m.golden = b.golden; if (b.coins !== undefined) m.loot = stock(b.coins); return m; }
+export function kickOff(b: Bout, seed = b.seed): Match { const m = createMatch(seed, b.squads); m.mood = b.mood; m.grudge = b.grudge && { ...b.grudge }; if (b.bounty) m.bounty = { ...b.bounty }; m.golden = b.golden; if (b.coins !== undefined) m.loot = stock(b.coins); return m; }
 /** A whole match nobody plays, with the engine of all the others. */
 export function simulate(b: Bout): Sheet { const m = kickOff(b), l = sheet(); while (m.phase !== 'over') { play(m); follow(l, m); } return l; }
 export function bout(s: Season, n: number): Bout {
-  const f = n ? undefined : feud(s), { clubs, squads } = sides(s, today(s)[n]), mood = moodIn(s, clubs, s.tone), b: Omit<Bout, 'squads'> = { seed: seedOf(s, n), golden: isFinal(s), coins: !isFinal(s) }; const more: Pick<Bout, 'squads' | 'mood' | 'grudge'> = f ? second(f) : { squads }, grudge = more.grudge ?? hunt(s, more.squads); return { ...b, ...more, mood, ...(grudge && { grudge }) };
+  const f = n ? undefined : feud(s), { clubs, squads } = sides(s, today(s)[n]), mood = moodIn(s, clubs, s.tone), b: Omit<Bout, 'squads'> = { seed: seedOf(s, n), golden: isFinal(s), coins: !isFinal(s) }; const more: Pick<Bout, 'squads' | 'mood' | 'grudge'> = f ? second(f) : { squads }, grudge = more.grudge ?? hunt(s, more.squads), bounty = n ? undefined : contract(s, more.squads); return { ...b, ...more, mood, ...(grudge && { grudge }), ...(bounty && { bounty }) };
 }
 
 /** From the sixth day on, every club I meet remembers the last time. */

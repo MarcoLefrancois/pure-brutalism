@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { PROTO, SCRUTINY, STIM, barred, clean, inject, overclock, stage, type Under } from '../src/core/underworld';
-import { buy, crew, offer } from '../src/core/purse';
+import { BOUNTY, LEAK, PAPERS, PROTO, SCRUTINY, STIM, barred, clean, hire, hunter, inject, leak, overclock, quiet, safe, settled, smuggle, stage, type Under } from '../src/core/underworld';
+import { buy, crew, market, offer, refusal } from '../src/core/purse';
 import { winter } from '../src/core/years';
 import { choose, waiting } from '../src/core/relief';
 import { effect } from '../src/core/squads';
-import { ALL, close, enter, isFinal, mine, next, over, propose, revive, sheet, side, start, states, today, type Season, type Sheet } from '../src/core/season';
+import { play } from '../src/core/session';
+import { ALL, QUOTA, bout, close, enter, foeOf, kickOff, locals, isFinal, mine, next, over, propose, revive, sheet, side, start, states, today, type Season, type Sheet } from '../src/core/season';
 
 const nine = Object.fromEntries(Array.from({ length: 9 }, (_, i) => [i + 1, 50])), score = (o: Partial<Sheet> = {}): Sheet => ({ ...sheet(), score: [10, 0], goals: [1, 0], spent: [nine, nine], ...o });
 const day = (s: Season, o: Partial<Sheet> = {}): Season => { if (mine(s)) { enter(s, score(o), true); close(s, ...(isFinal(s) ? [] : [score(), score()])); } else close(s, score()); return s; };
@@ -62,4 +63,26 @@ describe('Stims', () => {
   it('are only for the man who took them', () => { const l = Array.from({ length: 200 }, (_, i) => { const s = open(i); s.men[0][8].energy = 50; inject(s, 8); return hit(s, 7); }); expect(l.some((s) => !s.results[0].hurt[0].grave)).toBe(true); expect(l.some((s) => s.scars?.some((q) => q.stims))).toBe(false); });
   it('leave a season that can be read when he is let go the same day', () => { const s = open(); s.men[0][7].energy = 50; inject(s, 7); const p = offer(s)!; expect(buy(s, 0, 'sign', p.number, 7)).toBe(true); same(s); day(s); same(s); });
   it('cannot be on file for a stranger, nor without a deal', () => { const s = open(); s.under = { scrutiny: 0, worn: [], dealt: true, stim: 'Nobody' }; expect(revive(JSON.stringify(s))).toBeUndefined(); s.under = { scrutiny: 0, worn: [], stim: 'Mercer' }; expect(revive(JSON.stringify(s))).toBeUndefined(); });
+});
+describe('dirty ops', () => {
+  const theirs = (s: Season) => side(s, foeOf(s)).members;
+  it('send my Enforcer after one man, for one match, beside whatever quarrel there was', () => {
+    const s = open(), prey = theirs(s)[7], by = hunter(side(s, 0).members)!, purse = s.purse[0]; expect(by.role).toBe('Enforcer'); expect(hire(s, prey.number)).toBe(true); expect(s.purse[0]).toBe(purse - BOUNTY.price); expect(s.under!.scrutiny).toBe(SCRUTINY.bounty); same(s);
+    const b = bout(s, 0); expect(b.bounty).toMatchObject({ team: 0, number: by.number, on: prey.number }); expect(bout(s, 1).bounty).toBeUndefined(); expect(kickOff(b).bounty).toEqual(b.bounty); expect(b.grudge).toEqual(bout(open(), 0).grudge); day(s); expect(bout(s, 0).bounty).toBeUndefined(); expect(s.under!.bounty).toBeUndefined();
+  });
+  it('make him charge that man far more often', () => {
+    const near = (paid: boolean) => { let sum = 0, k = 0; for (let i = 0; i < 3; i++) { const s = open(i), prey = theirs(s)[7], by = hunter(side(s, 0).members)!; if (paid) hire(s, prey.number); const m = kickOff(bout(s, 0)); if (m.bounty) Object.assign(m.bounty, { wait: 0, every: 0 }); for (let t = 0; t < 2400; t++) { play(m); const a = m.players.find((p) => !p.team && p.number === by.number), o = m.players.find((p) => p.team === 1 && p.number === prey.number); if (m.phase === 'play' && a && o && !a.out && !o.out) { sum += Math.hypot(a.x - o.x, a.y - o.y); k++; } } } return sum / k; }; expect(near(true)).toBeLessThan(near(false) * 0.8);
+  });
+  it('leave the keeper alone, and need somebody to do it', () => { const s = open(); expect(safe(s, theirs(s)[0].number)).toBe('keeper'); const l = side(s, 0).members, hurt = (...roles: string[]) => hunter(l.map((p) => ({ ...p, hurt: roles.includes(p.role) }))); expect(hurt()!.role).toBe('Enforcer'); expect(hurt('Enforcer')!.role).toBe('Tank'); expect(hurt('Enforcer', 'Tank')).toBeUndefined(); });
+  it('put their locker room in the papers for one match', () => { const s = open(), foe = foeOf(s), was = side(s, foe).chemistry!, me = side(s, 0).chemistry; expect(leak(s)).toBe(true); expect(side(s, foe).chemistry).toBe(Math.max(0, was - LEAK.bond)); expect(side(s, 0).chemistry).toBe(me); expect(quiet(s)).toBe('done'); same(s); day(s); expect(s.under!.leak).toBeUndefined(); expect(side(s, foe).chemistry).toBeGreaterThanOrEqual(was); });
+  it('make a man from abroad one of ours until the winter, one a season', () => {
+    const s = open(), before = locals(s, 0), l = crew(s, 0), away = l.filter((p) => p.from !== 'Britain'), home = l.find((p) => p.from === 'Britain')!; expect(settled(s, home.number)).toBe('local'); expect(smuggle(s, away[0].number)).toBe(true); expect(locals(s, 0)).toBe(before + 1); expect(s.under!.scrutiny).toBe(SCRUTINY.papers); same(s);
+    day(s); expect(locals(s, 0)).toBe(before + 1); expect(settled(s, away[1].number)).toBe('done'); while (!over(s)) day(s); expect(next(s, 2).under!.papers).toBeUndefined(); expect(PAPERS.price).toBeGreaterThan(0);
+  });
+  it('open the door the quota kept shut', () => { const s = open(); s.day = 3; const own = crew(s, 0).filter((p) => p.from === 'Britain' && p.role !== 'Goalkeeper' && !p.star).map((p) => p.number), on = market(s).filter((q) => q.man.from !== 'Britain').map((q) => q.man.number); while (locals(s, 0) > QUOTA.twelve) expect(buy(s, 0, 'transfer', on.shift()!, own.shift()!)).toBe(true); s.purse[0] = 9000; expect(refusal(s, 0, 'transfer', on[0], own[0])).toBe('quota'); smuggle(s, crew(s, 0).find((p) => p.from !== 'Britain')!.number); expect(refusal(s, 0, 'transfer', on[0], own[0])).toBeUndefined(); });
+  it('leave a club short of local men in the winter, on a file that still opens and still plays', () => {
+    const s = open(); s.day = 3; const own = crew(s, 0).filter((p) => p.from === 'Britain' && p.role !== 'Goalkeeper' && !p.star).map((p) => p.number), on = market(s).filter((q) => q.man.from !== 'Britain').map((q) => q.man.number); s.purse[0] = 9000; smuggle(s, crew(s, 0).find((p) => p.from !== 'Britain')!.number);
+    while (locals(s, 0) > QUOTA.twelve) expect(buy(s, 0, 'transfer', on.shift()!, own.shift()!)).toBe(true); while (!over(s)) day(s); const n = next(s, 2); expect(n.under!.papers).toBeUndefined(); expect(locals(n, 0)).toBeLessThan(QUOTA.twelve); same(n); expect(side(n, 0).members.length).toBe(9); day(n); same(n);
+  });
+  it('are one deal like the others', () => { const s = open(); leak(s); expect(safe(s, theirs(s)[7].number)).toBe('today'); expect(barred(s, 8)).toBe('today'); s.under = { scrutiny: 0, worn: [] }; s.purse[0] = 0; expect([quiet(s), safe(s, theirs(s)[7].number)]).toEqual(['money', 'money']); for (const u of [{ leak: 0 }, { leak: 9 }, { bounty: 'Nobody' }, { papers: 'Nobody' }]) { const t = open(); t.under = { scrutiny: 0, worn: [], dealt: true, ...u } as Under; expect(revive(JSON.stringify(t))).toBeUndefined(); } });
 });

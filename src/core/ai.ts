@@ -2,7 +2,7 @@ import { SHOW, SLING } from './combos';
 import { skillOf } from './skill';
 import { GUILLOTINE, LINK, costOf, RELAY, SHOWSTOPPER, SLINGSHOT, TRAP, linkFor, linkOf } from './links';
 import { LOOT, PLACES } from './loot';
-import { roomOf, gripOf, cannon, SYNERGY, ARENA, KEEPER, SLIDE, BREAKERS, SPOTS, SURGE, LOCKDOWN, charged, sealed, GOAL, SHUTTER, SHUTTERS, shutterAcross, shutterShut, heldBy, NO_INPUT, attackDir, pylonRadius, random, rivalOf, type Grudge, type Input, type Kick, type Match, type Player } from './match';
+import { roomOf, gripOf, cannon, SYNERGY, ARENA, KEEPER, SLIDE, BREAKERS, SPOTS, SURGE, LOCKDOWN, charged, sealed, GOAL, SHUTTER, SHUTTERS, shutterAcross, shutterShut, heldBy, NO_INPUT, attackDir, pylonRadius, random, paidMan, rivalOf, type Grudge, type Input, type Kick, type Match, type Player } from './match';
 
 const len = (x: number, y: number) => Math.sqrt(x * x + y * y);
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
@@ -53,6 +53,7 @@ export function aiInputs(m: Match): Input[] {
   if (m.ball.owner >= 0) { const b = m.brains[m.ball.owner], p = m.players[m.ball.owner]; b.held++; b.cornered = Math.abs(p.x) > EDGE.x && Math.abs(p.y) > EDGE.y ? b.cornered + 1 : 0; }
   const views = [look(m, 0), look(m, 1)] as const;
   if (m.grudge && m.phase === 'play' && m.grudge.wait > 0) m.grudge.wait--;
+  if (m.bounty && m.phase === 'play' && m.bounty.wait > 0) m.bounty.wait--;
   return m.players.map((p) => {
     if (m.ball.owner !== p.id) m.brains[p.id].held = m.brains[p.id].cornered = 0;
     return think(m, p, views[p.team]);
@@ -91,6 +92,7 @@ function think(m: Match, p: Player, v: View): Input {
   if (m.phase !== 'play') return go(m, p, Math.min(p.home[0], -3) * v.dir, p.home[1] * v.dir);
   if (m.ball.owner === p.id) return carry(m, p, v);
   if (p.role === 'Goalkeeper') return keep(m, p, v);
+  if (m.bounty && paidMan(m, p)) { const at = stalk(m, p, v, m.bounty); if (at) return at; }
   if (m.grudge && rivalOf(m) === p) { const at = stalk(m, p, v, m.grudge); if (at) return at; }
   if (p.id === v.fetch) return go(m, p, 0, SPOTS[m.overload.spot].y, true);
   const loose = v.grab.find((q) => q.id === p.id); if (loose) return go(m, p, loose.x, loose.y, true);

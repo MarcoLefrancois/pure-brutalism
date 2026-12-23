@@ -162,3 +162,4 @@ body[data-screen="season"] #season[data-view] { gap: 0; }
 #season .scrutiny { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 14px; padding: 8px 14px 0; } #season .scrutiny strong { font-size: clamp(30px, 6vh, 52px); line-height: 1; color: #ff9a2e; } #season .scrutiny[data-stage="league"] strong { color: #ff4a36; }
 #season .player-card-mini .proto { background: #ff4a36; box-shadow: 0 0 6px #ff4a36; }
 @media (max-aspect-ratio: 1/1) { #season-line .eyes { flex-basis: 100%; } #season[data-view] #season-line:has(.eyes) .plate { bottom: 54px; } }
+#season .nine-only { grid-template-rows: auto repeat(3, minmax(0, 1fr)); } @media (max-height: 480px) and (min-aspect-ratio: 1/1) { #season .nine-only { grid-template-rows: repeat(3, minmax(0, 1fr)); } }
