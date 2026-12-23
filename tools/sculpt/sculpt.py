@@ -12,8 +12,8 @@ def roll():
     """Who is who, as the game says it: the file of each player, his name, and the man whose body he borrows."""
     import re
     l = re.findall(r"(\w+): '(\w+)(?::(\w+))?'", re.search(r'SCULPTED.*?\{(.*?)\}', open(os.path.join(HERE, '..', '..', 'src', 'game', 'sculpt.ts'), encoding='utf8').read(), re.S)[1]); return {f: (n, b) for n, f, b in l}
-WHO, BODY = roll()[NAME]; COAT = {}
-if BODY: import guests; COAT = guests.dress(NAME, sys.argv[2])
+WHO, BODY = roll()[NAME]; WHO = WHO.split('_')[0]; COAT = {}
+if BODY: import guests; COAT = guests.dress(NAME, sys.argv[2], BODY)
 globals().update({k: v for k, v in vars(importlib.import_module((BODY or NAME) + '_marks')).items() if not k.startswith('__')}); globals().update(COAT)
 IM, MASK = {}, {}
 hide_edges = lambda m: cv2.dilate(m, np.ones((3, 3), np.uint8))

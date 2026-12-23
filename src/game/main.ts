@@ -9,6 +9,7 @@ import { defaultTuning, type Tuning } from '../core/tuning';
 import { Sound } from './audio';
 import { Controls } from './controls';
 import { Figure, type Pose } from './figure';
+import { portrait } from './sculpt';
 import { Debris } from './fx';
 import { GRAB, Gantry, lifted } from './gantry';
 import { Ball } from './ball';
@@ -58,7 +59,7 @@ const BULK: Record<Role, number> = { Goalkeeper: 1.12, Tank: 1.24, Enforcer: 1.1
 type Who = { team: 0 | 1; role: Role; number: number; name?: string; club: string; implant?: string };
 const build = (p: Who, i: number) => {
   const gk = p.role === 'Goalkeeper', kit = p.club in GUESTS ? GUESTS[p.club as keyof typeof GUESTS] : p.team ? (gk ? KITS.anvilKeeper : KITS.anvil) : gk ? KITS.boilermenKeeper : KITS.boilermen;
-  return new Figure({ role: p.role, number: p.number, name: p.name, kit, seed: i }, BULK[p.role], MASS[p.role]);
+  return new Figure({ role: p.role, number: p.number, name: p.name, paint: portrait(p.name, p.club), kit, seed: i }, BULK[p.role], MASS[p.role]);
 };
 /** Everyone who has appeared, the bench included, each built once. `figures` holds who stands in each place right now. */
 const cast = new Map<string, Figure>(), keyOf = (p: { team: 0 | 1; number: number }) => `${match.squads[p.team].short}|${p.number}`;

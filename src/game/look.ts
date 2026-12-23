@@ -5,8 +5,8 @@ import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometr
 const ramp = new THREE.DataTexture(new Uint8Array([70, 135, 215, 255]), 4, 1, THREE.RedFormat);
 ramp.minFilter = ramp.magFilter = THREE.NearestFilter; ramp.needsUpdate = true;
 
-/** One light for each bone of the skeleton (BONES, body.ts), then the stripe over the helmet: from above, the shoulders hide everything else. */
-const LIT = 20;
+/** One light for each bone of the skeleton (BONES, body.ts), then the stripe over the helmet (from above, the shoulders hide everything else) and the band round it. */
+const LIT = 21;
 export interface ToonOptions { rim: number; rimPower?: number; crowd?: { value: number }[]; map?: THREE.Texture }
 export function toon({ rim, rimPower = 1, crowd, map }: ToonOptions): THREE.MeshToonMaterial {
   const m = new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: ramp, map: map ?? null });
@@ -43,7 +43,7 @@ export function toon({ rim, rimPower = 1, crowd, map }: ToonOptions): THREE.Mesh
         float side = smoothstep(-0.25, 0.5, normal.y * 0.8 + abs(normal.x) * 0.55);
         totalEmissiveRadiance += rimColor * smoothstep(0.62, 0.74, edge) * side;
         totalEmissiveRadiance += diffuseColor.rgb * max(vGlow, 0.0) * 2.6;
-        ${crowd ? '' : `float crest = lit[${LIT - 1}] * step(1.8, vRest.y) * smoothstep(0.075, 0.062, abs(vRest.x)); diffuseColor.rgb *= 1.0 - 0.9 * max(crest, min(1.0, vLit) * 0.6);
+        ${crowd ? '' : `float crest = max(lit[${LIT - 2}] * step(1.8, vRest.y) * smoothstep(0.075, 0.062, abs(vRest.x)), lit[${LIT - 1}] * smoothstep(0.045, 0.036, abs(vRest.y - 1.95))); diffuseColor.rgb *= 1.0 - 0.9 * max(crest, min(1.0, vLit) * 0.6);
         totalEmissiveRadiance = mix(totalEmissiveRadiance, vec3(1.0, 0.36, 0.0) * 1.15, crest);
         if (vLit > 0.01) { float band = smoothstep(0.30, 0.40, abs(fract(vRest.y * 9.0) - 0.5)); totalEmissiveRadiance = mix(totalEmissiveRadiance, vec3(1.0, 0.34, 0.0) * (0.22 + 0.85 * band), min(1.0, vLit) * (0.35 + 0.6 * band)); }`}
         // One hard highlight, as a brush would leave it: wide on bare steel, thin on paint.

@@ -72,7 +72,7 @@ def lettering(who, height, wide, tone):
     cloud = lambda r: (lambda a: (a - a.mean()) / a.std())(cv2.GaussianBlur(g.standard_normal((h, w)).astype(np.float32), (0, 0), r)); chips = np.clip(np.clip(cloud(2.4) * 2 - 4, 0, 1) + np.clip(cloud(1.3) * 2 - 4.6, 0, 1), 0, 1)
     return np.clip((tone + 8 * cloud(6))[..., None] * np.array([.93, .98, 1.03]), 0, 235).astype(np.uint8), ink * (1 - .7 * chips)
 def name(IM, who, heavy):
-    im = IM['back']; k = im.shape[1] / 1659; x, y, height, wide = (829, 598, 52, 290) if heavy else (836, 557, 46, 212)
+    im = IM['back']; k = im.shape[1] / 1659; x, y, height, wide = (829, 598, 52, 290 if who != 'Steenkamp' else 250) if heavy else (836, 557, 46, 212)
     pic, ink = lettering(who.upper(), height * k, wide * k, 30 if heavy else 200); h, w = ink.shape; lay(im, pic, ink * .94, int(x * k - w / 2), int(y * k - h / 2))
 ONE = [(806,582),(857,582),(857,773),(882,774),(882,816),(781,816),(781,774),(802,773),(802,643),(776,642),(776,615),(786,607),(787,600)]
 def lower(IM):
