@@ -1,10 +1,7 @@
-import { carving } from './logo';
-
 /** The title: a concrete wall under a coat of amber paint. Drawn once for the shape of the window, then left alone. */
 export class Wall {
   private readonly canvas = document.getElementById('wall') as HTMLCanvasElement; private size = ''; private wait = 0;
   constructor() {
-    document.getElementById('name')!.innerHTML = carving();
     addEventListener('resize', () => { clearTimeout(this.wait); this.wait = window.setTimeout(() => { if (document.body.dataset.screen === 'title') this.show(); }, 120); });
   }
   show(): void { const now = `${innerWidth}x${innerHeight}`; if (now !== this.size && innerWidth && innerHeight) { this.size = now; this.paint(innerWidth, innerHeight); } }
