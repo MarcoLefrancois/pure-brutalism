@@ -69,7 +69,7 @@ function join(who: Who): void {
   const f = build(who, cast.size); cast.set(keyOf(who), f); f.root.visible = false; stage.scene.add(f.root); stage.bring(null, () => f.cover()); const mass = MASS[who.role], at = f.root.position;
   f.onStep = (v) => { const n = nearby(at.x, at.z); if (mass > 1.2 || f === figures[match.active]) sound.step(mass, n * Math.min(1, v / 9)); if (mass > 1.5) trauma = Math.max(trauma, 0.17 * n); if (v > 7) debris.burst(at.x, 0.05, at.z, mass > 1.2 ? 4 : 1, 1.6, 0x6d6a66, 0.07 * mass); };
   f.onStrike = (floor) => {
-    if (screens.staged) { if (floor) { screens.thump(); sound.land(mass, 0.5); stage.crack(at.x, at.z + 0.3, 2.6); stage.dust(at.x, at.z, 3); } return; }
+    if (screens.staged) return;
     if (!floor) { sound.land(mass * 0.7, 0.8); trauma = Math.max(trauma, 0.22); return; }
     sound.land(mass * 1.3, 1); trauma = Math.min(1, 0.55 + 0.2 * mass); stage.crack(at.x, at.z + 0.3, 2.6 + mass); stage.dust(at.x, at.z, 2.4 + mass); debris.burst(at.x, 0.1, at.z, 34, 6, 0x8b8680, 0.16); stage.crowd.excite(1.2); controls.rumble(0.8, 0.4, 220);
   };

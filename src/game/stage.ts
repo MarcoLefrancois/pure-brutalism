@@ -457,10 +457,7 @@ export class Stage {
   smoke(x: number, y: number, z: number): void { const p = this.smokes[this.nextSmoke]; this.nextSmoke = (this.nextSmoke + 1) % this.smokes.length; p.t = 0; p.s.position.set(x, y, z); p.s.visible = true; }
   dust(x: number, z: number, r: number): void { const p = this.puffs[this.nextPuff]; this.nextPuff = (this.nextPuff + 1) % this.puffs.length; p.t = 0; p.r = r; p.m.position.set(x, 0.04, z); p.m.visible = true; }
   clean(): void { this.smokes.forEach((q) => { q.s.visible = false; }); this.marks.forEach((q) => { q.visible = false; }); }
-  /** The title fades the hall back, so that the name stands out. */
   private sign!: THREE.Object3D;
-  /** Darker behind the title, where the game's own sign hangs in place of the arena's. */
-  backdrop(dim: boolean): void { this.sign.visible = !dim; const f = this.scene.fog as THREE.Fog; f.near = dim ? 15 : 45; f.far = dim ? 44 : 120; f.color.setHex(dim ? 0x120b08 : 0x0d0b0c); }
   /** Moves the crowd, the steam and the furnaces. */
   animate(dt: number): void {
     this.clock += dt; this.crowd.update(dt); if (this.near.visible) { this.gallery.excite(this.crowd.mood); this.gallery.update(dt); }
