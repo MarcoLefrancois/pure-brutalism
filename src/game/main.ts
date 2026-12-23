@@ -15,6 +15,7 @@ import { GRAB, Gantry, lifted } from './gantry';
 import { Ball } from './ball';
 import { LEVELS } from '../core/skill';
 import { MOVES, SHOWSTOPPER, SLINGSHOT, TRAP, linkOf } from '../core/links';
+import { Card } from './card';
 import { Changes, calls } from './changes';
 import { ImpactCam } from './impact';
 import { OVERHEAD, turned } from './overhead';
@@ -125,7 +126,8 @@ const screens = new Screens(stage, figures, ball), eye = new THREE.Vector3(), lo
 const lootView = new LootView(stage.scene, match.players.length);
 const overloads = new Overloads(stage.scene, stage.shutters[0].slab.material as THREE.MeshStandardMaterial, match.players.length); let sparkIn = 0;
 const linkups = new LinkUps(stage.scene), impact = new ImpactCam($('flash'), (on) => sound.hush(on));
-const changes = new Changes({ tick: () => sound.step(1.3, 0.8), press: () => sound.tackle(false, 0.7), closed: () => { controls.drop(); if (recall) { recall = false; pause(true); } } });
+const card = new Card({ tick: () => sound.step(1.3, 0.8), press: () => sound.tackle(false, 0.7) });
+const changes = new Changes({ cards: (l, at) => card.open(l, at), tick: () => sound.step(1.3, 0.8), press: () => sound.tackle(false, 0.7), closed: () => { controls.drop(); if (recall) { recall = false; pause(true); } } });
 const past: THREE.Vector3[] = [], dummy = new THREE.Object3D();
 
 interface Snap { p: { x: number; y: number; lift: number }[]; b: THREE.Vector3 }
@@ -529,12 +531,12 @@ const halt = new Halt(settings.filter((s) => s.name !== 'Difficulty'), {
   leave: () => open(season && !demo ? 'season' : 'title'), onward: () => onward(), title: () => open('title'), drill: (i) => { paused = false; drill = i; again(); },
 });
 const tale = new Tale({ tick: () => sound.step(1.3, 0.8), press: () => sound.tackle(false, 0.7), speak: (t) => { season!.tone = t; keepSeason(); go(going); }, leave: () => open('season') });
-const desk = new Table({ tick: () => sound.step(1.3, 0.8), press: () => sound.tackle(false, 0.7), changed: () => keepSeason(), play: () => go('play'), simulate: () => { if (mine(season!)) go('simulate'); else void simulated(); }, onward: () => go(going), fresh: () => { season = start((Math.random() * 1e9) | 0); keepSeason(); open('season'); }, leave: () => open('title') });
+const desk = new Table({ cards: (l, at, against) => card.open(l, at, against), tick: () => sound.step(1.3, 0.8), press: () => sound.tackle(false, 0.7), changed: () => keepSeason(), play: () => go('play'), simulate: () => { if (mine(season!)) go('simulate'); else void simulated(); }, onward: () => go(going), fresh: () => { season = start((Math.random() * 1e9) | 0); keepSeason(); open('season'); }, leave: () => open('title') });
 $('foe').parentElement!.addEventListener('pointerdown', stare);
 let padS = true, padA = true, padV = true;
 function menuPad(t: number): void {
   const g = [...navigator.getGamepads()].find((q) => q?.connected) ?? undefined, a = !!g?.buttons[0]?.pressed;
-  if (screens.now === 'title') menu.pad(g, t); else if (screens.now === 'lineup') versus.pad(g, t); else if (screens.now === 'log') book.pad(g, t);
+  if (card.pad(g, t)) { /* The card has it. */ } else if (screens.now === 'title') menu.pad(g, t); else if (screens.now === 'lineup') versus.pad(g, t); else if (screens.now === 'log') book.pad(g, t);
   else if (screens.now === 'tale') tale.pad(g, t); else if (screens.now === 'season') desk.pad(g, t); else if (screens.now === 'rival') { if (a && !padA) stare(); } else if (halt.on) halt.pad(g, t); else if (match.phase === 'over') { if (a && !padA) skip(); }
   else if (changes.on) changes.pad(g, t); else if (g?.buttons[8]?.pressed && !padV && !demo && !school && !paused) changes.open(match);
   else if (g?.buttons[9]?.pressed && !padS) pause(true);
@@ -550,6 +552,7 @@ const versus = new Versus({
   changed: (p) => { pair = saved.pair = p; keep(); paintSides(document.documentElement, CLUBS[p[0]].short, CLUBS[p[1]].short); clearTimeout(settling); settling = window.setTimeout(() => { reset(); figures.forEach((f) => { f.root.visible = false; }); }, 400); },
 });
 addEventListener('keydown', (e) => {
+  if (card.on) { card.key(e); return; }
   if (screens.now === 'title') { menu.key(e); return; }
   if (screens.now === 'lineup') { versus.key(e); return; }
   if (screens.now === 'log') { book.key(e); return; }

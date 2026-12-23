@@ -18,9 +18,10 @@ export const STRENGTHS: Record<Synergy, string> = {
   'Iron Grip': 'When their keeper holds a shot, they catch and throw further.', Overdrive: 'A stolen ball, and the whole team speeds up.',
   'Glass Cannon': 'After half time, level or behind, they run and shoot harder.', 'Bunker Down': 'With the ball in their half, tackles cost them less.',
 };
-const STATS: [keyof Attributes, string][] = [['AGR', 'Aggression'], ['ATT', 'Attack'], ['DEF', 'Defence'], ['SPD', 'Speed'], ['THR', 'Throwing'], ['POW', 'Power'], ['STA', 'Stamina'], ['INT', 'Intelligence']];
+export const STATS: [keyof Attributes, string][] = [['AGR', 'Aggression'], ['ATT', 'Attack'], ['DEF', 'Defence'], ['SPD', 'Speed'], ['THR', 'Throwing'], ['POW', 'Power'], ['STA', 'Stamina'], ['INT', 'Intelligence']];
 /** The full name without the short one: New Sheffield for the Boilermen, Nightshift for Vespera. */
 export const restOf = (club: number) => CLUBS[club].club.replace(new RegExp(`\\b${CLUBS[club].short}\\b`, 'i'), '').trim();
+export const face = (name: string): string => `./portraits/${name.toLowerCase()}.webp`;
 export const starOf = (club: number) => CLUBS[club].members.find((p) => p.star)!;
 
 const $ = (id: string) => document.getElementById(id)!;
@@ -33,9 +34,8 @@ export class Versus {
     ([0, 1] as const).forEach((side) => { const s = $(`side-${side}`); s.querySelectorAll('button').forEach((b, i) => { b.onclick = () => { this.mark(s); this.other(side, i ? 1 : -1); }; }); s.onfocus = () => this.mark(s); });
     $('level').onclick = () => { this.mark($('level')); this.harder(1); }; $('kick').onclick = () => { on.press(); on.go(this.watch); }; $('log-open').onclick = () => { on.press(); on.log(); }; $('back').onclick = () => { on.press(); on.leave(); };
     for (const id of ['level', 'kick', 'log-open', 'back']) { const b = $(id); b.onfocus = () => this.mark(b); b.onpointermove = (e) => { if (e.pointerType === 'mouse') this.mark(b); }; }
-    for (const c of CLUBS) new Image().src = this.face(c.members.find((p) => p.star)!.name!); // No blank frame at the first press.
+    for (const c of CLUBS) new Image().src = face(c.members.find((p) => p.star)!.name!); // No blank frame at the first press.
   }
-  private face(name: string): string { return `./portraits/${name.toLowerCase()}.webp`; }
   private get rows(): HTMLElement[] { return ['side-0', 'side-1', 'level', 'kick', 'log-open', 'back'].map($).filter((e) => !e.hidden); }
   private get at(): HTMLElement { return this.rows.find((e) => e.classList.contains('on')) ?? $('kick'); }
   show(pair: Pair, watch: boolean): void {
@@ -46,7 +46,7 @@ export class Versus {
     this.pair.forEach((club, side) => {
       const c = CLUBS[club], s = $(`side-${side}`), p = starOf(club), put = (q: string, t: string) => { s.querySelector(q)!.textContent = t; }, img = s.querySelector('img')!;
       s.dataset.club = String(club); s.setAttribute('aria-label', c.club); put('h2', c.short); put('.from', restOf(club));
-      put('h3', p.name!); put('.role', `${p.role}, number ${p.number}`); put('.line', LINES[p.name!]); put('.synergy b', c.synergy ?? ''); put('.synergy span', c.synergy ? STRENGTHS[c.synergy] : ''); img.src = this.face(p.name!); img.alt = p.name!;
+      put('h3', p.name!); put('.role', `${p.role}, number ${p.number}`); put('.line', LINES[p.name!]); put('.synergy b', c.synergy ?? ''); put('.synergy span', c.synergy ? STRENGTHS[c.synergy] : ''); img.src = face(p.name!); img.alt = p.name!;
     });
     $('hall').textContent = HOUSES[CLUBS[this.pair[0]].short as Club].hall;
     const mean = (club: number, k: keyof Attributes) => { const l = CLUBS[club].members; return Math.round(l.reduce((n, p) => n + p.attr[k], 0) / l.length); };

@@ -85,7 +85,12 @@
 <section id="change" role="dialog" aria-labelledby="change-title" hidden>
   <h2 id="change-title">BENCH</h2><p id="change-note"></p><h3 id="change-ask" aria-live="polite"></h3>
   <div class="cols"><div id="change-off"></div><div id="change-on"></div></div>
-  <button id="change-done">PLAY ON</button>
+  <div class="foot"><button id="change-cards">PLAYER CARDS</button><button id="change-done">PLAY ON</button></div>
+</section>
+<section id="card" role="dialog" aria-labelledby="card-name" hidden>
+  <div class="who"><div class="frame"><img id="card-face" alt=""><span id="card-number" aria-hidden="true"></span></div><h2 id="card-name"></h2><p id="card-role"></p><p id="card-where"></p><p id="card-line"></p></div>
+  <div class="what"><div class="fit"><i id="card-energy"></i><span id="card-left"></span><span id="card-state"></span></div><div id="card-stats"></div><p id="card-says" aria-live="polite"></p><p id="card-implant"></p></div>
+  <div class="foot"><button id="card-prev" aria-label="Previous man">‹</button><span id="card-at"></span><button id="card-next" aria-label="Next man">›</button><button id="card-close">CLOSE</button></div>
 </section>
 <section id="halt" role="dialog" aria-labelledby="halt-title" hidden>
   <header id="halt-score"></header>

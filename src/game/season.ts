@@ -3,8 +3,9 @@ import { PRICE, RESALE, WINDOW, bill, buy, crew, isOpen, known, market, offer, p
 import { chemistry, chemistryAfter } from '../core/bond';
 import { airOf, hypeOf } from '../core/air';
 import { LINE } from '../core/story';
-import { FREE, IMPLANTS, WANTED, local, type Attributes, type Member } from '../core/squads';
+import { FREE, IMPLANTS, WANTED, fitted, local, type Attributes, type Member } from '../core/squads';
 import { pace } from './simulate';
+import type { Shown } from './card';
 import { Stick, actionOf, type Action } from './menu';
 
 const $ = (id: string) => document.getElementById(id)!;
@@ -27,14 +28,14 @@ const points = (l: Partial<Attributes>) => Object.entries(l).map(([k, v]) => `${
 /** The mark of an implant, next to a name. */
 const gear = (p: Member): HTMLElement[] => { if (!p.implant) return []; const e = el('em', '', 'fit'); e.title = p.implant; e.setAttribute('role', 'img'); e.setAttribute('aria-label', p.implant); return [e]; };
 type View = 'table' | 'team' | 'day' | 'bill' | 'locker' | 'signed';
-export interface Asks { tick(): void; press(): void; changed(): void; play(): void; simulate(): void; /** On with what was asked for before the news. */ onward(): void; fresh(): void; leave(): void }
+export interface Asks { tick(): void; press(): void; /** The cards of these men, open on one of them. */ cards(list: Shown[], at: number, against?: Member): void; changed(): void; play(): void; simulate(): void; /** On with what was asked for before the news. */ onward(): void; fresh(): void; leave(): void }
 
 /** Everything between two matches of a season: the table, the nine, and what the day left behind. */
 export class Table {
-  private s!: Season; private view: View = 'table'; private since = 0; private picked = -1; /** In the locker room: the man from outside I am looking at, by number, and what I am about to pay for. */ private wanted = 0; private asked?: Deal; private sure = false; private busy = false; private readonly stick = new Stick();
+  private s!: Season; private view: View = 'table'; private since = 0; private picked = -1; /** The last man the arrows went over, by number. */ private seen = 0; /** In the locker room: the man from outside I am looking at, by number, and what I am about to pay for. */ private wanted = 0; private asked?: Deal; private sure = false; private busy = false; private readonly stick = new Stick();
   constructor(private readonly on: Asks) {}
   show(s: Season, view: View = 'table'): void { this.s = s; this.view = view; this.busy = false; this.sure = false; this.leave(); this.since = performance.now(); this.stick.arm(); this.draw(); $('season').scrollTop = 0; }
-  private leave(): void { this.picked = -1; this.wanted = 0; this.asked = undefined; }
+  private leave(): void { this.picked = -1; this.seen = 0; this.wanted = 0; this.asked = undefined; }
   /** The other matches are being played: nothing to press. */
   wait(): void { this.busy = true; $('season').dataset.busy = 'true'; $('season-acts').replaceChildren(el('p', 'PLAYING…', 'busy')); }
 
@@ -48,7 +49,7 @@ export class Table {
   }
   private mark(b: HTMLElement, sound = true): void {
     if (b.classList.contains('on')) return; this.items.forEach((o) => o.classList.toggle('on', o === b)); if (document.activeElement !== b) b.focus({ preventScroll: true });
-    if (sound) { b.scrollIntoView({ block: 'nearest' }); this.on.tick(); }
+    const n = Number((b.dataset.key ?? '').replace(/^t/, '')); if (b.dataset.key === 'free') this.seen = offer(this.s)?.number ?? 0; else if (sound && n) this.seen = n; if (sound) { b.scrollIntoView({ block: 'nearest' }); this.on.tick(); }
   }
   private title(text: string, line: string): void { $('season-title').textContent = text; $('season-line').textContent = line; }
 
@@ -134,7 +135,15 @@ export class Table {
       if (m.miss) pay('heal', 'HEAL', man.number, undefined, 'HEALED'); pay('fit', 'IMPLANT', man.number, undefined, 'FITTED');
     } else say('WHAT DO YOU NEED?', `Press a man. Heal, ${PRICE.heal}: one match less to sit out. Implant, ${PRICE.fit}: something gained, something lost, for the season.`);
     const box = el('div', '', 'men'); box.append(...all.map((p, i) => { const b = this.card(p, st[p.number], () => { this.asked = undefined; this.picked = this.picked === p.number ? -1 : p.number; this.draw(String(p.number)); }); (b as HTMLButtonElement).disabled = !!on && (!i || (!!move && !!p.star)); return b; }));
-    body.append(panel, box); acts.append(this.button('DONE', () => { this.leave(); this.view = 'table'; this.draw(); }, acts.childElementCount ? '' : 'main'));
+    body.append(panel, box); acts.append(this.button('DONE', () => { this.leave(); this.view = 'table'; this.draw(); }, acts.childElementCount ? '' : 'main'), this.cards(all));
+  }
+  /** Opens on the man pressed, or the last one the arrows went over. A man pressed is the one the others are measured with. */
+  private cards(men: Member[]): HTMLElement {
+    const b = this.button('CARDS', () => {
+      const s = this.s, st = states(s, 0), nine = s.nine ?? propose(s, 0), WORDS: Record<State, string> = { fit: '', light: 'Light injury', grave: '', forced: 'Plays hurt, nobody left' }, list: Shown[] = men.map((p) => { const m = s.men[0][p.number]; return { man: p, club: 0, energy: m.energy, state: st[p.number] === 'grave' ? `Out, ${many(m.miss, 'match', 'matches')}` : WORDS[st[p.number]], where: nine.includes(p.number) ? 'Starts the next match' : 'On the bench' }; });
+      if (this.view === 'locker') { const free = offer(s); if (free) list.push({ man: free, club: 0, energy: 100, where: `Free agent, ${money(PRICE.sign)} credits` }); for (const q of market(s)) { const m = s.men[q.club][q.was]; list.push({ man: fitted(q.man), /* As he comes: the implant is in the price. */ club: q.club, energy: m.energy, state: m.miss ? `Out, ${many(m.miss, 'match', 'matches')}` : '', where: `For sale, ${money(PRICE.transfer)} credits` }); } }
+      const at = (n: number) => list.findIndex((q) => q.man.number === n), to = [this.wanted, this.picked, this.seen].map(at).find((i) => i >= 0) ?? 0; this.on.cards(list, to, list[at(this.picked)]?.man);
+    }, 'cards'); b.prepend(el('span', 'PLAYER ')); return b;
   }
   private look(n: number, key: string): void { if (this.busy || performance.now() - this.since < 300) return; this.on.press(); const was = this.wanted; this.leave(); this.wanted = was === n ? 0 : n; this.draw(key); }
   /** A man, what he has left and what is wrong with him. */
@@ -153,7 +162,7 @@ export class Table {
     const note = (n: number, on: boolean) => { const old = this.picked; if (old < 0 || old === n || nine.includes(old) === on || st[n] === 'grave' || st[old] === 'grave') return ''; const [off, by] = on ? [n, old] : [old, n], next = nine.map((q) => (q === off ? by : q)); if (locals(s, 0, next) < needed(s, 0)) return 'Too few local men'; const d = chemistry(s, 0, next) - now; return `Chemistry ${d > 0 ? '+' : d < 0 ? '−' : '±'}${Math.abs(d)}`; };
     const card = (n: number, on: boolean) => { const b = this.card(all.find((q) => q.number === n)!, st[n], () => this.pick(n, nine), on, note(n, on)); (b as HTMLButtonElement).disabled = st[n] === 'grave'; return b; };
     const a = el('div', '', 'nine'), z = el('div', '', 'rest'); a.append(el('h3', 'STARTING'), ...nine.map((n) => card(n, true))); z.append(el('h3', 'BENCH'), ...others.map((p) => card(p.number, false))); $('season-body').append(a, z);
-    $('season-acts').append(this.button('DONE', () => { this.view = 'table'; this.draw(); }, 'main'), this.button('PROPOSED NINE', () => { delete s.nine; this.picked = -1; this.on.changed(); this.draw(); }));
+    $('season-acts').append(this.button('DONE', () => { this.view = 'table'; this.draw(); }, 'main'), this.cards([...nine.map((n) => all.find((p) => p.number === n)!), ...others]), this.button('PROPOSED NINE', () => { delete s.nine; this.picked = -1; this.on.changed(); this.draw(); }));
   }
   private pick(n: number, nine: number[]): void {
     const old = this.picked;
