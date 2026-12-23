@@ -186,7 +186,7 @@ export const INJURY_TICKS = 200;
  * Heavy Impact: tackles cost more energy, and so injure more. Each starter carried off takes a third of it away.
  * Iron Grip: after a clean save, passes leave faster and hands reach further. Overdrive: a pass cut out sends everybody running.
  * Glass Cannon: from half time on, level or behind, they run and shoot faster. Bunker Down: while the ball is in their half, tackles cost them less.
- * The first two are whole as The Match had them: `might`, in squads.ts, says what a club has of it today. The Boilermen are down to 8 %, near the 10 % of the notebook: with 20 they won 66 matches in a hundred and a third of the cups. All six tuned over 36 careers of six seasons: 43 to 55 % of the first season for everybody, and at most 31 % of the cups (the Anvil).
+ * The first two are whole as The Match had them: `might`, in squads.ts, says what a club has of it today. The Boilermen are down to 8 %, near the 10 % of the notebook: with 20 they won 66 matches in a hundred and a third of the cups. All six tuned over 36 careers of six seasons: 43 to 55 % of the first season for everybody, and at most 31 % of the cups (the Anvil, at 30 % of its strength; at 20 % since men are scarred for good, for 30 % of the cups).
  */
 export const SYNERGY = { pack: 0.2, impact: 0.1, fade: 1 / 3, throw: 0.35, hands: 0.4, grip: 360, drive: 0.17, run: 240, dash: 0.06, shot: 0.12, wall: 0.05 };
 const BURST: Partial<Record<Synergy, number>> = { 'Iron Grip': SYNERGY.grip, Overdrive: SYNERGY.run };

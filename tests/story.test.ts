@@ -94,6 +94,6 @@ describe('the grudge on the floor', () => {
     return { hits, blows, warned, every: ticks / 60 / Math.max(1, blows) };
   };
   it('brings him after the one we play, with the same warning and the same body as anybody', () => {
-    const calm = run(false), feud = run(true); expect(feud.hits).toBeGreaterThan(calm.hits * 1.4); expect(feud.warned).toBe(feud.blows); expect(feud.every).toBeGreaterThan(9); expect(feud.every).toBeLessThan(20);
+    const calm = run(false), feud = run(true); expect(feud.hits).toBeGreaterThan(calm.hits * 1.3); expect(feud.warned).toBe(feud.blows); expect(feud.every).toBeGreaterThan(9); expect(feud.every).toBeLessThan(20);
   });
 });

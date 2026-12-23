@@ -35,7 +35,7 @@ export const BOILERMEN: Squad = {
   bench: reserve('Britain', ['Striker', 'Disruptor', 'Enforcer'], ['Wragg', 'Oakes', 'Cinder'], { Wragg: 'Canada', Oakes: 'USA', Cinder: 'USA' }),
 };
 export const ANVIL: Squad = {
-  club: 'Krasnometal Anvil', short: 'ANVIL', synergy: 'Heavy Impact', might: 0.3, land: 'Russia',
+  club: 'Krasnometal Anvil', short: 'ANVIL', synergy: 'Heavy Impact', might: 0.2, land: 'Russia',
   members: build('Russia', ['Goalkeeper', 'Tank', 'Disruptor', 'Enforcer', 'Playmaker', 'Enforcer', 'Striker', 'Tank', 'Striker'], ['Zatvorov', 'Gromov', 'Lisenko', 'Volkov', 'Sorokin', 'Drozdov', 'Kasatkin', 'Morozov', 'Ryabin'], 7),
   bench: reserve('Russia', ['Striker', 'Enforcer', 'Tank'], ['Zimin', 'Kuvaldin', 'Medvedko']),
 };

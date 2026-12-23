@@ -4,6 +4,7 @@ import { crew } from './purse';
 import { LAST, ageOf, mark } from './years';
 import { roll } from './story';
 import { gearOf, leave, prune } from './gear';
+import { endOf } from './scars';
 
 /** Men leave when they are too old, and a boy of the same trade and the same country takes the place. Rules only: no screen, no sound, no clock. */
 
@@ -41,8 +42,8 @@ export function isBoy(name: string): boolean { if (!names.size) for (const c of 
 /** The line of the ledger that brought this man in. */
 export const arrivalOf = (s: Pick<Season, 'relief'>, name: string): Relief | undefined => s.relief?.find((r) => boyOf(r.club, r.number)?.name === name);
 
-/** This season is his last: he has said so. */
-export const leaving = (s: Season, p: Member): boolean => (ageOf(s, p.name) ?? 0) >= LAST[p.role];
+/** This season is his last: he has said so, or somebody said it for him. */
+export const leaving = (s: Season, p: Member): boolean => (ageOf(s, p.name) ?? 0) >= LAST[p.role] || !!endOf(s, p.name);
 /** The season that ended was the last of some. Changes the new one, `n`, before its first day: a boy in each empty place, and the implant of the man who left is in his hands. */
 export function relieve(s: Season, n: Season): void {
   const rank = table(s).map((r) => r.club), me = ours(n), dice = roll((s.root ?? s.seed) ^ (n.year! * 7919));

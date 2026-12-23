@@ -9,7 +9,7 @@ export interface Hurt { team: 0 | 1; man: Man; by: Man; starter: boolean; grave:
 export interface Report { score: [number, number]; goals: [number, number]; star: number; hurt: Hurt[] }
 export type Tone = 'Respectful' | 'Cocky' | 'Aggressive';
 /** `squads`: who can walk out for the second match, mine first. */
-export interface Story { first: Report; squads: [Squad, Squad]; tone?: Tone; second?: Report; /** Where a season stands that morning, instead of what the first match alone would say. */ gauges?: Gauges; /** Played at theirs: my crowd is not there to carry anybody. */ away?: boolean }
+export interface Story { /** Who left his mark on one of mine, for good: he comes before anybody else. */ mark?: { over: Man; by: Man; ended: boolean }; first: Report; squads: [Squad, Squad]; tone?: Tone; second?: Report; /** Where a season stands that morning, instead of what the first match alone would say. */ gauges?: Gauges; /** Played at theirs: my crowd is not there to carry anybody. */ away?: boolean }
 
 /** What the words do at once, then what the promise brings or costs. Crowd Hype first, Heat second. */
 export type Shift = readonly [hype: number, heat: number];
@@ -50,11 +50,12 @@ function promote(q: Squad, n?: number): Squad {
 export const starOf = (s: Story): string => shooter(s.squads[0])?.name ?? 'Your striker';
 
 /** Why he is coming: he did it, he takes over from the man who did, he avenges the man you hurt, or you asked for it. */
-export interface Rival { man: Man; why: 'guilty' | 'heir' | 'avenger' | 'called'; over?: Man; from?: Man }
+export interface Rival { man: Man; why: 'guilty' | 'heir' | 'avenger' | 'called'; over?: Man; from?: Man; /** What he did cannot be mended. */ mark?: 'scar' | 'ended' }
 export function rival(s: Story, tone = s.tone): Rival | undefined {
   const { hurt } = s.first, foe = s.squads[1], free = [...foe.members, ...foe.bench!].filter((q) => !q.hurt), here = (n: number) => free.some((q) => q.number === n), big = (q: Member) => q.role === 'Enforcer' || q.role === 'Tank';
   // Their first Enforcer (a reserve does not count), then the name on the poster if he is built for it, then any other man who is.
   const heavy = () => man(foe.members.find((q) => q.role === 'Enforcer' && (q.number < 10 || q.number > 12) && !q.hurt) ?? foe.members.find((q) => q.star && big(q) && !q.hurt) ?? free.find(big) ?? free.find((q) => q.role !== 'Striker' && q.role !== 'Goalkeeper') ?? foe.members[8]);
+  if (s.mark && here(s.mark.by.number) && s.mark.by.role !== 'Goalkeeper') return { man: s.mark.by, why: 'guilty', over: s.mark.over, mark: s.mark.ended ? 'ended' : 'scar' };
   const mine = hurt.filter((h) => h.team === 0), worst = mine.filter((h) => h.starter).pop() ?? mine.pop();
   if (worst) return !here(worst.by.number) || worst.by.role === 'Goalkeeper' ? { man: heavy(), why: 'heir', over: worst.man, from: worst.by } : { man: worst.by, why: 'guilty', over: worst.man };
   const theirs = hurt.filter((h) => h.team === 1).pop(); if (theirs) return { man: heavy(), why: 'avenger', over: theirs.man };

@@ -50,11 +50,11 @@ describe('what a match leaves in the men', () => {
     const seen = { light: 0, grave: 0 };
     for (let k = 0; k < 400; k++) {
       const s = start(k), p = CLUBS[0].members[4], by = CLUBS[1].members[3], w = (q: typeof p) => ({ name: q.name!, number: q.number, role: q.role });
-      day(s, score(0, 10, { hurt: [{ team: 0, man: w(p), by: w(by), starter: true, grave: false }] })); const g = s.men[0][5].grave; seen[g ? 'grave' : 'light']++;
+      day(s, score(0, 10, { hurt: [{ team: 0, man: w(p), by: w(by), starter: true, grave: false }] })); /* His last one: see scars.test.ts. */ if (s.scars?.some((q) => q.ended)) continue; const g = s.men[0][5].grave; seen[g ? 'grave' : 'light']++;
       expect(s.men[0][5].miss).toBe(g ? MISS.grave : MISS.light); expect(allowed(s, 0, [1, 2, 3, 4, 5, 6, 7, 8, 9])).toBe(!g); expect(propose(s, 0)).not.toContain(5);
       day(s, score(0, 0)); expect(s.men[0][5].miss).toBe(g ? 1 : 0); day(s, score(0, 0)); expect(s.men[0][5]).toMatchObject({ miss: 0, grave: false });
     }
-    expect(seen.light / 400).toBeGreaterThan(0.58); expect(seen.light / 400).toBeLessThan(0.72);
+    const all = seen.light + seen.grave; expect(all).toBeGreaterThan(370); expect(seen.light / all).toBeGreaterThan(0.58); expect(seen.light / all).toBeLessThan(0.72);
   });
   it('lets a light one play worn', () => {
     const s = start(1); break_(s, 0, [[8, false]]); const q = side(s, 0, [1, 2, 3, 4, 5, 6, 7, 8, 9]), m = createMatch(1, [q, side(s, 1)]), p = m.players.find((v) => v.team === 0 && v.number === 8)!;

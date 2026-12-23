@@ -1,11 +1,12 @@
 import { DAYS, fixtures, ours, table, type Club, type Result, type Season } from './season';
 import { LINE, START, TONES, blood, clamp, moodOf, type Gauges, type Tone } from './story';
 import type { Mood } from './match';
+import { returns } from './scars';
 
 /** What is in the air of an arena. Read from the results, like Team Chemistry: nothing more to keep. Rules only: no screen, no sound, no clock. */
 
 /** Crowd Hype belongs to a club. Every match, a part of what was there fades, then the show counts: the result, its own goals and Link-Ups, and on a Rivalry Night the men it sent to the crane. */
-export const HYPE = { keep: 0.7, win: 8, loss: -8, goal: 2, move: 2, blow: 5, /** What counts at most in one match. */ goals: 5, moves: 4, blows: 2 };
+export const HYPE = { keep: 0.7, win: 8, loss: -8, goal: 2, move: 2, blow: 5, /** A man walks out again with the scar of the last time. */ back: 8, /** What counts at most in one match. */ goals: 5, moves: 4, blows: 2 };
 
 /** Who opens the doors. In a final, the leader of the table. */
 export const homeOf = (s: Season, day: number, c: Club): Club => (day < DAYS ? fixtures(day, ours(s)).find((f) => f.includes(c))![0] : table(s)[0].club);
@@ -20,7 +21,7 @@ export function hypeOf(s: Season, c: Club, day = s.day): number {
   let v = START.hype;
   for (const r of s.results) if (r.day < day && r.clubs.includes(c)) {
     const at = r.clubs[0] === c ? 0 : 1, d = r.score[at] - r.score[1 - at], hot = clamp(heatOf(s, r.clubs[0], r.clubs[1], r.day) + (r.said ? TONES[r.said.tone].now[1] : 0)) > LINE, blows = hot ? r.hurt.filter((h) => h.team !== at).length : 0;
-    v = clamp(START.hype + (v - START.hype) * HYPE.keep + (d > 0 ? HYPE.win : d < 0 ? HYPE.loss : 0) + HYPE.goal * Math.min(HYPE.goals, r.goals[at]) + HYPE.move * Math.min(HYPE.moves, r.moves?.[at] ?? 0) + HYPE.blow * Math.min(HYPE.blows, blows) + words(r, 0, at));
+    v = clamp(START.hype + (v - START.hype) * HYPE.keep + (d > 0 ? HYPE.win : d < 0 ? HYPE.loss : 0) + HYPE.goal * Math.min(HYPE.goals, r.goals[at]) + HYPE.move * Math.min(HYPE.moves, r.moves?.[at] ?? 0) + HYPE.blow * Math.min(HYPE.blows, blows) + HYPE.back * returns(s, c, r).length + words(r, 0, at));
   }
   return Math.round(v);
 }

@@ -5,6 +5,7 @@ import { RISE, arrivalOf, isBoy, sound } from './relief';
 import { roll } from './story';
 import { LEGACY } from './gear';
 import { SHIELD, awards } from './awards';
+import { endOf, marked, scarsOf } from './scars';
 
 /** What the years do to a man, from one season to the next. Rules only: no screen, no sound, no clock. */
 
@@ -46,12 +47,13 @@ export type Past = Record<string, [matches: number, goals: number, blows: number
 export function ageOf(s: Pick<Season, 'year' | 'relief'>, name = ''): number | undefined { if (Object.hasOwn(AGES, name)) return AGES[name] + (s.year ?? 0); const r = arrivalOf(s, name); return r && greenAge(name) + (s.year ?? 0) - r.year; }
 /** How old a boy is when he comes up: 18, 19 or 20. */
 export const greenAge = (name: string): number => 18 + (Math.abs(mark(name)) % 3);
-/** Too old by now, wherever he was. */
-export const retired = (s: Pick<Season, 'year' | 'relief'>, p: Member): boolean => (ageOf(s, p.name) ?? 0) > LAST[p.role];
-/** The man as he is this season. In a first season, exactly as he was written. */
-export function aged(s: Pick<Season, 'year' | 'drift'>, p: Member): Member {
-  const d = s.drift?.[p.name ?? '']; if (!d) return p; const attr = { ...p.attr };
-  for (const [k, v] of Object.entries(d) as [keyof Attributes, number][]) attr[k] = Math.max(BOUNDS[0], Math.min(BOUNDS[1], Math.round(attr[k] + v))); return { ...p, attr };
+/** Too old by now, wherever he was, or broken in a season before this one. */
+export const retired = (s: Pick<Season, 'year' | 'relief' | 'scars'>, p: Member): boolean => (ageOf(s, p.name) ?? 0) > LAST[p.role] || (endOf(s, p.name)?.year ?? Infinity) < (s.year ?? 0);
+/** The man as he is today, his scars included. Before any of that, exactly as he was written. */
+export function aged(s: Pick<Season, 'year' | 'drift' | 'scars'>, p: Member): Member {
+  const d = s.drift?.[p.name ?? ''] ?? {}, scars = scarsOf(s, p.name).length; if (!scars && !s.drift?.[p.name ?? '']) return p; const attr = marked(s, p.attr, p.name);
+  for (const [k, v] of Object.entries(d) as [keyof Attributes, number][]) attr[k] += v;
+  for (const k of Object.keys(attr) as (keyof Attributes)[]) if (attr[k] !== p.attr[k]) attr[k] = Math.max(BOUNDS[0], Math.min(BOUNDS[1], Math.round(attr[k]))); return { ...p, attr };
 }
 export const mark = (name: string): number => [...name].reduce((n, c) => (n * 31 + c.charCodeAt(0)) | 0, 7);
 /** Drawn once for a whole career: the same man goes further in one than in another. */
