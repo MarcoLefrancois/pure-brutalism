@@ -8,7 +8,7 @@ type Page = 'root' | 'settings' | 'controls' | 'restart' | 'quit' | 'final' | 'd
 type Item = { name: string; act?: () => void; setting?: Setting };
 /** `season`: leaving goes back to the table. `watching`: nobody plays, so there is no bench to call. */
 export interface Scene { match: Match; tally: Tally; season: boolean; watching: boolean; /** A word under the result. */ note?: string; /** No score here, only drills. */ training?: { drills: { name: string; done: boolean }[]; at: number } }
-interface Told { tick(): void; press(): void; resume(): void; bench(): void; restart(): void; leave(): void; onward(): void; title(): void; drill(index: number): void }
+interface Told { tick(): void; press(): void; resume(): void; bench(): void; restart(): void; /** Another match to watch, with two clubs out of the hat. */ random(): void; leave(): void; onward(): void; title(): void; drill(index: number): void }
 
 /** The match stops here: the pause and, after the last whistle, the result. One list on the left, the match in numbers on the right. */
 export class Halt {
@@ -36,7 +36,7 @@ export class Halt {
       : page === 'controls' ? [{ name: 'BACK', act: back(place('CONTROLS')) }]
       : page === 'restart' ? [{ name: 'KEEP PLAYING', act: t.resume }, { name: 'RESTART', act: t.restart }]
       : page === 'quit' ? [{ name: 'KEEP PLAYING', act: t.resume }, { name: 'QUIT', act: t.leave }]
-      : season ? [{ name: 'CONTINUE', act: t.onward }] : [{ name: watching ? 'WATCH ANOTHER' : 'REMATCH', act: t.restart }, { name: 'MAIN MENU', act: t.title }];
+      : season ? [{ name: 'CONTINUE', act: t.onward }] : [{ name: watching ? 'WATCH ANOTHER' : 'REMATCH', act: t.restart }, ...(watching ? [{ name: 'WATCH RANDOM CLUBS', act: t.random }] : []), { name: 'MAIN MENU', act: t.title }];
     $('halt').dataset.page = page;
     $('halt-title').textContent = { root: 'PAUSED', drills: 'DRILLS', settings: 'SETTINGS', controls: 'CONTROLS', restart: 'RESTART?', quit: 'QUIT?', final: a === b ? 'DRAW' : watching ? `${match.squads[a > b ? 0 : 1].short} WIN` : a > b ? 'VICTORY' : 'DEFEAT' }[page];
     $('halt-note').textContent = page === 'restart' ? 'This match starts again from the kick-off. The score is lost.' : page === 'quit' ? (season && watching ? 'You go back to the season. The final is not lost: it waits for you, from the kick-off.' : season ? 'You go back to the season. This match does not count: it waits for you, from the kick-off.' : 'You go back to the main menu. The score is lost.') : page === 'final' ? this.s.note ?? '' : '';

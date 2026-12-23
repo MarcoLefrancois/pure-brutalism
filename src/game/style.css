@@ -309,6 +309,7 @@ body[data-screen="lineup"] #lineup { display: grid; }
 @media (max-height: 760px) { #lineup .line { display: none; } }
 @media (max-aspect-ratio: 1/1) {
   #lineup { grid-template-columns: repeat(2, minmax(0, 1fr)); align-content: start; gap: 10px; padding: calc(8px + env(safe-area-inset-top, 0px)) 12px 12px; } #lineup .mid { grid-column: 1 / -1; grid-row: 2; width: min(100%, 460px); justify-self: center; gap: 6px; }
+  #lineup .mid { grid-template-columns: 1fr 1fr; } #lineup .mid > * { grid-column: 1 / -1; } #lineup .mid > #log-open { grid-column: 1; } #lineup .mid > #log-open:not([hidden]) + #back { grid-column: 2; }
   #lineup h2 { font-size: min(7.4vw, 52px); } #lineup .from { font-size: 13px; } #lineup .frame { width: 100%; } #lineup .frame img { width: 100%; height: clamp(120px, 27vh, 420px); } #lineup .frame button { width: 46px; font-size: 44px; }
   #lineup h3 { font-size: 22px; margin-top: -14px; } #lineup .role { font-size: 13px; } #lineup .synergy { margin-top: 4px; } #lineup .synergy b { font-size: 18px; } #hall { font-size: 20px !important; }
 }
@@ -328,11 +329,11 @@ body[data-screen="log"] #log { display: grid; }
 #log-body { overflow: auto; scrollbar-width: thin; scrollbar-color: #4a4f57 transparent; } #log table { width: 100%; border-collapse: collapse; } #log th { padding: 2px 8px; font-size: 14px; font-weight: 600; text-align: right; color: var(--text-soft); vertical-align: bottom; }
 #log td { padding: 5px 8px; font: 400 clamp(18px, 3vh, 26px)/1.1 var(--heavy); text-align: right; color: var(--text-soft); font-variant-numeric: tabular-nums; border-top: 1px solid #2c313a; } #log :is(th, td).name { text-align: left; } #log td.name, #log .line span { color: var(--club); } #log td.pts { color: #fff; }
 #log .note { margin: 6px 8px 0; font-size: 14px; color: var(--text-soft); } #log .two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px clamp(20px, 4vw, 60px); margin-top: 22px; } #log .line { padding: 6px 0; border-top: 1px solid #2c313a; } #log .line b { display: block; font: 400 20px/1.15 var(--heavy); color: #fff; } #log .line i { font-style: normal; font-size: 15px; color: #c8d0db; } #log .line em { display: block; font-style: normal; font-size: 15px; color: #ff7a6e; }
-#log-acts { display: flex; flex-wrap: wrap; gap: 10px; } #log button, #log-open { min-height: 44px; padding: 4px 22px; font: 400 clamp(20px, 3.2vh, 26px)/1.1 var(--heavy); }
-#log-open { width: 100%; font-size: 20px; text-align: center; }
+#log-acts { display: flex; flex-wrap: wrap; gap: 10px; } #log button, #random, #log-open { min-height: 44px; padding: 4px 22px; font: 400 clamp(20px, 3.2vh, 26px)/1.1 var(--heavy); }
+#random, #log-open { width: 100%; font-size: 20px; text-align: center; }
 @media (max-width: 900px) { #log .more { display: none; } #log .two { grid-template-columns: minmax(0, 1fr); } #log :is(th, td) { padding-inline: 5px; } }
 @media (max-width: 430px) { #log th { font-size: 13px; } #log td { font-size: 17px; } #log :is(th, td) { padding-inline: 3px; } }
-@media (max-height: 480px) { #log h2 { font-size: 28px; } #log { gap: 4px; padding-block: 8px; } #lineup #log-open { min-height: 40px; } }
+@media (max-height: 480px) { #log h2 { font-size: 28px; } #log { gap: 4px; padding-block: 8px; } #lineup :is(#random, #log-open) { min-height: 40px; } }
 
 
 /* The training ground: a card at the foot of the screen, because what it talks about is up ahead. */

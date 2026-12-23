@@ -8,6 +8,12 @@ export function turn(now: number, other: number, step: number): number { const n
 /** Two different clubs that exist, or the match everybody starts with. */
 export const honestPair = (v: unknown): Pair => (Array.isArray(v) && v.length === 2 && v.every((c) => Number.isInteger(c) && c >= 0 && c < CLUBS.length) && v[0] !== v[1] ? [v[0], v[1]] : [0, 1]);
 
+/** Two clubs out of the hat, never the two that have just met, whichever side they were on. */
+export function drawn(now: Pair, roll: () => number = Math.random): Pair {
+  const all = CLUBS.flatMap((_, a) => CLUBS.map((_, b): Pair => [a, b])).filter(([a, b]) => a !== b && !(now.includes(a) && now.includes(b)));
+  return all[Math.floor(roll() * all.length)];
+}
+
 /** What the star is known for, one short line each. The portrait is public/portraits/<name>.webp. */
 export const LINES: Record<string, string> = {
   Mercer: 'Learned to shoot between the pipes.', Morozov: 'Doors open for him, or they come off.', Reid: 'Nothing gets into the yard after dark.',
@@ -34,14 +40,14 @@ export class Versus {
   watch = false; private pair: Pair = [0, 1]; private readonly stick = new Stick();
   constructor(private readonly on: Asks) {
     ([0, 1] as const).forEach((side) => { const s = $(`side-${side}`); s.querySelectorAll('button').forEach((b, i) => { b.onclick = () => { this.mark(s); this.other(side, i ? 1 : -1); }; }); s.onfocus = () => this.mark(s); });
-    $('level').onclick = () => { this.mark($('level')); this.harder(1); }; $('kick').onclick = () => { on.press(); on.go(this.watch); }; $('log-open').onclick = () => { on.press(); on.log(); }; $('back').onclick = () => { on.press(); on.leave(); };
-    for (const id of ['level', 'kick', 'log-open', 'back']) { const b = $(id); b.onfocus = () => this.mark(b); b.onpointermove = (e) => { if (e.pointerType === 'mouse') this.mark(b); }; }
+    $('level').onclick = () => { this.mark($('level')); this.harder(1); }; $('kick').onclick = () => { on.press(); on.go(this.watch); }; $('random').onclick = () => this.shuffle(); $('log-open').onclick = () => { on.press(); on.log(); }; $('back').onclick = () => { on.press(); on.leave(); };
+    for (const id of ['level', 'kick', 'random', 'log-open', 'back']) { const b = $(id); b.onfocus = () => this.mark(b); b.onpointermove = (e) => { if (e.pointerType === 'mouse') this.mark(b); }; }
     for (const c of CLUBS) new Image().src = face(c.members.find((p) => p.star)!.name!); // No blank frame at the first press.
   }
-  private get rows(): HTMLElement[] { return ['side-0', 'side-1', 'level', 'kick', 'log-open', 'back'].map($).filter((e) => !e.hidden); }
+  private get rows(): HTMLElement[] { return ['side-0', 'side-1', 'level', 'kick', 'random', 'log-open', 'back'].map($).filter((e) => !e.hidden); }
   private get at(): HTMLElement { return this.rows.find((e) => e.classList.contains('on')) ?? $('kick'); }
   show(pair: Pair, watch: boolean): void {
-    this.pair = [...pair]; this.watch = watch; $('level').hidden = watch; $('log-open').hidden = !watch; $('kick').textContent = watch ? 'WATCH' : 'KICK OFF'; $('you').textContent = watch ? '' : 'YOU'; this.stick.arm();
+    this.pair = [...pair]; this.watch = watch; $('level').hidden = watch; $('random').hidden = $('log-open').hidden = !watch; $('kick').textContent = watch ? 'WATCH' : 'KICK OFF'; $('you').textContent = watch ? '' : 'YOU'; this.stick.arm();
     $('level').querySelector('span')!.textContent = this.on.level(0); this.draw(); this.mark($('kick')); $('lineup').scrollTop = 0;
   }
   private draw(): void {
@@ -56,8 +62,10 @@ export class Versus {
   }
   private other(side: 0 | 1, step: number): void {
     this.pair[side] = turn(this.pair[side], this.pair[1 - side], step); this.on.tick(); this.draw(); this.on.changed([...this.pair]);
-    const s = $(`side-${side}`); s.classList.remove('new'); void s.offsetWidth; s.classList.add('new');
+    this.arrive(side);
   }
+  private shuffle(): void { this.pair = drawn(this.pair); this.on.press(); this.draw(); this.on.changed([...this.pair]); this.arrive(0); this.arrive(1); }
+  private arrive(side: 0 | 1): void { const s = $(`side-${side}`); s.classList.remove('new'); void s.offsetWidth; s.classList.add('new'); }
   private harder(step: number): void { $('level').querySelector('span')!.textContent = this.on.level(step); this.on.tick(); }
   private mark(e: HTMLElement): void { if (e.classList.contains('on')) return; this.rows.forEach((o) => o.classList.toggle('on', o === e)); if (document.activeElement !== e) e.focus({ preventScroll: true }); e.scrollIntoView({ block: 'nearest' }); }
   act(a: Action): void {
