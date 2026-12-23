@@ -49,18 +49,18 @@ export const VESPERA: Squad = {
 /** What a clinic can bolt on a man, by trade: something gained, something lost. */
 export interface Implant { name: string; gain: Partial<Attributes>; loss: Partial<Attributes>; says: string }
 export const IMPLANTS: Record<Role, Implant> = {
-  Goalkeeper: { name: 'Hydraulic Reach Arms', gain: { DEF: 10, THR: 6 }, loss: { SPD: -8 }, says: 'Stops more and throws further. Slower on his feet.' },
-  Tank: { name: 'Titanium Core', gain: { DEF: 12 }, loss: { SPD: -8 }, says: 'Harder to hurt. Slower on his feet.' },
-  Enforcer: { name: 'Kinetic Pauldrons', gain: { POW: 12 }, loss: { STA: -14 }, says: 'Hits harder. Out of breath sooner.' },
-  Disruptor: { name: 'Servo-Knee Slides', gain: { ATT: 12 }, loss: { STA: -12 }, says: 'Slides further. Out of breath sooner.' },
-  Playmaker: { name: 'Neural Predictor', gain: { INT: 12 }, loss: { DEF: -10 }, says: 'Reads the ball better. Easier to hurt.' },
-  Striker: { name: 'Reflex Boosters', gain: { SPD: 8 }, loss: { DEF: -14 }, says: 'Faster. Easier to hurt.' },
+  Goalkeeper: { name: 'Hydraulic Reach Arms', gain: { DEF: 16, THR: 6 }, loss: { SPD: -8 }, says: 'Stops more and throws further. Slower on his feet.' },
+  Tank: { name: 'Titanium Core', gain: { DEF: 14, POW: 16 }, loss: { SPD: -6 }, says: 'Harder to move and to hurt. Slower on his feet.' },
+  Enforcer: { name: 'Kinetic Pauldrons', gain: { POW: 18 }, loss: { STA: -10 }, says: 'Hits harder. Out of breath sooner.' },
+  Disruptor: { name: 'Servo-Knee Slides', gain: { ATT: 20, POW: 12 }, loss: { STA: -10 }, says: 'Slides further and hits harder. Out of breath sooner.' },
+  Playmaker: { name: 'Neural Predictor', gain: { INT: 14, SPD: 12 }, loss: { DEF: -6 }, says: 'Reads the ball sooner and gets there first. Easier to hurt.' },
+  Striker: { name: 'Reflex Boosters', gain: { SPD: 10, POW: 12 }, loss: { DEF: -8 }, says: 'Faster, and harder to stop. Easier to hurt.' },
 };
 export function fitted(p: Member): Member {
   const { name, gain, loss } = IMPLANTS[p.role], attr = { ...p.attr }; for (const d of [gain, loss]) for (const [k, v] of Object.entries(d)) attr[k as keyof Attributes] += v; return { ...p, attr, implant: name };
 }
-/** Men without a club, one for every match of mine. Each is a little better than most at his own trade. */
-export const EDGE = 6;
+/** Men without a club, one for every match of mine. Each is better than most at his own trade. */
+export const EDGE = 10;
 const STRONG: Record<Role, [keyof Attributes, keyof Attributes]> = { Goalkeeper: ['DEF', 'INT'], Tank: ['POW', 'DEF'], Enforcer: ['POW', 'AGR'], Disruptor: ['ATT', 'DEF'], Playmaker: ['THR', 'INT'], Striker: ['SPD', 'THR'] };
 export const FREE: Member[] = ([['Corrigan', 'Enforcer'], ['Adeyemi', 'Striker'], ['Steenkamp', 'Tank'], ['Quarles', 'Disruptor'], ['Moreau', 'Playmaker'], ['Takeda', 'Striker'], ['Holloway', 'Enforcer']] as [string, Role][]).map(([name, role], i) => {
   const attr = { ...ARCHETYPE[role] }; for (const k of STRONG[role]) attr[k] += EDGE; return { role, number: 13 + i, name, home: [-5, 0], attr };

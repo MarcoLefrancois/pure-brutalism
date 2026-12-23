@@ -81,7 +81,8 @@ describe('the three other clubs', () => {
   it('heal a starter, then fit the star, then the others, and save once three are fitted', () => {
     const s = rich(); s.men[1][4].miss = 1; s.men[1][11].miss = 1; const star = crew(s, 1).find((p) => p.star)!.number; spend(s, 1); const l = s.buys; expect(l[0]).toMatchObject({ deal: 'heal', number: 4 }); expect(l[1]).toMatchObject({ deal: 'fit', number: star }); expect(l.filter((b) => b.deal === 'fit')).toHaveLength(GEARED); expect(l.some((b) => b.number === 11)).toBe(false); spend(s, 1); expect(l).toHaveLength(1 + GEARED);
   });
-  it('buy nothing they cannot pay', () => { const s = blankSeason(1); s.purse[1] = 299; s.men[1][4].miss = 1; spend(s, 1); expect(s.buys).toEqual([]); s.purse[1] = 599; spend(s, 1); expect(s.buys).toHaveLength(1); expect(s.purse[1]).toBe(299); });
+  it('leave the clinic alone when a reserve of the same trade is ready', () => { const s = blankSeason(1); s.men[1][4].miss = 1; spend(s, 1); expect(crew(s, 1).slice(9).some((p) => p.role === crew(s, 1)[3].role)).toBe(true); expect(s.buys.some((b) => b.deal === 'heal')).toBe(false); });
+  it('buy nothing they cannot pay', () => { const s = blankSeason(1); s.purse[1] = 299; s.men[1][4].miss = 1; s.men[1][11].miss = 1; spend(s, 1); expect(s.buys).toEqual([]); s.purse[1] = 599; spend(s, 1); expect(s.buys).toHaveLength(1); expect(s.purse[1]).toBe(299); });
 });
 
 describe('money on file', () => {

@@ -59,13 +59,14 @@ export function spare(s: Season, c: Club): number {
 }
 /** Implants a club buys before it starts saving for a man. */
 export const GEARED = 3;
-/** What a club does with its money when nobody chooses for it: its starters on their feet, its star fitted, then the others. */
+/** What a club does with its money when nobody chooses for it: its starters on their feet when nobody of the same trade can stand in, its star fitted, then one man of each other trade. */
 export function spend(s: Season, c: Club): void {
-  const nine = () => crew(s, c).slice(0, 9), hurt = nine().filter((p) => s.men[c][p.number].miss).sort((p, q) => s.men[c][p.number].miss - s.men[c][q.number].miss);
+  const nine = () => crew(s, c).slice(0, 9), spares = crew(s, c).slice(9).filter((q) => !s.men[c][q.number].miss), hurt = nine().filter((p) => s.men[c][p.number].miss && (p.star || !spares.some((q) => q.role === p.role))).sort((p, q) => s.men[c][p.number].miss - s.men[c][q.number].miss);
   for (const p of hurt) buy(s, c, 'heal', p.number);
-  for (const p of nine().sort((a, b) => Number(!!b.star) - Number(!!a.star) || ORDER.indexOf(a.role) - ORDER.indexOf(b.role) || a.number - b.number)) if (nine().filter((q) => q.implant).length < GEARED && !s.men[c][p.number].miss) buy(s, c, 'fit', p.number);
+  for (const p of nine().sort((a, b) => Number(!!b.star) - Number(!!a.star) || ORDER.indexOf(a.role) - ORDER.indexOf(b.role) || a.number - b.number)) { const on = nine().filter((q) => q.implant); if (on.length < GEARED && !s.men[c][p.number].miss && !on.some((q) => q.role === p.role)) buy(s, c, 'fit', p.number); }
 }
-const ORDER = ['Striker', 'Enforcer', 'Tank', 'Goalkeeper', 'Disruptor', 'Playmaker'];
+/** What wins matches first, as measured over thousands of them. */
+const ORDER = ['Striker', 'Enforcer', 'Goalkeeper', 'Disruptor', 'Tank', 'Playmaker'];
 /** I leave the free man alone: the club I am about to meet takes him, if it can pay. In a final nobody had time to paint him another armour. */
 export function pass(s: Season, foe: Club): Buy | undefined {
   const p = offer(s); return s.day < 6 && p && buy(s, foe, 'sign', p.number, spare(s, foe)) ? s.buys[s.buys.length - 1] : undefined;
