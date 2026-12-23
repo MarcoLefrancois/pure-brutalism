@@ -38,6 +38,8 @@ import type { Club as House } from './houses';
 import { SIDES, paintClubs, paintSides } from './colours';
 import { Versus, honestPair, type Pair } from './versus';
 import { Log, write } from './log';
+import { DRILLS, Training } from '../core/training';
+import { Lesson } from './lesson';
 import { Watcher } from '../core/watch-log';
 import { COLORS, GUESTS, KITS, Stage, type Quality } from './stage';
 
@@ -97,7 +99,7 @@ const gather = () => {
   const now = match.squads.map((s) => s.short).join(); if (now !== clubs) { clubs = now; for (const [k, f] of cast) if (!playing(k)) { f.root.visible = false; f.rest(); } else if (f.resting) stage.bring(f.material.map, () => { if (playing(k)) f.wake(); }); }
 };
 /** The home club of the day dresses the arena; a final belongs to both. A quick match is played at my own club's. */
-const host = () => { const [a, b] = season && !over(season) ? today(season)[0].map((c) => CLUBS[c].short as House) : [CLUBS[pair[0]].short as House]; stage.host(a, season && isFinal(season) ? b : undefined); };
+const host = () => { const [a, b] = drill >= 0 ? ['BOILERMEN' as House] : season && !over(season) ? today(season)[0].map((c) => CLUBS[c].short as House) : [CLUBS[pair[0]].short as House]; stage.host(a, season && isFinal(season) ? b : undefined); };
 gather(); match.players.forEach((p) => figures.push(cast.get(keyOf(p))!));
 
 /** Puts the right body in each place after a substitution or a new match. */
@@ -253,8 +255,9 @@ function onEvent(e: GameEvent): void {
 
 function tick(): void {
   const raw = controls.read(), input = view === 'classic' ? turned(raw) : raw, pressed = input.curve && !switchHeld; switchHeld = input.curve;
-  const was = match.phase; prev = now; const orders = play(match, demo ? undefined : input, pressed, tuning); if (watching && was !== 'over') { watching.by.see(orders); if (match.phase === 'over') record(); } now = snap(); if (was !== 'over') count(told, match); if (season && !demo) { follow(log, match); if (match.phase === 'over' && !season.mine) { enter(season, log, true); keepSeason(); } }
+  const was = match.phase; prev = now; const orders = school ? (school.play(input, pressed, tuning), []) : play(match, demo ? undefined : input, pressed, tuning); if (watching && was !== 'over') { watching.by.see(orders); if (match.phase === 'over') record(); } now = snap(); if (was !== 'over') count(told, match); if (season && !demo) { follow(log, match); if (match.phase === 'over' && !season.mine) { enter(season, log, true); keepSeason(); } }
   // Kickoff teleports everyone: do not interpolate across it.
+  if (school?.moved) { prev = now; past.length = 0; hurt.fill(0); wake.fill(0); closeUp = 0; scorer = -1; beaten = -1; field(); say('', ''); }
   if (match.phase === 'kickoff' && was !== 'kickoff') { prev = now; past.length = 0; hurt.fill(0); wake.fill(0); closeUp = 0; scorer = -1; beaten = -1; field(); if (was === 'injury') gantry.park(); if (was !== 'half') say('', ''); else say(match.half === 3 ? 'OVERTIME' : 'SECOND HALF', match.half === 3 ? 'Next point wins' : '', undefined); }
   match.events.forEach(onEvent); if (match.phase === 'play') stage.wear.tread(match.players);
   if (match.phase === 'half' && match.half === 1 && match.timer === 130 && !demo) changes.open(match, true);
@@ -433,6 +436,9 @@ function frame(t: number): void {
   const pace = impact.pace(dt, match.freeze > 0); bank += dt * pace * SPEEDS[saved.speed].rate; let n = 0;
   while (bank >= TICK && n++ < 6) { tick(); bank -= TICK; }
   if (n > 6) bank = 0;
+  lesson.draw(school, controls.device);
+  if (school?.done && !(saved.drills >> drill & 1)) { saved.drills |= 1 << drill; keep(); sound.clock(true); stage.crowd.excite(1.6); }
+  if (school?.finished) { drill++; again(); }
   if (hintLeft > 0 && match.phase === 'play') { hintLeft -= dt; if (hintLeft <= 0) hint(); }
   draw(dt, bank / TICK, pace);
 }
@@ -449,13 +455,15 @@ function hunted(wide: boolean): void {
 }
 /** The points land on the board: the number jumps in the colour of the club. */
 function bump(team: number): void { const el = $(team ? 'score-b' : 'score-a'); el.classList.remove('up'); void el.offsetWidth; el.classList.add('up'); }
+/** The drill under way, and which one. No match, no season, no log: nothing here counts elsewhere. */
+let school: Training | undefined, drill = -1; const lesson = new Lesson();
 /** The commit this page was built from: a match in the log plays again only there. */
 declare const __BUILD__: string;
 /** Follows the match nobody plays. Written at the whistle, or on the way out if something went wrong. */
 let watching: { by: Watcher; seed: number; kept?: boolean } | undefined;
 function record(): void { if (!watching || watching.kept !== undefined || (match.phase !== 'over' && !watching.by.faults.length)) return; watching.kept = write(watching.by.entry(new Date().toISOString(), __BUILD__, watching.seed, tuning)); }
 addEventListener('error', (e) => watching?.by.error(e.message)); addEventListener('pagehide', record);
-function reset(): void { record(); watching = undefined; told = tally(); halt.close(); recall = false; host(); stage.wear.reset(); hurled.fill(0); beaten = -1; blaze = 0; changes.close(); impact.stop(); { const seed = (Math.random() * 1e9) | 0; match = season && !over(season) && mine(season) ? kickOff(bout(season, 0), seed) : createMatch(seed, [CLUBS[pair[0]], CLUBS[pair[1]]]); if (demo && !season) watching = { by: new Watcher(match), seed }; } match.skill = LEVELS[saved.level].skill; log = sheet(); feed.clear(); paintSides(document.documentElement, match.squads[0].short, match.squads[1].short); marker.material.color.setHex(SIDES[0]); put('name-a', match.squads[0].short); put('name-b', match.squads[1].short); prev = now = snap(); past.length = 0; hurt.fill(0); wake.fill(0); say('', ''); scorer = -1; bank = 0; stage.clean(); gantry.park(); field(); }
+function reset(): void { record(); watching = undefined; told = tally(); halt.close(); recall = false; host(); stage.wear.reset(); hurled.fill(0); beaten = -1; blaze = 0; changes.close(); impact.stop(); { const seed = (Math.random() * 1e9) | 0; school = drill < 0 ? undefined : new Training(drill, seed, tuning); match = school ? school.match : season && !over(season) && mine(season) ? kickOff(bout(season, 0), seed) : createMatch(seed, [CLUBS[pair[0]], CLUBS[pair[1]]]); if (demo && !season) watching = { by: new Watcher(match), seed }; } if (!school) match.skill = LEVELS[saved.level].skill; log = sheet(); feed.clear(); paintSides(document.documentElement, match.squads[0].short, match.squads[1].short); marker.material.color.setHex(SIDES[0]); put('name-a', match.squads[0].short); put('name-b', match.squads[1].short); prev = now = snap(); past.length = 0; hurt.fill(0); wake.fill(0); say('', ''); scorer = -1; bank = 0; stage.clean(); gantry.park(); field(); }
 /** Into the match, past the face of the man who waits for us in it. */
 function face(): void { const f = season && feud(season), r = f && rival(f); if (!r) { open('match'); return; } $('foe-name').textContent = r.man.name.toUpperCase(); $('foe-role').textContent = `${r.man.role}, number ${r.man.number}, ${f.squads[1].club}`; $('foe-why').textContent = why(r); open('rival'); }
 let faced = 0;
@@ -479,11 +487,12 @@ let going: 'play' | 'simulate' = 'play';
 function go(how: typeof going): void { going = how; if (!isFinal(season!) && pass(season!, foeOf(season!))) { keepSeason(); open('season'); desk.show(season!, 'signed'); return; } if (press(season!)) open('tale'); else if (how === 'play') { fill(); face(); } else { open('season'); void simulated(); } }
 /** The match is over and somebody has read the score: on with the season. */
 function onward(): void { if (!season || demo || match.phase !== 'over') return; open('season'); void finish(); }
-function open(to: Screen, watch = false): void {
+function open(to: Screen, watch = false, lessonAt = -1): void {
+  drill = to === 'match' ? lessonAt : -1;
   clearTimeout(settling);
   if (to === 'title') season = undefined;
   paused = false; halt.close(); if (to !== 'title') sound.unlock();
-  if (to === 'match') { demo = watch; hintLeft = !watch && !touch.on && saved.matches < HINT.matches ? HINT.lasts : 0; if (hintLeft) { saved.matches++; keep(); } hint(); reset(); stage.dry(); stage.crowd.excite(1); sound.clock(true); figures.forEach((f, i) => { f.root.rotation.y = Math.atan2(match.players[i].fx, match.players[i].fy); }); }
+  if (to === 'match') { demo = watch; hintLeft = !watch && drill < 0 && !touch.on && saved.matches < HINT.matches ? HINT.lasts : 0; if (hintLeft) { saved.matches++; keep(); } hint(); reset(); stage.dry(); stage.crowd.excite(1); sound.clock(true); figures.forEach((f, i) => { f.root.rotation.y = Math.atan2(match.players[i].fx, match.players[i].fy); }); }
   marker.visible = aim.visible = holder.visible = trail.visible = to === 'match'; $('tag').hidden = true;
   if (to !== 'match') { record(); demo = false; overloads.clear(); lootView.clear(); gantry.park(); reset(); stage.wear.reset(0.5); figures.forEach((f) => { f.root.position.y = 0; }); }
   if (to === 'rival') figures.forEach((f) => f.cover());
@@ -495,8 +504,8 @@ function open(to: Screen, watch = false): void {
 const SPEEDS = [{ name: 'Slow', rate: 0.8 }, { name: 'Medium', rate: 0.9 }, { name: 'Fast', rate: 1 }] as const;
 /** Kept between visits. A blocked or damaged store falls back to the defaults. */
 paintClubs(document.documentElement);
-const saved = { pair: [0, 1] as Pair, matches: 0, level: 0, speed: 1, volume: 0.8, shake: 1, view: 'classic' as 'broadcast' | 'classic', quality: 'high' as Quality, slow: !matchMedia('(prefers-reduced-motion: reduce)').matches };
-try { const o = JSON.parse(localStorage.getItem('pure-brutalism') ?? '{}'); if (o.matches > 0) saved.matches = o.matches; if (LEVELS[o.level]) saved.level = o.level; pair = saved.pair = honestPair(o.pair); if (SPEEDS[o.speed]) saved.speed = o.speed; if (o.volume >= 0 && o.volume <= 1) saved.volume = o.volume; if (o.shake >= 0 && o.shake <= 1.5) saved.shake = o.shake; if (o.view === 'classic') saved.view = 'classic'; if (o.quality === 'low') saved.quality = 'low'; if (typeof o.slow === 'boolean') saved.slow = o.slow; } catch { /* defaults */ }
+const saved = { /** One bit per drill done. */ drills: 0, pair: [0, 1] as Pair, matches: 0, level: 0, speed: 1, volume: 0.8, shake: 1, view: 'classic' as 'broadcast' | 'classic', quality: 'high' as Quality, slow: !matchMedia('(prefers-reduced-motion: reduce)').matches };
+try { const o = JSON.parse(localStorage.getItem('pure-brutalism') ?? '{}'); if (o.matches > 0) saved.matches = o.matches; if (Number.isInteger(o.drills)) saved.drills = o.drills & 15; if (LEVELS[o.level]) saved.level = o.level; pair = saved.pair = honestPair(o.pair); if (SPEEDS[o.speed]) saved.speed = o.speed; if (o.volume >= 0 && o.volume <= 1) saved.volume = o.volume; if (o.shake >= 0 && o.shake <= 1.5) saved.shake = o.shake; if (o.view === 'classic') saved.view = 'classic'; if (o.quality === 'low') saved.quality = 'low'; if (typeof o.slow === 'boolean') saved.slow = o.slow; } catch { /* defaults */ }
 const keep = () => { try { localStorage.setItem('pure-brutalism', JSON.stringify(saved)); } catch { /* private window */ } };
 const setQuality = (q: Quality) => { quality = q; stage.setQuality(q); $('quality').textContent = `Quality: ${q === 'high' ? 'high' : 'low'}`; };
 feel.volume = saved.volume; sound.setVolume(saved.volume); feel.shake = saved.shake; view = saved.view; impact.enabled = saved.slow; if (saved.quality !== quality) setQuality(saved.quality);
@@ -513,11 +522,11 @@ const settings: Setting[] = [
   { name: 'Impact Cam', value: () => (saved.slow ? 'On' : 'Off'), change: () => { impact.enabled = saved.slow = !saved.slow; keep(); } },
   { name: 'Graphics', value: () => (quality === 'high' ? 'High' : 'Low'), change: () => { chosen = true; saved.quality = quality === 'high' ? 'low' : 'high'; setQuality(saved.quality); keep(); } },
 ];
-const menu = new Menu(settings, { start: () => open('lineup'), season: () => { season = kept() ?? start((Math.random() * 1e9) | 0); keepSeason(); if (season.mine) { open('season'); void finish(); } else open('season'); }, watch: () => open('lineup', true), tick: () => { sound.unlock(); sound.step(1.3, 0.8); }, press: () => { sound.unlock(); sound.tackle(false, 0.7); } });
+const menu = new Menu(settings, { start: () => open('lineup'), season: () => { season = kept() ?? start((Math.random() * 1e9) | 0); keepSeason(); if (season.mine) { open('season'); void finish(); } else open('season'); }, watch: () => open('lineup', true), train: () => { fill(); const next = DRILLS.findIndex((_, i) => !(saved.drills >> i & 1)); open('match', false, next); }, tick: () => { sound.unlock(); sound.step(1.3, 0.8); }, press: () => { sound.unlock(); sound.tackle(false, 0.7); } });
 /** The difficulty is set at the kick-off: it is not offered in the middle of a match. */
 const halt = new Halt(settings.filter((s) => s.name !== 'Difficulty'), {
   tick: () => sound.step(1.3, 0.8), press: () => sound.tackle(false, 0.7), resume: () => pause(false), bench: () => { pause(false); recall = true; changes.open(match); }, restart: () => { paused = false; again(); },
-  leave: () => open(season && !demo ? 'season' : 'title'), onward: () => onward(), title: () => open('title'),
+  leave: () => open(season && !demo ? 'season' : 'title'), onward: () => onward(), title: () => open('title'), drill: (i) => { paused = false; drill = i; again(); },
 });
 const tale = new Tale({ tick: () => sound.step(1.3, 0.8), press: () => sound.tackle(false, 0.7), speak: (t) => { season!.tone = t; keepSeason(); go(going); }, leave: () => open('season') });
 const desk = new Table({ tick: () => sound.step(1.3, 0.8), press: () => sound.tackle(false, 0.7), changed: () => keepSeason(), play: () => go('play'), simulate: () => { if (mine(season!)) go('simulate'); else void simulated(); }, onward: () => go(going), fresh: () => { season = start((Math.random() * 1e9) | 0); keepSeason(); open('season'); }, leave: () => open('title') });
@@ -527,7 +536,7 @@ function menuPad(t: number): void {
   const g = [...navigator.getGamepads()].find((q) => q?.connected) ?? undefined, a = !!g?.buttons[0]?.pressed;
   if (screens.now === 'title') menu.pad(g, t); else if (screens.now === 'lineup') versus.pad(g, t); else if (screens.now === 'log') book.pad(g, t);
   else if (screens.now === 'tale') tale.pad(g, t); else if (screens.now === 'season') desk.pad(g, t); else if (screens.now === 'rival') { if (a && !padA) stare(); } else if (halt.on) halt.pad(g, t); else if (match.phase === 'over') { if (a && !padA) skip(); }
-  else if (changes.on) changes.pad(g, t); else if (g?.buttons[8]?.pressed && !padV && !demo && !paused) changes.open(match);
+  else if (changes.on) changes.pad(g, t); else if (g?.buttons[8]?.pressed && !padV && !demo && !school && !paused) changes.open(match);
   else if (g?.buttons[9]?.pressed && !padS) pause(true);
   padS = !!g?.buttons[9]?.pressed; padA = a; padV = !!g?.buttons[8]?.pressed;
 }
@@ -552,12 +561,13 @@ addEventListener('keydown', (e) => {
   if (e.repeat) return;
   if (match.phase === 'over') { if (['Space', 'Enter', 'Escape', 'KeyP', 'KeyR'].includes(e.code)) { e.preventDefault(); skip(); return; } }
   else if (e.code === 'Escape' || e.code === 'KeyP') { pause(true); return; }
+  else if (e.code === 'KeyR' && school) { again(); return; }
   else if (e.code === 'KeyR') { paused = true; controls.drop(); halt.restart(scene()); return; }
-  if (e.code === 'KeyB' && !demo && !paused && match.phase !== 'over') changes.open(match);
+  if (e.code === 'KeyB' && !demo && !school && !paused && match.phase !== 'over') changes.open(match);
   if (e.code === 'KeyC') { view = saved.view = view === 'classic' ? 'broadcast' : 'classic'; keep(); }
   if (e.code === 'KeyT') $('fps').hidden = $('panel').hidden = !$('panel').hidden;
 });
-const scene = (): Scene => ({ match, tally: told, season: !!season && !demo, watching: demo, note: watching ? (watching.kept ? 'Written in the match log.' : 'This browser did not keep the match.') : undefined });
+const scene = (): Scene => ({ match, tally: told, season: !!season && !demo, watching: demo, training: school && { at: drill, drills: DRILLS.map((d, i) => ({ name: d.name, done: !!(saved.drills >> i & 1) })) }, note: watching ? (watching.kept ? 'Written in the match log.' : 'This browser did not keep the match.') : undefined });
 function pause(on: boolean): void { if (on && (screens.now !== 'match' || match.phase === 'over' || changes.on || halt.on)) return; paused = on; if (on) halt.pause(scene()); else halt.close(); controls.drop(); }
 /** The same two clubs, from the kick-off. */
 function again(): void { reset(); closeUp = 0; stage.dry(); sound.clock(true); controls.drop(); }

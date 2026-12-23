@@ -4,11 +4,11 @@ import { Stick, actionOf, type Action, type Setting } from './menu';
 
 const $ = (id: string) => document.getElementById(id)!;
 const el = (tag: string, text = '', cls = '') => { const e = document.createElement(tag); e.textContent = text; if (cls) e.className = cls; return e; };
-type Page = 'root' | 'settings' | 'controls' | 'restart' | 'quit' | 'final';
+type Page = 'root' | 'settings' | 'controls' | 'restart' | 'quit' | 'final' | 'drills';
 type Item = { name: string; act?: () => void; setting?: Setting };
 /** `season`: leaving goes back to the table. `watching`: nobody plays, so there is no bench to call. */
-export interface Scene { match: Match; tally: Tally; season: boolean; watching: boolean; /** A word under the result. */ note?: string }
-interface Told { tick(): void; press(): void; resume(): void; bench(): void; restart(): void; leave(): void; onward(): void; title(): void }
+export interface Scene { match: Match; tally: Tally; season: boolean; watching: boolean; /** A word under the result. */ note?: string; /** No score here, only drills. */ training?: { drills: { name: string; done: boolean }[]; at: number } }
+interface Told { tick(): void; press(): void; resume(): void; bench(): void; restart(): void; leave(): void; onward(): void; title(): void; drill(index: number): void }
 
 /** The match stops here: the pause and, after the last whistle, the result. One list on the left, the match in numbers on the right. */
 export class Halt {
@@ -25,24 +25,26 @@ export class Halt {
 
   private go(page: Page, at = 0): void {
     this.page = page; this.at = at; const t = this.told, { season, watching, match } = this.s, back = (from: number) => () => this.go('root', from), [a, b] = match.score;
-    const root: Item[] = [
+    const school = this.s.training, settings: Item[] = [{ name: 'SETTINGS', act: () => this.go('settings') }, { name: 'CONTROLS', act: () => this.go('controls') }];
+    const root: Item[] = school ? [{ name: 'RESUME', act: t.resume }, { name: 'DRILLS', act: () => this.go('drills', school.at) }, { name: 'START OVER', act: t.restart }, ...settings, { name: 'QUIT TRAINING', act: t.leave }] : [
       { name: 'RESUME', act: t.resume }, ...(watching || !match.bench[0].length ? [] : [{ name: 'BENCH', act: t.bench }]),
-      { name: 'SETTINGS', act: () => this.go('settings') }, { name: 'CONTROLS', act: () => this.go('controls') }, { name: 'RESTART MATCH', act: () => this.go('restart') }, { name: 'QUIT MATCH', act: () => this.go('quit') },
+      ...settings, { name: 'RESTART MATCH', act: () => this.go('restart') }, { name: 'QUIT MATCH', act: () => this.go('quit') },
     ], place = (name: string) => root.findIndex((i) => i.name === name);
     this.items = page === 'root' ? root
       : page === 'settings' ? [...this.settings.map((setting) => ({ name: setting.name, setting })), { name: 'BACK', act: back(place('SETTINGS')) }]
+      : page === 'drills' ? [...school!.drills.map((d, i) => ({ name: d.name.toUpperCase(), act: () => t.drill(i) })), { name: 'BACK', act: back(place('DRILLS')) }]
       : page === 'controls' ? [{ name: 'BACK', act: back(place('CONTROLS')) }]
       : page === 'restart' ? [{ name: 'KEEP PLAYING', act: t.resume }, { name: 'RESTART', act: t.restart }]
       : page === 'quit' ? [{ name: 'KEEP PLAYING', act: t.resume }, { name: 'QUIT', act: t.leave }]
       : season ? [{ name: 'CONTINUE', act: t.onward }] : [{ name: watching ? 'WATCH ANOTHER' : 'REMATCH', act: t.restart }, { name: 'MAIN MENU', act: t.title }];
     $('halt').dataset.page = page;
-    $('halt-title').textContent = { root: 'PAUSED', settings: 'SETTINGS', controls: 'CONTROLS', restart: 'RESTART?', quit: 'QUIT?', final: a === b ? 'DRAW' : watching ? `${match.squads[a > b ? 0 : 1].short} WIN` : a > b ? 'VICTORY' : 'DEFEAT' }[page];
+    $('halt-title').textContent = { root: 'PAUSED', drills: 'DRILLS', settings: 'SETTINGS', controls: 'CONTROLS', restart: 'RESTART?', quit: 'QUIT?', final: a === b ? 'DRAW' : watching ? `${match.squads[a > b ? 0 : 1].short} WIN` : a > b ? 'VICTORY' : 'DEFEAT' }[page];
     $('halt-note').textContent = page === 'restart' ? 'This match starts again from the kick-off. The score is lost.' : page === 'quit' ? (season ? 'You go back to the season. This match does not count: it waits for you, from the kick-off.' : 'You go back to the main menu. The score is lost.') : page === 'final' ? this.s.note ?? '' : '';
     $('halt-list').replaceChildren(...this.items.map((i, n) => {
       const b = document.createElement('button'); b.append(el('b', i.name)); if (i.setting) b.append(el('span', i.setting.value()));
       b.onclick = () => { if (!this.ready) return; this.at = n; if (i.setting) this.change(1); else { t.press(); i.act!(); } }; b.onpointermove = (e) => { if (e.pointerType === 'mouse') this.move(n); }; return b;
     }));
-    this.mark(); $('halt-body').replaceChildren(...(page === 'controls' ? this.keys() : this.numbers()));
+    this.mark(); $('halt-body').replaceChildren(...(page === 'controls' ? this.keys() : school ? [this.drills()] : this.numbers()));
   }
   /** A thumb still hammering the shot at the whistle must not wave the result away. */
   private get ready(): boolean { return performance.now() - this.since > (this.page === 'final' ? 500 : 120); }
@@ -72,12 +74,13 @@ export class Halt {
     }
     return out;
   }
+  private drills(): HTMLElement { const l = el('div', '', 'drills'), all = this.s.training!.drills; all.forEach((d, i) => { const e = el('div', '', d.done ? 'done' : ''); e.append(el('b', d.name), el('span', i === all.length - 1 ? 'No goal to reach' : d.done ? 'Done' : 'To do')); l.append(e); }); return l; }
   private keys(): HTMLElement[] { return [...document.querySelectorAll<HTMLElement>('#title [data-page="controls"] table')].map((t) => t.cloneNode(true) as HTMLElement); }
 
   back(): void {
     if (!this.ready || this.page === 'final') return;
     if (this.page === 'root') { this.told.press(); this.told.resume(); return; }
-    this.told.tick(); const name = { settings: 'SETTINGS', controls: 'CONTROLS', restart: 'RESTART MATCH', quit: 'QUIT MATCH' }[this.page]; this.go('root'); this.at = Math.max(0, this.items.findIndex((i) => i.name === name)); this.mark();
+    this.told.tick(); const name = { drills: 'DRILLS', settings: 'SETTINGS', controls: 'CONTROLS', restart: 'RESTART MATCH', quit: 'QUIT MATCH' }[this.page]; this.go('root'); this.at = Math.max(0, this.items.findIndex((i) => i.name === name)); this.mark();
   }
   act(a: Action): void {
     const n = this.items.length;

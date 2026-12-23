@@ -8,12 +8,15 @@ export class Controls {
   private readonly tapped = new Set<string>();
   /** Two thumbs on a phone, the third way to play. */
   touch?: Touch;
+  private held: 'keys' | 'pad' = 'keys';
+  /** What the person plays with, to name the right button. */
+  get device(): 'keys' | 'pad' | 'touch' { return this.touch?.on ? 'touch' : this.held; }
   constructor(onAny: () => void) {
     addEventListener('keydown', (e) => {
       if (e.target instanceof HTMLInputElement && e.code !== 'KeyT') return;
       if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault();
       if (!e.repeat) this.tapped.add(e.code);
-      this.keys.add(e.code); onAny();
+      this.keys.add(e.code); this.held = 'keys'; onAny();
     });
     addEventListener('keyup', (e) => this.keys.delete(e.code));
     addEventListener('blur', () => { this.keys.clear(); this.tapped.clear(); });
@@ -23,7 +26,7 @@ export class Controls {
   private let = false;
   private pad(): Gamepad | undefined { return [...navigator.getGamepads()].find((g) => g?.connected) ?? undefined; }
   read(): Input {
-    const on = (...c: string[]) => c.some((k) => this.keys.has(k) || this.tapped.has(k)), g = this.pad(); if (!g?.buttons[0]?.pressed) this.let = false;
+    const on = (...c: string[]) => c.some((k) => this.keys.has(k) || this.tapped.has(k)), g = this.pad(); if (!g?.buttons[0]?.pressed) this.let = false; if (g && (g.buttons.some((b) => b.pressed) || Math.hypot(g.axes[0], g.axes[1]) > 0.5)) this.held = 'pad';
     const i: Input = {
       ...NO_INPUT,
       x: Number(on('KeyD', 'ArrowRight')) - Number(on('KeyA', 'ArrowLeft')),
