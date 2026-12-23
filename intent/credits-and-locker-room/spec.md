@@ -1,61 +1,61 @@
-# Spec: The Season, crédits et vestiaire
-From: intent.md (Marco, accepted 2026-12-22). Status: accepted by Marco, 2026-12-22 (« Oui, j'accepte »).
-Rules applied: `AGENTS.md` du projet SpeedBall (rien n'est décidé sans Marco), spec de la mini-saison.
+# Spec: The Season, credits and locker room
+From: intent.md (Marco, accepted 2026-12-22). Status: accepted by Marco, 2026-12-22 ("Yes, I accept").
+Rules applied: `AGENTS.md` of the SpeedBall project (nothing is decided without Marco), spec of the mini-season.
 Format: visual
 
 ## At a glance
-- **Delivers** : après chaque match, une recette détaillée ; avant le suivant, un vestiaire où soigner, équiper et engager.
-- **Sacrifices** : les implants changent seulement des attributs ; les deux rivaux qui jouent entre eux n'ont pas de joueur libre ce jour-là (*proposé*).
-- **Key decision** : un joueur libre refusé peut être en face de toi le même jour (Q19), donc chaque recrue est peinte aux couleurs de deux clubs.
-- **Status** : acceptée par Marco le 2026-12-22 ; aucun code.
+- **Delivers**: after each match, itemized takings; before the next one, a locker room to treat, equip and sign.
+- **Sacrifices**: implants change attributes only; the two rivals who play each other have no free agent that day (*proposed*).
+- **Key decision**: a refused free agent can be facing you the same day (Q19), so each recruit is painted in the colours of two clubs.
+- **Status**: accepted by Marco on 2026-12-22; no code.
 
 ```mermaid
 flowchart TD
-  A[Bilan du match et recette] --> B[Les trois rivaux dépensent]
-  B --> C[Classement : ce que l'adversaire a acheté]
-  C --> D[Vestiaire : soin, implant, joueur libre]
-  D --> E[Joueur libre refusé : l'adversaire décide]
-  E --> F[Match joué ou simulé]
+  A[Match report and takings] --> B[The three rivals spend]
+  B --> C[Table: what the opponent bought]
+  C --> D[Locker room: treatment, implant, free agent]
+  D --> E[Free agent refused: the opponent decides]
+  E --> F[Match played or simulated]
   F --> A
 ```
 
 | Deferred or risk | Owner |
 | :---- | :---- |
-| Les achats pèsent trop, ou pas assez, sur les victoires | Claude mesure |
-| La lueur se perd vue d'en haut | Claude essaie, Marco juge |
-| Les sept noms de recrues peuvent ne pas te plaire | Marco |
-| Deux rivaux sans joueur libre le jour où ils s'affrontent | Marco |
-| Treize images de plus à peindre et à héberger | Claude |
+| Purchases weigh too much, or not enough, on wins | Claude measures |
+| The glow gets lost when seen from above | Claude tries, Marco judges |
+| You may not like the seven recruits' names | Marco |
+| Two rivals without a free agent on the day they meet | Marco |
+| Thirteen more images to paint and host | Claude |
 
 ## Requirements
-Toutes les valeurs sont *proposées*, sauf celles des questions Q1 à Q20 de l'intention.
+All values are *proposed*, except those of questions Q1 to Q20 of the intent.
 
-- **R1, recette** : chaque club reçoit 300, plus 40 par but et 50 par blessé des deux clubs, plus 100 si l'avantage change de main dans les 30 dernières secondes de la deuxième mi-temps ou de la prolongation. Le gagnant reçoit 200 de plus. Une promesse tenue ajoute 100.
-- **R2, reçu** : le bilan du match montre chaque ligne de la recette et le total en poche.
-- **R3, même calcul** : la recette est la même pour un match joué, un match simulé et un match entre rivaux.
-- **R4, bourse** : chaque club commence une saison neuve avec 600. Une bourse n'est jamais négative. Tout s'efface à la fin de la saison.
-- **R5, vestiaire** : un bouton LOCKER ROOM sur l'écran du classement, avant chaque match de New Sheffield, finale comprise. On peut toujours sortir sans rien acheter.
-- **R6, soin, 300** : il retire un match d'absence. Un seul soin par blessure : un blessé léger rejoue au prochain match sans être diminué, un blessé grave en manque encore un.
-- **R7, implant, 600** : un par homme, celui de son métier, jusqu'à la fin de la saison. Il ne se retire pas et ne se revend pas.
-- **R8, joueur libre, 900** : un homme s'offre avant chaque match, tiré de la saison. Il arrive reposé, avec 10 points de plus dans les deux forces de son métier. Il prend la place d'un homme choisi, sauf le gardien ; celui qui part emporte son implant.
-- **R9, refus** : si New Sheffield joue ou simule sans l'engager, l'adversaire du jour l'engage quand il a 900, à la place de son homme de champ le plus longtemps blessé, sinon le plus fatigué. Avant la finale, un refus reste sans suite.
-- **R10, rivaux** : après chaque journée, chaque rival achète dans cet ordre tant qu'il a l'argent : soin d'un partant, implant de sa vedette, implant d'un autre partant. S'il a trois partants équipés, il garde son argent pour un joueur libre. *Précisé à l'étape 2, à confirmer par Marco* : il ne soigne pas un partant, sauf sa vedette, quand un remplaçant du même métier est prêt ; il équipe un métier différent à chaque fois ; il fait un premier achat avant la première journée.
-- **R11, annonce** : l'écran du classement dit ce que l'adversaire du jour porte et qui il a engagé. S'il signe un joueur refusé, on l'apprend avant le coup d'envoi.
-- **R12, confirmation** : un achat demande deux touchers. Le premier montre le prix, l'avantage, le défaut et ce qu'il restera ; le second achète. Un achat est définitif.
-- **R13, achat impossible** : le bouton reste visible, éteint, avec la raison : argent manquant, déjà soigné, déjà équipé.
-- **R14, lueur** : un homme équipé porte une lueur ambre sur la partie du corps touchée, en match, et une icône sur la feuille d'équipe. La même couleur sert aux quatre clubs. *Précisé à l'étape 4, retenu par Marco le 2026-12-22 (« Oui, continue »)* : une bande ambre sur le casque s'ajoute, parce que les épaules cachent le reste en vue Classic.
-- **R15, allure des recrues** : un corps déjà sculpté, repeint, avec son nom et son numéro, de 13 à 19. *Planche des treize tenues aimée par Marco le 2026-12-22 (« j'aime la planche », dit dans une autre session et rapporté ici)*  ; noms retenus par Marco le 2026-12-23 (« Oui, garde-les ») : Corrigan, Adeyemi, Steenkamp, Quarles, Moreau, Takeda, Holloway. L'allure en match reste à confirmer par Marco.
-- **R16, sauvegarde** : chaque achat s'enregistre avant d'être montré. Fermer la page ne rend ni ne retire d'argent. Recharger redonne le même joueur libre et les mêmes achats adverses.
-- **R17, ancienne saison** : une saison enregistrée avant les crédits continue avec zéro crédit partout. Une sauvegarde abîmée est ignorée, comme aujourd'hui.
-- **R18, poids** : sur au moins 1 000 matchs simulés par cas, avec les mêmes graines, New Sheffield gagne de 7 à 13 matchs de plus sur 100 quand il dépense selon R10 et que personne d'autre ne dépense.
-- **R19, budget** : en simulation, un club fait de 0,7 à 1,3 achat par match.
-- **R20, match simple** : KICK OFF, WATCH et les matchs de référence restent identiques.
-- **R21, téléphone** : chaque écran nouveau se lit et se touche en 390 × 664 et en 667 × 320, au toucher, au clavier et à la manette.
+- **R1, takings**: each club receives 300, plus 40 per goal and 50 per injury of both clubs, plus 100 if the lead changes hands in the last 30 seconds of the second half or of extra time. The winner receives 200 more. A promise kept adds 100.
+- **R2, receipt**: the match report shows every line of the takings and the total in pocket.
+- **R3, same computation**: the takings are the same for a played match, a simulated match and a match between rivals.
+- **R4, purse**: each club starts a new season with 600. A purse is never negative. Everything is wiped at the end of the season.
+- **R5, locker room**: a LOCKER ROOM button on the table screen, before every New Sheffield match, final included. You can always leave without buying anything.
+- **R6, treatment, 300**: it removes one match of absence. A single treatment per injury: a lightly injured player plays the next match without being weakened, a seriously injured one still misses one.
+- **R7, implant, 600**: one per man, that of his role, until the end of the season. It cannot be removed or resold.
+- **R8, free agent, 900**: one man is on offer before each match, drawn from the season. He arrives rested, with 10 more points in the two strengths of his role. He takes the place of a man you choose, except the goalkeeper; the one who leaves takes his implant with him.
+- **R9, refusal**: if New Sheffield plays or simulates without signing him, the day's opponent signs him when they have 900, in place of their outfield player injured for the longest, otherwise the most tired. Before the final, a refusal has no consequence.
+- **R10, rivals**: after each match day, each rival buys in this order as long as they have the money: treatment of a starter, implant for their star, implant for another starter. If they have three equipped starters, they keep their money for a free agent. *Clarified in step 2, to be confirmed by Marco*: they do not treat a starter, except their star, when a substitute of the same role is ready; they equip a different role each time; they make a first purchase before the first match day.
+- **R11, announcement**: the table screen says what the day's opponent is wearing and whom they signed. If they sign a refused player, you learn it before kick-off.
+- **R12, confirmation**: a purchase takes two taps. The first shows the price, the advantage, the drawback and what will be left; the second buys. A purchase is final.
+- **R13, impossible purchase**: the button stays visible, greyed out, with the reason: not enough money, already treated, already equipped.
+- **R14, glow**: an equipped man carries an amber glow on the affected part of the body, during a match, and an icon on the team sheet. The same colour serves all four clubs. *Clarified in step 4, chosen by Marco on 2026-12-22 ("Yes, continue")*: an amber band on the helmet is added, because the shoulders hide the rest in the Classic view.
+- **R15, recruits' look**: a body already sculpted, repainted, with his name and number, from 13 to 19. *Sheet of the thirteen kits liked by Marco on 2026-12-22 ("I like the sheet", said in another session and reported here)*; names kept by Marco on 2026-12-23 ("Yes, keep them"): Corrigan, Adeyemi, Steenkamp, Quarles, Moreau, Takeda, Holloway. The look during a match remains to be confirmed by Marco.
+- **R16, save**: every purchase is saved before it is shown. Closing the page neither gives back nor takes away money. Reloading gives the same free agent and the same opposing purchases again.
+- **R17, old season**: a season saved before credits goes on with zero credits everywhere. A damaged save is ignored, as today.
+- **R18, weight**: over at least 1,000 simulated matches per case, with the same seeds, New Sheffield wins 7 to 13 more matches out of 100 when it spends according to R10 and nobody else spends.
+- **R19, budget**: in simulation, a club makes 0.7 to 1.3 purchases per match.
+- **R20, simple match**: KICK OFF, WATCH and the reference matches stay identical.
+- **R21, phone**: every new screen can be read and tapped at 390 × 664 and at 667 × 320, with touch, keyboard and gamepad.
 
-### Implants proposés
-Réglés à l'étape 2 : sur 2 040 matchs par cas et des saisons neuves, 10,4 victoires de plus sur 100 (marge 2,9) et 1,12 achat par club et par match.
+### Proposed implants
+Tuned in step 2: over 2,040 matches per case and new seasons, 10.4 more wins out of 100 (margin 2.9) and 1.12 purchases per club per match.
 
-| Métier | Implant | Avantage | Défaut |
+| Role | Implant | Advantage | Drawback |
 | :---- | :---- | :---- | :---- |
 | Goalkeeper | Hydraulic Reach Arms | DEF +16, THR +6 | SPD −8 |
 | Tank | Titanium Core | DEF +14, POW +16 | SPD −6 |
@@ -64,9 +64,9 @@ Réglés à l'étape 2 : sur 2 040 matchs par cas et des saisons neuves, 10,4 vi
 | Playmaker | Neural Predictor | INT +14, SPD +12 | DEF −6 |
 | Striker | Reflex Boosters | SPD +10, POW +12 | DEF −8 |
 
-### Joueurs libres proposés
+### Proposed free agents
 
-| Numéro | Nom | Métier |
+| Number | Name | Role |
 | :---- | :---- | :---- |
 | 13 | Corrigan | Enforcer |
 | 14 | Adeyemi | Striker |
@@ -77,37 +77,37 @@ Réglés à l'étape 2 : sur 2 040 matchs par cas et des saisons neuves, 10,4 vi
 | 19 | Holloway | Enforcer |
 
 ## Design
-- **Règles à part** : un module `src/core/purse.ts`, sans écran ni son : recette, prix, achats, choix des rivaux. `src/core/season.ts` l'appelle à la fermeture de la journée.
-- **Recette calculée, jamais devinée** : la feuille de match garde déjà les buts, les blessés, le moment décisif et la promesse[^1].
-- **Effectif de la saison** : aujourd'hui, la liste des hommes d'un club est fixe[^2]. Elle deviendra une lecture de la saison : les douze d'origine, moins ceux qui sont partis, plus les recrues. La feuille d'équipe, la presse, le bilan et la sauvegarde liront tous cette liste. Les hommes partis restent connus, pour que les anciens résultats gardent leurs noms.
-- **Implants** : des attributs modifiés au moment de former l'équipe[^3]. Le moteur du match ne change pas, sauf pour dire à l'affichage qui est équipé.
-- **Lueur** : les corps portent déjà une donnée de lueur par sommet[^5] ; une zone par implant (bras, torse, épaules, genoux, visière, jambes) l'allume, sans repeindre personne.
-- **Recrues** : un corps emprunté et une image à soi, comme les hommes d'Ironport et de Vespera[^6]. L'adversaire de chaque journée est connu d'avance : deux images par recrue suffisent pour les six premières, une pour la finale. Une image se télécharge seulement si l'homme est engagé dans le match à jouer.
-- **Écran** : l'écran de saison actuel reçoit une vue de plus, avec les mêmes boutons et la même navigation. Maquette : `C:/git/projects/SpeedBall/analyse/locker-room-mockup.png`.
+- **Rules apart**: a module `src/core/purse.ts`, with no screen and no sound: takings, prices, purchases, rivals' choices. `src/core/season.ts` calls it when the match day closes.
+- **Takings computed, never guessed**: the match sheet already keeps the goals, the injured, the decisive moment and the promise[^1].
+- **Season roster**: today, a club's list of men is fixed[^2]. It will become something read from the season: the original twelve, minus those who left, plus the recruits. The team sheet, the press, the review and the save will all read that list. The men who left stay known, so that old results keep their names.
+- **Implants**: attributes modified when the team is formed[^3]. The match engine does not change, except to tell the display who is equipped.
+- **Glow**: the bodies already carry a glow value per vertex[^5]; one zone per implant (arms, torso, shoulders, knees, visor, legs) lights it, without repainting anybody.
+- **Recruits**: a borrowed body and an image of their own, like the men of Ironport and Vespera[^6]. The opponent of each match day is known in advance: two images per recruit are enough for the first six, one for the final. An image is downloaded only if the man is involved in the match to be played.
+- **Screen**: the current season screen gets one more view, with the same buttons and the same navigation. Mockup: `C:/git/projects/SpeedBall/analyse/locker-room-mockup.png`.
 
 ## How each constraint in the intent is met
 | Constraint | Met by |
 | :---- | :---- |
-| **Même moteur** : un match simulé suit les règles d'un match joué. | R3 ; les implants passent par les attributs, lus par les deux |
-| **Trois absents au plus** : aucun club ne manque de plus de trois hommes[^4]. | R8 et R9 remplacent un homme par un autre : le club reste à douze, la règle actuelle s'applique |
-| **Téléphone** : chaque écran tient sur un petit téléphone, debout ou couché. | R21 |
-| **Aucun achat réel** : les crédits se gagnent en jouant, jamais avec de l'argent. | R1 et R4 sont les seules entrées d'argent |
-| **Hors périmètre** : transferts, salaires, commanditaires, crédits au sol, implants illégaux, carrière sur plusieurs saisons. | Aucune exigence n'en parle |
-| **Rien d'emprunté** : aucun nom, visuel, texte ou son du jeu de 1990. | Implants tirés du carnet de Marco ; noms des recrues retenus par Marco (concern 3) |
+| **Same engine**: a simulated match follows the rules of a played match. | R3; implants go through the attributes, read by both |
+| **Three absent at most**: no club is missing more than three men[^4]. | R8 and R9 replace one man with another: the club stays at twelve, the current rule applies |
+| **Phone**: every screen fits on a small phone, upright or lying down. | R21 |
+| **No real purchase**: credits are earned by playing, never with money. | R1 and R4 are the only sources of money |
+| **Out of scope**: transfers, salaries, sponsors, credits on the floor, illegal implants, career over several seasons. | No requirement mentions them |
+| **Nothing borrowed**: no name, visual, text or sound from the 1990 game. | Implants taken from Marco's notebook; recruits' names kept by Marco (concern 3) |
 
 ## Open questions from the intent
-- Quel avantage et quel défaut porte l'implant de chaque métier ? À écrire dans la spécification, puis à mesurer. *Proposé* : le tableau des implants, réglé jusqu'à tenir R18.
-- La lueur d'un implant se remarque-t-elle vue d'en haut ? À essayer avant de la généraliser. Reportée, parce que seul un essai en match le dira (concern 2).
-- Quels montants exacts gardent environ un achat par match ? À régler par simulation. *Proposé* : R1, réglée jusqu'à tenir R19. Les prix restent 300, 600 et 900.
+- What advantage and what drawback does each role's implant carry? To be written in the specification, then measured. *Proposed*: the table of implants, tuned until it holds R18.
+- Is an implant's glow noticeable from above? To be tried before generalizing it. Deferred, because only a trial in a match will tell (concern 2).
+- Which exact amounts keep about one purchase per match? To be tuned by simulation. *Proposed*: R1, tuned until it holds R19. The prices stay 300, 600 and 900.
 
 ## Areas of concern
-1. **Le poids des achats** : personne ne sait encore ce que vaut un implant. Proposition : construire les règles sans écran d'abord, mesurer R18 et R19, corriger les tableaux, puis seulement dessiner. Owner : Claude mesure.
-2. **La lueur vue d'en haut** : elle peut se perdre dans la lumière de l'arène ou se confondre avec l'ambre du ballon chargé. Proposition : un essai sur un seul homme, en vue Classic et Broadcast, avant les cinq autres. Si elle ne se voit pas, un anneau au sol la remplace. Owner : Claude essaie, Marco juge.
-3. **Les noms des recrues** : les sept sont inventés ici. Proposition : Marco raye ceux qu'il n'aime pas. Owner : Marco. **Réglé le 2026-12-23** : « Oui, garde-les ».
-4. **Les matchs entre rivaux** : « mêmes règles » (Q5) voudrait un joueur libre pour eux aussi. Il faudrait le peindre dans deux couleurs de plus, pour un homme qu'on verrait rarement. Proposition : ne pas en offrir ces jours-là ; chaque rival a sa chance les deux fois où il t'affronte. Owner : Marco.
-5. **La promesse** : seul New Sheffield parle à la presse, donc lui seul peut toucher les 100 de R1. Proposition : le garder, c'est la récompense d'un risque. Owner : Marco.
-6. **Le poids des images** : treize images, dans les deux tailles, ajoutent environ 6 Mo au site. Un joueur en télécharge une seule à la fois, 0,1 Mo sur téléphone. Owner : Claude.
-7. **La finale** : l'adversaire n'est connu qu'au dernier jour. Peindre la septième recrue dans quatre couleurs coûterait trois images pour un seul match. Proposition : un refus reste sans suite avant la finale. Owner : Marco.
+1. **The weight of purchases**: nobody knows yet what an implant is worth. Proposal: build the rules without a screen first, measure R18 and R19, correct the tables, and only then draw. Owner: Claude measures.
+2. **The glow from above**: it may get lost in the arena's light or be mistaken for the amber of the charged ball. Proposal: a trial on a single man, in the Classic and Broadcast views, before the other five. If it cannot be seen, a ring on the floor replaces it. Owner: Claude tries, Marco judges.
+3. **The recruits' names**: all seven are invented here. Proposal: Marco crosses out the ones he does not like. Owner: Marco. **Settled on 2026-12-23**: "Yes, keep them".
+4. **Matches between rivals**: "same rules" (Q5) would call for a free agent for them too. He would have to be painted in two more colours, for a man you would rarely see. Proposal: offer none on those days; each rival gets its chance both times it faces you. Owner: Marco.
+5. **The promise**: only New Sheffield talks to the press, so only it can earn the 100 of R1. Proposal: keep it, it is the reward for a risk. Owner: Marco.
+6. **The weight of the images**: thirteen images, in both sizes, add about 6 MB to the site. A player downloads only one at a time, 0.1 MB on a phone. Owner: Claude.
+7. **The final**: the opponent is known only on the last day. Painting the seventh recruit in four colours would cost three images for a single match. Proposal: a refusal has no consequence before the final. Owner: Marco.
 
 [^1]: `src/core/season.ts:23`
 [^2]: `src/core/season.ts:30`

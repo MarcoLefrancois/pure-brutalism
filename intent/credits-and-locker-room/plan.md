@@ -1,70 +1,70 @@
-# Plan: The Season, crédits et vestiaire (from intent.md and spec.md)
-Status: accepted by Marco, 2026-12-22 (« Oui, code »).
+# Plan: The Season, credits and locker room (from intent.md and spec.md)
+Status: accepted by Marco, 2026-12-22 ("Yes, code").
 
 ## Files that change
-- `src/core/purse.ts` [NEW] : recette, prix, implants, joueurs libres, achats, choix des rivaux. Aucun écran, aucun son.
-- `src/core/season.ts` [MODIFY] : bourse et effectif dans la saison, liste des hommes lue de la saison, achats des rivaux à la fermeture de la journée, sauvegarde.
-- `src/core/squads.ts` [MODIFY] : un homme peut porter un implant ; les sept joueurs libres.
-- `src/core/match.ts` [MODIFY] : un joueur garde la mention de son implant, pour l'affichage seulement.
-- `src/core/story.ts` [MODIFY] : une recrue partante, numérotée 13 et plus, n'est plus prise pour un remplaçant.
-- `src/game/season.ts` [MODIFY] : reçu, annonce des achats adverses, vestiaire, icône sur la feuille d'équipe ; noms lus de l'effectif.
-- `src/game/main.ts`, `src/game/style.css` [MODIFY] : enchaînement, et les trois écrans de la maquette.
-- `src/game/look.ts`, `src/game/figure.ts` [MODIFY] : la lueur, réglée homme par homme.
-- `src/game/sculpt.ts` [MODIFY] : qui prête son corps à chaque recrue, et une image par club.
-- `tools/sculpt/guests.py` [MODIFY] : numéros 13 à 19, couleurs des quatre clubs ; `public/sculpt/*` [NEW] : treize images de recrues, en deux tailles.
-- `tests/purse.test.ts` [NEW], `tests/season.test.ts`, `tests/feud.test.ts` [MODIFY] : les preuves. `tests/baseline/*` ne change pas.
+- `src/core/purse.ts` [NEW]: takings, prices, implants, free agents, purchases, rivals' choices. No screen, no sound.
+- `src/core/season.ts` [MODIFY]: purse and roster in the season, list of men read from the season, rivals' purchases when the match day closes, save.
+- `src/core/squads.ts` [MODIFY]: a man can carry an implant; the seven free agents.
+- `src/core/match.ts` [MODIFY]: a player keeps the mention of his implant, for display only.
+- `src/core/story.ts` [MODIFY]: a recruit in the starting nine, numbered 13 and up, is no longer taken for a substitute.
+- `src/game/season.ts` [MODIFY]: receipt, announcement of opposing purchases, locker room, icon on the team sheet; names read from the roster.
+- `src/game/main.ts`, `src/game/style.css` [MODIFY]: sequence, and the three screens of the mockup.
+- `src/game/look.ts`, `src/game/figure.ts` [MODIFY]: the glow, set man by man.
+- `src/game/sculpt.ts` [MODIFY]: who lends his body to each recruit, and one image per club.
+- `tools/sculpt/guests.py` [MODIFY]: numbers 13 to 19, colours of the four clubs; `public/sculpt/*` [NEW]: thirteen images of recruits, in two sizes.
+- `tests/purse.test.ts` [NEW], `tests/season.test.ts`, `tests/feud.test.ts` [MODIFY]: the proofs. `tests/baseline/*` does not change.
 
 ## Order of work
-Tout se fait sur la branche locale `locker-room`. Chaque étape se termine par les types, tous les tests, la construction et un commit local.
+Everything is done on the local branch `locker-room`. Each step ends with the types, all the tests, the build and a local commit.
 
-1. **L'argent sur papier** (R1, R3, R4, R6, R7, R8, R9, R10, R16, R17, R20) : `src/core/purse.ts` [NEW], `src/core/season.ts`, `src/core/squads.ts`, `src/core/match.ts` et `src/core/story.ts` [MODIFY]. L'effectif de la saison d'abord, sans aucun achat : tous les tests actuels doivent passer tels quels. Les achats ensuite.
-2. **Peser les achats** (R18, R19) : au moins 1 000 matchs simulés par cas, mêmes graines, calculs répartis en parallèle. Régler les implants, les 6 points des recrues et la recette, jamais les prix 300, 600 et 900. Après trois réglages sans atteindre R18, arrêter et demander à Marco.
-3. **Le fil complet à l'écran** (R2, R5, R11, R12, R13, R21) : reçu, annonce, vestiaire avec les trois dépenses, icône. Les recrues portent d'abord le corps fait par le code, celui qui sert déjà quand une image manque.
-4. **La lueur, sur un seul homme** (R14) : `src/game/look.ts` et `src/game/figure.ts` [MODIFY]. Mercer équipé, vu en Classic et en Broadcast. *Marco juge sur image avant les cinq autres implants.* Si elle ne se voit pas, un anneau au sol la remplace et la spec est corrigée dans le même commit.
-5. **L'allure des recrues** (R15) : Corrigan d'abord, dans deux couleurs, comparé à ses coéquipiers en match ; puis les six autres. Peinture en parallèle, un dossier de travail par image.
-6. **La mesure finale** (R16, R18, R19, R20, R21) : graines neuves, sauvegardes abîmées, saisons complètes au clavier et aux deux formats de téléphone.
-7. **Validation de Marco**, puis fusion dans `main` et mise en ligne pour ses deux téléphones. *Accord réservé à Marco.*
+1. **The money on paper** (R1, R3, R4, R6, R7, R8, R9, R10, R16, R17, R20): `src/core/purse.ts` [NEW], `src/core/season.ts`, `src/core/squads.ts`, `src/core/match.ts` and `src/core/story.ts` [MODIFY]. The season roster first, with no purchase at all: every current test must pass as is. The purchases next.
+2. **Weighing the purchases** (R18, R19): at least 1,000 simulated matches per case, same seeds, computations split in parallel. Tune the implants, the recruits' 6 points and the takings, never the prices 300, 600 and 900. After three tunings without reaching R18, stop and ask Marco.
+3. **The full thread on screen** (R2, R5, R11, R12, R13, R21): receipt, announcement, locker room with the three expenses, icon. The recruits first wear the body made by the code, the one already used when an image is missing.
+4. **The glow, on a single man** (R14): `src/game/look.ts` and `src/game/figure.ts` [MODIFY]. Mercer equipped, seen in Classic and in Broadcast. *Marco judges on an image before the other five implants.* If it cannot be seen, a ring on the floor replaces it and the spec is corrected in the same commit.
+5. **The recruits' look** (R15): Corrigan first, in two colours, compared with his teammates in a match; then the other six. Painting in parallel, one working folder per image.
+6. **The final measurement** (R16, R18, R19, R20, R21): fresh seeds, damaged saves, full seasons with the keyboard and at both phone sizes.
+7. **Marco's validation**, then merge into `main` and going online for his two phones. *Approval reserved for Marco.*
 
 ## Risks
-- **Étape la plus risquée** : la 1. La liste fixe des douze hommes sert à la fatigue, aux blessures, à l'équipe proposée, au bilan et à la sauvegarde. Un oubli ferait jouer un homme parti, ou effacerait une saison. L'effectif change donc seul, avant l'argent.
-- **Effacer une partie en cours** : `revive` jette la saison entière si une donnée manque. Une saison sans bourse doit être complétée avant d'être vérifiée. Preuve : de vraies sauvegardes d'avant les crédits, à chaque journée.
-- **Un homme parti qui revient dans un texte** : anciens résultats, meilleur buteur et rancune gardent son nom ; seuls l'équipe et la presse l'oublient. S'il était le rival attendu, la Blood Feud passe à son remplaçant, comme aujourd'hui pour un blessé.
-- **Le hasard du moteur** : aucun tirage de plus dans un match. Le joueur libre et les achats des rivaux tirent de la graine de la saison.
-- **La lueur partagée** : deux hommes qui ont le même corps partagent aussi sa donnée de lueur. Il faut un réglage par homme, sinon équiper l'un allumerait l'autre.
-- **Le poids sur téléphone** : une image de recrue se télécharge seulement si l'homme est dans le match à jouer.
-- **Option écartée** : peindre les recrues dans le navigateur. Le nom et les couleurs sont dans l'image, et cela ralentirait l'entrée en match des téléphones.
-- **Option écartée** : commencer par l'écran du vestiaire. Il serait beau avant qu'on sache si les achats changent quelque chose.
+- **Riskiest step**: number 1. The fixed list of twelve men serves fatigue, injuries, the proposed team, the review and the save. One oversight would play a man who left, or wipe a season. The roster therefore changes alone, before the money.
+- **Wiping a game in progress**: `revive` throws away the whole season if one value is missing. A season without a purse must be completed before it is checked. Proof: real saves from before credits, at each match day.
+- **A man who left coming back in a text**: old results, top scorer and grudge keep his name; only the team and the press forget him. If he was the expected rival, the Blood Feud passes to his replacement, as today for an injured player.
+- **The engine's randomness**: no extra draw in a match. The free agent and the rivals' purchases draw from the season's seed.
+- **The shared glow**: two men who have the same body also share its glow value. It takes a setting per man, otherwise equipping one would light the other.
+- **Weight on a phone**: a recruit's image is downloaded only if the man is in the match to be played.
+- **Option set aside**: painting the recruits in the browser. The name and the colours are in the image, and it would slow the start of a match on phones.
+- **Option set aside**: starting with the locker room screen. It would be beautiful before we know whether purchases change anything.
 
 ## Proof
-- R1 : test, une feuille de match connue donne chaque ligne et le total, au gagnant, au perdant et en cas de nulle.
-- R2 : test, la somme des lignes égale le total ; navigateur, le reçu après un match joué et un match simulé.
-- R3 : test, la même feuille paie pareil, jouée ou simulée, avec ou sans New Sheffield.
-- R4 : test, 600 au départ, jamais sous zéro sur 200 saisons, rien ne passe à la saison suivante.
-- R5 : navigateur, bouton présent aux six journées et avant la finale, sortie sans achat.
-- R6 : test, léger prêt et non diminué, grave absent encore un match, deuxième soin refusé.
-- R7 : test, un seul par homme, celui de son métier, attributs changés de la valeur du tableau et pas ailleurs.
-- R8 : test, même joueur libre après rechargement, gardien impossible à remplacer, implant perdu avec l'homme parti, club toujours à douze.
-- R9 : test, l'adversaire signe avec 900 et ne signe pas avec 899 ; jamais avant la finale.
-- R10 : test, l'ordre des achats sur des clubs préparés, et aucun achat sans argent.
-- R11 : test, l'annonce nomme chaque achat de l'adversaire du jour et aucun d'un autre club ; navigateur, un refus suivi d'une signature.
-- R12 : navigateur, deux touchers, prix et reste affichés, au toucher, au clavier et à la manette.
-- R13 : navigateur, les trois raisons de refus.
-- R14 : captures en match, un homme équipé à côté d'un homme qui ne l'est pas, même corps, vues Classic et Broadcast.
-- R15 : planche des treize images, face et dos ; nom et numéro lisibles.
-- R16 : test, recharger après chaque achat redonne la même bourse ; navigateur, fermer la page juste après un achat.
-- R17 : test, des saisons enregistrées avant les crédits, à chaque journée, continuent à zéro ; 40 000 altérations sans plantage.
-- R18 : mesure, écart de victoires entre 7 et 13 sur 100, au moins 1 000 matchs par cas.
-- R19 : mesure, de 0,7 à 1,3 achat par club et par match, sur 200 saisons.
-- R20 : les matchs de référence de `tests/baseline`, identiques.
-- R21 : navigateur, chaque écran nouveau en 390 × 664 et 667 × 320, aucun bouton hors de l'écran, texte jamais coupé.
-- **Acceptation globale** : types, tests et construction réussis, aucune erreur dans le navigateur, une saison complète jouée par Marco, et sa réponse à la question « Les décisions entre les matchs changent-elles les matchs ? ».
+- R1: test, a known match sheet gives every line and the total, for the winner, for the loser and in case of a draw.
+- R2: test, the sum of the lines equals the total; browser, the receipt after a played match and a simulated match.
+- R3: test, the same sheet pays the same, played or simulated, with or without New Sheffield.
+- R4: test, 600 at the start, never below zero over 200 seasons, nothing passes to the next season.
+- R5: browser, button present on all six match days and before the final, leaving without a purchase.
+- R6: test, light injury ready and not weakened, serious one absent for one more match, second treatment refused.
+- R7: test, only one per man, that of his role, attributes changed by the value in the table and nowhere else.
+- R8: test, same free agent after a reload, goalkeeper impossible to replace, implant lost with the man who left, club always at twelve.
+- R9: test, the opponent signs with 900 and does not sign with 899; never before the final.
+- R10: test, the order of purchases on prepared clubs, and no purchase without money.
+- R11: test, the announcement names every purchase of the day's opponent and none of another club; browser, a refusal followed by a signing.
+- R12: browser, two taps, price and remainder displayed, with touch, keyboard and gamepad.
+- R13: browser, the three reasons for refusal.
+- R14: captures in a match, an equipped man beside one who is not, same body, Classic and Broadcast views.
+- R15: sheet of the thirteen images, front and back; name and number legible.
+- R16: test, reloading after each purchase gives the same purse; browser, closing the page right after a purchase.
+- R17: test, seasons saved before credits, at each match day, go on at zero; 40,000 alterations with no crash.
+- R18: measurement, win gap between 7 and 13 out of 100, at least 1,000 matches per case.
+- R19: measurement, 0.7 to 1.3 purchases per club per match, over 200 seasons.
+- R20: the reference matches of `tests/baseline`, identical.
+- R21: browser, every new screen at 390 × 664 and 667 × 320, no button off the screen, text never cut off.
+- **Overall acceptance**: types, tests and build pass, no error in the browser, a full season played by Marco, and his answer to the question "Do the decisions between matches change the matches?".
 
 ## Anti-rationalization table
-| Excuse / Tentation de raccourci | Réalité & Garde-fou |
+| Excuse / Tempting shortcut | Reality & Guardrail |
 | :---- | :---- |
-| « L'écart est de 5 victoires, c'est presque 7 » | R18 est un seuil. On règle les implants, ou on demande à Marco. |
-| « 300 matchs suffisent pour voir l'écart » | La marge serait d'environ 8 points, presque tout l'effet cherché. Garder 1 000 matchs par cas et les mêmes graines. |
-| « Personne n'a une vieille sauvegarde » | Le jeu est en ligne et les amis de Marco jouent. Tester chaque journée. |
-| « La lueur se voit bien sur la fiche du joueur » | Elle se juge en match, vue d'en haut. Captures aux deux caméras. |
-| « Un test actuel gêne, je l'ajuste » | L'effectif doit d'abord passer les tests actuels tels quels. |
-| « Les treize images d'un coup, ça ira plus vite » | Un défaut serait peint treize fois. Corrigan d'abord. |
+| "The gap is 5 wins, that is almost 7" | R18 is a threshold. We tune the implants, or we ask Marco. |
+| "300 matches are enough to see the gap" | The margin would be about 8 points, almost the whole effect sought. Keep 1,000 matches per case and the same seeds. |
+| "Nobody has an old save" | The game is online and Marco's friends play. Test every match day. |
+| "The glow shows well on the player's sheet" | It is judged in a match, seen from above. Captures with both cameras. |
+| "A current test is in the way, I will adjust it" | The roster must first pass the current tests as is. |
+| "All thirteen images at once will go faster" | A defect would be painted thirteen times. Corrigan first. |

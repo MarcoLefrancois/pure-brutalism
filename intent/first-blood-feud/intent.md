@@ -1,72 +1,72 @@
-# Intent: The Season, première Blood Feud
-Author: Marco. Status: accepted by Marco, 2026-12-22 (« Je confirme »).
+# Intent: The Season, first Blood Feud
+Author: Marco. Status: accepted by Marco, 2026-12-22 ("I confirm").
 Format: visual
 
 ## At a glance
-- **Delivers** : deux matchs contre Krasnometal Anvil, reliés par une promo et par une rancune née sur le terrain.
-- **Sacrifices** : pas de saison, pas d'autres clubs, pas de crédits ; un match sans blessé ne crée pas de Blood Feud, sauf par une promo agressive.
-- **Key decision** : le deuxième match se sent d'abord par un rival précis qui te cherche.
-- **Status** : acceptée par Marco le 2026-12-22.
+- **Delivers**: two matches against Krasnometal Anvil, linked by a promo and by a grudge born on the floor.
+- **Sacrifices**: no season, no other clubs, no credits; a match without an injury creates no Blood Feud, except through an aggressive promo.
+- **Key decision**: the second match is felt first through one specific rival who comes looking for you.
+- **Status**: accepted by Marco on 2026-12-22.
 
 ```mermaid
 flowchart LR
-  A[Match 1] --> B{Blessure ?}
-  B -->|oui| C[Blood Feud]
-  B -->|non| D[Promo]
+  A[Match 1] --> B{Injury?}
+  B -->|yes| C[Blood Feud]
+  B -->|no| D[Promo]
   C --> D
-  D -->|ton et promesse| E[Match 2]
-  E --> F[Dénouement]
+  D -->|tone and promise| E[Match 2]
+  E --> F[Outcome]
 ```
 
 ## Problem
-- **Question de l'étape** : « Les décisions entre les matchs changent-elles les matchs ? »[^1]
-- **Aucune mémoire** : chaque match repart de zéro, avec les mêmes joueurs au complet[^2].
-- **Un rival sans visage** : 64 % des blessures infligées à New Sheffield viennent d'un Enforcer sans nom.
+- **Question of the stage**: "Do the decisions between matches change the matches?"[^1]
+- **No memory**: every match starts from zero, with the same players at full strength[^2].
+- **A faceless rival**: 64% of the injuries inflicted on New Sheffield come from a nameless Enforcer.
 
 ## Proposed outcome
-- **Histoire** : ce qui est vraiment arrivé dans le match 1 allume la Blood Feud.
-- **Choix** : trois tons de promo, Respectful, Cocky et Aggressive, avec une promesse chacun.
-- **Promesses** : Respectful, aucun titulaire blessé ; Cocky, deux buts de Mercer ; Aggressive, blesser un rival.
-- **Sensation** : dans le match 2, un rival précis cherche le joueur que tu contrôles.
-- **Visages** : tous les joueurs des deux clubs ont un nom, bancs compris.
-- **Jauges** : Crowd Hype et Heat se voient entre les matchs seulement ; en match, on les devine par la foule et le rival.
-- **Fin** : la promesse est jugée, un dénouement tombe, puis c'est fini.
+- **Story**: what really happened in match 1 lights the Blood Feud.
+- **Choice**: three promo tones, Respectful, Cocky and Aggressive, with one promise each.
+- **Promises**: Respectful, no starter injured; Cocky, two goals by Mercer; Aggressive, injure a rival.
+- **Feel**: in match 2, one specific rival goes after the player you control.
+- **Faces**: every player of both clubs has a name, benches included.
+- **Gauges**: Crowd Hype and Heat show between matches only; during a match, you sense them through the crowd and the rival.
+- **Ending**: the promise is judged, an outcome falls, then it is over.
 
 ## Affected users and systems
-- **Marco** : joue les deux matchs et juge si le deuxième est différent.
-- **Le jeu** : le moteur de match, les écrans et le menu.
+- **Marco**: plays both matches and judges whether the second one is different.
+- **The game**: the match engine, the screens and the menu.
 
 ## Constraints
-- Les tons, les promesses et leur mémoire suivent la matrice narrative déjà décidée[^3].
-- Un blessé léger se repose, ou joue avec un risque d'aggravation, comme dans les fiches de carrière[^4].
-- Les noms sont originaux ; Marco les valide avant qu'ils soient acquis.
-- Les matchs gardent leurs règles et leur équilibre validés à l'étape 2.
-- Hors périmètre : calendrier, autres clubs, transferts, crédits, simulation des matchs, Deflect et la surveillance.
+- The tones, the promises and their memory follow the narrative matrix already decided[^3].
+- A lightly injured player rests, or plays with a risk of making it worse, as in the career sheets[^4].
+- The names are original; Marco validates them before they are settled.
+- Matches keep the rules and the balance validated in stage 2.
+- Out of scope: calendar, other clubs, transfers, credits, match simulation, Deflect and surveillance.
 
 ## Open questions
-- Qui est le rival quand la blessure vient d'un joueur lui-même sorti du match, ou quand c'est toi qui as blessé quelqu'un ?
-- Que devient la promesse de Mercer s'il est blessé avant le match 2, ou pendant ?
-- Jusqu'où le rival peut-il te chercher sans défaire l'équilibre et les trois niveaux de difficulté ?
-- Qu'est-ce que Crowd Hype et Heat changent dans le match 2, et de combien ?
-- Que se passe-t-il si on quitte entre les deux matchs ?
-- Par où entre-t-on dans cette histoire depuis le menu ?
+- Who is the rival when the injury comes from a player who went off himself, or when you are the one who injured somebody?
+- What becomes of Mercer's promise if he is injured before match 2, or during it?
+- How far can the rival go after you without undoing the balance and the three difficulty levels?
+- What do Crowd Hype and Heat change in match 2, and by how much?
+- What happens if you quit between the two matches?
+- Where do you enter this story from the menu?
 
 ## Detail
-Ronde 1, réponses de Marco le 2026-12-22 (confiance 3 sur 5) :
-- Q1 : « A — Ce qui est vraiment arrivé dans le match 1 »
-- Q2 : « A — Respectful, Cocky et Aggressive, une promesse chacun »
-- Q3 : « A — Un rival précis qui me cherche »
-- Q4 : « A — Un dénouement, puis c'est fini »
+Round 1, Marco's answers on 2026-12-22 (confidence 3 out of 5):
+- Q1: "A — What really happened in match 1"
+- Q2: "A — Respectful, Cocky and Aggressive, one promise each"
+- Q3: "A — One specific rival who comes looking for me"
+- Q4: "A — An outcome, then it is over"
 
-Ronde 2, réponses de Marco le 2026-12-22 :
-- Q5 : « A — Aucun titulaire blessé, deux buts de Mercer, blesser un rival »
-- Q6 : « A — Le joueur que je contrôle »
-- Q7 : « A — Oui, tu proposes et je valide »
-- Q8 : « A — Seulement entre les matchs »
+Round 2, Marco's answers on 2026-12-22:
+- Q5: "A — No starter injured, two goals by Mercer, injure a rival"
+- Q6: "A — The player I control"
+- Q7: "A — Yes, you propose and I validate"
+- Q8: "A — Only between matches"
 
-Mesures, 1 000 matchs IA contre IA, New Sheffield contre Krasnometal, chances qu'une promesse se réalise sans la viser :
-- Finir sans titulaire blessé : 48 %. Blesser un rival : 49 %. Deux buts de Mercer : 16 %. Un but de Mercer : 52 %. Tenir les trois Breakers : 10 %. Réussir The Guillotine : 8 %.
-- Au moins une blessure dans le match : 80 %. Morozov blessé : 0 %.
+Measurements, 1,000 AI against AI matches, New Sheffield against Krasnometal, chances that a promise comes true without aiming for it:
+- Finishing with no starter injured: 48%. Injuring a rival: 49%. Two goals by Mercer: 16%. One goal by Mercer: 52%. Holding all three Breakers: 10%. Landing The Guillotine: 8%.
+- At least one injury in the match: 80%. Morozov injured: 0%.
 
 [^1]: `C:/git/projects/SpeedBall/analyse/roadmap.md:11`
 [^2]: `src/core/match.ts:175`

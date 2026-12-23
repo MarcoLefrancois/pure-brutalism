@@ -1,39 +1,39 @@
 # PURE BRUTALISM
 
-[![Illustration de PURE BRUTALISM : le numéro 8 des Boilermen tient la balle devant le capitaine d'Anvil, dans l'arène The Iron Boiler](docs/title.jpg)](https://marcolefrancois.github.io/pure-brutalism/)
+[![PURE BRUTALISM illustration: number 8 of the Boilermen holds the ball in front of the Anvil captain, in The Iron Boiler arena](docs/title.jpg)](https://marcolefrancois.github.io/pure-brutalism/)
 
-*Illustration de présentation. Un clic ouvre le jeu.*
+*Title illustration. Click it to open the game.*
 
-Un jeu de sport d'arène original, dans le navigateur : deux clubs, deux mi-temps de 90 secondes, des buts et des coups d'épaule. TypeScript, Three.js et Vite ; le son est synthétisé.
+An original arena sport game in the browser: two clubs, two 90-second halves, goals and shoulder charges. TypeScript, Three.js and Vite; the sound is synthesized.
 
-**Jouer : https://marcolefrancois.github.io/pure-brutalism/** (clavier, manette ou pouces sur un téléphone ; les commandes sont dans le menu CONTROLS).
+**Play: https://marcolefrancois.github.io/pure-brutalism/** (keyboard, gamepad, or thumbs on a phone; the controls are in the CONTROLS menu).
 
-C'est un prototype. L'étape **The Match** est validée. L'étape actuelle, **The Season**, commence par **Blood Feud** : deux matchs reliés par les blessés, ce qu'on dit à la presse et un rival qui se souvient.
+This is a prototype. The **The Match** stage is validated. The current stage, **The Season**, starts with **Blood Feud**: two matches linked by the injured, by what you tell the press and by a rival who remembers.
 
-## Lancer le jeu chez soi
+## Run the game locally
 
 ```powershell
 npm install
-npm run dev      # jeu : http://localhost:5175  banc d'essai : /bench.html
-npm run check    # types et tests
-npm run lab      # 600 matchs simulés : clubs, inversion, miroir
-npm run deploy   # publie la page du jeu, depuis un `main` déjà poussé
+npm run dev      # game: http://localhost:5175  test bench: /bench.html
+npm run check    # types and tests
+npm run lab      # 600 simulated matches: clubs, swapped sides, mirror
+npm run deploy   # publishes the game page, from a `main` that is already pushed
 ```
 
-| Dossier | Rôle |
+| Folder | Role |
 | :--- | :--- |
-| `src/core` | Règles du match, sans affichage ni navigateur. 60 pas par seconde, rejouable à l'identique. |
-| `src/game` | Three.js, son synthétisé, commandes, banc d'essai. |
-| `src/core/story.ts`, `src/game/tale.ts` | Blood Feud : deux matchs reliés par les blessés, la promo, Crowd Hype et Heat. |
-| `src/core/bond.ts`, `src/core/air.ts` | Team Chemistry, puis Crowd Hype et Heat dans la saison. Tout se relit dans les résultats : rien de plus n'est enregistré. |
-| `src/core/loot.ts`, `src/game/loot.ts` | Crédits et armures au sol, en saison seulement : règles, puis affichage. |
-| `tests` | Règles, et 16 matchs complets. `tests/baseline` : 200 matchs simples enregistrés avant The Season, à ne jamais réenregistrer. |
-| `lab.ts`, `person.ts` | Équilibrage : IA contre IA, puis tactiques humaines simples contre l'IA. |
+| `src/core` | Match rules, with no display and no browser. 60 steps per second, replays identically. |
+| `src/game` | Three.js, synthesized sound, controls, test bench. |
+| `src/core/story.ts`, `src/game/tale.ts` | Blood Feud: two matches linked by the injured, the promo, Crowd Hype and Heat. |
+| `src/core/bond.ts`, `src/core/air.ts` | Team Chemistry, then Crowd Hype and Heat in the season. Everything is read back from the results: nothing more is saved. |
+| `src/core/loot.ts`, `src/game/loot.ts` | Credits and armour on the floor, in the season only: rules, then display. |
+| `tests` | Rules, and 16 full matches. `tests/baseline`: 200 simple matches recorded before The Season, never to be recorded again. |
+| `lab.ts`, `person.ts` | Balancing: AI against AI, then simple human tactics against the AI. |
 
-Dans `src/core` : pas de `Math.random`, de `Math.sin` ni d'horloge. Le hasard passe par `random(match)`.
+In `src/core`: no `Math.random`, no `Math.sin`, no clock. Chance goes through `random(match)`.
 
-Jeu sans joueur humain : http://localhost:5175/?demo
+Game without a human player: http://localhost:5175/?demo
 
-## Affichage
-`look.ts` : peinture en aplats, contour noir, arête néon · `ink.ts` : le même trait sur l'arène · `body.ts` : corps et armures par archétype · `figure.ts` : squelette, démarche, chutes, plongeons · `/celebrations.html` : les six célébrations en boucle · `/sheet.html?a=run&role=Tank` : planche d'une action (`run`, `stop`, `tackle`, `down`, `dive`) · `overloads.ts` : trappes, icônes et effets des Overloads · `stage.ts` et `crowd.ts` : The Iron Boiler et sa foule · `logo.ts`, `screens.ts` et `menu.ts` : titre, menu, réglages et présentation · touche `C` : caméra Broadcast ou Classic.
-Le panneau du navigateur bride les pages masquées (10 à 14 images par seconde) : ne mesurer la fluidité que panneau affiché.
+## Display
+`look.ts`: flat paint, black outline, neon edge · `ink.ts`: the same line work on the arena · `body.ts`: bodies and armour by archetype · `figure.ts`: skeleton, gait, falls, dives · `/celebrations.html`: the six celebrations in a loop · `/sheet.html?a=run&role=Tank`: contact sheet of one action (`run`, `stop`, `tackle`, `down`, `dive`) · `overloads.ts`: hatches, icons and effects of the Overloads · `stage.ts` and `crowd.ts`: The Iron Boiler and its crowd · `logo.ts`, `screens.ts` and `menu.ts`: title, menu, settings and introduction · `C` key: Broadcast or Classic camera.
+The browser pane throttles hidden pages (10 to 14 frames per second): measure smoothness only while the pane is showing.

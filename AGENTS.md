@@ -1,5 +1,12 @@
-# PURE BRUTALISM : code
+# PURE BRUTALISM: code
 
-- Lire `README.md`, puis `C:\git\projects\SpeedBall\analyse\roadmap.md` : un système hors de l'étape en cours ne se code pas.
-- `src/core` reste sans affichage et rejouable à l'identique (règles au bas du README).
-- Avant de remettre : `npm run check`, puis jouer dans le navigateur.
+- Read `README.md`, then `C:\git\projects\SpeedBall\analyse\roadmap.md`: a system outside the current stage does not get coded.
+- `src/core` stays free of display and replays identically (rules at the bottom of the README).
+- Before handing over: `npm run check`, then play in the browser.
+
+## Language: English only
+- Every note in this repository is written in English: `README.md`, `AGENTS.md`, everything under `intent/`, code comments, commit messages, branch names, issues, pull requests, release notes and the repository description.
+- This holds even when the conversation with Marco is in French: talk in French, write here in English.
+- Marco's words are quoted in English translation. The answers of 2026-12-22 and 2026-12-23 under `intent/` were given in French; the originals are in the git history.
+- Pages under `intent/` named `*-overview.html` are generated from their `.md`: correct the `.md`, regenerate, and keep the page's own labels in English too.
+- Working notes in `C:\git\projects\SpeedBall` stay in French. Translate what moves from there to here.

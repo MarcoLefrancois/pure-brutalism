@@ -1,121 +1,121 @@
-# Intent: The Season, crédits et vestiaire
-Author: Marco. Status: accepted by Marco, 2026-12-22 (« je confirme l'intention, écris la spécification »).
+# Intent: The Season, credits and locker room
+Author: Marco. Status: accepted by Marco, 2026-12-22 ("I confirm the intent, write the specification").
 Format: visual
 
 ## At a glance
-- **Delivers** : entre deux matchs, une recette à lire et trois façons de la dépenser, pour les quatre clubs.
-- **Sacrifices** : ni ferveur durable, ni marché de transferts, ni salaires ; tout s'efface à la fin de la saison.
-- **Key decision** : le spectacle des deux clubs paie les deux clubs ; le gagnant touche une prime.
-- **Status** : acceptée par Marco le 2026-12-22 ; aucun code.
+- **Delivers**: between two matches, takings to read and three ways to spend them, for all four clubs.
+- **Sacrifices**: no lasting fervour, no transfer market, no salaries; everything is wiped at the end of the season.
+- **Key decision**: the show put on by both clubs pays both clubs; the winner gets a bonus.
+- **Status**: accepted by Marco on 2026-12-22; no code.
 
 ```mermaid
 flowchart LR
-  M[Match joué ou simulé] --> R[Recette du spectacle]
-  R --> V[Vestiaire]
-  V --> S[Soin 300]
+  M[Match played or simulated] --> R[Takings from the show]
+  R --> V[Locker room]
+  V --> S[Treatment 300]
   V --> I[Implant 600]
-  V --> H[Recrue 900]
-  S --> N[Match suivant]
+  V --> H[Recruit 900]
+  S --> N[Next match]
   I --> N
   H --> N
 ```
 
 ## Problem
-- **Question de l'étape** : « Les décisions entre les matchs changent-elles les matchs ? »[^1]
-- **Peu de choix** : entre deux matchs, on choisit seulement qui joue et qui se repose[^2].
-- **Aucun remède** : 2,41 blessés par match sur 200 saisons simulées, et rien d'autre à faire qu'attendre[^3].
+- **Question of the stage**: "Do the decisions between matches change the matches?"[^1]
+- **Few choices**: between two matches, you choose only who plays and who rests[^2].
+- **No remedy**: 2.41 injured per match over 200 simulated seasons, and nothing to do but wait[^3].
 
 ## Proposed outcome
-- **Trois dépenses** : soigner un blessé, équiper un joueur, engager un remplaçant, avec le même argent.
-- **Budget serré** : soin 300, implant 600, recrue 900, pour environ 675 par match et 600 en poche au départ ; on peut aussi garder ses crédits pour plus gros.
-- **Le spectacle paie** : une note par match (buts et blessés des deux clubs, revirement, promesse tenue, prime au gagnant), remise à zéro ensuite.
-- **Même calcul partout** : un match simulé rapporte autant qu'un match joué.
-- **Adversaires** : les trois autres clubs dépensent selon les mêmes règles, et on apprend leurs achats avant de les affronter.
-- **Soin** : il rend un blessé un match plus tôt, une seule fois par blessure.
-- **Implant** : un seul par joueur, un par métier, avec un avantage et un défaut ; il luit sur le corps en match et porte une icône sur la feuille d'équipe.
-- **Recrue** : un joueur libre différent s'offre avant chaque match, à prendre ou à laisser ; corps déjà sculpté, repeint, avec son nom et son numéro. Elle remplace un homme choisi, jusqu'à la fin de la saison.
-- **Refus** : l'adversaire du jour peut engager le joueur libre refusé, s'il a l'argent.
-- **Poids visé** : un club qui dépense bien gagne environ 10 matchs de plus sur 100 qu'un club égal qui ne dépense rien.
-- **Saison neuve** : crédits, équipement et recrues s'effacent à la fin de la saison.
-- **Saison déjà commencée** : elle continue, avec zéro crédit pour les quatre clubs.
+- **Three expenses**: treat an injured player, equip a player, sign a substitute, with the same money.
+- **Tight budget**: treatment 300, implant 600, recruit 900, for about 675 per match and 600 in pocket at the start; you can also keep your credits for something bigger.
+- **The show pays**: one rating per match (goals and injuries of both clubs, turnaround, promise kept, bonus for the winner), reset afterwards.
+- **Same computation everywhere**: a simulated match earns as much as a played one.
+- **Opponents**: the other three clubs spend by the same rules, and you learn what they bought before facing them.
+- **Treatment**: it brings an injured player back one match earlier, once per injury.
+- **Implant**: only one per player, one per role, with an advantage and a drawback; it glows on the body during a match and carries an icon on the team sheet.
+- **Recruit**: a different free agent is on offer before each match, take it or leave it; a body already sculpted, repainted, with his name and number. He replaces a man you choose, until the end of the season.
+- **Refusal**: the day's opponent can sign the refused free agent, if they have the money.
+- **Target weight**: a club that spends well wins about 10 more matches out of 100 than an equal club that spends nothing.
+- **New season**: credits, equipment and recruits are wiped at the end of the season.
+- **Season already started**: it goes on, with zero credits for all four clubs.
 
 ## Affected users and systems
-- **Joueurs** : ceux du site public, sur ordinateur et téléphone, y compris avec une saison commencée.
-- **Jeu** : règles de la saison, sauvegarde, écrans entre les matchs, corps des recrues, lueur des implants.
+- **Players**: those of the public site, on computer and phone, including with a season already started.
+- **Game**: season rules, save, screens between matches, recruits' bodies, glow of the implants.
 
 ## Constraints
-- **Même moteur** : un match simulé suit les règles d'un match joué.
-- **Trois absents au plus** : aucun club ne manque de plus de trois hommes[^4].
-- **Téléphone** : chaque écran tient sur un petit téléphone, debout ou couché.
-- **Aucun achat réel** : les crédits se gagnent en jouant, jamais avec de l'argent.
-- **Hors périmètre** : transferts, salaires, commanditaires, crédits au sol, implants illégaux, carrière sur plusieurs saisons.
-- **Rien d'emprunté** : aucun nom, visuel, texte ou son du jeu de 1990.
+- **Same engine**: a simulated match follows the rules of a played match.
+- **Three absent at most**: no club is missing more than three men[^4].
+- **Phone**: every screen fits on a small phone, upright or lying down.
+- **No real purchase**: credits are earned by playing, never with money.
+- **Out of scope**: transfers, salaries, sponsors, credits on the floor, illegal implants, career over several seasons.
+- **Nothing borrowed**: no name, visual, text or sound from the 1990 game.
 
 ## Open questions
-- Quel avantage et quel défaut porte l'implant de chaque métier ? À écrire dans la spécification, puis à mesurer.
-- La lueur d'un implant se remarque-t-elle vue d'en haut ? À essayer avant de la généraliser.
-- Quels montants exacts gardent environ un achat par match ? À régler par simulation.
+- What advantage and what drawback does each role's implant carry? To be written in the specification, then measured.
+- Is an implant's glow noticeable from above? To be tried before generalizing it.
+- Which exact amounts keep about one purchase per match? To be tuned by simulation.
 
 ## Detail
-<!-- Ce que les puces courtes ont laissé : réponses citées en entier, mesures, notes d'entretien. Rien ne se perd ; « Aucun. » s'il n'y a rien. Les définitions des notes de bas de page viennent en fin de fichier, une par source : « [^1]: `chemin:ligne` ». -->
+<!-- What the short bullets left out: answers quoted in full, measurements, interview notes. Nothing is lost; "None." if there is nothing. The footnote definitions come at the end of the file, one per source: "[^1]: `path:line`". -->
 
-Ronde 1, réponses de Marco le 2026-12-22 (confiance 5 sur 5) :
-- Q1 : « A — Soigner, équiper, engager un remplaçant »
-- Q2 : « A — Budget libre mais serré : environ un achat par match »
-- Q3 : « A — Le spectacle : la foule paie, gagner aide, une promesse tenue aussi »
-- Q4 : « A — Rien : chaque saison repart à neuf »
+Round 1, Marco's answers on 2026-12-22 (confidence 5 out of 5):
+- Q1: "A — Treat, equip, sign a substitute"
+- Q2: "A — Free but tight budget: about one purchase per match"
+- Q3: "A — The show: the crowd pays, winning helps, a promise kept does too"
+- Q4: "A — Nothing: every season starts afresh"
 
-Ronde 2, réponses de Marco le 2026-12-22 (confiance 5 sur 5) :
-- Q5 : « A — Oui, mêmes règles, et on l'apprend avant de les affronter »
-- Q6 : « A — Il rend un blessé un match plus tôt »
-- Q7 : « A — Un implant par joueur, un implant par métier, avec un avantage et un défaut »
-- Q8 : « A — Un joueur libre différent s'offre avant chaque match, à prendre ou à laisser »
+Round 2, Marco's answers on 2026-12-22 (confidence 5 out of 5):
+- Q5: "A — Yes, same rules, and you learn it before facing them"
+- Q6: "A — It brings an injured player back one match earlier"
+- Q7: "A — One implant per player, one implant per role, with an advantage and a drawback"
+- Q8: "A — A different free agent is on offer before each match, take it or leave it"
 
-Ronde 3, réponses de Marco le 2026-12-22 (confiance 4 sur 5) :
-- Q9 : « A — Une note de spectacle par match, remise à zéro »
-- Q10 : « A — Oui, même calcul partout »
-- Q11 : « A — Des corps déjà sculptés, repeints, avec leur nom et leur numéro »
-- Q12 : « A — Une lueur sur le corps en match, et une icône sur la feuille d'équipe »
+Round 3, Marco's answers on 2026-12-22 (confidence 4 out of 5):
+- Q9: "A — One show rating per match, reset to zero"
+- Q10: "A — Yes, same computation everywhere"
+- Q11: "A — Bodies already sculpted, repainted, with their name and number"
+- Q12: "A — A glow on the body during a match, and an icon on the team sheet"
 
-À essayer : la lueur d'un implant se remarque-t-elle depuis la caméra Classic, vue d'en haut ?
+To try: is an implant's glow noticeable from the Classic camera, seen from above?
 
-Mesure du 2026-12-22, règles actuelles, 48 saisons simulées (1 248 recettes de club) : 3,49 buts et 2,32 blessés par match, les deux clubs réunis ; un moment décisif dans les 30 dernières secondes d'une mi-temps, à partir de la deuxième, dans 21 % des matchs. Recette d'essai, moyenne 675 crédits dans les deux cas :
-- Tout le spectacle compte pour les deux clubs (300 + 40 par but + 50 par blessé + 100 si la fin bascule + 200 au gagnant) : gagnant 776, perdant 576 ; premier du classement 727, dernier 619.
-- Chacun est payé pour ses coups (300 + 80 par but marqué + 100 par adversaire blessé + 100 + 200) : gagnant 849, perdant 502 ; premier 758, dernier 585.
-La promesse tenue n'est pas comptée dans ces essais.
+Measurement of 2026-12-22, current rules, 48 simulated seasons (1,248 club takings): 3.49 goals and 2.32 injured per match, both clubs together; a decisive moment in the last 30 seconds of a half, from the second one on, in 21% of matches. Trial takings, average 675 credits in both cases:
+- The whole show counts for both clubs (300 + 40 per goal + 50 per injury + 100 if the ending swings + 200 to the winner): winner 776, loser 576; first in the table 727, last 619.
+- Each is paid for its own blows (300 + 80 per goal scored + 100 per opponent injured + 100 + 200): winner 849, loser 502; first 758, last 585.
+The promise kept is not counted in these trials.
 
-Ronde 4, le 2026-12-22, acceptée par délégation : « prends tes recommandations pour la ronde 4 »
-- Q13 : « A — Tout le spectacle, des deux côtés ; le gagnant a une prime »
-- Q14 : « A — Trois paliers : soin 300, implant 600, recrue 900 »
-- Q15 : « A — Elle remplace un homme que je choisis, jusqu'à la fin de la saison »
-- Q16 : « A — Elle continue, et les crédits partent de zéro pour les quatre clubs »
+Round 4, on 2026-12-22, accepted by delegation: "take your recommendations for round 4"
+- Q13: "A — The whole show, on both sides; the winner has a bonus"
+- Q14: "A — Three tiers: treatment 300, implant 600, recruit 900"
+- Q15: "A — He replaces a man I choose, until the end of the season"
+- Q16: "A — It goes on, and credits start from zero for all four clubs"
 
-Les sections « Constraints » et « Open questions » sont une proposition de Claude, acceptée par Marco avec l'intention.
+The "Constraints" and "Open questions" sections are a proposal by Claude, accepted by Marco with the intent.
 
-Ronde 5, le 2026-12-22, acceptée par délégation : « prends tes recommandations pour la ronde 5 »
-- Q17 : « A — 600 crédits, de quoi acheter un implant avant le premier match »
-- Q18 : « A — Non, un seul soin par blessure »
-- Q19 : « A — Ton adversaire du jour peut l'engager, s'il a l'argent »
-- Q20 : « A — Environ 10 de plus sur 100 matchs »
+Round 5, on 2026-12-22, accepted by delegation: "take your recommendations for round 5"
+- Q17: "A — 600 credits, enough to buy an implant before the first match"
+- Q18: "A — No, a single treatment per injury"
+- Q19: "A — Your opponent of the day can sign him, if they have the money"
+- Q20: "A — About 10 more out of 100 matches"
 
-Revue de contrôle, 2026-12-22 :
+Control review, 2026-12-22:
 
-| Point | État | Par quoi |
+| Point | State | By what |
 | :--- | :--- | :--- |
-| Environnements | couvert | ordinateur et téléphone, site public |
-| Rayon d'impact et données | couvert | saison commencée gardée (Q16) |
-| Ordre et concurrence | couvert | recette, achats, achats adverses annoncés, match |
-| Preuve réelle | couvert | cible de Q20 mesurée par simulation, puis essai de Marco |
-| Opérations omises | reporté à la spec | ordre d'achat des trois rivaux ; joueur libre des matchs entre rivaux |
-| Erreurs | reporté à la spec | sauvegarde abîmée, page fermée pendant un achat |
-| Transformations de données | couvert | crédits ajoutés à une ancienne sauvegarde (Q16) |
-| Valeurs exactes | couvert | 300, 600, 900 et 600 au départ, à régler par simulation |
-| Interdits | couvert | section Constraints |
-| Chemin nominal | couvert | lire la recette, dépenser ou garder, jouer |
-| Exceptions et rejets | couvert | pas assez d'argent, un soin par blessure, un implant par joueur |
-| Mode dégradé | sans objet | jeu hors serveur, sauvegarde locale |
-| États d'interface | reporté à la spec | maquette du vestiaire avant tout code |
-| Ajouts de Marco | aucun | champ libre vide aux rondes 3 à 5 |
+| Environments | covered | computer and phone, public site |
+| Blast radius and data | covered | season already started is kept (Q16) |
+| Order and concurrency | covered | takings, purchases, opposing purchases announced, match |
+| Real proof | covered | target of Q20 measured by simulation, then Marco's trial |
+| Omitted operations | deferred to the spec | order of purchase of the three rivals; free agent for matches between rivals |
+| Errors | deferred to the spec | damaged save, page closed during a purchase |
+| Data transformations | covered | credits added to an old save (Q16) |
+| Exact values | covered | 300, 600, 900 and 600 at the start, to be tuned by simulation |
+| Prohibitions | covered | Constraints section |
+| Happy path | covered | read the takings, spend or keep, play |
+| Exceptions and rejections | covered | not enough money, one treatment per injury, one implant per player |
+| Degraded mode | not applicable | game without a server, local save |
+| Interface states | deferred to the spec | mockup of the locker room before any code |
+| Marco's additions | none | free field empty in rounds 3 to 5 |
 
 [^1]: `C:/git/projects/SpeedBall/analyse/roadmap.md:11`
 [^2]: `src/core/season.ts:11`
