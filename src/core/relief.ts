@@ -1,0 +1,74 @@
+import { ALL, ours, table, type Club, type Season } from './season';
+import { CLUBS, better, type Member, type Role } from './squads';
+import { crew } from './purse';
+import { LAST, ageOf, mark } from './years';
+import { roll } from './story';
+
+/** Men leave when they are too old, and a boy of the same trade and the same country takes the place. Rules only: no screen, no sound, no clock. */
+
+/** One place in a club that changed hands. `slot`: the place among the twelve. `other`: the boy who was turned away. */
+export interface Relief { /** The first season he plays. */ year: number; club: Club; slot: number; /** Who left. */ out: string; number: number; other: number; /** What each of the two has in him, from 0 to 3. Nobody is told. */ tops: [number, number]; /** I have not chosen yet: the first of them stands in. */ open?: true }
+
+/** The boys of each club, two for each man who leaves in the first five winters. They wear 26 and up. */
+const BOYS: [string, string, Role][][] = [
+  [['Hartley', 'Bagshaw', 'Tank'], ['Tordoff', 'Kirkby', 'Disruptor'], ['Aldred', 'Fenwick', 'Playmaker'], ['Sugden', 'Marsden', 'Disruptor']],
+  [['Baranov', 'Shubin', 'Enforcer'], ['Tarasov', 'Gusev', 'Enforcer'], ['Bykov', 'Rudakov', 'Tank'], ['Belov', 'Yashkin', 'Playmaker']],
+  [['Lennox', 'Abernethy', 'Disruptor'], ['Drummond', 'Kerr', 'Tank'], ['Nairn', 'Falconer', 'Striker'], ['Buchan', 'Ogilvie', 'Goalkeeper'], ['Trevose', 'Sinclair', 'Playmaker'], ['Laidlaw', 'Geddes', 'Striker']],
+  [['Hollis', 'Marchetti', 'Striker'], ['Tate', 'Beaumont', 'Striker'], ['Maddox', 'Kessler', 'Enforcer'], ['Lawson', 'Ybarra', 'Disruptor'], ['Stroud', 'Hargrove', 'Enforcer']],
+  [['Nygaard', 'Holm', 'Disruptor'], ['Berglund', 'Strand', 'Enforcer']],
+  [['Roig', 'Medina', 'Striker'], ['Aguirre', 'Salas', 'Enforcer'], ['Llorente', 'Pons', 'Playmaker'], ['Casals', 'Moya', 'Goalkeeper'], ['Valdes', 'Rius', 'Striker']],
+];
+export const FIRST = 26, /** After them come the sons and nephews of the first twelve, who were never painted. */ KIN = 50;
+const LINEAGE = ['II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX'];
+/** How far under his trade a boy starts, in each of the two numbers it is made of. */
+export const GREEN = 5;
+/** Points he may learn in all, by what he has in him, and how many boys in ten have it: in an ordinary club, in the last two of the table, in the first two. */
+export const RISE = [10, 16, 24, 32] as const;
+export const LUCK = { middle: [3, 4, 2, 1], low: [1, 4, 3, 2], high: [4, 4, 1.5, 0.5] };
+/** The scout is one step off one time in four. */
+export const BLUR = 0.25;
+
+const made = new Map<Club, Member[]>();
+/** Everybody who may ever come up in a club. */
+export function boys(c: Club): Member[] {
+  let l = made.get(c); if (l) return l; const club = CLUBS[c], boy = (name: string, role: Role, number: number): Member => ({ role, number, name, home: [-5, 0], attr: better(role, -GREEN), from: club.land });
+  l = BOYS[c].flatMap(([a, b, role], i) => [boy(a, role, FIRST + i * 2), boy(b, role, FIRST + i * 2 + 1)]); LINEAGE.forEach((n, g) => [...club.members, ...club.bench!].forEach((p, i) => l!.push(boy(`${p.name} ${n}`, p.role, KIN + g * 12 + i)))); made.set(c, l); return l;
+}
+export const boyOf = (c: Club, number: number): Member | undefined => boys(c).find((p) => p.number === number);
+const names = new Set<string>(); /** Whether some club may one day call up a boy of this name. */
+export function isBoy(name: string): boolean { if (!names.size) for (const c of ALL) for (const p of boys(c)) names.add(p.name!); return names.has(name); }
+/** The line of the ledger that brought this man in. */
+export const arrivalOf = (s: Pick<Season, 'relief'>, name: string): Relief | undefined => s.relief?.find((r) => boyOf(r.club, r.number)?.name === name);
+
+/** This season is his last: he has said so. */
+export const leaving = (s: Season, p: Member): boolean => (ageOf(s, p.name) ?? 0) >= LAST[p.role];
+/** The season that ended was the last of some. Changes the new one, `n`, before its first day: a boy in each empty place, and what was bought for the man who left goes with him. */
+export function relieve(s: Season, n: Season): void {
+  const rank = table(s).map((r) => r.club), me = ours(n), dice = roll((s.root ?? s.seed) ^ (n.year! * 7919));
+  for (const c of ALL) for (const [slot, p] of crew(n, c).entries()) {
+    if (!leaving(s, p)) continue; const used = new Set((n.relief ?? []).filter((r) => r.club === c).flatMap((r) => [r.number, r.other])), [a, b] = boys(c).filter((q) => q.role === p.role && !used.has(q.number)); if (!b) continue;
+    const at = rank.indexOf(c), luck = at < 2 ? LUCK.high : at > 3 ? LUCK.low : LUCK.middle, draw = () => { let v = dice() * 10; const i = luck.findIndex((w) => (v -= w) < 0); return i < 0 ? 0 : i; };
+    n.buys = n.buys.filter((q) => q.club !== c || q.number !== p.number);
+    n.relief = [...(n.relief ?? []), { year: n.year!, club: c, slot, out: p.name!, number: a.number, other: b.number, tops: [draw(), draw()], ...(c === me && { open: true as const }) }];
+  }
+  for (const c of ALL) { const here = new Set(crew(n, c).map((p) => p.number)); n.buys = n.buys.filter((q) => q.club !== c || q.deal !== 'fit' || here.has(q.number)); }
+}
+/** The first place of my club still waiting for my word. */
+export const waiting = (s: Season): Relief | undefined => s.relief?.find((r) => r.open);
+/** I take one of the two. The other is never seen again. */
+export function choose(s: Season, r: Relief, number: number): void {
+  if (!r.open || (number !== r.number && number !== r.other)) return; delete r.open; if (number === r.number) return;
+  const men = s.men[r.club]; men[number] = men[r.number]; delete men[r.number]; r.other = r.number; r.number = number; r.tops.reverse();
+}
+/** What the scout believes of a boy, from 0 to 3. The same answer every time he is asked. */
+export function hint(s: Pick<Season, 'root' | 'seed'>, r: Relief, number: number): number {
+  const top = r.tops[number === r.number ? 0 : 1], dice = roll((s.root ?? s.seed) ^ mark(boyOf(r.club, number)!.name!) ^ 0x5bd1); if (dice() >= BLUR) return top; const off = top + (dice() < 0.5 ? -1 : 1); return off < 0 ? 1 : off > 3 ? 2 : off;
+}
+/** A file from the shelf: every place was taken by a boy of that club, once. */
+export function sound(s: Season): boolean {
+  if (s.relief === undefined) return true; const seen = new Set<string>(), int = (v: unknown, lo: number, hi: number) => Number.isInteger(v) && (v as number) >= lo && (v as number) <= hi;
+  return Array.isArray(s.relief) && s.relief.every((r) => {
+    if (!r || !int(r.club, 0, 5) || !int(r.year, 1, s.year ?? 0) || !int(r.slot, 0, 11) || typeof r.out !== 'string' || !Array.isArray(r.tops) || r.tops.length !== 2 || !r.tops.every((t) => int(t, 0, 3)) || (r.open !== undefined && (r.open !== true || r.club !== ours(s)))) return false;
+    const a = boyOf(r.club, r.number), b = boyOf(r.club, r.other), k = [`${r.club}/${r.number}`, `${r.club}/${r.other}`]; if (!a || !b || a === b || a.role !== b.role || k.some((q) => seen.has(q))) return false; k.forEach((q) => seen.add(q)); return true;
+  });
+}

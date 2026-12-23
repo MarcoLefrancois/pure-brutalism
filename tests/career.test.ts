@@ -1,3 +1,4 @@
+import { leaving } from '../src/core/relief';
 import { describe, expect, it } from 'vitest';
 import { chemistry } from '../src/core/bond';
 import { BEFORE, buy, crew, honest, known, market, offer, spare } from '../src/core/purse';
@@ -19,7 +20,7 @@ function busy(seed: number, c: Club): Season {
 
 describe('the year after', () => {
   for (const c of ALL) it(`keeps the men, the implants and the credits of club ${c}`, () => {
-    const s = busy(20 + c, c), n = next(s, 99); expect(yearOf(n)).toBe(2076); expect(names(n, c)).toEqual(names(s, c)); expect(crew(n, c).map((p) => p.implant)).toEqual(crew(s, c).map((p) => p.implant));
+    const s = busy(20 + c, c), n = next(s, 99); expect(yearOf(n)).toBe(2076); const stays = crew(s, c).filter((p) => !leaving(s, p)), here = crew(n, c).filter((p) => !n.relief!.some((r) => r.club === c && r.number === p.number)); expect(here.map((p) => p.name)).toEqual(stays.map((p) => p.name)); expect(here.map((p) => p.implant)).toEqual(stays.map((p) => p.implant));
     expect(n.purse[c]).toBe(s.purse[c]); expect(n.results).toEqual([]); expect(n.day).toBe(0); for (const k of ALL) for (const p of crew(n, k)) expect(n.men[k][p.number]).toEqual({ energy: 100, miss: 0, grave: false });
     expect(revive(JSON.stringify(n))).toEqual(n);
   });

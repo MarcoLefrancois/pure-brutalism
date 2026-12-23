@@ -31,8 +31,8 @@ export const STATS: [keyof Attributes, string][] = [['AGR', 'Aggression'], ['ATT
 export const restOf = (club: number) => CLUBS[club].club.replace(new RegExp(`\\b${CLUBS[club].short}\\b`, 'i'), '').trim();
 /** His portrait in the colours of this club. The stars and the Boilermen are at the root, the others in a folder of their club. */
 export const face = (name: string, club = 0): string => `./portraits/${club && !(name in LINES) ? `${CLUBS[club].short.toLowerCase()}/` : ''}${name.toLowerCase()}.webp`;
-/** Whether there is one: every man who can ever wear them has his. */
-export const pictured = (p: Member, club: number): boolean => known(club as Index).some((q) => q.name === p.name);
+/** Whether there is one: every man who can ever wear them has his, but the sons and nephews who come up after five winters. */
+export const pictured = (p: Member, club: number): boolean => known(club as Index).some((q) => q.name === p.name) && !p.name!.includes(' ');
 export const starOf = (club: number) => CLUBS[club].members.find((p) => p.star)!;
 
 const $ = (id: string) => document.getElementById(id)!;

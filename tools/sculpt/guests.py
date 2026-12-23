@@ -1,5 +1,5 @@
 """Ironport, Vespera, Valkyrion (frost) and Tarragona (forge) wear the armour of men already sculpted, in their own paint: another man's body and face, his own number, name
-and helmet. So do the boys who come up when a man is sold (21 to 25), the men sold to us, and the men without a club, once in our colours and once in those of the club that may sign them instead. Who borrows from whom is written in src/game/sculpt.ts ("iron_two:anvil_twelve")."""
+and helmet. So do the boys who come up when a man is sold (21 to 25) or grows too old (26 and up), the men sold to us, and the men without a club, once in our colours and once in those of the club that may sign them instead. Who borrows from whom is written in src/game/sculpt.ts ("iron_two:anvil_twelve")."""
 import cv2, importlib, numpy as np, retouch as R, bench as B, anvil as A
 def paint(dye, pale, start=135):
     """A colour under the same light as the painting: pale where the painter put a highlight."""
@@ -11,13 +11,15 @@ CLUB = {'iron': dict(dye=paint((.24, .93, 1.42), (.36, .46, .52), 150), cloth=(.
         'frost': dict(dye=paint((2.7, 2.62, 2.5), (1.1, 1.1, 1.08), 120), cloth=(.95, .62, .42), strip=False, mark=(1.4, .95, .4)),
         'forge': dict(dye=paint((.34, 1.16, .92), (.4, .56, .5), 145), cloth=(.6, .74, .8), strip=True, mark=(.15, .62, 1.6)),
         'free': dict(kit=A.kit(ours=True), mark=(1.3, 1.1, .4)), 'anvil': dict(kit=A.kit(), mark=(.3, .28, 1.25))}
-NUMBER = 'zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty twentyone twentytwo twentythree twentyfour twentyfive'.split()
-# Three of the men without a club are darker than the painting they borrow.
-SKIN = {14: (.42, .46, .52), 16: (.55, .6, .66), 19: (.46, .5, .56)}
+NUMBER = 'zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty twentyone twentytwo twentythree twentyfour twentyfive twentysix twentyseven twentyeight twentynine thirty thirtyone thirtytwo thirtythree thirtyfour thirtyfive thirtysix thirtyseven'.split()
+# Some are darker than the painting they borrow: three men without a club, by number, and a few of the boys, by file.
+SKIN = {'free_twentynine': (.55, .6, .66), 'free_thirtytwo': (.44, .48, .54), 'iron_thirtyone': (.46, .5, .56), 'night_twentysix': (.44, .48, .54), 'night_thirty': (.55, .6, .66), 'night_thirtyfour': (.46, .5, .56), 'forge_thirtyfive': (.6, .65, .7), 14: (.42, .46, .52), 16: (.55, .6, .66), 19: (.46, .5, .56)}
 def tan(im, tone):
     f = im.astype(np.float32); b, g, r = (f[..., i] for i in range(3)); top = np.maximum(r, 1); a = np.clip(((r - b) / top - .22) / .12, 0, 1) * np.clip((g / top - .4) / .1, 0, 1) * np.clip((.9 - g / top) / .06, 0, 1) * np.clip((r - 40) / 30, 0, 1)
     a = cv2.GaussianBlur(a, (0, 0), 1.2)[..., None]; return np.clip(f * (1 - a) + f * np.array(tone, np.float32) * a, 0, 255).astype(np.uint8)
 FIGURE = {3: ('defenseman2.jpeg', 0), 4: ('LeftWingMidfield.jpeg', 5.7), 5: ('CenterMidfield.jpeg', 0), 6: ('LeftWingMidFiler.jpeg', 0), 7: ('RightWingMidFiler.jpeg', 8.3), 8: ('RightWingFoward.jpeg', 13)}
+# Bodies painted with their own number on: a boy's goes over it.
+KEEPS = {**{b: B.heavy for b in ('one', 'anvil_one', 'two', 'anvil_two', 'three')}, 'nine': B.light, 'anvil_nine': B.light}
 def dress(name, folder, body):
     """Before the lender's marks are read: whatever number he stencils becomes this man's, and his red war paint takes the club's colour."""
     club, n = CLUB[name.split('_')[0]], NUMBER.index(name.split('_')[1]); own, drawn, stain = R.figure, B.figure, A.stain
@@ -25,14 +27,21 @@ def dress(name, folder, body):
     R.figure = lambda *_: fig(); B.figure = lambda *_: fig()
     A.stain = lambda IM, shapes, tint, *rest: stain(IM, shapes, club['mark'] if tint[2] > 2 * tint[0] else tint, *rest)
     more = {}
-    if n in SKIN:
-        seen, his = R.picture, importlib.import_module(body + '_marks').RETOUCH; R.picture = lambda *a: tan(seen(*a), SKIN[n])
+    tone = SKIN.get(name) or SKIN.get(n)
+    if tone:
+        seen, his = R.picture, importlib.import_module(body + '_marks').RETOUCH; R.picture = lambda *a: tan(seen(*a), tone)
         def retouch(IM, folder):
-            for v in IM: IM[v][:] = tan(IM[v], SKIN[n])
+            for v in IM: IM[v][:] = tan(IM[v], tone)
             his(IM, folder)
             # Number 9's figure was painted with him: nothing replaces it unless it is asked for.
             if body in ('nine', 'anvil_nine'): B.light(IM, n)
         more['RETOUCH'] = retouch
+    if n > 25 and body in KEEPS:
+        after = more.get('RETOUCH') or getattr(importlib.import_module(body + '_marks'), 'RETOUCH', lambda *_: None)
+        def renumber(IM, folder):
+            after(IM, folder)
+            if not (tone and body in ('nine', 'anvil_nine')): KEEPS[body](IM, n)
+        more['RETOUCH'] = renumber
     if 'kit' in club: return dict(KIT=club['kit'], SIZE=(2048, 1024), **more)
     return dict(**more, KIT=A.kit(strip=club['strip'], dye=club['dye'], cloth=np.array(club['cloth'], np.float32)), SIZE=(2048, 1024))
 CLAMP = [(778,290),(784,283),(876,283),(882,290),(882,338),(858,338),(856,317),(803,317),(800,338),(778,338)]

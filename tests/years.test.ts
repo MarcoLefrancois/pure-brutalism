@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { crew, known } from '../src/core/purse';
 import { ALL, CLUBS, close, enter, isFinal, mine, next, over, revive, sheet, start, today, type Season, type Sheet } from '../src/core/season';
+import { isBoy } from '../src/core/relief';
 import { FREE, WANTED } from '../src/core/squads';
 import { AGES, CEILINGS, LEGS, ageOf, aged, ceiling, deeds, stageOf, wear, winter } from '../src/core/years';
 
@@ -11,11 +12,11 @@ const year = (s: Season, men: number, o: Partial<Sheet> = {}): Season => { while
 const man = (s: Season, name: string) => crew(s, 0).find((p) => p.name === name)!;
 
 describe('the years', () => {
-  it('know the age of everybody who may ever play, and of nobody else', () => { const names = new Set(ALL.flatMap((c) => known(c).map((p) => p.name!))); expect(new Set(Object.keys(AGES))).toEqual(names); expect(names.size).toBe(72 + FREE.length + WANTED.length); });
+  it('know the age of everybody who may ever play, and of nobody else', () => { const names = new Set(ALL.flatMap((c) => known(c).map((p) => p.name!)).filter((n) => !isBoy(n))); expect(new Set(Object.keys(AGES))).toEqual(names); expect(names.size).toBe(72 + FREE.length + WANTED.length); });
   it('give every club one man in his last season, one at the least', () => { const last = { Goalkeeper: 38, Tank: 34, Enforcer: 34, Disruptor: 35, Playmaker: 37, Striker: 35 }; for (const c of CLUBS) expect([...c.members, ...c.bench!].filter((p) => AGES[p.name!] >= last[p.role]), c.short).toHaveLength(1); });
   it('change nobody in a first season', () => { const s = start(1); for (const c of ALL) for (const p of [...CLUBS[c].members, ...CLUBS[c].bench!]) expect(aged(s, p)).toBe(p); });
   it('take legs, breath and strength from the old, never the head or the arm', () => {
-    const s = year(start(2), 9), n = next(s, 3), was = man(s, 'Garrick').attr, is = man(n, 'Garrick').attr; expect(ageOf(n, 'Garrick')).toBe(35); for (const k of LEGS) expect(is[k]).toBeLessThan(was[k]); for (const k of ['INT', 'THR', 'DEF', 'ATT', 'AGR'] as const) expect(is[k]).toBe(was[k]);
+    const s = year(start(2), 9), n = next(s, 3), was = man(s, 'Boothroyd').attr, is = man(n, 'Boothroyd').attr; expect(ageOf(n, 'Boothroyd')).toBe(32); for (const k of LEGS) expect(is[k]).toBeLessThan(was[k]); for (const k of ['INT', 'THR', 'DEF', 'ATT', 'AGR'] as const) expect(is[k]).toBe(was[k]);
     expect(man(n, 'Mercer').attr).toEqual(man(s, 'Mercer').attr);
   });
   it('teach the young who play, and nothing to those who sit', () => { const s = year(start(2), 9), n = next(s, 3); expect(man(n, 'Priestley').attr.SPD).toBeGreaterThan(man(s, 'Priestley').attr.SPD); expect(man(n, 'Wragg').attr).toEqual(man(s, 'Wragg').attr); });

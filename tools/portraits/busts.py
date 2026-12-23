@@ -2,6 +2,7 @@
 
 uv run --with pillow --with numpy --with opencv-python-headless python tools/portraits/busts.py <folder> [contact sheet]
 then open sheet.html?a=busts&club=<0 to 5>&to=http://127.0.0.1:5299 on the dev server, six times, in a tab 1100 by 1100. It stops by itself after the sixth club. A folder that already holds the pictures is used as it is.
+Add &boys=1 to the address for the boys who come up when a man grows too old, in a folder of their own: nobody else is touched.
 The Boilermen's portraits are in public/portraits, the others' in a folder of their club. A man with no paint of his own in a club is our portrait of him, dyed with the formulas of portraits.py."""
 import os, re, sys, cv2, numpy as np
 from http.server import BaseHTTPRequestHandler, HTTPServer
@@ -39,9 +40,9 @@ if __name__ == '__main__':
     if not os.listdir(sys.argv[1]):
         s = HTTPServer(('127.0.0.1', 5299), Take); s.clubs = 0; s.timeout = 120
         while s.clubs < 6: s.handle_request()
-    seen = sorted({tuple(f.split('-')[:2]) for f in os.listdir(sys.argv[1])}); done = [(c, n, bust(c, n)) for c, n in seen if n not in STARS and c != 'boilermen']
-    done += [(c, n, bust(c, n, False)) for c in PAINT if c != 'boilermen' for n in FREE + list(SOLD) if (c, n) not in seen]; done.sort(key=lambda q: list(PAINT).index(q[0]))
-    for c, n, p in done: os.makedirs(os.path.join(OUT, c), exist_ok=True); p.save(os.path.join(OUT, c, n + '.webp'), quality=82, method=6)
+    seen = sorted({tuple(f.split('-')[:2]) for f in os.listdir(sys.argv[1])}); young = not any(n in FREE for _, n in seen); done = [(c, n, bust(c, n)) for c, n in seen if young or (n not in STARS and c != 'boilermen')]
+    done += [(c, n, bust(c, n, False)) for c in PAINT if not young and c != 'boilermen' for n in FREE + list(SOLD) if (c, n) not in seen]; done.sort(key=lambda q: list(PAINT).index(q[0]))
+    for c, n, p in done: to = OUT if c == 'boilermen' else os.path.join(OUT, c); os.makedirs(to, exist_ok=True); p.save(os.path.join(to, n + '.webp'), quality=82, method=6)
     print({c: sum(q[0] == c for q in done) for c in PAINT})
     if len(sys.argv) > 2:
         k = 12; sheet = Image.new('RGB', (205 * k, 245 * -(-len(done) // k))); [sheet.paste(p.resize((200, 240)), (205 * (i % k), 245 * (i // k))) for i, (*_, p) in enumerate(done)]; sheet.save(sys.argv[2], quality=88)

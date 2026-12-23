@@ -1,6 +1,7 @@
 import type { Season } from './season';
 import { STRONG, type Attributes, type Member, type Role } from './squads';
-import { known } from './purse';
+import { crew, known } from './purse';
+import { RISE, arrivalOf, isBoy, sound } from './relief';
 import { roll } from './story';
 
 /** What the years do to a man, from one season to the next. Rules only: no screen, no sound, no clock. */
@@ -27,6 +28,10 @@ export const CEILINGS: readonly [points: number, men: number][] = [[6, 3], [10, 
 /** How hard a trade is on a body, and what goes first. The head and the arm stay. */
 export const WEAR: Record<Role, number> = { Goalkeeper: 1.5, Tank: 3, Enforcer: 3, Disruptor: 2.2, Playmaker: 1, Striker: 1.5 };
 export const LEGS: readonly (keyof Attributes)[] = ['SPD', 'STA', 'POW'];
+/** The age at which a man plays his last season. */
+export const LAST: Record<Role, number> = { Goalkeeper: 38, Tank: 34, Enforcer: 34, Disruptor: 35, Playmaker: 37, Striker: 35 };
+/** A veteran of the same trade among the nine makes a boy learn faster. */
+export const MENTOR = 1.15;
 /** No number ever leaves these bounds, the implant aside. */
 export const BOUNDS = [30, 99] as const;
 
@@ -35,13 +40,18 @@ export type Drift = Record<string, Partial<Attributes>>;
 /** Matches, goals, and men sent to the crane in the seasons before this one. */
 export type Past = Record<string, [matches: number, goals: number, blows: number]>;
 
-export const ageOf = (s: Pick<Season, 'year'>, name = ''): number | undefined => (name in AGES ? AGES[name] + (s.year ?? 0) : undefined);
+/** Nothing for a boy who has not come up. */
+export function ageOf(s: Pick<Season, 'year' | 'relief'>, name = ''): number | undefined { if (Object.hasOwn(AGES, name)) return AGES[name] + (s.year ?? 0); const r = arrivalOf(s, name); return r && greenAge(name) + (s.year ?? 0) - r.year; }
+/** How old a boy is when he comes up: 18, 19 or 20. */
+export const greenAge = (name: string): number => 18 + (Math.abs(mark(name)) % 3);
+/** Too old by now, wherever he was. */
+export const retired = (s: Pick<Season, 'year' | 'relief'>, p: Member): boolean => (ageOf(s, p.name) ?? 0) > LAST[p.role];
 /** The man as he is this season. In a first season, exactly as he was written. */
 export function aged(s: Pick<Season, 'year' | 'drift'>, p: Member): Member {
   const d = s.drift?.[p.name ?? '']; if (!d) return p; const attr = { ...p.attr };
   for (const [k, v] of Object.entries(d) as [keyof Attributes, number][]) attr[k] = Math.max(BOUNDS[0], Math.min(BOUNDS[1], Math.round(attr[k] + v))); return { ...p, attr };
 }
-const mark = (name: string): number => [...name].reduce((n, c) => (n * 31 + c.charCodeAt(0)) | 0, 7);
+export const mark = (name: string): number => [...name].reduce((n, c) => (n * 31 + c.charCodeAt(0)) | 0, 7);
 /** Drawn once for a whole career: the same man goes further in one than in another. */
 export function ceiling(root: number, name: string): number { let v = roll(root ^ mark(name))() * 10; for (const [points, men] of CEILINGS) if ((v -= men) < 0) return points; return CEILINGS[CEILINGS.length - 1][0]; }
 /** Points lost in each of his legs, breath and strength over one season. */
@@ -61,17 +71,18 @@ export function deeds(s: Season): Past {
 export function winter(s: Season): { drift: Drift; past: Past } {
   const did = deeds(s), drift: Drift = structuredClone(s.drift ?? {}), past: Past = structuredClone(s.past ?? {}), root = s.root ?? s.seed, round = (v: number) => Math.round(v * 10) / 10;
   for (const [name, d] of Object.entries(did)) { const q = (past[name] ??= [0, 0, 0]); d.forEach((v, i) => { q[i] += v; }); }
-  const men = new Map<string, Member>(); for (const c of [0, 1, 2, 3, 4, 5] as const) for (const p of known(c)) men.set(p.name!, p);
+  const men = new Map<string, Member>(); for (const c of [0, 1, 2, 3, 4, 5] as const) for (const p of known(c)) if (ageOf(s, p.name) !== undefined) men.set(p.name!, p);
+  const led = new Set<string>(); for (const c of [0, 1, 2, 3, 4, 5] as const) { const l = crew(s, c), old = l.slice(0, 9).filter((p) => stageOf(ageOf(s, p.name)!) === 'slowing').map((p) => p.role); for (const p of l) if (old.includes(p.role)) led.add(p.name!); }
   for (const [name, p] of men) {
     const age = ageOf(s, name)!, d = drift[name] ?? {}, add = (k: keyof Attributes, v: number) => { if (v) { d[k] = round((d[k] ?? 0) + v); drift[name] = d; } };
-    if (stageOf(age) === 'learning') { const [m, g, b] = did[name] ?? [0, 0, 0], keys = STRONG[p.role], room = ceiling(root, name) - keys.reduce((n, k) => n + (d[k] ?? 0), 0), v = Math.min(Math.max(0, room), (m * LESSON.match + g * LESSON.goal + b * LESSON.blow) / LESSON.point); for (const k of keys) add(k, round(v / keys.length)); }
+    if (stageOf(age) === 'learning') { const [m, g, b] = did[name] ?? [0, 0, 0], keys = STRONG[p.role], top = arrivalOf(s, name)?.tops[0], room = (top === undefined ? ceiling(root, name) : RISE[top]) - keys.reduce((n, k) => n + (d[k] ?? 0), 0), v = Math.min(Math.max(0, room), ((m * LESSON.match + g * LESSON.goal + b * LESSON.blow) * (led.has(name) ? MENTOR : 1)) / LESSON.point); for (const k of keys) add(k, round(v / keys.length)); }
     else { const v = round(wear(p.role, age, aged(s, p).attr.STA)); for (const k of LEGS) add(k, -v); }
   }
   return { drift, past };
 }
 /** A file from the shelf: only men who exist, only numbers that can be. */
-export function sane(s: Pick<Season, 'year' | 'drift' | 'past' | 'root'>): boolean {
-  const book = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v) && Object.keys(v).every((n) => Object.hasOwn(AGES, n)); if (!s.year) return !s.drift && !s.past && s.root === undefined;
-  return (s.root === undefined || Number.isInteger(s.root)) && (s.drift === undefined || (book(s.drift) && Object.values(s.drift).every((d) => !!d && typeof d === 'object' && Object.entries(d).every(([k, v]) => ['AGR', 'ATT', 'DEF', 'SPD', 'THR', 'POW', 'STA', 'INT'].includes(k) && Number.isFinite(v) && Math.abs(v) <= 200))))
+export function sane(s: Season): boolean {
+  const book = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v) && Object.keys(v).every((n) => Object.hasOwn(AGES, n) || isBoy(n)); if (!s.year) return !s.relief && !s.drift && !s.past && s.root === undefined;
+  return sound(s) && (s.root === undefined || Number.isInteger(s.root)) && (s.drift === undefined || (book(s.drift) && Object.values(s.drift).every((d) => !!d && typeof d === 'object' && Object.entries(d).every(([k, v]) => ['AGR', 'ATT', 'DEF', 'SPD', 'THR', 'POW', 'STA', 'INT'].includes(k) && Number.isFinite(v) && Math.abs(v) <= 200))))
     && (s.past === undefined || (book(s.past) && Object.values(s.past).every((q) => Array.isArray(q) && q.length === 3 && q.every((v) => Number.isInteger(v) && v >= 0))));
 }

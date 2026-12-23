@@ -79,7 +79,7 @@ export function fitted(p: Member): Member {
 /** Men without a club, one for every match of mine. Each is better than most at his own trade. */
 export const EDGE = 10;
 export const STRONG: Record<Role, [keyof Attributes, keyof Attributes]> = { Goalkeeper: ['DEF', 'INT'], Tank: ['POW', 'DEF'], Enforcer: ['POW', 'AGR'], Disruptor: ['ATT', 'DEF'], Playmaker: ['THR', 'INT'], Striker: ['SPD', 'THR'] };
-const better = (role: Role, by: number): Attributes => { const attr = { ...ARCHETYPE[role] }; for (const k of STRONG[role]) attr[k] += by; return attr; };
+export const better = (role: Role, by: number): Attributes => { const attr = { ...ARCHETYPE[role] }; for (const k of STRONG[role]) attr[k] += by; return attr; };
 export const FREE: Member[] = ([['Corrigan', 'Enforcer', 'Britain'], ['Adeyemi', 'Striker', 'Nigeria'], ['Steenkamp', 'Tank', 'South Africa'], ['Quarles', 'Disruptor', 'USA'], ['Moreau', 'Playmaker', 'France'], ['Takeda', 'Striker', 'Japan'], ['Holloway', 'Enforcer', 'Britain']] as [string, Role, string][]).map(([name, role, from], i) => ({ role, number: 13 + i, name, home: [-5, 0], attr: better(role, EDGE), from }));
 /** The six clubs of the season, mine first. */
 export const CLUBS = [BOILERMEN, ANVIL, IRONPORT, VESPERA, VALKYRION, TARRAGONA] as const;
