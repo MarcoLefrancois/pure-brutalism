@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="intent-sha256" content="8c29a23b00553f0e2d0c88cdfa141433f7f9f32baa1873ed2f08d69df6dcee2e">
+<meta name="generator" content="intent-sdlc render_canvas.py">
+<title>The Season, crédits et vestiaire</title>
+<style>
+:root{--bg:#faf9f5;--card:#efe9de;--ink:#141413;--muted:#5e5d59;--accent:#b5603f;--ok:#2f8f7d;--line:#d8d2c4}
+@media (prefers-color-scheme: dark){:root{--bg:#1f1e1d;--card:#2b2a27;--ink:#f0eee6;--muted:#b7b5ab;--accent:#e0906f;--ok:#6cc5b2;--line:#45433e}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 system-ui,"Segoe UI",sans-serif;padding:24px 16px}
+.wrap{max-width:1100px;margin:0 auto}
+.kicker{color:var(--accent);font-weight:600;letter-spacing:.04em;font-size:12px;text-transform:uppercase}
+h1{font-size:26px;line-height:1.25;margin:4px 0 4px}
+.sub{color:var(--muted);margin:0 0 14px}
+.status{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+.pill{border:1px solid var(--line);border-radius:999px;padding:2px 10px;font-size:13px}
+.pill.ok{border-color:var(--ok)}.pill.warn{border-color:var(--accent)}
+.summary{background:var(--card);border-left:4px solid var(--accent);padding:12px 16px;margin-bottom:18px}
+.summary p{margin:2px 0}.summary strong.k{color:var(--accent)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.card{background:var(--card);border-radius:10px;padding:14px 16px;min-width:0}
+.card h2{font-size:15px;margin:0 0 6px}
+.card ul{margin:0;padding-left:18px}.card li{margin:2px 0}
+.wide{grid-column:1/-1}
+.diagram{overflow-x:auto;margin:4px 0 10px}.diagram svg{max-width:100%;height:auto}
+.diagram-note{color:var(--muted);font-size:12px;margin:0 0 6px}
+pre.mermaid-source{background:var(--bg);border:1px dashed var(--line);border-radius:8px;padding:10px 12px;margin:0 0 10px;overflow-x:auto;font:13px/1.45 ui-monospace,Consolas,monospace}
+code{font:13px ui-monospace,Consolas,monospace;background:var(--bg);padding:0 4px;border-radius:4px}
+.src{color:var(--muted);font-size:12px;margin-top:16px}
+.full{margin:0 0 18px}
+.full summary{cursor:pointer;color:var(--accent);font-weight:600}
+.full .open{color:var(--muted);font-size:13px;margin:8px 0 6px}
+.full .open a{color:var(--accent)}
+pre.markdown{background:var(--card);border-radius:8px;padding:12px 14px;margin:0;overflow-x:auto;white-space:pre-wrap;font:13px/1.5 ui-monospace,Consolas,monospace}
+@media (max-width:720px){.grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="kicker">Intention · credits-and-locker-room</div>
+<h1>The Season, crédits et vestiaire</h1>
+<p class="sub">entre deux matchs, une recette à lire et trois façons de la dépenser, pour les quatre clubs.</p>
+<div class="status"><span class="pill ok">acceptée par Marco le 2026-12-22 ; aucun code.</span><span class="pill warn">3 questions ouvertes</span><span class="pill">Author: Marco. Status: accepted by Marco, 2026-12-22 (« je confirme l'intention, écris la spécification »).</span></div>
+<details class="full"><summary>Version complète (markdown)</summary><p class="open">Le texte intégral de <code>intent.md</code>, détail et sources compris, tel qu'accepté. <a href="intent.md">Ouvrir intent.md</a> (depuis le dossier du chantier) ; on corrige toujours <code>intent.md</code>, puis on régénère ce canevas.</p><pre class="markdown"># Intent: The Season, crédits et vestiaire
+Author: Marco. Status: accepted by Marco, 2026-12-22 (« je confirme l'intention, écris la spécification »).
+Format: visual
+
+## At a glance
+- **Delivers** : entre deux matchs, une recette à lire et trois façons de la dépenser, pour les quatre clubs.
+- **Sacrifices** : ni ferveur durable, ni marché de transferts, ni salaires ; tout s'efface à la fin de la saison.
+- **Key decision** : le spectacle des deux clubs paie les deux clubs ; le gagnant touche une prime.
+- **Status** : acceptée par Marco le 2026-12-22 ; aucun code.
+
+```mermaid
+flowchart LR
+  M[Match joué ou simulé] --&gt; R[Recette du spectacle]
+  R --&gt; V[Vestiaire]
+  V --&gt; S[Soin 300]
+  V --&gt; I[Implant 600]
+  V --&gt; H[Recrue 900]
+  S --&gt; N[Match suivant]
+  I --&gt; N
+  H --&gt; N
+```
+
+## Problem
+- **Question de l'étape** : « Les décisions entre les matchs changent-elles les matchs ? »[^1]
+- **Peu de choix** : entre deux matchs, on choisit seulement qui joue et qui se repose[^2].
+- **Aucun remède** : 2,41 blessés par match sur 200 saisons simulées, et rien d'autre à faire qu'attendre[^3].
+
+## Proposed outcome
+- **Trois dépenses** : soigner un blessé, équiper un joueur, engager un remplaçant, avec le même argent.
+- **Budget serré** : soin 300, implant 600, recrue 900, pour environ 675 par match et 600 en poche au départ ; on peut aussi garder ses crédits pour plus gros.
+- **Le spectacle paie** : une note par match (buts et blessés des deux clubs, revirement, promesse tenue, prime au gagnant), remise à zéro ensuite.
+- **Même calcul partout** : un match simulé rapporte autant qu'un match joué.
+- **Adversaires** : les trois autres clubs dépensent selon les mêmes règles, et on apprend leurs achats avant de les affronter.
+- **Soin** : il rend un blessé un match plus tôt, une seule fois par blessure.
+- **Implant** : un seul par joueur, un par métier, avec un avantage et un défaut ; il luit sur le corps en match et porte une icône sur la feuille d'équipe.
+- **Recrue** : un joueur libre différent s'offre avant chaque match, à prendre ou à laisser ; corps déjà sculpté, repeint, avec son nom et son numéro. Elle remplace un homme choisi, jusqu'à la fin de la saison.
+- **Refus** : l'adversaire du jour peut engager le joueur libre refusé, s'il a l'argent.
+- **Poids visé** : un club qui dépense bien gagne environ 10 matchs de plus sur 100 qu'un club égal qui ne dépense rien.
+- **Saison neuve** : crédits, équipement et recrues s'effacent à la fin de la saison.
+- **Saison déjà commencée** : elle continue, avec zéro crédit pour les quatre clubs.
+
+## Affected users and systems
+- **Joueurs** : ceux du site public, sur ordinateur et téléphone, y compris avec une saison commencée.
+- **Jeu** : règles de la saison, sauvegarde, écrans entre les matchs, corps des recrues, lueur des implants.
+
+## Constraints
+- **Même moteur** : un match simulé suit les règles d'un match joué.
+- **Trois absents au plus** : aucun club ne manque de plus de trois hommes[^4].
+- **Téléphone** : chaque écran tient sur un petit téléphone, debout ou couché.
+- **Aucun achat réel** : les crédits se gagnent en jouant, jamais avec de l'argent.
+- **Hors périmètre** : transferts, salaires, commanditaires, crédits au sol, implants illégaux, carrière sur plusieurs saisons.
+- **Rien d'emprunté** : aucun nom, visuel, texte ou son du jeu de 1990.
+
+## Open questions
+- Quel avantage et quel défaut porte l'implant de chaque métier ? À écrire dans la spécification, puis à mesurer.
+- La lueur d'un implant se remarque-t-elle vue d'en haut ? À essayer avant de la généraliser.
+- Quels montants exacts gardent environ un achat par match ? À régler par simulation.
+
+## Detail
+&lt;!-- Ce que les puces courtes ont laissé : réponses citées en entier, mesures, notes d'entretien. Rien ne se perd ; « Aucun. » s'il n'y a rien. Les définitions des notes de bas de page viennent en fin de fichier, une par source : « [^1]: `chemin:ligne` ». --&gt;
+
+Ronde 1, réponses de Marco le 2026-12-22 (confiance 5 sur 5) :
+- Q1 : « A — Soigner, équiper, engager un remplaçant »
+- Q2 : « A — Budget libre mais serré : environ un achat par match »
+- Q3 : « A — Le spectacle : la foule paie, gagner aide, une promesse tenue aussi »
+- Q4 : « A — Rien : chaque saison repart à neuf »
+
+Ronde 2, réponses de Marco le 2026-12-22 (confiance 5 sur 5) :
+- Q5 : « A — Oui, mêmes règles, et on l'apprend avant de les affronter »
+- Q6 : « A — Il rend un blessé un match plus tôt »
+- Q7 : « A — Un implant par joueur, un implant par métier, avec un avantage et un défaut »
+- Q8 : « A — Un joueur libre différent s'offre avant chaque match, à prendre ou à laisser »
+
+Ronde 3, réponses de Marco le 2026-12-22 (confiance 4 sur 5) :
+- Q9 : « A — Une note de spectacle par match, remise à zéro »
+- Q10 : « A — Oui, même calcul partout »
+- Q11 : « A — Des corps déjà sculptés, repeints, avec leur nom et leur numéro »
+- Q12 : « A — Une lueur sur le corps en match, et une icône sur la feuille d'équipe »
+
+À essayer : la lueur d'un implant se remarque-t-elle depuis la caméra Classic, vue d'en haut ?
+
+Mesure du 2026-12-22, règles actuelles, 48 saisons simulées (1 248 recettes de club) : 3,49 buts et 2,32 blessés par match, les deux clubs réunis ; un moment décisif dans les 30 dernières secondes d'une mi-temps, à partir de la deuxième, dans 21 % des matchs. Recette d'essai, moyenne 675 crédits dans les deux cas :
+- Tout le spectacle compte pour les deux clubs (300 + 40 par but + 50 par blessé + 100 si la fin bascule + 200 au gagnant) : gagnant 776, perdant 576 ; premier du classement 727, dernier 619.
+- Chacun est payé pour ses coups (300 + 80 par but marqué + 100 par adversaire blessé + 100 + 200) : gagnant 849, perdant 502 ; premier 758, dernier 585.
+La promesse tenue n'est pas comptée dans ces essais.
+
+Ronde 4, le 2026-12-22, acceptée par délégation : « prends tes recommandations pour la ronde 4 »
+- Q13 : « A — Tout le spectacle, des deux côtés ; le gagnant a une prime »
+- Q14 : « A — Trois paliers : soin 300, implant 600, recrue 900 »
+- Q15 : « A — Elle remplace un homme que je choisis, jusqu'à la fin de la saison »
+- Q16 : « A — Elle continue, et les crédits partent de zéro pour les quatre clubs »
+
+Les sections « Constraints » et « Open questions » sont une proposition de Claude, acceptée par Marco avec l'intention.
+
+Ronde 5, le 2026-12-22, acceptée par délégation : « prends tes recommandations pour la ronde 5 »
+- Q17 : « A — 600 crédits, de quoi acheter un implant avant le premier match »
+- Q18 : « A — Non, un seul soin par blessure »
+- Q19 : « A — Ton adversaire du jour peut l'engager, s'il a l'argent »
+- Q20 : « A — Environ 10 de plus sur 100 matchs »
+
+Revue de contrôle, 2026-12-22 :
+
+| Point | État | Par quoi |
+| :--- | :--- | :--- |
+| Environnements | couvert | ordinateur et téléphone, site public |
+| Rayon d'impact et données | couvert | saison commencée gardée (Q16) |
+| Ordre et concurrence | couvert | recette, achats, achats adverses annoncés, match |
+| Preuve réelle | couvert | cible de Q20 mesurée par simulation, puis essai de Marco |
+| Opérations omises | reporté à la spec | ordre d'achat des trois rivaux ; joueur libre des matchs entre rivaux |
+| Erreurs | reporté à la spec | sauvegarde abîmée, page fermée pendant un achat |
+| Transformations de données | couvert | crédits ajoutés à une ancienne sauvegarde (Q16) |
+| Valeurs exactes | couvert | 300, 600, 900 et 600 au départ, à régler par simulation |
+| Interdits | couvert | section Constraints |
+| Chemin nominal | couvert | lire la recette, dépenser ou garder, jouer |
+| Exceptions et rejets | couvert | pas assez d'argent, un soin par blessure, un implant par joueur |
+| Mode dégradé | sans objet | jeu hors serveur, sauvegarde locale |
+| États d'interface | reporté à la spec | maquette du vestiaire avant tout code |
+| Ajouts de Marco | aucun | champ libre vide aux rondes 3 à 5 |
+
+[^1]: `C:/git/projects/SpeedBall/analyse/roadmap.md:11`
+[^2]: `src/core/season.ts:11`
+[^3]: `intent/mini-season/plan.md:44`
+[^4]: `src/core/season.ts:15`
+</pre></details>
+<div class="summary"><p><strong class="k">Delivers</strong> : entre deux matchs, une recette à lire et trois façons de la dépenser, pour les quatre clubs.</p><p><strong class="k">Sacrifices</strong> : ni ferveur durable, ni marché de transferts, ni salaires ; tout s'efface à la fin de la saison.</p><p><strong class="k">Key decision</strong> : le spectacle des deux clubs paie les deux clubs ; le gagnant touche une prime.</p></div>
+<div class="grid">
+<section class="card"><h2>1 · Problem</h2><ul><li><strong>Question de l'étape</strong> : « Les décisions entre les matchs changent-elles les matchs ? »</li><li><strong>Peu de choix</strong> : entre deux matchs, on choisit seulement qui joue et qui se repose.</li><li><strong>Aucun remède</strong> : 2,41 blessés par match sur 200 saisons simulées, et rien d'autre à faire qu'attendre.</li></ul></section>
+<section class="card"><h2>2 · Proposed outcome</h2><ul><li><strong>Trois dépenses</strong> : soigner un blessé, équiper un joueur, engager un remplaçant, avec le même argent.</li><li><strong>Budget serré</strong> : soin 300, implant 600, recrue 900, pour environ 675 par match et 600 en poche au départ ; on peut aussi garder ses crédits pour plus gros.</li><li><strong>Le spectacle paie</strong> : une note par match (buts et blessés des deux clubs, revirement, promesse tenue, prime au gagnant), remise à zéro ensuite.</li><li><strong>Même calcul partout</strong> : un match simulé rapporte autant qu'un match joué.</li><li><strong>Adversaires</strong> : les trois autres clubs dépensent selon les mêmes règles, et on apprend leurs achats avant de les affronter.</li><li><strong>Soin</strong> : il rend un blessé un match plus tôt, une seule fois par blessure.</li><li><strong>Implant</strong> : un seul par joueur, un par métier, avec un avantage et un défaut ; il luit sur le corps en match et porte une icône sur la feuille d'équipe.</li><li><strong>Recrue</strong> : un joueur libre différent s'offre avant chaque match, à prendre ou à laisser ; corps déjà sculpté, repeint, avec son nom et son numéro. Elle remplace un homme choisi, jusqu'à la fin de la saison.</li><li><strong>Refus</strong> : l'adversaire du jour peut engager le joueur libre refusé, s'il a l'argent.</li><li><strong>Poids visé</strong> : un club qui dépense bien gagne environ 10 matchs de plus sur 100 qu'un club égal qui ne dépense rien.</li><li><strong>Saison neuve</strong> : crédits, équipement et recrues s'effacent à la fin de la saison.</li><li><strong>Saison déjà commencée</strong> : elle continue, avec zéro crédit pour les quatre clubs.</li></ul></section>
+<section class="card wide"><h2>3 · Affected users and systems</h2><div class="diagram" id="diagram"></div><pre class="mermaid-source" aria-label="Code Mermaid du schéma">flowchart LR
+  M[Match joué ou simulé] --&gt; R[Recette du spectacle]
+  R --&gt; V[Vestiaire]
+  V --&gt; S[Soin 300]
+  V --&gt; I[Implant 600]
+  V --&gt; H[Recrue 900]
+  S --&gt; N[Match suivant]
+  I --&gt; N
+  H --&gt; N</pre><ul><li><strong>Joueurs</strong> : ceux du site public, sur ordinateur et téléphone, y compris avec une saison commencée.</li><li><strong>Jeu</strong> : règles de la saison, sauvegarde, écrans entre les matchs, corps des recrues, lueur des implants.</li></ul></section>
+<section class="card"><h2>4 · Constraints</h2><ul><li><strong>Même moteur</strong> : un match simulé suit les règles d'un match joué.</li><li><strong>Trois absents au plus</strong> : aucun club ne manque de plus de trois hommes.</li><li><strong>Téléphone</strong> : chaque écran tient sur un petit téléphone, debout ou couché.</li><li><strong>Aucun achat réel</strong> : les crédits se gagnent en jouant, jamais avec de l'argent.</li><li><strong>Hors périmètre</strong> : transferts, salaires, commanditaires, crédits au sol, implants illégaux, carrière sur plusieurs saisons.</li><li><strong>Rien d'emprunté</strong> : aucun nom, visuel, texte ou son du jeu de 1990.</li></ul></section>
+<section class="card"><h2>5 · Open questions</h2><ul><li>Quel avantage et quel défaut porte l'implant de chaque métier ? À écrire dans la spécification, puis à mesurer.</li><li>La lueur d'un implant se remarque-t-elle vue d'en haut ? À essayer avant de la généraliser.</li><li>Quels montants exacts gardent environ un achat par match ? À régler par simulation.</li></ul></section>
+</div>
+<p class="src">Tiré de <code>intent.md</code> (empreinte <code>8c29a23b0055</code>), la source acceptée : les sources (notes de bas de page) et le détail y restent. Généré par <code>render_canvas.py</code> ; ne pas modifier à la main.</p>
+</div>
+<script type="module">
+const source = document.querySelector("pre.mermaid-source");
+const target = document.getElementById("diagram");
+if (source && target) {
+  try {
+    const { default: mermaid } = await import("https://cdn.jsdelivr.net/npm/mermaid@11.4.1/dist/mermaid.esm.min.mjs");
+    const dark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+    mermaid.initialize({ startOnLoad: false, securityLevel: "strict", theme: dark ? "dark" : "neutral" });
+    const { svg } = await mermaid.render("diagram-svg", source.textContent);
+    target.innerHTML = svg;
+    source.hidden = true;
+  } catch (error) {
+    target.innerHTML = '<p class="diagram-note">Schéma non dessiné (Mermaid indisponible) : son code ci-dessous en tient lieu.</p>';
+  }
+}
+</script>
+</body>
+</html>

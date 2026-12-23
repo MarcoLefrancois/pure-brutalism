@@ -5,24 +5,28 @@ import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometr
 const ramp = new THREE.DataTexture(new Uint8Array([70, 135, 215, 255]), 4, 1, THREE.RedFormat);
 ramp.minFilter = ramp.magFilter = THREE.NearestFilter; ramp.needsUpdate = true;
 
+/** One light for each bone of the skeleton (BONES, body.ts), then the stripe over the helmet (from above, the shoulders hide everything else) and the band round it. */
+const LIT = 21;
 export interface ToonOptions { rim: number; rimPower?: number; crowd?: { value: number }[]; map?: THREE.Texture }
 export function toon({ rim, rimPower = 1, crowd, map }: ToonOptions): THREE.MeshToonMaterial {
   const m = new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: ramp, map: map ?? null });
   const rimColor = { value: new THREE.Color(rim).multiplyScalar(rimPower) };
+  // How much each bone is lit by an implant. One list for each man: the body itself may be shared.
+  const lit = { value: new Float32Array(LIT) }; m.userData.lit = lit;
   m.onBeforeCompile = (s) => {
-    s.uniforms.rimColor = rimColor;
-    s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nattribute float glow; varying float vGlow; varying vec3 vRest;${crowd ? '\nattribute float seat; uniform float time; uniform float roar;' : ''}`)
+    s.uniforms.rimColor = rimColor; if (!crowd) s.uniforms.lit = lit;
+    s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nattribute float glow; varying float vGlow; varying vec3 vRest;${crowd ? '\nattribute float seat; uniform float time; uniform float roar;' : `\nvarying float vLit; uniform float lit[${LIT}];`}`)
       .replace('#include <color_vertex>', crowd
         // Skin keeps its own colour; only the clothes take the colour of the seat.
         ? 'vGlow = 0.0; vColor = vec4(color * mix(vec3(1.0), instanceColor, glow), 1.0);'
-        : '#include <color_vertex>\nvGlow = glow; vRest = position;');
+        : '#include <color_vertex>\nvGlow = glow; vRest = position; vLit = 0.0;\n#ifdef USE_SKINNING\nvLit = dot(skinWeight, vec4(lit[int(skinIndex.x)], lit[int(skinIndex.y)], lit[int(skinIndex.z)], lit[int(skinIndex.w)]));\n#endif');
     if (crowd) {
       s.uniforms.time = crowd[0] as { value: number }; s.uniforms.roar = crowd[1] as { value: number };
       s.vertexShader = s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
         transformed.y += abs(sin(time * (2.2 + fract(seat * 7.0) * 1.6 + roar * 5.0) + seat * 40.0)) * (0.04 + roar * 0.42);
         transformed.x += sin(time * 1.3 + seat * 60.0) * 0.05 * position.y;`);
     }
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nuniform vec3 rimColor; varying float vGlow; varying vec3 vRest;
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nuniform vec3 rimColor; varying float vGlow; varying vec3 vRest;${crowd ? '' : ` varying float vLit; uniform float lit[${LIT}];`}
         float hash(vec3 p) { p = fract(p * 0.3183 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
         float cloud(vec3 x) { vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
           return mix(mix(mix(hash(i), hash(i + vec3(1, 0, 0)), f.x), mix(hash(i + vec3(0, 1, 0)), hash(i + vec3(1, 1, 0)), f.x), f.y), mix(mix(hash(i + vec3(0, 0, 1)), hash(i + vec3(1, 0, 1)), f.x), mix(hash(i + vec3(0, 1, 1)), hash(i + vec3(1, 1, 1)), f.x), f.y), f.z); }`)
@@ -39,6 +43,9 @@ export function toon({ rim, rimPower = 1, crowd, map }: ToonOptions): THREE.Mesh
         float side = smoothstep(-0.25, 0.5, normal.y * 0.8 + abs(normal.x) * 0.55);
         totalEmissiveRadiance += rimColor * smoothstep(0.62, 0.74, edge) * side;
         totalEmissiveRadiance += diffuseColor.rgb * max(vGlow, 0.0) * 2.6;
+        ${crowd ? '' : `float crest = max(lit[${LIT - 2}] * step(1.8, vRest.y) * smoothstep(0.075, 0.062, abs(vRest.x)), lit[${LIT - 1}] * smoothstep(0.045, 0.036, abs(vRest.y - 1.95))); diffuseColor.rgb *= 1.0 - 0.9 * max(crest, min(1.0, vLit) * 0.6);
+        totalEmissiveRadiance = mix(totalEmissiveRadiance, vec3(1.0, 0.36, 0.0) * 1.15, crest);
+        if (vLit > 0.01) { float band = smoothstep(0.30, 0.40, abs(fract(vRest.y * 9.0) - 0.5)); totalEmissiveRadiance = mix(totalEmissiveRadiance, vec3(1.0, 0.34, 0.0) * (0.22 + 0.85 * band), min(1.0, vLit) * (0.35 + 0.6 * band)); }`}
         // One hard highlight, as a brush would leave it: wide on bare steel, thin on paint.
         float hit = dot(normal, normalize(vec3(-0.38, 0.6, 0.7)));
         totalEmissiveRadiance += (vGlow < -0.75 ? vec3(0.3, 0.31, 0.32) * smoothstep(0.86, 0.9, hit) : vGlow < -0.1 ? diffuseColor.rgb * 0.5 * smoothstep(0.93, 0.95, hit) : vec3(0.0));`);

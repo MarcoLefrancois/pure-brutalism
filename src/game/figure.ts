@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { IMPLANTS } from '../core/squads';
 import { ANKLE, AT, BONES, HIP_X, HIP_Y, PARENT, SHIN, THIGH, buildBody, type Bone, type Kit, type Look } from './body';
 import { STRIKES, celebrate, type Celebration } from './celebrate';
 import { contour, detail, toon } from './look';
@@ -61,6 +62,12 @@ const HELD: Partial<Record<Pose, Held>> = {
 const smooth = (a: number, b: number, v: number) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 
+/** Which bones an implant lights, and how much. The same amber for every club. */
+const ZONES: Record<string, Record<string, number>> = {
+  [IMPLANTS.Goalkeeper.name]: { arm: 0.5, fore: 1, hand: 1 }, [IMPLANTS.Tank.name]: { spine: 1, hips: 0.8 }, [IMPLANTS.Enforcer.name]: { clav: 1, arm: 1 },
+  [IMPLANTS.Disruptor.name]: { leg: 0.4, shin: 1 }, [IMPLANTS.Playmaker.name]: { visor: 1 }, [IMPLANTS.Striker.name]: { leg: 0.5, shin: 1, foot: 1 },
+};
+
 /**
  * A body with mass. The legs are solved from where the feet stand, so a planted foot does not slide; the pelvis sinks at
  * each step; every joint is a spring, slower and deeper for the heavy ones.
@@ -87,7 +94,7 @@ export class Figure {
       if (p) this.bones[p].add(b);
       this.bones[name] = b; this.spring[name] = new Float64Array(6); return b;
     });
-    this.material = toon({ rim: look.kit.rim, rimPower: isSculpted(look.name) ? 0.1 : 0.4 });
+    this.material = toon({ rim: look.kit.rim, rimPower: isSculpted(look.paint ?? look.name) ? 0.1 : 0.4 });
     const mesh = new THREE.SkinnedMesh(new THREE.BufferGeometry(), this.material);
     mesh.frustumCulled = false; mesh.add(this.bones.hips); mesh.updateMatrixWorld(true);
     const skeleton = new THREE.Skeleton(list); mesh.bind(skeleton);
@@ -100,13 +107,15 @@ export class Figure {
       if (!c) cache.set(key, (c = { geometry: buildBody(look), shade: light(look), map: plate(look.number, look.kit, look.name) })); put(c.geometry, c.shade, c.map);
     };
     // The painting already holds its shadows: the lamps only tint it.
-    if (!isSculpted(look.name)) this.make(); else void arrival(look.name).then((s) => { if (!s) { this.cover(); return; } put(s.geometry, s.shade, s.map); this.material.color.setScalar(0.62); this.material.emissive.setScalar(0.3); this.material.emissiveMap = s.map; });
+    if (!isSculpted(look.paint ?? look.name)) this.make(); else void arrival(look.paint ?? look.name).then((s) => { if (!s) { this.cover(); return; } put(s.geometry, s.shade, s.map); this.material.color.setScalar(0.62); this.material.emissive.setScalar(0.3); this.material.emissiveMap = s.map; });
     this.skin.add(mesh, this.line, shade); this.root.add(this.skin); this.scale = 1.45 * (1 + (bulk - 1) * 0.6);
     this.root.scale.set(1.45 * bulk, this.scale, 1.45 * bulk);
   }
   private bare = true; private readonly make: () => void;
   /** Nobody walks out without a body: one made in code stands in for a sculpture still on its way. It takes 80 ms, so only when it is needed. */
   cover(): void { if (this.bare) this.make(); }
+  /** What he wears lights the part of him it was bolted on. */
+  wear(implant?: string): void { const lit = (this.material.userData.lit as { value: Float32Array }).value, on = implant ? ZONES[implant] : undefined; BONES.forEach((b, i) => { lit[i] = on?.[b.replace(/[LR]$/, '')] ?? 0; }); lit[BONES.length] = on ? 1 : 0; lit[BONES.length + 1] = on?.visor ?? 0; }
   get cheering(): boolean { return this.was === 'cheer'; }
   /** His club is not in this match: his painting leaves the graphics memory, and comes back by itself if he does. */
   rest(): void { this.material.map?.dispose(); this.skin.visible = false; }

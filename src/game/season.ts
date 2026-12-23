@@ -1,10 +1,12 @@
 import { CLUBS, DAYS, RETURN, allowed, champion, epilogue, foeOf, isFinal, mine, over, propose, states, table, today, type Club, type Result, type Season, type State } from '../core/season';
+import { PRICE, bill, buy, crew, known, offer, paid, refusal, type Buy, type Deal, type Line, type Refusal } from '../core/purse';
+import { FREE, IMPLANTS, type Attributes, type Member } from '../core/squads';
 import { pace } from './simulate';
 import { Stick, actionOf, type Action } from './menu';
 
 const $ = (id: string) => document.getElementById(id)!;
 const el = (tag: string, text = '', cls = '') => { const e = document.createElement(tag); e.textContent = text; e.className = cls; return e; };
-const men = (c: Club) => [...CLUBS[c].members, ...CLUBS[c].bench!], named = (c: Club, n: number) => men(c).find((p) => p.number === n)?.name ?? `Number ${n}`;
+const named = (c: Club, n: number) => known(c).find((p) => p.number === n)?.name ?? `Number ${n}`;
 const tint = (e: HTMLElement, c: Club) => { e.dataset.club = String(c); return e; };
 const clock = (left: number) => `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`;
 /** Who scored, then what turned the match. */
@@ -15,14 +17,21 @@ function turning(r: Result): string {
   const what = t.how === 'goal' ? (man ? `${man} scores` : 'A loose ball goes in') : t.how === 'injury' ? `${man || 'A tackle'} puts a man on the crane` : `${CLUBS[r.clubs[t.from]].short} score off a pylon`;
   return `${what}, ${when}: ${t.team < 0 ? 'all level' : `${CLUBS[r.clubs[t.team as 0 | 1]].short} in front for good`}.`;
 }
-type View = 'table' | 'team' | 'day';
-export interface Asks { tick(): void; press(): void; changed(): void; play(): void; simulate(): void; fresh(): void; leave(): void }
+const money = (n: number) => n.toLocaleString('en-US'), many = (n: number, one: string, more: string) => `${n} ${n === 1 ? one : more}`;
+const PAID: Record<Line[0], (n: number) => string> = { door: () => 'Gate', goal: (n) => many(n, 'goal', 'goals'), hurt: (n) => many(n, 'man carried off', 'men carried off'), late: () => 'Decided in the last 30 seconds', win: () => 'Win', promise: () => 'Promise kept' };
+const NO: Record<Refusal, string> = { money: 'Not enough credits', done: '', needless: 'Not hurt', keeper: 'The keeper stays', gone: 'Not available' };
+const points = (l: Partial<Attributes>) => Object.entries(l).map(([k, v]) => `${k} ${v > 0 ? '+' : '−'}${Math.abs(v)}`).join(', ');
+/** The mark of an implant, next to a name. */
+const gear = (p: Member): HTMLElement[] => { if (!p.implant) return []; const e = el('em', '', 'fit'); e.title = p.implant; e.setAttribute('role', 'img'); e.setAttribute('aria-label', p.implant); return [e]; };
+type View = 'table' | 'team' | 'day' | 'bill' | 'locker' | 'signed';
+export interface Asks { tick(): void; press(): void; changed(): void; play(): void; simulate(): void; /** On with what was asked for before the news. */ onward(): void; fresh(): void; leave(): void }
 
 /** Everything between two matches of a season: the table, the nine, and what the day left behind. */
 export class Table {
-  private s!: Season; private view: View = 'table'; private since = 0; private picked = -1; private sure = false; private busy = false; private readonly stick = new Stick();
+  private s!: Season; private view: View = 'table'; private since = 0; private picked = -1; /** In the locker room: the man without a club is being looked at, and what I am about to pay for. */ private signing = false; private asked?: Deal; private sure = false; private busy = false; private readonly stick = new Stick();
   constructor(private readonly on: Asks) {}
-  show(s: Season, view: View = 'table'): void { this.s = s; this.view = view; this.busy = false; this.sure = false; this.picked = -1; this.since = performance.now(); this.stick.arm(); this.draw(); $('season').scrollTop = 0; }
+  show(s: Season, view: View = 'table'): void { this.s = s; this.view = view; this.busy = false; this.sure = false; this.leave(); this.since = performance.now(); this.stick.arm(); this.draw(); $('season').scrollTop = 0; }
+  private leave(): void { this.picked = -1; this.signing = false; this.asked = undefined; }
   /** The other matches are being played: nothing to press. */
   wait(): void { this.busy = true; $('season').dataset.busy = 'true'; $('season-acts').replaceChildren(el('p', 'PLAYING…', 'busy')); }
 
@@ -30,9 +39,9 @@ export class Table {
   private button(text: string, go: () => void, cls = ''): HTMLElement { const b = el('button', text, cls); b.onclick = () => { if (this.busy || performance.now() - this.since < 300) return; this.on.press(); go(); }; return b; }
   private draw(focus?: string): void {
     const box = $('season'); box.dataset.view = this.view; box.dataset.busy = 'false'; $('season-body').replaceChildren(); $('season-acts').replaceChildren();
-    if (this.view === 'table') this.table(); else if (this.view === 'team') this.team(); else this.day();
+    if (this.view === 'table') this.table(); else if (this.view === 'team') this.team(); else if (this.view === 'locker') this.locker(); else if (this.view === 'signed') this.signed(); else if (this.view === 'bill') this.paid(); else this.day();
     const l = this.items; l.forEach((b) => { b.onpointermove = (e) => { if (e.pointerType === 'mouse') this.mark(b, false); }; b.onfocus = () => this.mark(b, false); });
-    const to = l.find((b) => b.dataset.key === focus) ?? $('season-acts').querySelector<HTMLElement>('button') ?? l[0]; if (to) this.mark(to, false);
+    const to = l.find((b) => b.dataset.key === focus) ?? $('season-acts').querySelector<HTMLElement>('button:not([disabled])') ?? l[0]; if (to) this.mark(to, false);
   }
   private mark(b: HTMLElement, sound = true): void {
     if (b.classList.contains('on')) return; this.items.forEach((o) => o.classList.toggle('on', o === b)); if (document.activeElement !== b) b.focus({ preventScroll: true });
@@ -54,31 +63,79 @@ export class Table {
     }
     if (last) { $('season-acts').append(this.button('NEW SEASON', this.on.fresh, 'main'), this.button('BACK TO THE TITLE', this.on.leave)); return; }
     if (mine(s)) {
-      const st = states(s, 0), nine = s.nine ?? propose(s, 0), out = men(0).filter((p) => st[p.number] === 'light' || st[p.number] === 'grave'), rest = CLUBS[0].members.filter((p) => !nine.includes(p.number) && !out.includes(p));
+      const st = states(s, 0), nine = s.nine ?? propose(s, 0), all = crew(s, 0), out = all.filter((p) => st[p.number] === 'light' || st[p.number] === 'grave'), rest = all.slice(0, 9).filter((p) => !nine.includes(p.number) && !out.includes(p));
       const lines = [out.length ? `Hurt: ${out.map((p) => `${p.name}${nine.includes(p.number) ? ' (plays)' : ''}`).join(', ')}.` : 'Nobody is hurt.', rest.length ? `Rested: ${rest.map((p) => `${p.name} (${s.men[0][p.number].energy})`).join(', ')}.` : ''].filter(Boolean);
-      body.append(el('p', lines.join(' '), 'news'));
-      $('season-acts').append(this.button('PLAY', this.on.play, 'main'), this.button('PICK THE NINE', () => { this.view = 'team'; this.draw(); }), this.button('SIMULATE', this.on.simulate));
+      body.append(this.scout(), el('p', lines.join(' '), 'news')); const locker = this.button('LOCKER ROOM', () => { this.leave(); this.view = 'locker'; this.draw(); }); locker.append(el('small', `${money(s.purse[0])} credits`, 'purse'));
+      $('season-acts').append(this.button('PLAY', this.on.play, 'main'), this.button('PICK THE NINE', () => { this.view = 'team'; this.draw(); }), locker, this.button('SIMULATE', this.on.simulate));
       body.append(el('p', 'Simulated, nobody goes easy on you, whatever the difficulty.', 'small'));
     } else $('season-acts').append(this.button('SEE THE RESULT', this.on.simulate, 'main'));
     const again = this.button(this.sure ? 'SURE? START OVER' : 'START OVER', () => { if (this.sure) this.on.fresh(); else { this.sure = true; this.draw('again'); } }, 'quiet'); again.dataset.key = 'again';
     $('season-acts').append(again, this.button('BACK', this.on.leave, 'quiet'));
   }
 
+  /** What the club of the day has bought: seen here before anybody walks out. */
+  private scout(): HTMLElement {
+    const s = this.s, c = foeOf(s), all = crew(s, c), now = s.buys.filter((b) => b.club === c && b.day === s.day), spent = now.reduce((n, b) => n + PRICE[b.deal], 0), here = (n: number) => all.some((p) => p.number === n), box = tint(el('section', '', 'scout'), c);
+    const l = [...s.buys.filter((b) => b.club === c && b.deal === 'sign').map((b) => `${named(c, b.number)} in, ${named(c, b.out!)} out.`), ...all.filter((p) => p.implant).map((p) => `${p.name}: ${p.implant}.`), ...now.filter((b) => b.deal === 'heal' && here(b.number)).map((b) => `${named(c, b.number)} healed${s.men[c][b.number].miss ? ', still out' : ', plays'}.`)];
+    box.append(el('b', spent ? `${CLUBS[c].short} SPENT ${money(spent)}` : `${CLUBS[c].short} SPENT NOTHING TODAY`), el('p', l.join(' ') || 'No implant, no new man.')); return box;
+  }
+  /** I passed, they did not. */
+  private signed(): void {
+    const s = this.s, c = foeOf(s), b = [...s.buys].reverse().find((q) => q.club === c && q.deal === 'sign') as Buy, p = FREE.find((q) => q.number === b.number)!;
+    this.title(`${CLUBS[c].short} SIGN ${p.name!.toUpperCase()}`, `You passed on him. ${CLUBS[c].club} did not.`); const box = tint(el('section', '', 'scout'), c); box.append(el('b', `${p.number} ${p.name!.toUpperCase()}, ${p.role.toUpperCase()}`), el('p', `He takes the place of ${named(c, b.out!)}, and ${propose(s, c).includes(b.number) ? 'starts today against you' : 'waits on their bench today'}.`)); $('season-body').append(box);
+    $('season-acts').append(this.button('GO ON', this.on.onward, 'main'));
+  }
+  /** What the crowd paid, line by line. */
+  private paid(): void {
+    const s = this.s, r = s.results.find((q) => q.day === s.day - 1 && q.clubs[0] === 0)!, l = bill(r, 0), t = el('table', '', 'bill'), row = (a: string, b: number) => { const q = el('tr'); q.append(el('td', a), el('td', money(b))); t.append(q); };
+    this.title(r.score[0] > r.score[1] ? 'WON' : r.score[0] < r.score[1] ? 'LOST' : 'DRAWN', turning(r)); l.forEach((q) => row(PAID[q[0]](q[1]), q[2])); row('PAID', paid(l)); $('season-body').append(t, el('p', `You have ${money(s.purse[0])} credits.`, 'small'));
+    $('season-acts').append(this.button('GO ON', () => { this.view = 'table'; this.draw(); }, 'main'));
+  }
+
+  /** The clinic, the implants and the man without a club. One press shows the bargain, the next one pays. */
+  private locker(): void {
+    const s = this.s, all = crew(s, 0), st = states(s, 0), free = offer(s), foe = foeOf(s), have = s.purse[0], signing = this.signing && !!free, man = all.find((p) => p.number === this.picked), panel = el('section', '', 'deal'), body = $('season-body'), acts = $('season-acts');
+    this.title('LOCKER ROOM', ''); $('season-line').append(el('b', `${money(have)} credits.`, 'purse'), ` Next: ${isFinal(s) ? 'the final' : today(s)[0][0] ? 'away' : 'at home'} against ${CLUBS[foe].short}.`);
+    if (free) {
+      const b = el('button', '', 'free'), more = el('small', `Free agent, ${free.role}. Fresh, and better than most.`); if (!isFinal(s)) more.append(el('span', ` Pass, and ${CLUBS[foe].short} may sign him.`, 'aside')); b.append(el('b', `${free.number} ${free.name!.toUpperCase()}`), el('span', money(PRICE.sign), 'price'), more); b.dataset.key = 'free'; b.setAttribute('aria-pressed', String(signing));
+      b.onclick = () => { if (this.busy || performance.now() - this.since < 300) return; this.on.press(); const was = this.signing; this.leave(); this.signing = !was; this.draw('free'); }; body.append(b);
+    } else { const b = s.buys.find((q) => q.deal === 'sign' && q.day === s.day), last = b && FREE.find((p) => p.number === b.number)!; if (b && last) body.append(el('p', `${last.name} has signed with ${b.club ? CLUBS[b.club].short : 'you'}. Nobody else today.`, 'gone')); }
+    const say = (head: string, text: string) => panel.append(el('b', head), el('p', text)), ask = this.asked;
+    /** First press: what it costs and what is left. Second press: paid. */
+    const pay = (deal: Deal, text: string, n: number, out?: number, done = '') => {
+      const no = refusal(s, 0, deal, n, out), b = this.button(no === 'done' ? done : ask === deal ? `SURE? PAY ${PRICE[deal]}` : `${text}, ${PRICE[deal]}`, () => { if (this.asked !== deal) { this.asked = deal; this.since = performance.now(); this.draw(deal); return; } if (buy(s, 0, deal, n, out)) { this.on.changed(); if (deal === 'sign') { this.leave(); this.picked = n; } this.asked = undefined; } this.since = performance.now(); this.draw(String(n)); }, ask === deal ? 'main sure' : 'main');
+      b.dataset.key = deal; b.append(el('small', no ? (no === 'done' ? (deal === 'heal' ? 'Once for each injury' : 'One for each man') : NO[no]) : `leaves ${money(have - PRICE[deal])}`)); (b as HTMLButtonElement).disabled = !!no; acts.append(b);
+    };
+    if (signing) {
+      if (!man) say('WHO LEAVES?', `${free.name} takes his place until the season ends. The keeper stays.`);
+      else { say(`${free.name!.toUpperCase()} IN, ${man.name!.toUpperCase()} OUT`, `${man.name} is gone for the season${man.implant ? `, and his ${man.implant} with him` : ''}. ${ask ? 'Nothing is ever paid back.' : ''}`.trim()); pay('sign', `SIGN ${free.name!.toUpperCase()}`, free.number, man.number); }
+    } else if (man) {
+      const m = s.men[0][man.number], i = IMPLANTS[man.role], out = many(m.miss, 'match', 'matches'), name = man.name!.toUpperCase();
+      if (ask === 'heal') say(`${name}, OUT FOR ${out.toUpperCase()}`, m.miss > 1 ? 'The clinic takes one match off. He still misses the next one.' : 'He plays the next match, as good as new.');
+      else if (man.implant) say(`${name} WEARS ${man.implant.toUpperCase()}`, `${i.says} ${points(i.gain)}; ${points(i.loss)}.`);
+      else say(ask === 'fit' ? `${i.name.toUpperCase()} FOR ${name}` : m.miss ? `${name}, OUT FOR ${out.toUpperCase()}` : `${name}: ${i.name.toUpperCase()}`, `${m.miss && ask !== 'fit' ? `${m.healed ? 'The clinic has done what it can.' : 'The clinic takes one match off.'} ${i.name}: ` : ''}${i.says} ${points(i.gain)}; ${points(i.loss)}.${ask === 'fit' ? ' For good.' : ''}`);
+      if (m.miss) pay('heal', 'HEAL', man.number, undefined, 'HEALED'); pay('fit', 'IMPLANT', man.number, undefined, 'FITTED');
+    } else say('WHAT DO YOU NEED?', `Press a man. Heal, ${PRICE.heal}: one match less to sit out. Implant, ${PRICE.fit}: something gained, something lost, for the season.`);
+    const box = el('div', '', 'men'); box.append(...all.map((p, i) => { const b = this.card(p, st[p.number], () => { this.asked = undefined; this.picked = this.picked === p.number ? -1 : p.number; this.draw(String(p.number)); }); (b as HTMLButtonElement).disabled = signing && !i; return b; }));
+    body.append(panel, box); acts.append(this.button('DONE', () => { this.leave(); this.view = 'table'; this.draw(); }, acts.childElementCount ? '' : 'main'));
+  }
+  /** A man, what he has left and what is wrong with him. */
+  private card(p: Member, state: State, go: () => void, on = false): HTMLElement {
+    const WORDS: Record<State, string> = { fit: '', light: on ? 'Plays hurt' : 'Light injury', grave: '', forced: 'Plays hurt, nobody left' }, m = this.s.men[0][p.number], b = el('button'), bar = el('i'), word = state === 'grave' ? `Out, ${many(m.miss, 'match', 'matches')}` : WORDS[state], name = el('b', `${p.number} ${p.name}`);
+    name.append(...gear(p)); bar.style.setProperty('--left', `${m.energy}%`); bar.dataset.state = m.energy < 40 ? 'low' : m.energy < 70 ? 'tired' : 'fresh'; b.append(name, el('span', String(m.energy)), el('small', word ? `${p.role}. ${word}` : p.role, word ? 'hurt' : ''), bar);
+    b.dataset.key = String(p.number); b.setAttribute('aria-pressed', String(this.picked === p.number)); b.onclick = () => { if (this.busy || performance.now() - this.since < 300) return; this.on.press(); go(); }; return b;
+  }
+
   /** A man of the nine, then the one who takes his place. In either order. */
   private team(): void {
-    const s = this.s, st = states(s, 0), nine = s.nine ?? propose(s, 0), others = men(0).filter((p) => !nine.includes(p.number));
+    const s = this.s, st = states(s, 0), nine = s.nine ?? propose(s, 0), all = crew(s, 0), others = all.filter((p) => !nine.includes(p.number));
     this.title('YOUR NINE', this.picked < 0 ? 'Press a man, then the one who takes his place.' : `${named(0, this.picked)}: who takes his place?`);
-    const WORDS: Record<State, string> = { fit: '', light: 'Light injury', grave: 'Out', forced: 'Plays hurt, nobody left' };
-    const card = (n: number, on: boolean) => {
-      const p = men(0).find((q) => q.number === n)!, m = s.men[0][n], b = el('button'), bar = el('i'), out = st[n] === 'grave', state = st[n] === 'light' ? (on ? 'Plays hurt' : WORDS.light) : out ? `Out, ${m.miss} match${m.miss > 1 ? 'es' : ''}` : WORDS[st[n]];
-      bar.style.setProperty('--left', `${m.energy}%`); bar.dataset.state = m.energy < 40 ? 'low' : m.energy < 70 ? 'tired' : 'fresh'; b.append(el('b', `${n} ${p.name}`), el('span', String(m.energy)), el('small', state ? `${p.role}. ${state}` : p.role, state ? 'hurt' : ''), bar);
-      b.dataset.key = String(n); b.setAttribute('aria-pressed', String(this.picked === n)); (b as HTMLButtonElement).disabled = out; b.onclick = () => this.pick(n, nine); return b;
-    };
+    const card = (n: number, on: boolean) => { const b = this.card(all.find((q) => q.number === n)!, st[n], () => this.pick(n, nine), on); (b as HTMLButtonElement).disabled = st[n] === 'grave'; return b; };
     const a = el('div', '', 'nine'), z = el('div', '', 'rest'); a.append(el('h3', 'STARTING'), ...nine.map((n) => card(n, true))); z.append(el('h3', 'BENCH'), ...others.map((p) => card(p.number, false))); $('season-body').append(a, z);
     $('season-acts').append(this.button('DONE', () => { this.view = 'table'; this.draw(); }, 'main'), this.button('PROPOSED NINE', () => { delete s.nine; this.picked = -1; this.on.changed(); this.draw(); }));
   }
   private pick(n: number, nine: number[]): void {
-    if (this.busy || performance.now() - this.since < 300) return; this.on.press(); const old = this.picked;
+    const old = this.picked;
     if (old === n) this.picked = -1;
     else if (old < 0 || nine.includes(old) === nine.includes(n)) this.picked = n;
     else {
@@ -99,16 +156,19 @@ export class Table {
       body.append(c);
     }
     if (pace.last) body.append(el('p', `Last simulated match: ${(pace.last / 1000).toFixed(1)} s.`, 'small'));
-    $('season-acts').append(this.button('GO ON', () => { this.view = 'table'; this.draw(); }, 'main'));
+    $('season-acts').append(this.button('GO ON', () => { this.view = own.clubs[0] || over(s) ? 'table' : 'bill'; this.draw(); }, 'main'));
   }
 
   act(a: Action): void {
     if (this.busy) return; const l = this.items, c = l.find((b) => b.classList.contains('on')) ?? l[0]; if (!c) return;
     if (a === 'ok') { c.click(); return; }
-    if (a === 'back') { if (this.view === 'table') this.on.leave(); else { this.on.press(); this.view = 'table'; this.draw(); } return; }
+    if (a === 'back') { if (this.view === 'table') this.on.leave(); else { this.on.press(); if (this.view === 'locker' && (this.asked || this.picked >= 0 || this.signing)) { const k = String(this.picked); if (this.asked) this.asked = undefined; else this.leave(); this.draw(k); return; } this.leave(); this.view = 'table'; this.draw(); } return; }
     // The nearest button that way, straight ahead first.
-    const r = c.getBoundingClientRect(), [dx, dy] = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] }[a], x = r.left + r.width / 2, y = r.top + r.height / 2;
-    const to = l.filter((b) => b !== c).map((b) => { const q = b.getBoundingClientRect(), u = q.left + q.width / 2 - x, v = q.top + q.height / 2 - y; return { b, on: u * dx + v * dy, off: Math.abs(u * dy) + Math.abs(v * dx) }; }).filter((q) => q.on > 4).sort((p, q) => p.on + p.off * 2 - q.on - q.off * 2)[0];
+    // Measured from edge to edge: between centres, a wide button is far from the one right beside it. Centres only settle a tie.
+    const r = c.getBoundingClientRect(), flat = a === 'left' || a === 'right';
+    const to = l.filter((b) => b !== c).map((b) => { const q = b.getBoundingClientRect(), on = { up: r.top - q.bottom, down: q.top - r.bottom, left: r.left - q.right, right: q.left - r.right }[a];
+      const off = Math.max(0, flat ? Math.max(q.top - r.bottom, r.top - q.bottom) : Math.max(q.left - r.right, r.left - q.right)), tie = Math.abs(flat ? q.top + q.height / 2 - r.top - r.height / 2 : q.left + q.width / 2 - r.left - r.width / 2);
+      return { b, on, far: on + off * 2 + tie / 100 }; }).filter((q) => q.on > -4).sort((p, q) => p.far - q.far)[0];
     if (to) this.mark(to.b);
   }
   key(e: KeyboardEvent): void { const a = actionOf(e); if (a) this.act(a); }

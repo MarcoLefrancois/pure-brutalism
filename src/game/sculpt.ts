@@ -21,7 +21,10 @@ async function body(name: string): Promise<Body> {
 const SCULPTED: Record<string, string> = { Stannard: 'one', Garrick: 'two', Thackray: 'three', Boothroyd: 'four', Quill: 'five', Ludlam: 'six', Priestley: 'seven', Mercer: 'eight', Ramsden: 'nine', Wragg: 'ten', Oakes: 'eleven', Cinder: 'twelve', Zatvorov: 'anvil_one', Gromov: 'anvil_two', Lisenko: 'anvil_three', Volkov: 'anvil_four', Sorokin: 'anvil_five', Drozdov: 'anvil_six', Kasatkin: 'anvil_seven', Morozov: 'anvil_eight', Ryabin: 'anvil_nine', Zimin: 'anvil_ten', Kuvaldin: 'anvil_eleven', Medvedko: 'anvil_twelve',
   // Paint of their own on a body already here: file, then whose body.
   Reid: 'iron_one', Galbraith: 'iron_two:anvil_twelve', Struthers: 'iron_three:anvil_six', Tulloch: 'iron_four:eleven', Penhallow: 'iron_five:ten', Haldane: 'iron_six:anvil_three', Lockhart: 'iron_seven:four', Rennick: 'iron_eight:five', Kinnaird: 'iron_nine:nine', Muir: 'iron_ten:anvil_ten', Dunmore: 'iron_eleven:anvil_five', Balfour: 'iron_twelve:twelve',
-  Calloway: 'night_one:one', Broussard: 'night_two:two', Vance: 'night_three', Rourke: 'night_four:twelve', Delacroix: 'night_five:six', Montoya: 'night_six:anvil_five', Fontaine: 'night_seven:seven', Escarra: 'night_eight:anvil_three', Whitlock: 'night_nine:anvil_nine', Ledoux: 'night_ten:anvil_seven', Barragan: 'night_eleven:anvil_eleven', Pruitt: 'night_twelve:eleven' };
+  Calloway: 'night_one:one', Broussard: 'night_two:two', Vance: 'night_three', Rourke: 'night_four:twelve', Delacroix: 'night_five:six', Montoya: 'night_six:anvil_five', Fontaine: 'night_seven:seven', Escarra: 'night_eight:anvil_three', Whitlock: 'night_nine:anvil_nine', Ledoux: 'night_ten:anvil_seven', Barragan: 'night_eleven:anvil_eleven', Pruitt: 'night_twelve:eleven',
+  // Without a club: in our colours first, then in those of the only club that may sign him instead.
+  Corrigan: 'free_thirteen:anvil_four', Corrigan_ANVIL: 'anvil_thirteen:anvil_four', Adeyemi: 'free_fourteen:anvil_nine', Adeyemi_IRONPORT: 'iron_fourteen:anvil_nine', Steenkamp: 'free_fifteen:anvil_twelve', Steenkamp_VESPERA: 'night_fifteen:anvil_twelve',
+  Quarles: 'free_sixteen:anvil_five', Quarles_ANVIL: 'anvil_sixteen:anvil_five', Moreau: 'free_seventeen:anvil_seven', Moreau_IRONPORT: 'iron_seventeen:anvil_seven', Takeda: 'free_eighteen:anvil_three', Takeda_VESPERA: 'night_eighteen:anvil_three', Holloway: 'free_nineteen:anvil_eleven' };
 /** A player is fetched the first time he is built, so only the clubs of the match are. Those who start come first; the bench waits for them. */
 const bench = /_?(ten|eleven|twelve)$/, first: Promise<unknown>[] = [], coming = new Map<string, Promise<Sculpt | undefined>>(), bodies = new Map<string, Promise<Body>>();
 const fetched = async (file: string, whose = file): Promise<Sculpt | undefined> => {
@@ -32,4 +35,6 @@ export function arrival(who?: string): Promise<Sculpt | undefined> {
   if (!who || !isSculpted(who)) return Promise.resolve(undefined);
   let s = coming.get(who); if (!s) { const [file, whose] = SCULPTED[who].split(':'); coming.set(who, (s = fetched(file, whose))); if (!bench.test(file)) first.push(s); } return s;
 }
+/** Under which name his painting is kept: a man who may play for two clubs has one for each. */
+export const portrait = (name: string | undefined, club: string): string | undefined => (name && `${name}_${club}` in SCULPTED ? `${name}_${club}` : name);
 export const isSculpted = (who?: string): boolean => !!who && who in SCULPTED;

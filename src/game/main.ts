@@ -9,6 +9,7 @@ import { defaultTuning, type Tuning } from '../core/tuning';
 import { Sound } from './audio';
 import { Controls } from './controls';
 import { Figure, type Pose } from './figure';
+import { portrait } from './sculpt';
 import { Debris } from './fx';
 import { GRAB, Gantry, lifted } from './gantry';
 import { Ball } from './ball';
@@ -26,7 +27,8 @@ import { Tale, why } from './tale';
 import { Touch } from './touch';
 import { Table } from './season';
 import { away, pace } from './simulate';
-import { bout, CLUBS, close, enter, feud, follow, isFinal, kickOff, mine, over, press, revive as reopen, sheet, start, today, type Season, type Sheet } from '../core/season';
+import { pass } from '../core/purse';
+import { bout, CLUBS, close, enter, feud, foeOf, follow, isFinal, kickOff, mine, over, press, revive as reopen, sheet, start, today, type Season, type Sheet } from '../core/season';
 import type { Club as House } from './houses';
 import { COLORS, GUESTS, KITS, Stage, type Quality } from './stage';
 
@@ -54,10 +56,10 @@ function seat(): void { const deck = $('deck').offsetHeight; document.body.style
 addEventListener('resize', () => seat());
 /** Silhouettes tell the roles apart before any label does. */
 const BULK: Record<Role, number> = { Goalkeeper: 1.12, Tank: 1.24, Enforcer: 1.1, Disruptor: 1, Playmaker: 0.93, Striker: 0.93 };
-type Who = { team: 0 | 1; role: Role; number: number; name?: string; club: string };
+type Who = { team: 0 | 1; role: Role; number: number; name?: string; club: string; implant?: string };
 const build = (p: Who, i: number) => {
   const gk = p.role === 'Goalkeeper', kit = p.club in GUESTS ? GUESTS[p.club as keyof typeof GUESTS] : p.team ? (gk ? KITS.anvilKeeper : KITS.anvil) : gk ? KITS.boilermenKeeper : KITS.boilermen;
-  return new Figure({ role: p.role, number: p.number, name: p.name, kit, seed: i }, BULK[p.role], MASS[p.role]);
+  return new Figure({ role: p.role, number: p.number, name: p.name, paint: portrait(p.name, p.club), kit, seed: i }, BULK[p.role], MASS[p.role]);
 };
 /** Everyone who has appeared, the bench included, each built once. `figures` holds who stands in each place right now. */
 const cast = new Map<string, Figure>(), keyOf = (p: { team: 0 | 1; number: number }) => `${match.squads[p.team].short}|${p.number}`;
@@ -78,7 +80,7 @@ function join(who: Who): void {
 /** The bodies of both clubs are there before anybody walks out. */
 let clubs = ''; const playing = (key: string) => match.squads.some((s) => key.startsWith(s.short + '|'));
 const gather = () => {
-  crewOf(match).forEach((p) => { if (!cast.has(keyOf(p))) join(p); });
+  crewOf(match).forEach((p) => { if (!cast.has(keyOf(p))) join(p); cast.get(keyOf(p))!.wear(p.implant); });
   const now = match.squads.map((s) => s.short).join(); if (now !== clubs) { clubs = now; for (const [k, f] of cast) if (!playing(k)) { f.root.visible = false; f.rest(); } else if (f.resting) stage.bring(f.material.map, () => { if (playing(k)) f.wake(); }); }
 };
 /** The home club of the day dresses the arena; a final belongs to both. KICK OFF is always played at The Iron Boiler. */
@@ -421,7 +423,7 @@ async function simulated(): Promise<void> {
 }
 /** My match of the day. Before a return match the press comes first, and what is said there is said for good. */
 let going: 'play' | 'simulate' = 'play';
-function go(how: typeof going): void { going = how; if (press(season!)) open('tale'); else if (how === 'play') { fill(); face(); } else { open('season'); void simulated(); } }
+function go(how: typeof going): void { going = how; if (!isFinal(season!) && pass(season!, foeOf(season!))) { keepSeason(); open('season'); desk.show(season!, 'signed'); return; } if (press(season!)) open('tale'); else if (how === 'play') { fill(); face(); } else { open('season'); void simulated(); } }
 /** The match is over and somebody has read the score: on with the season. */
 function onward(): void { if (!season || demo || match.phase !== 'over' || performance.now() - whistled < 900) return; open('season'); void finish(); }
 function open(to: Screen, watch = false): void {
@@ -453,7 +455,7 @@ const menu = new Menu([
   { name: 'Graphics', value: () => (quality === 'high' ? 'High' : 'Low'), change: () => { chosen = true; saved.quality = quality === 'high' ? 'low' : 'high'; setQuality(saved.quality); keep(); } },
 ], { start: () => open('lineup'), season: () => { season = kept() ?? start((Math.random() * 1e9) | 0); keepSeason(); if (season.mine) { open('season'); void finish(); } else open('season'); }, watch: () => open('match', true), tick: () => { sound.unlock(); sound.step(1.3, 0.8); }, press: () => { sound.unlock(); sound.tackle(false, 0.7); } });
 const tale = new Tale({ tick: () => sound.step(1.3, 0.8), press: () => sound.tackle(false, 0.7), speak: (t) => { season!.tone = t; keepSeason(); go(going); }, leave: () => open('season') });
-const desk = new Table({ tick: () => sound.step(1.3, 0.8), press: () => sound.tackle(false, 0.7), changed: () => keepSeason(), play: () => go('play'), simulate: () => { if (mine(season!)) go('simulate'); else void simulated(); }, fresh: () => { season = start((Math.random() * 1e9) | 0); keepSeason(); open('season'); }, leave: () => open('title') });
+const desk = new Table({ tick: () => sound.step(1.3, 0.8), press: () => sound.tackle(false, 0.7), changed: () => keepSeason(), play: () => go('play'), simulate: () => { if (mine(season!)) go('simulate'); else void simulated(); }, onward: () => go(going), fresh: () => { season = start((Math.random() * 1e9) | 0); keepSeason(); open('season'); }, leave: () => open('title') });
 $('foe').parentElement!.addEventListener('pointerdown', stare);
 let padA = true, padB = true, padV = true;
 function menuPad(t: number): void {

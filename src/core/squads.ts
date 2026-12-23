@@ -1,7 +1,7 @@
 /** Attributes and roles from the archetype sheet. 70 is neutral: it reproduces the feel validated in The Hit. */
 export type Role = 'Goalkeeper' | 'Tank' | 'Enforcer' | 'Disruptor' | 'Playmaker' | 'Striker';
 export interface Attributes { AGR: number; ATT: number; DEF: number; SPD: number; THR: number; POW: number; STA: number; INT: number }
-export interface Member { role: Role; number: number; name?: string; home: [number, number]; attr: Attributes; /** The club's name on the poster. */ star?: boolean; /** Carried off last time, and playing anyway. */ hurt?: boolean; /** What the matches before have left him, 100 when absent. */ energy?: number }
+export interface Member { role: Role; number: number; name?: string; home: [number, number]; attr: Attributes; /** The club's name on the poster. */ star?: boolean; /** Carried off last time, and playing anyway. */ hurt?: boolean; /** What the matches before have left him, 100 when absent. */ energy?: number; /** Paid for in the locker room. His attributes already count it. */ implant?: string }
 /** What a club's Starting Nine has that no other has. */
 export type Synergy = 'Pack Mentality' | 'Heavy Impact' | 'Iron Grip' | 'Overdrive';
 export interface Squad { club: string; short: string; synergy?: Synergy; members: Member[]; bench?: Member[] }
@@ -46,3 +46,24 @@ export const VESPERA: Squad = {
   members: build(['Goalkeeper', 'Tank', 'Enforcer', 'Enforcer', 'Playmaker', 'Disruptor', 'Striker', 'Striker', 'Striker'], ['Calloway', 'Broussard', 'Vance', 'Rourke', 'Delacroix', 'Montoya', 'Fontaine', 'Escarra', 'Whitlock'], 2),
   bench: reserve(['Striker', 'Enforcer', 'Disruptor'], ['Ledoux', 'Barragan', 'Pruitt']),
 };
+/** What a clinic can bolt on a man, by trade: something gained, something lost. */
+export interface Implant { name: string; gain: Partial<Attributes>; loss: Partial<Attributes>; says: string }
+export const IMPLANTS: Record<Role, Implant> = {
+  Goalkeeper: { name: 'Hydraulic Reach Arms', gain: { DEF: 16, THR: 6 }, loss: { SPD: -8 }, says: 'Stops more and throws further. Slower on his feet.' },
+  Tank: { name: 'Titanium Core', gain: { DEF: 14, POW: 16 }, loss: { SPD: -6 }, says: 'Harder to move and to hurt. Slower on his feet.' },
+  Enforcer: { name: 'Kinetic Pauldrons', gain: { POW: 18 }, loss: { STA: -10 }, says: 'Hits harder. Out of breath sooner.' },
+  Disruptor: { name: 'Servo-Knee Slides', gain: { ATT: 20, POW: 12 }, loss: { STA: -10 }, says: 'Slides further and hits harder. Out of breath sooner.' },
+  Playmaker: { name: 'Neural Predictor', gain: { INT: 14, SPD: 12 }, loss: { DEF: -6 }, says: 'Reads the ball sooner and gets there first. Easier to hurt.' },
+  Striker: { name: 'Reflex Boosters', gain: { SPD: 10, POW: 12 }, loss: { DEF: -8 }, says: 'Faster, and harder to stop. Easier to hurt.' },
+};
+export function fitted(p: Member): Member {
+  const { name, gain, loss } = IMPLANTS[p.role], attr = { ...p.attr }; for (const d of [gain, loss]) for (const [k, v] of Object.entries(d)) attr[k as keyof Attributes] += v; return { ...p, attr, implant: name };
+}
+/** Men without a club, one for every match of mine. Each is better than most at his own trade. */
+export const EDGE = 10;
+const STRONG: Record<Role, [keyof Attributes, keyof Attributes]> = { Goalkeeper: ['DEF', 'INT'], Tank: ['POW', 'DEF'], Enforcer: ['POW', 'AGR'], Disruptor: ['ATT', 'DEF'], Playmaker: ['THR', 'INT'], Striker: ['SPD', 'THR'] };
+export const FREE: Member[] = ([['Corrigan', 'Enforcer'], ['Adeyemi', 'Striker'], ['Steenkamp', 'Tank'], ['Quarles', 'Disruptor'], ['Moreau', 'Playmaker'], ['Takeda', 'Striker'], ['Holloway', 'Enforcer']] as [string, Role][]).map(([name, role], i) => {
+  const attr = { ...ARCHETYPE[role] }; for (const k of STRONG[role]) attr[k] += EDGE; return { role, number: 13 + i, name, home: [-5, 0], attr };
+});
+/** The four clubs of the season, mine first. */
+export const CLUBS = [BOILERMEN, ANVIL, IRONPORT, VESPERA] as const;
