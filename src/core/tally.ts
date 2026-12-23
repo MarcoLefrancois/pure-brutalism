@@ -1,0 +1,44 @@
+import type { Match } from './match';
+import type { Role } from './squads';
+
+/** One man's match. A reserve who takes a place on the floor has his own line. */
+export interface Line { team: 0 | 1; number: number; name?: string; role: Role; goals: number; saves: number; hits: number; won: number; broke: number; moves: number }
+export interface Goal { team: 0 | 1; number?: number; name?: string; half: number; left: number; points: number }
+/** What a match looks like in numbers, for the pause and for the final whistle. The rules never read it. */
+export interface Tally { ticks: [number, number]; lines: Line[]; goals: Goal[] }
+export const tally = (): Tally => ({ ticks: [0, 0], lines: [], goals: [] });
+
+function line(t: Tally, m: Match, id: number): Line {
+  const p = m.players[id]; let l = t.lines.find((q) => q.team === p.team && q.number === p.number);
+  if (!l) { l = { team: p.team, number: p.number, name: p.name, role: p.role, goals: 0, saves: 0, hits: 0, won: 0, broke: 0, moves: 0 }; t.lines.push(l); }
+  return l;
+}
+/** Called after every tick. */
+export function count(t: Tally, m: Match): void {
+  const own = m.players[m.ball.owner]; if (own && m.phase === 'play') t.ticks[own.team]++;
+  for (const e of m.events) {
+    if (e.type === 'goal') {
+      const p = m.players[e.by]?.team === e.team ? m.players[e.by] : undefined; if (p) line(t, m, p.id).goals++;
+      t.goals.push({ team: e.team, number: p?.number, name: p?.name, half: m.half, left: Math.ceil(m.clock / 60), points: e.points });
+    }
+    // A keeper who is beaten touched it, and saved nothing.
+    if (e.type === 'save' && e.how !== 'beaten') line(t, m, e.by).saves++;
+    if (e.type === 'tackle' || e.type === 'trip') { const l = line(t, m, e.by); l.hits++; if (e.stripped) l.won++; }
+    if (e.type === 'injury' && m.players[e.by].team === e.team) line(t, m, e.by).broke++;
+    if (e.type === 'link' && e.move === 'made') { line(t, m, e.a).moves++; line(t, m, e.b).moves++; }
+  }
+}
+/** Two numbers per row, mine first. On target: what went in, and what the other keeper had to stop. */
+export function rows(t: Tally): { name: string; of: [number, number]; percent?: boolean }[] {
+  const sum = (k: 'goals' | 'saves' | 'hits' | 'won' | 'broke' | 'moves'): [number, number] => [0, 1].map((team) => t.lines.reduce((n, l) => n + (l.team === team ? l[k] : 0), 0)) as [number, number];
+  const all = t.ticks[0] + t.ticks[1], mine = all ? Math.round((t.ticks[0] / all) * 100) : 50, goals = [0, 1].map((team) => t.goals.filter((g) => g.team === team).length), saves = sum('saves'), moves = sum('moves');
+  return [
+    { name: 'Possession', of: [mine, 100 - mine], percent: true }, { name: 'Goals', of: [goals[0], goals[1]] }, { name: 'Shots on target', of: [goals[0] + saves[1], goals[1] + saves[0]] }, { name: 'Saves', of: saves },
+    { name: 'Hits', of: sum('hits') }, { name: 'Balls won', of: sum('won') }, { name: 'Link-Ups', of: [moves[0] / 2, moves[1] / 2] }, { name: 'Men put out', of: sum('broke') },
+  ];
+}
+/** The man of the match. On a tie, the side that won; then whoever did it first. */
+export function best(t: Tally, score: readonly number[]): Line | undefined {
+  const worth = (l: Line) => l.goals * 4 + l.broke * 3 + l.saves * 1.5 + l.won + l.moves + l.hits * 0.2 + (score[l.team] > score[1 - l.team] ? 0.5 : 0);
+  return t.lines.reduce<Line | undefined>((b, l) => (!b || worth(l) > worth(b) ? l : b), undefined);
+}

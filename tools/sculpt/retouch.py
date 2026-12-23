@@ -4,6 +4,9 @@ import os, cv2, numpy as np
 def picture(folder, name): return cv2.imdecode(np.fromfile(os.path.join(folder, name), np.uint8), 1)
 def lay(im, patch, alpha, x, y):
     h, w = patch.shape[:2]; a = alpha[..., None]; im[y:y + h, x:x + w] = (im[y:y + h, x:x + w] * (1 - a) + patch * a).astype(np.uint8)
+def borrow(im, other, spot):
+    """Inside this outline the picture gives way to another one painted on the same spot, or to one colour."""
+    k = im.shape[1] / 1659; a = np.zeros(im.shape[:2], np.float32); cv2.fillPoly(a, [(np.array(spot) * k).astype(np.int32)], 1, cv2.LINE_AA); lay(im, np.broadcast_to(other, im.shape), a, 0, 0)
 
 # Each figure, traced on his own illustration: what is painted, then what is not.
 FIGURES = {
@@ -71,8 +74,8 @@ def lettering(who, height, wide, tone):
     w = min(wide, w * height / im.height); ink = np.array(im.resize((int(w), int(height)), Image.LANCZOS), np.float32) / 255; h, w = ink.shape; g = np.random.default_rng(sum(map(ord, who)))
     cloud = lambda r: (lambda a: (a - a.mean()) / a.std())(cv2.GaussianBlur(g.standard_normal((h, w)).astype(np.float32), (0, 0), r)); chips = np.clip(np.clip(cloud(2.4) * 2 - 4, 0, 1) + np.clip(cloud(1.3) * 2 - 4.6, 0, 1), 0, 1)
     return np.clip((tone + 8 * cloud(6))[..., None] * np.array([.93, .98, 1.03]), 0, 235).astype(np.uint8), ink * (1 - .7 * chips)
-def name(IM, who, heavy):
-    im = IM['back']; k = im.shape[1] / 1659; x, y, height, wide = (829, 598, 52, 290 if who != 'Steenkamp' else 250) if heavy else (836, 557, 46, 212)
+def name(IM, who, heavy, spot=None):
+    im = IM['back']; k = im.shape[1] / 1659; x, y, height, wide = spot or ((829, 598, 52, 290 if who != 'Steenkamp' else 250) if heavy else (836, 557, 46, 212))
     pic, ink = lettering(who.upper(), height * k, wide * k, 30 if heavy else 200); h, w = ink.shape; lay(im, pic, ink * .94, int(x * k - w / 2), int(y * k - h / 2))
 ONE = [(806,582),(857,582),(857,773),(882,774),(882,816),(781,816),(781,774),(802,773),(802,643),(776,642),(776,615),(786,607),(787,600)]
 def lower(IM):

@@ -43,6 +43,7 @@ export class Menu {
     if (this.page === 'root') $('about').textContent = b.dataset.about ?? ''; if (sound) this.on.tick();
   }
   open(page: Page, from?: string): void {
+    this.refresh(); // The pause may have changed them.
     this.page = page; document.querySelectorAll<HTMLElement>('#title [data-page]').forEach((p) => { p.hidden = p.dataset.page !== page; });
     this.items.forEach((b) => b.classList.remove('on')); this.focus((from && $(from)) || this.items[0], false);
   }

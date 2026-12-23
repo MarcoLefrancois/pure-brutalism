@@ -1,85 +1,85 @@
-# Plan: The Season, la mini-saison (from intent.md and spec.md)
-Status: accepted by Marco, 2026-12-22 (« Oui, code »).
+# Plan: The Season, the mini-season (from intent.md and spec.md)
+Status: accepted by Marco, 2026-12-22 ("Yes, code").
 
 ## Files that change
-- `src/core/season.ts` [NEW] : calendrier, classement, usure, blessures sur plusieurs matchs, équipe proposée, finale, bilan, sauvegarde. Aucun écran, aucun son.
-- `src/core/squads.ts` [MODIFY] : Ironport, Vespera, deux nouvelles forces, énergie de départ facultative par joueur.
-- `src/core/match.ts` [MODIFY] : lit cette énergie ; Iron Grip et Overdrive ; prolongation facultative.
-- `src/core/story.ts` [MODIFY] : la Blood Feud reçoit le club adverse au lieu de ne connaître qu'Anvil.
-- `src/game/season.ts` [NEW] : écrans du classement, de la feuille d'équipe, du match simulé et du bilan.
-- `src/game/simulate.ts`, `src/game/simulate.worker.ts` [NEW] : matchs simulés hors du fil d'affichage.
-- `src/game/tale.ts`, `src/game/main.ts`, `src/game/menu.ts`, `src/game/screens.ts`, `index.html`, `src/game/style.css` [MODIFY] : entrée SEASON, enchaînement, noms des clubs, touchers au téléphone.
-- `src/game/stage.ts`, `src/game/crowd.ts` [MODIFY] : couleurs des quatre clubs et habillage du club qui reçoit.
-- `src/game/sculpt.ts`, `src/game/figure.ts` [MODIFY] : charger les deux clubs du match seulement, habiller un joueur d'une armure repeinte.
-- `tools/sculpt/guests.py` [NEW] (prévu sous le nom `repaint.py`), `src/game/houses.ts` [NEW] : l'habillage de l'arène par club, `public/sculpt/*` [NEW] : les armures repeintes, à partir de l'essai de couleurs.
-- `tests/season.test.ts` [NEW], `tests/story.test.ts`, `tests/match.test.ts` [MODIFY] : les preuves. `tests/baseline/*` ne change pas.
+- `src/core/season.ts` [NEW]: calendar, table, wear, injuries over several matches, proposed team, final, review, save. No screen, no sound.
+- `src/core/squads.ts` [MODIFY]: Ironport, Vespera, two new strengths, optional starting energy per player.
+- `src/core/match.ts` [MODIFY]: reads that energy; Iron Grip and Overdrive; optional extra time.
+- `src/core/story.ts` [MODIFY]: the Blood Feud receives the opposing club instead of knowing only Anvil.
+- `src/game/season.ts` [NEW]: screens for the table, the team sheet, the simulated match and the review.
+- `src/game/simulate.ts`, `src/game/simulate.worker.ts` [NEW]: matches simulated off the display thread.
+- `src/game/tale.ts`, `src/game/main.ts`, `src/game/menu.ts`, `src/game/screens.ts`, `index.html`, `src/game/style.css` [MODIFY]: SEASON entry, sequence, club names, taps on the phone.
+- `src/game/stage.ts`, `src/game/crowd.ts` [MODIFY]: colours of the four clubs and dressing of the home club.
+- `src/game/sculpt.ts`, `src/game/figure.ts` [MODIFY]: load only the match's two clubs, dress a player in repainted armour.
+- `tools/sculpt/guests.py` [NEW] (planned under the name `repaint.py`), `src/game/houses.ts` [NEW]: the arena's dressing per club, `public/sculpt/*` [NEW]: the repainted armour, from the colour trial.
+- `tests/season.test.ts` [NEW], `tests/story.test.ts`, `tests/match.test.ts` [MODIFY]: the proofs. `tests/baseline/*` does not change.
 
 ## Order of work
-Chaque étape se termine par les types, tous les tests, la construction et un commit local.
+Each step ends with the types, all the tests, the build and a local commit.
 
-1. **La saison sur papier** (R2, R3, R4, R5, R6) : `src/core/season.ts` [NEW], les deux clubs dans `src/core/squads.ts` [MODIFY] sans leur force, énergie de départ dans `src/core/match.ts` [MODIFY]. Une saison entière se joue en test, sans écran.
-2. **Mesurer l'usure** (R4) : 200 saisons simulées. Cible : énergie moyenne au départ d'au moins 80, et aucun club à moins de neuf joueurs. Si la cible est ratée, corriger les 40 et 70, et le dire à Marco.
-3. **Le fil mince, d'un bout à l'autre** (R1, R2, R3, R8, R9, R19) : SEASON au menu, classement, Play ou Simulate, bilan du match, journée suivante, jusqu'au sixième match. Équipe proposée d'office, armures teintées sans sculpture. Vitesse de simulation affichée en développement.
-4. **La feuille d'équipe** (R5, R6, R7, R20) : énergie, blessures, échange en deux touchers, jouer blessé.
-5. **Premier essai de Marco** (R4, R7, R9) : la fatigue change-t-elle ses choix, et la simulation est-elle rapide sur ses deux téléphones ? *Geste réservé à Marco ; la mise en ligne de l'essai demande son accord.*
-6. **La façon de jouer des nouveaux clubs** (R10, R11, R12) : Iron Grip et Overdrive, réglées par la mesure de tous les duels.
-7. **La Blood Feud dans la saison** (R15) : `src/core/story.ts` et `src/game/tale.ts` [MODIFY], club par club, avant le match retour. BLOOD FEUD quitte le menu à cette étape seulement, quand la saison la remplace vraiment.
-8. **La fin** (R16, R17, R18) : finale, prolongation, champion sans New Sheffield, bilan.
-9. **L'allure** (R13, R14) : armures violettes et ocre, puis arène aux couleurs du club qui reçoit. Comparer les quatre clubs en match avant de peindre les remplaçants. Écart : les remplaçants sont peints en même temps, parce que la même commande les produit sans travail de plus ; le jugement de Marco sur les quatre clubs vient donc avant la mise en ligne.
-10. **Les vedettes** (R13) : Marco génère les images de Vance et de Reid à partir de deux prompts écrits par Claude ; sculpture dès qu'elles arrivent. Cette étape n'arrête aucune autre. *Images réservées à Marco.*
-11. **La mesure finale** (R9, R12, R19, R20) : duels, saisons, parcours complet au clavier et aux formats de téléphone, sauvegardes abîmées.
-12. **Validation de Marco**, puis fusion dans `main` et mise en ligne. *Accord réservé à Marco.*
+1. **The season on paper** (R2, R3, R4, R5, R6): `src/core/season.ts` [NEW], the two clubs in `src/core/squads.ts` [MODIFY] without their strength, starting energy in `src/core/match.ts` [MODIFY]. A whole season is played in a test, with no screen.
+2. **Measuring the wear** (R4): 200 simulated seasons. Target: average starting energy of at least 80, and no club under nine players. If the target is missed, correct the 40 and the 70, and tell Marco.
+3. **The thin thread, end to end** (R1, R2, R3, R8, R9, R19): SEASON in the menu, table, Play or Simulate, match report, next match day, up to the sixth match. Proposed team by default, tinted armour with no sculpture. Simulation speed shown in development.
+4. **The team sheet** (R5, R6, R7, R20): energy, injuries, swap in two taps, playing hurt.
+5. **Marco's first trial** (R4, R7, R9): does fatigue change his choices, and is the simulation fast on his two phones? *Reserved for Marco; putting the trial online needs his approval.*
+6. **The new clubs' playing style** (R10, R11, R12): Iron Grip and Overdrive, tuned by measuring every duel.
+7. **The Blood Feud in the season** (R15): `src/core/story.ts` and `src/game/tale.ts` [MODIFY], club by club, before the return match. BLOOD FEUD leaves the menu only at this step, when the season really replaces it.
+8. **The ending** (R16, R17, R18): final, extra time, champion without New Sheffield, review.
+9. **The look** (R13, R14): purple and ochre armour, then the arena in the colours of the home club. Compare the four clubs in a match before painting the substitutes. Deviation: the substitutes are painted at the same time, because the same command produces them with no extra work; Marco's judgement of the four clubs therefore comes before going online.
+10. **The stars** (R13): Marco generates the images of Vance and Reid from two prompts written by Claude; sculpture as soon as they arrive. This step stops no other. *Images reserved for Marco.*
+11. **The final measurement** (R9, R12, R19, R20): duels, seasons, full run with the keyboard and at phone sizes, damaged saves.
+12. **Marco's validation**, then merge into `main` and going online. *Approval reserved for Marco.*
 
-    Mesuré le 2026-12-22, graines neuves, 300 matchs par duel :
+    Measured on 2026-12-22, fresh seeds, 300 matches per duel:
 
-    | Duel | Victoires du premier | Victoires du second |
+    | Duel | Wins of the first | Wins of the second |
     | :---- | :---- | :---- |
-    | New Sheffield, Anvil | 53,7 % | 43,3 % |
-    | New Sheffield, Ironport | 64,3 % | 32,3 % |
-    | New Sheffield, Vespera | 57,3 % | 42,3 % |
-    | Anvil, Ironport | 53,0 % | 46,0 % |
-    | Anvil, Vespera | 47,7 % | 49,7 % |
-    | Ironport, Vespera | 49,0 % | 49,3 % |
+    | New Sheffield, Anvil | 53.7% | 43.3% |
+    | New Sheffield, Ironport | 64.3% | 32.3% |
+    | New Sheffield, Vespera | 57.3% | 42.3% |
+    | Anvil, Ironport | 53.0% | 46.0% |
+    | Anvil, Vespera | 47.7% | 49.7% |
+    | Ironport, Vespera | 49.0% | 49.3% |
 
-    200 saisons : énergie moyenne au départ de 83 à 85 à partir de la troisième journée, 2,41 blessés par match, jamais plus de trois absents par club. Sauvegardes : 40 000 altérations, aucun plantage. Parcours complets au clavier en 390 × 664 et 667 × 320, tous les boutons dans l'écran. Écart trouvé et corrigé : la première rencontre avec un club figeait l'écran 1 s pendant la simulation (R9), parce qu'un corps provisoire était fabriqué pour chacun des 12 joueurs ; il ne l'est plus que s'il sert (`src/game/figure.ts`). Restent les deux téléphones de Marco.
+    200 seasons: average starting energy of 83 to 85 from the third match day on, 2.41 injured per match, never more than three absent per club. Saves: 40,000 alterations, no crash. Full runs with the keyboard at 390 × 664 and 667 × 320, every button on the screen. Deviation found and corrected: the first meeting with a club froze the screen for 1 s during the simulation (R9), because a temporary body was built for each of the 12 players; it is now built only if it is used (`src/game/figure.ts`). Marco's two phones remain.
 
 ## Risks
-- **Étape la plus risquée** : la 7. `src/core/story.ts` cite Anvil dans le choix du rival, les équipes, les manchettes et la sauvegarde ; un oubli mettrait un joueur d'Anvil chez Ironport. Un test cherchera, dans chaque texte produit, un nom étranger au match.
-- **Le hasard du moteur** : un tirage de plus dans un match simple change tous ses résultats. Énergie, forces et prolongation ne tirent rien quand elles sont absentes ; les 4 parties de référence le prouvent.
-- **La spirale de fatigue** : mesurée à l'étape 2, avant tout écran.
-- **Le poids sur téléphone** : les fichiers de joueurs font déjà 18 Mo, toutes versions comprises. Charger deux clubs par match, jamais quatre.
-- **Rejouer un match perdu** : quitter pendant un match le fait reprendre au coup d'envoi, donc on peut fuir une défaite. Accepté pour cette tranche ; une fois le match fini, le résultat est enregistré et la touche R ne le recommence plus.
-- **Option écartée** : repeindre dans le navigateur. Cela alourdirait le premier affichage des téléphones ; les fichiers repeints se préparent à l'avance.
-- **Option écartée** : faire d'abord les armures. Elles ne répondent pas à la question de l'étape ; les choix entre les matchs, oui.
+- **Riskiest step**: number 7. `src/core/story.ts` mentions Anvil in the choice of the rival, the teams, the headlines and the save; one oversight would put an Anvil player at Ironport. A test will look, in every text produced, for a name foreign to the match.
+- **The engine's randomness**: one extra draw in a simple match changes all its results. Energy, strengths and extra time draw nothing when they are absent; the 4 reference games prove it.
+- **The fatigue spiral**: measured in step 2, before any screen.
+- **Weight on a phone**: the player files already make 18 MB, all versions included. Load two clubs per match, never four.
+- **Replaying a lost match**: quitting during a match makes it resume at kick-off, so a loss can be dodged. Accepted for this slice; once the match is over, the result is saved and the R key no longer restarts it.
+- **Option set aside**: repainting in the browser. That would weigh down the phones' first display; the repainted files are prepared in advance.
+- **Option set aside**: doing the armour first. It does not answer the question of the stage; the choices between matches do.
 
 ## Proof
-- R1 : navigateur, SEASON au clavier, à la souris et au toucher ; reprise après rechargement ; KICK OFF inchangé.
-- R2 : test, chaque club joue six matchs, deux contre chaque adversaire, trois à domicile.
-- R3 : test, un cas par règle d'égalité, dans l'ordre.
-- R4 : test des gains de 40 et 70 et du plafond ; mesure de 200 saisons.
-- R5 : test, un léger manque un match ou joue à 60 d'énergie au plus, un grave en manque deux ; répartition à 65 % sur 10 000 tirages, à 2 points près.
-- R6 : test, neuf joueurs avec cinq blessés, et avec le gardien blessé.
-- R7 : navigateur, accepter d'un toucher, échanger en deux touchers ; test de l'équipe proposée.
-- R8 : test, même graine, même résultat ; le bilan égale les événements du match.
-- R9 : navigateur, l'affichage continue pendant le calcul ; temps lu par Marco sur ses deux téléphones.
-- R10 : test, passe et réception changent pendant 6 secondes après un arrêt propre, pas avant ni après.
-- R11 : test, 8 % de vitesse pendant 4 secondes après une interception, pas sur une passe reçue d'un coéquipier.
-- R12 : mesure, 300 matchs pour chacun des six duels, en parallèle ; les matchs de référence restent identiques.
-- R13 : captures des quatre clubs en match, vues Classic et Broadcast ; aucune trace de rouge chez les deux nouveaux.
-- R14 : captures de l'arène aux couleurs de chaque club et de la finale.
-- R15 : test, un coupable par club adverse ; aucun nom étranger au match dans les textes ; navigateur, une promesse tenue et une brisée.
-- R16 : test, le prochain point termine la prolongation ; sans point, le premier du classement gagne.
-- R17 : test et navigateur, saison où New Sheffield finit troisième.
-- R18 : test, chaque nom et chaque chiffre du bilan viennent des matchs joués.
-- R19 : test de sauvegardes abîmées ; navigateur, quitter pendant un match et entre deux matchs.
-- R20 : navigateur, chaque écran nouveau en 390 × 664 et 667 × 320, tous les boutons dans l'écran.
-- **Acceptation globale** : types, tests et construction réussis, aucune erreur dans le navigateur, une saison complète jouée par Marco, et sa réponse à la question « Les décisions entre les matchs changent-elles les matchs ? ».
+- R1: browser, SEASON with keyboard, mouse and touch; resuming after a reload; KICK OFF unchanged.
+- R2: test, each club plays six matches, two against each opponent, three at home.
+- R3: test, one case per tie-break rule, in order.
+- R4: test of the 40 and 70 gains and of the cap; measurement of 200 seasons.
+- R5: test, a light injury misses one match or plays at 60 energy at most, a serious one misses two; 65% split over 10,000 draws, within 2 points.
+- R6: test, nine players with five injured, and with the goalkeeper injured.
+- R7: browser, accept with one tap, swap in two taps; test of the proposed team.
+- R8: test, same seed, same result; the report equals the events of the match.
+- R9: browser, the display goes on during the computation; time read by Marco on his two phones.
+- R10: test, pass and catch change for 6 seconds after a clean save, not before nor after.
+- R11: test, 8% speed for 4 seconds after an interception, not on a pass received from a teammate.
+- R12: measurement, 300 matches for each of the six duels, in parallel; the reference matches stay identical.
+- R13: captures of the four clubs in a match, Classic and Broadcast views; no trace of red on the two new ones.
+- R14: captures of the arena in the colours of each club and of the final.
+- R15: test, one culprit per opposing club; no name foreign to the match in the texts; browser, one promise kept and one broken.
+- R16: test, the next point ends extra time; without a point, the first in the table wins.
+- R17: test and browser, a season where New Sheffield finishes third.
+- R18: test, every name and every figure in the review come from the matches played.
+- R19: test of damaged saves; browser, quitting during a match and between two matches.
+- R20: browser, every new screen at 390 × 664 and 667 × 320, every button on the screen.
+- **Overall acceptance**: types, tests and build pass, no error in the browser, a full season played by Marco, and his answer to the question "Do the decisions between matches change the matches?".
 
 ## Anti-rationalization table
-| Excuse / Tentation de raccourci | Réalité & Garde-fou |
+| Excuse / Tempting shortcut | Reality & Guardrail |
 | :---- | :---- |
-| « Les matchs de référence ont changé, je les réenregistre » | Le match simple validé aurait changé. Le fichier ne se réenregistre jamais ; on corrige le code. |
-| « 200 saisons, c'est long, 20 suffisent » | 20 saisons laissent trop de hasard. Répartir le calcul en parallèle, garder 200. |
-| « La simulation est rapide sur le poste, donc sur téléphone » | Rien ne le prouve. La mesure se fait sur les appareils à l'étape 5. |
-| « Un duel est à 74 %, c'est presque 70 » | R12 est un seuil. On règle la force du club ou on demande à Marco. |
-| « J'attends les images des vedettes » | La saison doit se jouer sans elles. Armure repeinte d'abord. |
+| "The reference matches changed, I will record them again" | The validated simple match would have changed. The file is never recorded again; we fix the code. |
+| "200 seasons is long, 20 are enough" | 20 seasons leave too much to chance. Split the computation in parallel, keep 200. |
+| "The simulation is fast on the workstation, so it is on a phone" | Nothing proves it. The measurement is done on the devices in step 5. |
+| "One duel is at 74%, that is almost 70" | R12 is a threshold. We tune the club's strength or we ask Marco. |
+| "I am waiting for the images of the stars" | The season must be playable without them. Repainted armour first. |

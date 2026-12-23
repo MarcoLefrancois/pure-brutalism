@@ -19,7 +19,7 @@ IM, MASK = {}, {}
 hide_edges = lambda m: cv2.dilate(m, np.ones((3, 3), np.uint8))
 def load(folder):
     for v, f in FILES.items():
-        im = cv2.imdecode(np.fromfile(os.path.join(folder, f), np.uint8), 1); small = cv2.resize(im, (W0, H0), interpolation=cv2.INTER_AREA); IM[v] = im
+        im = cv2.imdecode(np.fromfile(os.path.join(folder, f), np.uint8), 1); globals().get('CLEAN', lambda *_: None)(v, im, folder); small = cv2.resize(im, (W0, H0), interpolation=cv2.INTER_AREA); IM[v] = im
         for p in globals().get('HEAL', {}).get(v, []): hole = np.zeros(im.shape[:2], np.uint8); cv2.fillPoly(hole, [(np.array(p) * im.shape[1] / 1659).astype(np.int32)], 255); im[:] = cv2.inpaint(im, hide_edges(hole), 9, cv2.INPAINT_TELEA)
         flood = np.zeros((H0 + 2, W0 + 2), np.uint8)
         for seed in ((5,5),(W0-6,5),(5,H0-6),(W0-6,H0-6)): cv2.floodFill(small, flood, seed, 0, (3,)*3, (3,)*3, 4 | cv2.FLOODFILL_MASK_ONLY | (255 << 8))
@@ -114,7 +114,7 @@ def bake(solids):
         else:
             Y = trunkY(py); X = (px - (MID if n in ('face', 'head') else mid)) * K; w = chain(Y, [('chest', 9), ('spine', 1.33), ('hips', 1.14)], .07) if n == 'torso' else chain(Y, [('head', 9), ('neck', 1.72), ('chest', 1.66)], .03) if n == 'neck' else chain(Y, [('head', 9)])
         slim = globals().get('SLIM', {}).get(n)
-        if slim: mid = armX(Y) if n == 'arm' else .17 if n == 'leg' else padX(1130) if n == 'pad' else 0; X, z = mid + (X - mid) * slim, z * slim
+        if slim: mid = armX(Y) if n == 'arm' else .17 if n == 'leg' else padX(1130) if n == 'pad' else 0; wide, deep = (slim, slim) if np.isscalar(slim) else (lerp([(h, r[i]) for h, *r in slim])(Y) for i in (0, 1)); X, z = mid + (X - mid) * wide, z * deep  # one figure, or a figure by height
         Q = np.c_[X, Y, z * K]; N = normals(Q, F); row = np.abs(py[:, None] - y[None]).argmin(1); C = ROUNDS.get(n, 72); col = np.round(th / (2 * math.pi) * C).astype(int) % C; grid = {}
         for view, t in uv.items():
             g = np.full((len(y), C + 1, 2), np.nan); g[row, col] = t; g[:, C] = g[:, 0]; assert not np.isnan(g).any(), n; grid[view] = g
@@ -127,8 +127,8 @@ CELL = {'torso': (0,0,1536,832), 'leg': (1536,0,1024,928), 'arm': (2560,0,512,70
 def sheets():
     """The paintings, their colours carried past the outline so that no background shows on an edge."""
     out = {}
-    for s in ('front', 'back', 'side', 'clean') + (('bare', 'bareside') if 'BARS' in globals() else ()) + tuple(v for v in IM if v.endswith('L')):
-        v = {'clean': 'side', 'bare': 'front', 'bareside': 'side', 'frontL': 'front', 'backL': 'back'}.get(s, s); im = IM[s if s in IM else v].copy(); k = im.shape[1] / W0; m = cv2.erode(MASK[v].astype(np.uint8), np.ones((3, 3))); m = cv2.resize(m, (im.shape[1], im.shape[0]), interpolation=cv2.INTER_NEAREST); S = lambda a: int(round(a * k))
+    for s in ('front', 'back', 'side', 'clean') + (('bare', 'bareside') if 'BARS' in globals() else ()) + tuple(v for v in IM if v.endswith('L') or v == 'sideR'):
+        v = {'clean': 'side', 'bare': 'front', 'bareside': 'side', 'frontL': 'front', 'backL': 'back', 'sideR': 'side'}.get(s, s); im = IM[s if s in IM else v].copy(); k = im.shape[1] / W0; m = cv2.erode(MASK[v].astype(np.uint8), np.ones((3, 3))); m = cv2.resize(m, (im.shape[1], im.shape[0]), interpolation=cv2.INTER_NEAREST); S = lambda a: int(round(a * k))
         if s.startswith('bare'):
             hide = np.zeros(m.shape, np.uint8)
             for line in BARS[s]: cv2.polylines(hide, [(np.array(line) * k).astype(np.int32)], False, 255, S(23))
@@ -146,6 +146,8 @@ def unroll(n, grid, sh):
     pic, wt = {}, {}
     for v, g in grid.items():
         im, k = sh[('clean' if v == 'side' and q.get('sideview') else v) if not q.get('bare') else {'front': 'bare', 'side': 'bareside'}.get(v, v)]; g = cv2.remap(g.astype(np.float32), mx, my, cv2.INTER_LINEAR); pic[v] = cv2.remap(im, g[..., 0] * k, g[..., 1] * k, cv2.INTER_AREA if False else cv2.INTER_LINEAR).astype(np.float32); band = BAND.get(n, 5)
+        # What she wears on one side of her head only: the other side has a picture of its own.
+        if v == 'side' and 'sideR' in sh and n in ('head', 'face'): pic[v] = np.where((np.abs(th - 180) < 90)[None, :, None], cv2.remap(sh['sideR'][0], g[..., 0] * k, g[..., 1] * k, cv2.INTER_LINEAR), pic[v]).astype(np.float32)
         # A face belongs to the front picture up to the ears: his profile would add a second eye and a second mouth corner.
         reach = np.where((th > 0) & (th < 180), 10, 45) if n == 'face' else 45
         if v == 'side': d = np.maximum(reach - away(0), reach - away(180) if both else -999); d = np.maximum(d, 60 - away(270)) if n == 'face' else d
@@ -222,7 +224,7 @@ def sign():
     if (BODY or NAME) in ('one', 'anvil_one'): R.lower(IM)
     # A bright patch of the plate was taken for the background: the paint of the letters would run into it.
     if heavy: MASK['back'][540:660, 690:970] = 1
-    R.name(IM, WHO, heavy)
+    R.name(IM, WHO, heavy, globals().get('NAMEPLATE'))
 
 def main():
     load(sys.argv[2]); globals().get('RETOUCH', lambda *_: None)(IM, sys.argv[2]); sign(); os.makedirs(OUT, exist_ok=True); rec = os.path.join(HERE, NAME + '.sculta'); obj = os.path.join(HERE, NAME + '.obj'); open(rec, 'w').write(recipe())

@@ -1,80 +1,80 @@
-# Intent: The Season, la mini-saison
-Author: Marco. Status: accepted by Marco, 2026-12-22 (« Je confirme »).
+# Intent: The Season, the mini-season
+Author: Marco. Status: accepted by Marco, 2026-12-22 ("I confirm").
 Format: visual
 
 ## At a glance
-- **Delivers** : une saison de quatre clubs et six matchs, un classement, puis une finale.
-- **Sacrifices** : deux clubs à créer ; pas d'argent ni de transferts ; une finale en un seul match, pas en 3 de 5.
-- **Key decision** : les blessures et la fatigue suivent d'un match à l'autre, donc qui aligner devient un choix.
-- **Status** : acceptée par Marco le 2026-12-22.
+- **Delivers**: a season of four clubs and six matches, a table, then a final.
+- **Sacrifices**: two clubs to create; no money and no transfers; a final in a single match, not best of 5.
+- **Key decision**: injuries and fatigue carry over from one match to the next, so whom to line up becomes a choice.
+- **Status**: accepted by Marco on 2026-12-22.
 
 ```mermaid
 flowchart LR
-  A[Choisir l'équipe] --> B[Match joué ou simulé]
-  B --> C[Blessés et fatigue]
-  C --> D[Presse et rancunes]
-  D --> E[Classement]
-  E -->|six matchs| A
-  E -->|deux premiers| F[Finale]
+  A[Choose the team] --> B[Match played or simulated]
+  B --> C[Injuries and fatigue]
+  C --> D[Press and grudges]
+  D --> E[Table]
+  E -->|six matches| A
+  E -->|top two| F[Final]
 ```
 
 ## Problem
-- **Question de l'étape** : « Les décisions entre les matchs changent-elles les matchs ? »[^1]
-- **Fin trop rapide** : il n'y a que deux clubs, et l'histoire s'arrête après deux matchs[^2].
-- **Aucune usure** : chaque joueur recommence chaque match à pleine énergie, même s'il l'a fini épuisé[^3].
+- **Question of the stage**: "Do the decisions between matches change the matches?"[^1]
+- **Ends too fast**: there are only two clubs, and the story stops after two matches[^2].
+- **No wear**: every player starts every match at full energy, even if he finished the last one exhausted[^3].
 
 ## Proposed outcome
-- **Ligue** : New Sheffield, Anvil et deux nouveaux clubs ; chaque adversaire est affronté deux fois.
-- **Usure** : les blessures et la fatigue suivent les joueurs, dans tous les clubs.
-- **Équipe** : avant chaque match, le jeu propose neuf partants ; on accepte d'un toucher ou on change.
-- **Nouveaux clubs** : une façon de jouer propre, des armures repeintes, et une vedette sculptée chacun : Dante Vance et Callum Reid.
-- **Match simulé** : le résultat tombe tout de suite, avec les buteurs, les blessés et le moment clé.
-- **Déplacements** : la même arène, aux couleurs du club qui reçoit.
-- **Rancunes** : la Blood Feud peut naître contre n'importe quel club et se régler au match retour.
-- **Fin** : les deux premiers du classement jouent une finale.
+- **League**: New Sheffield, Anvil and two new clubs; each opponent is faced twice.
+- **Wear**: injuries and fatigue follow the players, in every club.
+- **Team**: before each match, the game proposes nine starters; you accept with one tap or you change them.
+- **New clubs**: a playing style of their own, repainted armour, and one sculpted star each: Dante Vance and Callum Reid.
+- **Simulated match**: the result falls at once, with the scorers, the injured and the key moment.
+- **Away matches**: the same arena, in the colours of the home club.
+- **Grudges**: the Blood Feud can arise against any club and be settled in the return match.
+- **Ending**: the top two of the table play a final.
 
 ## Affected users and systems
-- **Marco et ses amis** : jouent une saison sur ordinateur ou sur téléphone.
-- **Le jeu** : clubs, histoire, menu, écrans entre les matchs, partie enregistrée.
+- **Marco and his friends**: play a season on a computer or on a phone.
+- **The game**: clubs, story, menu, screens between matches, saved game.
 
 ## Constraints
-- Un match de son équipe peut être simulé au lieu d'être joué, avec le même moteur[^4].
-- Les deux adversaires ajoutés viennent du carnet : Vespera Nightshift et Ironport Dreadnoughts[^5].
-- Les matchs gardent leurs règles et leur équilibre validés à l'étape 2.
-- Les noms sont originaux ; Marco les valide avant qu'ils soient acquis.
-- Tout écran nouveau se lit et se touche sur un téléphone, debout et couché.
-- Le plan de l'arène et ses règles sont les mêmes partout ; seul l'habillage change.
-- Les images des deux vedettes sont générées par Marco ; la saison doit pouvoir se jouer sans les attendre.
-- Hors périmètre : argent, transferts, vieillissement, autres clubs, finale en 3 de 5, consigne d'équipe, entrer dans un match simulé, une vraie arène par club.
+- A match of your own team can be simulated instead of played, with the same engine[^4].
+- The two added opponents come from the notebook: Vespera Nightshift and Ironport Dreadnoughts[^5].
+- Matches keep the rules and the balance validated in stage 2.
+- The names are original; Marco validates them before they are settled.
+- Every new screen can be read and tapped on a phone, upright and lying down.
+- The arena's layout and rules are the same everywhere; only the dressing changes.
+- The images of the two stars are generated by Marco; the season must be playable without waiting for them.
+- Out of scope: money, transfers, ageing, other clubs, best-of-5 final, team orders, stepping into a simulated match, a real arena per club.
 
 ## Open questions
-- Des armures repeintes suffisent-elles à distinguer quatre clubs vus d'en haut ?
-- Quelle part de la fatigue reste au match suivant, et combien un joueur au repos récupère-t-il ?
-- Que se passe-t-il si trop de joueurs sont blessés en même temps ?
-- Combien de points vaut une victoire ou une nulle, et comment départage-t-on une égalité ?
-- Que voit-on si son club ne se qualifie pas pour la finale, et que se passe-t-il si la finale est nulle ?
-- Que fait-on quand on quitte pendant un match, ou entre deux matchs ?
-- Que deviennent l'entrée BLOOD FEUD du menu et une histoire déjà commencée ?
-- Les forces Iron Grip et Overdrive font quoi, sans défaire l'équilibre ?
-- La simulation reste-t-elle rapide sur un téléphone ?
+- Is repainted armour enough to tell four clubs apart from above?
+- How much of the fatigue remains for the next match, and how much does a resting player recover?
+- What happens if too many players are injured at the same time?
+- How many points is a win or a draw worth, and how is a tie broken?
+- What do you see if your club does not qualify for the final, and what happens if the final is a draw?
+- What happens when you quit during a match, or between two matches?
+- What becomes of the BLOOD FEUD menu entry and of a story already started?
+- What do the strengths Iron Grip and Overdrive do, without undoing the balance?
+- Does the simulation stay fast on a phone?
 
 ## Detail
-Ronde 1, réponses de Marco le 2026-12-22 (confiance 5 sur 5) :
-- Q1 : « A — Quatre clubs, chacun affronté deux fois »
-- Q2 : « A — Les blessures et la fatigue »
-- Q3 : « A — Une finale entre les deux premiers »
-- Q4 : « A — Elle entre dans la saison, entre deux matchs contre le même club »
+Round 1, Marco's answers on 2026-12-22 (confidence 5 out of 5):
+- Q1: "A — Four clubs, each faced twice"
+- Q2: "A — Injuries and fatigue"
+- Q3: "A — A final between the top two"
+- Q4: "A — It enters the season, between two matches against the same club"
 
-Ronde 2, le 2026-12-22, acceptée par délégation : « Je prends tes recommandations pour la ronde 2 »
-- Q5 : « A — Mes neuf partants, à partir d'une équipe proposée »
-- Q6 : « A — Leur façon de jouer, armures repeintes, une vedette sculptée par club »
-- Q7 : « A — Le résultat tout de suite, avec buts et blessés »
-- Q8 : « A — Dans la même arène, habillée aux couleurs du club qui reçoit »
+Round 2, on 2026-12-22, accepted by delegation: "I take your recommendations for round 2"
+- Q5: "A — My nine starters, from a proposed team"
+- Q6: "A — Their playing style, repainted armour, one sculpted star per club"
+- Q7: "A — The result at once, with goals and injuries"
+- Q8: "A — In the same arena, dressed in the colours of the home club"
 
-Mesures, 300 matchs IA contre IA, New Sheffield contre Anvil :
-- Blessés par match : 0,66 chez New Sheffield, 0,38 chez Anvil. New Sheffield finit sans blessé une fois sur deux (50 %).
-- Énergie moyenne au dernier sifflet : 56 sur 100 chez New Sheffield, 68 chez Anvil. Sous 40, seuil où un joueur ralentit : 34 % et 22 % des joueurs.
-- Un match simulé se calcule en 0,115 seconde sur le poste, trois calculs en parallèle.
+Measurements, 300 AI against AI matches, New Sheffield against Anvil:
+- Injured per match: 0.66 at New Sheffield, 0.38 at Anvil. New Sheffield finishes with no injury one time in two (50%).
+- Average energy at the final whistle: 56 out of 100 at New Sheffield, 68 at Anvil. Below 40, the threshold where a player slows down: 34% and 22% of the players.
+- A simulated match is computed in 0.115 seconds on the workstation, three computations in parallel.
 
 [^1]: `C:/git/projects/SpeedBall/analyse/roadmap.md:11`
 [^2]: `src/core/story.ts:4`

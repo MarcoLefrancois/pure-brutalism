@@ -19,7 +19,8 @@ import { Changes, calls } from './changes';
 import { ImpactCam } from './impact';
 import { OVERHEAD, turned } from './overhead';
 import { LinkUps } from './linkups';
-import { Menu } from './menu';
+import { Halt, type Scene } from './halt';
+import { Menu, type Setting } from './menu';
 import { Meter } from './meter';
 import { Feed, FeedView, type Item } from './feed';
 import { OVERLOAD_COLORS, Overloads } from './overloads';
@@ -32,13 +33,16 @@ import { Table } from './season';
 import { away, pace } from './simulate';
 import { pass } from '../core/purse';
 import { bout, CLUBS, close, enter, feud, foeOf, follow, isFinal, kickOff, mine, over, press, revive as reopen, sheet, start, today, type Season, type Sheet } from '../core/season';
+import { count, tally } from '../core/tally';
 import type { Club as House } from './houses';
 import { COLORS, GUESTS, KITS, Stage, type Quality } from './stage';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
-let match: Match = createMatch();
+let match: Match = createMatch(), told = tally();
 /** When the last whistle went. */
 let whistled = 0;
+/** The bench was called from the pause: it goes back there. */
+let recall = false;
 /** The season under way, and what the match being played leaves behind. */
 let season: Season | undefined, log: Sheet = sheet();
 let tuning: Tuning = { ...defaultTuning };
@@ -113,7 +117,7 @@ const screens = new Screens(stage, figures, ball), eye = new THREE.Vector3(), lo
 const lootView = new LootView(stage.scene, match.players.length);
 const overloads = new Overloads(stage.scene, stage.shutters[0].slab.material as THREE.MeshStandardMaterial, match.players.length); let sparkIn = 0;
 const linkups = new LinkUps(stage.scene), impact = new ImpactCam($('flash'), (on) => sound.hush(on));
-const changes = new Changes({ tick: () => sound.step(1.3, 0.8), press: () => sound.tackle(false, 0.7), closed: () => controls.drop() });
+const changes = new Changes({ tick: () => sound.step(1.3, 0.8), press: () => sound.tackle(false, 0.7), closed: () => { controls.drop(); if (recall) { recall = false; pause(true); } } });
 const past: THREE.Vector3[] = [], dummy = new THREE.Object3D();
 
 interface Snap { p: { x: number; y: number; lift: number }[]; b: THREE.Vector3 }
@@ -213,7 +217,7 @@ function onEvent(e: GameEvent): void {
     case 'whistle':
       if (e.phase === 'play') { sound.clock(false); say('', ''); }
       if (e.phase === 'half') { sound.clock(true); if (match.half === 1) say('HALF TIME', 'Teams change sides'); else say('ALL LEVEL', 'Overtime: the next point wins'); }
-      if (e.phase === 'over') { whistled = performance.now(); sound.clock(true); const [a, b] = match.score; say('FULL TIME', `${a === b ? 'Draw' : `${match.squads[a > b ? 0 : 1].club} win`}. ${touch.on ? 'Tap' : `Press ${season ? 'Space' : 'R'}`} to ${season ? 'go on' : 'play again'}`, a === b ? undefined : a > b ? 0 : 1); }
+      if (e.phase === 'over') { whistled = performance.now(); sound.clock(true); const [a, b] = match.score; say('FULL TIME', `${a === b ? 'Draw' : `${match.squads[a > b ? 0 : 1].club} win`}`, a === b ? undefined : a > b ? 0 : 1); }
       break;
     case 'pylon': {
       const broke = e.hits === 3 && stage.pylons[e.index].whole.visible;
@@ -243,7 +247,7 @@ function onEvent(e: GameEvent): void {
 
 function tick(): void {
   const raw = controls.read(), input = view === 'classic' ? turned(raw) : raw, pressed = input.curve && !switchHeld; switchHeld = input.curve;
-  const was = match.phase; prev = now; play(match, demo ? undefined : input, pressed, tuning); now = snap(); if (season && !demo) { follow(log, match); if (match.phase === 'over' && !season.mine) { enter(season, log, true); keepSeason(); } }
+  const was = match.phase; prev = now; play(match, demo ? undefined : input, pressed, tuning); now = snap(); if (was !== 'over') count(told, match); if (season && !demo) { follow(log, match); if (match.phase === 'over' && !season.mine) { enter(season, log, true); keepSeason(); } }
   // Kickoff teleports everyone: do not interpolate across it.
   if (match.phase === 'kickoff' && was !== 'kickoff') { prev = now; past.length = 0; hurt.fill(0); wake.fill(0); closeUp = 0; scorer = -1; beaten = -1; field(); if (was === 'injury') gantry.park(); if (was !== 'half') say('', ''); else say(match.half === 3 ? 'OVERTIME' : 'SECOND HALF', match.half === 3 ? 'Next point wins' : '', undefined); }
   match.events.forEach(onEvent); if (match.phase === 'play') stage.wear.tread(match.players);
@@ -417,6 +421,8 @@ function frame(t: number): void {
   menuPad(t);
   if (screens.staged && !stage.lost) { screens.draw(dt); if (screens.now === 'rival' && t - faced > 3600) open('match'); return; }
   if (paused || changes.on || stage.lost) { stage.render(); return; }
+  // The winners get their moment, then the numbers come.
+  if (match.phase === 'over' && !halt.on && performance.now() - whistled > 2600) halt.finish(scene());
   ease(ms);
   const pace = impact.pace(dt, match.freeze > 0); bank += dt * pace * SPEEDS[saved.speed].rate; let n = 0;
   while (bank >= TICK && n++ < 6) { tick(); bank -= TICK; }
@@ -437,7 +443,7 @@ function hunted(wide: boolean): void {
 }
 /** The points land on the board: the number jumps in the colour of the club. */
 function bump(team: number): void { const el = $(team ? 'score-b' : 'score-a'); el.classList.remove('up'); void el.offsetWidth; el.classList.add('up'); }
-function reset(): void { host(); stage.wear.reset(); hurled.fill(0); beaten = -1; blaze = 0; changes.close(); impact.stop(); { const seed = (Math.random() * 1e9) | 0; match = season && !over(season) && mine(season) ? kickOff(bout(season, 0), seed) : createMatch(seed); } match.skill = LEVELS[saved.level].skill; log = sheet(); feed.clear(); put('name-a', match.squads[0].short); put('name-b', match.squads[1].short); prev = now = snap(); past.length = 0; hurt.fill(0); wake.fill(0); say('', ''); scorer = -1; bank = 0; stage.clean(); gantry.park(); field(); }
+function reset(): void { told = tally(); halt.close(); recall = false; host(); stage.wear.reset(); hurled.fill(0); beaten = -1; blaze = 0; changes.close(); impact.stop(); { const seed = (Math.random() * 1e9) | 0; match = season && !over(season) && mine(season) ? kickOff(bout(season, 0), seed) : createMatch(seed); } match.skill = LEVELS[saved.level].skill; log = sheet(); feed.clear(); put('name-a', match.squads[0].short); put('name-b', match.squads[1].short); prev = now = snap(); past.length = 0; hurt.fill(0); wake.fill(0); say('', ''); scorer = -1; bank = 0; stage.clean(); gantry.park(); field(); }
 /** Into the match, past the face of the man who waits for us in it. */
 function face(): void { const f = season && feud(season), r = f && rival(f); if (!r) { open('match'); return; } $('foe-name').textContent = r.man.name.toUpperCase(); $('foe-role').textContent = `${r.man.role}, number ${r.man.number}, ${f.squads[1].club}`; $('foe-why').textContent = why(r); open('rival'); }
 let faced = 0;
@@ -460,10 +466,10 @@ async function simulated(): Promise<void> {
 let going: 'play' | 'simulate' = 'play';
 function go(how: typeof going): void { going = how; if (!isFinal(season!) && pass(season!, foeOf(season!))) { keepSeason(); open('season'); desk.show(season!, 'signed'); return; } if (press(season!)) open('tale'); else if (how === 'play') { fill(); face(); } else { open('season'); void simulated(); } }
 /** The match is over and somebody has read the score: on with the season. */
-function onward(): void { if (!season || demo || match.phase !== 'over' || performance.now() - whistled < 900) return; open('season'); void finish(); }
+function onward(): void { if (!season || demo || match.phase !== 'over') return; open('season'); void finish(); }
 function open(to: Screen, watch = false): void {
   if (to === 'title') season = undefined;
-  paused = false; $('paused').hidden = true; if (to !== 'title') sound.unlock();
+  paused = false; halt.close(); if (to !== 'title') sound.unlock();
   if (to === 'match') { demo = watch; hintLeft = !watch && !touch.on && saved.matches < HINT.matches ? HINT.lasts : 0; if (hintLeft) { saved.matches++; keep(); } hint(); reset(); stage.dry(); stage.crowd.excite(1); sound.clock(true); figures.forEach((f, i) => { f.root.rotation.y = Math.atan2(match.players[i].fx, match.players[i].fy); }); }
   marker.visible = aim.visible = holder.visible = trail.visible = to === 'match'; $('tag').hidden = true;
   if (to !== 'match') { overloads.clear(); lootView.clear(); gantry.park(); reset(); stage.wear.reset(0.5); figures.forEach((f) => { f.root.position.y = 0; }); }
@@ -478,12 +484,12 @@ const SPEEDS = [{ name: 'Slow', rate: 0.8 }, { name: 'Medium', rate: 0.9 }, { na
 const saved = { matches: 0, level: 0, speed: 1, volume: 0.8, shake: 1, view: 'classic' as 'broadcast' | 'classic', quality: 'high' as Quality, slow: !matchMedia('(prefers-reduced-motion: reduce)').matches };
 try { const o = JSON.parse(localStorage.getItem('pure-brutalism') ?? '{}'); if (o.matches > 0) saved.matches = o.matches; if (LEVELS[o.level]) saved.level = o.level; if (SPEEDS[o.speed]) saved.speed = o.speed; if (o.volume >= 0 && o.volume <= 1) saved.volume = o.volume; if (o.shake >= 0 && o.shake <= 1.5) saved.shake = o.shake; if (o.view === 'classic') saved.view = 'classic'; if (o.quality === 'low') saved.quality = 'low'; if (typeof o.slow === 'boolean') saved.slow = o.slow; } catch { /* defaults */ }
 const keep = () => { try { localStorage.setItem('pure-brutalism', JSON.stringify(saved)); } catch { /* private window */ } };
-const setQuality = (q: Quality) => { quality = q; stage.setQuality(q); $('quality').textContent = `Qualité : ${q === 'high' ? 'haute' : 'basse'}`; };
+const setQuality = (q: Quality) => { quality = q; stage.setQuality(q); $('quality').textContent = `Quality: ${q === 'high' ? 'high' : 'low'}`; };
 feel.volume = saved.volume; sound.setVolume(saved.volume); feel.shake = saved.shake; view = saved.view; impact.enabled = saved.slow; if (saved.quality !== quality) setQuality(saved.quality);
 const cycle = (v: number, step: number, max: number) => (v + step + max + 1) % (max + 1);
-const announce = () => { $('go').dataset.about = `Boilermen v Anvil at The Iron Boiler. Two halves of 90 seconds. Difficulty: ${LEVELS[saved.level].name}.`; }; announce();
+const announce = () => { $('go').dataset.about = `Quick match against the Anvil. ${LEVELS[saved.level].name} level.`; }; announce();
 const SHAKES: [number, string][] = [[0, 'Off'], [0.5, 'Low'], [1, 'Full'], [1.5, 'Brutal']];
-const menu = new Menu([
+const settings: Setting[] = [
   { name: 'Difficulty', value: () => LEVELS[saved.level].name, change: (d) => { saved.level = cycle(saved.level, d, LEVELS.length - 1); announce(); keep(); } },
   { name: 'Game speed', value: () => SPEEDS[saved.speed].name, change: (d) => { saved.speed = cycle(saved.speed, d, SPEEDS.length - 1); keep(); } },
   { name: 'Volume', value: () => `${Math.round(saved.volume * 10)} / 10`, change: (d) => { saved.volume = cycle(Math.round(saved.volume * 10), d, 10) / 10; feel.volume = saved.volume; sound.setVolume(saved.volume); keep(); } },
@@ -491,17 +497,24 @@ const menu = new Menu([
   { name: 'Camera', value: () => (saved.view === 'classic' ? 'Classic' : 'Broadcast'), change: () => { view = saved.view = saved.view === 'classic' ? 'broadcast' : 'classic'; keep(); } },
   { name: 'Impact Cam', value: () => (saved.slow ? 'On' : 'Off'), change: () => { impact.enabled = saved.slow = !saved.slow; keep(); } },
   { name: 'Graphics', value: () => (quality === 'high' ? 'High' : 'Low'), change: () => { chosen = true; saved.quality = quality === 'high' ? 'low' : 'high'; setQuality(saved.quality); keep(); } },
-], { start: () => open('lineup'), season: () => { season = kept() ?? start((Math.random() * 1e9) | 0); keepSeason(); if (season.mine) { open('season'); void finish(); } else open('season'); }, watch: () => open('match', true), tick: () => { sound.unlock(); sound.step(1.3, 0.8); }, press: () => { sound.unlock(); sound.tackle(false, 0.7); } });
+];
+const menu = new Menu(settings, { start: () => open('lineup'), season: () => { season = kept() ?? start((Math.random() * 1e9) | 0); keepSeason(); if (season.mine) { open('season'); void finish(); } else open('season'); }, watch: () => open('match', true), tick: () => { sound.unlock(); sound.step(1.3, 0.8); }, press: () => { sound.unlock(); sound.tackle(false, 0.7); } });
+/** The difficulty is set at the kick-off: it is not offered in the middle of a match. */
+const halt = new Halt(settings.filter((s) => s.name !== 'Difficulty'), {
+  tick: () => sound.step(1.3, 0.8), press: () => sound.tackle(false, 0.7), resume: () => pause(false), bench: () => { pause(false); recall = true; changes.open(match); }, restart: () => { paused = false; again(); },
+  leave: () => open(season && !demo ? 'season' : 'title'), onward: () => onward(), title: () => open('title'),
+});
 const tale = new Tale({ tick: () => sound.step(1.3, 0.8), press: () => sound.tackle(false, 0.7), speak: (t) => { season!.tone = t; keepSeason(); go(going); }, leave: () => open('season') });
 const desk = new Table({ tick: () => sound.step(1.3, 0.8), press: () => sound.tackle(false, 0.7), changed: () => keepSeason(), play: () => go('play'), simulate: () => { if (mine(season!)) go('simulate'); else void simulated(); }, onward: () => go(going), fresh: () => { season = start((Math.random() * 1e9) | 0); keepSeason(); open('season'); }, leave: () => open('title') });
 $('foe').parentElement!.addEventListener('pointerdown', stare);
-let padA = true, padB = true, padV = true;
+let padS = true, padA = true, padB = true, padV = true;
 function menuPad(t: number): void {
   const g = [...navigator.getGamepads()].find((q) => q?.connected) ?? undefined, a = !!g?.buttons[0]?.pressed, b = !!g?.buttons[1]?.pressed;
   if (screens.now === 'title') menu.pad(g, t); else if (screens.now === 'lineup') { if (a && !padA) open('match'); else if (b && !padB) open('title'); }
-  else if (screens.now === 'tale') tale.pad(g, t); else if (screens.now === 'season') desk.pad(g, t); else if (screens.now === 'rival') { if (a && !padA) stare(); } else if (season && match.phase === 'over') { if (a && !padA) onward(); }
-  else if (changes.on) changes.pad(g, t); else if (g?.buttons[8]?.pressed && !padV && !demo && !paused && match.phase !== 'over') changes.open(match);
-  padA = a; padB = b; padV = !!g?.buttons[8]?.pressed;
+  else if (screens.now === 'tale') tale.pad(g, t); else if (screens.now === 'season') desk.pad(g, t); else if (screens.now === 'rival') { if (a && !padA) stare(); } else if (halt.on) halt.pad(g, t); else if (match.phase === 'over') { if (a && !padA) skip(); }
+  else if (changes.on) changes.pad(g, t); else if (g?.buttons[8]?.pressed && !padV && !demo && !paused) changes.open(match);
+  else if (g?.buttons[9]?.pressed && !padS) pause(true);
+  padS = !!g?.buttons[9]?.pressed; padA = a; padB = b; padV = !!g?.buttons[8]?.pressed;
 }
 /** The address bar eats a fifth of a phone lying down. Where the browser refuses, nothing changes. */
 const fill = () => { if (touch.on && !document.fullscreenElement) void document.documentElement.requestFullscreen?.({ navigationUI: 'hide' }).catch(() => {}); };
@@ -512,30 +525,36 @@ addEventListener('keydown', (e) => {
   if (screens.now === 'season') { desk.key(e); return; }
   if (screens.now === 'rival') { if (e.code === 'Escape') open('title'); else if (!e.repeat && (e.code === 'Space' || e.code === 'Enter')) { e.preventDefault(); stare(); } return; }
   if (changes.on) { changes.key(e); return; }
+  if (halt.on) { halt.key(e); return; }
   if (e.repeat) return;
-  if (e.code === 'Escape') { open('title'); return; }
-  if (screens.staged) { if (e.code === 'Enter' || e.code === 'Space') { e.preventDefault(); open(document.activeElement === $('back') ? 'title' : 'match'); } return; }
-  if (season && match.phase === 'over' && (e.code === 'Space' || e.code === 'Enter')) { e.preventDefault(); onward(); return; }
-  if (e.code === 'KeyR' && !(season && match.phase === 'over')) { reset(); closeUp = 0; }
+  if (screens.staged) { if (e.code === 'Escape') { open('title'); return; } if (e.code === 'Enter' || e.code === 'Space') { e.preventDefault(); open(document.activeElement === $('back') ? 'title' : 'match'); } return; }
+  if (match.phase === 'over') { if (['Space', 'Enter', 'Escape', 'KeyP', 'KeyR'].includes(e.code)) { e.preventDefault(); skip(); return; } }
+  else if (e.code === 'Escape' || e.code === 'KeyP') { pause(true); return; }
+  else if (e.code === 'KeyR') { paused = true; controls.drop(); halt.restart(scene()); return; }
   if (e.code === 'KeyB' && !demo && !paused && match.phase !== 'over') changes.open(match);
   if (e.code === 'KeyC') { view = saved.view = view === 'classic' ? 'broadcast' : 'classic'; keep(); }
   if (e.code === 'KeyT') $('fps').hidden = $('panel').hidden = !$('panel').hidden;
-  if (e.code === 'KeyP') pause(!paused);
 });
-function pause(on: boolean): void { paused = on; $('paused').hidden = !on; if (!on) controls.drop(); }
-$('go-on').onclick = () => pause(false); $('quit').onclick = () => open('title'); $('t-pause').onclick = () => { if (!changes.on) pause(!paused); };
+const scene = (): Scene => ({ match, tally: told, season: !!season && !demo, watching: demo });
+function pause(on: boolean): void { if (on && (screens.now !== 'match' || match.phase === 'over' || changes.on || halt.on)) return; paused = on; if (on) halt.pause(scene()); else halt.close(); controls.drop(); }
+/** The same two clubs, from the kick-off. */
+function again(): void { reset(); closeUp = 0; stage.dry(); sound.clock(true); controls.drop(); }
+/** Straight to the numbers, for whoever has seen enough. */
+function skip(): void { if (!halt.on && performance.now() - whistled > 900) halt.finish(scene()); }
+$('t-pause').onclick = () => { if (match.phase === 'over') skip(); else pause(true); };
 $('t-bench').onclick = () => { if (!demo && !paused && match.phase !== 'over') changes.open(match); };
-// A finger on the final score goes on, as Space or R would.
-document.addEventListener('pointerup', (e) => { if (!touch.on || (e.target as HTMLElement).closest('button') || paused || screens.now !== 'match' || match.phase !== 'over' || performance.now() - whistled < 900) return; if (season) onward(); else { reset(); closeUp = 0; controls.drop(); } });
+// A finger after the last whistle calls the numbers, as Space would.
+document.addEventListener('pointerup', (e) => { if (!touch.on || (e.target as HTMLElement).closest('button') || screens.now !== 'match' || match.phase !== 'over') return; skip(); });
 // A call, a message, another app: the match waits.
-document.addEventListener('visibilitychange', () => { if (document.hidden && touch.on && screens.now === 'match' && !changes.on && match.phase !== 'over') pause(true); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) pause(true); });
+addEventListener('gamepaddisconnected', () => pause(true));
 
 type Row = [string, keyof Tuning, number, number, number];
 const rows: Row[] = [
-  ['Vitesse de course', 'runSpeed', 5, 14, 0.5], ['Vitesse du sprint', 'sprintSpeed', 7, 18, 0.5], ['Vitesse du tir', 'shotSpeed', 18, 50, 1],
-  ['Force de la courbe', 'curve', 0, 120, 2], ['Freinage de la balle', 'ballDrag', 0, 2, 0.05],
-  ['Recul du plaquage', 'knockback', 4, 30, 1], ['Recul du plaquage lourd', 'heavyKnockback', 8, 45, 1],
-  ['Gel d’image (images)', 'hitstopTicks', 0, 12, 1], ['Gel d’image lourd (images)', 'heavyHitstopTicks', 0, 18, 1],
+  ['Running speed', 'runSpeed', 5, 14, 0.5], ['Sprint speed', 'sprintSpeed', 7, 18, 0.5], ['Shot speed', 'shotSpeed', 18, 50, 1],
+  ['Curve strength', 'curve', 0, 120, 2], ['Ball drag', 'ballDrag', 0, 2, 0.05],
+  ['Tackle knockback', 'knockback', 4, 30, 1], ['Heavy tackle knockback', 'heavyKnockback', 8, 45, 1],
+  ['Freeze frame (frames)', 'hitstopTicks', 0, 12, 1], ['Heavy freeze frame (frames)', 'heavyHitstopTicks', 0, 18, 1],
 ];
 function buildPanel(): void {
   const box = $('sliders'); box.replaceChildren();
@@ -546,14 +565,14 @@ function buildPanel(): void {
     l.append(label, o, i); box.append(l);
   };
   rows.forEach(([label, key, a, b, st]) => add(label, tuning[key], a, b, st, (v) => { tuning[key] = v; }));
-  add('Secousse de caméra', feel.shake, 0, 2.5, 0.1, (v) => { feel.shake = v; });
+  add('Camera shake', feel.shake, 0, 2.5, 0.1, (v) => { feel.shake = v; });
   const hear = () => { sound.unlock(); sound.tackle(true, 1); };
-  add('Impact : masse sourde', feel.weight, 0, 2, 0.1, (v) => { feel.weight = sound.weight = v; }, hear);
-  add('Impact : teinte métallique', feel.metal, 0, 3, 0.1, (v) => { feel.metal = sound.metal = v; }, hear);
+  add('Impact: dull mass', feel.weight, 0, 2, 0.1, (v) => { feel.weight = sound.weight = v; }, hear);
+  add('Impact: metallic tint', feel.metal, 0, 3, 0.1, (v) => { feel.metal = sound.metal = v; }, hear);
   add('Volume', feel.volume, 0, 1, 0.05, (v) => { feel.volume = v; sound.setVolume(v); });
 }
 $('defaults').onclick = () => { tuning = { ...defaultTuning }; feel.shake = 1; feel.weight = sound.weight = 1; feel.metal = sound.metal = 1; buildPanel(); };
-$('copy').onclick = async () => { await navigator.clipboard.writeText(JSON.stringify({ ...tuning, ...feel }, null, 1)); $('copy').textContent = 'Copié'; setTimeout(() => ($('copy').textContent = 'Copier mes réglages'), 1500); };
+$('copy').onclick = async () => { await navigator.clipboard.writeText(JSON.stringify({ ...tuning, ...feel }, null, 1)); $('copy').textContent = 'Copied'; setTimeout(() => ($('copy').textContent = 'Copy my settings'), 1500); };
 $('quality').onclick = () => setQuality(quality === 'high' ? 'low' : 'high');
 buildPanel();
 // Draw a shattered pylon once, off the clock, so its first appearance in play costs nothing.

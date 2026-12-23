@@ -1,60 +1,60 @@
-# Spec: The Season, première Blood Feud
-From: intent.md (Marco, accepted 2026-12-22). Status: accepted by Marco, 2026-12-22 (« Oui, j'accepte »).
-Rules applied: `AGENTS.md` du projet SpeedBall (rien n'est décidé sans Marco), matrice narrative, règles de The Match.
+# Spec: The Season, first Blood Feud
+From: intent.md (Marco, accepted 2026-12-22). Status: accepted by Marco, 2026-12-22 ("Yes, I accept").
+Rules applied: `AGENTS.md` of the SpeedBall project (nothing is decided without Marco), narrative matrix, rules of The Match.
 Format: visual
 
 ## At a glance
-- **Delivers** : une histoire en deux matchs, jouable depuis le menu, avec un écran entre les deux et un dénouement.
-- **Sacrifices** : une seule façon de sentir la rancune sur le terrain, un rival qui te charge ; aucun crédit, aucune suite après le dénouement.
-- **Key decision** : le ton de ta promo agit dès le match 2 ; la promesse, elle, se juge à la fin (*proposé*).
-- **Status** : acceptée par Marco le 2026-12-22.
+- **Delivers**: a story in two matches, playable from the menu, with a screen between the two and an outcome.
+- **Sacrifices**: a single way to feel the grudge on the floor, a rival who charges you; no credits, nothing after the outcome.
+- **Key decision**: the tone of your promo acts from match 2 onward; the promise itself is judged at the end (*proposed*).
+- **Status**: accepted by Marco on 2026-12-22.
 
 ```mermaid
 flowchart LR
-  A[Match 1] --> B[Bilan : blessés, coupable]
-  B --> C[Alignement : reposer ou jouer blessé]
-  C --> D[Promo : ton et promesse]
-  D --> E[Crowd Hype et Heat]
-  E --> F[Match 2 : le rival te charge]
-  F --> G[Dénouement : tenue ou brisée]
+  A[Match 1] --> B[Report: injured, culprit]
+  B --> C[Lineup: rest or play hurt]
+  C --> D[Promo: tone and promise]
+  D --> E[Crowd Hype and Heat]
+  E --> F[Match 2: the rival charges you]
+  F --> G[Outcome: kept or broken]
 ```
 
 | Deferred or risk | Owner |
 | :---- | :---- |
-| Le rival peut rendre le match 2 injuste ou agaçant | Claude mesure, Marco juge en jouant |
-| Les 21 noms peuvent ne pas te plaire | Marco |
-| L'effet immédiat du ton n'est pas dans tes fiches | Marco |
+| The rival may make match 2 unfair or annoying | Claude measures, Marco judges by playing |
+| You may not like the 21 names | Marco |
+| The immediate effect of the tone is not in your sheets | Marco |
 
 ## Requirements
-Toutes les valeurs sont *proposées* et se règlent en jeu.
+All values are *proposed* and are tuned in play.
 
-- **R1, entrée** : le menu offre « Blood Feud ». Le match simple reste là, identique.
-- **R2, mémoire** : à la fin du match 1, le jeu retient le score, les buts de Mercer, chaque blessé et qui l'a blessé.
-- **R3, gravité** : un blessé est léger (65 %) ou grave (35 %). Un grave manque le match 2.
-- **R4, alignement** : pour chacun de tes blessés légers, tu choisis « Rest » ou « Play hurt ». Jouer blessé : il commence à 60 % de son énergie et son risque de blessure monte de 10 points. Les blessés de Krasnometal se reposent toujours.
-- **R5, rival** : un seul homme porte la rancune, choisi dans cet ordre :
-  - celui qui a blessé un des tiens (un titulaire d'abord, puis le dernier blessé) ;
-  - sinon, si tu as blessé un des leurs, leur Enforcer numéro 4 vient le venger ;
-  - sinon, si ta promo est Aggressive, Morozov ;
-  - sinon, personne : le match 2 se joue sans Blood Feud.
-- **R6, promo** : trois tons, une promesse chacun. L'écran montre l'effet du ton, puis le gain et la perte de la promesse, avant que tu choisisses.
+- **R1, entry**: the menu offers "Blood Feud". The simple match stays there, unchanged.
+- **R2, memory**: at the end of match 1, the game remembers the score, Mercer's goals, each injured player and who injured him.
+- **R3, severity**: an injury is light (65%) or serious (35%). A seriously injured player misses match 2.
+- **R4, lineup**: for each of your lightly injured players, you choose "Rest" or "Play hurt". Playing hurt: he starts at 60% of his energy and his injury risk rises by 10 points. Krasnometal's injured always rest.
+- **R5, rival**: a single man carries the grudge, chosen in this order:
+  - the one who injured one of yours (a starter first, then the last one injured);
+  - otherwise, if you injured one of theirs, their number 4 Enforcer comes to avenge him;
+  - otherwise, if your promo is Aggressive, Morozov;
+  - otherwise, nobody: match 2 is played without a Blood Feud.
+- **R6, promo**: three tones, one promise each. The screen shows the effect of the tone, then the gain and the loss of the promise, before you choose.
 
-| Ton | Effet immédiat | Promesse | Tenue | Brisée |
+| Tone | Immediate effect | Promise | Kept | Broken |
 | :---- | :---- | :---- | :---- | :---- |
-| Respectful | Heat -20 | Aucun titulaire blessé | Hype +8 | Hype -5 |
-| Cocky | Hype +15 | Deux buts de Mercer | Hype +15, Heat +8 | Hype -12 |
-| Aggressive | Heat +20, Blood Feud allumée | Blesser un rival | Heat +20 | Hype -10 |
+| Respectful | Heat -20 | No starter injured | Hype +8 | Hype -5 |
+| Cocky | Hype +15 | Two goals by Mercer | Hype +15, Heat +8 | Hype -12 |
+| Aggressive | Heat +20, Blood Feud lit | Injure a rival | Heat +20 | Hype -10 |
 
-- **R7, jauges** : Crowd Hype part de 50, avec +15 si tu gagnes le match 1 et +3 par but. Heat part de 40, avec +20 au premier blessé du match 1 et +10 par blessé de plus. Les deux restent entre 0 et 100 et ne se voient qu'entre les matchs et au dénouement.
-- **R8, effets dans le match 2** : à 75 de Crowd Hype ou plus, tes joueurs reprennent leur souffle 15 % plus vite et tes Link-Up coûtent 15 % moins. Au-dessus de 75 de Heat, le risque de blessure monte de 5 points pour les deux clubs.
-- **R9, la chasse** : dans le match 2, le rival quitte sa place pour charger le joueur que tu contrôles, même sans la balle. Une charge toutes les 14 secondes à 40 de Heat, toutes les 7 secondes à 100. Il suit les règles de tous : même vitesse, même force, même élan visible avant de frapper.
-- **R10, le reconnaître** : son nom reste affiché au-dessus de lui pendant tout le match 2, et un gros plan le présente au coup d'envoi.
-- **R11, dénouement** : après le match 2, un écran dit si la promesse est tenue ou brisée, montre les jauges, et affiche un titre de journal avec les vrais noms et le vrai score. Un seul bouton : retour au menu.
-- **R12, noms** : les 24 joueurs ont un nom, au dos du maillot, au banc et dans les annonces.
-- **R13, reprise** : quitter garde l'histoire. Le menu offre alors « Continue » ; un match quitté en cours reprend à son coup d'envoi.
-- **R14, équilibre** : le match simple donne exactement les mêmes résultats qu'avant. Dans le match 2, la chasse ne change pas les chances de victoire de plus de 8 points, à chaque niveau.
+- **R7, gauges**: Crowd Hype starts at 50, with +15 if you win match 1 and +3 per goal. Heat starts at 40, with +20 for the first injury of match 1 and +10 for each further one. Both stay between 0 and 100 and show only between matches and at the outcome.
+- **R8, effects in match 2**: at 75 Crowd Hype or more, your players get their breath back 15% faster and your Link-Ups cost 15% less. Above 75 Heat, the injury risk rises by 5 points for both clubs.
+- **R9, the hunt**: in match 2, the rival leaves his position to charge the player you control, even without the ball. One charge every 14 seconds at 40 Heat, every 7 seconds at 100. He follows everybody's rules: same speed, same strength, same visible wind-up before hitting.
+- **R10, recognizing him**: his name stays above him throughout match 2, and a close-up introduces him at kick-off.
+- **R11, outcome**: after match 2, a screen says whether the promise is kept or broken, shows the gauges, and displays a newspaper headline with the real names and the real score. A single button: back to the menu.
+- **R12, names**: all 24 players have a name, on the back of the shirt, on the bench and in the announcements.
+- **R13, resuming**: quitting keeps the story. The menu then offers "Continue"; a match left midway resumes at its kick-off.
+- **R14, balance**: the simple match gives exactly the same results as before. In match 2, the hunt does not change the chances of winning by more than 8 points, at each level.
 
-| Noms proposés, n° | New Sheffield | Krasnometal |
+| Proposed names, no. | New Sheffield | Krasnometal |
 | :---- | :---- | :---- |
 | 1 | Stannard, Goalkeeper | Zatvorov, Goalkeeper |
 | 2 | Garrick, Tank | Gromov, Tank |
@@ -63,49 +63,49 @@ Toutes les valeurs sont *proposées* et se règlent en jeu.
 | 5 | Quill, Playmaker | Sorokin, Playmaker |
 | 6 | Ludlam, Disruptor | Drozdov, Enforcer |
 | 7 | Priestley, Striker | Kasatkin, Striker |
-| 8 | *Mercer* (existant) | *Morozov* (existant) |
-| 9 | *Ramsden* (existant) | Ryabin, Striker |
+| 8 | *Mercer* (existing) | *Morozov* (existing) |
+| 9 | *Ramsden* (existing) | Ryabin, Striker |
 | 10 | Wragg, Striker | Zimin, Striker |
 | 11 | Oakes, Disruptor | Kuvaldin, Enforcer |
 | 12 | Cinder, Enforcer | Medvedko, Tank |
 
 ## Design
-- **Une histoire à part du match** : un module de règles pures, `src/core/story.ts`, lit les événements d'un match terminé et produit les deux alignements et les conditions du suivant. Il ne connaît ni l'écran ni le son, donc il se teste et se simule.
-- **Le match reçoit des conditions facultatives** : rival, bonus de souffle, risque ajouté, joueurs diminués. Sans elles, rien ne change (R14) : `createMatch` accepte déjà deux alignements au choix[^1].
-- **La chasse prolonge un geste existant** : les Enforcers et les Tanks frappent déjà des joueurs sans ballon[^2], et la charge a déjà son élan d'avertissement[^6]. Le rival fait la même chose, avec une seule cible et une cadence.
-- **Le contrepoids est naturel** : pendant qu'il te cherche, il laisse un trou dans son équipe.
-- **Remplacements** : le réserviste le plus proche du blessé prend sa place, selon la règle déjà en jeu[^7]. S'il manque plus de trois hommes, les blessés les moins atteints jouent diminués.
-- **Écran entre les matchs** : une seule page, trois blocs (bilan, alignement, promo), au clavier, à la souris et à la manette comme le reste. Textes en anglais.
-- **Sauvegarde** : dans le navigateur, sous une clé séparée de tes réglages. Une sauvegarde illisible est ignorée et l'histoire recommence.
+- **A story apart from the match**: a module of pure rules, `src/core/story.ts`, reads the events of a finished match and produces both lineups and the conditions of the next one. It knows neither screen nor sound, so it can be tested and simulated.
+- **The match takes optional conditions**: rival, breath bonus, added risk, weakened players. Without them, nothing changes (R14): `createMatch` already accepts any two lineups[^1].
+- **The hunt extends an existing move**: Enforcers and Tanks already hit players without the ball[^2], and the charge already has its warning wind-up[^6]. The rival does the same thing, with a single target and a cadence.
+- **The counterweight is natural**: while he is looking for you, he leaves a hole in his team.
+- **Substitutions**: the reserve closest to the injured player takes his place, by the rule already in play[^7]. If more than three men are missing, the least injured play weakened.
+- **Screen between matches**: a single page, three blocks (report, lineup, promo), with keyboard, mouse and gamepad like the rest. Texts in English.
+- **Save**: in the browser, under a key separate from your settings. An unreadable save is ignored and the story starts over.
 
 ## How each constraint in the intent is met
 | Constraint | Met by |
 | :---- | :---- |
-| Les tons, les promesses et leur mémoire suivent la matrice narrative déjà décidée[^3]. | R6 : promesses, gains et pertes repris de la matrice, sans les crédits. L'effet immédiat est ajouté (concern 1). La mémoire tient dans le dénouement, puisque l'histoire s'arrête là. |
-| Un blessé léger se repose, ou joue avec un risque d'aggravation, comme dans les fiches de carrière[^4]. | R3, R4 |
-| Les noms sont originaux ; Marco les valide avant qu'ils soient acquis. | R12 et le tableau des noms |
-| Les matchs gardent leurs règles et leur équilibre validés à l'étape 2. | R9, R14 |
-| Hors périmètre : calendrier, autres clubs, transferts, crédits, simulation des matchs, Deflect et la surveillance. | Aucune exigence n'y touche ; les gains en crédits de la matrice sont laissés de côté. |
+| The tones, the promises and their memory follow the narrative matrix already decided[^3]. | R6: promises, gains and losses taken from the matrix, without the credits. The immediate effect is added (concern 1). The memory lies in the outcome, since the story stops there. |
+| A lightly injured player rests, or plays with a risk of making it worse, as in the career sheets[^4]. | R3, R4 |
+| The names are original; Marco validates them before they are settled. | R12 and the table of names |
+| Matches keep the rules and the balance validated in stage 2. | R9, R14 |
+| Out of scope: calendar, other clubs, transfers, credits, match simulation, Deflect and surveillance. | No requirement touches them; the matrix's gains in credits are left aside. |
 
 ## Open questions from the intent
-- Qui est le rival quand la blessure vient d'un joueur lui-même sorti du match, ou quand c'est toi qui as blessé quelqu'un ?
-  - *Proposé* (R5) : si le coupable est lui-même blessé et absent, Volkov prend la rancune à sa place ; si c'est toi qui as blessé, Volkov venge son coéquipier. Si Volkov est absent, c'est Morozov.
-- Que devient la promesse de Mercer s'il est blessé avant le match 2, ou pendant ?
-  - *Proposé* : avant, la promesse passe à Ramsden, et l'écran le dit avant ton choix ; s'il manque aussi, au Striker suivant. Pendant, elle est brisée si les deux buts ne sont pas déjà marqués.
-- Jusqu'où le rival peut-il te chercher sans défaire l'équilibre et les trois niveaux de difficulté ?
-  - *Proposé* (R9, R14) : une charge toutes les 7 à 14 secondes, et 8 points d'écart de victoire au plus. Je mesure, puis tu juges.
-- Qu'est-ce que Crowd Hype et Heat changent dans le match 2, et de combien ?
-  - *Proposé* : R8 et la cadence de R9. Les seuils de 75 et le risque de 5 points viennent de tes fiches[^5].
-- Que se passe-t-il si on quitte entre les deux matchs ?
-  - *Proposé* : R13.
-- Par où entre-t-on dans cette histoire depuis le menu ?
-  - *Proposé* : R1.
+- Who is the rival when the injury comes from a player who went off himself, or when you are the one who injured somebody?
+  - *Proposed* (R5): if the culprit is himself injured and absent, Volkov takes up the grudge in his place; if you did the injuring, Volkov avenges his teammate. If Volkov is absent, it is Morozov.
+- What becomes of Mercer's promise if he is injured before match 2, or during it?
+  - *Proposed*: before, the promise passes to Ramsden, and the screen says so before your choice; if he is missing too, to the next Striker. During, it is broken if the two goals are not already scored.
+- How far can the rival go after you without undoing the balance and the three difficulty levels?
+  - *Proposed* (R9, R14): one charge every 7 to 14 seconds, and a win gap of 8 points at most. I measure, then you judge.
+- What do Crowd Hype and Heat change in match 2, and by how much?
+  - *Proposed*: R8 and the cadence of R9. The thresholds of 75 and the 5-point risk come from your sheets[^5].
+- What happens if you quit between the two matches?
+  - *Proposed*: R13.
+- Where do you enter this story from the menu?
+  - *Proposed*: R1.
 
 ## Areas of concern
-1. **Le ton agit deux fois.** Dans la matrice, gains et pertes tombent après le match. Appliquée telle quelle, une promo Respectful ou Cocky ne changerait rien au match 2, et l'étape n'aurait pas sa réponse. Je propose un effet immédiat du ton, en plus. Owner: Marco.
-2. **Un rival agaçant.** Être chargé sans ballon peut frustrer. Proposition : l'élan visible reste, et la cadence baisse si ton essai le dit. Owner: Marco.
-3. **Deux histoires sur dix sans blessé.** Selon l'IA, environ 20 % des matchs 1 finissent sans blessure ; la rancune dépend alors de ta promo. C'est ton choix de la ronde 1. Owner: Marco.
-4. **Noms.** Vérifiés contre tes fiches seulement, pas sur le web. Owner: Marco.
+1. **The tone acts twice.** In the matrix, gains and losses fall after the match. Applied as is, a Respectful or Cocky promo would change nothing in match 2, and the stage would not get its answer. I propose an immediate effect of the tone, on top. Owner: Marco.
+2. **An annoying rival.** Being charged without the ball can be frustrating. Proposal: the visible wind-up stays, and the cadence drops if your trial says so. Owner: Marco.
+3. **Two stories in ten without an injury.** According to the AI, about 20% of first matches end with no injury; the grudge then depends on your promo. That is your choice from round 1. Owner: Marco.
+4. **Names.** Checked against your sheets only, not on the web. Owner: Marco.
 
 [^1]: `src/core/match.ts:175`
 [^2]: `src/core/ai.ts:154`

@@ -1,0 +1,92 @@
+import type { Match } from '../core/match';
+import { best, rows, type Line, type Tally } from '../core/tally';
+import { Stick, actionOf, type Action, type Setting } from './menu';
+
+const $ = (id: string) => document.getElementById(id)!;
+const el = (tag: string, text = '', cls = '') => { const e = document.createElement(tag); e.textContent = text; if (cls) e.className = cls; return e; };
+type Page = 'root' | 'settings' | 'controls' | 'restart' | 'quit' | 'final';
+type Item = { name: string; act?: () => void; setting?: Setting };
+/** `season`: leaving goes back to the table. `watching`: nobody plays, so there is no bench to call. */
+export interface Scene { match: Match; tally: Tally; season: boolean; watching: boolean }
+interface Told { tick(): void; press(): void; resume(): void; bench(): void; restart(): void; leave(): void; onward(): void; title(): void }
+
+/** The match stops here: the pause and, after the last whistle, the result. One list on the left, the match in numbers on the right. */
+export class Halt {
+  on = false; private page: Page = 'root'; private at = 0; private since = 0; private items: Item[] = []; private s!: Scene; private readonly stick = new Stick();
+  constructor(private readonly settings: Setting[], private readonly told: Told) {}
+  get final(): boolean { return this.on && this.page === 'final'; }
+
+  pause(s: Scene): void { this.show(s, 'root'); }
+  /** Asks first, straight from the match. */
+  restart(s: Scene): void { this.show(s, 'restart'); }
+  finish(s: Scene): void { this.show(s, 'final'); }
+  private show(s: Scene, page: Page): void { this.s = s; this.on = true; this.since = performance.now(); this.stick.arm(); $('halt').hidden = false; this.board(); this.go(page); }
+  close(): void { this.on = false; $('halt').hidden = true; }
+
+  private go(page: Page, at = 0): void {
+    this.page = page; this.at = at; const t = this.told, { season, watching, match } = this.s, back = (from: number) => () => this.go('root', from), [a, b] = match.score;
+    const root: Item[] = [
+      { name: 'RESUME', act: t.resume }, ...(watching || !match.bench[0].length ? [] : [{ name: 'BENCH', act: t.bench }]),
+      { name: 'SETTINGS', act: () => this.go('settings') }, { name: 'CONTROLS', act: () => this.go('controls') }, { name: 'RESTART MATCH', act: () => this.go('restart') }, { name: 'QUIT MATCH', act: () => this.go('quit') },
+    ], place = (name: string) => root.findIndex((i) => i.name === name);
+    this.items = page === 'root' ? root
+      : page === 'settings' ? [...this.settings.map((setting) => ({ name: setting.name, setting })), { name: 'BACK', act: back(place('SETTINGS')) }]
+      : page === 'controls' ? [{ name: 'BACK', act: back(place('CONTROLS')) }]
+      : page === 'restart' ? [{ name: 'KEEP PLAYING', act: t.resume }, { name: 'RESTART', act: t.restart }]
+      : page === 'quit' ? [{ name: 'KEEP PLAYING', act: t.resume }, { name: 'QUIT', act: t.leave }]
+      : season ? [{ name: 'CONTINUE', act: t.onward }] : [{ name: watching ? 'WATCH ANOTHER' : 'REMATCH', act: t.restart }, { name: 'MAIN MENU', act: t.title }];
+    $('halt').dataset.page = page;
+    $('halt-title').textContent = { root: 'PAUSED', settings: 'SETTINGS', controls: 'CONTROLS', restart: 'RESTART?', quit: 'QUIT?', final: a === b ? 'DRAW' : watching ? `${match.squads[a > b ? 0 : 1].short} WIN` : a > b ? 'VICTORY' : 'DEFEAT' }[page];
+    $('halt-note').textContent = page === 'restart' ? 'This match starts again from the kick-off. The score is lost.' : page === 'quit' ? (season ? 'You go back to the season. This match does not count: it waits for you, from the kick-off.' : 'You go back to the main menu. The score is lost.') : '';
+    $('halt-list').replaceChildren(...this.items.map((i, n) => {
+      const b = document.createElement('button'); b.append(el('b', i.name)); if (i.setting) b.append(el('span', i.setting.value()));
+      b.onclick = () => { if (!this.ready) return; this.at = n; if (i.setting) this.change(1); else { t.press(); i.act!(); } }; b.onpointermove = (e) => { if (e.pointerType === 'mouse') this.move(n); }; return b;
+    }));
+    this.mark(); $('halt-body').replaceChildren(...(page === 'controls' ? this.keys() : this.numbers()));
+  }
+  /** A thumb still hammering the shot at the whistle must not wave the result away. */
+  private get ready(): boolean { return performance.now() - this.since > (this.page === 'final' ? 500 : 120); }
+  private mark(): void { const l = [...$('halt-list').children] as HTMLElement[]; l.forEach((b, i) => b.classList.toggle('on', i === this.at)); l[this.at].focus({ preventScroll: true }); l[this.at].scrollIntoView({ block: 'nearest' }); }
+  private move(n: number): void { if (n === this.at) return; this.at = n; this.told.tick(); this.mark(); }
+  private change(step: number): void { const s = this.items[this.at].setting!; s.change(step); $('halt-list').children[this.at].querySelector('span')!.textContent = s.value(); this.told.tick(); }
+
+  private board(): void {
+    const m = this.s.match, sec = Math.max(0, Math.ceil(m.clock / 60)), side = (t: 0 | 1) => { const d = el('div', '', t ? 'b' : 'a'); d.append(el('span', m.squads[t].short), el('strong', String(m.score[t]))); return d; };
+    $('halt-score').replaceChildren(side(0), el('i', m.phase === 'over' ? (m.half === 3 ? 'After overtime' : 'Full time') : m.phase === 'half' ? 'Half time' : `${m.half === 3 ? 'Overtime' : m.half === 2 ? '2nd half' : '1st half'} ${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`), side(1));
+  }
+  private numbers(): HTMLElement[] {
+    const { match: m, tally: t } = this.s, out: HTMLElement[] = [], who = (l: { name?: string; number?: number }) => l.name ?? (l.number ? `Number ${l.number}` : 'Own goal');
+    const did = (l: Line) => ([[l.goals, 'goal'], [l.saves, 'save'], [l.broke, 'man put out', 'men put out'], [l.won, 'ball won', 'balls won'], [l.hits, 'hit']] as [number, string, string?][]).filter(([n]) => n).slice(0, 3).map(([n, one, many]) => `${n} ${n > 1 ? many ?? `${one}s` : one}`).join(', ');
+    const top = this.page === 'final' ? best(t, m.score) : undefined;
+    if (top) { const d = el('div', '', `best ${top.team ? 'b' : 'a'}`); d.append(el('span', 'Man of the match'), el('b', who(top)), el('span', did(top))); out.push(d); }
+    const table = el('div', '', 'rows');
+    for (const r of rows(t)) {
+      const [a, b] = r.of, all = a + b, d = el('div', '', !all ? 'none' : a > b ? 'more-a' : b > a ? 'more-b' : ''), bar = el('i'), show = (n: number) => (r.percent ? `${n}%` : String(n));
+      bar.style.setProperty('--a', String(all ? a / all : 0.5)); d.append(el('b', show(a)), el('span', r.name), el('b', show(b)), bar); table.append(d);
+    }
+    out.push(table);
+    if (t.goals.length) {
+      const l = el('div', '', 'goals');
+      for (const team of [0, 1] as const) { const c = el('div'); for (const g of t.goals.filter((q) => q.team === team)) c.append(el('p', `${who(g)}, ${g.half === 3 ? 'overtime' : `${g.half === 2 ? '2nd' : '1st'} half ${Math.floor(g.left / 60)}:${String(g.left % 60).padStart(2, '0')}`}`)); l.append(c); }
+      out.push(l);
+    }
+    return out;
+  }
+  private keys(): HTMLElement[] { return [...document.querySelectorAll<HTMLElement>('#title [data-page="controls"] table')].map((t) => t.cloneNode(true) as HTMLElement); }
+
+  back(): void {
+    if (!this.ready || this.page === 'final') return;
+    if (this.page === 'root') { this.told.press(); this.told.resume(); return; }
+    this.told.tick(); const name = { settings: 'SETTINGS', controls: 'CONTROLS', restart: 'RESTART MATCH', quit: 'QUIT MATCH' }[this.page]; this.go('root'); this.at = Math.max(0, this.items.findIndex((i) => i.name === name)); this.mark();
+  }
+  act(a: Action): void {
+    const n = this.items.length;
+    if (a === 'up' || a === 'down') this.move((this.at + (a === 'up' ? n - 1 : 1)) % n);
+    else if (a === 'back') this.back(); else if (a === 'ok') ($('halt-list').children[this.at] as HTMLElement).click(); else if (this.items[this.at].setting) this.change(a === 'left' ? -1 : 1);
+  }
+  key(e: KeyboardEvent): void {
+    if (e.code === 'KeyP') { if (!e.repeat && !this.final && this.ready) { this.told.press(); this.told.resume(); } return; }
+    if (e.repeat && e.code === 'Escape') return; const a = actionOf(e); if (a) this.act(a);
+  }
+  pad(g: Gamepad | undefined, now: number): void { const a = this.stick.read(g, now); if (a) this.act(a); }
+}
