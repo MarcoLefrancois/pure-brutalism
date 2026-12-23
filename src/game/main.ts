@@ -26,7 +26,8 @@ import { Tale, why } from './tale';
 import { Touch } from './touch';
 import { Table } from './season';
 import { away, pace } from './simulate';
-import { bout, CLUBS, close, enter, feud, follow, isFinal, kickOff, mine, over, press, revive as reopen, sheet, start, today, type Season, type Sheet } from '../core/season';
+import { pass } from '../core/purse';
+import { bout, CLUBS, close, enter, feud, foeOf, follow, isFinal, kickOff, mine, over, press, revive as reopen, sheet, start, today, type Season, type Sheet } from '../core/season';
 import type { Club as House } from './houses';
 import { COLORS, GUESTS, KITS, Stage, type Quality } from './stage';
 
@@ -421,7 +422,7 @@ async function simulated(): Promise<void> {
 }
 /** My match of the day. Before a return match the press comes first, and what is said there is said for good. */
 let going: 'play' | 'simulate' = 'play';
-function go(how: typeof going): void { going = how; if (press(season!)) open('tale'); else if (how === 'play') { fill(); face(); } else { open('season'); void simulated(); } }
+function go(how: typeof going): void { going = how; if (!isFinal(season!) && pass(season!, foeOf(season!))) { keepSeason(); open('season'); desk.show(season!, 'signed'); return; } if (press(season!)) open('tale'); else if (how === 'play') { fill(); face(); } else { open('season'); void simulated(); } }
 /** The match is over and somebody has read the score: on with the season. */
 function onward(): void { if (!season || demo || match.phase !== 'over' || performance.now() - whistled < 900) return; open('season'); void finish(); }
 function open(to: Screen, watch = false): void {
@@ -453,7 +454,7 @@ const menu = new Menu([
   { name: 'Graphics', value: () => (quality === 'high' ? 'High' : 'Low'), change: () => { chosen = true; saved.quality = quality === 'high' ? 'low' : 'high'; setQuality(saved.quality); keep(); } },
 ], { start: () => open('lineup'), season: () => { season = kept() ?? start((Math.random() * 1e9) | 0); keepSeason(); if (season.mine) { open('season'); void finish(); } else open('season'); }, watch: () => open('match', true), tick: () => { sound.unlock(); sound.step(1.3, 0.8); }, press: () => { sound.unlock(); sound.tackle(false, 0.7); } });
 const tale = new Tale({ tick: () => sound.step(1.3, 0.8), press: () => sound.tackle(false, 0.7), speak: (t) => { season!.tone = t; keepSeason(); go(going); }, leave: () => open('season') });
-const desk = new Table({ tick: () => sound.step(1.3, 0.8), press: () => sound.tackle(false, 0.7), changed: () => keepSeason(), play: () => go('play'), simulate: () => { if (mine(season!)) go('simulate'); else void simulated(); }, fresh: () => { season = start((Math.random() * 1e9) | 0); keepSeason(); open('season'); }, leave: () => open('title') });
+const desk = new Table({ tick: () => sound.step(1.3, 0.8), press: () => sound.tackle(false, 0.7), changed: () => keepSeason(), play: () => go('play'), simulate: () => { if (mine(season!)) go('simulate'); else void simulated(); }, onward: () => go(going), fresh: () => { season = start((Math.random() * 1e9) | 0); keepSeason(); open('season'); }, leave: () => open('title') });
 $('foe').parentElement!.addEventListener('pointerdown', stare);
 let padA = true, padB = true, padV = true;
 function menuPad(t: number): void {
