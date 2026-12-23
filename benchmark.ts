@@ -45,6 +45,13 @@ function report(file: string): void {
   console.log(`- Matches won: ${Object.entries(arms).filter(([k]) => !k.includes('-')).map(([k, l]) => `${k} ${pc(avg(l, (r) => (margin(r) > 0 ? 1 : 0)))}`).join(', ')}.`);
 }
 
+/** Share of the lists left empty among the men really on the floor at each turn: the reserves have other numbers, and the men carried off have none to fill. */
+function idle(f: MatchFile, team: 0 | 1): number {
+  const r = new Rerun(f); let lists = 0, empty = 0;
+  while (r.g.m.phase !== 'over') { const at = r.g.m.players.filter((p) => p.team === team && !p.out && p.role !== 'Goalkeeper').map((p) => p.number); for (const t of r.next()) if (t.team === team && t.orders) for (const n of at) for (const k of ['ball', 'ours', 'theirs'] as const) { lists++; if (!t.orders.men[n]?.[k]?.length) empty++; } }
+  if (!r.faithful) quit(`Match ${f.seed} does not replay the same: its numbers cannot be trusted`); return lists ? empty / lists : 0;
+}
+
 /** Most tokens an answer may take. At 2000, three answers of Claude out of ten came close to being cut. */
 const ROOM = 4000;
 const SHEETS = ['clear', 'vague', 'cases'] as const;
@@ -54,7 +61,7 @@ async function paid(): Promise<void> {
   const texts = Object.fromEntries(SHEETS.map((s) => [s, sheetOf(readFileSync(`sheets/benchmark/${s}.md`, 'utf8'))])), done: Record<string, Result[]> = {}, long: Record<string, number> = {}, cut: Record<string, number> = {}, key = (m: string, s: string) => `${m}/${s}`;
   // Seed by seed, all arms together: a run that stops early leaves whole comparisons.
   const jobs = Array.from({ length: count }, (_, i) => FROM + i).flatMap((seed) => models.flatMap((m) => SHEETS.map((sheet) => ({ seed, m, sheet, file: `${DIR}/${`${m.name}-${sheet}-${seed}`.replace(/[^\w-]+/g, '-')}.json` }))));
-  const keep = (m: string, s: string, f: MatchFile) => { (done[key(m, s)] ??= []).push(result(f, end(f.seed))); for (const t of f.turns) if (t.tokens) { long[key(m, s)] = Math.max(long[key(m, s)] ?? 0, t.tokens[1]); if (t.tokens[1] >= ROOM) cut[key(m, s)] = (cut[key(m, s)] ?? 0) + 1; } };
+  const keep = (m: string, s: string, f: MatchFile) => { (done[key(m, s)] ??= []).push({ ...result(f, end(f.seed)), empty: idle(f, end(f.seed)) }); for (const t of f.turns) if (t.tokens) { long[key(m, s)] = Math.max(long[key(m, s)] ?? 0, t.tokens[1]); if (t.tokens[1] >= ROOM) cut[key(m, s)] = (cut[key(m, s)] ?? 0) + 1; } };
   const left = jobs.filter((j) => { if (!existsSync(j.file)) return true; const f = JSON.parse(readFileSync(j.file, 'utf8')) as MatchFile, mine = f.sides[end(j.seed)]; if (f.build !== build || mine.sheet !== texts[j.sheet]) quit(`${j.file} was played with another build or sheet: move that folder away before a new series`); keep(j.m.name, j.sheet, f); return false; });
   console.log(`${jobs.length} matches planned, ${left.length} left to play.`);
   if (!flags.includes('--dry') && left.length) {

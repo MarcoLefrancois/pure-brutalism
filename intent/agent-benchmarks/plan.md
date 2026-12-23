@@ -1,7 +1,7 @@
 # Benchmarks: does the game reward what it claims to teach?
 
 Asked by Marco on 2026-12-23: strengthen the benchmarks and validate what the game makes people practise, on a branch of its own.
-Status: free part measured. Paid part ready, **waiting for Marco's go-ahead on a spending limit**.
+Status: free and paid parts measured. Marco allowed $8 at most on 2026-12-23; $5.37 spent.
 
 ## What this can and cannot show
 It shows whether the **game pays** for a skill: with the habit, a team scores more than without it. It does not show that **people learn** the skill, nor that they use it at work. That takes people, and the same small real task before and after a season.
@@ -17,9 +17,9 @@ It shows whether the **game pays** for a skill: with the habit, a team scores mo
 
 | In the game | At work | How it is tested | State on 2026-12-23 |
 | :--- | :--- | :--- | :--- |
-| Write a strategy | Give clear instructions | Clear sheet against a vague one, same ideas, same length | Paid part |
-| Plan who replaces a tired man | Think of edge cases | Scripted coach with and without changes; sheet with and without foreseen cases | Depends on the opponent; the sheet is in the paid part |
-| Choose a model | The right model for the task | Two models, same sheet, margin and dollars | Paid part |
+| Write a strategy | Give clear instructions | Clear sheet against a vague one, same ideas, same length | Supported with Gemini, undecided with Claude |
+| Plan who replaces a tired man | Think of edge cases | Scripted coach with and without changes; sheet with and without foreseen cases | Changes: depends on the opponent. Foreseen cases: contradicted with Gemini, undecided with Claude |
+| Choose a model | The right model for the task | Two models, same sheet, margin and dollars | Supported: 48 points apart |
 | Replay the same seeds | Evaluate on equal terms | Noise left when the seeds are the same | **Not as told**: see results |
 | Keep prepared plays | Write reusable skills | - | Not built, not measurable |
 | Build a staff | Orchestrate agents | - | Not built, not measurable |
@@ -33,6 +33,18 @@ It shows whether the **game pays** for a skill: with the habit, a team scores mo
 3. **Changing tired men is only worth it against a rough opponent.** Nothing against the game's AI (-2.5 to 0.7), where hardly anybody is worn out; 6 points (2 to 10) face to face.
 4. **The same seeds do not make a comparison fairer.** A match replays identically, but as soon as one order differs the two matches part ways, and as much noise is left as with different seeds. What helps is several matches: with a real gap of 27 points, one match points the wrong way 19 % of the time, three matches 8 %.
 5. **The game's AI is beaten by one blind line.** "Everybody at the carrier, shoot within 14 metres", never changed, wins 100 % of 200 matches by 113 points, where the coach who reads the match wins 56 %. Face to face, that same coach beats the blind line by 47 points (40 to 54).
+
+## Paid results
+72 matches against the scripted coach, 12 pairs a comparison. The tables are in `results-paid.md`.
+
+1. **A clear sheet beats a vague one of the same length, with Gemini**: +87 points (55 to 117). With Claude, undecided: -10 (-34 to 12).
+2. **Five more instructions for unforeseen cases hurt Gemini**: -57 points (-94 to -25). With Claude, undecided: +16 (-7 to 39). Looking at the matches afterwards, Gemini asks for more changes, has four times as many orders refused and shoots less; no single cause stands out.
+3. **The model matters**: with the clear sheet, Gemini does 48 points better than Claude (18 to 78), for $0.083 a match against $0.062.
+4. The two models do not answer the same sheet the same way: a sheet has to be tried with the model that will read it.
+
+Two flaws found on the way. The first run was stopped after $0.54: answers were limited to 2000 tokens, and nearly a third of Claude's came close to it. The limit is now 4000 and no answer was cut; four finished Gemini matches, whose longest answer was 472 tokens, were kept. The count of empty lists took reserves and men carried off for men without orders; it now follows the men on the floor.
+
+One sheet of each kind was tried: this says that these sheets differ, not that every clear sheet beats every vague one.
 
 ## What follows [proposed]
 - The game's AI must be neither the practice opponent nor the stand-in of the league as it is: it would teach people to write one crude line.
