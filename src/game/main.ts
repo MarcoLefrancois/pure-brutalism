@@ -35,6 +35,7 @@ import { pass } from '../core/purse';
 import { bout, CLUBS, close, enter, feud, foeOf, follow, isFinal, kickOff, mine, over, press, revive as reopen, sheet, start, today, type Season, type Sheet } from '../core/season';
 import { count, tally } from '../core/tally';
 import type { Club as House } from './houses';
+import { SIDES, paintClubs, paintSides } from './colours';
 import { COLORS, GUESTS, KITS, Stage, type Quality } from './stage';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -104,7 +105,7 @@ function field(): void {
 }
 const gantry = new Gantry(stage.scene), harness = new THREE.Vector3();
 
-const marker = new THREE.Mesh(new THREE.RingGeometry(0.95, 1.1, 40), new THREE.MeshBasicMaterial({ color: COLORS.cyan }));
+const marker = new THREE.Mesh(new THREE.RingGeometry(0.95, 1.1, 40), new THREE.MeshBasicMaterial({ color: SIDES[0] }));
 marker.rotation.x = -Math.PI / 2;
 const aim = new THREE.Mesh(new THREE.ConeGeometry(0.24, 0.5, 3), marker.material); aim.rotation.set(Math.PI / 2, 0, 0);
 const holder = new THREE.Mesh(new THREE.RingGeometry(0.72, 0.84, 32), new THREE.MeshBasicMaterial({ color: COLORS.amber })); holder.rotation.x = -Math.PI / 2;
@@ -145,7 +146,7 @@ function onEvent(e: GameEvent): void {
       if (big) { trauma = Math.min(1, trauma + (e.heavy ? 0.65 + 0.35 * e.power : 0.34 + 0.2 * e.power)); kick.set(e.dx, e.dy).multiplyScalar(e.heavy ? 1.3 : 0.5); }
       debris.burst(e.x, 1.3, e.y, e.heavy ? 40 : 14, e.heavy ? 11 : 7, COLORS.amber, 0.13, e.dx * 7, e.dy * 7);
       debris.burst(e.x, 0.3, e.y, e.heavy ? 22 : 8, 6, 0x8b94a3, 0.2, e.dx * 4, e.dy * 4);
-      { const by = match.players[e.by]; if (match.squads[by.team].synergy === 'Heavy Impact' && synergy(match, by.team) > 0) { sound.press(big ? 1 : near * 0.55); stage.dust(e.x, e.y, e.heavy ? 2 : 1.3); debris.burst(e.x, 1, e.y, 10, 6, COLORS.red, 0.12, e.dx * 5, e.dy * 5); } }
+      { const by = match.players[e.by]; if (match.squads[by.team].synergy === 'Heavy Impact' && synergy(match, by.team) > 0) { sound.press(big ? 1 : near * 0.55); stage.dust(e.x, e.y, e.heavy ? 2 : 1.3); debris.burst(e.x, 1, e.y, 10, 6, SIDES[by.team], 0.12, e.dx * 5, e.dy * 5); } }
       if (mine) controls.rumble(e.heavy ? 0.7 + 0.3 * e.power : 0.4 + 0.3 * e.power, 0.4, e.heavy ? 260 + 400 * e.power : 130);
       break;
     }
@@ -154,7 +155,7 @@ function onEvent(e: GameEvent): void {
       // Never the same gesture twice in a row.
       if (scorer >= 0) { const own = CELEBRATIONS[match.players[scorer].role].filter((a) => a !== act); act = own[party++ % own.length]; }
       if (e.points > tuning.goalPoints) impact.start('goal', match, e.x, match.ball.y, Math.sign(e.x), 0, []);
-      stage.crowd.excite(2.1); debris.burst(e.x, 1.2, 0, 120, 13, e.team ? COLORS.red : COLORS.cyan, 0.2, -Math.sign(e.x) * 9);
+      stage.crowd.excite(2.1); debris.burst(e.x, 1.2, 0, 120, 13, SIDES[e.team], 0.2, -Math.sign(e.x) * 9);
       const p = match.players[e.by]; say(`GOAL ${match.squads[e.team].short}`, `${p ? (p.team === e.team ? label(p.id) : 'Own goal') : 'Loose ball'} · ${e.points} points`, e.team); break;
     }
     case 'save': {
@@ -162,7 +163,7 @@ function onEvent(e: GameEvent): void {
       debris.burst(e.x, 1.2, e.y, 16, 7, 0xf0e6d0, 0.1); stage.dust(e.x, e.y, 1.4); break;
     }
     case 'breaker': {
-      const n = nearby(e.x, e.y), c = e.team ? COLORS.red : COLORS.cyan; sound.breaker(e.held, n); stage.breakers[e.index].flash = 1; stage.crowd.excite(0.3 + 0.35 * e.held);
+      const n = nearby(e.x, e.y), c = SIDES[e.team]; sound.breaker(e.held, n); stage.breakers[e.index].flash = 1; stage.crowd.excite(0.3 + 0.35 * e.held);
       debris.burst(e.x, 1.7, e.y * 0.97, 34 + 14 * e.held, 10, c, 0.11, 0, -Math.sign(e.y) * 5); trauma = Math.min(1, trauma + 0.2 + 0.1 * e.held); if (match.players[e.by].team === 0) controls.rumble(0.1, 0.9, 80);
       $('power').animate([{ transform: 'translateX(-50%) scale(1.22)' }, { transform: 'translateX(-50%) scale(1)' }], { duration: 260, easing: 'ease-out' }); break;
     }
@@ -171,7 +172,7 @@ function onEvent(e: GameEvent): void {
       if (e.move === 'start') { sound.link(e.kind, loud); wake[e.a] = wake[e.b] = 0.62; if (mine) controls.rumble(0.1, 0.6, 90); }
       if (e.move === 'made') { sound.linked(e.kind, loud); stage.crowd.excite([1.2, 1.7, 1.5, 1.4, 2.1][e.kind]); notice(e.team, MOVES[e.kind]);
         if (e.kind === SLINGSHOT) { stage.dust(e.x, e.y, 2.6); stage.crack(e.x, e.y, 2.2); debris.burst(e.x, 0.1, e.y, 24, 6, 0x8b8680, 0.14); trauma = Math.min(1, trauma + 0.5 * loud); if (mine) controls.rumble(0.8, 0.3, 240); }
-        if (e.kind === TRAP) { stage.dust(e.x, e.y, 2); debris.burst(e.x, 1.2, e.y, 26, 7, e.team ? COLORS.red : COLORS.cyan, 0.1); trauma = Math.min(1, trauma + 0.55 * loud); if (mine) controls.rumble(0.9, 0.5, 260); }
+        if (e.kind === TRAP) { stage.dust(e.x, e.y, 2); debris.burst(e.x, 1.2, e.y, 26, 7, SIDES[e.team], 0.1); trauma = Math.min(1, trauma + 0.55 * loud); if (mine) controls.rumble(0.9, 0.5, 260); }
         if (e.kind === SHOWSTOPPER) { blaze = 1; blazeOf = e.team; debris.burst(e.x, 1, e.y, 34, 9, COLORS.amber, 0.11); trauma = Math.min(1, trauma + 0.4 * loud); if (mine) controls.rumble(0.7, 0.7, 220); }
       }
       if (e.move === 'broken') { sound.snapped(loud); stage.crowd.excite(0.7); for (const id of [e.a, e.b]) for (let i = 0; i < 3; i++) stage.smoke(match.players[id].x, 1.5 + i * 0.3, match.players[id].y); notice(e.team, 'Broken Link', true); if (mine) controls.rumble(0.7, 0.2, 260); }
@@ -303,7 +304,7 @@ function draw(dt: number, a: number, pace = 1): void {
     if (p.energy < ENERGY.low && (smoulder[i] -= fdt) <= 0) { smoulder[i] = 0.07 + 0.16 * (p.energy / ENERGY.low) + Math.random() * 0.04; stage.smoke(f.root.position.x + (Math.random() - 0.5) * 0.25, f.root.position.y + (p.mode === 'down' && !gone ? 0.6 : 1.8), f.root.position.z + (Math.random() - 0.5) * 0.25); }
     // The pack lights up in its colour, twice, in time with the stand.
     hurt[i] = Math.max(0, hurt[i] - (pace < 1 ? dt : fdt) * 7); wake[i] = Math.max(0, wake[i] - fdt / 1.7); const beat = wake[i] * Math.abs(Math.cos((1 - wake[i]) * Math.PI * 2)) * 0.36;
-    if (hurt[i] >= beat) f.material.emissive.setRGB(1, 0.85, 0.6); else f.material.emissive.setHex(p.team ? COLORS.red : COLORS.cyan); f.material.emissiveIntensity = Math.max(hurt[i], beat);
+    if (hurt[i] >= beat) f.material.emissive.setRGB(1, 0.85, 0.6); else f.material.emissive.setHex(SIDES[p.team]); f.material.emissiveIntensity = Math.max(hurt[i], beat);
   });
   if (match.ball.owner >= 0) lastOn = match.ball.owner;
   const lead = match.active >= 0 ? match.active : lastOn, me = figures[lead].root.position, p0 = match.players[lead], owner = match.players[match.ball.owner];
@@ -326,7 +327,7 @@ function draw(dt: number, a: number, pace = 1): void {
     dummy.updateMatrix(); trail.setMatrixAt(i, dummy.matrix);
   }
   trail.instanceMatrix.needsUpdate = true;
-  const live = charged(match) >= 0, lit = match.links.findIndex((l) => l && ((!l.kind && l.bounced) || (l.kind === SHOWSTOPPER && l.step === 1))), relayed = lit < 0 && blaze > 0 ? blazeOf : lit; blaze = match.phase === 'play' && match.ball.owner < 0 ? Math.max(0, blaze - fdt) : 0; ballMat.emissive.setHex(live ? OVERLOAD_COLORS[1] : 0x4a3200); ballMat.emissiveIntensity = live ? 1.6 : 1; (trail.material as THREE.MeshBasicMaterial).color.setHex(live ? OVERLOAD_COLORS[1] : relayed >= 0 ? (relayed ? COLORS.red : COLORS.cyan) : COLORS.amber); (holder.material as THREE.MeshBasicMaterial).color.setHex(live ? OVERLOAD_COLORS[1] : COLORS.amber);
+  const live = charged(match) >= 0, lit = match.links.findIndex((l) => l && ((!l.kind && l.bounced) || (l.kind === SHOWSTOPPER && l.step === 1))), relayed = lit < 0 && blaze > 0 ? blazeOf : lit; blaze = match.phase === 'play' && match.ball.owner < 0 ? Math.max(0, blaze - fdt) : 0; ballMat.emissive.setHex(live ? OVERLOAD_COLORS[1] : 0x4a3200); ballMat.emissiveIntensity = live ? 1.6 : 1; (trail.material as THREE.MeshBasicMaterial).color.setHex(live ? OVERLOAD_COLORS[1] : relayed >= 0 ? SIDES[relayed] : COLORS.amber); (holder.material as THREE.MeshBasicMaterial).color.setHex(live ? OVERLOAD_COLORS[1] : COLORS.amber);
   if (live && (sparkIn -= fdt) <= 0) { sparkIn = 0.05 + Math.random() * 0.09; sound.spark(nearby(ball.position.x, ball.position.z)); }
   const offer = linkups.update(match, (id) => figures[id].root.position, fdt);
   overloads.update(match, (id) => figures[id].root.position, ball.position, fdt); lootView.update(match, (id) => figures[id].root.position, fdt, stage.camera.up.x > 0.5);
@@ -403,7 +404,7 @@ function board(): void {
   // The club's own strength: lit while it works, fewer letters with every starter carried off.
   (['syn-a', 'syn-b'] as const).forEach((id, team) => { put(id, match.squads[team].synergy ?? ''); const lit = `${Math.round(Math.max(0, Math.min(1, synergy(match, team as 0 | 1))) * 100)}%`, el = $(id); if (el.dataset.lit !== lit) { el.dataset.lit = lit; el.style.setProperty('--lit', lit); } });
   const [to, from] = view === 'classic' ? ['▲', '▼'] : ['▶', '◀']; put('arrow-a', right ? to : from); put('arrow-b', right ? from : to); document.body.classList.toggle('classic', view === 'classic');
-  stage.goals.forEach((g, i) => g.emissive.setHex((i === 1) === right ? COLORS.cyan : COLORS.red));
+  stage.goals.forEach((g, i) => g.emissive.setHex(SIDES[(i === 1) === right ? 0 : 1]));
 }
 
 let last = 0, bank = 0;
@@ -443,7 +444,7 @@ function hunted(wide: boolean): void {
 }
 /** The points land on the board: the number jumps in the colour of the club. */
 function bump(team: number): void { const el = $(team ? 'score-b' : 'score-a'); el.classList.remove('up'); void el.offsetWidth; el.classList.add('up'); }
-function reset(): void { told = tally(); halt.close(); recall = false; host(); stage.wear.reset(); hurled.fill(0); beaten = -1; blaze = 0; changes.close(); impact.stop(); { const seed = (Math.random() * 1e9) | 0; match = season && !over(season) && mine(season) ? kickOff(bout(season, 0), seed) : createMatch(seed); } match.skill = LEVELS[saved.level].skill; log = sheet(); feed.clear(); put('name-a', match.squads[0].short); put('name-b', match.squads[1].short); prev = now = snap(); past.length = 0; hurt.fill(0); wake.fill(0); say('', ''); scorer = -1; bank = 0; stage.clean(); gantry.park(); field(); }
+function reset(): void { told = tally(); halt.close(); recall = false; host(); stage.wear.reset(); hurled.fill(0); beaten = -1; blaze = 0; changes.close(); impact.stop(); { const seed = (Math.random() * 1e9) | 0; match = season && !over(season) && mine(season) ? kickOff(bout(season, 0), seed) : createMatch(seed); } match.skill = LEVELS[saved.level].skill; log = sheet(); feed.clear(); paintSides(document.documentElement, match.squads[0].short, match.squads[1].short); marker.material.color.setHex(SIDES[0]); put('name-a', match.squads[0].short); put('name-b', match.squads[1].short); prev = now = snap(); past.length = 0; hurt.fill(0); wake.fill(0); say('', ''); scorer = -1; bank = 0; stage.clean(); gantry.park(); field(); }
 /** Into the match, past the face of the man who waits for us in it. */
 function face(): void { const f = season && feud(season), r = f && rival(f); if (!r) { open('match'); return; } $('foe-name').textContent = r.man.name.toUpperCase(); $('foe-role').textContent = `${r.man.role}, number ${r.man.number}, ${f.squads[1].club}`; $('foe-why').textContent = why(r); open('rival'); }
 let faced = 0;
@@ -481,6 +482,7 @@ function open(to: Screen, watch = false): void {
 /** How fast the match is fed. The rules see the same ticks at every speed, so nothing in the balance moves; only the time to read and react does. */
 const SPEEDS = [{ name: 'Slow', rate: 0.8 }, { name: 'Medium', rate: 0.9 }, { name: 'Fast', rate: 1 }] as const;
 /** Kept between visits. A blocked or damaged store falls back to the defaults. */
+paintClubs(document.documentElement);
 const saved = { matches: 0, level: 0, speed: 1, volume: 0.8, shake: 1, view: 'classic' as 'broadcast' | 'classic', quality: 'high' as Quality, slow: !matchMedia('(prefers-reduced-motion: reduce)').matches };
 try { const o = JSON.parse(localStorage.getItem('pure-brutalism') ?? '{}'); if (o.matches > 0) saved.matches = o.matches; if (LEVELS[o.level]) saved.level = o.level; if (SPEEDS[o.speed]) saved.speed = o.speed; if (o.volume >= 0 && o.volume <= 1) saved.volume = o.volume; if (o.shake >= 0 && o.shake <= 1.5) saved.shake = o.shake; if (o.view === 'classic') saved.view = 'classic'; if (o.quality === 'low') saved.quality = 'low'; if (typeof o.slow === 'boolean') saved.slow = o.slow; } catch { /* defaults */ }
 const keep = () => { try { localStorage.setItem('pure-brutalism', JSON.stringify(saved)); } catch { /* private window */ } };

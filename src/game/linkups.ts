@@ -1,3 +1,4 @@
+import { SIDES } from './colours';
 import * as THREE from 'three';
 import { LINK, RELAY, SHOWSTOPPER, SLINGSHOT, TRAP, linkFor, type Link } from '../core/links';
 import { attackDir, type Match } from '../core/match';
@@ -48,7 +49,7 @@ export class LinkUps {
   update(m: Match, at: (id: number) => THREE.Vector3, dt: number): Link | undefined {
     this.clock += dt; this.used = this.ringed = 0;
     const me = m.players[m.active], offer = me && linkFor(m, me); if (offer) this.draw(offer, at, COLORS.amber, false, attackDir(m, me.team));
-    m.links.forEach((l, team) => { if (l) this.draw(l, at, team ? COLORS.red : COLORS.cyan, true, attackDir(m, team as 0 | 1)); });
+    m.links.forEach((l, team) => { if (l) this.draw(l, at, SIDES[team], true, attackDir(m, team as 0 | 1)); });
     this.dashes.count = this.used; this.dashes.instanceMatrix.needsUpdate = true; if (this.dashes.instanceColor) this.dashes.instanceColor.needsUpdate = true;
     this.rings.forEach((r, i) => { if (i >= this.ringed) r.visible = false; });
     return offer;

@@ -1,3 +1,4 @@
+import { SIDES } from './colours';
 import * as THREE from 'three';
 import { HOUSES, type Club, type House } from './houses';
 import { weather, Wear } from './wear';
@@ -10,7 +11,7 @@ import { Crowd, type Seat } from './crowd';
 import { enamel, inked, inkedInPlace } from './ink';
 import { ARENA, BREAKERS, BREAKER_HALF, SHUTTER, SHUTTERS, GOAL, PYLON_BROKEN_R, PYLON_R, type Pylon } from '../core/match';
 
-export const COLORS = { amber: 0xffae00, cyan: 0x00e5ff, red: 0xff2a2a };
+export const COLORS = { amber: 0xffae00, red: 0xff2a2a };
 /** What each club wears: paint, shadow, lettering and the neon that cuts its outline. */
 export const KITS = {
   boilermen: { main: 0x125872, dark: 0x14181d, trim: 0xb9b3a4, rim: 0x2fe6ff, steel: 0x5f6164 }, boilermenKeeper: { main: 0x125872, dark: 0x14181d, trim: 0xb9b3a4, rim: 0x2fe6ff, steel: 0x5f6164 },
@@ -436,7 +437,7 @@ export class Stage {
     const b = this.breakers[i], want = holder === 0 ? -0.95 : holder === 1 ? 0.95 : 0; b.flash = Math.max(0, b.flash - dt * 2.2);
     // Thrown one way or the other for each club: the lever reads even without the colour.
     b.lever.rotation.z += (want * b.side * -1 - b.lever.rotation.z) * (1 - Math.exp(-dt * 26));
-    b.glow.emissive.setHex(holder === 0 ? COLORS.cyan : holder === 1 ? COLORS.red : 0xe9e2d2); b.glow.emissiveIntensity = (holder < 0 ? 0.35 : going && Math.sin(this.clock * 26) < 0 ? 0.2 : 1.5) + b.flash * 5;
+    b.glow.emissive.setHex(holder < 0 ? 0xe9e2d2 : SIDES[holder]); b.glow.emissiveIntensity = (holder < 0 ? 0.35 : going && Math.sin(this.clock * 26) < 0 ? 0.2 : 1.5) + b.flash * 5;
     // Aimed at by the person's carrier: the arrows beat in amber.
     b.aim += ((aimed ? 1 : 0) - b.aim) * (1 - Math.exp(-dt * 18)); b.path.color.copy(b.glow.emissive).lerp(AMBER, b.aim);
     b.path.opacity = Math.min(1, (holder < 0 ? 0.3 : going && Math.sin(this.clock * 26) < 0 ? 0.15 : 0.65) + b.flash + b.aim * (0.5 + 0.3 * Math.sin(this.clock * 14)));
