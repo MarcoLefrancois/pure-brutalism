@@ -45,14 +45,16 @@ function report(file: string): void {
   console.log(`- Matches won: ${Object.entries(arms).filter(([k]) => !k.includes('-')).map(([k, l]) => `${k} ${pc(avg(l, (r) => (margin(r) > 0 ? 1 : 0)))}`).join(', ')}.`);
 }
 
+/** Most tokens an answer may take. At 2000, three answers of Claude out of ten came close to being cut. */
+const ROOM = 4000;
 const SHEETS = ['clear', 'vague', 'cases'] as const;
 async function paid(): Promise<void> {
   const models = every('model').map((t) => { const [name, price = ''] = t.split('='), [read, write] = price.split(',').map(Number); if (!name || !(read > 0) || !(write > 0)) quit(HELP); return { name, price: { read, write } as Price }; });
   const count = Number(flag('matches', '10')), limit = Number(flag('limit')), wide = Number(flag('at-once', '6')); if (!models.length || !(count > 0) || !(wide > 0)) quit(HELP);
-  const texts = Object.fromEntries(SHEETS.map((s) => [s, sheetOf(readFileSync(`sheets/benchmark/${s}.md`, 'utf8'))])), done: Record<string, Result[]> = {}, key = (m: string, s: string) => `${m}/${s}`;
+  const texts = Object.fromEntries(SHEETS.map((s) => [s, sheetOf(readFileSync(`sheets/benchmark/${s}.md`, 'utf8'))])), done: Record<string, Result[]> = {}, long: Record<string, number> = {}, cut: Record<string, number> = {}, key = (m: string, s: string) => `${m}/${s}`;
   // Seed by seed, all arms together: a run that stops early leaves whole comparisons.
   const jobs = Array.from({ length: count }, (_, i) => FROM + i).flatMap((seed) => models.flatMap((m) => SHEETS.map((sheet) => ({ seed, m, sheet, file: `${DIR}/${`${m.name}-${sheet}-${seed}`.replace(/[^\w-]+/g, '-')}.json` }))));
-  const keep = (m: string, s: string, f: MatchFile) => (done[key(m, s)] ??= []).push(result(f, end(f.seed)));
+  const keep = (m: string, s: string, f: MatchFile) => { (done[key(m, s)] ??= []).push(result(f, end(f.seed))); for (const t of f.turns) if (t.tokens) { long[key(m, s)] = Math.max(long[key(m, s)] ?? 0, t.tokens[1]); if (t.tokens[1] >= ROOM) cut[key(m, s)] = (cut[key(m, s)] ?? 0) + 1; } };
   const left = jobs.filter((j) => { if (!existsSync(j.file)) return true; const f = JSON.parse(readFileSync(j.file, 'utf8')) as MatchFile, mine = f.sides[end(j.seed)]; if (f.build !== build || mine.sheet !== texts[j.sheet]) quit(`${j.file} was played with another build or sheet: move that folder away before a new series`); keep(j.m.name, j.sheet, f); return false; });
   console.log(`${jobs.length} matches planned, ${left.length} left to play.`);
   if (!flags.includes('--dry') && left.length) {
@@ -62,7 +64,7 @@ async function paid(): Promise<void> {
     await Promise.all(Array.from({ length: wide }, async () => {
       for (let j = left.shift(); j && !stopped; j = left.shift()) {
         const me: Side = { kind: 'model', model: j.m.name, sheet: texts[j.sheet] };
-        try { const f = await playMatch({ seed: j.seed, every: 180, sides: sides(me, RIVAL, j.seed), build, at: new Date().toISOString(), ask: coached({ address, key: secret, model: j.m.name, price: j.m.price, purse, room: 2000 }, 180, texts[j.sheet]) }); writeFileSync(j.file, JSON.stringify(f)); keep(j.m.name, j.sheet, f); console.log(`${j.m.name} ${j.sheet} ${j.seed}: ${f.end.score[end(j.seed)]} - ${f.end.score[end(j.seed) ? 0 : 1]}, $${purse.spent.toFixed(2)} spent in all`); }
+        try { const f = await playMatch({ seed: j.seed, every: 180, sides: sides(me, RIVAL, j.seed), build, at: new Date().toISOString(), ask: coached({ address, key: secret, model: j.m.name, price: j.m.price, purse, room: ROOM }, 180, texts[j.sheet]) }); writeFileSync(j.file, JSON.stringify(f)); keep(j.m.name, j.sheet, f); console.log(`${j.m.name} ${j.sheet} ${j.seed}: ${f.end.score[end(j.seed)]} - ${f.end.score[end(j.seed) ? 0 : 1]}, $${purse.spent.toFixed(2)} spent in all`); }
         catch (e) { if (!(e instanceof Stop)) throw e; stopped = e.message; }
       }
     }));
@@ -72,7 +74,7 @@ async function paid(): Promise<void> {
   console.log(`\n${HEAD}`);
   for (const m of models) { console.log(line(`${m.name}: clear sheet, or vague`, compare(of(m.name, 'clear'), of(m.name, 'vague')))); console.log(line(`${m.name}: cases foreseen, or not`, compare(of(m.name, 'cases'), of(m.name, 'clear')))); }
   models.forEach((a, i) => models.slice(i + 1).forEach((b) => console.log(line(`Same sheet: ${a.name}, or ${b.name}`, compare(of(a.name, 'clear'), of(b.name, 'clear'))))));
-  console.log('\n| Model and sheet | Matches | Won | Margin | Men lost | Lists left empty | Answers lost | Dollars a match |\n| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |');
-  for (const m of models) for (const s of SHEETS) { const l = of(m.name, s); if (l.length) console.log(`| ${m.name}, ${s} | ${l.length} | ${l.filter((r) => margin(r) > 0).length} | ${n1(avg(l, margin))} | ${avg(l, (r) => r.lost).toFixed(1)} | ${pc(avg(l, (r) => r.empty))} | ${avg(l, (r) => r.failed).toFixed(1)} | ${avg(l, (r) => r.cost).toFixed(3)} |`); }
+  console.log('\n| Model and sheet | Matches | Won | Margin | Men lost | Lists left empty | Answers lost | Answers cut | Longest, in tokens | Dollars a match |\n| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |');
+  for (const m of models) for (const s of SHEETS) { const l = of(m.name, s); if (l.length) console.log(`| ${m.name}, ${s} | ${l.length} | ${l.filter((r) => margin(r) > 0).length} | ${n1(avg(l, margin))} | ${avg(l, (r) => r.lost).toFixed(1)} | ${pc(avg(l, (r) => r.empty))} | ${avg(l, (r) => r.failed).toFixed(1)} | ${cut[key(m.name, s)] ?? 0} | ${long[key(m.name, s)] ?? 0} | ${avg(l, (r) => r.cost).toFixed(3)} |`); }
 }
 (flags[0] === 'free' ? free() : flags[0] === 'report' ? Promise.resolve(report(flags[1])) : flags.includes('--paid') ? paid() : Promise.resolve(quit(HELP))).catch((e: Error) => quit(e.message));
