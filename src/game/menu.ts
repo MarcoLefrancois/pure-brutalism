@@ -1,6 +1,8 @@
 /** Title menu: one list at a time, driven the same way by mouse, keyboard and gamepad. */
 export interface Setting { name: string; value(): string; change(step: number): void }
-type Page = 'root' | 'controls' | 'settings';
+type Page = 'root' | 'rules' | 'controls' | 'settings';
+/** The button of the first list that opens each page. */
+const DOOR = { rules: 'how', controls: 'keys', settings: 'setup' } as const;
 const $ = (id: string) => document.getElementById(id)!;
 
 export type Action = 'up' | 'down' | 'left' | 'right' | 'ok' | 'back';
@@ -28,7 +30,7 @@ export class Menu {
       b.onclick = () => this.change(b, 1); return b;
     }));
     $('go').onclick = () => { on.press(); on.start(); }; $('season-go').onclick = () => { on.press(); on.season(); }; $('watch').onclick = () => { on.press(); on.watch(); }; $('train').onclick = () => { on.press(); on.train(); };
-    $('keys').onclick = () => { on.press(); this.open('controls'); }; $('setup').onclick = () => { on.press(); this.open('settings'); };
+    for (const [page, id] of Object.entries(DOOR) as [keyof typeof DOOR, string][]) $(id).onclick = () => { on.press(); this.open(page); };
     document.querySelectorAll<HTMLElement>('#title [data-back]').forEach((b) => { b.onclick = () => this.back(); });
     document.querySelectorAll<HTMLElement>('#title button').forEach((b) => { b.onpointermove = () => this.focus(b, false); b.onfocus = () => this.focus(b, false); });
     this.refresh();
@@ -47,7 +49,7 @@ export class Menu {
     this.page = page; document.querySelectorAll<HTMLElement>('#title [data-page]').forEach((p) => { p.hidden = p.dataset.page !== page; });
     this.items.forEach((b) => b.classList.remove('on')); this.focus((from && $(from)) || this.items[0], false);
   }
-  back(): void { if (this.page === 'root') return; this.on.tick(); this.open('root', this.page === 'controls' ? 'keys' : 'setup'); }
+  back(): void { if (this.page === 'root') return; this.on.tick(); this.open('root', DOOR[this.page]); }
   act(a: Action): void {
     const l = this.items, c = this.current, i = l.indexOf(c);
     if (a === 'up' || a === 'down') this.focus(l[(i + (a === 'up' ? l.length - 1 : 1)) % l.length]);

@@ -255,7 +255,8 @@ const len = (x: number, y: number) => Math.sqrt(x * x + y * y);
 
 export const heldBy = (m: Match, team: 0 | 1) => m.breakers.filter((b) => b === team).length;
 /** Two breakers are worth x1.5, all three x2. */
-export const multiplier = (m: Match, team: 0 | 1) => [1, 1, 1.5, 2][heldBy(m, team)];
+export const MULTIPLIER = [1, 1, 1.5, 2] as const;
+export const multiplier = (m: Match, team: 0 | 1) => MULTIPLIER[heldBy(m, team)];
 const beat = (m: Match, i: number, ahead: number) => (m.gate + ahead + i * SHUTTER.period * SHUTTER.shift) % SHUTTER.period;
 /** Is the shutter up, now or in `ahead` ticks? */
 export const shutterShut = (m: Match, i: number, ahead = 0) => beat(m, i, ahead) >= SHUTTER.open;
@@ -397,8 +398,10 @@ function changes(m: Match): void {
   }
 }
 
+/** Half a goal: nobody wins by forgetting the ball. */
+export const injuryPoints = (t: Tuning) => t.goalPoints / 2;
 function injure(m: Match, p: Player, by: Player, t: Tuning): void {
-  const points = Math.round((t.goalPoints / 2) * multiplier(m, by.team)); m.score[by.team] += points;
+  const points = Math.round(injuryPoints(t) * multiplier(m, by.team)); m.score[by.team] += points;
   m.events.push({ type: 'injury', victim: p.id, by: by.id, team: by.team, points, x: p.x, y: p.y, on: closest(m, p) });
   m.phase = 'injury'; m.timer = INJURY_TICKS; m.hurt = p.id; p.mode = 'down'; p.timer = 9999;
   Object.assign(m.ball, { owner: -1, shooter: -1, aftertouch: 0, vx: m.ball.vx * 0.2, vy: m.ball.vy * 0.2 });

@@ -92,7 +92,7 @@ body.goal :is(#hint, .stamina, #panel, #power, #feed) { visibility: hidden; }
 .menu nav, .menu section { display: grid; justify-items: start; } .menu section { background: var(--brushed), linear-gradient(#1a1e24, #101318); border: 2px solid var(--steel-highlight); border-left: 8px solid var(--amber); border-radius: var(--radius-panel); box-shadow: 0 10px 30px rgba(0, 0, 0, .55); padding: 18px 24px; }
 .menu button { font: 400 clamp(30px, 6.6vh, 62px)/1.12 var(--heavy); min-height: 44px; padding: 0 .5em 0 .32em; color: var(--text-soft); outline: 0; transition: padding .09s ease-out; }
 .menu button.on { background: var(--amber); color: var(--soot); padding-left: .62em; box-shadow: inset .2em 0 0 var(--bone); }
-.menu nav button { color: var(--soot); font-size: clamp(30px, 5.8vh, 84px); line-height: 1.16; } .menu nav button.on { background: var(--soot); color: var(--amber); box-shadow: inset .2em 0 0 var(--red); }
+.menu nav button { color: var(--soot); font-size: clamp(28px, 5.1vh, 74px); line-height: 1.14; } .menu nav button.on { background: var(--soot); color: var(--amber); box-shadow: inset .2em 0 0 var(--red); }
 .menu button:active { background: var(--bone); }
 .menu p { margin: 14px 0 0; max-width: 46ch; font-size: 17px; color: var(--bone); min-height: 1.4em; text-wrap: balance; }
 /* What the chosen line does, on a smoked plate: readable over the wall and over the man. */
