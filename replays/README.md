@@ -10,6 +10,8 @@ Click a picture to download the clip. Each one is about a minute long, without s
 | [![Claude Haiku 5.5](claude-haiku-5.5-v-naive-script.jpg)](claude-haiku-5.5-v-naive-script.mp4?raw=true) | Claude Haiku 5.5 | **114 - 30**, won |
 | [![GPT-5.4 mini](gpt-5.4-mini-v-naive-script.jpg)](gpt-5.4-mini-v-naive-script.mp4?raw=true) | GPT-5.4 mini | **42 - 72**, lost |
 | [![Gemini 3.5 Flash Lite against GPT-5.4 mini](gemini-3.5-flash-lite-v-gpt-5.4-mini.jpg)](gemini-3.5-flash-lite-v-gpt-5.4-mini.mp4?raw=true) | Gemini 3.5 Flash Lite, against GPT-5.4 mini (red) | **72 - 51**, won |
+| [![Claude Haiku 5.5 against Gemini 3.5 Flash Lite](claude-haiku-5.5-v-gemini-3.5-flash-lite.jpg)](claude-haiku-5.5-v-gemini-3.5-flash-lite.mp4?raw=true) | Claude Haiku 5.5, against Gemini 3.5 Flash Lite (red) | **46 - 94**, lost |
+| [![GPT-5.4 mini against Claude Haiku 5.5](gpt-5.4-mini-v-claude-haiku-5.5.jpg)](gpt-5.4-mini-v-claude-haiku-5.5.mp4?raw=true) | GPT-5.4 mini, against Claude Haiku 5.5 (red) | **7 - 127**, lost |
 
 One match each: enough to see how they play, not to rank them.
 
