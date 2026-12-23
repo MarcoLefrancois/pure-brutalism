@@ -188,6 +188,10 @@ def extras(pieces):
         flat, bend = fin or (1, 0); d = np.array(d, float) / np.linalg.norm(d) * [1 if side == 'L' else -1, 1, 1]; V = pads[side][0]; i = ((V - V.mean(0)) / np.ptp(V, axis=0) @ d).argmax(); b = V[i]; o = np.array([bend * np.sign(d[0]), 0, 0])
         Q, F, U = tube([b - d * length * .35, b + d * length * .45 + o * .2, b + d * length + o], [r * 1.15, r * .62, .001]); Q[:, 2] = b[2] + (Q[:, 2] - b[2]) * flat if flat < 1 else Q[:, 2]
         F, N = outward(Q, F, normals(Q, F)); out.append((Q, F, N, U, np.tile(pads[side][4][i], (len(Q), 1)), skin, None))
+    # Spikes stand where his picture shows them, square to the plate and leaning up: side, place on his left pad, in front or behind.
+    for side, x, y, way in globals().get('SPIKES', []):
+        V, N0, m = pads[side][0], pads[side][2], 1 if side == 'L' else -1; i = np.where(V[:, 2] * way > 0, np.hypot(V[:, 0] * m - padX(x), V[:, 1] - trunkY(y) - PADY), 9).argmin(); b = V[i]; d = N0[i] / np.linalg.norm(N0[i]) + [0, .45, 0]; d /= np.linalg.norm(d)
+        Q, F, U = tube([b - d * .02, b + d * .028, b + d * .066], [.021, .0125, .001]); F, N = outward(Q, F, normals(Q, F)); out.append((Q, F, N, U, np.tile(pads[side][4][i], (len(Q), 1)), 'steel', None, BARLINE))
     for path, r, *skin in globals().get('TUBES', []):
         W = [((x - MID) * K, float(trunkY(y)), (HEADZ - z) * K) for x, y, z in path]; Q, F, U = tube(W, np.array(r) * K if np.ndim(r) else r * K); N = normals(Q, F); ctr = Q[:-2].reshape(-1, 8, 3).mean(1)
         if (N[:8] * (Q[:8] - ctr[0])).sum() < 0: F = F[:, ::-1]; N = -N

@@ -17,3 +17,12 @@ def dress(name, folder):
     R.figure = lambda *_: fig(); B.figure = lambda *_: fig()
     A.stain = lambda IM, shapes, tint, *rest: stain(IM, shapes, club['mark'] if tint[2] > 2 * tint[0] else tint, *rest)
     return dict(KIT=A.kit(strip=club['strip'], dye=club['dye'], cloth=np.array(club['cloth'], np.float32)), SIZE=(2048, 1024))
+CLAMP = [(778,290),(784,283),(876,283),(882,290),(882,338),(858,338),(856,317),(803,317),(800,338),(778,338)]
+def star(IM, folder):
+    """The two stars were painted without a cage: the goalkeeper's clamps, which hold it to the helmet, come from his picture."""
+    own, im = R.picture(folder, '1-front.jpg'), IM['front']; k = im.shape[1] / 1659; a = np.zeros(im.shape[:2], np.float32); cv2.fillPoly(a, [(np.array(CLAMP) * k).astype(np.int32)], 1, cv2.LINE_AA); R.lay(im, own, a, 0, 0)
+def coat(club):
+    """The club's paint, everywhere but on the face: a steel tooth and grey eyes are as blue as the armour was."""
+    c = CLUB[club]; kit = A.kit(strip=c['strip'], dye=c['dye'], cloth=np.array(c['cloth'], np.float32))
+    def lay(atlas, cell): x, y, w, h = cell['face']; face = atlas[y:y + h, x:x + w].copy(); kit(atlas, cell); atlas[y:y + h, x:x + w] = face
+    return lay
