@@ -28,11 +28,8 @@ export function chooseActive(m: Match, team: 0 | 1, input: Input, switchPressed:
 export function play(m: Match, human?: Input, switchPressed = false, t: Tuning = defaultTuning): Input[] {
   if (human) chooseActive(m, 0, human, switchPressed); else m.active = -1;
   const inputs = aiInputs(m);
-  if (human && m.active >= 0) {
-    // Hands off the stick without the ball: the player keeps his place in the team, but never tackles or kicks by himself.
-    const away = !human.x && !human.y && !human.fire && !human.strike && m.ball.owner !== m.active && m.activeFor > 20;
-    inputs[m.active] = away ? { ...inputs[m.active], fire: false, strike: false, kick: undefined } : human;
-  }
+  // His man is his alone. Hands off, he stops and waits: one who runs off by himself does not feel like yours.
+  if (human && m.active >= 0) inputs[m.active] = human;
   step(m, inputs, t);
   return inputs;
 }
