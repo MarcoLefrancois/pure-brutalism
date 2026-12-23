@@ -9,7 +9,7 @@ import { forged, type Gear } from './gear';
 import { awards, genuine, hunt, legends, type Legend, type Medal } from './awards';
 import { returning, tell, written, type Tale } from './tales';
 import { endOf, healed, markOn, scarring, type Scar } from './scars';
-import { shady, thaw, watched, type Under } from './underworld';
+import { numb, shady, thaw, watched, type Under } from './underworld';
 import { airOf, heatOf, hypeOf, moodIn } from './air';
 import { CLUBS, local, type Attributes, type Member, type Squad } from './squads';
 import { LIGHT, TONES, blank, headline, kept, roll, second, starOf, target, witness, type Man, type Report, type Story, type Tone } from './story';
@@ -94,8 +94,8 @@ export function table(s: Season): Row[] {
 /** Why a man is not free: he sits out, he may choose to play hurt, nobody is left to replace him, or he will never play again. */
 export type State = 'fit' | 'light' | 'grave' | 'forced' | 'over';
 export function states(s: Season, c: Club): Record<number, State> {
-  const men = s.men[c], all = crew(s, c), over = (p: Member) => Number(!!endOf(s, p.name)), out = all.filter((p) => men[p.number].miss > 0).sort((p, q) => over(q) - over(p) || Number(men[q.number].grave) - Number(men[p.number].grave) || men[q.number].miss - men[p.number].miss || p.number - q.number);
-  return Object.fromEntries(all.map((p) => [p.number, over(p) ? 'over' : !men[p.number].miss ? 'fit' : out.indexOf(p) >= ABSENT ? 'forced' : men[p.number].grave && !returning(s, c, p.name) ? 'grave' : 'light']));
+  const men = s.men[c], all = crew(s, c), over = (p: Member) => Number(!!endOf(s, p.name)), out = all.filter((p) => men[p.number].miss > 0 && (over(p) || !numb(s, c, p.name))).sort((p, q) => over(q) - over(p) || Number(men[q.number].grave) - Number(men[p.number].grave) || men[q.number].miss - men[p.number].miss || p.number - q.number);
+  return Object.fromEntries(all.map((p) => [p.number, over(p) ? 'over' : !out.includes(p) ? 'fit' : out.indexOf(p) >= ABSENT ? 'forced' : men[p.number].grave && !returning(s, c, p.name) ? 'grave' : 'light']));
 }
 const gap = (a: Member, b: Member) => (Object.keys(a.attr) as (keyof Attributes)[]).reduce((n, k) => n + Math.abs(a.attr[k] - b.attr[k]), a.role === b.role ? -1000 : 0);
 /** A reserve of the same trade starts instead of a man this much more tired. */
@@ -186,7 +186,7 @@ export const enter = (s: Season, l: Sheet, played: boolean): void => { s.mine = 
 export function close(s: Season, ...others: Sheet[]): void {
   const l: Result[] = [], day = today(s), next = roll(s.seed + s.day * 31 + 5);
   if (s.mine) l.push(s.mine); others.forEach((o, i) => l.push({ ...o, day: s.day, clubs: day[i + (s.mine ? 1 : 0)], played: false }));
-  for (const r of l) for (const h of r.hurt) h.grave = next() >= LIGHT;
+  for (const r of l) for (const h of r.hurt) h.grave = next() >= LIGHT || numb(s, r.clubs[h.team], h.man.name);
   const scars = scarring(s, l); if (scars.length) s.scars = [...(s.scars ?? []), ...scars];
   for (const c of ALL) {
     const r = l.find((q) => q.clubs.includes(c)), at = r && (r.clubs[0] === c ? 0 : 1);

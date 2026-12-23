@@ -3,7 +3,7 @@ import { AGES, LAST, ageOf } from './years';
 import { isBoy } from './relief';
 import { crew, known } from './purse';
 import { BACK, returning } from './tales';
-import { PROTO, tuned } from './underworld';
+import { PROTO, STIM, numb, tuned } from './underworld';
 import { roll, type Man } from './story';
 import type { Attributes } from './squads';
 
@@ -12,7 +12,7 @@ import type { Attributes } from './squads';
 export const PLACES = { knee: 'SPD', shoulder: 'THR', ribs: 'STA' } as const satisfies Record<string, keyof Attributes>;
 export type Place = keyof typeof PLACES;
 /** `by`, of `foe`: the man who did it. `day`: from 0, in the season `year`. `ended`: he never played again. */
-export interface Scar { year: number; day: number; club: Club; name: string; foe: Club; by: string; place: Place; ended?: true }
+export interface Scar { year: number; day: number; club: Club; name: string; foe: Club; by: string; place: Place; ended?: true; /** He was on Stims that evening. */ stims?: true }
 /** `chance`: grave injuries that leave a scar. `hurt`: how many times more for a man who was playing hurt. `loss`: points gone where it struck. `gain`: points of aggression. `life`: the most a man can carry. */
 export const SCAR = { chance: 0.2, hurt: 2, loss: 4, gain: 3, life: 2 };
 /** From this age a grave injury may be the last one: about once a season in the whole league. The notebook has five injuries in a hundred, at any age: six careers a season. */
@@ -29,10 +29,11 @@ export function scarring(s: Season, l: Result[]): Scar[] {
   const dice = roll(s.seed + s.day * 131 + 17), year = s.year ?? 0, out: Scar[] = [], all = (): Scar[] => [...(s.scars ?? []), ...out];
   for (const r of l) for (const h of r.hurt) {
     const [end, scar, where] = [dice(), dice(), dice()]; if (!h.grave) continue; const club = r.clubs[h.team], name = h.man.name, age = ageOf(s, name), role = known(club).find((p) => p.name === name)?.role; if (age === undefined || !role) continue;
-    const mine = all().filter((q) => q.name === name), free = (Object.keys(PLACES) as Place[]).filter((k) => !mine.some((q) => q.place === k)), base = { year, day: s.day, club, name, foe: r.clubs[1 - h.team], by: h.by.name }, place = free[Math.floor(where * free.length)] ?? 'knee';
-    if (mine.some((q) => q.ended || q.year === year)) continue;
+    const mine = all().filter((q) => q.name === name), free = (Object.keys(PLACES) as Place[]).filter((k) => !mine.some((q) => q.place === k)), stim = numb(s, club, name), base = { year, day: s.day, club, name, foe: r.clubs[1 - h.team], by: h.by.name, ...(stim && { stims: true as const }) }, place = free[Math.floor(where * free.length)] ?? 'knee';
+    if (mine.some((q) => q.ended || (q.year === year && !stim))) continue;
     // One a season in a club at most, and never a man who is saying goodbye anyway.
-    if (age >= END.age && age < LAST[role] && end < END.chance * (returning(s, club, name) ? BACK.end : 1) && !all().some((q) => q.ended && q.club === club && q.year === year)) out.push({ ...base, place, ended: true });
+    if (stim && end < STIM.end) out.push({ ...base, place, ended: true });
+    else if (!stim && age >= END.age && age < LAST[role] && end < END.chance * (returning(s, club, name) ? BACK.end : 1) && !all().some((q) => q.ended && q.club === club && q.year === year)) out.push({ ...base, place, ended: true });
     else if (mine.length < SCAR.life && scar < SCAR.chance * (s.men[club][h.man.number]?.miss ? SCAR.hurt : 1) * (club === ours(s) && tuned(s, name) ? PROTO.scar : 1)) out.push({ ...base, place });
   }
   return out;
@@ -55,7 +56,7 @@ export function markOn(s: Season, foe: Club, last: number): Mark | undefined {
 export function healed(s: Season): boolean {
   if (s.scars === undefined) return true; if (!Array.isArray(s.scars)) return false; const real = (v: unknown) => typeof v === 'string' && (Object.hasOwn(AGES, v) || isBoy(v)), int = (v: unknown, hi: number) => Number.isInteger(v) && (v as number) >= 0 && (v as number) <= hi, seen = new Map<string, number>(), over = new Set<string>();
   return s.scars.every((q) => {
-    if (!q || !int(q.year, s.year ?? 0) || !int(q.day, 10) || !ALL.includes(q.club) || !ALL.includes(q.foe) || q.club === q.foe || !real(q.name) || !real(q.by) || !Object.hasOwn(PLACES, q.place) || (q.ended !== undefined && q.ended !== true) || over.has(q.name)) return false;
+    if (!q || !int(q.year, s.year ?? 0) || !int(q.day, 10) || !ALL.includes(q.club) || !ALL.includes(q.foe) || q.club === q.foe || !real(q.name) || !real(q.by) || !Object.hasOwn(PLACES, q.place) || [q.ended, q.stims].some((v) => v !== undefined && v !== true) || over.has(q.name)) return false;
     if (q.ended) { over.add(q.name); return true; } const n = (seen.get(q.name) ?? 0) + 1; seen.set(q.name, n); return n <= SCAR.life;
   });
 }
