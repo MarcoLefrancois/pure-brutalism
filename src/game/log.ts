@@ -32,17 +32,17 @@ export class Log {
       const t = el('table'), head = el('tr'), names: [string, string][] = [['Club', 'name'], ['Played', ''], ['Won', ''], ['Drawn', 'more'], ['Lost', ''], ['Points', ''], ['Against', ''], ['Ball', 'more'], ['On target', 'more'], ['Saves', 'more'], ['Hits', 'more'], ['Men put out', 'more']];
       head.append(...names.map(([n, c]) => el('th', n, c))); t.append(head);
       for (const [name, s] of clubs) { const r = clubOf(el('tr'), name), n = s.numbers; r.append(cell(name, 'name'), cell(String(s.played)), cell(String(s.won), 'pts'), cell(String(s.drawn), 'more'), cell(String(s.lost)), cell(one(s.points)), cell(one(s.against)), cell(`${Math.round(n.Possession ?? 0)}%`, 'more'), cell(one(n['Shots on target']), 'more'), cell(one(n.Saves), 'more'), cell(one(n.Hits), 'more'), cell(one(n['Men put out']), 'more')); t.append(r); }
-      body.push(t, el('p', 'Points, ball and the rest are averages per match.', 'note'));
+      const box = el('section', '', 'panel-steel'); box.append(el('h3', 'Clubs'), t, el('p', 'Points, ball and the rest are averages per match.', 'note')); body.push(box);
     }
     if (all.length) {
-      const two = el('div', '', 'two'), left = el('section'), right = el('section');
+      const two = el('div', '', 'two'), left = el('section', '', 'panel-steel'), right = el('section', '', 'panel-steel');
       left.append(el('h3', 'Match-ups'), ...fixtures.map((f) => { const d = el('div', '', 'line'), [a, b] = f.clubs, name = el('b'); name.append(clubOf(el('span', a), a), ' v ', clubOf(el('span', b), b)); d.append(name, el('i', `${f.won[0]} won, ${f.drawn ? `${f.drawn} drawn, ` : ''}${f.won[1]} lost. ${one(f.points[0])} to ${one(f.points[1])}`)); return d; }));
       right.append(el('h3', 'Last matches'), ...all.slice(-30).reverse().map((e) => { const d = el('div', '', 'line'), [a, b] = e.clubs, name = el('b'); name.append(clubOf(el('span', a), a), ` ${e.score[0]} – ${e.score[1]} `, clubOf(el('span', b), b)); d.append(name, el('i', `${new Date(e.at).toLocaleString('en-CA', { dateStyle: 'medium', timeStyle: 'short' })}${e.over ? '' : ', left before the end'}`), ...e.faults.map((f) => el('em', told(f)))); return d; }));
       two.append(left, right); body.push(two);
     }
     $('log-body').replaceChildren(...body);
     const b = (name: string, act: () => void, cls = '') => { const e = el('button', name, cls) as HTMLButtonElement; e.onclick = () => { this.on.press(); act(); }; e.onpointermove = (p) => { if (p.pointerType === 'mouse') this.mark([...$('log-acts').children].indexOf(e)); }; return e; };
-    $('log-acts').replaceChildren(...(all.length ? [b('EXPORT', () => this.save(all), 'main'), b(this.sure ? 'SURE? ERASE' : 'ERASE', () => { if (this.sure) { try { localStorage.removeItem(KEY); } catch { /* nothing was kept */ } this.at = 0; } this.sure = !this.sure; this.draw(); }, 'quiet')] : []), b('BACK', () => this.on.leave(), 'quiet'));
+    $('log-acts').replaceChildren(...(all.length ? [b('EXPORT', () => this.save(all), 'btn-primary'), b(this.sure ? 'SURE? ERASE' : 'ERASE', () => { if (this.sure) { try { localStorage.removeItem(KEY); } catch { /* nothing was kept */ } this.at = 0; } this.sure = !this.sure; this.draw(); }, 'btn-danger')] : []), b('BACK', () => this.on.leave(), 'btn-secondary'));
     this.mark(Math.min(this.at, $('log-acts').children.length - 1));
   }
   private mark(i: number): void { this.at = i; const l = [...$('log-acts').children] as HTMLElement[]; l.forEach((e, n) => e.classList.toggle('on', n === i)); l[i]?.focus({ preventScroll: true }); }

@@ -41,7 +41,7 @@ export class Halt {
     $('halt-title').textContent = { root: 'PAUSED', drills: 'DRILLS', settings: 'SETTINGS', controls: 'CONTROLS', restart: 'RESTART?', quit: 'QUIT?', final: a === b ? 'DRAW' : watching ? `${match.squads[a > b ? 0 : 1].short} WIN` : a > b ? 'VICTORY' : 'DEFEAT' }[page];
     $('halt-note').textContent = page === 'restart' ? 'This match starts again from the kick-off. The score is lost.' : page === 'quit' ? (season && watching ? 'You go back to the season. The final is not lost: it waits for you, from the kick-off.' : season ? 'You go back to the season. This match does not count: it waits for you, from the kick-off.' : 'You go back to the main menu. The score is lost.') : page === 'final' ? this.s.note ?? '' : '';
     $('halt-list').replaceChildren(...this.items.map((i, n) => {
-      const b = document.createElement('button'); b.append(el('b', i.name)); if (i.setting) b.append(el('span', i.setting.value()));
+      const b = document.createElement('button'), go = !n && ['root', 'restart', 'quit', 'final'].includes(page); b.className = go ? 'btn-primary' : n && (page === 'restart' || page === 'quit') ? 'btn-danger' : 'btn-secondary'; b.append(el('b', i.name)); if (i.setting) b.append(el('span', i.setting.value()));
       b.onclick = () => { if (!this.ready) return; this.at = n; if (i.setting) this.change(1); else { t.press(); i.act!(); } }; b.onpointermove = (e) => { if (e.pointerType === 'mouse') this.move(n); }; return b;
     }));
     this.mark(); $('halt-body').replaceChildren(...(page === 'controls' ? this.keys() : school ? [this.drills()] : this.numbers()));
@@ -60,8 +60,8 @@ export class Halt {
     const { match: m, tally: t } = this.s, out: HTMLElement[] = [], who = (l: { name?: string; number?: number }) => l.name ?? (l.number ? `Number ${l.number}` : 'Own goal');
     const did = (l: Line) => ([[l.goals, 'goal'], [l.saves, 'save'], [l.broke, 'man put out', 'men put out'], [l.won, 'ball won', 'balls won'], [l.hits, 'hit']] as [number, string, string?][]).filter(([n]) => n).slice(0, 3).map(([n, one, many]) => `${n} ${n > 1 ? many ?? `${one}s` : one}`).join(', ');
     const top = this.page === 'final' ? best(t, m.score) : undefined;
-    if (top) { const d = el('div', '', `best ${top.team ? 'b' : 'a'}`); d.append(el('span', 'Man of the match'), el('b', who(top)), el('span', did(top))); out.push(d); }
-    const table = el('div', '', 'rows');
+    if (top) { const d = el('div', '', `best panel-steel ${top.team ? 'b' : 'a'}`); d.append(el('span', 'Man of the match'), el('b', who(top)), el('span', did(top))); out.push(d); }
+    const table = el('div', '', 'rows panel-steel');
     for (const r of rows(t)) {
       const [a, b] = r.of, all = a + b, d = el('div', '', !all ? 'none' : a > b ? 'more-a' : b > a ? 'more-b' : ''), bar = el('i'), show = (n: number) => (r.percent ? `${n}%` : String(n));
       bar.style.setProperty('--a', String(all ? a / all : 0.5)); d.append(el('b', show(a)), el('span', r.name), el('b', show(b)), bar); table.append(d);

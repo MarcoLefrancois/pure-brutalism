@@ -30,7 +30,7 @@ export class Tale {
   private gauges(): void {
     const { s } = this, tone = this.items[this.at]?.dataset.tone as Tone | undefined, now: Gauges = afterFirst(s), next = tone ? spoken(s, tone) : now;
     const bar = (name: string, v: number, w: number, over: string) => {
-      const d = el('div', '', name === 'HEAT' ? 'heat' : ''), i = el('i', ''); i.style.setProperty('--now', `${Math.min(v, w)}%`); i.style.setProperty('--next', `${Math.max(v, w)}%`); i.dataset.down = String(w < v);
+      const d = el('div', '', `${name === 'HEAT' ? 'heat' : ''}${(name === 'HEAT' ? w > LINE : w >= LINE) ? ' lit' : ''}`.trim()), i = el('i', '', 'gauge-bar mark'); i.style.setProperty('--now', `${Math.min(v, w)}%`); i.style.setProperty('--next', `${Math.max(v, w)}%`); i.dataset.down = String(w < v);
       d.append(el('b', name), el('strong', v === w ? String(v) : `${v} → ${w}`), i, el('span', over)); return d;
     };
     const hype = next.hype >= LINE, heat = next.heat > LINE;

@@ -4,6 +4,7 @@ import type { Attributes, Member } from '../core/squads';
 import type { Shown } from './card';
 import { Stick, actionOf, type Action } from './menu';
 import { CLUBS } from '../core/squads';
+import { face, pictured } from './versus';
 
 const $ = (id: string) => document.getElementById(id)!;
 const NAMES: Record<keyof Attributes, string> = { AGR: 'aggression', ATT: 'attack', DEF: 'defence', SPD: 'speed', THR: 'throwing', POW: 'power', STA: 'stamina', INT: 'intelligence' };
@@ -54,6 +55,7 @@ export class Changes {
     }));
     $('change-on').replaceChildren(...m.bench[0].map((q, i) => {
       const s = m.swaps[0].find((o) => o.on === q.number), b = row(`${q.number} ${q.name ?? q.role}`, s ? `On for ${m.players[s.out].number}` : seen ? `${q.role}. ${trade(seen, q)}` : q.role, () => this.send(q), () => { if (this.off >= 0) this.go(i); });
+      const c = CLUBS.findIndex((o) => o.club === m.squads[0].club); if (pictured(q, c)) { const f = document.createElement('i'); f.className = 'face'; f.style.backgroundImage = `url("${face(q.name!)}")`; b.prepend(f); b.classList.add('faced'); }
       b.classList.toggle('asked', !!s); (b as HTMLButtonElement).disabled = this.off < 0; return b;
     }));
     $('change').dataset.step = this.off < 0 ? 'off' : 'on'; $('change-ask').textContent = this.off < 0 ? 'Who goes off?' : `Who comes on for ${m.players[this.off].name ?? m.players[this.off].number}?`;

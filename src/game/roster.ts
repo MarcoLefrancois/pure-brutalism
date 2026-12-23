@@ -13,7 +13,7 @@ export const PLACE: Record<Role, Slot> = { Goalkeeper: 'Limbs', Tank: 'Core', En
 export const ROWS = ['DEFENSE', 'MIDFIELD', 'ATTACK'] as const;
 export const fuel = (energy: number): 'low' | 'tired' | 'fresh' => (energy < 40 ? 'low' : energy < 70 ? 'tired' : 'fresh');
 
-function portrait(p: Member): HTMLElement { const f = el('span', '', 'face'); if (pictured(p, 0)) f.style.backgroundImage = `url("${face(p.name!)}")`; else f.textContent = String(p.number); f.setAttribute('aria-hidden', 'true'); return f; }
+export function portrait(p: Member): HTMLElement { const f = el('span', '', 'face'); if (pictured(p, 0)) f.style.backgroundImage = `url("${face(p.name!)}")`; else f.textContent = String(p.number); f.setAttribute('aria-hidden', 'true'); return f; }
 function gauge(value: number, most = 100): HTMLElement { const i = el('i', '', 'gauge-bar'); i.style.setProperty('--now', `${Math.min(100, (value / most) * 100)}%`); return i; }
 
 export interface Small { man: Member; energy: number; /** What is wrong with him, if anything. */ word?: string; /** What a change would do, while one is being made. */ note?: string; seen: boolean; picked: boolean; /** Cannot take part in the change being made. */ shut: boolean }
