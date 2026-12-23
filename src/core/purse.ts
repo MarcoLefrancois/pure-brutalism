@@ -18,9 +18,18 @@ export interface Buy { day: number; club: Club; deal: Deal; number: number; out?
 export const OPENING = 600, BEFORE = -1;
 export const GATE = { door: 300, /** For each point of Crowd Hype above the opening one, or below. */ seat: 3, /** A Rivalry Night fills the place whoever plays. */ rivalry: 150, goal: 40, hurt: 50, late: 100, win: 200, promise: 100, /** Seconds left when the side that ends in front takes the lead. */ last: 30 };
 
-export type Line = [what: 'door' | 'goal' | 'hurt' | 'late' | 'win' | 'promise' | 'rivalry' | 'coins', count: number, paid: number];
-/** The crowd pays both clubs for the whole show, whoever made it. The winner has a little more, and each keeps the coins its men picked up. `air`: what was in the air at kick-off, an ordinary evening unless told. */
-export function bill(r: Sheet & Pick<Result, 'said'>, at: 0 | 1, air: Gauges = START): Line[] {
+/** What twelve men cost for each match they play or watch. `rate`: an ordinary man, in the first season, the second, and all those after. `least` and `usual`: the average of his eight numbers that is worth nothing, and the one that is worth the rate. `low`: nobody plays for less.
+ * Without it a club had 24,000 credits after four seasons and nothing left to buy. */
+export const WAGE = { rate: [15, 30, 48], least: 48, usual: 68, low: 5 } as const;
+/** A better man costs more, implant and scars included. `later`: seasons from now. */
+export function wage(s: Pick<Season, 'year'>, p: Member, later = 0): number {
+  const l = Object.values(p.attr), worth = Math.max(0.25, (l.reduce((n, v) => n + v, 0) / l.length - WAGE.least) / (WAGE.usual - WAGE.least)); return Math.max(WAGE.low, Math.round(WAGE.rate[Math.min((s.year ?? 0) + later, WAGE.rate.length - 1)] * worth));
+}
+export const payroll = (s: Season, c: Club, later = 0): number => crew(s, c).reduce((n, p) => n + wage(s, p, later), 0);
+
+export type Line = [what: 'door' | 'goal' | 'hurt' | 'late' | 'win' | 'promise' | 'rivalry' | 'coins' | 'wages', count: number, paid: number];
+/** The crowd pays both clubs for the whole show, whoever made it. The men are paid out of that, the same evening. The winner has a little more, and each keeps the coins its men picked up. `air`: what was in the air at kick-off, an ordinary evening unless told. */
+export function bill(r: Sheet & Pick<Result, 'said' | 'wages'>, at: 0 | 1, air: Gauges = START): Line[] {
   const goals = r.goals[0] + r.goals[1], t = r.turn, l: Line[] = [['door', 1, GATE.door + GATE.seat * (air.hype - START.hype)], ['goal', goals, goals * GATE.goal], ['hurt', r.hurt.length, r.hurt.length * GATE.hurt]];
   if (air.heat > LINE) l.push(['rivalry', 1, GATE.rivalry]);
   if (t && t.half > 1 && t.left <= GATE.last) l.push(['late', 1, GATE.late]);
@@ -28,6 +37,7 @@ export function bill(r: Sheet & Pick<Result, 'said'>, at: 0 | 1, air: Gauges = S
   // Only my club talks to the press, and it is always written first on its own sheet.
   if (!at && r.said?.kept) l.push(['promise', 1, GATE.promise]);
   const found = r.coins?.[at] ?? 0; l.push(['coins', found, found * COIN_WORTH]);
+  if (r.wages) l.push(['wages', 12, -r.wages[at]]);
   return l.filter((q) => q[2]);
 }
 export const paid = (l: Line[]): number => l.reduce((n, q) => n + q[2], 0);

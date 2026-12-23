@@ -28,7 +28,7 @@ describe('what the crowd pays', () => {
   });
   it('pays the same whether somebody played or not, and whoever is on the floor', () => {
     const a = blankSeason(5), b = blankSeason(5); enter(a, l, true); enter(b, l, false); a.purse = ALL.map(() => 0); b.purse = ALL.map(() => 0); close(a, l, l); close(b, l, l);
-    expect(a.purse[0]).toBe(b.purse[0]); const [x, y] = [a, b].map((s) => s.results[1]); expect(paid(bill(x, 0))).toBe(paid(bill(l, 0))); expect(paid(bill(y, 1))).toBe(paid(bill(l, 1)));
+    expect(a.purse[0]).toBe(b.purse[0]); const [x, y] = [a, b].map((s) => ({ ...s.results[1], wages: undefined })); expect(paid(bill(x, 0))).toBe(paid(bill(l, 0))); expect(paid(bill(y, 1))).toBe(paid(bill(l, 1)));
   });
 });
 
@@ -115,7 +115,7 @@ describe('money on file', () => {
     }
     return s;
   };
-  it('sees every kind of purchase in these seasons', () => { const n = { heal: 0, fit: 0, sign: 0, transfer: 0 }; for (let k = 0; k < 120; k++) for (const b of wild(k).buys) n[b.deal]++; expect(Math.min(...Object.values(n))).toBeGreaterThan(15); });
+  it('sees every kind of purchase in these seasons', () => { const n = { heal: 0, fit: 0, sign: 0, transfer: 0 }; for (let k = 0; k < 120; k++) for (const b of wild(k, (s) => { s.purse[0] += 40; }).buys) n[b.deal]++; expect(Math.min(...Object.values(n))).toBeGreaterThan(15); });
   it('opens at 600, is never below zero over 200 seasons, and starts again from nothing', () => {
     expect(blankSeason(1).purse).toEqual(ALL.map(() => OPENING)); let n = 0; for (let k = 0; k < 200; k++) { const s = wild(k, (q) => { n++; expect(Math.min(...q.purse)).toBeGreaterThanOrEqual(0); ALL.forEach((c) => { expect(crew(q, c)).toHaveLength(12); expect(new Set(crew(q, c).map((p) => p.number)).size).toBe(12); }); }); expect(s.day).toBe(DAYS + 1); } expect(n).toBeGreaterThan(5000); expect(start(4)).toEqual(start(4)); expect(start(4).purse[0]).toBe(OPENING);
   });

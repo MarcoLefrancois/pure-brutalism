@@ -1,6 +1,6 @@
 import { createMatch, type Grudge, type Match, type Mood } from './match';
 import { play } from './session';
-import { OPENING, bill, crew, honest, known, opened, paid, spend, stay, type Buy } from './purse';
+import { OPENING, bill, crew, honest, known, opened, paid, payroll, spend, stay, type Buy } from './purse';
 import { chemistry } from './bond';
 import { COIN, stock } from './loot';
 import { sane, winter, type Drift, type Past } from './years';
@@ -33,7 +33,7 @@ export interface Turn { half: 1 | 2 | 3; left: number; team: 0 | 1 | -1; by?: nu
 export interface Sheet extends Report { spent: [Record<number, number>, Record<number, number>]; scorers: Scorer[]; turn?: Turn; /** Link-Ups each side brought off. Missing from the oldest seasons. */ moves?: [number, number]; /** Coins each side picked up. */ coins?: [number, number] }
 /** What I told the press before a match, and what came of it. */
 export interface Said { tone: Tone; kept: boolean; promise: string; line: string }
-export interface Result extends Sheet { day: number; clubs: [Club, Club]; played: boolean; said?: Said }
+export interface Result extends Sheet { day: number; clubs: [Club, Club]; played: boolean; said?: Said; /** What each side paid its twelve. Missing from the seasons played before men were paid. */ wages?: [number, number] }
 /** `mine`: my match of the day is over, the other one is not in yet. `tone`: my words to the press today. */
 export interface Season { seed: number; /** Seasons played before this one with the same club. */ year?: number; /** The seed of the first of them: what a man has in him is drawn once. */ root?: number; /** What the years have done to the men, and what they did before. */ drift?: Drift; past?: Past; /** The boys who came up when a man grew too old, the first of them first. */ relief?: Relief[]; /** Implants handed down by the men who left, the first of them first. */ gear?: Gear[]; /** Who won what in the seasons before this one, the oldest first. */ medals?: Medal[]; /** What the worst injuries have left for good, the first of them first. */ scars?: Scar[]; /** What I was asked about my men, and what I said, the first of them first. */ tales?: Tale[]; /** Seasons before this one that my club won, from 0. Missing when nobody wrote it down. */ cups?: number[]; /** The club I run. Missing from the seasons written before there was a choice: the Boilermen. */ club?: Club; day: number; men: Record<number, Shape>[]; results: Result[]; nine?: number[]; mine?: Result; tone?: Tone; /** Credits of each club, and everything bought since the first day. */ purse: number[]; buys: Buy[] }
 
@@ -197,7 +197,8 @@ export function close(s: Season, ...others: Sheet[]): void {
   }
   // Whoever is finished stays among the twelve until the winter, or until somebody takes his place.
   if (s.scars?.some((q) => q.ended)) for (const c of ALL) for (const p of crew(s, c)) if (endOf(s, p.name)) { const q = s.men[c][p.number]; q.miss = MISS.grave; q.grave = true; delete q.healed; }
-  for (const r of l) for (const at of [0, 1] as const) s.purse[r.clubs[at]] += paid(bill(r, at, airOf(s, r.clubs, r.day, r.said?.tone)));
+  for (const r of l) r.wages = [payroll(s, r.clubs[0]), payroll(s, r.clubs[1])];
+  for (const r of l) for (const at of [0, 1] as const) s.purse[r.clubs[at]] = Math.max(0, s.purse[r.clubs[at]] + paid(bill(r, at, airOf(s, r.clubs, r.day, r.said?.tone))));
   s.results.push(...l); s.day++; delete s.mine; delete s.nine; delete s.tone;
   if (!over(s)) for (const c of rivals(s)) spend(s, c);
   tell(s);
@@ -230,7 +231,7 @@ export function revive(text: string | null): Season | undefined {
   try {
     const s = opened(JSON.parse(text ?? '') as Season), int = (v: unknown): v is number => Number.isInteger(v), pair = (v: unknown, ok: (x: unknown) => boolean) => Array.isArray(v) && v.length === 2 && v.every(ok), me = ours(s); if (!ALL.includes(me)) return undefined;
     const club = (v: unknown) => int(v) && v >= 0 && v < ALL.length, one = (v: unknown, c: Club) => { const m = v as { number: number; name: string }; return known(c, me).some((p) => p.number === m.number && p.name === m.name); };
-    const sound = (r: Result) => int(r.day) && pair(r.clubs, club) && r.clubs[0] !== r.clubs[1] && pair(r.score, int) && pair(r.goals, int) && int(r.star) && [r.moves, r.coins].every((q) => q === undefined || pair(q, (v) => int(v) && v >= 0)) && typeof r.played === 'boolean'
+    const sound = (r: Result) => int(r.day) && pair(r.clubs, club) && r.clubs[0] !== r.clubs[1] && pair(r.score, int) && pair(r.goals, int) && int(r.star) && [r.moves, r.coins, r.wages].every((q) => q === undefined || pair(q, (v) => int(v) && v >= 0)) && typeof r.played === 'boolean'
       && pair(r.spent, (v) => !!v && typeof v === 'object' && Object.values(v).every((e) => int(e) && e >= 0 && e <= 100))
       && Array.isArray(r.scorers) && r.scorers.every((q) => (q.team === 0 || q.team === 1) && int(q.goals) && known(r.clubs[q.team], me).some((p) => p.number === q.number))
       && Array.isArray(r.hurt) && r.hurt.every((h) => (h.team === 0 || h.team === 1) && typeof h.grave === 'boolean' && typeof h.starter === 'boolean' && one(h.man, r.clubs[h.team]) && one(h.by, r.clubs[1 - h.team]))
