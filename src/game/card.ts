@@ -1,4 +1,5 @@
 import { ARCHETYPE, IMPLANTS, type Attributes, type Member } from '../core/squads';
+import { RATINGS } from '../core/ratings';
 import { Stick, actionOf, type Action } from './menu';
 import { LINES, STATS, face } from './versus';
 
@@ -31,7 +32,7 @@ export class Card {
   private draw(): void {
     const { man: p, club, energy, state, where } = this.list[this.at], { rows, says } = read(p, this.first), line = LINES[p.name ?? ''], box = $('card'), img = $('card-face') as HTMLImageElement;
     box.dataset.club = String(club); box.dataset.face = String(!!line); if (line) img.src = face(p.name!); img.alt = line ? p.name! : ''; $('card-number').textContent = String(p.number);
-    $('card-name').textContent = p.name ?? `Number ${p.number}`; $('card-role').textContent = `${p.role}, number ${p.number}${p.from ? `, ${p.from}` : ''}`; $('card-where').textContent = where; $('card-line').textContent = line ?? '';
+    $('card-name').textContent = p.name ?? `Number ${p.number}`; $('card-role').textContent = `${p.role}, number ${p.number}${p.from ? `, ${p.from}` : ''}`; $('card-where').textContent = where; $('card-line').textContent = line ?? RATINGS[p.name ?? '']?.[1] ?? '';
     const bar = $('card-energy'); bar.style.setProperty('--left', `${energy}%`); bar.dataset.state = energy < 40 ? 'low' : energy < 70 ? 'tired' : 'fresh'; $('card-left').textContent = `Energy ${Math.round(energy)}`; $('card-state').textContent = state ?? '';
     $('card-implant').replaceChildren(...(p.implant ? [el('b', p.implant), el('span', IMPLANTS[p.role].says)] : []));
     $('card-stats').replaceChildren(...rows.map((r) => {

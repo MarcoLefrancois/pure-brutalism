@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createMatch, step, type Match } from '../src/core/match';
 import { BULWARK, COIN, COIN_WORTH, GAUNTLETS, GREAVES, PIECES, PLACES, loot, shed, stock } from '../src/core/loot';
-import { ARCHETYPE } from '../src/core/squads';
+import { BOILERMEN } from '../src/core/squads';
 import { bill, paid } from '../src/core/purse';
 import { bout, kickOff, start } from '../src/core/season';
 import { play } from '../src/core/session';
@@ -32,7 +32,7 @@ describe('credits and armour on the floor', () => {
     for (const kind of [GREAVES, GAUNTLETS]) {
       const m = floor(), p = m.players[7], was = { ...p.attr }; lay(m, 1, kind); Object.assign(p, PLACES[0]); loot(m, m.players);
       expect(p.piece).toBe(kind); for (const [k, v] of Object.entries(PIECES[kind].gain)) expect(p.attr[k as keyof typeof was]).toBe(was[k as keyof typeof was] + v);
-      expect(ARCHETYPE.Striker).toEqual(was); shed(m, p); expect(p.attr).toEqual(was); expect(p.piece).toBeUndefined();
+      expect(BOILERMEN.members[7].attr).toEqual(was); shed(m, p); expect(p.attr).toEqual(was); expect(p.piece).toBeUndefined();
     }
   });
   it('allows one piece at a time', () => {

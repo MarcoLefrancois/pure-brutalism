@@ -1,3 +1,5 @@
+import { RATINGS } from './ratings';
+
 /** Attributes and roles from the archetype sheet. 70 is neutral: it reproduces the feel validated in The Hit. */
 export type Role = 'Goalkeeper' | 'Tank' | 'Enforcer' | 'Disruptor' | 'Playmaker' | 'Striker';
 export interface Attributes { AGR: number; ATT: number; DEF: number; SPD: number; THR: number; POW: number; STA: number; INT: number }
@@ -17,13 +19,15 @@ export const ARCHETYPE: Record<Role, Attributes> = {
 };
 /** 1 = an ordinary athlete in armour. Mass drives launch, braking, shoves and knockback. */
 export const MASS: Record<Role, number> = { Goalkeeper: 1.1, Tank: 1.6, Enforcer: 1.3, Disruptor: 1, Playmaker: 0.85, Striker: 0.85 };
+/** The numbers of his trade, then what is his alone. */
+function own(role: Role, name: string): Attributes { const attr = { ...ARCHETYPE[role] }; for (const [k, v] of Object.entries(RATINGS[name][0])) attr[k as keyof Attributes] += v; return attr; }
 /** Positions in the attacking frame: own goal at x = -30, opposing goal at x = +30. */
 const HOME: [number, number][] = [[-28.3, 0], [-17, -6], [-17, 6], [-5, -10.5], [-7, 0], [-5, 10.5], [11, -9.5], [13, 0], [11, 9.5]];
 /** `abroad`: those of the club who come from somewhere else, and where. */
 const build = (land: string, roles: Role[], names: string[], star: number, abroad: Record<string, string> = {}): Member[] =>
-  roles.map((role, i) => ({ role, number: i + 1, name: names[i], home: HOME[i], attr: { ...ARCHETYPE[role] }, star: i === star, from: abroad[names[i]] ?? land }));
+  roles.map((role, i) => ({ role, number: i + 1, name: names[i], home: HOME[i], attr: own(role, names[i]), star: i === star, from: abroad[names[i]] ?? land }));
 /** Three on the bench. They take the place, and the ground, of the man they replace. */
-const reserve = (land: string, roles: Role[], names: string[], abroad: Record<string, string> = {}): Member[] => roles.map((role, i) => ({ role, number: 10 + i, name: names[i], home: [-5, 0], attr: { ...ARCHETYPE[role] }, from: abroad[names[i]] ?? land }));
+const reserve = (land: string, roles: Role[], names: string[], abroad: Record<string, string> = {}): Member[] => roles.map((role, i) => ({ role, number: 10 + i, name: names[i], home: [-5, 0], attr: own(role, names[i]), from: abroad[names[i]] ?? land }));
 
 export const BOILERMEN: Squad = {
   club: 'New Sheffield Boilermen', short: 'BOILERMEN', synergy: 'Pack Mentality', land: 'Britain',
@@ -79,8 +83,8 @@ const better = (role: Role, by: number): Attributes => { const attr = { ...ARCHE
 export const FREE: Member[] = ([['Corrigan', 'Enforcer', 'Britain'], ['Adeyemi', 'Striker', 'Nigeria'], ['Steenkamp', 'Tank', 'South Africa'], ['Quarles', 'Disruptor', 'USA'], ['Moreau', 'Playmaker', 'France'], ['Takeda', 'Striker', 'Japan'], ['Holloway', 'Enforcer', 'Britain']] as [string, Role, string][]).map(([name, role, from], i) => ({ role, number: 13 + i, name, home: [-5, 0], attr: better(role, EDGE), from }));
 /** The six clubs of the season, mine first. */
 export const CLUBS = [BOILERMEN, ANVIL, IRONPORT, VESPERA, VALKYRION, TARRAGONA] as const;
-/** In a season, each of the five others has one man everybody wants: better than his trade, and for sale when the window opens. In my club he wears 20 and the rank of the club he left. A boy of their own takes his place, not ready yet, under the same number. */
+/** In a season, each of the five others has one man everybody wants: well above his trade, and for sale when the window opens. In my club he wears 20 and the rank of the club he left. A boy of their own takes his place, not ready yet, under the same number. */
 export const WANTED: { was: number; man: Member; boy: Member }[] = ([[2, 'Yegorov'], [7, 'Sorley'], [5, 'Beckett'], [7, 'Lund'], [4, 'Ortega']] as [number, string][]).map(([was, name], i) => {
-  const club = CLUBS[i + 1], p = club.members[was - 1], number = 21 + i; return { was, man: { ...p, number, attr: better(p.role, EDGE) }, boy: { ...p, number, name, attr: better(p.role, -EDGE), from: club.land } };
+  const club = CLUBS[i + 1], p = club.members[was - 1], number = 21 + i; return { was, man: { ...p, number, attr: { ...p.attr } }, boy: { ...p, number, name, attr: better(p.role, -EDGE), from: club.land } };
 });
 export const local = (p: Member, club: Squad): boolean => p.from === club.land;
