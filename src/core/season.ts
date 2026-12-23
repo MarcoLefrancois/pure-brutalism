@@ -1,6 +1,7 @@
 import { createMatch, type Grudge, type Match, type Mood } from './match';
 import { play } from './session';
 import { OPENING, bill, crew, honest, known, opened, paid, spend, type Buy } from './purse';
+import { chemistry } from './bond';
 import { CLUBS, type Attributes, type Member, type Squad } from './squads';
 import { LIGHT, TONES, blank, headline, kept, roll, second, starOf, target, witness, type Man, type Report, type Shift, type Story, type Tone } from './story';
 
@@ -92,7 +93,7 @@ export function side(s: Season, c: Club, asked?: number[]): Squad {
   const worn = (p: Member): Member => ({ ...p, energy: s.men[c][p.number].energy, hurt: st[p.number] !== 'fit' });
   const members = nine.map((n, i): Member => { const p = all.find((q) => q.number === n)!; return worn({ ...p, home: club.members[i].home, role: i ? p.role : 'Goalkeeper' }); });
   if (!members.some((p) => p.star)) { const i = members.findIndex((p) => p.role === 'Striker'); if (i >= 0) members[i] = { ...members[i], star: true }; }
-  return { ...club, members, bench: all.filter((p) => !nine.includes(p.number) && (st[p.number] === 'fit' || st[p.number] === 'forced')).map(worn) };
+  return { ...club, chemistry: chemistry(s, c, nine), members, bench: all.filter((p) => !nine.includes(p.number) && (st[p.number] === 'fit' || st[p.number] === 'forced')).map(worn) };
 }
 /** Both sides of a match, mine first when I am in it. */
 export function sides(s: Season, clubs: [Club, Club]): { clubs: [Club, Club]; squads: [Squad, Squad] } {

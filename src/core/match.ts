@@ -183,9 +183,14 @@ export const INJURY_TICKS = 200;
  */
 export const SYNERGY = { pack: 0.2, impact: 0.1, fade: 1 / 3, throw: 0.2, hands: 0.2, grip: 360, drive: 0.08, run: 240 };
 const BURST: Partial<Record<Synergy, number>> = { 'Iron Grip': SYNERGY.grip, Overdrive: SYNERGY.run };
+/** Team Chemistry. `level`: where it changes nothing, the first day of a season. `pull`: what the whole scale is worth to a line synergy; `room`: the share of it that opens or shuts the window of the Link-Up Moves. */
+export const CHEMISTRY = { level: 67, pull: 1.6, room: 0.5 };
+const knit = (m: Match, team: 0 | 1) => { const c = m.squads[team].chemistry; return c === undefined ? 0 : ((c - CHEMISTRY.level) / 100) * CHEMISTRY.pull; };
+/** How much further apart two men may be and still find each other. Exactly 1 outside a season. */
+export const roomOf = (m: Match, team: 0 | 1): number => 1 + knit(m, team) * CHEMISTRY.room;
 export function synergy(m: Match, team: 0 | 1): number {
   const name = m.squads[team].synergy, on = name === 'Heavy Impact' || (name === 'Pack Mentality' && m.score[team] < m.score[1 - team]) || m.burst[team] > 0;
-  return on ? Math.max(0, 1 - m.lost[team] * SYNERGY.fade) : 0;
+  return on ? Math.max(0, 1 - m.lost[team] * SYNERGY.fade) * (1 + knit(m, team)) : 0;
 }
 const pack = (m: Match, team: 0 | 1) => (m.squads[team].synergy === 'Pack Mentality' ? 1 + SYNERGY.pack * synergy(m, team) : 1);
 const impact = (m: Match, team: 0 | 1) => (m.squads[team].synergy === 'Heavy Impact' ? 1 + SYNERGY.impact * synergy(m, team) : 1);

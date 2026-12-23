@@ -1,5 +1,6 @@
-import { CLUBS, DAYS, RETURN, allowed, champion, epilogue, foeOf, isFinal, mine, over, propose, states, table, today, type Club, type Result, type Season, type State } from '../core/season';
+import { CLUBS, DAYS, RETURN, allowed, champion, epilogue, foeOf, isFinal, mine, over, propose, side, states, table, today, type Club, type Result, type Season, type State } from '../core/season';
 import { PRICE, bill, buy, crew, known, offer, paid, refusal, type Buy, type Deal, type Line, type Refusal } from '../core/purse';
+import { chemistry, chemistryAfter } from '../core/bond';
 import { FREE, IMPLANTS, type Attributes, type Member } from '../core/squads';
 import { pace } from './simulate';
 import { Stick, actionOf, type Action } from './menu';
@@ -65,7 +66,7 @@ export class Table {
     if (mine(s)) {
       const st = states(s, 0), nine = s.nine ?? propose(s, 0), all = crew(s, 0), out = all.filter((p) => st[p.number] === 'light' || st[p.number] === 'grave'), rest = all.slice(0, 9).filter((p) => !nine.includes(p.number) && !out.includes(p));
       const lines = [out.length ? `Hurt: ${out.map((p) => `${p.name}${nine.includes(p.number) ? ' (plays)' : ''}`).join(', ')}.` : 'Nobody is hurt.', rest.length ? `Rested: ${rest.map((p) => `${p.name} (${s.men[0][p.number].energy})`).join(', ')}.` : ''].filter(Boolean);
-      body.append(this.scout(), el('p', lines.join(' '), 'news')); const locker = this.button('LOCKER ROOM', () => { this.leave(); this.view = 'locker'; this.draw(); }); locker.append(el('small', `${money(s.purse[0])} credits`, 'purse'));
+      const news = el('p', `${lines.join(' ')} Team Chemistry: ${chemistry(s, 0, nine)}. Theirs: ${side(s, foeOf(s)).chemistry}.`, 'news'); news.append(el('span', ` The higher, the stronger ${CLUBS[0].synergy}.`, 'why')); body.append(this.scout(), news); const locker = this.button('LOCKER ROOM', () => { this.leave(); this.view = 'locker'; this.draw(); }); locker.append(el('small', `${money(s.purse[0])} credits`, 'purse'));
       $('season-acts').append(this.button('PLAY', this.on.play, 'main'), this.button('PICK THE NINE', () => { this.view = 'team'; this.draw(); }), locker, this.button('SIMULATE', this.on.simulate));
       body.append(el('p', 'Simulated, nobody goes easy on you, whatever the difficulty.', 'small'));
     } else $('season-acts').append(this.button('SEE THE RESULT', this.on.simulate, 'main'));
@@ -108,7 +109,7 @@ export class Table {
     };
     if (signing) {
       if (!man) say('WHO LEAVES?', `${free.name} takes his place until the season ends. The keeper stays.`);
-      else { say(`${free.name!.toUpperCase()} IN, ${man.name!.toUpperCase()} OUT`, `${man.name} is gone for the season${man.implant ? `, and his ${man.implant} with him` : ''}. ${ask ? 'Nothing is ever paid back.' : ''}`.trim()); pay('sign', `SIGN ${free.name!.toUpperCase()}`, free.number, man.number); }
+      else { say(`${free.name!.toUpperCase()} IN, ${man.name!.toUpperCase()} OUT`, `${man.name} is gone for the season${man.implant ? `, and his ${man.implant} with him` : ''}. Team Chemistry: ${side(s, 0, s.nine).chemistry} now, ${chemistryAfter(s, 0, free.number, man.number)} with ${free.name}. ${ask ? 'Nothing is ever paid back.' : ''}`.trim()); pay('sign', `SIGN ${free.name!.toUpperCase()}`, free.number, man.number); }
     } else if (man) {
       const m = s.men[0][man.number], i = IMPLANTS[man.role], out = many(m.miss, 'match', 'matches'), name = man.name!.toUpperCase();
       if (ask === 'heal') say(`${name}, OUT FOR ${out.toUpperCase()}`, m.miss > 1 ? 'The clinic takes one match off. He still misses the next one.' : 'He plays the next match, as good as new.');
@@ -120,17 +121,20 @@ export class Table {
     body.append(panel, box); acts.append(this.button('DONE', () => { this.leave(); this.view = 'table'; this.draw(); }, acts.childElementCount ? '' : 'main'));
   }
   /** A man, what he has left and what is wrong with him. */
-  private card(p: Member, state: State, go: () => void, on = false): HTMLElement {
+  private card(p: Member, state: State, go: () => void, on = false, note = ''): HTMLElement {
     const WORDS: Record<State, string> = { fit: '', light: on ? 'Plays hurt' : 'Light injury', grave: '', forced: 'Plays hurt, nobody left' }, m = this.s.men[0][p.number], b = el('button'), bar = el('i'), word = state === 'grave' ? `Out, ${many(m.miss, 'match', 'matches')}` : WORDS[state], name = el('b', `${p.number} ${p.name}`);
-    name.append(...gear(p)); bar.style.setProperty('--left', `${m.energy}%`); bar.dataset.state = m.energy < 40 ? 'low' : m.energy < 70 ? 'tired' : 'fresh'; b.append(name, el('span', String(m.energy)), el('small', word ? `${p.role}. ${word}` : p.role, word ? 'hurt' : ''), bar);
+    name.append(...gear(p)); bar.style.setProperty('--left', `${m.energy}%`); bar.dataset.state = m.energy < 40 ? 'low' : m.energy < 70 ? 'tired' : 'fresh'; b.append(name, el('span', String(m.energy)), el('small', word ? `${p.role}. ${word}` : p.role, word ? 'hurt' : ''), bar); if (note) b.append(el('small', note, 'bond'));
     b.dataset.key = String(p.number); b.setAttribute('aria-pressed', String(this.picked === p.number)); b.onclick = () => { if (this.busy || performance.now() - this.since < 300) return; this.on.press(); go(); }; return b;
   }
 
   /** A man of the nine, then the one who takes his place. In either order. */
   private team(): void {
     const s = this.s, st = states(s, 0), nine = s.nine ?? propose(s, 0), all = crew(s, 0), others = all.filter((p) => !nine.includes(p.number));
-    this.title('YOUR NINE', this.picked < 0 ? 'Press a man, then the one who takes his place.' : `${named(0, this.picked)}: who takes his place?`);
-    const card = (n: number, on: boolean) => { const b = this.card(all.find((q) => q.number === n)!, st[n], () => this.pick(n, nine), on); (b as HTMLButtonElement).disabled = st[n] === 'grave'; return b; };
+    this.title('YOUR NINE', `Chemistry ${chemistry(s, 0, nine)}. ${this.picked < 0 ? 'Press a man, then who replaces him.' : `Who replaces ${named(0, this.picked)}?`}`);
+    const now = chemistry(s, 0, nine);
+    /** What the change would do to the nine, said before it is made. */
+    const note = (n: number, on: boolean) => { const old = this.picked; if (old < 0 || old === n || nine.includes(old) === on || st[n] === 'grave' || st[old] === 'grave') return ''; const [off, by] = on ? [n, old] : [old, n], d = chemistry(s, 0, nine.map((q) => (q === off ? by : q))) - now; return `Chemistry ${d > 0 ? '+' : d < 0 ? '−' : '±'}${Math.abs(d)}`; };
+    const card = (n: number, on: boolean) => { const b = this.card(all.find((q) => q.number === n)!, st[n], () => this.pick(n, nine), on, note(n, on)); (b as HTMLButtonElement).disabled = st[n] === 'grave'; return b; };
     const a = el('div', '', 'nine'), z = el('div', '', 'rest'); a.append(el('h3', 'STARTING'), ...nine.map((n) => card(n, true))); z.append(el('h3', 'BENCH'), ...others.map((p) => card(p.number, false))); $('season-body').append(a, z);
     $('season-acts').append(this.button('DONE', () => { this.view = 'table'; this.draw(); }, 'main'), this.button('PROPOSED NINE', () => { delete s.nine; this.picked = -1; this.on.changed(); this.draw(); }));
   }
