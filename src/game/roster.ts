@@ -24,11 +24,11 @@ export function small(q: Small): HTMLElement {
   b.classList.toggle('seen', q.seen); b.classList.toggle('shut', q.shut); b.dataset.key = String(p.number); b.setAttribute('aria-pressed', String(q.picked)); return b;
 }
 
-export interface Large { man: Member; club: number; energy: number; word?: string; where: string; /** The man he would replace, or who would replace him: his numbers are set against his. */ against?: Member; /** The way to the clinic, when he has no implant yet. */ fit: () => HTMLElement }
+export interface Large { man: Member; club: number; energy: number; word?: string; where: string; age?: number; /** The man he would replace, or who would replace him: his numbers are set against his. */ against?: Member; /** The way to the clinic, when he has no implant yet. */ fit: () => HTMLElement }
 export function large(q: Large): HTMLElement[] {
   const { man: p, against } = q, shot = el('div', '', 'shot'), who = el('div', '', 'who'), stats = el('div', '', 'stats'), slots = el('div', '', 'slots');
   shot.append(portrait(p, q.club)); if (q.word) shot.append(el('em', q.word, 'alert'));
-  who.append(el('h3', `${p.number} ${p.name}`), el('p', [p.role, p.from, q.where].filter(Boolean).join(' · ')), el('p', LINES[p.name ?? ''] ?? RATINGS[p.name ?? '']?.[1] ?? '', 'line'));
+  who.append(el('h3', `${p.number} ${p.name}`), el('p', [p.role, p.from, q.age && `Age ${q.age}`, q.where].filter(Boolean).join(' · ')), el('p', LINES[p.name ?? ''] ?? RATINGS[p.name ?? '']?.[1] ?? '', 'line'));
   const energy = el('div', '', 'energy'), left = gauge(q.energy); left.dataset.state = fuel(q.energy); energy.append(el('b', 'ENERGY'), left, el('strong', String(q.energy)));
   const rival = against && against.number !== p.number ? against : undefined, { rows } = read(p, rival ?? p);
   for (const r of rows) {

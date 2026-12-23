@@ -1,6 +1,7 @@
 import { ALL, DAYS, QUOTA, ours, type Club, type Result, type Season, type Sheet } from './season';
 import { CLUBS, FREE, WANTED, fitted, local, type Member } from './squads';
 import { COIN_WORTH } from './loot';
+import { aged } from './years';
 import { LINE, START, roll, type Gauges } from './story';
 
 /** Money between two matches: what the crowd pays, and what a club does with it. Rules only: no screen, no sound, no clock. */
@@ -33,8 +34,9 @@ export const known = (c: Club, me?: Club): Member[] => [...CLUBS[c].members, ...
 export function crew(s: Season, c: Club): Member[] {
   const all: Member[] = [...CLUBS[c].members, ...CLUBS[c].bench!], w = WANTED[c - 1]; if (w) all[w.was - 1] = { ...w.man, number: w.was };
   for (const b of s.buys) if (b.club === c && b.deal === 'sign') { const i = all.findIndex((p) => p.number === b.out), on = FREE.find((p) => p.number === b.number); if (i >= 0 && on) all[i] = { ...on, home: all[i].home }; }
-    else if (b.deal === 'transfer') { const q = WANTED[b.number - 21], [out, on] = c === ours(s) ? [b.out, fitted(q.man)] : [c === b.number - 20 ? q.was : -1, q.boy], i = all.findIndex((p) => p.number === out); if (i >= 0) all[i] = { ...on, home: all[i].home, star: false }; }
-  const worn = s.buys.filter((b) => b.club === c && b.deal === 'fit').map((b) => b.number); return all.map((p) => (worn.includes(p.number) ? fitted(p) : p));
+    else if (b.deal === 'transfer') { const q = WANTED[b.number - 21], [out, on] = c === ours(s) ? [b.out, q.man] : [c === b.number - 20 ? q.was : -1, q.boy], i = all.findIndex((p) => p.number === out); if (i >= 0) all[i] = { ...on, home: all[i].home, star: false }; }
+  // The years count first, then the implant: a transfer comes with his.
+  const worn = s.buys.filter((b) => b.club === c && (b.deal === 'fit' || b.deal === 'transfer')).map((b) => b.number); return all.map((p) => { const q = aged(s, p); return worn.includes(p.number) ? fitted(q) : q; });
 }
 
 /** What is left of all the buying when a season ends, as if bought in one morning. My men stay, and so does every implant still worn. The free agents the others signed leave them, and a man I bought and let go is back where he came from. */
@@ -50,13 +52,13 @@ export function stay(s: Season): Buy[] {
 export function offer(s: Season): Member | undefined {
   const pair = s.day % 5; if (s.day > DAYS || (s.day < DAYS && pair > 2)) return undefined;
   const turned = roll(s.seed + 401 + pair)() < 0.5, i = s.day < DAYS ? pair + (s.day >= 5 !== turned ? 3 : 0) : 6;
-  return s.buys.some((b) => b.deal === 'sign' && b.number === FREE[i].number) ? undefined : FREE[i];
+  return s.buys.some((b) => b.deal === 'sign' && b.number === FREE[i].number) ? undefined : aged(s, FREE[i]);
 }
 /** Halfway, for two days, the clubs sell. The Boilermen have nobody everybody wants: whoever runs another club has four men to choose from, and keeps his own. */
 export const WINDOW = [3, 4];
 export const isOpen = (s: Season): boolean => WINDOW.includes(s.day);
 /** The men for sale today, club by club. Each comes with the implant of his trade: without it, 1,500 credits bought nothing that could be measured. */
-export const market = (s: Season): { club: Club; man: Member; was: number }[] => (isOpen(s) ? WANTED.map((w, i) => ({ club: (i + 1) as Club, man: w.man, was: w.was })).filter((q) => q.club !== ours(s) && !s.buys.some((b) => b.deal === 'transfer' && b.number === q.man.number)) : []);
+export const market = (s: Season): { club: Club; man: Member; was: number }[] => (isOpen(s) ? WANTED.map((w, i) => ({ club: (i + 1) as Club, man: aged(s, w.man), was: w.was })).filter((q) => q.club !== ours(s) && !s.buys.some((b) => b.deal === 'transfer' && b.number === q.man.number)) : []);
 export type Refusal = 'money' | 'done' | 'needless' | 'keeper' | 'gone' | 'hero' | 'quota';
 /** Why this cannot be bought, or nothing when it can. */
 export function refusal(s: Season, c: Club, deal: Deal, number: number, out?: number): Refusal | undefined {

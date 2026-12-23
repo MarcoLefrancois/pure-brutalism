@@ -4,7 +4,7 @@ import { Stick, actionOf, type Action } from './menu';
 import { LINES, STATS, face, pictured } from './versus';
 
 /** A man as a screen knows him: `club` paints the card, `state` is a word on his health, `where` what he is doing here. */
-export interface Shown { man: Member; club: number; energy: number; state?: string; where: string }
+export interface Shown { man: Member; club: number; energy: number; state?: string; where: string; /** Only a season has birthdays. */ age?: number; /** What he has done since the career began. */ career?: string }
 /** What each number does on the floor, as the rules read it and nothing more. */
 export const DOES: Record<keyof Attributes, string> = {
   AGR: 'Hits harder, slides longer', ATT: 'Holds hard passes, slides longer', DEF: 'Loses less when he is hit', SPD: 'Runs faster', THR: 'Throws faster and further', POW: 'Hurts more when he hits', STA: 'Sprints for longer', INT: 'Reads the ball sooner',
@@ -30,9 +30,9 @@ export class Card {
   close(): void { if (!this.on || performance.now() - this.since < 200) return; this.on = false; this.held = true; $('card').hidden = true; this.told.press(); this.from?.focus({ preventScroll: true }); }
   private turn(step: number): void { this.at = (this.at + step + this.list.length) % this.list.length; this.told.tick(); this.draw(); }
   private draw(): void {
-    const { man: p, club, energy, state, where } = this.list[this.at], { rows, says } = read(p, this.first), line = LINES[p.name ?? ''], box = $('card'), img = $('card-face') as HTMLImageElement, seen = pictured(p, club);
+    const { man: p, club, energy, state, where, age, career } = this.list[this.at], { rows, says } = read(p, this.first), line = LINES[p.name ?? ''], box = $('card'), img = $('card-face') as HTMLImageElement, seen = pictured(p, club);
     box.dataset.club = String(club); box.dataset.face = String(seen); if (seen) img.src = face(p.name!, club); img.alt = seen ? p.name! : ''; $('card-number').textContent = String(p.number);
-    $('card-name').textContent = p.name ?? `Number ${p.number}`; $('card-role').textContent = `${p.role}, number ${p.number}${p.from ? `, ${p.from}` : ''}`; $('card-where').textContent = where; $('card-line').textContent = line ?? RATINGS[p.name ?? '']?.[1] ?? '';
+    $('card-name').textContent = p.name ?? `Number ${p.number}`; $('card-role').textContent = `${p.role}, number ${p.number}${p.from ? `, ${p.from}` : ''}${age ? `, age ${age}` : ''}`; $('card-career').textContent = career ?? ''; $('card-where').textContent = where; $('card-line').textContent = line ?? RATINGS[p.name ?? '']?.[1] ?? '';
     const bar = $('card-energy'); bar.style.setProperty('--left', `${energy}%`); bar.dataset.state = energy < 40 ? 'low' : energy < 70 ? 'tired' : 'fresh'; $('card-left').textContent = `Energy ${Math.round(energy)}`; $('card-state').textContent = state ?? '';
     $('card-implant').replaceChildren(...(p.implant ? [el('b', p.implant), el('span', IMPLANTS[p.role].says)] : []));
     $('card-stats').replaceChildren(...rows.map((r) => {
