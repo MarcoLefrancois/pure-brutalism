@@ -7,6 +7,7 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { Crowd, type Seat } from './crowd';
+import { enamel, inked, inkedInPlace } from './ink';
 import { ARENA, BREAKERS, BREAKER_HALF, SHUTTER, SHUTTERS, GOAL, PYLON_BROKEN_R, PYLON_R, type Pylon } from '../core/match';
 
 export const COLORS = { amber: 0xffae00, cyan: 0x00e5ff, red: 0xff2a2a };
@@ -188,12 +189,35 @@ export class Stage {
     s.add(sun, back);
     // Steel needs something to reflect: a plain lit room, seen only in the metal.
     const pm = new THREE.PMREMGenerator(this.renderer); s.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture; s.environmentIntensity = 0.32; pm.dispose();
-    this.buildArena(); this.crowd = new Crowd(s, this.buildStands()); const built = new Set(s.children); this.buildHall(); this.roof = s.children.filter((o) => !built.has(o) && o !== this.sign && !(o instanceof THREE.Sprite) && o.position.y > 9); this.buildGallery(); pylons.forEach((p) => this.buildPylon(p)); this.buildMarks(); this.buildMachines();
+    this.buildArena(); this.crowd = new Crowd(s, this.buildStands()); const built = new Set(s.children); this.buildHall(); this.roof = s.children.filter((o) => !built.has(o) && o !== this.sign && !(o instanceof THREE.Sprite) && o.position.y > 9); this.buildGallery(); pylons.forEach((p) => this.buildPylon(p)); this.buildMarks(); this.buildMachines(); this.ink();
     const target = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4 });
     this.composer = new EffectComposer(this.renderer, target);
     this.bloom = new UnrealBloomPass(new THREE.Vector2(4, 4), 0.34, 0.5, 0.95);
     this.composer.addPass(new RenderPass(s, this.camera)); this.composer.addPass(this.bloom); this.composer.addPass(new OutputPass());
     this.resize(); addEventListener('resize', () => this.resize());
+  }
+
+  private readonly beams: THREE.Mesh[][] = [];
+  /** Bare pieces to draw, by what they are made of. */
+  private readonly bare: Record<'wall' | 'rail' | 'hall' | 'copper', THREE.Material[]> = { wall: [], rail: [], hall: [], copper: [] };
+  /** The arena is drawn like the players: black line, banded light. The floor is left alone, so that the men come first. */
+  private ink(): void {
+    const redo = (m: THREE.Mesh, to: THREE.Material) => { m.material = to; m.receiveShadow = false; }; // Banded light shows its own shadow as a weave on the faces that turn away from the lamp.
+    // Turned steel keeps its reflections: banded, the bumper goes flat. It only takes the line.
+    for (const p of this.pylons) for (const o of [p.whole, p.core]) o.add(inked([o.geometry], 0.05));
+    for (const l of this.beams) { const paint = enamel(l[0].material as THREE.MeshStandardMaterial, 0.8); for (const m of l) redo(m, paint); this.scene.add(inkedInPlace(l, 0.045)); }
+    for (const { slab } of this.shutters) { redo(slab, enamel(slab.material as THREE.MeshStandardMaterial)); slab.add(inked([slab.geometry], 0.045)); }
+    const pieces = (from: THREE.Object3D, of: THREE.Material[]) => from.children.filter((o): o is THREE.Mesh => o instanceof THREE.Mesh && !(o instanceof THREE.InstancedMesh) && of.includes(o.material as THREE.Material));
+    const paints = new Map<THREE.Material, THREE.Material>(), coat = (l: THREE.Mesh[], shine: number) => { for (const m of l) { const old = m.material as THREE.MeshStandardMaterial; if (!paints.has(old)) paints.set(old, enamel(old, shine)); redo(m, paints.get(old)!); } };
+    for (const { lever, glow } of this.breakers) for (const o of [lever.parent!, lever]) {
+      const l = o.children.filter((m): m is THREE.Mesh => m instanceof THREE.Mesh && m.material instanceof THREE.MeshStandardMaterial); o.add(inkedInPlace(l, 0.045, 31)); coat(l.filter((m) => m.material !== glow), 0.3);
+    }
+    // The walls keep their plate, and the shadows of the men who run along them.
+    this.scene.add(inkedInPlace(pieces(this.scene, this.bare.wall), 0.05));
+    const rail = pieces(this.scene, this.bare.rail); this.scene.add(inkedInPlace(rail, 0.03)); coat(rail, 0.2);
+    // Far away, the line has to be thicker to be seen at all. It leaves with the roof when the camera hangs over the pitch.
+    const hall = pieces(this.scene, this.bare.hall), drawn = inkedInPlace([...hall, ...pieces(this.scene, this.bare.copper).filter((m) => m.geometry.type === 'CylinderGeometry')], 0.08, 31); coat(hall.filter((m) => m.geometry.type === 'BoxGeometry'), 0.2);
+    this.scene.add(drawn); this.roof.push(drawn);
   }
 
   private box(w: number, h: number, d: number, x: number, y: number, z: number, m: THREE.Material): THREE.Mesh {
@@ -224,7 +248,7 @@ export class Stage {
     const floor = new THREE.Mesh(new THREE.PlaneGeometry(hx * 2, hy * 2), this.ground);
     floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; s.add(floor);
     const wallTex = plating(); wallTex.wrapS = THREE.RepeatWrapping; wallTex.repeat.set(4, 1);
-    const wall = new THREE.MeshStandardMaterial({ map: wallTex, color: 0xb4b6b6, roughness: 0.7, metalness: 0.3 });
+    const wall = new THREE.MeshStandardMaterial({ map: wallTex, color: 0xb4b6b6, roughness: 0.7, metalness: 0.3 }); this.bare.wall.push(wall);
     const strip = new THREE.MeshStandardMaterial({ color: 0x100a00, emissive: COLORS.amber, emissiveIntensity: 0.75 });
     const add = this.box.bind(this);
     for (const k of [-1, 1]) {
@@ -244,6 +268,7 @@ export class Stage {
   /** Raked terraces on three sides. The camera side stays open. */
   private buildStands(): Seat[] {
     const { halfX: hx, halfY: hy } = ARENA, seats: Seat[] = [], step = new THREE.MeshStandardMaterial({ color: 0x25272c, roughness: 0.95 }), rust = new THREE.MeshStandardMaterial({ color: 0x6b3a22, roughness: 0.8, metalness: 0.3 });
+    this.bare.rail.push(rust);
     for (let r = 0; r < 8; r++) {
       const y = 1.5 + r * 1.15, z = -(hy + 3.7 + r * 1.55); this.box(hx * 2 + 34, 1.2, 1.55, 0, y - 0.6, z, step);
       for (let x = -hx - 14; x <= hx + 14; x += 1.24) if (Math.abs(((x + 60) % 20) - 10) > 0.9) seats.push({ x: x + (r % 2) * 0.5, y, z, face: 0 });
@@ -292,6 +317,7 @@ export class Stage {
   /** The hall itself: black brick, rusted frames, furnaces behind arched windows, the boiler. */
   private buildHall(): void {
     const s = this.scene, rust = new THREE.MeshStandardMaterial({ color: 0x5c3220, roughness: 0.75, metalness: 0.35 }), iron = new THREE.MeshStandardMaterial({ color: 0x2f3238, roughness: 0.6, metalness: 0.5 }), copper = new THREE.MeshStandardMaterial({ color: 0x8a4b28, roughness: 0.45, metalness: 0.6 });
+    this.bare.hall.push(rust, iron); this.bare.copper.push(copper);
     const wall = new THREE.Mesh(new THREE.PlaneGeometry(130, 32), new THREE.MeshStandardMaterial({ map: brick(), color: 0xa89a92, roughness: 1 })); wall.position.set(0, 14, -34); s.add(wall);
     for (const k of [-1, 1]) { const w = wall.clone(); w.position.set(k * 50, 14, 0); w.rotation.y = (-k * Math.PI) / 2; s.add(w); }
     const arch = new THREE.Shape(); arch.moveTo(-1.8, 0); arch.lineTo(1.8, 0); arch.lineTo(1.8, 4); arch.absarc(0, 4, 1.8, 0, Math.PI, false); arch.lineTo(-1.8, 0);
@@ -354,7 +380,7 @@ export class Stage {
     for (const q of [-0.62, 0.62]) add(0.5, 0.34, 0.8, k * (hx + 0.1), top + 0.52, q * g, frame);
     const net = (w: number, h: number, x: number, y: number, z: number, rx: number, ry: number) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mesh(w, h)); m.position.set(x, y, z); m.rotation.set(rx, ry, 0); this.scene.add(m); };
     net(3, g * 2, k * (hx + 1.5), top + 0.1, 0, -Math.PI / 2, 0); net(g * 2, top, k * (hx + 2.82), top / 2, 0, 0, Math.PI / 2);
-    this.goals.push(frame);
+    this.goals.push(frame); this.beams.push(this.scene.children.filter((o): o is THREE.Mesh => o instanceof THREE.Mesh && o.material === beam));
       }
 
   private buildPylon(p: Pylon): void {
