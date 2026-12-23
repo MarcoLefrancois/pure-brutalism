@@ -1,0 +1,26 @@
+import { revive, type Season } from '../core/season';
+
+/** The season has its own shelf, and those this version cannot read have another one next to it. */
+export const LEDGER = 'pure-brutalism-season', ASIDE = 'pure-brutalism-season-aside', ROOM = 5;
+type Store = Pick<Storage, 'getItem' | 'setItem'>;
+
+/** A season on the shelf is opened, or left exactly where it is. Nothing is written over one that cannot be read before it has a copy. */
+export class Shelf {
+  constructor(private readonly store: () => Store) {}
+  private text(): string | null { try { return this.store().getItem(LEDGER); } catch { return null; } }
+  private get old(): string[] { try { const l: unknown = JSON.parse(this.store().getItem(ASIDE) ?? '[]'); return Array.isArray(l) ? l.filter((t) => typeof t === 'string') : []; } catch { return []; } }
+  private set old(l: string[]) { this.store().setItem(ASIDE, JSON.stringify(l.slice(-ROOM))); }
+  /** The season kept here. 'lost': there is one, and this version cannot read it. */
+  read(): Season | 'lost' | undefined { const t = this.text(); return t ? revive(t) ?? 'lost' : undefined; }
+  keep(s: Season): void { try { this.store().setItem(LEDGER, JSON.stringify(s)); } catch { /* private window */ } }
+  /** Before a new season: one that cannot be read is put aside. */
+  clear(): void { const t = this.text(); if (t && !revive(t)) try { this.old = [...this.old.filter((o) => o !== t), t]; } catch { /* no room, and the person asked for a new season */ } }
+  /** The last season put aside that this version can read. */
+  older(): Season | undefined { for (const t of this.old.reverse()) { const s = revive(t); if (s) return s; } return undefined; }
+  /** Back to that one. The season it replaces takes its place, unless not one match of it was played. */
+  swap(now: Season): Season | undefined {
+    const l = this.old, at = l.map((t) => !!revive(t)).lastIndexOf(true); if (at < 0) return undefined;
+    const s = revive(l[at])!, rest = l.filter((_, i) => i !== at); if (now.day || now.mine) rest.push(JSON.stringify(now));
+    try { this.store().setItem(LEDGER, l[at]); this.old = rest; return s; } catch { return undefined; }
+  }
+}

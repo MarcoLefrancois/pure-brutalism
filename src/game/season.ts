@@ -27,23 +27,28 @@ const NO: Record<Refusal, string> = { money: 'Not enough credits', done: '', nee
 const points = (l: Partial<Attributes>) => Object.entries(l).map(([k, v]) => `${k} ${v > 0 ? '+' : '−'}${Math.abs(v)}`).join(', ');
 /** The mark of an implant, next to a name. */
 const gear = (p: Member): HTMLElement[] => { if (!p.implant) return []; const e = el('em', '', 'fit'); e.title = p.implant; e.setAttribute('role', 'img'); e.setAttribute('aria-label', p.implant); return [e]; };
-type View = 'table' | 'team' | 'day' | 'bill' | 'locker' | 'signed';
-export interface Asks { tick(): void; press(): void; /** The cards of these men, open on one of them. */ cards(list: Shown[], at: number, against?: Member): void; changed(): void; play(): void; simulate(): void; /** On with what was asked for before the news. */ onward(): void; fresh(): void; leave(): void }
+type View = 'lost' | 'table' | 'team' | 'day' | 'bill' | 'locker' | 'signed';
+export interface Asks { tick(): void; press(): void; /** The cards of these men, open on one of them. */ cards(list: Shown[], at: number, against?: Member): void; changed(): void; play(): void; simulate(): void; /** On with what was asked for before the news. */ onward(): void; fresh(): void; /** Is there a season put aside that can be read? */ older(): boolean; resume(): void; leave(): void }
 
 /** Everything between two matches of a season: the table, the nine, and what the day left behind. */
 export class Table {
-  private s!: Season; private view: View = 'table'; private since = 0; private picked = -1; /** The last man the arrows went over, by number. */ private seen = 0; /** In the locker room: the man from outside I am looking at, by number, and what I am about to pay for. */ private wanted = 0; private asked?: Deal; private sure = false; private busy = false; private readonly stick = new Stick();
+  private s!: Season; private view: View = 'table'; private since = 0; private picked = -1; /** The last man the arrows went over, by number. */ private seen = 0; /** In the locker room: the man from outside I am looking at, by number, and what I am about to pay for. */ private wanted = 0; private asked?: Deal; /** The button pressed once, that wants a second press. */ private sure = ''; private busy = false; private readonly stick = new Stick();
   constructor(private readonly on: Asks) {}
-  show(s: Season, view: View = 'table'): void { this.s = s; this.view = view; this.busy = false; this.sure = false; this.leave(); this.since = performance.now(); this.stick.arm(); this.draw(); $('season').scrollTop = 0; }
+  show(s: Season, view: View = 'table'): void { this.s = s; this.view = view; this.busy = false; this.sure = ''; this.leave(); this.since = performance.now(); this.stick.arm(); this.draw(); $('season').scrollTop = 0; }
+  /** There is a season on the shelf and this version cannot read it. Nothing is touched until a new one is asked for. */
+  lost(): void { this.view = 'lost'; this.busy = false; this.sure = ''; this.leave(); this.since = performance.now(); this.stick.arm(); this.draw(); $('season').scrollTop = 0; }
   private leave(): void { this.picked = -1; this.seen = 0; this.wanted = 0; this.asked = undefined; }
   /** The other matches are being played: nothing to press. */
   wait(): void { this.busy = true; $('season').dataset.busy = 'true'; $('season-acts').replaceChildren(el('p', 'PLAYING…', 'busy')); }
 
   private get items(): HTMLElement[] { return [...document.querySelectorAll<HTMLElement>('#season button:not([disabled])')]; }
   private button(text: string, go: () => void, cls = ''): HTMLElement { const b = el('button', text, cls); b.onclick = () => { if (this.busy || performance.now() - this.since < 300) return; this.on.press(); go(); }; return b; }
+  /** Pressed once it asks, pressed twice it goes. Anything else in between calls it off. */
+  private twice(key: string, text: string, go: () => void, cls = ''): HTMLElement { const b = this.button(this.sure === key ? 'SURE?' : text, () => { if (this.sure === key) { this.sure = ''; go(); } else { this.sure = key; this.since = performance.now(); this.draw(key); } }, cls); if (this.sure === key) b.append(el('span', ` ${text}`)); b.dataset.key = key; return b; }
   private draw(focus?: string): void {
+    if (focus !== this.sure) this.sure = '';
     const box = $('season'); box.dataset.view = this.view; box.dataset.busy = 'false'; $('season-body').replaceChildren(); $('season-acts').replaceChildren();
-    if (this.view === 'table') this.table(); else if (this.view === 'team') this.team(); else if (this.view === 'locker') this.locker(); else if (this.view === 'signed') this.signed(); else if (this.view === 'bill') this.paid(); else this.day();
+    if (this.view === 'lost') this.gone(); else if (this.view === 'table') this.table(); else if (this.view === 'team') this.team(); else if (this.view === 'locker') this.locker(); else if (this.view === 'signed') this.signed(); else if (this.view === 'bill') this.paid(); else this.day();
     const l = this.items; l.forEach((b) => { b.onpointermove = (e) => { if (e.pointerType === 'mouse') this.mark(b, false); }; b.onfocus = () => this.mark(b, false); });
     const to = l.find((b) => b.dataset.key === focus) ?? $('season-acts').querySelector<HTMLElement>('button:not([disabled])') ?? l[0]; if (to) this.mark(to, false);
   }
@@ -53,6 +58,11 @@ export class Table {
   }
   private title(text: string, line: string): void { $('season-title').textContent = text; $('season-line').textContent = line; }
 
+  private gone(): void {
+    this.title('YOUR SEASON DID NOT OPEN', 'The game has changed since you last played, and this version cannot read it.');
+    $('season-body').append(el('p', 'Nothing has been erased. Start a new season and the old one is put aside in this browser. If a later version can read it, OLD SEASON will bring it back.', 'news'));
+    $('season-acts').append(this.button('NEW SEASON', this.on.fresh, 'main'), this.button('BACK', this.on.leave, 'quiet'));
+  }
   private table(): void {
     const s = this.s, rows = table(s), last = over(s), body = $('season-body'), hot = mine(s) && airOf(s, today(s)[0]).heat > LINE;
     if (last) { const f = s.results[s.results.length - 1]; this.title(`${CLUBS[champion(s)].short} ARE CHAMPIONS`, `The final: ${CLUBS[f.clubs[0]].short} ${f.score[0]}, ${CLUBS[f.clubs[1]].short} ${f.score[1]}.${f.score[0] === f.score[1] ? ' Nobody scored in overtime: first in the table takes it.' : ''}`); }
@@ -66,17 +76,18 @@ export class Table {
       const e = epilogue(s), best = (b: typeof e.scorer, what: string, one: string, more: string) => (b ? tint(el('p', `${what}: ${b.man.name}, ${CLUBS[b.club].short}, ${b.count} ${b.count > 1 ? more : one}.`, 'best'), b.club) : el('p', `${what}: nobody.`, 'best'));
       body.append(el('blockquote', e.line), best(e.scorer, 'Top scorer', 'goal', 'goals'), best(e.broken, 'Most often on the crane', 'time', 'times'));
     }
-    if (last) { $('season-acts').append(this.button('NEW SEASON', this.on.fresh, 'main'), this.button('BACK TO THE TITLE', this.on.leave)); return; }
+    if (last) { $('season-acts').append(this.button('NEW SEASON', this.on.fresh, 'main'), ...this.older(), this.button('BACK TO THE TITLE', this.on.leave)); return; }
     if (mine(s)) {
       const st = states(s, 0), nine = s.nine ?? propose(s, 0), all = crew(s, 0), out = all.filter((p) => st[p.number] === 'light' || st[p.number] === 'grave'), rest = all.slice(0, 9).filter((p) => !nine.includes(p.number) && !out.includes(p));
       const lines = [out.length ? `Hurt: ${out.map((p) => `${p.name}${nine.includes(p.number) ? ' (plays)' : ''}`).join(', ')}.` : 'Nobody is hurt.', rest.length ? `Rested: ${rest.map((p) => `${p.name} (${s.men[0][p.number].energy})`).join(', ')}.` : ''].filter(Boolean);
       const news = el('p', `${lines.join(' ')} Team Chemistry: ${chemistry(s, 0, nine)}. Theirs: ${side(s, foeOf(s)).chemistry}.`, 'news'); news.append(el('span', ` The higher, the stronger ${CLUBS[0].synergy}.`, 'why')); body.append(this.air(), this.scout(), news); const locker = this.button('LOCKER ROOM', () => { this.leave(); this.view = 'locker'; this.draw(); }); locker.append(el('small', isOpen(s) ? 'Transfers open' : `${money(s.purse[0])} credits`, 'purse'));
-      $('season-acts').append(this.button('PLAY', this.on.play, 'main'), this.button('PICK THE NINE', () => { this.view = 'team'; this.draw(); }), locker, this.button('SIMULATE', this.on.simulate));
+      $('season-acts').append(this.button('PLAY', this.on.play, 'main'), this.button('PICK THE NINE', () => { this.view = 'team'; this.draw(); }), locker, this.twice('simulate', 'SIMULATE', this.on.simulate));
       body.append(el('p', 'Simulated, nobody goes easy on you, whatever the difficulty.', 'small'));
     } else $('season-acts').append(this.button('SEE THE RESULT', this.on.simulate, 'main'));
-    const again = this.button(this.sure ? 'SURE? START OVER' : 'START OVER', () => { if (this.sure) this.on.fresh(); else { this.sure = true; this.draw('again'); } }, 'quiet'); again.dataset.key = 'again';
-    $('season-acts').append(again, this.button('BACK', this.on.leave, 'quiet'));
+    $('season-acts').append(this.twice('again', 'START OVER', this.on.fresh, 'quiet'), ...this.older(), this.button('BACK', this.on.leave, 'quiet'));
   }
+
+  private older(): HTMLElement[] { return this.on.older() ? [this.button('OLD SEASON', this.on.resume, 'quiet')] : []; }
 
   /** Two gauges: the crowd that will be there, and what lies between the two clubs. */
   private air(): HTMLElement {
@@ -193,7 +204,7 @@ export class Table {
   act(a: Action): void {
     if (this.busy) return; const l = this.items, c = l.find((b) => b.classList.contains('on')) ?? l[0]; if (!c) return;
     if (a === 'ok') { c.click(); return; }
-    if (a === 'back') { if (this.view === 'table') this.on.leave(); else { this.on.press(); if (this.view === 'locker' && (this.asked || this.picked >= 0 || this.wanted)) { const k = String(this.picked); if (this.asked) this.asked = undefined; else this.leave(); this.draw(k); return; } this.leave(); this.view = 'table'; this.draw(); } return; }
+    if (a === 'back') { if (this.sure) { const k = this.sure; this.on.press(); this.sure = ''; this.draw(k); } else if (this.view === 'table' || this.view === 'lost') this.on.leave(); else { this.on.press(); if (this.view === 'locker' && (this.asked || this.picked >= 0 || this.wanted)) { const k = String(this.picked); if (this.asked) this.asked = undefined; else this.leave(); this.draw(k); return; } this.leave(); this.view = 'table'; this.draw(); } return; }
     // The nearest button that way, straight ahead first.
     // Measured from edge to edge: between centres, a wide button is far from the one right beside it. Centres only settle a tie.
     const r = c.getBoundingClientRect(), flat = a === 'left' || a === 'right';

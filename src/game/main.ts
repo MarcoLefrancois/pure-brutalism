@@ -31,9 +31,10 @@ import { Screens, type Screen } from './screens';
 import { Tale, why } from './tale';
 import { Touch } from './touch';
 import { Table } from './season';
+import { Shelf } from './shelf';
 import { away, pace } from './simulate';
 import { pass } from '../core/purse';
-import { bout, CLUBS, close, enter, feud, foeOf, follow, isFinal, kickOff, mine, over, press, revive as reopen, sheet, start, today, type Season, type Sheet } from '../core/season';
+import { bout, CLUBS, close, enter, feud, foeOf, follow, isFinal, kickOff, mine, over, press, sheet, start, today, type Season, type Sheet } from '../core/season';
 import { count, tally } from '../core/tally';
 import type { Club as House } from './houses';
 import { SIDES, paintClubs, paintSides } from './colours';
@@ -470,10 +471,10 @@ function reset(): void { record(); watching = undefined; told = tally(); halt.cl
 function face(): void { const f = season && feud(season), r = f && rival(f); if (!r) { open('match'); return; } $('foe-name').textContent = r.man.name.toUpperCase(); $('foe-role').textContent = `${r.man.role}, number ${r.man.number}, ${f.squads[1].club}`; $('foe-why').textContent = why(r); open('rival'); }
 let faced = 0;
 const stare = () => { if (screens.now === 'rival' && performance.now() - faced > 450) open('match'); };
-/** The season has its own shelf. What is written there is written before anything is shown. */
-const LEDGER = 'pure-brutalism-season';
-const keepSeason = () => { try { if (season) localStorage.setItem(LEDGER, JSON.stringify(season)); } catch { /* private window */ } };
-const kept = () => { try { return reopen(localStorage.getItem(LEDGER)); } catch { return undefined; } };
+/** What is written on the shelf is written before anything is shown. */
+const shelf = new Shelf(() => localStorage), keepSeason = () => { if (season) shelf.keep(season); };
+/** Into a season. A day left before its other matches were played is finished first. */
+function resume(s: Season): void { season = s; keepSeason(); open('season'); if (s.mine) void finish(); }
 /** The other matches of the day, then the day is closed. A season left in the meantime is finished by the next visit. */
 async function finish(): Promise<void> {
   const s = season!; desk.wait(); const others = isFinal(s) ? [] : await Promise.all([away(bout(s, 1)), away(bout(s, 2))]); if (season !== s) return;
@@ -500,7 +501,7 @@ function open(to: Screen, watch = false, lessonAt = -1): void {
   if (to === 'rival') figures.forEach((f) => f.cover());
   if (to === 'rival') { faced = performance.now(); screens.face = match.players.findIndex((p) => p.team === 1 && p.number === match.grudge?.number); sound.land(1.6, 1); }
   if (to === 'match' && match.mood) { const { breath, risk, team = 0 } = match.mood; if (breath > 1) { stage.crowd.excite(2.2); sound.packed(); } if (risk) say('RIVALRY NIGHT', breath > 1 ? `The crowd carries ${match.squads[team].short}` : 'Men break more easily'); else say('FULL HOUSE', `The crowd carries ${match.squads[team].short}`, team); }
-  screens.go(to); document.body.classList.toggle('demo', demo); controls.drop(); seat(); if (to === 'season') desk.show(season!); if (to === 'tale') tale.show(feud(season!)!); if (to === 'title') menu.arm(); if (to === 'lineup') versus.show(pair, watch); if (to === 'log') book.show();
+  screens.go(to); document.body.classList.toggle('demo', demo); controls.drop(); seat(); if (to === 'season') { if (season) desk.show(season); else desk.lost(); } if (to === 'tale') tale.show(feud(season!)!); if (to === 'title') menu.arm(); if (to === 'lineup') versus.show(pair, watch); if (to === 'log') book.show();
 }
 /** How fast the match is fed. The rules see the same ticks at every speed, so nothing in the balance moves; only the time to read and react does. */
 const SPEEDS = [{ name: 'Slow', rate: 0.8 }, { name: 'Medium', rate: 0.9 }, { name: 'Fast', rate: 1 }] as const;
@@ -524,14 +525,14 @@ const settings: Setting[] = [
   { name: 'Impact Cam', value: () => (saved.slow ? 'On' : 'Off'), change: () => { impact.enabled = saved.slow = !saved.slow; keep(); } },
   { name: 'Graphics', value: () => (quality === 'high' ? 'High' : 'Low'), change: () => { chosen = true; saved.quality = quality === 'high' ? 'low' : 'high'; setQuality(saved.quality); keep(); } },
 ];
-const menu = new Menu(settings, { start: () => open('lineup'), season: () => { season = kept() ?? start((Math.random() * 1e9) | 0); keepSeason(); if (season.mine) { open('season'); void finish(); } else open('season'); }, watch: () => open('lineup', true), train: () => { fill(); const next = DRILLS.findIndex((_, i) => !(saved.drills >> i & 1)); open('match', false, next); }, tick: () => { sound.unlock(); sound.step(1.3, 0.8); }, press: () => { sound.unlock(); sound.tackle(false, 0.7); } });
+const menu = new Menu(settings, { start: () => open('lineup'), season: () => { const s = shelf.read(); if (s === 'lost') { season = undefined; open('season'); } else resume(s ?? start((Math.random() * 1e9) | 0)); }, watch: () => open('lineup', true), train: () => { fill(); const next = DRILLS.findIndex((_, i) => !(saved.drills >> i & 1)); open('match', false, next); }, tick: () => { sound.unlock(); sound.step(1.3, 0.8); }, press: () => { sound.unlock(); sound.tackle(false, 0.7); } });
 /** The difficulty is set at the kick-off: it is not offered in the middle of a match. */
 const halt = new Halt(settings.filter((s) => s.name !== 'Difficulty'), {
   tick: () => sound.step(1.3, 0.8), press: () => sound.tackle(false, 0.7), resume: () => pause(false), bench: () => { pause(false); recall = true; changes.open(match); }, restart: () => { paused = false; again(); },
   leave: () => open(season && !demo ? 'season' : 'title'), onward: () => onward(), title: () => open('title'), drill: (i) => { paused = false; drill = i; again(); },
 });
 const tale = new Tale({ tick: () => sound.step(1.3, 0.8), press: () => sound.tackle(false, 0.7), speak: (t) => { season!.tone = t; keepSeason(); go(going); }, leave: () => open('season') });
-const desk = new Table({ cards: (l, at, against) => card.open(l, at, against), tick: () => sound.step(1.3, 0.8), press: () => sound.tackle(false, 0.7), changed: () => keepSeason(), play: () => go('play'), simulate: () => { if (mine(season!)) go('simulate'); else void simulated(); }, onward: () => go(going), fresh: () => { season = start((Math.random() * 1e9) | 0); keepSeason(); open('season'); }, leave: () => open('title') });
+const desk = new Table({ cards: (l, at, against) => card.open(l, at, against), tick: () => sound.step(1.3, 0.8), press: () => sound.tackle(false, 0.7), changed: () => keepSeason(), play: () => go('play'), simulate: () => { if (mine(season!)) go('simulate'); else void simulated(); }, onward: () => go(going), fresh: () => { shelf.clear(); resume(start((Math.random() * 1e9) | 0)); }, older: () => !!shelf.older(), resume: () => { const s = shelf.swap(season!); if (s) resume(s); }, leave: () => open('title') });
 $('foe').parentElement!.addEventListener('pointerdown', stare);
 let padS = true, padA = true, padV = true;
 function menuPad(t: number): void {
