@@ -164,8 +164,11 @@ export class Table {
     if (a === 'ok') { c.click(); return; }
     if (a === 'back') { if (this.view === 'table') this.on.leave(); else { this.on.press(); if (this.view === 'locker' && (this.asked || this.picked >= 0 || this.signing)) { const k = String(this.picked); if (this.asked) this.asked = undefined; else this.leave(); this.draw(k); return; } this.leave(); this.view = 'table'; this.draw(); } return; }
     // The nearest button that way, straight ahead first.
-    const r = c.getBoundingClientRect(), [dx, dy] = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] }[a], x = r.left + r.width / 2, y = r.top + r.height / 2;
-    const to = l.filter((b) => b !== c).map((b) => { const q = b.getBoundingClientRect(), u = q.left + q.width / 2 - x, v = q.top + q.height / 2 - y; return { b, on: u * dx + v * dy, off: Math.abs(u * dy) + Math.abs(v * dx) }; }).filter((q) => q.on > 4).sort((p, q) => p.on + p.off * 2 - q.on - q.off * 2)[0];
+    // Measured from edge to edge: between centres, a wide button is far from the one right beside it. Centres only settle a tie.
+    const r = c.getBoundingClientRect(), flat = a === 'left' || a === 'right';
+    const to = l.filter((b) => b !== c).map((b) => { const q = b.getBoundingClientRect(), on = { up: r.top - q.bottom, down: q.top - r.bottom, left: r.left - q.right, right: q.left - r.right }[a];
+      const off = Math.max(0, flat ? Math.max(q.top - r.bottom, r.top - q.bottom) : Math.max(q.left - r.right, r.left - q.right)), tie = Math.abs(flat ? q.top + q.height / 2 - r.top - r.height / 2 : q.left + q.width / 2 - r.left - r.width / 2);
+      return { b, on, far: on + off * 2 + tie / 100 }; }).filter((q) => q.on > -4).sort((p, q) => p.far - q.far)[0];
     if (to) this.mark(to.b);
   }
   key(e: KeyboardEvent): void { const a = actionOf(e); if (a) this.act(a); }
