@@ -39,7 +39,7 @@ export class Halt {
       : season ? [{ name: 'CONTINUE', act: t.onward }] : [{ name: watching ? 'WATCH ANOTHER' : 'REMATCH', act: t.restart }, { name: 'MAIN MENU', act: t.title }];
     $('halt').dataset.page = page;
     $('halt-title').textContent = { root: 'PAUSED', drills: 'DRILLS', settings: 'SETTINGS', controls: 'CONTROLS', restart: 'RESTART?', quit: 'QUIT?', final: a === b ? 'DRAW' : watching ? `${match.squads[a > b ? 0 : 1].short} WIN` : a > b ? 'VICTORY' : 'DEFEAT' }[page];
-    $('halt-note').textContent = page === 'restart' ? 'This match starts again from the kick-off. The score is lost.' : page === 'quit' ? (season ? 'You go back to the season. This match does not count: it waits for you, from the kick-off.' : 'You go back to the main menu. The score is lost.') : page === 'final' ? this.s.note ?? '' : '';
+    $('halt-note').textContent = page === 'restart' ? 'This match starts again from the kick-off. The score is lost.' : page === 'quit' ? (season && watching ? 'You go back to the season. The final is not lost: it waits for you, from the kick-off.' : season ? 'You go back to the season. This match does not count: it waits for you, from the kick-off.' : 'You go back to the main menu. The score is lost.') : page === 'final' ? this.s.note ?? '' : '';
     $('halt-list').replaceChildren(...this.items.map((i, n) => {
       const b = document.createElement('button'); b.append(el('b', i.name)); if (i.setting) b.append(el('span', i.setting.value()));
       b.onclick = () => { if (!this.ready) return; this.at = n; if (i.setting) this.change(1); else { t.press(); i.act!(); } }; b.onpointermove = (e) => { if (e.pointerType === 'mouse') this.move(n); }; return b;

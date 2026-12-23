@@ -180,13 +180,20 @@ export function close(s: Season, ...others: Sheet[]): void {
 /** Nobody scored in overtime: the leader of the table keeps the cup. */
 export function champion(s: Season): Club { const f = s.results[s.results.length - 1], [a, b] = f.score; return a === b ? table(s)[0].club : f.clubs[a > b ? 0 : 1]; }
 export interface Best { club: Club; man: Man; count: number }
-/** What is left of a season: the man who scored most, the man who left most often on the crane, and the morning paper. */
-export function epilogue(s: Season): { champion: Club; scorer?: Best; broken?: Best; line: string } {
-  const f = s.results[s.results.length - 1], won = champion(s), place = table(s).findIndex((r) => !r.club), tally = (l: { club: Club; number: number; count: number }[]): Best[] => {
+/** The men of the league so far, the first of each list ahead of all others: goals scored, and trips on the crane. */
+export function leaders(s: Season): { scorers: Best[]; broken: Best[] } {
+  const tally = (l: { club: Club; number: number; count: number }[]): Best[] => {
     const t = new Map<string, Best>(); for (const q of l) { const k = `${q.club}/${q.number}`, b = t.get(k); if (b) b.count += q.count; else { const p = known(q.club).find((v) => v.number === q.number)!; t.set(k, { club: q.club, man: { name: p.name!, number: p.number, role: p.role }, count: q.count }); } }
     return [...t.values()].sort((a, b) => b.count - a.count);
   };
-  const goals = tally(s.results.flatMap((r) => r.scorers.map((q) => ({ club: r.clubs[q.team], number: q.number, count: q.goals })))), hurt = tally(s.results.flatMap((r) => r.hurt.map((h) => ({ club: r.clubs[h.team], number: h.man.number, count: 1 }))));
+  return { scorers: tally(s.results.flatMap((r) => r.scorers.map((q) => ({ club: r.clubs[q.team], number: q.number, count: q.goals })))), broken: tally(s.results.flatMap((r) => r.hurt.map((h) => ({ club: r.clubs[h.team], number: h.man.number, count: 1 })))) };
+}
+/** My ten match days. `score`: mine first, as in every result I am in, once the day is over. */
+export interface Date { day: number; foe: Club; home: boolean; score?: [number, number] }
+export const calendar = (s: Season): Date[] => Array.from({ length: DAYS }, (_, day) => { const [a, b] = fixtures(day)[0], home = !a, r = s.results.find((q) => q.day === day && q.clubs.includes(0)); return { day, foe: home ? b : a, home, ...(r && { score: r.score }) }; });
+/** What is left of a season: the man who scored most, the man who left most often on the crane, and the morning paper. */
+export function epilogue(s: Season): { champion: Club; scorer?: Best; broken?: Best; line: string } {
+  const f = s.results[s.results.length - 1], won = champion(s), place = table(s).findIndex((r) => !r.club), { scorers: goals, broken: hurt } = leaders(s);
   const ours = goals.find((q) => !q.club), up = (q?: Best) => q?.man.name.toUpperCase() ?? 'NOBODY', n = (v: number) => `${v} ${v === 1 ? 'GOAL' : 'GOALS'}`, score = `${Math.max(...f.score)}-${Math.min(...f.score)}`, cup = CLUBS[won].short, tied = f.score[0] === f.score[1];
   const line = !won ? `${up(ours)} AND THE BOILERMEN TAKE IT ALL${tied ? '' : `, ${score}`}` : f.clubs.includes(0) ? `ONE MATCH SHORT: ${cup} ${tied ? 'KEEP THE CUP' : `WIN THE FINAL ${score}`}` : ours ? `${n(ours.count)} FROM ${up(ours)}, AND STILL ${['FIRST', 'SECOND', 'THIRD', 'FOURTH', 'FIFTH', 'LAST'][place]}. ${cup} ARE CHAMPIONS` : `NOT ONE GOAL ALL SEASON. ${cup} ARE CHAMPIONS`;
   return { champion: won, scorer: goals[0], broken: hurt[0], line };

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ENERGY, HURT, createMatch } from '../src/core/match';
 import { play } from '../src/core/session';
-import { ABSENT, ALL, CLUBS, DAYS, MISS, QUOTA, REST, RETURN, allowed, bout, close, enter, fixtures, foeOf, follow, isFinal, kickOff, locals, mine, needed, over, propose, revive, sheet, side, simulate, start, states, table, type Club, type Season, type Sheet } from '../src/core/season';
+import { ABSENT, ALL, CLUBS, DAYS, MISS, QUOTA, REST, RETURN, allowed, bout, calendar, close, enter, fixtures, foeOf, follow, isFinal, kickOff, leaders, locals, mine, needed, over, propose, revive, sheet, side, simulate, start, states, table, type Club, type Season, type Sheet } from '../src/core/season';
 import { FREE, WANTED } from '../src/core/squads';
 
 const men = (c: Club) => [...CLUBS[c].members, ...CLUBS[c].bench!];
@@ -96,6 +96,19 @@ describe('a whole season', () => {
     while (m.phase !== 'over') { play(m); follow(l, m); for (const e of m.events) { if (e.type === 'goal' && m.players[e.by]?.team === e.team) own[e.team]++; if (e.type === 'injury') hurt.push(m.players[e.victim].name!); } }
     expect(l.score).toEqual(m.score); expect(l.goals).toEqual(m.goals); expect([0, 1].map((t) => l.scorers.filter((q) => q.team === t).reduce((n, q) => n + q.goals, 0))).toEqual(own); expect(l.hurt.map((h) => h.man.name)).toEqual(hurt);
     expect(l.turn?.team ?? -1).toBe(Math.sign(m.score[0] - m.score[1]) === 1 ? 0 : m.score[0] === m.score[1] ? -1 : 1); expect(Object.keys(l.spent[0]).length).toBeGreaterThanOrEqual(9); expect(simulate(b)).toEqual(l);
+  });
+});
+
+describe('what the calendar page tells', () => {
+  it('has my ten days, my own score first, and nothing for the days ahead', () => {
+    const s = start(5); expect(calendar(s).every((d) => !d.score)).toBe(true); day(s, score(20, 10)); day(s, score(30, 12)); const l = calendar(s);
+    expect(l).toHaveLength(DAYS); expect(l[0]).toMatchObject({ home: true, score: [20, 10] }); expect(l[1]).toMatchObject({ home: false, score: [30, 12] }); expect(l[2].score).toBeUndefined(); expect(l[2].foe).toBe(foeOf(s));
+    for (const c of ALL.slice(1)) expect(l.filter((d) => d.foe === c).map((d) => d.home).sort()).toEqual([false, true]);
+  });
+  it('adds up the goals and the trips on the crane of every club, most first', () => {
+    const s = start(5), foe = foeOf(s), man = (c: Club, n: number) => { const p = men(c).find((q) => q.number === n)!; return { name: p.name!, number: n, role: p.role }; }; expect(leaders(s)).toEqual({ scorers: [], broken: [] });
+    day(s, score(20, 10, { scorers: [{ team: 0, number: 8, goals: 2 }, { team: 1, number: 9, goals: 1 }], hurt: [{ team: 1, man: man(foe, 5), by: man(0, 2), grave: false, starter: true }] }), score(10, 0, { scorers: [{ team: 0, number: 9, goals: 5 }] })); day(s, score(10, 0, { scorers: [{ team: 0, number: 8, goals: 1 }] }));
+    const l = leaders(s); expect(l.scorers.map((q) => q.count)).toEqual([5, 3, 1]); expect(l.scorers[1]).toMatchObject({ club: 0, man: { number: 8 } }); expect(l.broken).toMatchObject([{ club: foe, man: { number: 5 }, count: 1 }]);
   });
 });
 
