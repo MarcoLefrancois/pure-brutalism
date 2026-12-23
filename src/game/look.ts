@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 
 /** The house style: banded paint, a hard black contour, and a neon edge cut by the arena lights. */
-const ramp = new THREE.DataTexture(new Uint8Array([70, 135, 215, 255]), 4, 1, THREE.RedFormat);
+export const ramp = new THREE.DataTexture(new Uint8Array([70, 135, 215, 255]), 4, 1, THREE.RedFormat);
 ramp.minFilter = ramp.magFilter = THREE.NearestFilter; ramp.needsUpdate = true;
 
 /** One light for each bone of the skeleton (BONES, body.ts), then the stripe over the helmet (from above, the shoulders hide everything else) and the band round it. */

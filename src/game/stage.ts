@@ -7,6 +7,7 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { Crowd, type Seat } from './crowd';
+import { enamel, inked, inkedInPlace } from './ink';
 import { ARENA, BREAKERS, BREAKER_HALF, SHUTTER, SHUTTERS, GOAL, PYLON_BROKEN_R, PYLON_R, type Pylon } from '../core/match';
 
 export const COLORS = { amber: 0xffae00, cyan: 0x00e5ff, red: 0xff2a2a };
@@ -140,6 +141,9 @@ const board = (text: string, ink: string, paper: string, w = 1024, size = 100) =
 
 const AMBER = new THREE.Color(COLORS.amber);
 
+/** On trial: ?ink draws the pylons, the goals and the shutters like the players. */
+const INKED = new URLSearchParams(location.search).has('ink');
+
 /** Arena, lights and renderer, shared by the game and the bench. */
 export class Stage {
   readonly renderer: THREE.WebGLRenderer;
@@ -186,12 +190,21 @@ export class Stage {
     s.add(sun, back);
     // Steel needs something to reflect: a plain lit room, seen only in the metal.
     const pm = new THREE.PMREMGenerator(this.renderer); s.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture; s.environmentIntensity = 0.32; pm.dispose();
-    this.buildArena(); this.crowd = new Crowd(s, this.buildStands()); const built = new Set(s.children); this.buildHall(); this.roof = s.children.filter((o) => !built.has(o) && o !== this.sign && !(o instanceof THREE.Sprite) && o.position.y > 9); this.buildGallery(); pylons.forEach((p) => this.buildPylon(p)); this.buildMarks(); this.buildMachines();
+    this.buildArena(); this.crowd = new Crowd(s, this.buildStands()); const built = new Set(s.children); this.buildHall(); this.roof = s.children.filter((o) => !built.has(o) && o !== this.sign && !(o instanceof THREE.Sprite) && o.position.y > 9); this.buildGallery(); pylons.forEach((p) => this.buildPylon(p)); this.buildMarks(); this.buildMachines(); if (INKED) this.ink();
     const target = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4 });
     this.composer = new EffectComposer(this.renderer, target);
     this.bloom = new UnrealBloomPass(new THREE.Vector2(4, 4), 0.34, 0.5, 0.95);
     this.composer.addPass(new RenderPass(s, this.camera)); this.composer.addPass(this.bloom); this.composer.addPass(new OutputPass());
     this.resize(); addEventListener('resize', () => this.resize());
+  }
+
+  private readonly beams: THREE.Mesh[][] = [];
+  private ink(): void {
+    const redo = (m: THREE.Mesh, to: THREE.Material) => { m.material = to; m.receiveShadow = false; }; // Banded light shows its own shadow as a weave on the faces that turn away from the lamp.
+    // Turned steel keeps its reflections: banded, the bumper goes flat. It only takes the line.
+    for (const p of this.pylons) for (const o of [p.whole, p.core]) o.add(inked([o.geometry], 0.05));
+    for (const l of this.beams) { const paint = enamel(l[0].material as THREE.MeshStandardMaterial, 0.8); for (const m of l) redo(m, paint); this.scene.add(inkedInPlace(l, 0.045)); }
+    for (const { slab } of this.shutters) { redo(slab, enamel(slab.material as THREE.MeshStandardMaterial)); slab.add(inked([slab.geometry], 0.045)); }
   }
 
   private box(w: number, h: number, d: number, x: number, y: number, z: number, m: THREE.Material): THREE.Mesh {
@@ -352,7 +365,7 @@ export class Stage {
     for (const q of [-0.62, 0.62]) add(0.5, 0.34, 0.8, k * (hx + 0.1), top + 0.52, q * g, frame);
     const net = (w: number, h: number, x: number, y: number, z: number, rx: number, ry: number) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mesh(w, h)); m.position.set(x, y, z); m.rotation.set(rx, ry, 0); this.scene.add(m); };
     net(3, g * 2, k * (hx + 1.5), top + 0.1, 0, -Math.PI / 2, 0); net(g * 2, top, k * (hx + 2.82), top / 2, 0, 0, Math.PI / 2);
-    this.goals.push(frame);
+    this.goals.push(frame); this.beams.push(this.scene.children.filter((o): o is THREE.Mesh => o instanceof THREE.Mesh && o.material === beam));
       }
 
   private buildPylon(p: Pylon): void {
