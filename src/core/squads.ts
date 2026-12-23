@@ -6,7 +6,7 @@ export interface Attributes { AGR: number; ATT: number; DEF: number; SPD: number
 export interface Member { role: Role; number: number; name?: string; home: [number, number]; attr: Attributes; /** The club's name on the poster. */ star?: boolean; /** Carried off last time, and playing anyway. */ hurt?: boolean; /** What the matches before have left him, 100 when absent. */ energy?: number; /** Paid for in the locker room. His attributes already count it. */ implant?: string; /** Who wore that implant before him, the first of them first. */ legacy?: string[]; /** Where he comes from. */ from?: string }
 /** What a club's Starting Nine has that no other has. */
 export type Synergy = 'Pack Mentality' | 'Heavy Impact' | 'Iron Grip' | 'Overdrive' | 'Glass Cannon' | 'Bunker Down';
-export interface Squad { club: string; short: string; synergy?: Synergy; /** Whose men count as local. */ land?: string; /** Team Chemistry of the nine who start, 0 to 100. Absent outside a season. */ chemistry?: number; members: Member[]; bench?: Member[] }
+export interface Squad { club: string; short: string; synergy?: Synergy; /** How much of that strength it has, 1 when absent. */ might?: number; /** Whose men count as local. */ land?: string; /** Team Chemistry of the nine who start, 0 to 100. Absent outside a season. */ chemistry?: number; members: Member[]; bench?: Member[] }
 
 const a = (AGR: number, ATT: number, DEF: number, SPD: number, THR: number, POW: number, STA: number, INT: number): Attributes => ({ AGR, ATT, DEF, SPD, THR, POW, STA, INT });
 export const ARCHETYPE: Record<Role, Attributes> = {
@@ -30,12 +30,12 @@ const build = (land: string, roles: Role[], names: string[], star: number, abroa
 const reserve = (land: string, roles: Role[], names: string[], abroad: Record<string, string> = {}): Member[] => roles.map((role, i) => ({ role, number: 10 + i, name: names[i], home: [-5, 0], attr: own(role, names[i]), from: abroad[names[i]] ?? land }));
 
 export const BOILERMEN: Squad = {
-  club: 'New Sheffield Boilermen', short: 'BOILERMEN', synergy: 'Pack Mentality', land: 'Britain',
+  club: 'New Sheffield Boilermen', short: 'BOILERMEN', synergy: 'Pack Mentality', might: 0.4, land: 'Britain',
   members: build('Britain', ['Goalkeeper', 'Tank', 'Enforcer', 'Disruptor', 'Playmaker', 'Disruptor', 'Striker', 'Striker', 'Striker'], ['Stannard', 'Garrick', 'Thackray', 'Boothroyd', 'Quill', 'Ludlam', 'Priestley', 'Mercer', 'Ramsden'], 7, { Quill: 'Canada', Ludlam: 'Canada', Priestley: 'USA', Ramsden: 'Australia' }),
   bench: reserve('Britain', ['Striker', 'Disruptor', 'Enforcer'], ['Wragg', 'Oakes', 'Cinder'], { Wragg: 'Canada', Oakes: 'USA', Cinder: 'USA' }),
 };
 export const ANVIL: Squad = {
-  club: 'Krasnometal Anvil', short: 'ANVIL', synergy: 'Heavy Impact', land: 'Russia',
+  club: 'Krasnometal Anvil', short: 'ANVIL', synergy: 'Heavy Impact', might: 0.3, land: 'Russia',
   members: build('Russia', ['Goalkeeper', 'Tank', 'Disruptor', 'Enforcer', 'Playmaker', 'Enforcer', 'Striker', 'Tank', 'Striker'], ['Zatvorov', 'Gromov', 'Lisenko', 'Volkov', 'Sorokin', 'Drozdov', 'Kasatkin', 'Morozov', 'Ryabin'], 7),
   bench: reserve('Russia', ['Striker', 'Enforcer', 'Tank'], ['Zimin', 'Kuvaldin', 'Medvedko']),
 };

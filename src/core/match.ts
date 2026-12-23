@@ -165,7 +165,7 @@ export interface Match {
 export interface Mood { breath: number; link: number; risk: number; team?: 0 | 1; /** How much farther its Link-Ups reach. */ room?: number }
 
 /** `every`: ticks of play between two charges. `wait`: ticks left before the next one. `chase`: ticks spent on this one. */
-export interface Grudge { team: 0 | 1; number: number; every: number; wait: number; chase: number }
+export interface Grudge { team: 0 | 1; number: number; every: number; wait: number; chase: number; }
 /** The man himself, as long as he is on the floor. */
 export const rivalOf = (m: Match): Player | undefined => m.grudge && m.players.find((p) => p.team === m.grudge!.team && p.number === m.grudge!.number && !p.out);
 
@@ -186,9 +186,9 @@ export const INJURY_TICKS = 200;
  * Heavy Impact: tackles cost more energy, and so injure more. Each starter carried off takes a third of it away.
  * Iron Grip: after a clean save, passes leave faster and hands reach further. Overdrive: a pass cut out sends everybody running.
  * Glass Cannon: from half time on, level or behind, they run and shoot faster. Bunker Down: while the ball is in their half, tackles cost them less.
- * The notebook gives the pack 10 %; it takes 20 % to bring the Boilermen level with the Anvil (50 % of 1300 matches).
+ * The first two are whole as The Match had them: `might`, in squads.ts, says what a club has of it today. The Boilermen are down to 8 %, near the 10 % of the notebook: with 20 they won 66 matches in a hundred and a third of the cups. All six tuned over 66 first seasons for each setting.
  */
-export const SYNERGY = { pack: 0.2, impact: 0.1, fade: 1 / 3, throw: 0.2, hands: 0.2, grip: 360, drive: 0.08, run: 240, dash: 0.03, shot: 0.08, wall: 0.1 };
+export const SYNERGY = { pack: 0.2, impact: 0.1, fade: 1 / 3, throw: 0.35, hands: 0.4, grip: 360, drive: 0.17, run: 240, dash: 0.06, shot: 0.12, wall: 0.05 };
 const BURST: Partial<Record<Synergy, number>> = { 'Iron Grip': SYNERGY.grip, Overdrive: SYNERGY.run };
 /** Team Chemistry. `level`: where it changes nothing, the first day of a season. `pull`: what the whole scale is worth to a line synergy; `room`: the share of it that opens or shuts the window of the Link-Up Moves. */
 export const CHEMISTRY = { level: 67, pull: 1.6, room: 0.5 };
@@ -199,8 +199,9 @@ export function synergy(m: Match, team: 0 | 1): number {
   const name = m.squads[team].synergy, on = name === 'Heavy Impact' || (name === 'Pack Mentality' && m.score[team] < m.score[1 - team]) || (name === 'Glass Cannon' && m.half > 1 && m.score[team] <= m.score[1 - team]) || (name === 'Bunker Down' && m.ball.x * attackDir(m, team) < 0) || m.burst[team] > 0;
   return on ? Math.max(0, 1 - m.lost[team] * SYNERGY.fade) * (1 + knit(m, team)) : 0;
 }
-const pack = (m: Match, team: 0 | 1) => (m.squads[team].synergy === 'Pack Mentality' ? 1 + SYNERGY.pack * synergy(m, team) : 1);
-const impact = (m: Match, team: 0 | 1) => (m.squads[team].synergy === 'Heavy Impact' ? 1 + SYNERGY.impact * synergy(m, team) : 1);
+const might = (m: Match, team: 0 | 1) => m.squads[team].might ?? 1;
+const pack = (m: Match, team: 0 | 1) => (m.squads[team].synergy === 'Pack Mentality' ? 1 + SYNERGY.pack * might(m, team) * synergy(m, team) : 1);
+const impact = (m: Match, team: 0 | 1) => (m.squads[team].synergy === 'Heavy Impact' ? 1 + SYNERGY.impact * might(m, team) * synergy(m, team) : 1);
 /** What a burst is worth right now, for the club that has that strength. Exactly 1 for all the others. */
 export const gripOf = (m: Match, team: 0 | 1, by: number) => (m.squads[team].synergy === 'Iron Grip' ? 1 + by * synergy(m, team) : 1);
 const drive = (m: Match, team: 0 | 1) => { const name = m.squads[team].synergy; return name === 'Overdrive' ? 1 + SYNERGY.drive * synergy(m, team) : name === 'Glass Cannon' ? 1 + SYNERGY.dash * synergy(m, team) : 1; };

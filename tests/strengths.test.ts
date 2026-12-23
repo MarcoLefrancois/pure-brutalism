@@ -8,19 +8,19 @@ import { defaultTuning } from '../src/core/tuning';
 const calm = (squads: Parameters<typeof createMatch>[1]): Match => { const m = createMatch(3, squads); while (m.phase !== 'play') step(m, []); m.players.forEach((p, i) => { p.x = -25; p.y = i - 9; p.vx = p.vy = 0; p.mode = 'free'; }); m.ball.owner = -1; m.ball.x = 20; m.ball.y = 12; m.ball.vx = m.ball.vy = 0; return m; };
 
 describe('Iron Grip', () => {
-  it('starts with a clean save, lasts six seconds of play, and is worth a fifth', () => {
+  it('starts with a clean save, lasts six seconds of play, and throws harder', () => {
     const seen = { held: 0, other: 0 };
     for (let k = 0; k < 40 && seen.held < 5; k++) {
       const m = createMatch(k, [BOILERMEN, IRONPORT]);
       while (m.phase !== 'over') { const was = m.burst[1]; play(m); for (const e of m.events) if (e.type === 'save' && m.players[e.by].team === 1) { if (e.how === 'held') { seen.held++; expect(m.burst[1]).toBe(SYNERGY.grip); } else { seen.other++; expect(m.burst[1]).toBeLessThanOrEqual(was); } } expect(m.burst[0]).toBe(0); }
     }
     expect(seen.held).toBeGreaterThan(0); expect(seen.other).toBeGreaterThan(0);
-    const m = calm([IRONPORT, ANVIL]), p = m.players[4], plain = passOf(m, p, false, defaultTuning).speed; expect(gripOf(m, 0, SYNERGY.throw)).toBe(1); m.burst[0] = SYNERGY.grip; expect(passOf(m, p, false, defaultTuning).speed / plain).toBeCloseTo(1.2, 1);
+    const m = calm([IRONPORT, ANVIL]), p = m.players[4], plain = passOf(m, p, false, defaultTuning).speed; expect(gripOf(m, 0, SYNERGY.throw)).toBe(1); m.burst[0] = SYNERGY.grip; expect(passOf(m, p, false, defaultTuning).speed / plain).toBeCloseTo(1 + SYNERGY.throw, 1);
     for (let i = 0; i < SYNERGY.grip; i++) { expect(synergy(m, 0)).toBe(1); step(m, []); } expect(synergy(m, 0)).toBe(0);
   });
   it('reaches further for a pass', () => {
     const got = (on: boolean) => { const m = calm([IRONPORT, ANVIL]), p = m.players[4]; if (on) m.burst[0] = SYNERGY.grip; p.x = 0; p.y = 0; Object.assign(m.ball, { x: 0, y: 1.2, z: 0.4, owner: -1, shooter: -1 }); for (let r = 0.6; r < 2; r += 0.02) { const n = structuredClone(m); n.ball.y = r; step(n, [], defaultTuning); if (n.ball.owner !== 4) return r; } return 2; };
-    expect(got(true) / got(false)).toBeCloseTo(1.2, 1);
+    expect(got(true) / got(false)).toBeCloseTo(1 + SYNERGY.hands, 1);
   });
 });
 
