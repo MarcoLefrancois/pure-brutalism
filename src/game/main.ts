@@ -451,9 +451,9 @@ function frame(t: number): void {
 /** The bar of keys follows `hintLeft`. */
 function hint(): void { const off = hintLeft <= 0; $('hint').hidden = off; document.body.classList.toggle('keys', !off); }
 
-/** His name stays over his head, and swells when he comes. */
+/** His name stays over his head, and swells when he comes. Not over my own man, when he is the one who hunts. */
 function hunted(wide: boolean): void {
-  const p = rivalOf(match), el = $('rival'); el.hidden = !p || wide; if (!p || wide) return;
+  const p = rivalOf(match), el = $('rival'), off = !p?.team || wide; el.hidden = off; if (!p || off) return;
   const at = figures[p.id].root.position; tagAt.set(at.x + 1.5 * tilt, 3.6 * (1 - tilt) + at.y * 0.9, at.z).project(stage.camera);
   const x = Math.max(-0.92, Math.min(0.92, tagAt.x)), y = Math.max(-0.88, Math.min(0.9, tagAt.y));
   el.style.transform = `translate(${(((x + 1) / 2) * innerWidth).toFixed(1)}px, ${(((1 - y) / 2) * stage.height).toFixed(1)}px) translate(-50%, -100%)`;

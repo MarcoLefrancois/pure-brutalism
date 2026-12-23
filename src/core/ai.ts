@@ -132,7 +132,8 @@ const CHASE = 300;
  * Same speed, same strength, same warning before the blow as anybody else. While he does, his team plays one short. */
 function stalk(m: Match, p: Player, v: View, g: Grudge): Input | undefined {
   if (g.wait > 0) return undefined;
-  const brain = m.brains[p.id], o = m.players[m.active] ?? (v.carrier && !v.ours ? v.carrier : nearestMan(v.foes, p));
+  const brain = m.brains[p.id], prey = g.on === undefined ? undefined : m.players.find((q) => q.team !== p.team && q.number === g.on && !q.out); if (g.on !== undefined && !prey) return undefined;
+  const o = prey ?? m.players[m.active] ?? (v.carrier && !v.ours ? v.carrier : nearestMan(v.foes, p));
   if (!o || o.role === 'Goalkeeper' || o.mode === 'down' || ++g.chase > CHASE) { if (g.chase > CHASE) { g.wait = g.every; g.chase = 0; } brain.windup = 0; return undefined; }
   const d = len(o.x - p.x, o.y - p.y), lead = Math.min(0.35, d / 30), run = go(m, p, o.x + o.vx * lead, o.y + o.vy * lead, true), skill = skillOf(m, p);
   if (brain.windup > 0) {

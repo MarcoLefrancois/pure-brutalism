@@ -6,6 +6,7 @@ import { COIN, stock } from './loot';
 import { sane, winter, type Drift, type Past } from './years';
 import { relieve, type Relief } from './relief';
 import { forged, type Gear } from './gear';
+import { awards, genuine, hunt, legends, type Legend, type Medal } from './awards';
 import { airOf, heatOf, hypeOf, moodIn } from './air';
 import { CLUBS, local, type Attributes, type Member, type Squad } from './squads';
 import { LIGHT, TONES, blank, headline, kept, roll, second, starOf, target, witness, type Man, type Report, type Story, type Tone } from './story';
@@ -32,7 +33,7 @@ export interface Sheet extends Report { spent: [Record<number, number>, Record<n
 export interface Said { tone: Tone; kept: boolean; promise: string; line: string }
 export interface Result extends Sheet { day: number; clubs: [Club, Club]; played: boolean; said?: Said }
 /** `mine`: my match of the day is over, the other one is not in yet. `tone`: my words to the press today. */
-export interface Season { seed: number; /** Seasons played before this one with the same club. */ year?: number; /** The seed of the first of them: what a man has in him is drawn once. */ root?: number; /** What the years have done to the men, and what they did before. */ drift?: Drift; past?: Past; /** The boys who came up when a man grew too old, the first of them first. */ relief?: Relief[]; /** Implants handed down by the men who left, the first of them first. */ gear?: Gear[]; /** The club I run. Missing from the seasons written before there was a choice: the Boilermen. */ club?: Club; day: number; men: Record<number, Shape>[]; results: Result[]; nine?: number[]; mine?: Result; tone?: Tone; /** Credits of each club, and everything bought since the first day. */ purse: number[]; buys: Buy[] }
+export interface Season { seed: number; /** Seasons played before this one with the same club. */ year?: number; /** The seed of the first of them: what a man has in him is drawn once. */ root?: number; /** What the years have done to the men, and what they did before. */ drift?: Drift; past?: Past; /** The boys who came up when a man grew too old, the first of them first. */ relief?: Relief[]; /** Implants handed down by the men who left, the first of them first. */ gear?: Gear[]; /** Who won what in the seasons before this one, the oldest first. */ medals?: Medal[]; /** The club I run. Missing from the seasons written before there was a choice: the Boilermen. */ club?: Club; day: number; men: Record<number, Shape>[]; results: Result[]; nine?: number[]; mine?: Result; tone?: Tone; /** Credits of each club, and everything bought since the first day. */ purse: number[]; buys: Buy[] }
 
 const fresh = (): Shape => ({ energy: 100, miss: 0, grave: false });
 /** My club, and the five others. */
@@ -48,12 +49,12 @@ export const FOUNDED = 2075;
 export const yearOf = (s: Pick<Season, 'year'>): number => FOUNDED + (s.year ?? 0);
 /** The same club, a year later and a year older: its men but those who were too old, their implants and its credits stay. Everybody is rested and healed, the table is empty, and the quarrels are forgotten. */
 export function next(s: Season, seed: number): Season {
-  const n: Season = { ...blankSeason(seed, ours(s)), year: (s.year ?? 0) + 1, root: s.root ?? s.seed, ...winter(s), relief: structuredClone(s.relief), ...(s.gear && { gear: structuredClone(s.gear) }), purse: [...s.purse], buys: stay(s) }; relieve(s, n); n.men = ALL.map((c) => Object.fromEntries(crew(n, c).map((p) => [p.number, fresh()])));
+  const n: Season = { ...blankSeason(seed, ours(s)), year: (s.year ?? 0) + 1, root: s.root ?? s.seed, ...winter(s), relief: structuredClone(s.relief), ...(s.gear && { gear: structuredClone(s.gear) }), medals: [...(s.medals ?? []), ...awards(s)], purse: [...s.purse], buys: stay(s) }; relieve(s, n); n.men = ALL.map((c) => Object.fromEntries(crew(n, c).map((p) => [p.number, fresh()])));
   for (const c of rivals(n)) spend(n, c); return n;
 }
 /** One line of the honours: what is remembered of a season once it is over. */
-export interface Honour { seed: number; year: number; club: Club; /** Mine in the table, from 1. */ place: number; champion: Club; scorer?: { name: string; club: Club; goals: number } }
-export function honour(s: Season): Honour { const [b] = leaders(s).scorers; return { seed: s.seed, year: yearOf(s), club: ours(s), place: table(s).findIndex((r) => r.club === ours(s)) + 1, champion: champion(s), ...(b && { scorer: { name: b.man.name, club: b.club, goals: b.count } }) }; }
+export interface Honour { seed: number; year: number; club: Club; /** Mine in the table, from 1. */ place: number; champion: Club; scorer?: { name: string; club: Club; goals: number }; /** The Chrome Sphere of that year. */ sphere?: { name: string; club: Club }; /** Who left that year and went into the Hall of Fame. */ hall?: Legend[] }
+export function honour(s: Season): Honour { const [b] = leaders(s).scorers, best = awards(s).find((m) => !m.trophy), hall = legends(s); return { seed: s.seed, year: yearOf(s), club: ours(s), place: table(s).findIndex((r) => r.club === ours(s)) + 1, champion: champion(s), ...(b && { scorer: { name: b.man.name, club: b.club, goals: b.count } }), ...(best && { sphere: { name: best.name, club: best.club } }), ...(hall.length && { hall }) }; }
 
 /** Who plays whom, the home club first. My own match is always the first of the day: my club and the Boilermen trade places in the calendar. */
 export function fixtures(day: number, me: Club = 0): [Club, Club][] {
@@ -157,7 +158,7 @@ export function kickOff(b: Bout, seed = b.seed): Match { const m = createMatch(s
 /** A whole match nobody plays, with the engine of all the others. */
 export function simulate(b: Bout): Sheet { const m = kickOff(b), l = sheet(); while (m.phase !== 'over') { play(m); follow(l, m); } return l; }
 export function bout(s: Season, n: number): Bout {
-  const f = n ? undefined : feud(s), { clubs, squads } = sides(s, today(s)[n]), mood = moodIn(s, clubs, s.tone), b = { seed: seedOf(s, n), golden: isFinal(s), coins: !isFinal(s) }; return f ? { ...b, ...second(f), mood } : { ...b, squads, mood };
+  const f = n ? undefined : feud(s), { clubs, squads } = sides(s, today(s)[n]), mood = moodIn(s, clubs, s.tone), b: Omit<Bout, 'squads'> = { seed: seedOf(s, n), golden: isFinal(s), coins: !isFinal(s) }; const more: Pick<Bout, 'squads' | 'mood' | 'grudge'> = f ? second(f) : { squads }, grudge = more.grudge ?? hunt(s, more.squads); return { ...b, ...more, mood, ...(grudge && { grudge }) };
 }
 
 /** From the sixth day on, every club I meet remembers the last time. */
@@ -229,9 +230,9 @@ export function revive(text: string | null): Season | undefined {
       && Array.isArray(r.hurt) && r.hurt.every((h) => (h.team === 0 || h.team === 1) && typeof h.grave === 'boolean' && typeof h.starter === 'boolean' && one(h.man, r.clubs[h.team]) && one(h.by, r.clubs[1 - h.team]))
       && (r.turn === undefined || ([1, 2, 3].includes(r.turn.half) && int(r.turn.left) && [0, 1].includes(r.turn.from) && [-1, 0, 1].includes(r.turn.team) && ['goal', 'injury', 'pylon'].includes(r.turn.how) && (r.turn.by === undefined || int(r.turn.by))))
       && (r.said === undefined || (Object.hasOwn(TONES, r.said.tone) && typeof r.said.kept === 'boolean' && typeof r.said.promise === 'string' && typeof r.said.line === 'string'));
-    const whole = sane(s) && forged(s) && honest(s) && int(s.seed) && (s.year === undefined || (int(s.year) && s.year >= 0)) && int(s.day) && s.day >= 0 && s.day <= DAYS + 1 && Array.isArray(s.results) && s.results.every(sound) && s.results.length === Math.min(s.day, DAYS) * (ALL.length / 2) + (s.day > DAYS ? 1 : 0)
+    const whole = sane(s) && forged(s) && genuine(s) && honest(s) && int(s.seed) && (s.year === undefined || (int(s.year) && s.year >= 0)) && int(s.day) && s.day >= 0 && s.day <= DAYS + 1 && Array.isArray(s.results) && s.results.every(sound) && s.results.length === Math.min(s.day, DAYS) * (ALL.length / 2) + (s.day > DAYS ? 1 : 0)
       && Array.isArray(s.men) && s.men.length === ALL.length && ALL.every((c) => crew(s, c).every((p) => { const q = s.men[c][p.number]; return int(q.energy) && q.energy >= 0 && q.energy <= 100 && int(q.miss) && q.miss >= 0 && q.miss <= MISS.grave && typeof q.grave === 'boolean' && (q.healed === undefined || q.healed === true); }));
     if (!whole || (s.mine && (!sound(s.mine) || s.mine.day !== s.day)) || (s.tone !== undefined && !(Object.hasOwn(TONES, s.tone) && s.day >= RETURN && s.day < DAYS)) || (s.nine && !(Array.isArray(s.nine) && allowed(s, me, s.nine)))) return undefined;
-    return { seed: s.seed, ...(s.year && { year: s.year, root: s.root, drift: s.drift, past: s.past, relief: s.relief, ...(s.gear && { gear: s.gear }) }), club: me, day: s.day, men: s.men, results: s.results, nine: s.nine, mine: s.mine, tone: s.tone, purse: s.purse, buys: s.buys };
+    return { seed: s.seed, ...(s.year && { year: s.year, root: s.root, drift: s.drift, past: s.past, relief: s.relief, ...(s.gear && { gear: s.gear }), ...(s.medals && { medals: s.medals }) }), club: me, day: s.day, men: s.men, results: s.results, nine: s.nine, mine: s.mine, tone: s.tone, purse: s.purse, buys: s.buys };
   } catch { return undefined; }
 }
