@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0c0e11"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><title>PURE BRUTALISM</title>  <script type="module" crossorigin src="./assets/index-Dfb9R_St.js"></script>
-  <link rel="stylesheet" crossorigin href="./assets/index-Cjxx1O2K.css">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0c0e11"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><title>PURE BRUTALISM</title>  <script type="module" crossorigin src="./assets/index-Bqf62gvz.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-Dd0gA7Mk.css">
 </head>
 <body>
 <canvas id="view"></canvas>
@@ -11,7 +11,7 @@
   <div class="art"><h1 id="name"><img src="./name.webp" alt="PURE BRUTALISM" width="1160" height="538" fetchpriority="high"></h1><img class="man" src="./title.webp" alt="" width="2044" height="1164" fetchpriority="high"></div>
   <div class="menu">
     <nav data-page="root" aria-label="Main menu">
-      <button id="go" data-about="Boilermen v Anvil at The Iron Boiler. Two halves of 90 seconds.">KICK OFF</button>
+      <button id="go" data-about="Quick match against the Anvil.">KICK OFF</button>
       <button id="season-go" data-about="Six clubs, ten matches and a final. Tired men stay tired, hurt men stay hurt, and nobody forgets who did it.">SEASON</button>
       <button id="watch" data-about="Both clubs play without you.">WATCH</button>
       <button id="keys" data-about="Keyboard, gamepad and touch.">CONTROLS</button>
@@ -63,12 +63,11 @@
 <div id="tag" hidden></div>
 <div id="rival" hidden></div>
 <header id="board">
-  <div class="club a"><span id="arrow-a"></span><b><span id="name-a">BOILERMEN</span><i class="bench" id="bench-a" title="Bench"><u></u><u></u><u></u></i></b><strong id="score-a">0</strong></div>
-  <div class="time"><strong id="clock">1:30</strong><span id="half">1st half</span></div>
-  <div class="club b"><strong id="score-b">0</strong><b><span id="name-b">ANVIL</span><i class="bench" id="bench-b" title="Bench"><u></u><u></u><u></u></i></b><span id="arrow-b"></span></div>
+  <div class="club a"><span id="arrow-a"></span><b><span id="name-a">BOILERMEN</span><em id="syn-a"></em><i class="bench" id="bench-a" title="Bench"><u></u><u></u><u></u></i></b><strong id="score-a">0</strong></div>
+  <div class="time"><strong id="clock">1:30</strong><span id="half">1st half</span><div id="power" aria-label="Breakers" hidden><b id="mult">Breakers</b><i id="br0"></i><i id="br1"></i><i id="br2"></i></div></div>
+  <div class="club b"><strong id="score-b">0</strong><b><span id="name-b">ANVIL</span><em id="syn-b"></em><i class="bench" id="bench-b" title="Bench"><u></u><u></u><u></u></i></b><span id="arrow-b"></span></div>
 </header>
-<div id="power" aria-label="Breakers"><b id="mult-a"></b><i id="br0"></i><i id="br1"></i><i id="br2"></i><b id="mult-b"></b></div>
-<div id="boosts" aria-label="Overloads"><div id="boost-a"></div><div id="boost-b"></div></div>
+<div id="feed" aria-label="Events"></div>
 <div id="flash" aria-hidden="true"></div>
 <div id="fps" hidden></div>
 <div id="banner" role="status" hidden><div id="banner-big"></div><div id="banner-small"></div></div>
@@ -89,10 +88,10 @@
   <button id="t-pause" aria-label="Pause"><i></i></button><button id="t-bench">BENCH</button>
 </div>
 <div class="stamina"><span id="worn"></span><span id="who"></span><div><i id="energy"></i><i id="stamina"></i></div></div>
-<div id="hint">
+<div id="hint" hidden>
   <span><kbd>WASD</kbd>Move</span><span><kbd>Space</kbd>Pass / tackle</span><span><kbd>J</kbd>Shoot (hold: power) / slide</span><span><kbd>Shift</kbd>Sprint</span>
   <span><kbd>E</kbd>Link-Up</span><span><kbd>Q</kbd>Switch player</span><span class="bench-key"><kbd>B</kbd>Bench</span><span><kbd>C</kbd>Camera</span><span><kbd>Esc</kbd>Pause</span>
 </div>
-<aside id="panel" lang="fr" hidden><div id="sliders"></div><button id="quality">Qualité : haute</button><button id="copy">Copier mes réglages</button><button id="defaults">Remettre les valeurs de départ</button></aside>
+<aside id="panel" hidden><div id="sliders"></div><button id="quality">Quality: high</button><button id="copy">Copy my settings</button><button id="defaults">Restore the defaults</button></aside>
 <div id="lost" hidden>3D display lost. Trying to restore it…<br>If nothing happens, reload the page.</div>
 </body></html>
