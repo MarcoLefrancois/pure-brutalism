@@ -3,6 +3,7 @@ import { STRONG, type Attributes, type Member, type Role } from './squads';
 import { crew, known } from './purse';
 import { RISE, arrivalOf, isBoy, sound } from './relief';
 import { roll } from './story';
+import { LEGACY } from './gear';
 
 /** What the years do to a man, from one season to the next. Rules only: no screen, no sound, no clock. */
 
@@ -73,9 +74,10 @@ export function winter(s: Season): { drift: Drift; past: Past } {
   for (const [name, d] of Object.entries(did)) { const q = (past[name] ??= [0, 0, 0]); d.forEach((v, i) => { q[i] += v; }); }
   const men = new Map<string, Member>(); for (const c of [0, 1, 2, 3, 4, 5] as const) for (const p of known(c)) if (ageOf(s, p.name) !== undefined) men.set(p.name!, p);
   const led = new Set<string>(); for (const c of [0, 1, 2, 3, 4, 5] as const) { const l = crew(s, c), old = l.slice(0, 9).filter((p) => stageOf(ageOf(s, p.name)!) === 'slowing').map((p) => p.role); for (const p of l) if (old.includes(p.role)) led.add(p.name!); }
+  const heir = new Set<string>(); for (const c of [0, 1, 2, 3, 4, 5] as const) for (const p of crew(s, c)) if (p.legacy) heir.add(p.name!);
   for (const [name, p] of men) {
     const age = ageOf(s, name)!, d = drift[name] ?? {}, add = (k: keyof Attributes, v: number) => { if (v) { d[k] = round((d[k] ?? 0) + v); drift[name] = d; } };
-    if (stageOf(age) === 'learning') { const [m, g, b] = did[name] ?? [0, 0, 0], keys = STRONG[p.role], top = arrivalOf(s, name)?.tops[0], room = (top === undefined ? ceiling(root, name) : RISE[top]) - keys.reduce((n, k) => n + (d[k] ?? 0), 0), v = Math.min(Math.max(0, room), ((m * LESSON.match + g * LESSON.goal + b * LESSON.blow) * (led.has(name) ? MENTOR : 1)) / LESSON.point); for (const k of keys) add(k, round(v / keys.length)); }
+    if (stageOf(age) === 'learning') { const [m, g, b] = did[name] ?? [0, 0, 0], keys = STRONG[p.role], top = arrivalOf(s, name)?.tops[0], room = (top === undefined ? ceiling(root, name) : RISE[top]) - keys.reduce((n, k) => n + (d[k] ?? 0), 0), v = Math.min(Math.max(0, room), ((m * LESSON.match + g * LESSON.goal + b * LESSON.blow) * (led.has(name) ? MENTOR : 1) * (heir.has(name) ? LEGACY.learn : 1)) / LESSON.point); for (const k of keys) add(k, round(v / keys.length)); }
     else { const v = round(wear(p.role, age, aged(s, p).attr.STA)); for (const k of LEGS) add(k, -v); }
   }
   return { drift, past };

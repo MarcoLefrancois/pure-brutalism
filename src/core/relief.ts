@@ -3,6 +3,7 @@ import { CLUBS, better, type Member, type Role } from './squads';
 import { crew } from './purse';
 import { LAST, ageOf, mark } from './years';
 import { roll } from './story';
+import { gearOf, leave, prune } from './gear';
 
 /** Men leave when they are too old, and a boy of the same trade and the same country takes the place. Rules only: no screen, no sound, no clock. */
 
@@ -42,23 +43,23 @@ export const arrivalOf = (s: Pick<Season, 'relief'>, name: string): Relief | und
 
 /** This season is his last: he has said so. */
 export const leaving = (s: Season, p: Member): boolean => (ageOf(s, p.name) ?? 0) >= LAST[p.role];
-/** The season that ended was the last of some. Changes the new one, `n`, before its first day: a boy in each empty place, and what was bought for the man who left goes with him. */
+/** The season that ended was the last of some. Changes the new one, `n`, before its first day: a boy in each empty place, and the implant of the man who left is in his hands. */
 export function relieve(s: Season, n: Season): void {
   const rank = table(s).map((r) => r.club), me = ours(n), dice = roll((s.root ?? s.seed) ^ (n.year! * 7919));
   for (const c of ALL) for (const [slot, p] of crew(n, c).entries()) {
     if (!leaving(s, p)) continue; const used = new Set((n.relief ?? []).filter((r) => r.club === c).flatMap((r) => [r.number, r.other])), [a, b] = boys(c).filter((q) => q.role === p.role && !used.has(q.number)); if (!b) continue;
     const at = rank.indexOf(c), luck = at < 2 ? LUCK.high : at > 3 ? LUCK.low : LUCK.middle, draw = () => { let v = dice() * 10; const i = luck.findIndex((w) => (v -= w) < 0); return i < 0 ? 0 : i; };
-    n.buys = n.buys.filter((q) => q.club !== c || q.number !== p.number);
+    leave(n, c, p, a.number); n.buys = n.buys.filter((q) => q.club !== c || q.number !== p.number);
     n.relief = [...(n.relief ?? []), { year: n.year!, club: c, slot, out: p.name!, number: a.number, other: b.number, tops: [draw(), draw()], ...(c === me && { open: true as const }) }];
   }
-  for (const c of ALL) { const here = new Set(crew(n, c).map((p) => p.number)); n.buys = n.buys.filter((q) => q.club !== c || q.deal !== 'fit' || here.has(q.number)); }
+  prune(n); for (const c of ALL) { const here = new Set(crew(n, c).map((p) => p.number)); n.buys = n.buys.filter((q) => q.club !== c || q.deal !== 'fit' || here.has(q.number)); }
 }
 /** The first place of my club still waiting for my word. */
 export const waiting = (s: Season): Relief | undefined => s.relief?.find((r) => r.open);
 /** I take one of the two. The other is never seen again. */
 export function choose(s: Season, r: Relief, number: number): void {
   if (!r.open || (number !== r.number && number !== r.other)) return; delete r.open; if (number === r.number) return;
-  const men = s.men[r.club]; men[number] = men[r.number]; delete men[r.number]; r.other = r.number; r.number = number; r.tops.reverse();
+  const g = gearOf(s, r.club, r.number); if (g) g.number = number; const men = s.men[r.club]; men[number] = men[r.number]; delete men[r.number]; r.other = r.number; r.number = number; r.tops.reverse();
 }
 /** What the scout believes of a boy, from 0 to 3. The same answer every time he is asked. */
 export function hint(s: Pick<Season, 'root' | 'seed'>, r: Relief, number: number): number {

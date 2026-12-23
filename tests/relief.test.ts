@@ -31,8 +31,8 @@ describe('a last season', () => {
     expect(crew(n, 0)[1].name).toBe('Hartley'); expect(crew(n, 0)[1].role).toBe('Tank'); expect(crew(n, 0)[1].home).toEqual(crew(s, 0)[1].home);
   });
   it('lets me take the other one, once', () => { const n = next(year(start(1)), 2), r = waiting(n)!, tops = [...r.tops]; choose(n, r, r.other); expect(crew(n, 0)[1].name).toBe('Bagshaw'); expect(r.tops).toEqual(tops.reverse()); expect(waiting(n)).toBeUndefined(); expect(n.men[0][FIRST + 1]).toBeDefined(); expect(n.men[0][FIRST]).toBeUndefined(); choose(n, r, r.other); expect(crew(n, 0)[1].name).toBe('Bagshaw'); expect(revive(JSON.stringify(n))).toEqual(n); });
-  it('takes his implant with him, and the man I had bought', () => {
-    const s = start(1); s.purse[0] = 9999; buy(s, 0, 'fit', 2); let n = next(year(s), 2); expect(crew(n, 0).find((p) => p.number === FIRST)!.implant).toBeUndefined(); expect(revive(JSON.stringify(n))).toEqual(n);
+  it('leaves his implant, and the man I had bought leaves too', () => {
+    const s = start(1); s.purse[0] = 9999; buy(s, 0, 'fit', 2); let n = next(year(s), 2); expect(crew(n, 0).find((p) => p.number === FIRST)!.implant).toBe('Titanium Core'); expect(revive(JSON.stringify(n))).toEqual(n);
     // Holloway, 33, plays 2076 and leaves.
     settle(n); n.buys.unshift({ day: -1, club: 0, deal: 'sign', number: 19, out: 4 }); n.men[0][19] = n.men[0][4]; delete n.men[0][4]; expect(crew(n, 0)[3].name).toBe('Holloway'); expect(revive(JSON.stringify(n))).toBeDefined(); n = next(year(n), 3); expect(crew(n, 0)[3].role).toBe('Enforcer'); expect(boyOf(0, crew(n, 0)[3].number)).toBeDefined(); expect(revive(JSON.stringify(n))).toEqual(n);
   });

@@ -1,5 +1,6 @@
 import { ARCHETYPE, IMPLANTS, type Attributes, type Member } from '../core/squads';
 import { RATINGS } from '../core/ratings';
+import { perks } from '../core/gear';
 import { Stick, actionOf, type Action } from './menu';
 import { LINES, STATS, face, pictured } from './versus';
 
@@ -34,7 +35,7 @@ export class Card {
     box.dataset.club = String(club); box.dataset.face = String(seen); if (seen) img.src = face(p.name!, club); img.alt = seen ? p.name! : ''; $('card-number').textContent = String(p.number);
     $('card-name').textContent = p.name ?? `Number ${p.number}`; $('card-role').textContent = `${p.role}, number ${p.number}${p.from ? `, ${p.from}` : ''}${age ? `, age ${age}` : ''}`; $('card-career').textContent = career ?? ''; $('card-where').textContent = where; $('card-line').textContent = line ?? RATINGS[p.name ?? '']?.[1] ?? '';
     const bar = $('card-energy'); bar.style.setProperty('--left', `${energy}%`); bar.dataset.state = energy < 40 ? 'low' : energy < 70 ? 'tired' : 'fresh'; $('card-left').textContent = `Energy ${Math.round(energy)}`; $('card-state').textContent = state ?? '';
-    $('card-implant').replaceChildren(...(p.implant ? [el('b', p.implant), el('span', IMPLANTS[p.role].says)] : []));
+    $('card-implant').replaceChildren(...(p.implant ? [el('b', p.implant), el('span', `${IMPLANTS[p.role].says}${p.legacy ? ` From ${p.legacy.join(', then ')}: ${Object.entries(perks(p.legacy, p.role)).map(([k, v]) => `${STATS.find((q) => q[0] === k)![1].toLowerCase()} +${v}`).join(', ')}.` : ''}`)] : []));
     $('card-stats').replaceChildren(...rows.map((r) => {
       const d = el('div', '', r.gap > 0 ? 'more' : r.gap < 0 ? 'less' : ''), i = el('i'); i.style.setProperty('--now', `${(r.value / MOST) * 100}%`); i.style.setProperty('--was', `${((r.value - r.gap) / MOST) * 100}%`);
       d.append(el('b', r.name), el('small', p.role === 'Goalkeeper' && r.key === 'DEF' ? 'Stops more shots' : DOES[r.key]), i, el('strong', String(r.value)), el('em', r.gap ? `${r.gap > 0 ? '+' : '−'}${Math.abs(r.gap)}` : '')); return d;
