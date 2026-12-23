@@ -30,6 +30,19 @@ Chaque étape se termine par les types, tous les tests, la construction et un co
 11. **La mesure finale** (R9, R12, R19, R20) : duels, saisons, parcours complet au clavier et aux formats de téléphone, sauvegardes abîmées.
 12. **Validation de Marco**, puis fusion dans `main` et mise en ligne. *Accord réservé à Marco.*
 
+    Mesuré le 2026-12-22, graines neuves, 300 matchs par duel :
+
+    | Duel | Victoires du premier | Victoires du second |
+    | :---- | :---- | :---- |
+    | New Sheffield, Anvil | 53,7 % | 43,3 % |
+    | New Sheffield, Ironport | 64,3 % | 32,3 % |
+    | New Sheffield, Vespera | 57,3 % | 42,3 % |
+    | Anvil, Ironport | 53,0 % | 46,0 % |
+    | Anvil, Vespera | 47,7 % | 49,7 % |
+    | Ironport, Vespera | 49,0 % | 49,3 % |
+
+    200 saisons : énergie moyenne au départ de 83 à 85 à partir de la troisième journée, 2,41 blessés par match, jamais plus de trois absents par club. Sauvegardes : 40 000 altérations, aucun plantage. Parcours complets au clavier en 390 × 664 et 667 × 320, tous les boutons dans l'écran. Écart trouvé et corrigé : la première rencontre avec un club figeait l'écran 1 s pendant la simulation (R9), parce qu'un corps provisoire était fabriqué pour chacun des 12 joueurs ; il ne l'est plus que s'il sert (`src/game/figure.ts`). Restent les deux téléphones de Marco.
+
 ## Risks
 - **Étape la plus risquée** : la 7. `src/core/story.ts` cite Anvil dans le choix du rival, les équipes, les manchettes et la sauvegarde ; un oubli mettrait un joueur d'Anvil chez Ironport. Un test cherchera, dans chaque texte produit, un nom étranger au match.
 - **Le hasard du moteur** : un tirage de plus dans un match simple change tous ses résultats. Énergie, forces et prolongation ne tirent rien quand elles sont absentes ; les 4 parties de référence le prouvent.

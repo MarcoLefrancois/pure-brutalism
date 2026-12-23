@@ -79,8 +79,6 @@ export class Figure {
   private readonly feet = [HIP_X, ANKLE, 0, 0, -HIP_X, ANKLE, 0, 0];
 
   constructor(look: Look, bulk = 1, private readonly mass = 1) {
-    const key = `${look.role}|${look.number}|${look.kit.main}|${look.name ?? ''}`; let c = cache.get(key);
-    if (!c) cache.set(key, (c = { geometry: buildBody(look), shade: light(look), map: plate(look.number, look.kit, look.name) }));
     this.clock = look.seed * 1.7; this.phase = (look.seed * 0.37) % 1;
     const list = BONES.map((name) => {
       const b = new THREE.Bone(), p = PARENT[name], at = AT[name], from = p ? AT[p] : [0, 0, 0];
@@ -89,17 +87,26 @@ export class Figure {
       if (p) this.bones[p].add(b);
       this.bones[name] = b; this.spring[name] = new Float64Array(6); return b;
     });
-    this.material = toon({ rim: look.kit.rim, rimPower: isSculpted(look.name) ? 0.1 : 0.4, map: c.map });
-    const mesh = new THREE.SkinnedMesh(c.geometry, this.material);
+    this.material = toon({ rim: look.kit.rim, rimPower: isSculpted(look.name) ? 0.1 : 0.4 });
+    const mesh = new THREE.SkinnedMesh(new THREE.BufferGeometry(), this.material);
     mesh.frustumCulled = false; mesh.add(this.bones.hips); mesh.updateMatrixWorld(true);
     const skeleton = new THREE.Skeleton(list); mesh.bind(skeleton);
-    this.line = new THREE.SkinnedMesh(c.geometry, contour(0.014)); this.line.frustumCulled = false; this.line.bind(skeleton, mesh.bindMatrix);
-    const shade = new THREE.SkinnedMesh(c.shade, UNSEEN); shade.castShadow = true; shade.frustumCulled = false; shade.bind(skeleton, mesh.bindMatrix);
+    this.line = new THREE.SkinnedMesh(mesh.geometry, contour(0.014)); this.line.frustumCulled = false; this.line.bind(skeleton, mesh.bindMatrix);
+    const shade = new THREE.SkinnedMesh(mesh.geometry, UNSEEN); shade.castShadow = true; shade.frustumCulled = false; shade.bind(skeleton, mesh.bindMatrix);
+    mesh.visible = this.line.visible = shade.visible = false;
+    const put = (g: THREE.BufferGeometry, rough: THREE.BufferGeometry, map: THREE.Texture) => { this.bare = false; mesh.visible = this.line.visible = shade.visible = true; mesh.geometry = this.line.geometry = g; shade.geometry = rough; this.material.map = map; this.material.needsUpdate = true; };
+    this.make = () => {
+      const key = `${look.role}|${look.number}|${look.kit.main}|${look.name ?? ''}`; let c = cache.get(key);
+      if (!c) cache.set(key, (c = { geometry: buildBody(look), shade: light(look), map: plate(look.number, look.kit, look.name) })); put(c.geometry, c.shade, c.map);
+    };
     // The painting already holds its shadows: the lamps only tint it.
-    if (isSculpted(look.name)) void arrival(look.name).then((s) => { if (!s) return; mesh.geometry = this.line.geometry = s.geometry; shade.geometry = s.shade; this.material.map = s.map; this.material.color.setScalar(0.62); this.material.emissive.setScalar(0.3); this.material.emissiveMap = s.map; this.material.needsUpdate = true; });
+    if (!isSculpted(look.name)) this.make(); else void arrival(look.name).then((s) => { if (!s) { this.cover(); return; } put(s.geometry, s.shade, s.map); this.material.color.setScalar(0.62); this.material.emissive.setScalar(0.3); this.material.emissiveMap = s.map; });
     this.skin.add(mesh, this.line, shade); this.root.add(this.skin); this.scale = 1.45 * (1 + (bulk - 1) * 0.6);
     this.root.scale.set(1.45 * bulk, this.scale, 1.45 * bulk);
   }
+  private bare = true; private readonly make: () => void;
+  /** Nobody walks out without a body: one made in code stands in for a sculpture still on its way. It takes 80 ms, so only when it is needed. */
+  cover(): void { if (this.bare) this.make(); }
   get cheering(): boolean { return this.was === 'cheer'; }
   /** His club is not in this match: his painting leaves the graphics memory, and comes back by itself if he does. */
   rest(): void { this.material.map?.dispose(); this.skin.visible = false; }

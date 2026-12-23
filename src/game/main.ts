@@ -66,7 +66,7 @@ const figures: Figure[] = [];
 /** How much of a sound or a shake reaches the camera from there. */
 const nearby = (x: number, z: number) => Math.max(0, 1 - Math.hypot(x - focus.x, z - focus.z) / 26);
 function join(who: Who): void {
-  const f = build(who, cast.size); cast.set(keyOf(who), f); f.root.visible = false; stage.scene.add(f.root); const mass = MASS[who.role], at = f.root.position;
+  const f = build(who, cast.size); cast.set(keyOf(who), f); f.root.visible = false; stage.scene.add(f.root); stage.bring(null, () => f.cover()); const mass = MASS[who.role], at = f.root.position;
   f.onStep = (v) => { const n = nearby(at.x, at.z); if (mass > 1.2 || f === figures[match.active]) sound.step(mass, n * Math.min(1, v / 9)); if (mass > 1.5) trauma = Math.max(trauma, 0.17 * n); if (v > 7) debris.burst(at.x, 0.05, at.z, mass > 1.2 ? 4 : 1, 1.6, 0x6d6a66, 0.07 * mass); };
   f.onStrike = (floor) => {
     if (screens.staged) { if (floor) { screens.thump(); sound.land(mass, 0.5); stage.crack(at.x, at.z + 0.3, 2.6); stage.dust(at.x, at.z, 3); } return; }
@@ -430,6 +430,7 @@ function open(to: Screen, watch = false): void {
   if (to === 'match') { demo = watch; reset(); stage.dry(); stage.crowd.excite(1); sound.clock(true); figures.forEach((f, i) => { f.root.rotation.y = Math.atan2(match.players[i].fx, match.players[i].fy); }); }
   marker.visible = aim.visible = holder.visible = trail.visible = to === 'match'; $('tag').hidden = true;
   if (to !== 'match') { overloads.clear(); gantry.park(); reset(); stage.wear.reset(0.5); figures.forEach((f) => { f.root.position.y = 0; }); }
+  if (to === 'rival' || to === 'lineup') figures.forEach((f) => f.cover());
   if (to === 'rival') { faced = performance.now(); screens.face = match.players.findIndex((p) => p.team === 1 && p.number === match.grudge?.number); sound.land(1.6, 1); }
   if (to === 'match' && match.mood && match.mood.breath > 1) { stage.crowd.excite(2.2); sound.packed(); }
   screens.go(to, match); document.body.classList.toggle('demo', demo); controls.drop(); seat(); if (to === 'season') desk.show(season!); if (to === 'tale') tale.show(feud(season!)!); if (to === 'title') menu.arm(); if (to === 'lineup') $('kick').focus();
