@@ -69,7 +69,7 @@ export class Training {
     for (const p of m.players) {
       const s = men.find(([id]) => id === p.id), d = p.team ? -1 : 1;
       Object.assign(p, { out: !s, mode: s ? 'free' : 'down', timer: 0, x: s ? s[1] : p.id * 3, y: s ? s[2] : -80, vx: 0, vy: 0, fx: d, fy: 0, lift: 0, buffer: 0, noPickup: 0, fireHeld: 0, strikeHeld: 0, stamina: 1 });
-      m.brains[p.id] = { windup: 0, cooldown: 0, held: 0, wait: 0, roam: 0, alert: false, legs: false };
+      m.brains[p.id] = { windup: 0, cooldown: 0, held: 0, cornered: 0, wait: 0, roam: 0, alert: false, legs: false };
     }
     const o = m.players[ball]; m.ball = { x: o.x, y: o.y, z: 0.6, vx: 0, vy: 0, vz: 0, owner: ball, shooter: -1, aftertouch: 0, chain: 0 };
     m.links = [undefined, undefined]; m.power = [[0, 0, 0], [0, 0, 0]]; m.freeze = 0; m.phase = 'play'; m.timer = 0; m.active = men[0][0]; m.activeFor = 0; if (!keep) { m.breakers = [-1, -1, -1]; m.springs = [0, 0, 0]; }

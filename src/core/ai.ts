@@ -50,11 +50,11 @@ function look(m: Match, team: 0 | 1): View {
 export function aiInputs(m: Match): Input[] {
   if (m.freeze > 0) return m.players.map(() => NO_INPUT);
   // Counted here, not in carry(): the human carrier deserves the same grace period.
-  if (m.ball.owner >= 0) m.brains[m.ball.owner].held++;
+  if (m.ball.owner >= 0) { const b = m.brains[m.ball.owner], p = m.players[m.ball.owner]; b.held++; b.cornered = Math.abs(p.x) > EDGE.x && Math.abs(p.y) > EDGE.y ? b.cornered + 1 : 0; }
   const views = [look(m, 0), look(m, 1)] as const;
   if (m.grudge && m.phase === 'play' && m.grudge.wait > 0) m.grudge.wait--;
   return m.players.map((p) => {
-    if (m.ball.owner !== p.id) m.brains[p.id].held = 0;
+    if (m.ball.owner !== p.id) m.brains[p.id].held = m.brains[p.id].cornered = 0;
     return think(m, p, views[p.team]);
   });
 }
@@ -271,6 +271,10 @@ function aimed(m: Match, p: Player, tx: number, ty: number, speed: number, lob: 
 }
 
 const ROOM = 1.3;
+/** As far as a dribble ever aims. Past it on both sides a man is in the corner, with nowhere left to run. */
+const EDGE = { x: 29, y: 16 };
+/** Ticks in the corner before he takes any pass there is. Longer than a carrier who gets out by himself ever stays: 70 in 1 800 matches. */
+const TRAPPED = 90;
 /** How far a carrier goes out of his way for the third breaker: with x1.5 in hand, the goal comes first. */
 const CROWN = 12;
 /** The closest breaker the team does not hold, with no shutter in the way. */
@@ -328,7 +332,9 @@ function carry(m: Match, p: Player, v: View): Input {
       const q = breakerFor(m, p, foes >= 2 || mine === 1 ? 21 : 16);
       if (q && lane(v.foes, p.x, p.y, q.x, q.y) > 0.9 && random(m) < will) return aimed(m, p, q.x, q.y, 32, false, true);
     }
-    const pass = bestPass(m, p, v), need = keeper ? -99 : hot && brain.alert ? 0 : press < 3 ? 1 : p.role === 'Playmaker' ? 5.5 : 7.5;
+    const pass = bestPass(m, p, v);
+    // From the corner every pass goes backward and rates too low: any of them beats standing there.
+    const need = keeper || brain.cornered > TRAPPED ? -99 : hot && brain.alert ? 0 : press < 3 ? 1 : p.role === 'Playmaker' ? 5.5 : 7.5;
     if (pass && pass.value > need) return aimed(m, p, pass.x, pass.y, pass.lob ? 23 : Math.min(34, 21 + pass.d * 0.6), pass.lob, true);
     if (keeper && brain.held > 90) return aimed(m, p, p.x + v.dir * 20, p.y > 0 ? 12 : -12, 23, true);
   }
@@ -345,7 +351,7 @@ function carry(m: Match, p: Player, v: View): Input {
     if (o.mode === 'down' || d > 6 || d === 0 || -dx * v.dir < -1.5) continue;
     x += (dx / d) * (fear / (d + 0.6)) * 0.6; y += ((dy === 0 ? 1 : dy) / d) * (fear / (d + 0.6)) * 1.5;
   }
-  return go(m, p, clamp(p.x + x * 6, -29, 29), clamp(p.y + y * 6, -16, 16), press > 2.5 || gd < 12);
+  return go(m, p, clamp(p.x + x * 6, -EDGE.x, EDGE.x), clamp(p.y + y * 6, -EDGE.y, EDGE.y), press > 2.5 || gd < 12);
 }
 
 function bestPass(m: Match, p: Player, v: View): { x: number; y: number; d: number; lob: boolean; value: number } | undefined {

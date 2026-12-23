@@ -11,7 +11,10 @@ const THEN: Record<number, Role> = { 3: 'Disruptor', 4: 'Enforcer' };
 /** And every man had the numbers of his trade, nothing of his own. */
 const plain = (s: Squad, roles: Record<number, Role> = {}): Squad => { const as = (q: Member): Member => { const role = roles[q.number] ?? q.role; return { ...q, role, attr: { ...ARCHETYPE[role] } }; }; return { ...s, members: s.members.map(as), bench: s.bench?.map(as) }; };
 const then = plain(BOILERMEN, THEN), foe = plain(ANVIL);
+/** Set aside, on Marco's word of 2026-12-23: a Striker stood 138 ticks in a corner with the ball, a fault of the AI since
+ * corrected (TRAPPED in ai.ts). Its row stays in the file as it was recorded. Nothing else belongs here without his word. */
+const FAULTY = 1176;
 export const same = (part: number) => it(`plays ordinary matches exactly as before, part ${part} of 4`, { timeout: 60_000 }, () => {
   const rows = matches.filter((_, i) => i % 4 === part - 1); expect(rows).toHaveLength(50);
-  for (const row of rows) { const m = createMatch(row[0], [then, foe]); while (m.phase !== 'over') play(m); expect([row[0], ...m.score, ...m.goals, m.tick, m.rng]).toEqual(row); }
+  for (const row of rows) { if (row[0] === FAULTY) continue; const m = createMatch(row[0], [then, foe]); while (m.phase !== 'over') play(m); expect([row[0], ...m.score, ...m.goals, m.tick, m.rng]).toEqual(row); }
 });

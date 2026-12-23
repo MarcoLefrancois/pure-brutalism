@@ -123,7 +123,7 @@ export type GameEvent =
   | { type: 'trip'; by: number; victim: number; x: number; y: number; dx: number; dy: number; stripped: boolean; clean: boolean; frozen: boolean }
   | { type: 'lunge'; by: number; heavy: boolean };
 
-export interface Brain { windup: number; cooldown: number; held: number; wait: number; roam: number; alert: boolean; legs: boolean }
+export interface Brain { windup: number; cooldown: number; held: number; /** Ticks in a corner with the ball. */ cornered: number; wait: number; roam: number; alert: boolean; legs: boolean }
 export interface Match {
   /** Level of the team facing the person. */
   skill: Skill;
@@ -217,7 +217,7 @@ export function createMatch(seed = 2075, squads: [Squad, Squad] = [BOILERMEN, AN
   const m: Match = {
     tick: 0, freeze: 0, rng: seed | 0, skill: FULL,
     phase: 'kickoff', timer: 0, clock: t.halfSeconds * 60, half: 1, score: [0, 0], goals: [0, 0],
-    players, brains: players.map(() => ({ windup: 0, cooldown: 0, held: 0, wait: 0, roam: 0, alert: false, legs: false })),
+    players, brains: players.map(() => ({ windup: 0, cooldown: 0, held: 0, cornered: 0, wait: 0, roam: 0, alert: false, legs: false })),
     ball: { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, owner: -1, shooter: -1, aftertouch: 0, chain: 0 },
     pylons: [[-14, -8, 1], [14, -8, -1], [-14, 8, -1], [14, 8, 1]].map(([x, y, twist]) => ({ x, y, hits: 0, twist })),
     breakers: [-1, -1, -1], springs: [0, 0, 0], overload: { kind: 0, spot: -1, age: 0, wait: 0 }, power: [[0, 0, 0], [0, 0, 0]], gate: 0, active: -1, activeFor: 0, squads, bench: [[...(squads[0].bench ?? [])], [...(squads[1].bench ?? [])]], hurt: -1, swaps: [[], []], lost: [0, 0], rally: [false, false], burst: [0, 0], links: [undefined, undefined], events: [],
@@ -377,7 +377,7 @@ function nextPhase(m: Match, t: Tuning): void {
 
 function replace(m: Match, p: Player): void {
   const on = closest(m, p); m.swaps[p.team] = m.swaps[p.team].filter((s) => s.out !== p.id && s.on !== on?.number);
-  m.brains[p.id] = { windup: 0, cooldown: 0, held: 0, wait: 0, roam: 0, alert: false, legs: false };
+  m.brains[p.id] = { windup: 0, cooldown: 0, held: 0, cornered: 0, wait: 0, roam: 0, alert: false, legs: false };
   // Far from everything, so that nobody marks, passes to or runs into him.
   if (!on) { Object.assign(p, { out: true, mode: 'down', timer: 0, x: 0, y: -80, vx: 0, vy: 0 }); return; }
   m.bench[p.team] = m.bench[p.team].filter((q) => q !== on);

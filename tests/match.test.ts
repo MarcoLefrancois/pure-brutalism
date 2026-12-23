@@ -6,7 +6,7 @@ import { COACH, order } from '../src/core/coach';
 import { linkFor } from '../src/core/links';
 import { play } from '../src/core/session';
 import { FULL, LEVELS, skillOf } from '../src/core/skill';
-import { ARCHETYPE, type Attributes, type Role, type Squad } from '../src/core/squads';
+import { ANVIL, ARCHETYPE, CLUBS, VESPERA, type Attributes, type Role, type Squad } from '../src/core/squads';
 
 const idle = NO_INPUT;
 const NEUTRAL: Attributes = { AGR: 70, ATT: 70, DEF: 70, SPD: 70, THR: 70, POW: 70, STA: 70, INT: 70 };
@@ -356,6 +356,27 @@ describe('team sense', () => {
       let i = 0; for (; i < 60 && m.ball.owner === c.id; i++) { m.active = human ? foe.id : -1; step(m, aiInputs(m).map((q, id) => (id === foe.id ? idle : q))); } sum += i;
     } return sum / 60; };
     expect(kept(true)).toBeLessThan(kept(false) - 4);
+  });
+});
+
+describe('a carrier shut in a corner', () => {
+  /** Where all eighteen stood in match 102013, Whitlock in the corner, mirrored to the corner at +x, +y. */
+  const HIS = [[-27, 0.4], [5.3, -3.1], [6, 9.8], [15.3, -5.8], [13.8, 4.6], [15.7, 14.6], [24.7, -9.1], [25.6, 7.1], [29.41, 16.45]];
+  const THEIRS = [[28.6, 2], [27.86, 16.4], [29.4, 12.4], [29.04, 15.31], [24.8, 6.2], [24.9, -5.1], [12.1, 11.1], [16.4, 4.1], [12.1, -4.1]];
+  it.each([[-1, -1], [-1, 1], [1, -1], [1, 1]])('gives the ball up instead of standing there, corner %i, %i', (sx, sy) => {
+    const team = attackDir(createMatch(3), 0) === sx ? 0 : 1, m = createMatch(3, team ? [ANVIL, VESPERA] : [VESPERA, ANVIL]); m.phase = 'play';
+    m.players.forEach((p, i) => { const [x, y] = (p.team === team ? HIS : THEIRS)[i % 9]; p.x = x * sx; p.y = y * sy; m.brains[i].cooldown = 600; });
+    const c = m.players[team * 9 + 8]; m.ball.owner = c.id; m.brains[c.id].held = 60;
+    let i = 0; for (; i < 200 && m.ball.owner === c.id; i++) play(m); expect(i).toBeLessThan(115);
+  });
+  // Both stood still with the ball, for four seconds and for three, until somebody took it from them.
+  it.each([[102013, 1, 3], [124010, 1, 0]])('never stands still for two seconds in match %i', (seed, a, b) => {
+    const m = createMatch(seed, [CLUBS[a], CLUBS[b]]); let owner = -1, x = 0, y = 0, still = 0, worst = 0;
+    while (m.phase !== 'over') {
+      play(m); const p = m.players[m.ball.owner];
+      if (m.phase !== 'play' || !p || p.id !== owner || Math.hypot(p.x - x, p.y - y) > 0.5) { still = 0; owner = m.ball.owner; x = p?.x ?? 0; y = p?.y ?? 0; } else worst = Math.max(worst, ++still);
+    }
+    expect(worst).toBeLessThan(120);
   });
 });
 

@@ -34,7 +34,7 @@ npm run deploy   # publishes the game page, from a `main` that is already pushed
 | `src/core/story.ts`, `src/game/tale.ts` | What links two matches against the same club: the injured, the promo, the rival, Crowd Hype and Heat. |
 | `src/core/bond.ts`, `src/core/air.ts` | Team Chemistry, then Crowd Hype and Heat in the season. Everything is read back from the results: nothing more is saved. |
 | `src/core/loot.ts`, `src/game/loot.ts` | Credits and armour on the floor, in the season only: rules, then display. |
-| `tests` | Rules, and 16 full matches. `tests/baseline`: 200 simple matches recorded before The Season, never to be recorded again. |
+| `tests` | Rules, and 16 full matches. `tests/baseline`: 200 simple matches recorded before The Season, never to be recorded again; one is set aside, the reason is in `same.ts`. |
 | `lab.ts`, `person.ts` | Balancing: AI against AI, then simple human tactics against the AI. |
 
 In `src/core`: no `Math.random`, no `Math.sin`, no clock. Chance goes through `random(match)`.
