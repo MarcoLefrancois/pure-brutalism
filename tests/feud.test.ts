@@ -10,7 +10,7 @@ const who = (c: Club, n: number) => { const p = men(c).find((q) => q.number === 
 /** `team` 1 is the club we met. */
 const blow = (foe: Club, team: 0 | 1, victim: number, by: number): Hurt => ({ team, man: who(team ? foe : 0, victim), by: who(team ? 0 : foe, by), starter: victim < 10, grave: false });
 const score = (a: number, b: number, o: Partial<Sheet> = {}): Sheet => ({ ...sheet(), score: [a, b], ...o });
-const day = (s: Season, first: Sheet, other = score(0, 0)) => { if (!mine(s)) return close(s, first); const last = isFinal(s); enter(s, first, true); close(s, last ? undefined : other); };
+const day = (s: Season, first: Sheet, other = score(0, 0)) => { if (!mine(s)) return close(s, first); const last = isFinal(s); enter(s, first, true); close(s, ...(last ? [] : [other, score(0, 0)])); };
 /** A season on the morning of a return match, `hurt` having happened in the first one. */
 const morning = (foe: Club, hurt: Hurt[], more: Partial<Sheet> = {}): Season => { const s = start(4); while (s.day < RETURN || foeOf(s) !== foe) day(s, foeOf(s) === foe && s.day < RETURN ? score(10, 20, { hurt, ...more }) : score(5, 0)); return s; };
 
@@ -20,7 +20,7 @@ describe('a feud with every club', () => {
     expect(isFinal(s) && mine(s)).toBe(true); expect(press(s)).toBe(false);
   });
   it('never names a man who is not in the match', () => {
-    for (const foe of [1, 2, 3] as Club[]) {
+    for (const foe of ALL.slice(1)) {
       const strangers = ALL.filter((c) => c && c !== foe).flatMap((c) => [CLUBS[c].short, ...men(c).map((p) => p.name!.toUpperCase())]);
       for (const l of [[], [blow(foe, 0, 3, 2)], [blow(foe, 0, 8, 1)], [blow(foe, 1, 4, 3)], [blow(foe, 0, 11, 12)]]) for (const tone of tones) for (const end of [score(20, 10, { star: 2 }), score(0, 5, { hurt: [blow(foe, 1, 2, 3), blow(foe, 0, 5, 6)] }), score(5, 5)]) {
         const s = morning(foe, l); s.tone = tone; const f = feud(s)!, r = rival(f); enter(s, end as never, true); const said = (s.mine as { said?: { promise: string; line: string } }).said!;
@@ -29,11 +29,11 @@ describe('a feud with every club', () => {
       }
     }
   });
-  it('sends a big man when nobody in particular did it', () => { const by = (foe: Club) => rival(feud(morning(foe, [blow(foe, 1, 5, 3)]))!)!.man; expect([1, 2, 3].map((c) => by(c as Club).name)).toEqual(['Volkov', 'Galbraith', 'Vance']); expect(rival({ ...feud(morning(2, []))!, tone: 'Aggressive' })!.man.role).toBe('Tank'); });
+  it('sends a big man when nobody in particular did it', () => { const by = (foe: Club) => rival(feud(morning(foe, [blow(foe, 1, 5, 3)]))!)!.man; expect(ALL.slice(1).map((c) => by(c).name)).toEqual(['Volkov', 'Galbraith', 'Vance', 'Brekke', 'Bastida']); expect(rival({ ...feud(morning(2, []))!, tone: 'Aggressive' })!.man.role).toBe('Tank'); });
   it('is kept with the season, and so is what came of the words', () => {
     const s = morning(2, [blow(2, 0, 3, 4)]); s.tone = 'Cocky'; expect(revive(JSON.stringify(s))).toEqual(JSON.parse(JSON.stringify(s)));
     const a = simulate(bout(s, 0)), b = simulate(bout(revive(JSON.stringify(s))!, 0)); expect(a).toEqual(b);
-    day(s, score(20, 0, { star: 2 })); const r = s.results.at(-2)!; expect(r.said).toMatchObject({ tone: 'Cocky', kept: true }); expect(revive(JSON.stringify(s))).toEqual(JSON.parse(JSON.stringify(s)));
+    day(s, score(20, 0, { star: 2 })); const r = s.results.at(-3)!; expect(r.said).toMatchObject({ tone: 'Cocky', kept: true }); expect(revive(JSON.stringify(s))).toEqual(JSON.parse(JSON.stringify(s)));
     for (const bad of [{ tone: 'Loud' }, { tone: 'toString' }, { tone: 'Cocky', day: 2 }, { results: s.results.map((q) => ({ ...q, said: { tone: 'Cocky' } })) }]) expect(revive(JSON.stringify({ ...s, ...bad }))).toBeUndefined();
   });
   it('goes on in the final from where the words left it', () => {
@@ -62,7 +62,7 @@ describe('the final', () => {
   it('closes on real names and real counts', () => {
     const s = start(6), goal = (team: 0 | 1, number: number, goals: number) => ({ team, number, goals });
     while (!isFinal(s)) day(s, score(9, 0, { scorers: [goal(0, 8, 2)], hurt: [blow(foeOf(s), 0, 4, 2)] }), score(0, 2)); day(s, score(12, 3, { scorers: [goal(0, 9, 1)] }));
-    const e = epilogue(s); expect(e.champion).toBe(0); expect([e.scorer!.man.name, e.scorer!.count]).toEqual(['Mercer', 12]); expect([e.broken!.man.name, e.broken!.count]).toEqual(['Boothroyd', 6]); expect(e.line).toBe('MERCER AND THE BOILERMEN TAKE IT ALL, 12-3');
+    const e = epilogue(s); expect(e.champion).toBe(0); expect([e.scorer!.man.name, e.scorer!.count]).toEqual(['Mercer', 20]); expect([e.broken!.man.name, e.broken!.count]).toEqual(['Boothroyd', 10]); expect(e.line).toBe('MERCER AND THE BOILERMEN TAKE IT ALL, 12-3');
     const q = start(7); while (!isFinal(q)) day(q, score(0, 9), score(0, 2)); close(q, score(5, 1)); expect(mine(q)).toBe(false); expect(epilogue(q).line).toMatch(/^NOT ONE GOAL ALL SEASON\. [A-Z]+ ARE CHAMPIONS$/); expect(epilogue(q).scorer).toBeUndefined();
   });
 });

@@ -1,5 +1,5 @@
-"""Ironport and Vespera wear the armour of men already sculpted, in their own paint: another man's body and face, his own number, name
-and helmet. So do the men without a club, once in our colours and once in those of the club that may sign them instead. Who borrows from whom is written in src/game/sculpt.ts ("iron_two:anvil_twelve")."""
+"""Ironport, Vespera, Valkyrion (frost) and Tarragona (forge) wear the armour of men already sculpted, in their own paint: another man's body and face, his own number, name
+and helmet. So do the boys who come up when a man is sold (21 to 25), the men sold to us, and the men without a club, once in our colours and once in those of the club that may sign them instead. Who borrows from whom is written in src/game/sculpt.ts ("iron_two:anvil_twelve")."""
 import cv2, importlib, numpy as np, retouch as R, bench as B, anvil as A
 def paint(dye, pale, start=135):
     """A colour under the same light as the painting: pale where the painter put a highlight."""
@@ -8,8 +8,10 @@ def paint(dye, pale, start=135):
     return coat
 CLUB = {'iron': dict(dye=paint((.24, .93, 1.42), (.36, .46, .52), 150), cloth=(.66, .8, .98), strip=True, mark=(.2, .7, 1.1)),
         'night': dict(dye=paint((2.0, .5, 1.12), (.62, .38, .52), 130), cloth=(1.16, .78, .98), strip=False, mark=(1.5, .4, .95)),
+        'frost': dict(dye=paint((2.7, 2.62, 2.5), (1.1, 1.1, 1.08), 120), cloth=(.95, .62, .42), strip=False, mark=(1.4, .95, .4)),
+        'forge': dict(dye=paint((.34, 1.16, .92), (.4, .56, .5), 145), cloth=(.6, .74, .8), strip=True, mark=(.15, .62, 1.6)),
         'free': dict(kit=A.kit(ours=True), mark=(1.3, 1.1, .4)), 'anvil': dict(kit=A.kit(), mark=(.3, .28, 1.25))}
-NUMBER = 'zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen'.split()
+NUMBER = 'zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty twentyone twentytwo twentythree twentyfour twentyfive'.split()
 # Three of the men without a club are darker than the painting they borrow.
 SKIN = {14: (.42, .46, .52), 16: (.55, .6, .66), 19: (.46, .5, .56)}
 def tan(im, tone):

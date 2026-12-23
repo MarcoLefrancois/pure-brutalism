@@ -185,9 +185,10 @@ export const INJURY_TICKS = 200;
  * Line synergies. Pack Mentality: while behind, the team runs longer, tackles harder and loses less energy when hit.
  * Heavy Impact: tackles cost more energy, and so injure more. Each starter carried off takes a third of it away.
  * Iron Grip: after a clean save, passes leave faster and hands reach further. Overdrive: a pass cut out sends everybody running.
+ * Glass Cannon: from half time on, level or behind, they run and shoot faster. Bunker Down: while the ball is in their half, tackles cost them less.
  * The notebook gives the pack 10 %; it takes 20 % to bring the Boilermen level with the Anvil (50 % of 1300 matches).
  */
-export const SYNERGY = { pack: 0.2, impact: 0.1, fade: 1 / 3, throw: 0.2, hands: 0.2, grip: 360, drive: 0.08, run: 240 };
+export const SYNERGY = { pack: 0.2, impact: 0.1, fade: 1 / 3, throw: 0.2, hands: 0.2, grip: 360, drive: 0.08, run: 240, dash: 0.03, shot: 0.08, wall: 0.1 };
 const BURST: Partial<Record<Synergy, number>> = { 'Iron Grip': SYNERGY.grip, Overdrive: SYNERGY.run };
 /** Team Chemistry. `level`: where it changes nothing, the first day of a season. `pull`: what the whole scale is worth to a line synergy; `room`: the share of it that opens or shuts the window of the Link-Up Moves. */
 export const CHEMISTRY = { level: 67, pull: 1.6, room: 0.5 };
@@ -195,14 +196,17 @@ const knit = (m: Match, team: 0 | 1) => { const c = m.squads[team].chemistry; re
 /** How much further apart two men may be and still find each other. Exactly 1 outside a season. */
 export const roomOf = (m: Match, team: 0 | 1): number => (1 + knit(m, team) * CHEMISTRY.room) * (team === (m.mood?.team ?? 0) ? m.mood?.room ?? 1 : 1);
 export function synergy(m: Match, team: 0 | 1): number {
-  const name = m.squads[team].synergy, on = name === 'Heavy Impact' || (name === 'Pack Mentality' && m.score[team] < m.score[1 - team]) || m.burst[team] > 0;
+  const name = m.squads[team].synergy, on = name === 'Heavy Impact' || (name === 'Pack Mentality' && m.score[team] < m.score[1 - team]) || (name === 'Glass Cannon' && m.half > 1 && m.score[team] <= m.score[1 - team]) || (name === 'Bunker Down' && m.ball.x * attackDir(m, team) < 0) || m.burst[team] > 0;
   return on ? Math.max(0, 1 - m.lost[team] * SYNERGY.fade) * (1 + knit(m, team)) : 0;
 }
 const pack = (m: Match, team: 0 | 1) => (m.squads[team].synergy === 'Pack Mentality' ? 1 + SYNERGY.pack * synergy(m, team) : 1);
 const impact = (m: Match, team: 0 | 1) => (m.squads[team].synergy === 'Heavy Impact' ? 1 + SYNERGY.impact * synergy(m, team) : 1);
 /** What a burst is worth right now, for the club that has that strength. Exactly 1 for all the others. */
 export const gripOf = (m: Match, team: 0 | 1, by: number) => (m.squads[team].synergy === 'Iron Grip' ? 1 + by * synergy(m, team) : 1);
-const drive = (m: Match, team: 0 | 1) => (m.squads[team].synergy === 'Overdrive' ? 1 + SYNERGY.drive * synergy(m, team) : 1);
+const drive = (m: Match, team: 0 | 1) => { const name = m.squads[team].synergy; return name === 'Overdrive' ? 1 + SYNERGY.drive * synergy(m, team) : name === 'Glass Cannon' ? 1 + SYNERGY.dash * synergy(m, team) : 1; };
+/** How much faster a shot leaves for the glass cannon. */
+export const cannon = (m: Match, team: 0 | 1): number => (m.squads[team].synergy === 'Glass Cannon' ? 1 + SYNERGY.shot * synergy(m, team) : 1);
+const wall = (m: Match, team: 0 | 1) => (m.squads[team].synergy === 'Bunker Down' ? 1 + SYNERGY.wall * synergy(m, team) : 1);
 /** It starts again from the top each time. Told once, when it lights up. */
 function spur(m: Match, team: 0 | 1, name: Synergy): void { if (m.squads[team].synergy !== name) return; if (!m.burst[team] && m.lost[team] < 3) m.events.push({ type: 'rally', team }); m.burst[team] = BURST[name]!; }
 /** Notebook formula: 12 % at zero energy, plus half of the damage beyond it. */
@@ -331,7 +335,7 @@ export function step(m: Match, inputs: (Input | undefined)[], t: Tuning = defaul
   if (live) {
     m.gate++; for (const team of [0, 1] as const) if (m.burst[team] > 0) m.burst[team]--; overloads(m); if (m.loot) loot(m, turnOrder(m)); springs(m); links(m, t);
     // Told once play is on again, so that it never drowns under a goal.
-    for (const team of [0, 1] as const) { const up = m.squads[team].synergy === 'Pack Mentality' && synergy(m, team) > 0; if (up && !m.rally[team]) m.events.push({ type: 'rally', team }); m.rally[team] = up; }
+    for (const team of [0, 1] as const) { const name = m.squads[team].synergy, up = (name === 'Pack Mentality' || name === 'Glass Cannon') && synergy(m, team) > 0; if (up && !m.rally[team]) m.events.push({ type: 'rally', team }); m.rally[team] = up; }
     SHUTTERS.forEach((_, index) => { const b = beat(m, index, 0); if (b === SHUTTER.open - SHUTTER.warn) m.events.push({ type: 'shutter', index, move: 'warn' }); if (b === SHUTTER.open) m.events.push({ type: 'shutter', index, move: 'shut' }); if (b === 0) m.events.push({ type: 'shutter', index, move: 'open' }); });
   }
   const grit = [pack(m, 0), pack(m, 1)], legs = [drive(m, 0), drive(m, 1)];
@@ -461,7 +465,7 @@ function atGoal(m: Match, p: Player, input: Input, speed: number, lob = false): 
 
 /** A man nobody controls who meets the ball mid-stride: goal, mate or breaker, whatever is best in front of him. */
 function instinct(m: Match, p: Player, lob: boolean, input: Input, t: Tuning): Kick {
-  const full = (lob ? t.lobSpeed : t.shotSpeed) * throwOf(p), d = attackDir(m, p.team);
+  const full = (lob ? t.lobSpeed : t.shotSpeed) * throwOf(p) * cannon(m, p.team), d = attackDir(m, p.team);
   const gx = d * ARENA.halfX - p.x, gd = len(gx, p.y);
   if (gd < 25 && (gx * p.fx - p.y * p.fy) / gd > 0.8) return atGoal(m, p, input, full, lob);
   let best = 0.88, aim: Kick = { x: p.fx, y: p.fy, speed: full, lob };
@@ -482,7 +486,7 @@ function instinct(m: Match, p: Player, lob: boolean, input: Input, t: Tuning): K
 
 /** The shot: the goal when he faces it, then a breaker, otherwise straight ahead. `breaker`: the one it is meant for, if any. */
 export function shotOf(m: Match, p: Player, input: Input, t: Tuning, power = 0): Kick & { breaker?: number } {
-  const speed = t.shotSpeed * throwOf(p) * (STRIKE.tap + (STRIKE.full - STRIKE.tap) * power), d = attackDir(m, p.team);
+  const speed = t.shotSpeed * throwOf(p) * cannon(m, p.team) * (STRIKE.tap + (STRIKE.full - STRIKE.tap) * power), d = attackDir(m, p.team);
   const gx = d * ARENA.halfX - p.x, gd = len(gx, p.y);
   if (gd < 27 && (gx * p.fx - p.y * p.fy) / gd > 0.75) return atGoal(m, p, input, speed);
   let best = 0.9, aim: Kick & { breaker?: number } = { x: p.fx, y: p.fy, speed, lob: false };
@@ -681,7 +685,7 @@ const UNTOUCHED = -Infinity;
 function wear(m: Match, p: Player, o: Player, harm = 1): number {
   // Armour from the floor goes with the first tackle. The plate goes instead of the man.
   if (o.piece !== undefined) { const whole = o.piece === BULWARK; shed(m, o); if (whole) return UNTOUCHED; }
-  const damage = (damageOf({ ...p.attr, POW: p.attr.POW * pack(m, p.team) }, o.attr) * impact(m, p.team) * harm) / pack(m, o.team), had = o.energy; o.energy = Math.max(0, had - damage);
+  const damage = (damageOf({ ...p.attr, POW: p.attr.POW * pack(m, p.team) }, o.attr) * impact(m, p.team) * harm) / pack(m, o.team) / wall(m, o.team), had = o.energy; o.energy = Math.max(0, had - damage);
   if (had > 0 && o.energy === 0) m.events.push({ type: 'spent', by: p.id, victim: o.id, x: o.x, y: o.y });
   return damage - had;
 }
@@ -700,7 +704,7 @@ function startLink(m: Match, p: Player, t: Tuning): boolean {
   if (l.kind === RELAY) {
     // The ball leaves from the line of the throw, not from the side it was carried on: the angle has to be true.
     const x = l.x - p.x, y = l.y - p.y, d = len(x, y); m.ball.x = p.x + (x / d) * 0.75; m.ball.y = p.y + (y / d) * 0.75;
-    kick(m, p, p.id, { x: x / d, y: y / d, speed: t.shotSpeed * throwOf(p), lob: false }); m.ball.aftertouch = 0;
+    kick(m, p, p.id, { x: x / d, y: y / d, speed: t.shotSpeed * throwOf(p) * cannon(m, p.team), lob: false }); m.ball.aftertouch = 0;
   }
   return true;
 }

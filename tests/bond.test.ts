@@ -6,10 +6,10 @@ import { CHEMISTRY, SYNERGY, createMatch, roomOf, synergy } from '../src/core/ma
 import { ANVIL, BOILERMEN } from '../src/core/squads';
 
 const NINE = [1, 2, 3, 4, 5, 6, 7, 8, 9], on = (l: number[]) => Object.fromEntries(l.map((n) => [n, 80]));
-const day = (s: Season, men: number[]) => { const l: Sheet = { ...sheet(), spent: [on(men), on(NINE)] }; enter(s, l, true); close(s, { ...sheet(), spent: [on(NINE), on(NINE)] }); };
+const day = (s: Season, men: number[]) => { const l: Sheet = { ...sheet(), spent: [on(men), on(NINE)] }; enter(s, l, true); const other = { ...sheet(), spent: [on(NINE), on(NINE)] } as Sheet; close(s, other, structuredClone(other)); };
 
 describe('team chemistry', () => {
-  it('opens at the level that changes nothing, in the four clubs', () => { const s = blankSeason(1); for (const c of ALL) { expect(chemistry(s, c, NINE)).toBe(CHEMISTRY.level); expect(side(s, c).chemistry).toBe(CHEMISTRY.level); } });
+  it('opens at the level that changes nothing, in every club', () => { const s = blankSeason(1); for (const c of ALL) { expect(chemistry(s, c, NINE)).toBe(CHEMISTRY.level); expect(side(s, c).chemistry).toBe(CHEMISTRY.level); } });
   it('grows with every match played together, for those who played, up to a limit', () => {
     const s = blankSeason(1); day(s, [1, 2, 3, 4, 5, 6, 7, 8, 10]); expect(tie(s, 0, 2, 3)).toBe(BOND.first + 1); expect(tie(s, 0, 2, 9)).toBe(BOND.first); expect(tie(s, 0, 10, 2)).toBe(BOND.bench + 1); expect(tie(s, 0, 2, 10)).toBe(tie(s, 0, 10, 2));
     for (let i = 0; i < 5; i++) day(s, NINE); expect(chemistry(s, 0, NINE)).toBe(100); expect(tie(s, 0, 2, 3)).toBe(BOND.full);
