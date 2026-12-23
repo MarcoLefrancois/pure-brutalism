@@ -1,29 +1,31 @@
 import { describe, expect, it } from 'vitest';
 import { ENERGY, HURT, createMatch } from '../src/core/match';
 import { play } from '../src/core/session';
-import { ABSENT, ALL, CLUBS, DAYS, MISS, REST, allowed, bout, close, enter, fixtures, foeOf, follow, isFinal, kickOff, mine, over, propose, revive, sheet, side, simulate, start, states, table, type Club, type Season, type Sheet } from '../src/core/season';
+import { ABSENT, ALL, CLUBS, DAYS, MISS, QUOTA, REST, RETURN, allowed, bout, close, enter, fixtures, foeOf, follow, isFinal, kickOff, locals, mine, needed, over, propose, revive, sheet, side, simulate, start, states, table, type Club, type Season, type Sheet } from '../src/core/season';
+import { FREE, WANTED } from '../src/core/squads';
 
 const men = (c: Club) => [...CLUBS[c].members, ...CLUBS[c].bench!];
 const score = (a: number, b: number, o: Partial<Sheet> = {}): Sheet => ({ ...sheet(), score: [a, b], ...o });
 /** A day as it would have ended, without playing it. `a` is always for the first club of the match. */
-const day = (s: Season, first: Sheet, other = score(0, 0)) => { enter(s, first, true); close(s, other); };
+const day = (s: Season, first: Sheet, other = score(0, 0)) => { enter(s, first, true); close(s, other, score(0, 0)); };
 const break_ = (s: Season, c: Club, l: [number, boolean][]) => l.forEach(([n, grave]) => { s.men[c][n].miss = grave ? 2 : 1; s.men[c][n].grave = grave; });
 
 describe('the calendar', () => {
-  it('gives every club six matches, two against each other club, one of them at home', () => {
-    const l = Array.from({ length: DAYS }, (_, d) => fixtures(d)).flat(); expect(l).toHaveLength(12);
-    for (const a of ALL) { expect(l.filter((f) => f.includes(a))).toHaveLength(6); for (const b of ALL) if (a !== b) expect(l.filter(([h, v]) => h === a && v === b)).toHaveLength(1); }
-    for (let d = 0; d < DAYS; d++) { expect(new Set(fixtures(d).flat()).size).toBe(4); expect(fixtures(d)[0]).toContain(0); expect(fixtures(d)[0][0] === 0).toBe(d % 2 === 0); }
+  it('gives every club ten matches, two against each other club, one of them at home', () => {
+    const l = Array.from({ length: DAYS }, (_, d) => fixtures(d)).flat(); expect(l).toHaveLength(30);
+    for (const a of ALL) { expect(l.filter((f) => f.includes(a))).toHaveLength(10); for (const b of ALL) if (a !== b) expect(l.filter(([h, v]) => h === a && v === b)).toHaveLength(1); }
+    for (let d = 0; d < DAYS; d++) { expect(new Set(fixtures(d).flat()).size).toBe(6); expect(fixtures(d)[0]).toContain(0); expect(fixtures(d)[0][0] === 0).toBe(d % 2 === 0); }
   });
-  it('gives all forty-eight men their own name', () => { const n = ALL.flatMap((c) => men(c).map((p) => p.name)); expect(n.every(Boolean)).toBe(true); expect(new Set(n).size).toBe(48); });
+  it('gives all seventy-two their own name, and nobody else has it', () => { const n = ALL.flatMap((c) => men(c).map((p) => p.name)); expect(n.every(Boolean)).toBe(true); expect(new Set(n).size).toBe(72); const all = [...n, ...FREE.map((p) => p.name), ...WANTED.map((w) => w.boy.name)]; expect(new Set(all).size).toBe(84); });
+  it('has met everybody once before the return matches', () => { for (const a of ALL) expect(new Set(Array.from({ length: RETURN }, (_, d) => fixtures(d).find((f) => f.includes(a))!.find((c) => c !== a))).size).toBe(5); });
 });
 
 describe('the table', () => {
   const played = (l: [Club, Club, number, number][], seed = 1): Season => ({ ...start(seed), results: l.map(([a, b, x, y]) => ({ ...score(x, y), day: 0, clubs: [a, b], played: false })) });
   const order = (s: Season) => table(s).map((r) => r.club);
-  it('gives three points for a win and one for a draw', () => { const t = table(played([[0, 1, 5, 2], [2, 3, 4, 4]])); expect(t.map((r) => [r.club, r.points])).toEqual([[0, 3], ...t.slice(1).map((r) => [r.club, r.club === 1 ? 0 : 1])]); expect(t[3].club).toBe(1); });
-  it('then looks at the margin', () => expect(order(played([[0, 1, 5, 2], [2, 3, 9, 2]]))).toEqual([2, 0, 1, 3]));
-  it('then at the points scored', () => expect(order(played([[0, 1, 5, 2], [2, 3, 9, 6]]))).toEqual([2, 0, 3, 1]));
+  it('gives three points for a win and one for a draw', () => { const t = table(played([[0, 1, 5, 2], [2, 3, 4, 4]])); expect(t.map((r) => [r.club, r.points])).toEqual([[0, 3], ...t.slice(1).map((r) => [r.club, r.club === 2 || r.club === 3 ? 1 : 0])]); expect(t[5].club).toBe(1); });
+  it('then looks at the margin', () => expect(order(played([[0, 1, 5, 2], [2, 3, 9, 2]]))).toEqual([2, 0, 4, 5, 1, 3]));
+  it('then at the points scored', () => expect(order(played([[0, 1, 5, 2], [2, 3, 9, 6]]))).toEqual([2, 0, 4, 5, 3, 1]));
   it('then at the matches between the clubs still level', () => {
     // Clubs 1 and 2: same points, same margin, same points scored; 2 won their match.
     const s = played([[1, 2, 0, 10], [1, 3, 20, 0], [2, 3, 0, 10], [2, 0, 10, 0], [1, 0, 0, 0], [2, 3, 0, 0]]), t = table(s), [a, b] = [1, 2].map((c) => t.find((r) => r.club === c)!);
@@ -31,7 +33,7 @@ describe('the table', () => {
     const level = played([[1, 2, 0, 10], [1, 3, 20, 0], [2, 3, 10, 10], [2, 0, 0, 0], [1, 0, 0, 0], [1, 3, 0, 0], [3, 2, 0, 0], [1, 0, 0, 0]]), u = table(level), one = u.find((r) => r.club === 1)!, two = u.find((r) => r.club === 2)!;
     expect([one.points, one.scored - one.against, one.scored]).toEqual([two.points, two.scored - two.against, two.scored]); expect(u.indexOf(two)).toBeLessThan(u.indexOf(one));
   });
-  it('then draws lots, the same way all season', () => { const firsts = new Set<number>(); for (let k = 0; k < 40; k++) { const s = played([], k); expect(order(s)).toEqual(order(s)); firsts.add(order(s)[0]); } expect(firsts.size).toBe(4); });
+  it('then draws lots, the same way all season', () => { const firsts = new Set<number>(); for (let k = 0; k < 40; k++) { const s = played([], k); expect(order(s)).toEqual(order(s)); firsts.add(order(s)[0]); } expect(firsts.size).toBe(6); });
 });
 
 describe('what a match leaves in the men', () => {
@@ -73,11 +75,21 @@ describe('the nine', () => {
   it('refuses a man twice, a man too few and a man on a stretcher', () => { const s = start(1); expect(allowed(s, 0, [1, 2, 3, 4, 5, 6, 7, 8, 8])).toBe(false); expect(allowed(s, 0, [1, 2, 3])).toBe(false); expect(allowed(s, 0, [1, 2, 3, 4, 5, 6, 7, 8, 40])).toBe(false); });
 });
 
+describe('the local men', () => {
+  it('are at least four in every club, and two in the nine it sends out', () => { for (const c of ALL) { const s = start(1); expect(locals(s, c)).toBeGreaterThanOrEqual(QUOTA.twelve); expect(locals(s, c, propose(s, c))).toBeGreaterThanOrEqual(QUOTA.nine); } });
+  it('send a nine with one of them back, and find a second one on the bench', () => {
+    const s = start(1); expect(locals(s, 0)).toBe(5); const home = men(0).filter((p) => p.from === CLUBS[0].land).map((p) => p.number), away = men(0).filter((p) => !home.includes(p.number)).map((p) => p.number);
+    expect(allowed(s, 0, [home[0], home[1], ...away.slice(0, 7)])).toBe(true); expect(away).toHaveLength(7); expect(home[0]).toBe(1);
+    // Four of the five are hurt: only one can be asked for.
+    for (const n of home.slice(1)) Object.assign(s.men[0][n], { miss: 2, grave: true }); const st = states(s, 0), up = home.filter((n) => st[n] === 'fit' || st[n] === 'forced').length; expect(needed(s, 0)).toBe(Math.min(2, up)); expect(allowed(s, 0, propose(s, 0))).toBe(true);
+  });
+});
+
 describe('a whole season', () => {
   it('plays itself to the final, and tells the same story from the same seed', { timeout: 60_000 }, () => {
-    const run = (stop: boolean) => { let s = start(77); while (!over(s)) { const again = stop ? revive(JSON.stringify(s))! : s; expect(again).toBeDefined(); s = again; const l = simulate(bout(s, 0)); if (mine(s)) enter(s, l, false); if (isFinal(s)) close(s, mine(s) ? undefined : l); else { if (stop) s = revive(JSON.stringify(s))!; close(s, simulate(bout(s, 1))); } } return s; };
-    const a = run(false), b = run(true); expect(JSON.stringify(b.results)).toBe(JSON.stringify(a.results)); expect(a.results).toHaveLength(13); expect(table(a).every((r) => r.played === 6)).toBe(true);
-    expect(a.results[12].clubs.slice().sort()).toEqual(table(a).slice(0, 2).map((r) => r.club).sort());
+    const run = (stop: boolean) => { let s = start(77); while (!over(s)) { const again = stop ? revive(JSON.stringify(s))! : s; expect(again).toBeDefined(); s = again; const l = simulate(bout(s, 0)); if (mine(s)) enter(s, l, false); if (isFinal(s)) close(s, ...(mine(s) ? [] : [l])); else { if (stop) s = revive(JSON.stringify(s))!; close(s, simulate(bout(s, 1)), simulate(bout(s, 2))); } } return s; };
+    const a = run(false), b = run(true); expect(JSON.stringify(b.results)).toBe(JSON.stringify(a.results)); expect(a.results).toHaveLength(31); expect(table(a).every((r) => r.played === 10)).toBe(true);
+    expect(a.results[30].clubs.slice().sort()).toEqual(table(a).slice(0, 2).map((r) => r.club).sort());
   });
   it('writes a sheet that agrees with the match', { timeout: 60_000 }, () => {
     const s = start(4), b = bout(s, 0), m = kickOff(b), l = sheet(), own = [0, 0], hurt: string[] = [];
@@ -90,6 +102,6 @@ describe('a whole season', () => {
 describe('a saved season', () => {
   it('comes back as it was, and is left aside when any part of it is wrong', () => {
     const s = start(9); day(s, score(10, 0)); s.nine = [1, 2, 3, 4, 5, 6, 7, 8, 9]; expect(revive(JSON.stringify(s))).toEqual(JSON.parse(JSON.stringify(s))); expect(foeOf(s)).toBe(2);
-    for (const bad of [null, '', '{', '[]', '{"seed":1}', JSON.stringify({ ...s, day: 9 }), JSON.stringify({ ...s, day: 2 }), JSON.stringify({ ...s, men: [] }), JSON.stringify({ ...s, nine: [1, 1] }), JSON.stringify({ ...s, results: [{ ...s.results[0], clubs: [0, 7] }, s.results[1]] })]) expect(revive(bad)).toBeUndefined();
+    for (const bad of [null, '', '{', '[]', '{"seed":1}', JSON.stringify({ ...s, day: 12 }), JSON.stringify({ ...s, day: 2 }), JSON.stringify({ ...s, men: [] }), JSON.stringify({ ...s, nine: [1, 1] }), JSON.stringify({ ...s, results: [{ ...s.results[0], clubs: [0, 7] }, s.results[1]] })]) expect(revive(bad)).toBeUndefined();
   });
 });

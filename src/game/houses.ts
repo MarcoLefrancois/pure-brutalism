@@ -1,5 +1,5 @@
 /** The club at home dresses the arena: its emblem on the floor, its boards, its banners, its scarves. Plan, walls and rules never change. */
-export type Club = 'BOILERMEN' | 'ANVIL' | 'IRONPORT' | 'VESPERA';
+export type Club = 'BOILERMEN' | 'ANVIL' | 'IRONPORT' | 'VESPERA' | 'VALKYRION' | 'TARRAGONA';
 type Words = [text: string, ink: string, paper: string];
 export interface House {
   hall: string; /** Written across each end of the floor. */ ends: [string, string]; /** On top of the long walls. */ caps: [string, string];
@@ -43,5 +43,21 @@ export const HOUSES: Record<Club, House> = {
     banners: [['VESPERA', '#b9b2c4', '#3f2769'], ['MIDNIGHT', '#9b78d6', '#17151d'], ['OVERTIME', '#9b78d6', '#17151d'], ['VESPERA', '#b9b2c4', '#3f2769']],
     wash: '#6a4a9c', wheel: '#452a78', mark: '#b7adc9', coat: 0x3f2769, share: 0.34, scarf: 0x482c78, cap: 0x382260,
     emblem: (g, S) => { g.beginPath(); g.arc(0, -0.8 * S, 3 * S, Math.PI / 3, (Math.PI * 5) / 3); g.arc(1.7 * S, -0.8 * S, 2.606 * S, -1.647, 1.647, true); g.closePath(); g.fill(); },
+  },
+  VALKYRION: {
+    hall: 'FROSTFORGE DOME', ends: ['VALKYRION', 'FROSTFORGE DOME'], caps: ['VALKYRION ICEBREAKERS', 'NO ICE HOLDS US.'],
+    boards: [['NOBODY LIGHTS A FIRE', BONE, '#1c2833'], ['VALKYRION ICEBREAKERS', '#cfdde6', COAL], ['NO ICE HOLDS US.', COAL, '#9fb0bc'], ['COLD HANDS, FAST FEET', BONE, '#33485a'], ['FROSTFORGE DOME', '#cfdde6', COAL]],
+    banners: [['VALKYRION', COAL, '#a7b6c0'], ['FROST', '#cfdde6', '#1c2833'], ['BREAK THROUGH', '#cfdde6', '#1c2833'], ['VALKYRION', COAL, '#a7b6c0']],
+    wash: '#7f97a6', wheel: '#465d6e', mark: '#d3dde2', coat: 0x7d8b95, share: 0.3, scarf: 0x91a1ac, cap: 0x6f7e88,
+    // Six blades of frost.
+    emblem: (g, S) => { for (let k = 0; k < 6; k++) { g.save(); g.rotate((k * Math.PI) / 3); shape([[-0.32, 0.55], [0.32, 0.55], [0.32, 1.7], [1.25, 1], [1.25, 1.75], [0.32, 2.5], [0.32, 3.2], [0, 4], [-0.32, 3.2], [-0.32, 2.5], [-1.25, 1.75], [-1.25, 1], [-0.32, 1.7]])(g, S); g.restore(); } },
+  },
+  TARRAGONA: {
+    hall: 'LA FUNDICIÓN', ends: ['TARRAGONA', 'LA FUNDICIÓN'], caps: ['TARRAGONA BASTION', 'THE WALL WAITS.'],
+    boards: [['MOLTEN METAL. KEEP BACK', BONE, '#4a1d0b'], ['TARRAGONA BASTION', '#a9b84a', COAL], ['THE WALL WAITS.', COAL, '#808f33'], ['POURED, NOT BUILT', BONE, '#2f3714'], ['LA FUNDICIÓN', '#e0742a', COAL]],
+    banners: [['TARRAGONA', '#c9cfa4', '#434f18'], ['BASTION', '#e0742a', '#191a14'], ['HOLD', '#e0742a', '#191a14'], ['TARRAGONA', '#c9cfa4', '#434f18']],
+    wash: '#76863a', wheel: '#4c5a1c', mark: '#c67a35', coat: 0x434f18, share: 0.32, scarf: 0x4f5c20, cap: 0x3b4615,
+    // A tower with three teeth and its gate.
+    emblem: shape([[-3, -3.4], [-1.7, -3.4], [-1.7, -2.3], [-0.65, -2.3], [-0.65, -3.4], [0.65, -3.4], [0.65, -2.3], [1.7, -2.3], [1.7, -3.4], [3, -3.4], [3, -1.1], [2.3, -0.5], [2.7, 3], [1, 3], [1, 1.2], [0.6, 0.5], [0, 0.25], [-0.6, 0.5], [-1, 1.2], [-1, 3], [-2.7, 3], [-2.3, -0.5], [-3, -1.1]]),
   },
 };

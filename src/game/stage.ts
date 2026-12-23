@@ -16,10 +16,12 @@ export const KITS = {
   boilermen: { main: 0x125872, dark: 0x14181d, trim: 0xb9b3a4, rim: 0x2fe6ff, steel: 0x5f6164 }, boilermenKeeper: { main: 0x125872, dark: 0x14181d, trim: 0xb9b3a4, rim: 0x2fe6ff, steel: 0x5f6164 },
   anvil: { main: 0x7c1716, dark: 0x160f10, trim: 0xb3a996, rim: 0xff5a32, steel: 0x55555a }, anvilKeeper: { main: 0x7c1716, dark: 0x160f10, trim: 0xb3a996, rim: 0xff5a32, steel: 0x55555a },
 };
-/** The two who joined for The Season. */
+/** Those who joined for The Season. */
 export const GUESTS = {
   IRONPORT: { main: 0x8a5a14, dark: 0x17130d, trim: 0xb3a996, rim: 0xffb648, steel: 0x5a5852 },
   VESPERA: { main: 0x4a2a80, dark: 0x130f1a, trim: 0xb0a8b4, rim: 0xb48cff, steel: 0x55545c },
+  VALKYRION: { main: 0xdfe6ea, dark: 0x111820, trim: 0x39495a, rim: 0xe4f6ff, steel: 0x6a7075 },
+  TARRAGONA: { main: 0x5a6b1c, dark: 0x12140d, trim: 0xb3a996, rim: 0xb9ef3a, steel: 0x57584f },
 } as const;
 export type Quality = 'high' | 'low';
 

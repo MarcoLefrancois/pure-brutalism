@@ -1,10 +1,12 @@
-import type { Club, Result, Season, Sheet } from './season';
-import { CLUBS, FREE, fitted, type Member } from './squads';
+import { ALL, DAYS, QUOTA, type Club, type Result, type Season, type Sheet } from './season';
+import { CLUBS, FREE, WANTED, fitted, local, type Member } from './squads';
 import { COIN_WORTH } from './loot';
 import { LINE, START, roll, type Gauges } from './story';
 
 /** Money between two matches: what the crowd pays, and what a club does with it. Rules only: no screen, no sound, no clock. */
-export const PRICE = { heal: 300, fit: 600, sign: 900 } as const;
+export const PRICE = { heal: 300, fit: 600, sign: 900, transfer: 1500 } as const;
+/** What the man who makes room for a transfer is worth to somebody else. */
+export const RESALE = 400;
 export type Deal = keyof typeof PRICE;
 /** `day`: the match it was bought before. `out`: the man who left to make room. */
 export interface Buy { day: number; club: Club; deal: Deal; number: number; out?: number }
@@ -26,63 +28,77 @@ export function bill(r: Sheet & Pick<Result, 'said'>, at: 0 | 1, air: Gauges = S
 export const paid = (l: Line[]): number => l.reduce((n, q) => n + q[2], 0);
 
 /** Everybody who may be named in the results of a club, whether he is still there or not. */
-export const known = (c: Club): Member[] => [...CLUBS[c].members, ...CLUBS[c].bench!, ...FREE];
+export const known = (c: Club): Member[] => [...CLUBS[c].members, ...CLUBS[c].bench!, ...FREE, ...(c ? [WANTED[c - 1].boy] : WANTED.map((w) => w.man))];
 /** The twelve of a club today: nine who start, then three on the bench. A man signed takes the place of the one who left. */
 export function crew(s: Season, c: Club): Member[] {
-  const all: Member[] = [...CLUBS[c].members, ...CLUBS[c].bench!];
+  const all: Member[] = [...CLUBS[c].members, ...CLUBS[c].bench!], w = WANTED[c - 1]; if (w) all[w.was - 1] = { ...w.man, number: w.was };
   for (const b of s.buys) if (b.club === c && b.deal === 'sign') { const i = all.findIndex((p) => p.number === b.out), on = FREE.find((p) => p.number === b.number); if (i >= 0 && on) all[i] = { ...on, home: all[i].home }; }
+    else if (b.deal === 'transfer') { const q = WANTED[b.number - 21], [out, on] = c ? [c === b.number - 20 ? q.was : -1, q.boy] : [b.out, fitted(q.man)], i = all.findIndex((p) => p.number === out); if (i >= 0) all[i] = { ...on, home: all[i].home, star: false }; }
   const worn = s.buys.filter((b) => b.club === c && b.deal === 'fit').map((b) => b.number); return all.map((p) => (worn.includes(p.number) ? fitted(p) : p));
 }
 
-/** Who is without a club before the match of the day. The same two always meet the same club: they are painted in its colours. */
+/** Who is without a club before the match of the day. The same two always meet the same club, painted in its colours; on the days of the two last clubs there is nobody. */
 export function offer(s: Season): Member | undefined {
-  const pair = s.day % 3, turned = roll(s.seed + 401 + pair)() < 0.5, i = s.day < 6 ? (turned ? (s.day + 3) % 6 : s.day) : 6;
-  return s.day > 6 || s.buys.some((b) => b.deal === 'sign' && b.number === FREE[i].number) ? undefined : FREE[i];
+  const pair = s.day % 5; if (s.day > DAYS || (s.day < DAYS && pair > 2)) return undefined;
+  const turned = roll(s.seed + 401 + pair)() < 0.5, i = s.day < DAYS ? pair + (s.day >= 5 !== turned ? 3 : 0) : 6;
+  return s.buys.some((b) => b.deal === 'sign' && b.number === FREE[i].number) ? undefined : FREE[i];
 }
-export type Refusal = 'money' | 'done' | 'needless' | 'keeper' | 'gone';
+/** Halfway, for two days, the five clubs sell. */
+export const WINDOW = [3, 4];
+export const isOpen = (s: Season): boolean => WINDOW.includes(s.day);
+/** The men for sale today, club by club. Each comes with the implant of his trade: without it, 1,500 credits bought nothing that could be measured. */
+export const market = (s: Season): { club: Club; man: Member; was: number }[] => (isOpen(s) ? WANTED.map((w, i) => ({ club: (i + 1) as Club, man: w.man, was: w.was })).filter((q) => !s.buys.some((b) => b.deal === 'transfer' && b.number === q.man.number)) : []);
+export type Refusal = 'money' | 'done' | 'needless' | 'keeper' | 'gone' | 'hero' | 'quota';
 /** Why this cannot be bought, or nothing when it can. */
 export function refusal(s: Season, c: Club, deal: Deal, number: number, out?: number): Refusal | undefined {
   const all = crew(s, c), p = all.find((q) => q.number === number), shape = s.men[c][number];
-  if (deal === 'sign') { if (offer(s)?.number !== number) return 'gone'; const i = all.findIndex((q) => q.number === out); if (out !== undefined && i <= 0) return i ? 'gone' : 'keeper'; }
+  if (deal === 'sign' || deal === 'transfer') {
+    const on = deal === 'sign' ? offer(s) : c ? undefined : market(s).find((q) => q.man.number === number)?.man; if (on?.number !== number) return 'gone';
+    const i = all.findIndex((q) => q.number === out); if (out !== undefined && i <= 0) return i ? 'gone' : 'keeper'; if (i > 0 && deal === 'transfer' && all[i].star) return 'hero';
+    if (i > 0 && all.filter((q) => local(q === all[i] ? on : q, CLUBS[c])).length < QUOTA.twelve) return 'quota';
+  }
   else if (!p) return 'gone'; else if (deal === 'heal') { if (!shape.miss) return 'needless'; if (shape.healed) return 'done'; } else if (p.implant) return 'done';
   return s.purse[c] < PRICE[deal] ? 'money' : undefined;
 }
 /** Paid at once and for good. Nothing happens when it is refused. */
 export function buy(s: Season, c: Club, deal: Deal, number: number, out?: number): boolean {
-  if (refusal(s, c, deal, number, out) || (deal === 'sign' && out === undefined)) return false;
-  const men = s.men[c]; s.purse[c] -= PRICE[deal]; s.buys.push({ day: s.day, club: c, deal, number, ...(deal === 'sign' && { out }) });
+  const moves = deal === 'sign' || deal === 'transfer'; if (refusal(s, c, deal, number, out) || (moves && out === undefined)) return false;
+  const men = s.men[c]; s.purse[c] -= PRICE[deal]; s.buys.push({ day: s.day, club: c, deal, number, ...(moves && { out }) });
   if (deal === 'heal') { const q = men[number]; q.miss--; if (q.miss) q.healed = true; else { q.grave = false; delete q.healed; } }
-  if (deal === 'sign') { delete men[out!]; men[number] = { energy: 100, miss: 0, grave: false }; if (!c && s.nine) s.nine = s.nine.map((n) => (n === out ? number : n)); }
+  if (deal === 'transfer') { const from = number - 20, { was } = WANTED[from - 1], theirs = s.men[from]; s.purse[0] += RESALE; s.purse[from] += PRICE.transfer; delete men[out!]; men[number] = theirs[was]; delete theirs[was]; theirs[number] = { energy: 100, miss: 0, grave: false }; }
+  if (deal === 'sign') { delete men[out!]; men[number] = { energy: 100, miss: 0, grave: false }; }
+  if (moves && !c && s.nine) s.nine = s.nine.map((n) => (n === out ? number : n));
   return true;
 }
 
-/** Whom a club gives up for a new man: never its keeper nor the name on the poster. The one hurt for longest, then the most tired. */
+/** Whom a club gives up for a new man: never its keeper, the name on the poster nor the man everybody wants. The one hurt for longest, then the most tired. */
 export function spare(s: Season, c: Club): number {
-  const men = s.men[c]; return crew(s, c).slice(1).filter((p) => !p.star).sort((p, q) => men[q.number].miss - men[p.number].miss || men[p.number].energy - men[q.number].energy)[0].number;
+  const men = s.men[c]; return crew(s, c).slice(1).filter((p) => !p.star && p.number !== WANTED[c - 1]?.was).sort((p, q) => men[q.number].miss - men[p.number].miss || men[p.number].energy - men[q.number].energy)[0].number;
 }
-/** Implants a club buys before it starts saving for a man. */
+/** Implants a club buys before it starts saving for a man: this many at first, one more every three days. Money that sleeps makes a season flat. */
 export const GEARED = 3;
-/** What a club does with its money when nobody chooses for it: its starters on their feet when nobody of the same trade can stand in, its star fitted, then one man of each other trade. */
+/** What a club does with its money when nobody chooses for it: its starters on their feet when nobody of the same trade can stand in, its star fitted, then one man of each other trade, then whoever is left. */
 export function spend(s: Season, c: Club): void {
   const nine = () => crew(s, c).slice(0, 9), spares = crew(s, c).slice(9).filter((q) => !s.men[c][q.number].miss), hurt = nine().filter((p) => s.men[c][p.number].miss && (p.star || !spares.some((q) => q.role === p.role))).sort((p, q) => s.men[c][p.number].miss - s.men[c][q.number].miss);
   for (const p of hurt) buy(s, c, 'heal', p.number);
-  for (const p of nine().sort((a, b) => Number(!!b.star) - Number(!!a.star) || ORDER.indexOf(a.role) - ORDER.indexOf(b.role) || a.number - b.number)) { const on = nine().filter((q) => q.implant); if (on.length < GEARED && !s.men[c][p.number].miss && !on.some((q) => q.role === p.role)) buy(s, c, 'fit', p.number); }
+  for (const p of nine().sort((a, b) => Number(!!b.star) - Number(!!a.star) || ORDER.indexOf(a.role) - ORDER.indexOf(b.role) || a.number - b.number)) { const on = nine().filter((q) => q.implant); if (on.length < GEARED + Math.floor(s.day / 3) && !s.men[c][p.number].miss && (on.length >= GEARED || !on.some((q) => q.role === p.role))) buy(s, c, 'fit', p.number); }
 }
 /** What wins matches first, as measured over thousands of them. */
 const ORDER = ['Striker', 'Enforcer', 'Goalkeeper', 'Disruptor', 'Tank', 'Playmaker'];
 /** I leave the free man alone: the club I am about to meet takes him, if it can pay. In a final nobody had time to paint him another armour. */
 export function pass(s: Season, foe: Club): Buy | undefined {
-  const p = offer(s); return s.day < 6 && p && buy(s, foe, 'sign', p.number, spare(s, foe)) ? s.buys[s.buys.length - 1] : undefined;
+  const p = offer(s); return s.day < DAYS && p && buy(s, foe, 'sign', p.number, spare(s, foe)) ? s.buys[s.buys.length - 1] : undefined;
 }
 
-/** A season written before there was any money goes on without a credit in any of the four clubs. */
-export const opened = (s: Season): Season => (s.purse === undefined && s.buys === undefined ? { ...s, purse: [0, 0, 0, 0], buys: [] } : s);
+/** A season written before there was any money goes on without a credit in any club. */
+export const opened = (s: Season): Season => (s.purse === undefined && s.buys === undefined ? { ...s, purse: ALL.map(() => 0), buys: [] } : s);
 /** Every purchase on file holds: the right man, once, by somebody who was there. */
 export function honest(s: Season): boolean {
-  if (!Array.isArray(s.purse) || s.purse.length !== 4 || !s.purse.every((v) => Number.isInteger(v) && v >= 0) || !Array.isArray(s.buys)) return false;
+  if (!Array.isArray(s.purse) || s.purse.length !== ALL.length || !s.purse.every((v) => Number.isInteger(v) && v >= 0) || !Array.isArray(s.buys)) return false;
   const twelve = CLUBS.map((q) => [...q.members, ...q.bench!].map((p) => p.number)), fit = new Set<string>(), signed = new Set<number>(); let day = 0;
   return s.buys.every((b) => {
-    if (!b || !Number.isInteger(b.day) || b.day < day || b.day > s.day || ![0, 1, 2, 3].includes(b.club) || !Object.hasOwn(PRICE, b.deal)) return false; day = b.day; const l = twelve[b.club], k = `${b.club}/${b.number}`;
+    if (!b || !Number.isInteger(b.day) || b.day < day || b.day > s.day || !ALL.includes(b.club) || !Object.hasOwn(PRICE, b.deal)) return false; day = b.day; const l = twelve[b.club], k = `${b.club}/${b.number}`;
+    if (b.deal === 'transfer') { const w = WANTED[b.number - 21], i = l.indexOf(b.out!), j = w ? twelve[b.number - 20].indexOf(w.was) : -1; if (b.club || !WINDOW.includes(b.day) || i < 1 || j < 0) return false; l[i] = b.number; twelve[b.number - 20][j] = b.number; fit.add(k); return true; }
     if (b.deal !== 'sign') { if (!l.includes(b.number) || b.out !== undefined || (b.deal === 'fit' && fit.has(k))) return false; if (b.deal === 'fit') fit.add(k); return true; }
     const i = l.indexOf(b.out!); if (i < 1 || signed.has(b.number) || !FREE.some((p) => p.number === b.number)) return false; signed.add(b.number); l[i] = b.number; return true;
   });

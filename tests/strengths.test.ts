@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { NO_INPUT, SYNERGY, createMatch, gripOf, passOf, step, synergy, type Match } from '../src/core/match';
+import { NO_INPUT, SYNERGY, cannon, createMatch, gripOf, shotOf, passOf, step, synergy, type Match } from '../src/core/match';
 import { play } from '../src/core/session';
-import { ANVIL, BOILERMEN, IRONPORT, VESPERA } from '../src/core/squads';
+import { ANVIL, BOILERMEN, IRONPORT, TARRAGONA, VALKYRION, VESPERA } from '../src/core/squads';
 import { defaultTuning } from '../src/core/tuning';
 
 /** Everybody far away and still, the ball loose at the feet of nobody. */
@@ -31,5 +31,22 @@ describe('Overdrive', () => {
     const pace = (on: boolean) => { const m = calm([VESPERA, ANVIL]); if (on) m.burst[0] = SYNERGY.run; const p = m.players[7]; p.x = -10; p.y = 0; for (let i = 0; i < 60; i++) step(m, m.players.map((q) => (q === p ? { ...NO_INPUT, x: 1 } : NO_INPUT))); return Math.hypot(p.vx, p.vy); };
     expect(pace(true) / pace(false)).toBeCloseTo(1 + SYNERGY.drive, 2);
     const m = cut(12); for (let i = 0; i < SYNERGY.run; i++) { expect(synergy(m, 0)).toBe(1); step(m, []); } expect(synergy(m, 0)).toBe(0);
+  });
+});
+
+describe('Glass Cannon', () => {
+  const at = (half: 1 | 2 | 3, score: [number, number]) => { const m = calm([VALKYRION, ANVIL]); m.half = half; m.score = score; return m; };
+  it('waits for the second half, level or behind', () => expect([at(1, [0, 9]), at(2, [0, 9]), at(2, [5, 5]), at(2, [9, 0]), at(3, [5, 5])].map((m) => synergy(m, 0))).toEqual([0, 1, 1, 0, 1]));
+  it('makes them run and shoot faster, and tells it once', () => {
+    const shot = (m: Match) => shotOf(m, m.players[7], NO_INPUT, defaultTuning, 1).speed; expect(shot(at(2, [0, 5])) / shot(at(1, [0, 5]))).toBeCloseTo(1 + SYNERGY.shot); expect(cannon(at(2, [0, 5]), 1)).toBe(1);
+    const pace = (m: Match) => { const p = m.players[7]; p.x = -10; p.y = 0; for (let i = 0; i < 60; i++) step(m, m.players.map((q) => (q === p ? { ...NO_INPUT, x: 1 } : NO_INPUT))); return Math.hypot(p.vx, p.vy); }; expect(pace(at(2, [0, 5])) / pace(at(2, [5, 0]))).toBeCloseTo(1 + SYNERGY.dash, 2);
+    const m = at(2, [0, 5]); let told = 0; for (let i = 0; i < 100; i++) { step(m, []); told += m.events.filter((e) => e.type === 'rally').length; } expect(told).toBe(1);
+  });
+});
+
+describe('Bunker Down', () => {
+  it('holds while the ball is in their half, and tackles cost them less', () => {
+    const cost = (x: number) => { const m = calm([TARRAGONA, ANVIL]), o = m.players[4], p = m.players.find((q) => q.team === 1 && q.role === 'Tank')!; m.ball.x = x; m.ball.y = 14; Object.assign(o, { x: 0, y: 0 }); Object.assign(p, { x: 0.9, y: 0, fx: -1, fy: 0, mode: 'tackle', timer: 12, vx: -9, vy: 0 }); expect(synergy(m, 0)).toBe(x < 0 ? 1 : 0); const had = o.energy; for (let i = 0; i < 10; i++) step(m, []); return had - o.energy; };
+    expect(cost(20)).toBeGreaterThan(5); expect(cost(20) / cost(-20)).toBeCloseTo(1 + SYNERGY.wall);
   });
 });

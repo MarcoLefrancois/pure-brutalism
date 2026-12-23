@@ -420,10 +420,10 @@ const stare = () => { if (screens.now === 'rival' && performance.now() - faced >
 const LEDGER = 'pure-brutalism-season';
 const keepSeason = () => { try { if (season) localStorage.setItem(LEDGER, JSON.stringify(season)); } catch { /* private window */ } };
 const kept = () => { try { return reopen(localStorage.getItem(LEDGER)); } catch { return undefined; } };
-/** The other match of the day, then the day is closed. A season left in the meantime is finished by the next visit. */
+/** The other matches of the day, then the day is closed. A season left in the meantime is finished by the next visit. */
 async function finish(): Promise<void> {
-  const s = season!; desk.wait(); const other = isFinal(s) ? undefined : await away(bout(s, 1)); if (season !== s) return;
-  close(s, other); keepSeason(); desk.show(s, 'day');
+  const s = season!; desk.wait(); const others = isFinal(s) ? [] : await Promise.all([away(bout(s, 1)), away(bout(s, 2))]); if (season !== s) return;
+  close(s, ...others); keepSeason(); desk.show(s, 'day');
 }
 /** My match of the day without me on the floor, or the final I am not in. */
 async function simulated(): Promise<void> {

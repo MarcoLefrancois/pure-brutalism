@@ -19,7 +19,7 @@ export function heatOf(s: Season, a: Club, b: Club, day = s.day): number {
 export function hypeOf(s: Season, c: Club, day = s.day): number {
   let v = START.hype;
   for (const r of s.results) if (r.day < day && r.clubs.includes(c)) {
-    const at = r.clubs[0] === c ? 0 : 1, d = r.score[at] - r.score[1 - at], hot = airOf(s, r.clubs, r.day, r.said?.tone).heat > LINE, blows = hot ? r.hurt.filter((h) => h.team !== at).length : 0;
+    const at = r.clubs[0] === c ? 0 : 1, d = r.score[at] - r.score[1 - at], hot = clamp(heatOf(s, r.clubs[0], r.clubs[1], r.day) + (r.said ? TONES[r.said.tone].now[1] : 0)) > LINE, blows = hot ? r.hurt.filter((h) => h.team !== at).length : 0;
     v = clamp(START.hype + (v - START.hype) * HYPE.keep + (d > 0 ? HYPE.win : d < 0 ? HYPE.loss : 0) + HYPE.goal * Math.min(HYPE.goals, r.goals[at]) + HYPE.move * Math.min(HYPE.moves, r.moves?.[at] ?? 0) + HYPE.blow * Math.min(HYPE.blows, blows) + words(r, 0, at));
   }
   return Math.round(v);

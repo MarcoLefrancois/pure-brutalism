@@ -1,9 +1,9 @@
-import { CLUBS, DAYS, RETURN, allowed, champion, epilogue, foeOf, isFinal, mine, over, propose, side, states, table, today, type Club, type Result, type Season, type State } from '../core/season';
-import { PRICE, bill, buy, crew, known, offer, paid, refusal, type Buy, type Deal, type Line, type Refusal } from '../core/purse';
+import { CLUBS, DAYS, QUOTA, RETURN, allowed, champion, epilogue, foeOf, isFinal, locals, mine, needed, over, propose, side, states, table, today, type Club, type Result, type Season, type State } from '../core/season';
+import { PRICE, RESALE, WINDOW, bill, buy, crew, isOpen, known, market, offer, paid, refusal, type Buy, type Deal, type Line, type Refusal } from '../core/purse';
 import { chemistry, chemistryAfter } from '../core/bond';
 import { airOf, hypeOf } from '../core/air';
 import { LINE } from '../core/story';
-import { FREE, IMPLANTS, type Attributes, type Member } from '../core/squads';
+import { FREE, IMPLANTS, WANTED, local, type Attributes, type Member } from '../core/squads';
 import { pace } from './simulate';
 import { Stick, actionOf, type Action } from './menu';
 
@@ -22,7 +22,7 @@ function turning(r: Result): string {
 }
 const money = (n: number) => n.toLocaleString('en-US'), many = (n: number, one: string, more: string) => `${n} ${n === 1 ? one : more}`;
 const PAID: Record<Line[0], (n: number) => string> = { door: () => 'Gate', goal: (n) => many(n, 'goal', 'goals'), hurt: (n) => many(n, 'man carried off', 'men carried off'), late: () => 'Decided in the last 30 seconds', win: () => 'Win', promise: () => 'Promise kept', rivalry: () => 'Rivalry Night', coins: (n) => `${many(n, 'coin', 'coins')} picked up` };
-const NO: Record<Refusal, string> = { money: 'Not enough credits', done: '', needless: 'Not hurt', keeper: 'The keeper stays', gone: 'Not available' };
+const NO: Record<Refusal, string> = { money: 'Not enough credits', done: '', needless: 'Not hurt', keeper: 'The keeper stays', gone: 'Not available', hero: 'The crowd would riot', quota: 'Too few local men' };
 const points = (l: Partial<Attributes>) => Object.entries(l).map(([k, v]) => `${k} ${v > 0 ? '+' : '−'}${Math.abs(v)}`).join(', ');
 /** The mark of an implant, next to a name. */
 const gear = (p: Member): HTMLElement[] => { if (!p.implant) return []; const e = el('em', '', 'fit'); e.title = p.implant; e.setAttribute('role', 'img'); e.setAttribute('aria-label', p.implant); return [e]; };
@@ -31,10 +31,10 @@ export interface Asks { tick(): void; press(): void; changed(): void; play(): vo
 
 /** Everything between two matches of a season: the table, the nine, and what the day left behind. */
 export class Table {
-  private s!: Season; private view: View = 'table'; private since = 0; private picked = -1; /** In the locker room: the man without a club is being looked at, and what I am about to pay for. */ private signing = false; private asked?: Deal; private sure = false; private busy = false; private readonly stick = new Stick();
+  private s!: Season; private view: View = 'table'; private since = 0; private picked = -1; /** In the locker room: the man from outside I am looking at, by number, and what I am about to pay for. */ private wanted = 0; private asked?: Deal; private sure = false; private busy = false; private readonly stick = new Stick();
   constructor(private readonly on: Asks) {}
   show(s: Season, view: View = 'table'): void { this.s = s; this.view = view; this.busy = false; this.sure = false; this.leave(); this.since = performance.now(); this.stick.arm(); this.draw(); $('season').scrollTop = 0; }
-  private leave(): void { this.picked = -1; this.signing = false; this.asked = undefined; }
+  private leave(): void { this.picked = -1; this.wanted = 0; this.asked = undefined; }
   /** The other matches are being played: nothing to press. */
   wait(): void { this.busy = true; $('season').dataset.busy = 'true'; $('season-acts').replaceChildren(el('p', 'PLAYING…', 'busy')); }
 
@@ -55,7 +55,7 @@ export class Table {
   private table(): void {
     const s = this.s, rows = table(s), last = over(s), body = $('season-body'), hot = mine(s) && airOf(s, today(s)[0]).heat > LINE;
     if (last) { const f = s.results[s.results.length - 1]; this.title(`${CLUBS[champion(s)].short} ARE CHAMPIONS`, `The final: ${CLUBS[f.clubs[0]].short} ${f.score[0]}, ${CLUBS[f.clubs[1]].short} ${f.score[1]}.${f.score[0] === f.score[1] ? ' Nobody scored in overtime: first in the table takes it.' : ''}`); }
-    else if (isFinal(s)) { const [a, b] = today(s)[0]; this.title('THE FINAL', mine(s) ? `One match against ${CLUBS[a ? a : b].club}.` : `${CLUBS[a].short} v ${CLUBS[b].short}. You finished ${['first', 'second', 'third', 'last'][rows.findIndex((r) => !r.club)]}.`); }
+    else if (isFinal(s)) { const [a, b] = today(s)[0]; this.title('THE FINAL', mine(s) ? `One match against ${CLUBS[a ? a : b].club}.` : `${CLUBS[a].short} v ${CLUBS[b].short}. You finished ${['first', 'second', 'third', 'fourth', 'fifth', 'last'][rows.findIndex((r) => !r.club)]}.`); }
     else this.title(`DAY ${s.day + 1} OF ${DAYS}`, `${today(s)[0][0] ? 'Away' : 'At home'} against ${hot ? CLUBS[foeOf(s)].short : CLUBS[foeOf(s)].club}.${s.day >= RETURN && !hot ? ' You have met before.' : ''}`);
     if (hot) $('season-line').prepend(el('b', 'RIVALRY NIGHT. ', 'hot'));
     const t = el('table'), head = el('tr'); [['', ''], ['Club', 'name'], ['Played', 'more'], ['Won', 'more'], ['Drawn', 'more'], ['Lost', 'more'], ['+/−', ''], ['Points', '']].forEach(([h, c]) => head.append(el('th', h, c))); t.append(head);
@@ -69,7 +69,7 @@ export class Table {
     if (mine(s)) {
       const st = states(s, 0), nine = s.nine ?? propose(s, 0), all = crew(s, 0), out = all.filter((p) => st[p.number] === 'light' || st[p.number] === 'grave'), rest = all.slice(0, 9).filter((p) => !nine.includes(p.number) && !out.includes(p));
       const lines = [out.length ? `Hurt: ${out.map((p) => `${p.name}${nine.includes(p.number) ? ' (plays)' : ''}`).join(', ')}.` : 'Nobody is hurt.', rest.length ? `Rested: ${rest.map((p) => `${p.name} (${s.men[0][p.number].energy})`).join(', ')}.` : ''].filter(Boolean);
-      const news = el('p', `${lines.join(' ')} Team Chemistry: ${chemistry(s, 0, nine)}. Theirs: ${side(s, foeOf(s)).chemistry}.`, 'news'); news.append(el('span', ` The higher, the stronger ${CLUBS[0].synergy}.`, 'why')); body.append(this.air(), this.scout(), news); const locker = this.button('LOCKER ROOM', () => { this.leave(); this.view = 'locker'; this.draw(); }); locker.append(el('small', `${money(s.purse[0])} credits`, 'purse'));
+      const news = el('p', `${lines.join(' ')} Team Chemistry: ${chemistry(s, 0, nine)}. Theirs: ${side(s, foeOf(s)).chemistry}.`, 'news'); news.append(el('span', ` The higher, the stronger ${CLUBS[0].synergy}.`, 'why')); body.append(this.air(), this.scout(), news); const locker = this.button('LOCKER ROOM', () => { this.leave(); this.view = 'locker'; this.draw(); }); locker.append(el('small', isOpen(s) ? 'Transfers open' : `${money(s.purse[0])} credits`, 'purse'));
       $('season-acts').append(this.button('PLAY', this.on.play, 'main'), this.button('PICK THE NINE', () => { this.view = 'team'; this.draw(); }), locker, this.button('SIMULATE', this.on.simulate));
       body.append(el('p', 'Simulated, nobody goes easy on you, whatever the difficulty.', 'small'));
     } else $('season-acts').append(this.button('SEE THE RESULT', this.on.simulate, 'main'));
@@ -87,7 +87,7 @@ export class Table {
   /** What the club of the day has bought: seen here before anybody walks out. */
   private scout(): HTMLElement {
     const s = this.s, c = foeOf(s), all = crew(s, c), now = s.buys.filter((b) => b.club === c && b.day === s.day), spent = now.reduce((n, b) => n + PRICE[b.deal], 0), here = (n: number) => all.some((p) => p.number === n), box = tint(el('section', '', 'scout'), c);
-    const l = [...s.buys.filter((b) => b.club === c && b.deal === 'sign').map((b) => `${named(c, b.number)} in, ${named(c, b.out!)} out.`), ...all.filter((p) => p.implant).map((p) => `${p.name}: ${p.implant}.`), ...now.filter((b) => b.deal === 'heal' && here(b.number)).map((b) => `${named(c, b.number)} healed${s.men[c][b.number].miss ? ', still out' : ', plays'}.`)];
+    const l = [...s.buys.filter((b) => b.club === c && b.deal === 'sign').map((b) => `${named(c, b.number)} in, ${named(c, b.out!)} out.`), ...s.buys.filter((b) => b.deal === 'transfer' && b.number === 20 + c).map(() => `${WANTED[c - 1].man.name} sold to you, ${WANTED[c - 1].boy.name} takes over.`), ...all.filter((p) => p.implant).map((p) => `${p.name}: ${p.implant}.`), ...now.filter((b) => b.deal === 'heal' && here(b.number)).map((b) => `${named(c, b.number)} healed${s.men[c][b.number].miss ? ', still out' : ', plays'}.`)];
     box.append(el('b', spent ? `${CLUBS[c].short} SPENT ${money(spent)}` : `${CLUBS[c].short} SPENT NOTHING TODAY`), el('p', l.join(' ') || 'No implant, no new man.')); return box;
   }
   /** I passed, they did not. */
@@ -105,45 +105,52 @@ export class Table {
 
   /** The clinic, the implants and the man without a club. One press shows the bargain, the next one pays. */
   private locker(): void {
-    const s = this.s, all = crew(s, 0), st = states(s, 0), free = offer(s), foe = foeOf(s), have = s.purse[0], signing = this.signing && !!free, man = all.find((p) => p.number === this.picked), panel = el('section', '', 'deal'), body = $('season-body'), acts = $('season-acts');
+    const s = this.s, all = crew(s, 0), st = states(s, 0), free = offer(s), sale = market(s), move = sale.find((q) => q.man.number === this.wanted), on = move?.man ?? (free?.number === this.wanted ? free : undefined), how: Deal = move ? 'transfer' : 'sign', foe = foeOf(s), have = s.purse[0], man = all.find((p) => p.number === this.picked), panel = el('section', '', 'deal'), body = $('season-body'), acts = $('season-acts');
     this.title('LOCKER ROOM', ''); $('season-line').append(el('b', `${money(have)} credits.`, 'purse'), ` Next: ${isFinal(s) ? 'the final' : today(s)[0][0] ? 'away' : 'at home'} against ${CLUBS[foe].short}.`);
     if (free) {
-      const b = el('button', '', 'free'), more = el('small', `Free agent, ${free.role}. Fresh, and better than most.`); if (!isFinal(s)) more.append(el('span', ` Pass, and ${CLUBS[foe].short} may sign him.`, 'aside')); b.append(el('b', `${free.number} ${free.name!.toUpperCase()}`), el('span', money(PRICE.sign), 'price'), more); b.dataset.key = 'free'; b.setAttribute('aria-pressed', String(signing));
-      b.onclick = () => { if (this.busy || performance.now() - this.since < 300) return; this.on.press(); const was = this.signing; this.leave(); this.signing = !was; this.draw('free'); }; body.append(b);
-    } else { const b = s.buys.find((q) => q.deal === 'sign' && q.day === s.day), last = b && FREE.find((p) => p.number === b.number)!; if (b && last) body.append(el('p', `${last.name} has signed with ${b.club ? CLUBS[b.club].short : 'you'}. Nobody else today.`, 'gone')); }
+      const b = el('button', '', 'free'), more = el('small', `Free agent, ${free.role}. Fresh, and better than most.`); if (!isFinal(s)) more.append(el('span', ` Pass, and ${CLUBS[foe].short} may sign him.`, 'aside')); b.append(el('b', `${free.number} ${free.name!.toUpperCase()}`), el('span', money(PRICE.sign), 'price'), more); b.dataset.key = 'free'; b.setAttribute('aria-pressed', String(on === free));
+      b.onclick = () => this.look(free.number, 'free'); body.append(b);
+    } else { const b = s.buys.find((q) => q.deal === 'sign' && q.day === s.day), last = b && FREE.find((p) => p.number === b.number)!; if (b && last) body.append(el('p', `${last.name} has signed with ${b.club ? CLUBS[b.club].short : 'you'}. Nobody else today.`, 'gone')); else if (s.day < WINDOW[0]) body.append(el('p', `The transfer window opens in ${many(WINDOW[0] - s.day, 'day', 'days')}.`, 'gone')); }
+    if (isOpen(s)) {
+      const l = el('section', '', 'market'); l.append(el('h3', `TRANSFER WINDOW${s.day === WINDOW[1] ? ', LAST DAY' : ''}: ${PRICE.transfer} EACH`));
+      for (const q of sale) { const b = tint(el('button'), q.club), role = el('small', q.man.role); role.append(el('span', `, ${CLUBS[q.club].short}`, 'aside')); b.append(el('b', q.man.name!), role); b.dataset.key = `t${q.man.number}`; b.setAttribute('aria-pressed', String(on === q.man)); b.onclick = () => this.look(q.man.number, `t${q.man.number}`); l.append(b); }
+      if (!sale.length) l.append(el('p', 'You have bought them all.')); body.append(l);
+    }
     const say = (head: string, text: string) => panel.append(el('b', head), el('p', text)), ask = this.asked;
     /** First press: what it costs and what is left. Second press: paid. */
     const pay = (deal: Deal, text: string, n: number, out?: number, done = '') => {
-      const no = refusal(s, 0, deal, n, out), b = this.button(no === 'done' ? done : ask === deal ? `SURE? PAY ${PRICE[deal]}` : `${text}, ${PRICE[deal]}`, () => { if (this.asked !== deal) { this.asked = deal; this.since = performance.now(); this.draw(deal); return; } if (buy(s, 0, deal, n, out)) { this.on.changed(); if (deal === 'sign') { this.leave(); this.picked = n; } this.asked = undefined; } this.since = performance.now(); this.draw(String(n)); }, ask === deal ? 'main sure' : 'main');
-      b.dataset.key = deal; b.append(el('small', no ? (no === 'done' ? (deal === 'heal' ? 'Once for each injury' : 'One for each man') : NO[no]) : `leaves ${money(have - PRICE[deal])}`)); (b as HTMLButtonElement).disabled = !!no; acts.append(b);
+      const no = refusal(s, 0, deal, n, out), b = this.button(no === 'done' ? done : ask === deal ? `SURE? PAY ${PRICE[deal]}` : `${text}, ${PRICE[deal]}`, () => { if (this.asked !== deal) { this.asked = deal; this.since = performance.now(); this.draw(deal); return; } if (buy(s, 0, deal, n, out)) { this.on.changed(); if (out !== undefined) { this.leave(); this.picked = n; } this.asked = undefined; } this.since = performance.now(); this.draw(String(n)); }, ask === deal ? 'main sure' : 'main');
+      b.dataset.key = deal; b.append(el('small', no ? (no === 'done' ? (deal === 'heal' ? 'Once for each injury' : 'One for each man') : NO[no]) : `leaves ${money(have - PRICE[deal] + (deal === 'transfer' ? RESALE : 0))}`)); (b as HTMLButtonElement).disabled = !!no; acts.append(b);
     };
-    if (signing) {
-      if (!man) say('WHO LEAVES?', `${free.name} takes his place until the season ends. The keeper stays.`);
-      else { say(`${free.name!.toUpperCase()} IN, ${man.name!.toUpperCase()} OUT`, `${man.name} is gone for the season${man.implant ? `, and his ${man.implant} with him` : ''}. Team Chemistry: ${side(s, 0, s.nine).chemistry} now, ${chemistryAfter(s, 0, free.number, man.number)} with ${free.name}. ${ask ? 'Nothing is ever paid back.' : ''}`.trim()); pay('sign', `SIGN ${free.name!.toUpperCase()}`, free.number, man.number); }
+    if (on) {
+      const shape = move && s.men[move.club][move.was], there = locals(s, 0) - (man && local(man, CLUBS[0]) ? 1 : 0) + (local(on, CLUBS[0]) ? 1 : 0);
+      if (!man) say('WHO LEAVES?', move ? `${on.name}, ${on.role}, from ${on.from}. ${shape!.miss ? `Hurt: out for ${many(shape!.miss, 'match', 'matches')}` : `Energy: ${shape!.energy}`}. Comes with ${IMPLANTS[on.role].name}. Whoever leaves is sold for ${RESALE}. The keeper and ${all.find((p) => p.star)?.name ?? 'the star'} stay.` : `${on.name} takes his place until the season ends. The keeper stays.`);
+      else { say(`${on.name!.toUpperCase()} IN, ${man.name!.toUpperCase()} OUT`, `${man.name} is ${move ? `sold for ${RESALE}` : 'gone for the season'}${man.implant ? `, and his ${man.implant} with him` : ''}. Team Chemistry: ${side(s, 0, s.nine).chemistry} now${there < QUOTA.twelve ? '' : `, ${chemistryAfter(s, 0, on.number, man.number, how)} with ${on.name}`}. Local men: ${there}, at least ${QUOTA.twelve}. ${ask ? 'Nothing is ever paid back.' : ''}`.trim()); pay(how, `${move ? 'BUY' : 'SIGN'} ${on.name!.toUpperCase()}`, on.number, man.number); }
     } else if (man) {
       const m = s.men[0][man.number], i = IMPLANTS[man.role], out = many(m.miss, 'match', 'matches'), name = man.name!.toUpperCase();
-      if (ask === 'heal') say(`${name}, OUT FOR ${out.toUpperCase()}`, m.miss > 1 ? 'The clinic takes one match off. He still misses the next one.' : 'He plays the next match, as good as new.');
+      if (ask === 'heal') say(`${name}, OUT FOR ${out.toUpperCase()}`, m.miss > 1 ? 'The clinic takes one match off. The next one is still missed.' : 'Back for the next match, as good as new.');
       else if (man.implant) say(`${name} WEARS ${man.implant.toUpperCase()}`, `${i.says} ${points(i.gain)}; ${points(i.loss)}.`);
       else say(ask === 'fit' ? `${i.name.toUpperCase()} FOR ${name}` : m.miss ? `${name}, OUT FOR ${out.toUpperCase()}` : `${name}: ${i.name.toUpperCase()}`, `${m.miss && ask !== 'fit' ? `${m.healed ? 'The clinic has done what it can.' : 'The clinic takes one match off.'} ${i.name}: ` : ''}${i.says} ${points(i.gain)}; ${points(i.loss)}.${ask === 'fit' ? ' For good.' : ''}`);
       if (m.miss) pay('heal', 'HEAL', man.number, undefined, 'HEALED'); pay('fit', 'IMPLANT', man.number, undefined, 'FITTED');
     } else say('WHAT DO YOU NEED?', `Press a man. Heal, ${PRICE.heal}: one match less to sit out. Implant, ${PRICE.fit}: something gained, something lost, for the season.`);
-    const box = el('div', '', 'men'); box.append(...all.map((p, i) => { const b = this.card(p, st[p.number], () => { this.asked = undefined; this.picked = this.picked === p.number ? -1 : p.number; this.draw(String(p.number)); }); (b as HTMLButtonElement).disabled = signing && !i; return b; }));
+    const box = el('div', '', 'men'); box.append(...all.map((p, i) => { const b = this.card(p, st[p.number], () => { this.asked = undefined; this.picked = this.picked === p.number ? -1 : p.number; this.draw(String(p.number)); }); (b as HTMLButtonElement).disabled = !!on && (!i || (!!move && !!p.star)); return b; }));
     body.append(panel, box); acts.append(this.button('DONE', () => { this.leave(); this.view = 'table'; this.draw(); }, acts.childElementCount ? '' : 'main'));
   }
+  private look(n: number, key: string): void { if (this.busy || performance.now() - this.since < 300) return; this.on.press(); const was = this.wanted; this.leave(); this.wanted = was === n ? 0 : n; this.draw(key); }
   /** A man, what he has left and what is wrong with him. */
   private card(p: Member, state: State, go: () => void, on = false, note = ''): HTMLElement {
-    const WORDS: Record<State, string> = { fit: '', light: on ? 'Plays hurt' : 'Light injury', grave: '', forced: 'Plays hurt, nobody left' }, m = this.s.men[0][p.number], b = el('button'), bar = el('i'), word = state === 'grave' ? `Out, ${many(m.miss, 'match', 'matches')}` : WORDS[state], name = el('b', `${p.number} ${p.name}`);
-    name.append(...gear(p)); bar.style.setProperty('--left', `${m.energy}%`); bar.dataset.state = m.energy < 40 ? 'low' : m.energy < 70 ? 'tired' : 'fresh'; b.append(name, el('span', String(m.energy)), el('small', word ? `${p.role}. ${word}` : p.role, word ? 'hurt' : ''), bar); if (note) b.append(el('small', note, 'bond'));
+    const from = local(p, CLUBS[0]) ? p.role : `${p.role}, ${p.from}`, WORDS: Record<State, string> = { fit: '', light: on ? 'Plays hurt' : 'Light injury', grave: '', forced: 'Plays hurt, nobody left' }, m = this.s.men[0][p.number], b = el('button'), bar = el('i'), word = state === 'grave' ? `Out, ${many(m.miss, 'match', 'matches')}` : WORDS[state], name = el('b', `${p.number} ${p.name}`);
+    name.append(...gear(p)); bar.style.setProperty('--left', `${m.energy}%`); bar.dataset.state = m.energy < 40 ? 'low' : m.energy < 70 ? 'tired' : 'fresh'; b.append(name, el('span', String(m.energy)), el('small', word ? `${p.role}. ${word}` : from, word ? 'hurt' : ''), bar); if (note) b.append(el('small', note, 'bond'));
     b.dataset.key = String(p.number); b.setAttribute('aria-pressed', String(this.picked === p.number)); b.onclick = () => { if (this.busy || performance.now() - this.since < 300) return; this.on.press(); go(); }; return b;
   }
 
   /** A man of the nine, then the one who takes his place. In either order. */
   private team(): void {
     const s = this.s, st = states(s, 0), nine = s.nine ?? propose(s, 0), all = crew(s, 0), others = all.filter((p) => !nine.includes(p.number));
-    this.title('YOUR NINE', `Chemistry ${chemistry(s, 0, nine)}. ${this.picked < 0 ? 'Press a man, then who replaces him.' : `Who replaces ${named(0, this.picked)}?`}`);
+    this.title('YOUR NINE', `Chemistry ${chemistry(s, 0, nine)}. Local men: ${locals(s, 0, nine)}, at least ${needed(s, 0)}. ${this.picked < 0 ? 'Press a man, then who replaces him.' : `Who replaces ${named(0, this.picked)}?`}`);
     const now = chemistry(s, 0, nine);
     /** What the change would do to the nine, said before it is made. */
-    const note = (n: number, on: boolean) => { const old = this.picked; if (old < 0 || old === n || nine.includes(old) === on || st[n] === 'grave' || st[old] === 'grave') return ''; const [off, by] = on ? [n, old] : [old, n], d = chemistry(s, 0, nine.map((q) => (q === off ? by : q))) - now; return `Chemistry ${d > 0 ? '+' : d < 0 ? '−' : '±'}${Math.abs(d)}`; };
+    const note = (n: number, on: boolean) => { const old = this.picked; if (old < 0 || old === n || nine.includes(old) === on || st[n] === 'grave' || st[old] === 'grave') return ''; const [off, by] = on ? [n, old] : [old, n], next = nine.map((q) => (q === off ? by : q)); if (locals(s, 0, next) < needed(s, 0)) return 'Too few local men'; const d = chemistry(s, 0, next) - now; return `Chemistry ${d > 0 ? '+' : d < 0 ? '−' : '±'}${Math.abs(d)}`; };
     const card = (n: number, on: boolean) => { const b = this.card(all.find((q) => q.number === n)!, st[n], () => this.pick(n, nine), on, note(n, on)); (b as HTMLButtonElement).disabled = st[n] === 'grave'; return b; };
     const a = el('div', '', 'nine'), z = el('div', '', 'rest'); a.append(el('h3', 'STARTING'), ...nine.map((n) => card(n, true))); z.append(el('h3', 'BENCH'), ...others.map((p) => card(p.number, false))); $('season-body').append(a, z);
     $('season-acts').append(this.button('DONE', () => { this.view = 'table'; this.draw(); }, 'main'), this.button('PROPOSED NINE', () => { delete s.nine; this.picked = -1; this.on.changed(); this.draw(); }));
@@ -177,7 +184,7 @@ export class Table {
   act(a: Action): void {
     if (this.busy) return; const l = this.items, c = l.find((b) => b.classList.contains('on')) ?? l[0]; if (!c) return;
     if (a === 'ok') { c.click(); return; }
-    if (a === 'back') { if (this.view === 'table') this.on.leave(); else { this.on.press(); if (this.view === 'locker' && (this.asked || this.picked >= 0 || this.signing)) { const k = String(this.picked); if (this.asked) this.asked = undefined; else this.leave(); this.draw(k); return; } this.leave(); this.view = 'table'; this.draw(); } return; }
+    if (a === 'back') { if (this.view === 'table') this.on.leave(); else { this.on.press(); if (this.view === 'locker' && (this.asked || this.picked >= 0 || this.wanted)) { const k = String(this.picked); if (this.asked) this.asked = undefined; else this.leave(); this.draw(k); return; } this.leave(); this.view = 'table'; this.draw(); } return; }
     // The nearest button that way, straight ahead first.
     // Measured from edge to edge: between centres, a wide button is far from the one right beside it. Centres only settle a tie.
     const r = c.getBoundingClientRect(), flat = a === 'left' || a === 'right';
