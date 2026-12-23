@@ -482,7 +482,7 @@ const keep = () => { try { localStorage.setItem('pure-brutalism', JSON.stringify
 const setQuality = (q: Quality) => { quality = q; stage.setQuality(q); $('quality').textContent = `Quality: ${q === 'high' ? 'high' : 'low'}`; };
 feel.volume = saved.volume; sound.setVolume(saved.volume); feel.shake = saved.shake; view = saved.view; impact.enabled = saved.slow; if (saved.quality !== quality) setQuality(saved.quality);
 const cycle = (v: number, step: number, max: number) => (v + step + max + 1) % (max + 1);
-const announce = () => { $('go').dataset.about = `Boilermen v Anvil at The Iron Boiler. Two halves of 90 seconds. Difficulty: ${LEVELS[saved.level].name}.`; }; announce();
+const announce = () => { $('go').dataset.about = `Quick match against the Anvil. ${LEVELS[saved.level].name} level.`; }; announce();
 const SHAKES: [number, string][] = [[0, 'Off'], [0.5, 'Low'], [1, 'Full'], [1.5, 'Brutal']];
 const settings: Setting[] = [
   { name: 'Difficulty', value: () => LEVELS[saved.level].name, change: (d) => { saved.level = cycle(saved.level, d, LEVELS.length - 1); announce(); keep(); } },
