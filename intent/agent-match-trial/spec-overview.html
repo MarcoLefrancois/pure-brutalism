@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="spec-sha256" content="4f2a3482a111aa74be679125affe8f52e2b774f24c06989b8276b3110e83d6c5">
+<meta name="generator" content="intent-sdlc render_canvas.py">
+<title>An AI agent plays a whole match</title>
+<style>
+:root{--bg:#faf9f5;--card:#efe9de;--ink:#141413;--muted:#5e5d59;--accent:#b5603f;--ok:#2f8f7d;--line:#d8d2c4}
+@media (prefers-color-scheme: dark){:root{--bg:#1f1e1d;--card:#2b2a27;--ink:#f0eee6;--muted:#b7b5ab;--accent:#e0906f;--ok:#6cc5b2;--line:#45433e}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 system-ui,"Segoe UI",sans-serif;padding:24px 16px}
+.wrap{max-width:1100px;margin:0 auto}
+.kicker{color:var(--accent);font-weight:600;letter-spacing:.04em;font-size:12px;text-transform:uppercase}
+h1{font-size:26px;line-height:1.25;margin:4px 0 4px}
+.sub{color:var(--muted);margin:0 0 14px}
+.status{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+.pill{border:1px solid var(--line);border-radius:999px;padding:2px 10px;font-size:13px}
+.pill.ok{border-color:var(--ok)}.pill.warn{border-color:var(--accent)}
+.summary{background:var(--card);border-left:4px solid var(--accent);padding:12px 16px;margin-bottom:18px}
+.summary p{margin:2px 0}.summary strong.k{color:var(--accent)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.card{background:var(--card);border-radius:10px;padding:14px 16px;min-width:0}
+.card h2{font-size:15px;margin:0 0 6px}
+.card ul{margin:0;padding-left:18px}.card li{margin:2px 0}
+.wide{grid-column:1/-1}
+.diagram{overflow-x:auto;margin:4px 0 10px}.diagram svg{max-width:100%;height:auto}
+.diagram-note{color:var(--muted);font-size:12px;margin:0 0 6px}
+pre.mermaid-source{background:var(--bg);border:1px dashed var(--line);border-radius:8px;padding:10px 12px;margin:0 0 10px;overflow-x:auto;font:13px/1.45 ui-monospace,Consolas,monospace}
+code{font:13px ui-monospace,Consolas,monospace;background:var(--bg);padding:0 4px;border-radius:4px}
+.src{color:var(--muted);font-size:12px;margin-top:16px}
+.full{margin:0 0 18px}
+.full summary{cursor:pointer;color:var(--accent);font-weight:600}
+.full .open{color:var(--muted);font-size:13px;margin:8px 0 6px}
+.full .open a{color:var(--accent)}
+pre.markdown{background:var(--card);border-radius:8px;padding:12px 14px;margin:0;overflow-x:auto;white-space:pre-wrap;font:13px/1.5 ui-monospace,Consolas,monospace}
+@media (max-width:720px){.grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="kicker">Spec · agent-match-trial</div>
+<h1>An AI agent plays a whole match</h1>
+<p class="sub">orders a language model can give, a runner that plays and records matches, a replay in the real game, and a measured answer on quality and cost.</p>
+<div class="status"><span class="pill ok">accepted by Marco on 2026-12-23, keeper's throw after 3 seconds included.</span><span class="pill warn">5 reports ou risques</span><span class="pill">From: intent.md (Marco, accepted 2026-12-23). Status: accepted by Marco, 2026-12-23 ("I accept").</span><span class="pill">Rules applied: repository rules (English only, <code>src/core</code> free of display and replaying identically).</span></div>
+<details class="full"><summary>Version complète (markdown)</summary><p class="open">Le texte intégral de <code>spec.md</code>, détail et sources compris, tel qu'accepté. <a href="spec.md">Ouvrir spec.md</a> (depuis le dossier du chantier) ; on corrige toujours <code>spec.md</code>, puis on régénère ce canevas.</p><pre class="markdown"># Spec: An AI agent plays a whole match
+From: intent.md (Marco, accepted 2026-12-23). Status: accepted by Marco, 2026-12-23 ("I accept").
+Rules applied: repository rules (English only, `src/core` free of display and replaying identically).
+Format: visual
+
+## At a glance
+- **Delivers**: orders a language model can give, a runner that plays and records matches, a replay in the real game, and a measured answer on quality and cost.
+- **Sacrifices**: one call per turn with no memory of earlier turns, one attempt, and no page for colleagues.
+- **Key decision**: a free scripted player proves the orders work before the first dollar is spent.
+- **Status**: accepted by Marco on 2026-12-23, keeper's throw after 3 seconds included.
+
+```mermaid
+flowchart LR
+  S[Team sheet] --&gt; P[Prompt of the turn]
+  M[State of the match] --&gt; P
+  P --&gt; L[Model]
+  L --&gt; O[Orders]
+  O --&gt; G[Match engine, 2 or 3 seconds]
+  G --&gt; M
+  G --&gt; R[Match file]
+  R --&gt; V[Replay in the real game]
+```
+
+| Deferred or risk | Owner |
+| :---- | :---- |
+| C1. The free scripted player may not beat the naive script | Claude |
+| C2. Permission to use the Nmédia key | Marco |
+| C3. A goalkeeper without orders sits on the ball | Marco |
+| C4. Exact models and how the cost is read | Claude |
+| C5. The agents may be too weak to be fun to watch | Marco |
+
+## Requirements
+- **R1. Orders**: for each of its players, the agent can order: go to a point, follow an opponent, go for the ball, tackle or slide on an opponent, carry the ball to a point, pass to a mate, shoot, aim at a Breaker or a Pylon, call a Link-Up. It can also ask for changes.
+- **R2. Two plans**: each player holds one order for when his team has the ball and one for when it does not, and may be told what to do once he holds it himself; the switch is immediate. An order may list several acts: the first one possible is done.
+- **R3. Nothing by himself**: an outfield player without an order goes back to his place and neither tackles, passes nor shoots.
+- **R4. Shared reflexes**: the game goes around obstacles, times an ordered tackle and makes the keeper dive, the same way for both teams. A keeper who holds the ball for 3 seconds without an order throws to his closest free mate.
+- **R5. Turns**: the match stops every 2 or 3 seconds of play, and each time play resumes after a stoppage. The agent always sees itself attacking to the right.
+- **R6. Bad answers**: 30 seconds and one attempt per turn. A wrong order is dropped alone; without a usable answer, the previous orders go on. Both are counted in the report.
+- **R7. Team sheet**: a text file of 300 words at most is added to the prompt; the match file keeps the sheet that was used.
+- **R8. Equal teams**: both sides have the same roles, places and attributes, man for man, bench included, without line synergy. Cyan has the Boilermen's names, red the Anvil's. Ends alternate from one match to the next.
+- **R9. Match file**: seed, teams, sheet, model, orders of each turn, sentences, tokens, cost, time and final state. Played again, it gives the same score.
+- **R10. Replay**: the real game plays a match file without stops, with the agent's sentence at the foot of the screen, 80 characters at most, shown for at least 5 seconds.
+- **R11. Free proof first**: no paid match before a scripted player, using the same orders, wins 5 out of 5 against the naive script.
+- **R12. Spending**: the total is kept across runs; no call leaves if it could take the trial past $10.
+- **R13. Series**: for each of the three models, 5 matches at 3 seconds against the naive script, 1 against the game's AI, and 1 against the game's AI at 2 seconds.
+- **R17. Duels**: after the series, each of the three models plays one match against each of the others, with the default sheet; neither reads the other's sentences. Added by Marco on 2026-12-23 ("Yes, add the three duels between models").
+- **R14. Sheet test**: one model plays the same 3 seeds with two opposite sheets, "press high" and "sit deep"; the report compares where the team stands, its tackles, passes and shots.
+- **R15. Nothing moves elsewhere**: the baseline matches replay identically, and the published build contains neither the runner nor the replay.
+- **R16. No secret**: key and gateway address come from the environment, only the personal key is read, and neither is printed or written to a file.
+
+## Design
+- **Where the orders act**: a match already computes the inputs of all 18 players, then applies them[^1]. A new file in `src/core` replaces the inputs of a team that has orders; the rules stay untouched.
+- **What is reused**: walking around obstacles[^2], the keeper's reflexes[^3], and aiming with its natural imprecision[^4]. A shot from an agent is no more accurate than one from the game's AI.
+- **Changes**: today the game replaces tired players by itself on both sides when nobody plays[^5]. An optional mark on the match turns that off for a team with orders; without the mark, nothing changes.
+- **Turn counter**: it counts ticks of play, so stoppages cost no call. Orders given for a kickoff act once play starts, since the game ignores inputs before that[^6].
+- **Prompt of the turn**: the rules (fixed), the team sheet (fixed), then the state: score, clock, ball, 18 players with position and energy, Breakers, Shutters, Overloads, possible Link-Ups[^7], and what became of the last orders. No history, so the cost of a turn stays flat.
+- **Opponent's words**: never sent to the agent, so one side cannot slip instructions to the other.
+- **Runner**: a command at the root, built like the balancing lab[^8]. Match files go to a folder that Git ignores.
+- **Replay**: a development page only, behind the same switch as the existing debugging hook[^9]. Club colours already exist[^10]; the red side wears the Anvil's armour, names and numbers over identical players, since the armour is painted man by man.
+- **Order of the spending**: one match per model first, to measure its price. If the forecast passes $10, matches are cut in this order: 2 seconds, then the game's AI, then the sheet test. The series goes last.
+
+## How each constraint in the intent is met
+| Constraint | Met by |
+| :---- | :---- |
+| **Who decides**: the agent chooses destinations, sprints, passes, shots, tackle targets, Link-Ups and changes; the game goes around obstacles, times the tackle and makes the keeper dive. | R1, R4 |
+| **No order, no initiative**: a player without orders keeps his place; he does not tackle or shoot by himself. | R3; one exception, the keeper of R4, explained in C3 |
+| **Same rules**: speed, energy, injuries and rebounds apply as they do to a person. | R4: orders become ordinary inputs, the rules are not touched |
+| **Existing matches unchanged**: the recorded baseline matches replay identically. | R15 |
+| **Stage rule**: a system outside the current stage does not get coded; this trial is a written exception, in parallel and apart from the online game. | R15, and a separate branch |
+| **Spending limit**: $10 for the whole trial, on Marco's personal LiteLLM key; the trial stops there. | R12 |
+| **Client budgets**: the LiteLLM keys of clients are never used. | R16 |
+| **Public repository**: no key, company address or colleague's name in it. | R16; match files are ignored by Git |
+| **Out of scope**: the league, the match server, colleagues' agents, live broadcast. | None of them is in the requirements |
+
+## Open questions from the intent
+- Does Nmédia allow this key to pay for a personal game? Marco to confirm before the first paid match. **Deferred** to C2, because only Marco can answer; everything up to R11 is free and can go ahead.
+- What happens when a model answers late, badly or not at all? **Proposed**: R6.
+- Which club does each side wear, so that both teams are equal and still easy to tell apart? **Proposed**: R8, equal men in cyan and in red.
+- How are the matches shared between models and between 2 and 3 seconds per turn, to stay under $10? **Proposed**: R13 and R14, 27 matches. At about 75 turns per match at 3 seconds and 105 at 2 seconds, that is some 2,100 calls, so $10 allows about half a cent per call. The first match of each model tells whether that holds.
+
+## Areas of concern
+- **C1. The free scripted player may not beat the naive script.** The naive script reacts at every step, while orders only change every 3 seconds. The game's AI beats it 60 times out of 60, 121 points to 14, but it reacts at every step too. Owner: Claude. Proposal: if the scripted player fails R11, enrich the orders before paying for anything, and tell Marco if that is not enough.
+- **C2. Permission to use the Nmédia key.** Owner: Marco. Proposal: ask before the first paid match; otherwise, a personal API key with the same $10 limit.
+- **C3. A goalkeeper without orders sits on the ball.** In a trial of 40 matches where one team did nothing at all, someone kept the ball for up to 82 seconds in a row, and the keeper held it 36 % of the time. Owner: Marco. Proposal: the throw after 3 seconds in R4, a small exception to "no order, no initiative".
+- **C4. Exact models and how the cost is read.** This month the key was used with a light GPT and a light Gemini; a light Claude was not seen, and whether the gateway returns the cost of each call is not verified. Owner: Claude. Proposal: check both with one tiny call per model, once C2 is answered; otherwise, compute the cost from tokens and published prices.
+- **C5. The agents may be too weak to be fun to watch.** A turn of 3 seconds is about as long as a possession, and the naive script shows how hard the game's AI hits. Owner: Marco. Proposal: judge on the replay; two agents facing each other matter more to the league than beating the game's AI.
+
+[^1]: `src/core/session.ts:30`
+[^2]: `src/core/ai.ts:63`
+[^3]: `src/core/ai.ts:223`
+[^4]: `src/core/ai.ts:266`
+[^5]: `src/core/match.ts:391`
+[^6]: `src/core/match.ts:323`
+[^7]: `src/core/links.ts:24`
+[^8]: `lab.mjs:3`
+[^9]: `src/game/main.ts:607`
+[^10]: `src/game/colours.ts:6`
+</pre></details>
+<div class="summary"><p><strong class="k">Delivers</strong> : orders a language model can give, a runner that plays and records matches, a replay in the real game, and a measured answer on quality and cost.</p><p><strong class="k">Sacrifices</strong> : one call per turn with no memory of earlier turns, one attempt, and no page for colleagues.</p><p><strong class="k">Key decision</strong> : a free scripted player proves the orders work before the first dollar is spent.</p></div>
+<div class="grid">
+<section class="card wide"><h2>1 · Design</h2><div class="diagram" id="diagram"></div><pre class="mermaid-source" aria-label="Code Mermaid du schéma">flowchart LR
+  S[Team sheet] --&gt; P[Prompt of the turn]
+  M[State of the match] --&gt; P
+  P --&gt; L[Model]
+  L --&gt; O[Orders]
+  O --&gt; G[Match engine, 2 or 3 seconds]
+  G --&gt; M
+  G --&gt; R[Match file]
+  R --&gt; V[Replay in the real game]</pre><p>—</p></section>
+<section class="card wide"><h2>2 · Requirements</h2><ul><li><strong>R1. Orders</strong>: for each of its players, the agent can order: go to a point, follow an opponent, go for the ball, tackle or slide on an opponent, carry the ball to a point, pass to a mate, shoot, aim at a Breaker or a Pylon, call a Link-Up. It can also ask for changes.</li><li><strong>R2. Two plans</strong>: each player holds one order for when his team has the ball and one for when it does not, and may be told what to do once he holds it himself; the switch is immediate. An order may list several acts: the first one possible is done.</li><li><strong>R3. Nothing by himself</strong>: an outfield player without an order goes back to his place and neither tackles, passes nor shoots.</li><li><strong>R4. Shared reflexes</strong>: the game goes around obstacles, times an ordered tackle and makes the keeper dive, the same way for both teams. A keeper who holds the ball for 3 seconds without an order throws to his closest free mate.</li><li><strong>R5. Turns</strong>: the match stops every 2 or 3 seconds of play, and each time play resumes after a stoppage. The agent always sees itself attacking to the right.</li><li><strong>R6. Bad answers</strong>: 30 seconds and one attempt per turn. A wrong order is dropped alone; without a usable answer, the previous orders go on. Both are counted in the report.</li><li><strong>R7. Team sheet</strong>: a text file of 300 words at most is added to the prompt; the match file keeps the sheet that was used.</li><li><strong>R8. Equal teams</strong>: both sides have the same roles, places and attributes, man for man, bench included, without line synergy. Cyan has the Boilermen's names, red the Anvil's. Ends alternate from one match to the next.</li><li><strong>R9. Match file</strong>: seed, teams, sheet, model, orders of each turn, sentences, tokens, cost, time and final state. Played again, it gives the same score.</li><li><strong>R10. Replay</strong>: the real game plays a match file without stops, with the agent's sentence at the foot of the screen, 80 characters at most, shown for at least 5 seconds.</li><li><strong>R11. Free proof first</strong>: no paid match before a scripted player, using the same orders, wins 5 out of 5 against the naive script.</li><li><strong>R12. Spending</strong>: the total is kept across runs; no call leaves if it could take the trial past $10.</li><li><strong>R13. Series</strong>: for each of the three models, 5 matches at 3 seconds against the naive script, 1 against the game's AI, and 1 against the game's AI at 2 seconds.</li><li><strong>R17. Duels</strong>: after the series, each of the three models plays one match against each of the others, with the default sheet; neither reads the other's sentences. Added by Marco on 2026-12-23 ("Yes, add the three duels between models").</li><li><strong>R14. Sheet test</strong>: one model plays the same 3 seeds with two opposite sheets, "press high" and "sit deep"; the report compares where the team stands, its tackles, passes and shots.</li><li><strong>R15. Nothing moves elsewhere</strong>: the baseline matches replay identically, and the published build contains neither the runner nor the replay.</li><li><strong>R16. No secret</strong>: key and gateway address come from the environment, only the personal key is read, and neither is printed or written to a file.</li></ul></section>
+<section class="card"><h2>3 · Deferred or risk</h2><ul><li><strong>C1. The free scripted player may not beat the naive script</strong> : Claude</li><li><strong>C2. Permission to use the Nmédia key</strong> : Marco</li><li><strong>C3. A goalkeeper without orders sits on the ball</strong> : Marco</li><li><strong>C4. Exact models and how the cost is read</strong> : Claude</li><li><strong>C5. The agents may be too weak to be fun to watch</strong> : Marco</li></ul></section>
+<section class="card"><h2>4 · How each constraint in the intent is met</h2><ul><li><strong><em>*Who decides</strong>: the agent chooses destinations, sprints, passes, shots, tackle targets, Link-Ups and changes; the game goes around obstacles, times the tackle and makes the keeper dive.*</em> : R1, R4</li><li><strong><em>*No order, no initiative</strong>: a player without orders keeps his place; he does not tackle or shoot by himself.*</em> : R3; one exception, the keeper of R4, explained in C3</li><li><strong><em>*Same rules</strong>: speed, energy, injuries and rebounds apply as they do to a person.*</em> : R4: orders become ordinary inputs, the rules are not touched</li><li><strong><em>*Existing matches unchanged</strong>: the recorded baseline matches replay identically.*</em> : R15</li><li><strong><em>*Stage rule</strong>: a system outside the current stage does not get coded; this trial is a written exception, in parallel and apart from the online game.*</em> : R15, and a separate branch</li><li><strong><em>*Spending limit</strong>: $10 for the whole trial, on Marco's personal LiteLLM key; the trial stops there.*</em> : R12</li><li><strong><em>*Client budgets</strong>: the LiteLLM keys of clients are never used.*</em> : R16</li><li><strong><em>*Public repository</strong>: no key, company address or colleague's name in it.*</em> : R16; match files are ignored by Git</li><li><strong><em>*Out of scope</strong>: the league, the match server, colleagues' agents, live broadcast.*</em> : None of them is in the requirements</li></ul></section>
+</div>
+<p class="src">Tiré de <code>spec.md</code> (empreinte <code>4f2a3482a111</code>), la source acceptée : les sources (notes de bas de page) et le détail y restent. Généré par <code>render_canvas.py</code> ; ne pas modifier à la main.</p>
+</div>
+<script type="module">
+const source = document.querySelector("pre.mermaid-source");
+const target = document.getElementById("diagram");
+if (source && target) {
+  try {
+    const { default: mermaid } = await import("https://cdn.jsdelivr.net/npm/mermaid@11.4.1/dist/mermaid.esm.min.mjs");
+    const dark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+    mermaid.initialize({ startOnLoad: false, securityLevel: "strict", theme: dark ? "dark" : "neutral" });
+    const { svg } = await mermaid.render("diagram-svg", source.textContent);
+    target.innerHTML = svg;
+    source.hidden = true;
+  } catch (error) {
+    target.innerHTML = '<p class="diagram-note">Schéma non dessiné (Mermaid indisponible) : son code ci-dessous en tient lieu.</p>';
+  }
+}
+</script>
+</body>
+</html>

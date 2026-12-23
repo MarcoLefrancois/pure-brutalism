@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="intent-sha256" content="c156a6b08837591ecfc44a3b9ac77723227c51272897e1a69e49ade26794c551">
+<meta name="generator" content="intent-sdlc render_canvas.py">
+<title>An AI agent plays a whole match</title>
+<style>
+:root{--bg:#faf9f5;--card:#efe9de;--ink:#141413;--muted:#5e5d59;--accent:#b5603f;--ok:#2f8f7d;--line:#d8d2c4}
+@media (prefers-color-scheme: dark){:root{--bg:#1f1e1d;--card:#2b2a27;--ink:#f0eee6;--muted:#b7b5ab;--accent:#e0906f;--ok:#6cc5b2;--line:#45433e}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 system-ui,"Segoe UI",sans-serif;padding:24px 16px}
+.wrap{max-width:1100px;margin:0 auto}
+.kicker{color:var(--accent);font-weight:600;letter-spacing:.04em;font-size:12px;text-transform:uppercase}
+h1{font-size:26px;line-height:1.25;margin:4px 0 4px}
+.sub{color:var(--muted);margin:0 0 14px}
+.status{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+.pill{border:1px solid var(--line);border-radius:999px;padding:2px 10px;font-size:13px}
+.pill.ok{border-color:var(--ok)}.pill.warn{border-color:var(--accent)}
+.summary{background:var(--card);border-left:4px solid var(--accent);padding:12px 16px;margin-bottom:18px}
+.summary p{margin:2px 0}.summary strong.k{color:var(--accent)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.card{background:var(--card);border-radius:10px;padding:14px 16px;min-width:0}
+.card h2{font-size:15px;margin:0 0 6px}
+.card ul{margin:0;padding-left:18px}.card li{margin:2px 0}
+.wide{grid-column:1/-1}
+.diagram{overflow-x:auto;margin:4px 0 10px}.diagram svg{max-width:100%;height:auto}
+.diagram-note{color:var(--muted);font-size:12px;margin:0 0 6px}
+pre.mermaid-source{background:var(--bg);border:1px dashed var(--line);border-radius:8px;padding:10px 12px;margin:0 0 10px;overflow-x:auto;font:13px/1.45 ui-monospace,Consolas,monospace}
+code{font:13px ui-monospace,Consolas,monospace;background:var(--bg);padding:0 4px;border-radius:4px}
+.src{color:var(--muted);font-size:12px;margin-top:16px}
+.full{margin:0 0 18px}
+.full summary{cursor:pointer;color:var(--accent);font-weight:600}
+.full .open{color:var(--muted);font-size:13px;margin:8px 0 6px}
+.full .open a{color:var(--accent)}
+pre.markdown{background:var(--card);border-radius:8px;padding:12px 14px;margin:0;overflow-x:auto;white-space:pre-wrap;font:13px/1.5 ui-monospace,Consolas,monospace}
+@media (max-width:720px){.grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="kicker">Intention · agent-match-trial</div>
+<h1>An AI agent plays a whole match</h1>
+<p class="sub">a language model moves its nine players through a full match, and Marco watches the replay in the real game.</p>
+<div class="status"><span class="pill ok">accepted by Marco on 2026-12-23.</span><span class="pill warn">4 questions ouvertes</span><span class="pill">Author: Marco. Status: accepted by Marco, 2026-12-23 ("I confirm"); team sheet ("Yes, add it") and naive script ("Yes, the naive script") added the same day.</span></div>
+<details class="full"><summary>Version complète (markdown)</summary><p class="open">Le texte intégral de <code>intent.md</code>, détail et sources compris, tel qu'accepté. <a href="intent.md">Ouvrir intent.md</a> (depuis le dossier du chantier) ; on corrige toujours <code>intent.md</code>, puis on régénère ce canevas.</p><pre class="markdown"># Intent: An AI agent plays a whole match
+Author: Marco. Status: accepted by Marco, 2026-12-23 ("I confirm"); team sheet ("Yes, add it") and naive script ("Yes, the naive script") added the same day.
+Format: visual
+
+## At a glance
+- **Delivers**: a language model moves its nine players through a full match, and Marco watches the replay in the real game.
+- **Sacrifices**: the agent may lose to the game's AI; no league, no server for colleagues, nothing in the online game.
+- **Key decision**: the agent chooses where each player goes and what he does; the game only carries out the gesture.
+- **Status**: accepted by Marco on 2026-12-23.
+
+```mermaid
+flowchart LR
+  A[Match stops] --&gt; B[Agent reads the state of the match]
+  B --&gt; C[Agent gives orders to its nine]
+  C --&gt; D[Game carries them out for 2 or 3 seconds]
+  D --&gt; A
+  D --&gt;|full time| E[Replay in the real game]
+  E --&gt; F{Is a league worth it?}
+```
+
+## Problem
+- **Ambition**: Marco wants an office league where his colleagues' AI agents play each other for a championship.
+- **No way in**: today only a person or the game's own AI can play; the match takes one person's input and computes the rest[^1].
+- **Too fast for a model**: the match runs at 60 steps per second[^2], while a language model takes seconds to answer.
+- **Unknown**: nobody has seen a language model place nine players sensibly in this game, nor measured what a match costs.
+
+## Proposed outcome
+- **It plays sensibly**: at least one model wins 5 matches out of 5 against a naive script: the closest man chases the ball, tackles, and shoots from close range.
+- **A real opponent**: each model also plays the game's AI, to be watched; winning is not expected.
+- **Worth watching**: Marco watches the match as a replay in the real game, without the stops, and finds it interesting; a short sentence on screen says what the agent had in mind.
+- **Three models**: three fast ones, one per provider (Claude, GPT, Gemini), so their play can be compared.
+- **Team sheet**: a short text written as a prompt (style, line-up, match plan, orders per player) guides the agent; two opposite sheets show whether the team really plays differently.
+- **Known cost**: tokens, dollars and computing time per match are measured, at 2 then at 3 seconds per turn.
+- **A decision**: Marco can say whether the league is worth framing.
+
+## Affected users and systems
+- **Marco**: runs the matches and watches them.
+- **The game's code**: match AI and replay; people who play online see no change.
+
+## Constraints
+- **Who decides**: the agent chooses destinations, sprints, passes, shots, tackle targets, Link-Ups and changes; the game goes around obstacles, times the tackle and makes the keeper dive.
+- **No order, no initiative**: a player without orders keeps his place; he does not tackle or shoot by himself.
+- **Same rules**: speed, energy, injuries and rebounds apply as they do to a person.
+- **Existing matches unchanged**: the recorded baseline matches replay identically[^3].
+- **Stage rule**: a system outside the current stage does not get coded[^4]; this trial is a written exception, in parallel and apart from the online game.
+- **Spending limit**: $10 for the whole trial, on Marco's personal LiteLLM key; the trial stops there.
+- **Client budgets**: the LiteLLM keys of clients are never used.
+- **Public repository**: no key, company address or colleague's name in it.
+- **Out of scope**: the league, the match server, colleagues' agents, live broadcast.
+
+## Open questions
+- Does Nmédia allow this key to pay for a personal game? Marco to confirm before the first paid match.
+- What happens when a model answers late, badly or not at all?
+- Which club does each side wear, so that both teams are equal and still easy to tell apart?
+- How are the matches shared between models and between 2 and 3 seconds per turn, to stay under $10?
+
+## Detail
+Marco's words, translated from French, 2026-12-23:
+
+- "I would like AI agents to be able to play as the player against other agents. My ambition: start an office league of the game and have my colleagues' AI agents face each other to win the championship."
+- "I would give control of the team to the agent, without a button, it moves the players itself according to the established rules."
+- On the reflexes left to the game: "the game's AI plays in its place at those moments."
+
+Interview, round 1:
+
+- Q1, what makes the trial a success: "A — It plays sensibly and beats a passive agent".
+- Q2, which agent and whose account: "B — Several models through [the company]'s LiteLLM".
+- Q3, how to watch: "A — As a replay in the real game".
+- Q4, place in the roadmap: "A — In parallel, outside the online game"; confidence 5 out of 5.
+
+Interview, round 2:
+
+- Q5, spending limit: "A — $10".
+- Q6, which models: "A — Three fast models, one per provider".
+- Q7, clearly beating a team without orders: "A — 5 wins out of 5 for at least one model". On a coin toss, that happens 3 times in 100.
+- Q7, revised the same day: "Yes, the naive script". In 60 simulated matches, that script beat a team without orders 60 times, 172 points to 1 on average, so the first threshold proved nothing. It lost 60 times out of 60 to the game's AI, 14 to 121.
+- Q8, reading the agent's mind during the replay: "A — Yes, a short sentence on screen".
+
+Idea for the league, outside this trial:
+
+- Marco: "is it possible to plan rewards for those who manage to win with smaller models [...] e.g. Claude Opus 5.5 loses to Gemini Flash 2.5, the player who used Gemini earns more points".
+- Proposed, not decided: compare what each side really spent on the match instead of the model's name. The cost per match measured here will show whether the gaps are wide enough.
+
+- Marco: "could they use prompting to configure their team, or give the agent directives to frame their team or the course of the match?" The team sheet joins the trial; the rest waits for the league.
+- Ideas for the league, proposed: match days with one imposed model, a word limit that shrinks, a token tank per match, a bench to compare two sheets on the same matches, a report after each match, sheets published after each match day, a surprise before kickoff, trophies apart from the points.
+
+Measured on 2026-12-23:
+
+- 600 matches simulated without display took about 26 seconds, in three processes.
+- The ball changes sides about 75 times per match, roughly every 3 seconds.
+- Marco's personal LiteLLM key had enough left for the trial.
+
+[^1]: `src/core/session.ts:28`
+[^2]: `src/core/match.ts:9`
+[^3]: `tests/baseline/same.ts:1`
+[^4]: `speedball:AGENTS.md:4`
+</pre></details>
+<div class="summary"><p><strong class="k">Delivers</strong> : a language model moves its nine players through a full match, and Marco watches the replay in the real game.</p><p><strong class="k">Sacrifices</strong> : the agent may lose to the game's AI; no league, no server for colleagues, nothing in the online game.</p><p><strong class="k">Key decision</strong> : the agent chooses where each player goes and what he does; the game only carries out the gesture.</p></div>
+<div class="grid">
+<section class="card"><h2>1 · Problem</h2><ul><li><strong>Ambition</strong>: Marco wants an office league where his colleagues' AI agents play each other for a championship.</li><li><strong>No way in</strong>: today only a person or the game's own AI can play; the match takes one person's input and computes the rest.</li><li><strong>Too fast for a model</strong>: the match runs at 60 steps per second, while a language model takes seconds to answer.</li><li><strong>Unknown</strong>: nobody has seen a language model place nine players sensibly in this game, nor measured what a match costs.</li></ul></section>
+<section class="card"><h2>2 · Proposed outcome</h2><ul><li><strong>It plays sensibly</strong>: at least one model wins 5 matches out of 5 against a naive script: the closest man chases the ball, tackles, and shoots from close range.</li><li><strong>A real opponent</strong>: each model also plays the game's AI, to be watched; winning is not expected.</li><li><strong>Worth watching</strong>: Marco watches the match as a replay in the real game, without the stops, and finds it interesting; a short sentence on screen says what the agent had in mind.</li><li><strong>Three models</strong>: three fast ones, one per provider (Claude, GPT, Gemini), so their play can be compared.</li><li><strong>Team sheet</strong>: a short text written as a prompt (style, line-up, match plan, orders per player) guides the agent; two opposite sheets show whether the team really plays differently.</li><li><strong>Known cost</strong>: tokens, dollars and computing time per match are measured, at 2 then at 3 seconds per turn.</li><li><strong>A decision</strong>: Marco can say whether the league is worth framing.</li></ul></section>
+<section class="card wide"><h2>3 · Affected users and systems</h2><div class="diagram" id="diagram"></div><pre class="mermaid-source" aria-label="Code Mermaid du schéma">flowchart LR
+  A[Match stops] --&gt; B[Agent reads the state of the match]
+  B --&gt; C[Agent gives orders to its nine]
+  C --&gt; D[Game carries them out for 2 or 3 seconds]
+  D --&gt; A
+  D --&gt;|full time| E[Replay in the real game]
+  E --&gt; F{Is a league worth it?}</pre><ul><li><strong>Marco</strong>: runs the matches and watches them.</li><li><strong>The game's code</strong>: match AI and replay; people who play online see no change.</li></ul></section>
+<section class="card"><h2>4 · Constraints</h2><ul><li><strong>Who decides</strong>: the agent chooses destinations, sprints, passes, shots, tackle targets, Link-Ups and changes; the game goes around obstacles, times the tackle and makes the keeper dive.</li><li><strong>No order, no initiative</strong>: a player without orders keeps his place; he does not tackle or shoot by himself.</li><li><strong>Same rules</strong>: speed, energy, injuries and rebounds apply as they do to a person.</li><li><strong>Existing matches unchanged</strong>: the recorded baseline matches replay identically.</li><li><strong>Stage rule</strong>: a system outside the current stage does not get coded; this trial is a written exception, in parallel and apart from the online game.</li><li><strong>Spending limit</strong>: $10 for the whole trial, on Marco's personal LiteLLM key; the trial stops there.</li><li><strong>Client budgets</strong>: the LiteLLM keys of clients are never used.</li><li><strong>Public repository</strong>: no key, company address or colleague's name in it.</li><li><strong>Out of scope</strong>: the league, the match server, colleagues' agents, live broadcast.</li></ul></section>
+<section class="card"><h2>5 · Open questions</h2><ul><li>Does Nmédia allow this key to pay for a personal game? Marco to confirm before the first paid match.</li><li>What happens when a model answers late, badly or not at all?</li><li>Which club does each side wear, so that both teams are equal and still easy to tell apart?</li><li>How are the matches shared between models and between 2 and 3 seconds per turn, to stay under $10?</li></ul></section>
+</div>
+<p class="src">Tiré de <code>intent.md</code> (empreinte <code>c156a6b08837</code>), la source acceptée : les sources (notes de bas de page) et le détail y restent. Généré par <code>render_canvas.py</code> ; ne pas modifier à la main.</p>
+</div>
+<script type="module">
+const source = document.querySelector("pre.mermaid-source");
+const target = document.getElementById("diagram");
+if (source && target) {
+  try {
+    const { default: mermaid } = await import("https://cdn.jsdelivr.net/npm/mermaid@11.4.1/dist/mermaid.esm.min.mjs");
+    const dark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+    mermaid.initialize({ startOnLoad: false, securityLevel: "strict", theme: dark ? "dark" : "neutral" });
+    const { svg } = await mermaid.render("diagram-svg", source.textContent);
+    target.innerHTML = svg;
+    source.hidden = true;
+  } catch (error) {
+    target.innerHTML = '<p class="diagram-note">Schéma non dessiné (Mermaid indisponible) : son code ci-dessous en tient lieu.</p>';
+  }
+}
+</script>
+</body>
+</html>

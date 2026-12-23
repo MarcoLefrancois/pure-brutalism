@@ -253,7 +253,7 @@ function onEvent(e: GameEvent): void {
 
 function tick(): void {
   const raw = controls.read(), input = view === 'classic' ? turned(raw) : raw, pressed = input.curve && !switchHeld; switchHeld = input.curve;
-  const was = match.phase; prev = now; const orders = play(match, demo ? undefined : input, pressed, tuning); if (watching && was !== 'over') { watching.by.see(orders); if (match.phase === 'over') record(); } now = snap(); if (was !== 'over') count(told, match); if (season && !demo) { follow(log, match); if (match.phase === 'over' && !season.mine) { enter(season, log, true); keepSeason(); } }
+  const was = match.phase; prev = now; const orders = replay ? replay.step() : play(match, demo ? undefined : input, pressed, tuning); if (watching && was !== 'over') { watching.by.see(orders); if (match.phase === 'over') record(); } now = snap(); if (was !== 'over') count(told, match); if (season && !demo) { follow(log, match); if (match.phase === 'over' && !season.mine) { enter(season, log, true); keepSeason(); } }
   // Kickoff teleports everyone: do not interpolate across it.
   if (match.phase === 'kickoff' && was !== 'kickoff') { prev = now; past.length = 0; hurt.fill(0); wake.fill(0); closeUp = 0; scorer = -1; beaten = -1; field(); if (was === 'injury') gantry.park(); if (was !== 'half') say('', ''); else say(match.half === 3 ? 'OVERTIME' : 'SECOND HALF', match.half === 3 ? 'Next point wins' : '', undefined); }
   match.events.forEach(onEvent); if (match.phase === 'play') stage.wear.tread(match.players);
@@ -455,7 +455,9 @@ declare const __BUILD__: string;
 let watching: { by: Watcher; seed: number; kept?: boolean } | undefined;
 function record(): void { if (!watching || watching.kept !== undefined || (match.phase !== 'over' && !watching.by.faults.length)) return; watching.kept = write(watching.by.entry(new Date().toISOString(), __BUILD__, watching.seed, tuning)); }
 addEventListener('error', (e) => watching?.by.error(e.message)); addEventListener('pagehide', record);
-function reset(): void { record(); watching = undefined; told = tally(); halt.close(); recall = false; host(); stage.wear.reset(); hurled.fill(0); beaten = -1; blaze = 0; changes.close(); impact.stop(); { const seed = (Math.random() * 1e9) | 0; match = season && !over(season) && mine(season) ? kickOff(bout(season, 0), seed) : createMatch(seed, [CLUBS[pair[0]], CLUBS[pair[1]]]); if (demo && !season) watching = { by: new Watcher(match), seed }; } match.skill = LEVELS[saved.level].skill; log = sheet(); feed.clear(); paintSides(document.documentElement, match.squads[0].short, match.squads[1].short); marker.material.color.setHex(SIDES[0]); put('name-a', match.squads[0].short); put('name-b', match.squads[1].short); prev = now = snap(); past.length = 0; hurt.fill(0); wake.fill(0); say('', ''); scorer = -1; bank = 0; stage.clean(); gantry.park(); field(); }
+/** A match played by agents, from its file. Development only: ?replay=<name of a file in matches/>. */
+let replay: import('../agent/replay').Replay | undefined;
+function reset(): void { record(); watching = undefined; told = tally(); halt.close(); recall = false; host(); stage.wear.reset(); hurled.fill(0); beaten = -1; blaze = 0; changes.close(); impact.stop(); { const seed = (Math.random() * 1e9) | 0; match = replay ? replay.start() : season && !over(season) && mine(season) ? kickOff(bout(season, 0), seed) : createMatch(seed, [CLUBS[pair[0]], CLUBS[pair[1]]]); if (demo && !season && !replay) watching = { by: new Watcher(match), seed }; } match.skill = LEVELS[saved.level].skill; log = sheet(); feed.clear(); paintSides(document.documentElement, match.squads[0].short, match.squads[1].short); marker.material.color.setHex(SIDES[0]); put('name-a', match.squads[0].short); put('name-b', match.squads[1].short); prev = now = snap(); past.length = 0; hurt.fill(0); wake.fill(0); say('', ''); scorer = -1; bank = 0; stage.clean(); gantry.park(); field(); }
 /** Into the match, past the face of the man who waits for us in it. */
 function face(): void { const f = season && feud(season), r = f && rival(f); if (!r) { open('match'); return; } $('foe-name').textContent = r.man.name.toUpperCase(); $('foe-role').textContent = `${r.man.role}, number ${r.man.number}, ${f.squads[1].club}`; $('foe-why').textContent = why(r); open('rival'); }
 let faced = 0;
@@ -601,4 +603,5 @@ buildPanel();
 gantry.update(1, 0, 0, harness.set(0, 1, 0)); stage.updatePylon(0, 3, 0); draw(0, 0); gantry.park(); if (demo) open('match', true); else open('title');
 requestAnimationFrame(frame);
 
+if (import.meta.env.DEV) { const at = new URLSearchParams(location.search).get('replay'); if (at) import('../agent/replay').then((l) => l.load(at)).then((r) => { replay = r; open('match', true); }, (e: Error) => console.error(e.message)); }
 if (import.meta.env.DEV) Object.assign(window, { __hit: { get match() { return match; }, ball, truth, carry, meter, stage, open, screens, pace, get season() { return season; }, set season(s) { season = s; } } });
