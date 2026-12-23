@@ -36,6 +36,7 @@ import { bout, CLUBS, close, enter, feud, foeOf, follow, isFinal, kickOff, mine,
 import { count, tally } from '../core/tally';
 import type { Club as House } from './houses';
 import { SIDES, paintClubs, paintSides } from './colours';
+import { Versus, honestPair, type Pair } from './versus';
 import { COLORS, GUESTS, KITS, Stage, type Quality } from './stage';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -66,7 +67,7 @@ addEventListener('resize', () => seat());
 const BULK: Record<Role, number> = { Goalkeeper: 1.12, Tank: 1.24, Enforcer: 1.1, Disruptor: 1, Playmaker: 0.93, Striker: 0.93 };
 type Who = { team: 0 | 1; role: Role; number: number; name?: string; club: string; implant?: string };
 const build = (p: Who, i: number) => {
-  const gk = p.role === 'Goalkeeper', kit = p.club in GUESTS ? GUESTS[p.club as keyof typeof GUESTS] : p.team ? (gk ? KITS.anvilKeeper : KITS.anvil) : gk ? KITS.boilermenKeeper : KITS.boilermen;
+  const gk = p.role === 'Goalkeeper', kit = p.club in GUESTS ? GUESTS[p.club as keyof typeof GUESTS] : p.club === 'ANVIL' ? (gk ? KITS.anvilKeeper : KITS.anvil) : gk ? KITS.boilermenKeeper : KITS.boilermen;
   return new Figure({ role: p.role, number: p.number, name: p.name, paint: portrait(p.name, p.club), kit, seed: i }, BULK[p.role], MASS[p.role]);
 };
 /** Everyone who has appeared, the bench included, each built once. `figures` holds who stands in each place right now. */
@@ -86,13 +87,15 @@ function join(who: Who): void {
   f.onLand = () => { const n = nearby(at.x, at.z); sound.land(mass, n); trauma = Math.min(1, Math.max(trauma, (0.2 + 0.16 * mass) * n)); debris.burst(at.x, 0.1, at.z, 10 + Math.round(mass * 10), 4.5, 0x77736e, 0.13 * mass); stage.dust(at.x, at.z, 1.5 + mass); if (mass > 1.05) stage.crack(at.x, at.z, 1.3 + mass * 0.8); };
 }
 /** The bodies of both clubs are there before anybody walks out. */
+/** The two clubs of a quick match, mine first. */
+let pair: Pair = [0, 1];
 let clubs = ''; const playing = (key: string) => match.squads.some((s) => key.startsWith(s.short + '|'));
 const gather = () => {
   crewOf(match).forEach((p) => { if (!cast.has(keyOf(p))) join(p); cast.get(keyOf(p))!.wear(p.implant); });
   const now = match.squads.map((s) => s.short).join(); if (now !== clubs) { clubs = now; for (const [k, f] of cast) if (!playing(k)) { f.root.visible = false; f.rest(); } else if (f.resting) stage.bring(f.material.map, () => { if (playing(k)) f.wake(); }); }
 };
-/** The home club of the day dresses the arena; a final belongs to both. KICK OFF is always played at The Iron Boiler. */
-const host = () => { const [a, b] = season && !over(season) ? today(season)[0].map((c) => CLUBS[c].short as House) : ['BOILERMEN' as House]; stage.host(a, season && isFinal(season) ? b : undefined); };
+/** The home club of the day dresses the arena; a final belongs to both. A quick match is played at my own club's. */
+const host = () => { const [a, b] = season && !over(season) ? today(season)[0].map((c) => CLUBS[c].short as House) : [CLUBS[pair[0]].short as House]; stage.host(a, season && isFinal(season) ? b : undefined); };
 gather(); match.players.forEach((p) => figures.push(cast.get(keyOf(p))!));
 
 /** Puts the right body in each place after a substitution or a new match. */
@@ -444,7 +447,7 @@ function hunted(wide: boolean): void {
 }
 /** The points land on the board: the number jumps in the colour of the club. */
 function bump(team: number): void { const el = $(team ? 'score-b' : 'score-a'); el.classList.remove('up'); void el.offsetWidth; el.classList.add('up'); }
-function reset(): void { told = tally(); halt.close(); recall = false; host(); stage.wear.reset(); hurled.fill(0); beaten = -1; blaze = 0; changes.close(); impact.stop(); { const seed = (Math.random() * 1e9) | 0; match = season && !over(season) && mine(season) ? kickOff(bout(season, 0), seed) : createMatch(seed); } match.skill = LEVELS[saved.level].skill; log = sheet(); feed.clear(); paintSides(document.documentElement, match.squads[0].short, match.squads[1].short); marker.material.color.setHex(SIDES[0]); put('name-a', match.squads[0].short); put('name-b', match.squads[1].short); prev = now = snap(); past.length = 0; hurt.fill(0); wake.fill(0); say('', ''); scorer = -1; bank = 0; stage.clean(); gantry.park(); field(); }
+function reset(): void { told = tally(); halt.close(); recall = false; host(); stage.wear.reset(); hurled.fill(0); beaten = -1; blaze = 0; changes.close(); impact.stop(); { const seed = (Math.random() * 1e9) | 0; match = season && !over(season) && mine(season) ? kickOff(bout(season, 0), seed) : createMatch(seed, [CLUBS[pair[0]], CLUBS[pair[1]]]); } match.skill = LEVELS[saved.level].skill; log = sheet(); feed.clear(); paintSides(document.documentElement, match.squads[0].short, match.squads[1].short); marker.material.color.setHex(SIDES[0]); put('name-a', match.squads[0].short); put('name-b', match.squads[1].short); prev = now = snap(); past.length = 0; hurt.fill(0); wake.fill(0); say('', ''); scorer = -1; bank = 0; stage.clean(); gantry.park(); field(); }
 /** Into the match, past the face of the man who waits for us in it. */
 function face(): void { const f = season && feud(season), r = f && rival(f); if (!r) { open('match'); return; } $('foe-name').textContent = r.man.name.toUpperCase(); $('foe-role').textContent = `${r.man.role}, number ${r.man.number}, ${f.squads[1].club}`; $('foe-why').textContent = why(r); open('rival'); }
 let faced = 0;
@@ -469,30 +472,32 @@ function go(how: typeof going): void { going = how; if (!isFinal(season!) && pas
 /** The match is over and somebody has read the score: on with the season. */
 function onward(): void { if (!season || demo || match.phase !== 'over') return; open('season'); void finish(); }
 function open(to: Screen, watch = false): void {
+  clearTimeout(settling);
   if (to === 'title') season = undefined;
   paused = false; halt.close(); if (to !== 'title') sound.unlock();
   if (to === 'match') { demo = watch; hintLeft = !watch && !touch.on && saved.matches < HINT.matches ? HINT.lasts : 0; if (hintLeft) { saved.matches++; keep(); } hint(); reset(); stage.dry(); stage.crowd.excite(1); sound.clock(true); figures.forEach((f, i) => { f.root.rotation.y = Math.atan2(match.players[i].fx, match.players[i].fy); }); }
   marker.visible = aim.visible = holder.visible = trail.visible = to === 'match'; $('tag').hidden = true;
   if (to !== 'match') { overloads.clear(); lootView.clear(); gantry.park(); reset(); stage.wear.reset(0.5); figures.forEach((f) => { f.root.position.y = 0; }); }
-  if (to === 'rival' || to === 'lineup') figures.forEach((f) => f.cover());
+  if (to === 'rival') figures.forEach((f) => f.cover());
   if (to === 'rival') { faced = performance.now(); screens.face = match.players.findIndex((p) => p.team === 1 && p.number === match.grudge?.number); sound.land(1.6, 1); }
   if (to === 'match' && match.mood) { const { breath, risk, team = 0 } = match.mood; if (breath > 1) { stage.crowd.excite(2.2); sound.packed(); } if (risk) say('RIVALRY NIGHT', breath > 1 ? `The crowd carries ${match.squads[team].short}` : 'Men break more easily'); else say('FULL HOUSE', `The crowd carries ${match.squads[team].short}`, team); }
-  screens.go(to, match); document.body.classList.toggle('demo', demo); controls.drop(); seat(); if (to === 'season') desk.show(season!); if (to === 'tale') tale.show(feud(season!)!); if (to === 'title') menu.arm(); if (to === 'lineup') $('kick').focus();
+  screens.go(to); document.body.classList.toggle('demo', demo); controls.drop(); seat(); if (to === 'season') desk.show(season!); if (to === 'tale') tale.show(feud(season!)!); if (to === 'title') menu.arm(); if (to === 'lineup') versus.show(pair, watch);
 }
 /** How fast the match is fed. The rules see the same ticks at every speed, so nothing in the balance moves; only the time to read and react does. */
 const SPEEDS = [{ name: 'Slow', rate: 0.8 }, { name: 'Medium', rate: 0.9 }, { name: 'Fast', rate: 1 }] as const;
 /** Kept between visits. A blocked or damaged store falls back to the defaults. */
 paintClubs(document.documentElement);
-const saved = { matches: 0, level: 0, speed: 1, volume: 0.8, shake: 1, view: 'classic' as 'broadcast' | 'classic', quality: 'high' as Quality, slow: !matchMedia('(prefers-reduced-motion: reduce)').matches };
-try { const o = JSON.parse(localStorage.getItem('pure-brutalism') ?? '{}'); if (o.matches > 0) saved.matches = o.matches; if (LEVELS[o.level]) saved.level = o.level; if (SPEEDS[o.speed]) saved.speed = o.speed; if (o.volume >= 0 && o.volume <= 1) saved.volume = o.volume; if (o.shake >= 0 && o.shake <= 1.5) saved.shake = o.shake; if (o.view === 'classic') saved.view = 'classic'; if (o.quality === 'low') saved.quality = 'low'; if (typeof o.slow === 'boolean') saved.slow = o.slow; } catch { /* defaults */ }
+const saved = { pair: [0, 1] as Pair, matches: 0, level: 0, speed: 1, volume: 0.8, shake: 1, view: 'classic' as 'broadcast' | 'classic', quality: 'high' as Quality, slow: !matchMedia('(prefers-reduced-motion: reduce)').matches };
+try { const o = JSON.parse(localStorage.getItem('pure-brutalism') ?? '{}'); if (o.matches > 0) saved.matches = o.matches; if (LEVELS[o.level]) saved.level = o.level; pair = saved.pair = honestPair(o.pair); if (SPEEDS[o.speed]) saved.speed = o.speed; if (o.volume >= 0 && o.volume <= 1) saved.volume = o.volume; if (o.shake >= 0 && o.shake <= 1.5) saved.shake = o.shake; if (o.view === 'classic') saved.view = 'classic'; if (o.quality === 'low') saved.quality = 'low'; if (typeof o.slow === 'boolean') saved.slow = o.slow; } catch { /* defaults */ }
 const keep = () => { try { localStorage.setItem('pure-brutalism', JSON.stringify(saved)); } catch { /* private window */ } };
 const setQuality = (q: Quality) => { quality = q; stage.setQuality(q); $('quality').textContent = `Quality: ${q === 'high' ? 'high' : 'low'}`; };
 feel.volume = saved.volume; sound.setVolume(saved.volume); feel.shake = saved.shake; view = saved.view; impact.enabled = saved.slow; if (saved.quality !== quality) setQuality(saved.quality);
 const cycle = (v: number, step: number, max: number) => (v + step + max + 1) % (max + 1);
-const announce = () => { $('go').dataset.about = `Quick match against the Anvil. ${LEVELS[saved.level].name} level.`; }; announce();
+/** Up or down the levels, for the settings and for the screen before a match. */
+const level = (d: number): string => { if (d) { saved.level = cycle(saved.level, d, LEVELS.length - 1); keep(); } return LEVELS[saved.level].name; };
 const SHAKES: [number, string][] = [[0, 'Off'], [0.5, 'Low'], [1, 'Full'], [1.5, 'Brutal']];
 const settings: Setting[] = [
-  { name: 'Difficulty', value: () => LEVELS[saved.level].name, change: (d) => { saved.level = cycle(saved.level, d, LEVELS.length - 1); announce(); keep(); } },
+  { name: 'Difficulty', value: () => LEVELS[saved.level].name, change: (d) => { level(d); } },
   { name: 'Game speed', value: () => SPEEDS[saved.speed].name, change: (d) => { saved.speed = cycle(saved.speed, d, SPEEDS.length - 1); keep(); } },
   { name: 'Volume', value: () => `${Math.round(saved.volume * 10)} / 10`, change: (d) => { saved.volume = cycle(Math.round(saved.volume * 10), d, 10) / 10; feel.volume = saved.volume; sound.setVolume(saved.volume); keep(); } },
   { name: 'Screen shake', value: () => SHAKES.find(([v]) => v === saved.shake)?.[1] ?? 'Full', change: (d) => { saved.shake = SHAKES[cycle(Math.max(0, SHAKES.findIndex(([v]) => v === saved.shake)), d, 3)][0]; feel.shake = saved.shake; keep(); } },
@@ -500,7 +505,7 @@ const settings: Setting[] = [
   { name: 'Impact Cam', value: () => (saved.slow ? 'On' : 'Off'), change: () => { impact.enabled = saved.slow = !saved.slow; keep(); } },
   { name: 'Graphics', value: () => (quality === 'high' ? 'High' : 'Low'), change: () => { chosen = true; saved.quality = quality === 'high' ? 'low' : 'high'; setQuality(saved.quality); keep(); } },
 ];
-const menu = new Menu(settings, { start: () => open('lineup'), season: () => { season = kept() ?? start((Math.random() * 1e9) | 0); keepSeason(); if (season.mine) { open('season'); void finish(); } else open('season'); }, watch: () => open('match', true), tick: () => { sound.unlock(); sound.step(1.3, 0.8); }, press: () => { sound.unlock(); sound.tackle(false, 0.7); } });
+const menu = new Menu(settings, { start: () => open('lineup'), season: () => { season = kept() ?? start((Math.random() * 1e9) | 0); keepSeason(); if (season.mine) { open('season'); void finish(); } else open('season'); }, watch: () => open('lineup', true), tick: () => { sound.unlock(); sound.step(1.3, 0.8); }, press: () => { sound.unlock(); sound.tackle(false, 0.7); } });
 /** The difficulty is set at the kick-off: it is not offered in the middle of a match. */
 const halt = new Halt(settings.filter((s) => s.name !== 'Difficulty'), {
   tick: () => sound.step(1.3, 0.8), press: () => sound.tackle(false, 0.7), resume: () => pause(false), bench: () => { pause(false); recall = true; changes.open(match); }, restart: () => { paused = false; again(); },
@@ -509,27 +514,32 @@ const halt = new Halt(settings.filter((s) => s.name !== 'Difficulty'), {
 const tale = new Tale({ tick: () => sound.step(1.3, 0.8), press: () => sound.tackle(false, 0.7), speak: (t) => { season!.tone = t; keepSeason(); go(going); }, leave: () => open('season') });
 const desk = new Table({ tick: () => sound.step(1.3, 0.8), press: () => sound.tackle(false, 0.7), changed: () => keepSeason(), play: () => go('play'), simulate: () => { if (mine(season!)) go('simulate'); else void simulated(); }, onward: () => go(going), fresh: () => { season = start((Math.random() * 1e9) | 0); keepSeason(); open('season'); }, leave: () => open('title') });
 $('foe').parentElement!.addEventListener('pointerdown', stare);
-let padS = true, padA = true, padB = true, padV = true;
+let padS = true, padA = true, padV = true;
 function menuPad(t: number): void {
-  const g = [...navigator.getGamepads()].find((q) => q?.connected) ?? undefined, a = !!g?.buttons[0]?.pressed, b = !!g?.buttons[1]?.pressed;
-  if (screens.now === 'title') menu.pad(g, t); else if (screens.now === 'lineup') { if (a && !padA) open('match'); else if (b && !padB) open('title'); }
+  const g = [...navigator.getGamepads()].find((q) => q?.connected) ?? undefined, a = !!g?.buttons[0]?.pressed;
+  if (screens.now === 'title') menu.pad(g, t); else if (screens.now === 'lineup') versus.pad(g, t);
   else if (screens.now === 'tale') tale.pad(g, t); else if (screens.now === 'season') desk.pad(g, t); else if (screens.now === 'rival') { if (a && !padA) stare(); } else if (halt.on) halt.pad(g, t); else if (match.phase === 'over') { if (a && !padA) skip(); }
   else if (changes.on) changes.pad(g, t); else if (g?.buttons[8]?.pressed && !padV && !demo && !paused) changes.open(match);
   else if (g?.buttons[9]?.pressed && !padS) pause(true);
-  padS = !!g?.buttons[9]?.pressed; padA = a; padB = b; padV = !!g?.buttons[8]?.pressed;
+  padS = !!g?.buttons[9]?.pressed; padA = a; padV = !!g?.buttons[8]?.pressed;
 }
 /** The address bar eats a fifth of a phone lying down. Where the browser refuses, nothing changes. */
 const fill = () => { if (touch.on && !document.fullscreenElement) void document.documentElement.requestFullscreen?.({ navigationUI: 'hide' }).catch(() => {}); };
-$('kick').onclick = () => { fill(); open('match'); }; $('back').onclick = () => open('title');
+/** Once a club has stayed on show for a moment, its men and its arena get ready behind the page. */
+let settling = 0;
+const versus = new Versus({
+  tick: () => sound.step(1.3, 0.8), press: () => sound.tackle(false, 0.7), level, go: (watch) => { fill(); open('match', watch); }, leave: () => open('title'),
+  changed: (p) => { pair = saved.pair = p; keep(); paintSides(document.documentElement, CLUBS[p[0]].short, CLUBS[p[1]].short); clearTimeout(settling); settling = window.setTimeout(() => { reset(); figures.forEach((f) => { f.root.visible = false; }); }, 400); },
+});
 addEventListener('keydown', (e) => {
   if (screens.now === 'title') { menu.key(e); return; }
+  if (screens.now === 'lineup') { versus.key(e); return; }
   if (screens.now === 'tale') { tale.key(e); return; }
   if (screens.now === 'season') { desk.key(e); return; }
   if (screens.now === 'rival') { if (e.code === 'Escape') open('title'); else if (!e.repeat && (e.code === 'Space' || e.code === 'Enter')) { e.preventDefault(); stare(); } return; }
   if (changes.on) { changes.key(e); return; }
   if (halt.on) { halt.key(e); return; }
   if (e.repeat) return;
-  if (screens.staged) { if (e.code === 'Escape') { open('title'); return; } if (e.code === 'Enter' || e.code === 'Space') { e.preventDefault(); open(document.activeElement === $('back') ? 'title' : 'match'); } return; }
   if (match.phase === 'over') { if (['Space', 'Enter', 'Escape', 'KeyP', 'KeyR'].includes(e.code)) { e.preventDefault(); skip(); return; } }
   else if (e.code === 'Escape' || e.code === 'KeyP') { pause(true); return; }
   else if (e.code === 'KeyR') { paused = true; controls.drop(); halt.restart(scene()); return; }

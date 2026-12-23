@@ -1,0 +1,70 @@
+import { CLUBS, type Attributes, type Synergy } from '../core/squads';
+import { HOUSES, type Club } from './houses';
+import { actionOf, Stick, type Action } from './menu';
+
+export type Pair = [mine: number, theirs: number];
+/** One club further, stepping over the one across the floor: nobody plays against himself. */
+export function turn(now: number, other: number, step: number): number { const n = CLUBS.length, to = (now + step + n) % n; return to === other ? (to + step + n) % n : to; }
+/** Two different clubs that exist, or the match everybody starts with. */
+export const honestPair = (v: unknown): Pair => (Array.isArray(v) && v.length === 2 && v.every((c) => Number.isInteger(c) && c >= 0 && c < CLUBS.length) && v[0] !== v[1] ? [v[0], v[1]] : [0, 1]);
+
+/** What the star is known for, one short line each. The portrait is public/portraits/<name>.webp. */
+export const LINES: Record<string, string> = {
+  Mercer: 'Learned to shoot between the pipes.', Morozov: 'Doors open for him, or they come off.', Reid: 'Nothing gets into the yard after dark.',
+  Vance: 'The smile is the only warning.', Lindqvist: 'Gone before the ice cracks.', Cruz: 'Hit him. He has been waiting for it.',
+};
+export const STRENGTHS: Record<Synergy, string> = {
+  'Pack Mentality': 'When they trail, they run longer, hit harder and take more.', 'Heavy Impact': 'Every tackle wears you down faster, and breaks more of you.',
+  'Iron Grip': 'When their keeper holds a shot, they catch and throw further.', Overdrive: 'A stolen ball, and the whole team speeds up.',
+  'Glass Cannon': 'After half time, level or behind, they run and shoot harder.', 'Bunker Down': 'With the ball in their half, tackles cost them less.',
+};
+const STATS: [keyof Attributes, string][] = [['AGR', 'Aggression'], ['ATT', 'Attack'], ['DEF', 'Defence'], ['SPD', 'Speed'], ['THR', 'Throwing'], ['POW', 'Power'], ['STA', 'Stamina'], ['INT', 'Intelligence']];
+/** The full name without the short one: New Sheffield for the Boilermen, Nightshift for Vespera. */
+export const restOf = (club: number) => CLUBS[club].club.replace(new RegExp(`\\b${CLUBS[club].short}\\b`, 'i'), '').trim();
+export const starOf = (club: number) => CLUBS[club].members.find((p) => p.star)!;
+
+const $ = (id: string) => document.getElementById(id)!;
+export interface Asks { tick(): void; press(): void; /** Another club on one side. */ changed(p: Pair): void; /** Its name, after `step` levels up or down. */ level(step: number): string; go(watch: boolean): void; leave(): void }
+
+/** Two clubs face to face, each behind its star. Every row answers to the arrows, a stick or a finger. */
+export class Versus {
+  watch = false; private pair: Pair = [0, 1]; private readonly stick = new Stick();
+  constructor(private readonly on: Asks) {
+    ([0, 1] as const).forEach((side) => { const s = $(`side-${side}`); s.querySelectorAll('button').forEach((b, i) => { b.onclick = () => { this.mark(s); this.other(side, i ? 1 : -1); }; }); s.onfocus = () => this.mark(s); });
+    $('level').onclick = () => { this.mark($('level')); this.harder(1); }; $('kick').onclick = () => { on.press(); on.go(this.watch); }; $('back').onclick = () => { on.press(); on.leave(); };
+    for (const id of ['level', 'kick', 'back']) { const b = $(id); b.onfocus = () => this.mark(b); b.onpointermove = (e) => { if (e.pointerType === 'mouse') this.mark(b); }; }
+    for (const c of CLUBS) new Image().src = this.face(c.members.find((p) => p.star)!.name!); // No blank frame at the first press.
+  }
+  private face(name: string): string { return `./portraits/${name.toLowerCase()}.webp`; }
+  private get rows(): HTMLElement[] { return ['side-0', 'side-1', 'level', 'kick', 'back'].map($).filter((e) => !e.hidden); }
+  private get at(): HTMLElement { return this.rows.find((e) => e.classList.contains('on')) ?? $('kick'); }
+  show(pair: Pair, watch: boolean): void {
+    this.pair = [...pair]; this.watch = watch; $('level').hidden = watch; $('kick').textContent = watch ? 'WATCH' : 'KICK OFF'; $('you').textContent = watch ? '' : 'YOU'; this.stick.arm();
+    $('level').querySelector('span')!.textContent = this.on.level(0); this.draw(); this.mark($('kick')); $('lineup').scrollTop = 0;
+  }
+  private draw(): void {
+    this.pair.forEach((club, side) => {
+      const c = CLUBS[club], s = $(`side-${side}`), p = starOf(club), put = (q: string, t: string) => { s.querySelector(q)!.textContent = t; }, img = s.querySelector('img')!;
+      s.dataset.club = String(club); s.setAttribute('aria-label', c.club); put('h2', c.short); put('.from', restOf(club));
+      put('h3', p.name!); put('.role', `${p.role}, number ${p.number}`); put('.line', LINES[p.name!]); put('.synergy b', c.synergy ?? ''); put('.synergy span', c.synergy ? STRENGTHS[c.synergy] : ''); img.src = this.face(p.name!); img.alt = p.name!;
+    });
+    $('hall').textContent = HOUSES[CLUBS[this.pair[0]].short as Club].hall;
+    const mean = (club: number, k: keyof Attributes) => { const l = CLUBS[club].members; return Math.round(l.reduce((n, p) => n + p.attr[k], 0) / l.length); };
+    $('stats').innerHTML = STATS.map(([k, name]) => { const [a, b] = this.pair.map((c) => mean(c, k)), w = (v: number) => `${Math.max(4, (v - 40) * 2)}%`; return `<div class="${a > b ? 'win-a' : a < b ? 'win-b' : ''}"><b>${a}</b><i><u style="width:${w(a)}"></u></i><span>${name}</span><i><u style="width:${w(b)}"></u></i><b>${b}</b></div>`; }).join('');
+  }
+  private other(side: 0 | 1, step: number): void {
+    this.pair[side] = turn(this.pair[side], this.pair[1 - side], step); this.on.tick(); this.draw(); this.on.changed([...this.pair]);
+    const s = $(`side-${side}`); s.classList.remove('new'); void s.offsetWidth; s.classList.add('new');
+  }
+  private harder(step: number): void { $('level').querySelector('span')!.textContent = this.on.level(step); this.on.tick(); }
+  private mark(e: HTMLElement): void { if (e.classList.contains('on')) return; this.rows.forEach((o) => o.classList.toggle('on', o === e)); if (document.activeElement !== e) e.focus({ preventScroll: true }); e.scrollIntoView({ block: 'nearest' }); }
+  act(a: Action): void {
+    const l = this.rows, c = this.at, i = l.indexOf(c), side = c.id === 'side-0' ? 0 : c.id === 'side-1' ? 1 : -1, go = (e: HTMLElement) => { this.on.tick(); this.mark(e); };
+    if (a === 'back') { this.on.press(); this.on.leave(); }
+    else if (a === 'up' || a === 'down') go(l[(i + (a === 'up' ? l.length - 1 : 1)) % l.length]);
+    else if (a === 'ok') { if (side >= 0) go(l[i + 1]); else c.click(); }
+    else { const step = a === 'left' ? -1 : 1; if (side >= 0) this.other(side as 0 | 1, step); else if (c.id === 'level') this.harder(step); else go($(step < 0 ? 'side-0' : 'side-1')); }
+  }
+  key(e: KeyboardEvent): void { const a = actionOf(e); if (a) this.act(a); }
+  pad(g: Gamepad | undefined, now: number): void { const a = this.stick.read(g, now); if (a) this.act(a); }
+}
