@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0c0e11"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><title>PURE BRUTALISM</title>  <script type="module" crossorigin src="./assets/index-bSrUP_6z.js"></script>
-  <link rel="stylesheet" crossorigin href="./assets/index-Cb1R6Ssk.css">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0c0e11"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><title>PURE BRUTALISM</title>  <script type="module" crossorigin src="./assets/index-DhxpMd1T.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-DqRfAmXT.css">
 </head>
 <body>
 <canvas id="view"></canvas>
@@ -11,9 +11,9 @@
   <div class="art"><h1 id="name"><img src="./name.webp" alt="PURE BRUTALISM" width="1160" height="538" fetchpriority="high"></h1><img class="man" src="./title.webp" alt="" width="2044" height="1164" fetchpriority="high"></div>
   <div class="menu">
     <nav data-page="root" aria-label="Main menu">
-      <button id="go" data-about="Quick match against the Anvil.">KICK OFF</button>
+      <button id="go" data-about="Quick match. Pick your club, then theirs.">KICK OFF</button>
       <button id="season-go" data-about="Six clubs, ten matches and a final. Tired men stay tired, hurt men stay hurt, and nobody forgets who did it.">SEASON</button>
-      <button id="watch" data-about="Both clubs play without you.">WATCH</button>
+      <button id="watch" data-about="Pick two clubs. They play without you.">WATCH</button>
       <button id="keys" data-about="Keyboard, gamepad and touch.">CONTROLS</button>
       <button id="setup" data-about="Difficulty, speed, sound, camera and graphics.">SETTINGS</button>
       <p id="about"></p>
@@ -51,9 +51,19 @@
   </div>
 </main>
 <main id="lineup">
-  <section class="a"><h2>BOILERMEN</h2><p>New Sheffield</p><h3>MERCER</h3><p>Striker, number 8. Learned to shoot between the pipes.</p><div class="synergy"><b>PACK MENTALITY</b><span>When they trail, they run longer, hit harder and take more.</span></div></section>
-  <div class="mid"><div id="stats"></div><button id="kick">KICK OFF</button><button id="back">Back</button></div>
-  <section class="b"><h2>ANVIL</h2><p>Krasnometal</p><h3>MOROZOV</h3><p>Tank, number 8. Doors open for him, or they come off.</p><div class="synergy"><b>HEAVY IMPACT</b><span>Every tackle wears you down faster, and breaks more of you.</span></div></section>
+  <section id="side-0" class="a" tabindex="0" role="group">
+    <small id="you"></small><h2></h2><p class="from"></p>
+    <div class="frame"><button tabindex="-1" aria-label="Previous club">‹</button><img alt=""><button tabindex="-1" aria-label="Next club">›</button></div>
+    <h3></h3><p class="role"></p><p class="line"></p>
+    <div class="synergy"><b></b><span></span></div>
+  </section>
+  <div class="mid"><p id="hall"></p><div id="stats"></div><button id="level"><b>Level</b><span></span></button><button id="kick">KICK OFF</button><button id="back">BACK</button></div>
+  <section id="side-1" class="b" tabindex="0" role="group">
+    <small></small><h2></h2><p class="from"></p>
+    <div class="frame"><button tabindex="-1" aria-label="Previous club">‹</button><img alt=""><button tabindex="-1" aria-label="Next club">›</button></div>
+    <h3></h3><p class="role"></p><p class="line"></p>
+    <div class="synergy"><b></b><span></span></div>
+  </section>
 </main>
 <main id="tale">
   <h2 id="tale-title"></h2><div id="tale-news"></div><div id="tale-gauges"></div><h3 id="tale-ask"></h3><div id="tale-acts"></div>
