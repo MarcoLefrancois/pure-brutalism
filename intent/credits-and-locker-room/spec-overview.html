@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="spec-sha256" content="beebc9daa0651ecf04877269b80927680b3fe57f3a5e249350eb5bf8a0274f0d">
+<meta name="generator" content="intent-sdlc render_canvas.py">
+<title>The Season, crédits et vestiaire</title>
+<style>
+:root{--bg:#faf9f5;--card:#efe9de;--ink:#141413;--muted:#5e5d59;--accent:#b5603f;--ok:#2f8f7d;--line:#d8d2c4}
+@media (prefers-color-scheme: dark){:root{--bg:#1f1e1d;--card:#2b2a27;--ink:#f0eee6;--muted:#b7b5ab;--accent:#e0906f;--ok:#6cc5b2;--line:#45433e}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 system-ui,"Segoe UI",sans-serif;padding:24px 16px}
+.wrap{max-width:1100px;margin:0 auto}
+.kicker{color:var(--accent);font-weight:600;letter-spacing:.04em;font-size:12px;text-transform:uppercase}
+h1{font-size:26px;line-height:1.25;margin:4px 0 4px}
+.sub{color:var(--muted);margin:0 0 14px}
+.status{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+.pill{border:1px solid var(--line);border-radius:999px;padding:2px 10px;font-size:13px}
+.pill.ok{border-color:var(--ok)}.pill.warn{border-color:var(--accent)}
+.summary{background:var(--card);border-left:4px solid var(--accent);padding:12px 16px;margin-bottom:18px}
+.summary p{margin:2px 0}.summary strong.k{color:var(--accent)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.card{background:var(--card);border-radius:10px;padding:14px 16px;min-width:0}
+.card h2{font-size:15px;margin:0 0 6px}
+.card ul{margin:0;padding-left:18px}.card li{margin:2px 0}
+.wide{grid-column:1/-1}
+.diagram{overflow-x:auto;margin:4px 0 10px}.diagram svg{max-width:100%;height:auto}
+.diagram-note{color:var(--muted);font-size:12px;margin:0 0 6px}
+pre.mermaid-source{background:var(--bg);border:1px dashed var(--line);border-radius:8px;padding:10px 12px;margin:0 0 10px;overflow-x:auto;font:13px/1.45 ui-monospace,Consolas,monospace}
+code{font:13px ui-monospace,Consolas,monospace;background:var(--bg);padding:0 4px;border-radius:4px}
+.src{color:var(--muted);font-size:12px;margin-top:16px}
+.full{margin:0 0 18px}
+.full summary{cursor:pointer;color:var(--accent);font-weight:600}
+.full .open{color:var(--muted);font-size:13px;margin:8px 0 6px}
+.full .open a{color:var(--accent)}
+pre.markdown{background:var(--card);border-radius:8px;padding:12px 14px;margin:0;overflow-x:auto;white-space:pre-wrap;font:13px/1.5 ui-monospace,Consolas,monospace}
+@media (max-width:720px){.grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="kicker">Spec · credits-and-locker-room</div>
+<h1>The Season, crédits et vestiaire</h1>
+<p class="sub">après chaque match, une recette détaillée ; avant le suivant, un vestiaire où soigner, équiper et engager.</p>
+<div class="status"><span class="pill ok">acceptée par Marco le 2026-12-22 ; aucun code.</span><span class="pill warn">5 reports ou risques</span><span class="pill">From: intent.md (Marco, accepted 2026-12-22). Status: accepted by Marco, 2026-12-22 (« Oui, j'accepte »).</span><span class="pill">Rules applied: <code>AGENTS.md</code> du projet SpeedBall (rien n'est décidé sans Marco), spec de la mini-saison.</span></div>
+<details class="full"><summary>Version complète (markdown)</summary><p class="open">Le texte intégral de <code>spec.md</code>, détail et sources compris, tel qu'accepté. <a href="spec.md">Ouvrir spec.md</a> (depuis le dossier du chantier) ; on corrige toujours <code>spec.md</code>, puis on régénère ce canevas.</p><pre class="markdown"># Spec: The Season, crédits et vestiaire
+From: intent.md (Marco, accepted 2026-12-22). Status: accepted by Marco, 2026-12-22 (« Oui, j'accepte »).
+Rules applied: `AGENTS.md` du projet SpeedBall (rien n'est décidé sans Marco), spec de la mini-saison.
+Format: visual
+
+## At a glance
+- **Delivers** : après chaque match, une recette détaillée ; avant le suivant, un vestiaire où soigner, équiper et engager.
+- **Sacrifices** : les implants changent seulement des attributs ; les deux rivaux qui jouent entre eux n'ont pas de joueur libre ce jour-là (*proposé*).
+- **Key decision** : un joueur libre refusé peut être en face de toi le même jour (Q19), donc chaque recrue est peinte aux couleurs de deux clubs.
+- **Status** : acceptée par Marco le 2026-12-22 ; aucun code.
+
+```mermaid
+flowchart TD
+  A[Bilan du match et recette] --&gt; B[Les trois rivaux dépensent]
+  B --&gt; C[Classement : ce que l'adversaire a acheté]
+  C --&gt; D[Vestiaire : soin, implant, joueur libre]
+  D --&gt; E[Joueur libre refusé : l'adversaire décide]
+  E --&gt; F[Match joué ou simulé]
+  F --&gt; A
+```
+
+| Deferred or risk | Owner |
+| :---- | :---- |
+| Les achats pèsent trop, ou pas assez, sur les victoires | Claude mesure |
+| La lueur se perd vue d'en haut | Claude essaie, Marco juge |
+| Les sept noms de recrues peuvent ne pas te plaire | Marco |
+| Deux rivaux sans joueur libre le jour où ils s'affrontent | Marco |
+| Treize images de plus à peindre et à héberger | Claude |
+
+## Requirements
+Toutes les valeurs sont *proposées*, sauf celles des questions Q1 à Q20 de l'intention.
+
+- **R1, recette** : chaque club reçoit 300, plus 40 par but et 50 par blessé des deux clubs, plus 100 si l'avantage change de main dans les 30 dernières secondes de la deuxième mi-temps ou de la prolongation. Le gagnant reçoit 200 de plus. Une promesse tenue ajoute 100.
+- **R2, reçu** : le bilan du match montre chaque ligne de la recette et le total en poche.
+- **R3, même calcul** : la recette est la même pour un match joué, un match simulé et un match entre rivaux.
+- **R4, bourse** : chaque club commence une saison neuve avec 600. Une bourse n'est jamais négative. Tout s'efface à la fin de la saison.
+- **R5, vestiaire** : un bouton LOCKER ROOM sur l'écran du classement, avant chaque match de New Sheffield, finale comprise. On peut toujours sortir sans rien acheter.
+- **R6, soin, 300** : il retire un match d'absence. Un seul soin par blessure : un blessé léger rejoue au prochain match sans être diminué, un blessé grave en manque encore un.
+- **R7, implant, 600** : un par homme, celui de son métier, jusqu'à la fin de la saison. Il ne se retire pas et ne se revend pas.
+- **R8, joueur libre, 900** : un homme s'offre avant chaque match, tiré de la saison. Il arrive reposé, avec 6 points de plus dans les deux forces de son métier. Il prend la place d'un homme choisi, sauf le gardien ; celui qui part emporte son implant.
+- **R9, refus** : si New Sheffield joue ou simule sans l'engager, l'adversaire du jour l'engage quand il a 900, à la place de son homme de champ le plus longtemps blessé, sinon le plus fatigué. Avant la finale, un refus reste sans suite.
+- **R10, rivaux** : après chaque journée, chaque rival achète dans cet ordre tant qu'il a l'argent : soin d'un partant, implant de sa vedette, implant d'un autre partant. S'il a trois partants équipés, il garde son argent pour un joueur libre.
+- **R11, annonce** : l'écran du classement dit ce que l'adversaire du jour porte et qui il a engagé. S'il signe un joueur refusé, on l'apprend avant le coup d'envoi.
+- **R12, confirmation** : un achat demande deux touchers. Le premier montre le prix, l'avantage, le défaut et ce qu'il restera ; le second achète. Un achat est définitif.
+- **R13, achat impossible** : le bouton reste visible, éteint, avec la raison : argent manquant, déjà soigné, déjà équipé.
+- **R14, lueur** : un homme équipé porte une lueur ambre sur la partie du corps touchée, en match, et une icône sur la feuille d'équipe. La même couleur sert aux quatre clubs.
+- **R15, allure des recrues** : un corps déjà sculpté, repeint, avec son nom et son numéro, de 13 à 19.
+- **R16, sauvegarde** : chaque achat s'enregistre avant d'être montré. Fermer la page ne rend ni ne retire d'argent. Recharger redonne le même joueur libre et les mêmes achats adverses.
+- **R17, ancienne saison** : une saison enregistrée avant les crédits continue avec zéro crédit partout. Une sauvegarde abîmée est ignorée, comme aujourd'hui.
+- **R18, poids** : sur au moins 1 000 matchs simulés par cas, avec les mêmes graines, New Sheffield gagne de 7 à 13 matchs de plus sur 100 quand il dépense selon R10 et que personne d'autre ne dépense.
+- **R19, budget** : en simulation, un club fait de 0,7 à 1,3 achat par match.
+- **R20, match simple** : KICK OFF, WATCH et les matchs de référence restent identiques.
+- **R21, téléphone** : chaque écran nouveau se lit et se touche en 390 × 664 et en 667 × 320, au toucher, au clavier et à la manette.
+
+### Implants proposés
+
+| Métier | Implant | Avantage | Défaut |
+| :---- | :---- | :---- | :---- |
+| Goalkeeper | Hydraulic Reach Arms | DEF +10, THR +6 | SPD −8 |
+| Tank | Titanium Core | DEF +12 | SPD −8 |
+| Enforcer | Kinetic Pauldrons | POW +12 | STA −14 |
+| Disruptor | Servo-Knee Slides | ATT +12 | STA −12 |
+| Playmaker | Neural Predictor | INT +12 | DEF −10 |
+| Striker | Reflex Boosters | SPD +8 | DEF −14 |
+
+### Joueurs libres proposés
+
+| Numéro | Nom | Métier |
+| :---- | :---- | :---- |
+| 13 | Corrigan | Enforcer |
+| 14 | Adeyemi | Striker |
+| 15 | Steenkamp | Tank |
+| 16 | Quarles | Disruptor |
+| 17 | Moreau | Playmaker |
+| 18 | Takeda | Striker |
+| 19 | Holloway | Enforcer |
+
+## Design
+- **Règles à part** : un module `src/core/purse.ts`, sans écran ni son : recette, prix, achats, choix des rivaux. `src/core/season.ts` l'appelle à la fermeture de la journée.
+- **Recette calculée, jamais devinée** : la feuille de match garde déjà les buts, les blessés, le moment décisif et la promesse[^1].
+- **Effectif de la saison** : aujourd'hui, la liste des hommes d'un club est fixe[^2]. Elle deviendra une lecture de la saison : les douze d'origine, moins ceux qui sont partis, plus les recrues. La feuille d'équipe, la presse, le bilan et la sauvegarde liront tous cette liste. Les hommes partis restent connus, pour que les anciens résultats gardent leurs noms.
+- **Implants** : des attributs modifiés au moment de former l'équipe[^3]. Le moteur du match ne change pas, sauf pour dire à l'affichage qui est équipé.
+- **Lueur** : les corps portent déjà une donnée de lueur par sommet[^5] ; une zone par implant (bras, torse, épaules, genoux, visière, jambes) l'allume, sans repeindre personne.
+- **Recrues** : un corps emprunté et une image à soi, comme les hommes d'Ironport et de Vespera[^6]. L'adversaire de chaque journée est connu d'avance : deux images par recrue suffisent pour les six premières, une pour la finale. Une image se télécharge seulement si l'homme est engagé dans le match à jouer.
+- **Écran** : l'écran de saison actuel reçoit une vue de plus, avec les mêmes boutons et la même navigation. Maquette : `C:/git/projects/SpeedBall/analyse/locker-room-mockup.png`.
+
+## How each constraint in the intent is met
+| Constraint | Met by |
+| :---- | :---- |
+| **Même moteur** : un match simulé suit les règles d'un match joué. | R3 ; les implants passent par les attributs, lus par les deux |
+| **Trois absents au plus** : aucun club ne manque de plus de trois hommes[^4]. | R8 et R9 remplacent un homme par un autre : le club reste à douze, la règle actuelle s'applique |
+| **Téléphone** : chaque écran tient sur un petit téléphone, debout ou couché. | R21 |
+| **Aucun achat réel** : les crédits se gagnent en jouant, jamais avec de l'argent. | R1 et R4 sont les seules entrées d'argent |
+| **Hors périmètre** : transferts, salaires, commanditaires, crédits au sol, implants illégaux, carrière sur plusieurs saisons. | Aucune exigence n'en parle |
+| **Rien d'emprunté** : aucun nom, visuel, texte ou son du jeu de 1990. | Implants tirés du carnet de Marco ; noms des recrues à valider (concern 3) |
+
+## Open questions from the intent
+- Quel avantage et quel défaut porte l'implant de chaque métier ? À écrire dans la spécification, puis à mesurer. *Proposé* : le tableau des implants, réglé jusqu'à tenir R18.
+- La lueur d'un implant se remarque-t-elle vue d'en haut ? À essayer avant de la généraliser. Reportée, parce que seul un essai en match le dira (concern 2).
+- Quels montants exacts gardent environ un achat par match ? À régler par simulation. *Proposé* : R1, réglée jusqu'à tenir R19. Les prix restent 300, 600 et 900.
+
+## Areas of concern
+1. **Le poids des achats** : personne ne sait encore ce que vaut un implant. Proposition : construire les règles sans écran d'abord, mesurer R18 et R19, corriger les tableaux, puis seulement dessiner. Owner : Claude mesure.
+2. **La lueur vue d'en haut** : elle peut se perdre dans la lumière de l'arène ou se confondre avec l'ambre du ballon chargé. Proposition : un essai sur un seul homme, en vue Classic et Broadcast, avant les cinq autres. Si elle ne se voit pas, un anneau au sol la remplace. Owner : Claude essaie, Marco juge.
+3. **Les noms des recrues** : les sept sont inventés ici. Proposition : Marco raye ceux qu'il n'aime pas. Owner : Marco.
+4. **Les matchs entre rivaux** : « mêmes règles » (Q5) voudrait un joueur libre pour eux aussi. Il faudrait le peindre dans deux couleurs de plus, pour un homme qu'on verrait rarement. Proposition : ne pas en offrir ces jours-là ; chaque rival a sa chance les deux fois où il t'affronte. Owner : Marco.
+5. **La promesse** : seul New Sheffield parle à la presse, donc lui seul peut toucher les 100 de R1. Proposition : le garder, c'est la récompense d'un risque. Owner : Marco.
+6. **Le poids des images** : treize images, dans les deux tailles, ajoutent environ 6 Mo au site. Un joueur en télécharge une seule à la fois, 0,1 Mo sur téléphone. Owner : Claude.
+7. **La finale** : l'adversaire n'est connu qu'au dernier jour. Peindre la septième recrue dans quatre couleurs coûterait trois images pour un seul match. Proposition : un refus reste sans suite avant la finale. Owner : Marco.
+
+[^1]: `src/core/season.ts:23`
+[^2]: `src/core/season.ts:30`
+[^3]: `src/core/season.ts:87`
+[^4]: `src/core/season.ts:15`
+[^5]: `src/game/look.ts:14`
+[^6]: `src/game/sculpt.ts:22`
+</pre></details>
+<div class="summary"><p><strong class="k">Delivers</strong> : après chaque match, une recette détaillée ; avant le suivant, un vestiaire où soigner, équiper et engager.</p><p><strong class="k">Sacrifices</strong> : les implants changent seulement des attributs ; les deux rivaux qui jouent entre eux n'ont pas de joueur libre ce jour-là (<em>proposé</em>).</p><p><strong class="k">Key decision</strong> : un joueur libre refusé peut être en face de toi le même jour (Q19), donc chaque recrue est peinte aux couleurs de deux clubs.</p></div>
+<div class="grid">
+<section class="card wide"><h2>1 · Design</h2><div class="diagram" id="diagram"></div><pre class="mermaid-source" aria-label="Code Mermaid du schéma">flowchart TD
+  A[Bilan du match et recette] --&gt; B[Les trois rivaux dépensent]
+  B --&gt; C[Classement : ce que l'adversaire a acheté]
+  C --&gt; D[Vestiaire : soin, implant, joueur libre]
+  D --&gt; E[Joueur libre refusé : l'adversaire décide]
+  E --&gt; F[Match joué ou simulé]
+  F --&gt; A</pre><p>—</p></section>
+<section class="card wide"><h2>2 · Requirements</h2><ul><li>Toutes les valeurs sont <em>proposées</em>, sauf celles des questions Q1 à Q20 de l'intention.</li><li><strong>R1, recette</strong> : chaque club reçoit 300, plus 40 par but et 50 par blessé des deux clubs, plus 100 si l'avantage change de main dans les 30 dernières secondes de la deuxième mi-temps ou de la prolongation. Le gagnant reçoit 200 de plus. Une promesse tenue ajoute 100.</li><li><strong>R2, reçu</strong> : le bilan du match montre chaque ligne de la recette et le total en poche.</li><li><strong>R3, même calcul</strong> : la recette est la même pour un match joué, un match simulé et un match entre rivaux.</li><li><strong>R4, bourse</strong> : chaque club commence une saison neuve avec 600. Une bourse n'est jamais négative. Tout s'efface à la fin de la saison.</li><li><strong>R5, vestiaire</strong> : un bouton LOCKER ROOM sur l'écran du classement, avant chaque match de New Sheffield, finale comprise. On peut toujours sortir sans rien acheter.</li><li><strong>R6, soin, 300</strong> : il retire un match d'absence. Un seul soin par blessure : un blessé léger rejoue au prochain match sans être diminué, un blessé grave en manque encore un.</li><li><strong>R7, implant, 600</strong> : un par homme, celui de son métier, jusqu'à la fin de la saison. Il ne se retire pas et ne se revend pas.</li><li><strong>R8, joueur libre, 900</strong> : un homme s'offre avant chaque match, tiré de la saison. Il arrive reposé, avec 6 points de plus dans les deux forces de son métier. Il prend la place d'un homme choisi, sauf le gardien ; celui qui part emporte son implant.</li><li><strong>R9, refus</strong> : si New Sheffield joue ou simule sans l'engager, l'adversaire du jour l'engage quand il a 900, à la place de son homme de champ le plus longtemps blessé, sinon le plus fatigué. Avant la finale, un refus reste sans suite.</li><li><strong>R10, rivaux</strong> : après chaque journée, chaque rival achète dans cet ordre tant qu'il a l'argent : soin d'un partant, implant de sa vedette, implant d'un autre partant. S'il a trois partants équipés, il garde son argent pour un joueur libre.</li><li><strong>R11, annonce</strong> : l'écran du classement dit ce que l'adversaire du jour porte et qui il a engagé. S'il signe un joueur refusé, on l'apprend avant le coup d'envoi.</li><li><strong>R12, confirmation</strong> : un achat demande deux touchers. Le premier montre le prix, l'avantage, le défaut et ce qu'il restera ; le second achète. Un achat est définitif.</li><li><strong>R13, achat impossible</strong> : le bouton reste visible, éteint, avec la raison : argent manquant, déjà soigné, déjà équipé.</li><li><strong>R14, lueur</strong> : un homme équipé porte une lueur ambre sur la partie du corps touchée, en match, et une icône sur la feuille d'équipe. La même couleur sert aux quatre clubs.</li><li><strong>R15, allure des recrues</strong> : un corps déjà sculpté, repeint, avec son nom et son numéro, de 13 à 19.</li><li><strong>R16, sauvegarde</strong> : chaque achat s'enregistre avant d'être montré. Fermer la page ne rend ni ne retire d'argent. Recharger redonne le même joueur libre et les mêmes achats adverses.</li><li><strong>R17, ancienne saison</strong> : une saison enregistrée avant les crédits continue avec zéro crédit partout. Une sauvegarde abîmée est ignorée, comme aujourd'hui.</li><li><strong>R18, poids</strong> : sur au moins 1 000 matchs simulés par cas, avec les mêmes graines, New Sheffield gagne de 7 à 13 matchs de plus sur 100 quand il dépense selon R10 et que personne d'autre ne dépense.</li><li><strong>R19, budget</strong> : en simulation, un club fait de 0,7 à 1,3 achat par match.</li><li><strong>R20, match simple</strong> : KICK OFF, WATCH et les matchs de référence restent identiques.</li><li><strong>R21, téléphone</strong> : chaque écran nouveau se lit et se touche en 390 × 664 et en 667 × 320, au toucher, au clavier et à la manette. ### Implants proposés ### Joueurs libres proposés</li><li><strong>Goalkeeper</strong> : Hydraulic Reach Arms · DEF +10, THR +6 · SPD −8</li><li><strong>Tank</strong> : Titanium Core · DEF +12 · SPD −8</li><li><strong>Enforcer</strong> : Kinetic Pauldrons · POW +12 · STA −14</li><li><strong>Disruptor</strong> : Servo-Knee Slides · ATT +12 · STA −12</li><li><strong>Playmaker</strong> : Neural Predictor · INT +12 · DEF −10</li><li><strong>Striker</strong> : Reflex Boosters · SPD +8 · DEF −14</li><li><strong>Numéro</strong> : Nom · Métier</li><li><strong>13</strong> : Corrigan · Enforcer</li><li><strong>14</strong> : Adeyemi · Striker</li><li><strong>15</strong> : Steenkamp · Tank</li><li><strong>16</strong> : Quarles · Disruptor</li><li><strong>17</strong> : Moreau · Playmaker</li><li><strong>18</strong> : Takeda · Striker</li><li><strong>19</strong> : Holloway · Enforcer</li></ul></section>
+<section class="card"><h2>3 · Deferred or risk</h2><ul><li><strong>Les achats pèsent trop, ou pas assez, sur les victoires</strong> : Claude mesure</li><li><strong>La lueur se perd vue d'en haut</strong> : Claude essaie, Marco juge</li><li><strong>Les sept noms de recrues peuvent ne pas te plaire</strong> : Marco</li><li><strong>Deux rivaux sans joueur libre le jour où ils s'affrontent</strong> : Marco</li><li><strong>Treize images de plus à peindre et à héberger</strong> : Claude</li></ul></section>
+<section class="card"><h2>4 · How each constraint in the intent is met</h2><ul><li><strong><em>*Même moteur</strong> : un match simulé suit les règles d'un match joué.*</em> : R3 ; les implants passent par les attributs, lus par les deux</li><li><strong><em>*Trois absents au plus</strong> : aucun club ne manque de plus de trois hommes.*</em> : R8 et R9 remplacent un homme par un autre : le club reste à douze, la règle actuelle s'applique</li><li><strong><em>*Téléphone</strong> : chaque écran tient sur un petit téléphone, debout ou couché.*</em> : R21</li><li><strong><em>*Aucun achat réel</strong> : les crédits se gagnent en jouant, jamais avec de l'argent.*</em> : R1 et R4 sont les seules entrées d'argent</li><li><strong><em>*Hors périmètre</strong> : transferts, salaires, commanditaires, crédits au sol, implants illégaux, carrière sur plusieurs saisons.*</em> : Aucune exigence n'en parle</li><li><strong><em>*Rien d'emprunté</strong> : aucun nom, visuel, texte ou son du jeu de 1990.*</em> : Implants tirés du carnet de Marco ; noms des recrues à valider (concern 3)</li></ul></section>
+</div>
+<p class="src">Tiré de <code>spec.md</code> (empreinte <code>beebc9daa065</code>), la source acceptée : les sources (notes de bas de page) et le détail y restent. Généré par <code>render_canvas.py</code> ; ne pas modifier à la main.</p>
+</div>
+<script type="module">
+const source = document.querySelector("pre.mermaid-source");
+const target = document.getElementById("diagram");
+if (source && target) {
+  try {
+    const { default: mermaid } = await import("https://cdn.jsdelivr.net/npm/mermaid@11.4.1/dist/mermaid.esm.min.mjs");
+    const dark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+    mermaid.initialize({ startOnLoad: false, securityLevel: "strict", theme: dark ? "dark" : "neutral" });
+    const { svg } = await mermaid.render("diagram-svg", source.textContent);
+    target.innerHTML = svg;
+    source.hidden = true;
+  } catch (error) {
+    target.innerHTML = '<p class="diagram-note">Schéma non dessiné (Mermaid indisponible) : son code ci-dessous en tient lieu.</p>';
+  }
+}
+</script>
+</body>
+</html>
