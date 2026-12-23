@@ -1,6 +1,6 @@
 import { createMatch, type Grudge, type Match, type Mood } from './match';
 import { play } from './session';
-import { crew, known } from './purse';
+import { OPENING, bill, crew, honest, known, opened, paid, spend, type Buy } from './purse';
 import { CLUBS, type Attributes, type Member, type Squad } from './squads';
 import { LIGHT, TONES, blank, headline, kept, roll, second, starOf, target, witness, type Man, type Report, type Shift, type Story, type Tone } from './story';
 
@@ -16,7 +16,7 @@ export const MISS = { light: 1, grave: 2 };
 export const ABSENT = 3;
 
 /** One man between two matches. `miss`: matches he should still sit out. */
-export interface Shape { energy: number; miss: number; grave: boolean }
+export interface Shape { energy: number; miss: number; grave: boolean; /** The clinic has already had him for this injury. */ healed?: true }
 export interface Scorer { team: 0 | 1; number: number; goals: number }
 /** The moment the match took the side it ended on. `by` is missing when no man in particular did it. */
 export interface Turn { half: 1 | 2 | 3; left: number; team: 0 | 1 | -1; by?: number; from: 0 | 1; how: 'goal' | 'injury' | 'pylon' }
@@ -26,10 +26,13 @@ export interface Sheet extends Report { spent: [Record<number, number>, Record<n
 export interface Said { tone: Tone; kept: boolean; promise: string; line: string }
 export interface Result extends Sheet { day: number; clubs: [Club, Club]; played: boolean; said?: Said }
 /** `mine`: my match of the day is over, the other one is not in yet. `tone`: my words to the press today. */
-export interface Season { seed: number; day: number; men: Record<number, Shape>[]; results: Result[]; nine?: number[]; mine?: Result; tone?: Tone }
+export interface Season { seed: number; day: number; men: Record<number, Shape>[]; results: Result[]; nine?: number[]; mine?: Result; tone?: Tone; /** Credits of each club, and everything bought since the first day. */ purse: number[]; buys: Buy[] }
 
 const fresh = (): Shape => ({ energy: 100, miss: 0, grave: false });
-export const start = (seed: number): Season => ({ seed: seed | 0, day: 0, results: [], men: ALL.map((c) => Object.fromEntries([...CLUBS[c].members, ...CLUBS[c].bench!].map((p) => [p.number, fresh()]))) });
+export const blankSeason = (seed: number): Season => ({ seed: seed | 0, day: 0, results: [], purse: ALL.map(() => OPENING), buys: [], men: ALL.map((c) => Object.fromEntries([...CLUBS[c].members, ...CLUBS[c].bench!].map((p) => [p.number, fresh()]))) });
+
+/** The three others have opened their purse before the first match. */
+export const start = (seed: number): Season => { const s = blankSeason(seed); for (const c of [1, 2, 3] as Club[]) spend(s, c); return s; };
 
 /** Who plays whom, the home club first. My own match is always the first of the day. */
 export function fixtures(day: number): [Club, Club][] {
@@ -149,11 +152,13 @@ export function close(s: Season, other?: Sheet): void {
     const r = l.find((q) => q.clubs.includes(c)), at = r && (r.clubs[0] === c ? 0 : 1);
     for (const [n, p] of Object.entries(s.men[c])) {
       const left = r && r.spent[at as 0 | 1][+n]; p.energy = left === undefined ? rested(p.energy, REST.spared) : rested(left, REST.played);
-      p.miss = Math.max(0, p.miss - 1); if (!p.miss) p.grave = false;
-      const h = r?.hurt.find((q) => q.team === at && q.man.number === +n); if (h) { p.grave = h.grave || (p.grave && p.miss > 0); p.miss = Math.max(p.miss, h.grave ? MISS.grave : MISS.light); }
+      p.miss = Math.max(0, p.miss - 1); if (!p.miss) { p.grave = false; delete p.healed; }
+      const h = r?.hurt.find((q) => q.team === at && q.man.number === +n); if (h) { delete p.healed; p.grave = h.grave || (p.grave && p.miss > 0); p.miss = Math.max(p.miss, h.grave ? MISS.grave : MISS.light); }
     }
   }
+  for (const r of l) for (const at of [0, 1] as const) s.purse[r.clubs[at]] += paid(bill(r, at));
   s.results.push(...l); s.day++; delete s.mine; delete s.nine; delete s.tone;
+  if (!over(s)) for (const c of [1, 2, 3] as Club[]) spend(s, c);
 }
 
 /** Nobody scored in overtime: the leader of the table keeps the cup. */
@@ -174,7 +179,7 @@ export function epilogue(s: Season): { champion: Club; scorer?: Best; broken?: B
 /** A saved season, or nothing at all if any part of it does not hold. */
 export function revive(text: string | null): Season | undefined {
   try {
-    const s = JSON.parse(text ?? '') as Season, int = (v: unknown): v is number => Number.isInteger(v), pair = (v: unknown, ok: (x: unknown) => boolean) => Array.isArray(v) && v.length === 2 && v.every(ok);
+    const s = opened(JSON.parse(text ?? '') as Season), int = (v: unknown): v is number => Number.isInteger(v), pair = (v: unknown, ok: (x: unknown) => boolean) => Array.isArray(v) && v.length === 2 && v.every(ok);
     const club = (v: unknown) => int(v) && v >= 0 && v < 4, one = (v: unknown, c: Club) => { const m = v as { number: number; name: string }; return known(c).some((p) => p.number === m.number && p.name === m.name); };
     const sound = (r: Result) => int(r.day) && pair(r.clubs, club) && r.clubs[0] !== r.clubs[1] && pair(r.score, int) && pair(r.goals, int) && int(r.star) && typeof r.played === 'boolean'
       && pair(r.spent, (v) => !!v && typeof v === 'object' && Object.values(v).every((e) => int(e) && e >= 0 && e <= 100))
@@ -182,9 +187,9 @@ export function revive(text: string | null): Season | undefined {
       && Array.isArray(r.hurt) && r.hurt.every((h) => (h.team === 0 || h.team === 1) && typeof h.grave === 'boolean' && typeof h.starter === 'boolean' && one(h.man, r.clubs[h.team]) && one(h.by, r.clubs[1 - h.team]))
       && (r.turn === undefined || ([1, 2, 3].includes(r.turn.half) && int(r.turn.left) && [0, 1].includes(r.turn.from) && [-1, 0, 1].includes(r.turn.team) && ['goal', 'injury', 'pylon'].includes(r.turn.how) && (r.turn.by === undefined || int(r.turn.by))))
       && (r.said === undefined || (Object.hasOwn(TONES, r.said.tone) && typeof r.said.kept === 'boolean' && typeof r.said.promise === 'string' && typeof r.said.line === 'string'));
-    const whole = int(s.seed) && int(s.day) && s.day >= 0 && s.day <= DAYS + 1 && Array.isArray(s.results) && s.results.every(sound) && s.results.length === Math.min(s.day, DAYS) * 2 + (s.day > DAYS ? 1 : 0)
-      && Array.isArray(s.men) && s.men.length === 4 && ALL.every((c) => crew(s, c).every((p) => { const q = s.men[c][p.number]; return int(q.energy) && q.energy >= 0 && q.energy <= 100 && int(q.miss) && q.miss >= 0 && q.miss <= MISS.grave && typeof q.grave === 'boolean'; }));
+    const whole = honest(s) && int(s.seed) && int(s.day) && s.day >= 0 && s.day <= DAYS + 1 && Array.isArray(s.results) && s.results.every(sound) && s.results.length === Math.min(s.day, DAYS) * 2 + (s.day > DAYS ? 1 : 0)
+      && Array.isArray(s.men) && s.men.length === 4 && ALL.every((c) => crew(s, c).every((p) => { const q = s.men[c][p.number]; return int(q.energy) && q.energy >= 0 && q.energy <= 100 && int(q.miss) && q.miss >= 0 && q.miss <= MISS.grave && typeof q.grave === 'boolean' && (q.healed === undefined || q.healed === true); }));
     if (!whole || (s.mine && (!sound(s.mine) || s.mine.day !== s.day)) || (s.tone !== undefined && !(Object.hasOwn(TONES, s.tone) && s.day >= RETURN && s.day < DAYS)) || (s.nine && !(Array.isArray(s.nine) && allowed(s, 0, s.nine)))) return undefined;
-    return { seed: s.seed, day: s.day, men: s.men, results: s.results, nine: s.nine, mine: s.mine, tone: s.tone };
+    return { seed: s.seed, day: s.day, men: s.men, results: s.results, nine: s.nine, mine: s.mine, tone: s.tone, purse: s.purse, buys: s.buys };
   } catch { return undefined; }
 }

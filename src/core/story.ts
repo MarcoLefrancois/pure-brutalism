@@ -52,7 +52,7 @@ export interface Rival { man: Man; why: 'guilty' | 'heir' | 'avenger' | 'called'
 export function rival(s: Story, tone = s.tone): Rival | undefined {
   const { hurt } = s.first, foe = s.squads[1], free = [...foe.members, ...foe.bench!].filter((q) => !q.hurt), here = (n: number) => free.some((q) => q.number === n), big = (q: Member) => q.role === 'Enforcer' || q.role === 'Tank';
   // Their first Enforcer (a reserve does not count), then the name on the poster if he is built for it, then any other man who is.
-  const heavy = () => man(foe.members.find((q) => q.role === 'Enforcer' && q.number < 10 && !q.hurt) ?? foe.members.find((q) => q.star && big(q) && !q.hurt) ?? free.find(big) ?? free.find((q) => q.role !== 'Striker' && q.role !== 'Goalkeeper') ?? foe.members[8]);
+  const heavy = () => man(foe.members.find((q) => q.role === 'Enforcer' && (q.number < 10 || q.number > 12) && !q.hurt) ?? foe.members.find((q) => q.star && big(q) && !q.hurt) ?? free.find(big) ?? free.find((q) => q.role !== 'Striker' && q.role !== 'Goalkeeper') ?? foe.members[8]);
   const mine = hurt.filter((h) => h.team === 0), worst = mine.filter((h) => h.starter).pop() ?? mine.pop();
   if (worst) return !here(worst.by.number) || worst.by.role === 'Goalkeeper' ? { man: heavy(), why: 'heir', over: worst.man, from: worst.by } : { man: worst.by, why: 'guilty', over: worst.man };
   const theirs = hurt.filter((h) => h.team === 1).pop(); if (theirs) return { man: heavy(), why: 'avenger', over: theirs.man };
