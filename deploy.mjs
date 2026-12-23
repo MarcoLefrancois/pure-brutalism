@@ -1,7 +1,7 @@
 // Builds the game and puts it on the gh-pages branch, which GitHub Pages serves.
 // `npm run deploy -- --dry` does everything except the push.
 import { execFileSync, execSync } from 'node:child_process';
-import { copyFileSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, cpSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
@@ -19,6 +19,8 @@ if (!dry && head !== git('rev-parse', 'refs/remotes/origin/main')) stop('this co
 execSync('npm run check && npm run build', { stdio: 'inherit' });
 writeFileSync('dist/.nojekyll', '');
 copyFileSync('node_modules/three/LICENSE', 'dist/three-license.txt');
+// The page of the clips and its videos. The README next to them is for GitHub.
+cpSync('replays', 'dist/replays', { recursive: true, filter: (f) => !f.endsWith('.md') });
 
 // Each version is added on top of the previous one, so the push never needs --force.
 const last = git('ls-remote', 'origin', `refs/heads/${BRANCH}`).split('\t')[0];
