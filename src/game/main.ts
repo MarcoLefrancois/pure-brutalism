@@ -258,10 +258,26 @@ const crowded = (hero: { x: number; z: number }, q: { x: number; z: number }, st
 
 /** Last man on the ball: with nobody at the controls, the display and the camera stay with the play. */
 let lastOn = 0;
+/** How the ball is carried, for the eye only: in the rules it stays in front of him. `side` is the arm, `at` its place on the way there, `slack` what is left of the last hold. */
+const carry = { fend: undefined as number | undefined, by: -1, side: 1, at: 1, hold: 0, wait: 0, off: new THREE.Vector3(), slack: new THREE.Vector3() }, truth = new THREE.Vector3(), under = new THREE.Vector3();
+/** Metres: the free arm comes up inside `near`, and goes down again outside `far`. */
+const FEND = { near: 3.5, far: 4.5, widest: 1.1 };
+/** The arm away from the nearest opponent; 0 when both hands are needed. */
+function tuckOf(i: number, dt: number): number {
+  const p = match.players[i]; carry.wait -= dt;
+  let d = 8, lat = 0, close: number = carry.fend === undefined ? FEND.near : FEND.far; carry.fend = undefined; for (const o of match.players) if (o.team !== p.team && !o.out && o.mode !== 'down') { const x = o.x - p.x, y = o.y - p.y, h = Math.hypot(x, y); const l = x * p.fy - y * p.fx, ahead = x * p.fx + y * p.fy; if (h < d) { d = h; lat = l; }
+    // Nobody pushes off a man who is behind him.
+    if (h < close && ahead > -0.35 * h) { close = h; carry.fend = Math.atan2(l, ahead); } }
+  if (carry.wait <= 0 && Math.abs(lat) > 0.8 && Math.sign(lat) === carry.side) { carry.side = -carry.side; carry.wait = 1; }
+  if (carry.fend !== undefined) carry.fend = THREE.MathUtils.clamp(-carry.fend * carry.side, 0, FEND.widest);
+  const winding = match.brains[i].windup > 0 || p.strikeHeld > 0 || p.fireHeld > 0;
+  return p.role === 'Goalkeeper' || p.mode !== 'free' || winding ? 0 : carry.side;
+}
 /** `pace`: how fast the match runs under the Impact Cam. The camera itself keeps real time. */
 function draw(dt: number, a: number, pace = 1): void {
   const frozen = match.freeze > 0, fdt = frozen ? 0 : dt * pace * SPEEDS[saved.speed].rate;
   const since = match.phase === 'injury' ? (INJURY_TICKS - match.timer + a) / 60 : -1;
+  const arm = match.ball.owner >= 0 ? tuckOf(match.ball.owner, fdt) : 0; let tucked = false;
   match.players.forEach((p, i) => {
     if (p.out) return;
     const f = figures[i], q = prev.p[i], r = now.p[i];
@@ -276,7 +292,8 @@ function draw(dt: number, a: number, pace = 1): void {
     const pose: Pose = smother ? 'dive' : gone ? (since > GRAB ? 'hung' : 'down') : stance ? stance : match.phase === 'goal' && i === scorer && p.mode === 'free' && (Math.hypot(p.vx, p.vy) < 0.6 || f.cheering) ? 'cheer' : match.phase === 'goal' && beaten >= 0 && p.team !== beaten && p.mode === 'free' && Math.hypot(p.vx, p.vy) < 0.6 ? 'fists' : p.mode === 'free' || p.mode === 'air' ? (match.brains[i].windup > 0 ? 'windup' : 'run') : p.mode;
     const goalie = p.role === 'Goalkeeper' && match.ball.owner !== i && match.phase === 'play', bear = Math.atan2(match.ball.x - p.x, match.ball.y - p.y) - f.root.rotation.y;
     // In the rules a dive goes along y; here that is left or right of the way the keeper faces.
-    f.update(fdt, { pose, vx: p.vx, vz: p.vy, carrying: match.ball.owner === i, left: smother ? 30 : p.timer, side: smother ? 1 : p.side * (Math.sin(f.root.rotation.y) > 0 ? -1 : 1), reach: smother ? 0 : p.reach, hug: p.role === 'Goalkeeper', set: goalie ? THREE.MathUtils.clamp((17 - Math.hypot(match.ball.x - p.x, match.ball.y - p.y)) / 8, 0, 1) : 0, act, tired: match.phase === 'over' ? 0 : match.phase === 'goal' && p.team === beaten ? 0.85 : THREE.MathUtils.clamp(1.3 - p.energy / ENERGY.low, 0, 1) * +(p.energy < ENERGY.low), gaze: goalie ? Math.atan2(Math.sin(bear), Math.cos(bear)) : undefined });
+    const tuck = match.ball.owner === i && pose === 'run' ? arm : 0; if (tuck) tucked = true;
+    f.update(fdt, { pose, vx: p.vx, vz: p.vy, carrying: match.ball.owner === i, tuck, above: tilt, fend: carry.fend, left: smother ? 30 : p.timer, side: smother ? 1 : p.side * (Math.sin(f.root.rotation.y) > 0 ? -1 : 1), reach: smother ? 0 : p.reach, hug: p.role === 'Goalkeeper', set: goalie ? THREE.MathUtils.clamp((17 - Math.hypot(match.ball.x - p.x, match.ball.y - p.y)) / 8, 0, 1) : 0, act, tired: match.phase === 'over' ? 0 : match.phase === 'goal' && p.team === beaten ? 0.85 : THREE.MathUtils.clamp(1.3 - p.energy / ENERGY.low, 0, 1) * +(p.energy < ENERGY.low), gaze: goalie ? Math.atan2(Math.sin(bear), Math.cos(bear)) : undefined });
     if (gone) { f.root.updateMatrixWorld(true); f.bones.chest.getWorldPosition(harness); if (since < GRAB) harness.y = 0.9; else harness.y += 0.35; gantry.update(since, r.x, r.y, harness); }
     if (p.energy < ENERGY.low && (smoulder[i] -= fdt) <= 0) { smoulder[i] = 0.07 + 0.16 * (p.energy / ENERGY.low) + Math.random() * 0.04; stage.smoke(f.root.position.x + (Math.random() - 0.5) * 0.25, f.root.position.y + (p.mode === 'down' && !gone ? 0.6 : 1.8), f.root.position.z + (Math.random() - 0.5) * 0.25); }
     // The pack lights up in its colour, twice, in time with the stand.
@@ -292,7 +309,11 @@ function draw(dt: number, a: number, pace = 1): void {
   marker.position.set(me.x, 0.03, me.z); aim.position.set(me.x + p0.fx * 1.5, 0.12, me.z + p0.fy * 1.5); aim.rotation.z = -Math.atan2(p0.fx, p0.fy);
   // The arrow grows with the shot, and the button and the name fill up.
   const wind = match.ball.owner === match.active && match.active >= 0 && match.phase === 'play' ? powerOf(p0.strikeHeld) : 0; aim.scale.set(1 + wind * 0.6, 1 + wind * 2.4, 1); document.body.style.setProperty('--wind', `${Math.round(wind * 100)}%`); document.body.classList.toggle('winding', wind > 0); document.body.classList.toggle('full', wind === 1);
-  ball.position.lerpVectors(prev.b, now.b, a); ball.position.y += BALL_R; steel.update(!!owner, match.ball.z, fdt);
+  truth.lerpVectors(prev.b, now.b, a); truth.y += BALL_R;
+  if (carry.by !== match.ball.owner) { carry.by = match.ball.owner; carry.slack.copy(carry.off); carry.hold = 0; carry.at = carry.side; }
+  carry.hold += (+tucked - carry.hold) * (1 - Math.exp(-fdt * (tucked ? 12 : 26))); carry.at += (carry.side - carry.at) * (1 - Math.exp(-fdt * 11)); carry.slack.multiplyScalar(Math.exp(-fdt * 24));
+  carry.off.copy(carry.slack); if (owner) carry.off.addScaledVector(figures[owner.id].cradle(carry.at, under, tilt).sub(truth), carry.hold);
+  ball.position.copy(truth).add(carry.off); steel.update(!!owner, match.ball.z, fdt);
   sound.roll(!frozen && !paused && !owner && match.phase === 'play' && match.ball.z < 0.12 ? Math.min(1, Math.hypot(match.ball.vx, match.ball.vy) / 26) * nearby(match.ball.x, match.ball.y) : 0);
   if (!frozen) { past.unshift(ball.position.clone()); past.length = Math.min(past.length, TRAIL); }
   for (let i = 0; i < TRAIL; i++) {
@@ -309,15 +330,15 @@ function draw(dt: number, a: number, pace = 1): void {
   // Both views lead toward the ball, pull back when it is far, and never let the player leave the frame.
   // On a phone held upright the men would be specks: the picture comes closer and follows them sideways.
   const across = touch.on && innerHeight > innerWidth ? OVERHEAD.phone : 1.5;
-  const who = match.active >= 0 ? me : ball.position, k = 1 - Math.exp(-dt * 5), over = view === 'classic', { clamp, lerp } = THREE.MathUtils;
-  let tx = THREE.MathUtils.clamp(THREE.MathUtils.clamp(who.x * 0.42 + ball.position.x * 0.58, who.x - 14, who.x + 14), -18, 18), tz = THREE.MathUtils.clamp(THREE.MathUtils.clamp(who.z * 0.42 + ball.position.z * 0.58, who.z - 6, who.z + 6), -9, 8);
+  const who = match.active >= 0 ? me : truth, k = 1 - Math.exp(-dt * 5), over = view === 'classic', { clamp, lerp } = THREE.MathUtils;
+  let tx = THREE.MathUtils.clamp(THREE.MathUtils.clamp(who.x * 0.42 + truth.x * 0.58, who.x - 14, who.x + 14), -18, 18), tz = THREE.MathUtils.clamp(THREE.MathUtils.clamp(who.z * 0.42 + truth.z * 0.58, who.z - 6, who.z + 6), -9, 8);
   if (over) {
     // The whole width fits on a wide screen: only a narrow one slides sideways.
-    const side = Math.max(0, ARENA.halfY + 1.5 - (OVERHEAD.rows * Math.max(across, stage.camera.aspect)) / 2), mid = who.x * 0.42 + ball.position.x * 0.58 + (owner ? attackDir(match, owner.team) * OVERHEAD.lead : 0);
+    const side = Math.max(0, ARENA.halfY + 1.5 - (OVERHEAD.rows * Math.max(across, stage.camera.aspect)) / 2), mid = who.x * 0.42 + truth.x * 0.58 + (owner ? attackDir(match, owner.team) * OVERHEAD.lead : 0);
     tx = clamp(clamp(mid, who.x - 8, who.x + 8), -OVERHEAD.end, OVERHEAD.end); tz = clamp(tz, -side, side);
   }
   focus.x += (tx - focus.x) * k; focus.z += (tz - focus.z) * k;
-  const gx = Math.abs(who.x - ball.position.x), gz = Math.abs(who.z - ball.position.z), gap = over ? Math.max(gx, gz / 1.8) : Math.max(gx / 1.8, gz);
+  const gx = Math.abs(who.x - truth.x), gz = Math.abs(who.z - truth.z), gap = over ? Math.max(gx, gz / 1.8) : Math.max(gx / 1.8, gz);
   zoom += (THREE.MathUtils.clamp(1.08 + (gap - 6) * 0.045, 1.08, 1.6) - zoom) * (1 - Math.exp(-dt * 3));
   const s = trauma * trauma * 0.8 * feel.shake, j = () => (Math.random() * 2 - 1) * s;
   const cx = focus.x + kick.x * feel.shake + j(), cz = focus.z + kick.y * feel.shake + j();
@@ -534,4 +555,4 @@ buildPanel();
 gantry.update(1, 0, 0, harness.set(0, 1, 0)); stage.updatePylon(0, 3, 0); draw(0, 0); gantry.park(); if (demo) open('match', true); else open('title');
 requestAnimationFrame(frame);
 
-if (import.meta.env.DEV) Object.assign(window, { __hit: { get match() { return match; }, meter, stage, open, screens, pace, get season() { return season; }, set season(s) { season = s; } } });
+if (import.meta.env.DEV) Object.assign(window, { __hit: { get match() { return match; }, ball, truth, carry, meter, stage, open, screens, pace, get season() { return season; }, set season(s) { season = s; } } });

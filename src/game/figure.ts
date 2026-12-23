@@ -32,6 +32,12 @@ export interface Motion {
   /** World velocity, metres per second. */
   vx?: number; vz?: number;
   carrying?: boolean;
+  /** The ball is under one arm: 1 the left, -1 the right. Without it, both hands hold it in front. */
+  tuck?: number;
+  /** 1 when he is seen from above: the ball is held further out. */
+  above?: number;
+  /** An opponent is close: the free arm comes up toward him, this many radians out from straight ahead. */
+  fend?: number;
   /** A keeper: he hugs the ball, and sets himself (0 to 1) as danger comes near. */
   hug?: boolean; set?: number;
   /** Ticks left in the current action; for a dive, its side in the player's own frame and the height of the hands. */
@@ -61,6 +67,9 @@ const HELD: Partial<Record<Pose, Held>> = {
 };
 const smooth = (a: number, b: number, v: number) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
+
+/** A ball under the arm, from the chest. */
+export const CRADLE = { x: 0.38, y: -0.06, z: 0.2, /** Seen from above, the shoulder would hide it: it rides further out, on the forearm. */ above: { x: 0.45, z: 0.5 } };
 
 /** Which bones an implant lights, and how much. The same amber for every club. */
 const ZONES: Record<string, Record<string, number>> = {
@@ -116,6 +125,11 @@ export class Figure {
   cover(): void { if (this.bare) this.make(); }
   /** What he wears lights the part of him it was bolted on. */
   wear(implant?: string): void { const lit = (this.material.userData.lit as { value: Float32Array }).value, on = implant ? ZONES[implant] : undefined; BONES.forEach((b, i) => { lit[i] = on?.[b.replace(/[LR]$/, '')] ?? 0; }); lit[BONES.length] = on ? 1 : 0; lit[BONES.length + 1] = on?.visor ?? 0; }
+  /** Where a ball under the arm sits, in the world. `side` runs from -1 to 1: changing arms, it passes in front of the chest. */
+  cradle(side: number, out: THREE.Vector3, above = 0): THREE.Vector3 {
+    const x = CRADLE.x + (CRADLE.above.x - CRADLE.x) * above, z = CRADLE.z + (CRADLE.above.z - CRADLE.z) * above;
+    this.root.updateMatrixWorld(true); return this.bones.chest.localToWorld(out.set(side * x, CRADLE.y, z + (1 - side * side) * Math.max(0, 0.6 - z)));
+  }
   get cheering(): boolean { return this.was === 'cheer'; }
   /** His club is not in this match: his painting leaves the graphics memory, and comes back by itself if he does. */
   rest(): void { this.material.map?.dispose(); this.skin.visible = false; }
@@ -195,6 +209,12 @@ export class Figure {
       if (q.carrying && q.hug) {
         // Both arms round it, chin over it: nobody takes that one.
         set('armL', -0.72, 0.02); set('armR', -0.86, -0.02); set('foreL', -1.5, -0.72); set('foreR', -1.38, 0.72); set('handL', -0.5, -0.3); set('handR', -0.5, 0.3); set('clavL', 0, 0, -0.28); set('clavR', 0, 0, 0.28);
+      } else if (q.carrying && q.tuck) {
+        // Clamped against the ribs; the other arm swings, and comes up when somebody is near.
+        const s = q.tuck > 0 ? 1 : -1, out = q.above ?? 0, near = s > 0 ? 'L' : 'R', off = s > 0 ? 'R' : 'L';
+        set(`arm${near}`, 0.3 - 0.4 * out + 0.08 * w * s, (0.5 - 0.05 * out) * s); set(`fore${near}`, -1.5 + 0.2 * out, -0.15 * s); set(`hand${near}`, -0.35, -0.35 * s); set(`clav${near}`, 0, 0, 0.1 * s);
+        if (q.fend === undefined) { set(`arm${off}`, 0.12 - 0.95 * w * s, -(0.16 + (1 - go) * 0.14) * s); set(`fore${off}`, -0.45 - 0.95 * go - 0.25 * w * s, 0.12 * s); set(`hand${off}`, -0.15); }
+        else { set(`arm${off}`, -1.35 - 0.1 * w * s, -(0.12 + q.fend) * s); set(`fore${off}`, -0.35, 0.1 * s); set(`hand${off}`, -0.95); set(`clav${off}`, 0, 0, 0.3 * s); }
       } else if (q.carrying) {
         set('armL', -0.62 + 0.1 * w, 0.12); set('armR', -0.62 - 0.1 * w, -0.12); set('foreL', -1.05, -0.42); set('foreR', -1.05, 0.42); set('handL', -0.2, -0.3); set('handR', -0.2, 0.3); set('clavL', 0, 0, -0.15); set('clavR', 0, 0, 0.15);
       } else if (guard) {
