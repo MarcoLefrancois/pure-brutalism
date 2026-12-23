@@ -1,7 +1,7 @@
 import { SHOW, SLING } from './combos';
 import { skillOf } from './skill';
 import { GUILLOTINE, LINK, costOf, RELAY, SHOWSTOPPER, SLINGSHOT, TRAP, linkFor, linkOf } from './links';
-import { gripOf, SYNERGY, ARENA, KEEPER, SLIDE, BREAKERS, SPOTS, SURGE, LOCKDOWN, charged, sealed, GOAL, SHUTTER, SHUTTERS, shutterAcross, shutterShut, heldBy, NO_INPUT, attackDir, pylonRadius, random, rivalOf, type Grudge, type Input, type Kick, type Match, type Player } from './match';
+import { roomOf, gripOf, SYNERGY, ARENA, KEEPER, SLIDE, BREAKERS, SPOTS, SURGE, LOCKDOWN, charged, sealed, GOAL, SHUTTER, SHUTTERS, shutterAcross, shutterShut, heldBy, NO_INPUT, attackDir, pylonRadius, random, rivalOf, type Grudge, type Input, type Kick, type Match, type Player } from './match';
 
 const len = (x: number, y: number) => Math.sqrt(x * x + y * y);
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
@@ -162,7 +162,7 @@ function squeeze(m: Match, p: Player, v: View): Input | undefined {
   if (p.role !== 'Tank' && p.role !== 'Enforcer') return undefined;
   const o = v.carrier!, brain = m.brains[p.id], d = len(p.x - o.x, p.y - o.y);
   // Same courtesy as a plain tackle: the carrier gets a moment to look up. A spell without trying keeps it an event.
-  if (d < LINK.reach && brain.cooldown === 0 && m.brains[o.id].held > 20 && linkFor(m, p)?.kind === GUILLOTINE) {
+  if (d < LINK.reach * roomOf(m, p.team) && brain.cooldown === 0 && m.brains[o.id].held > 20 && linkFor(m, p)?.kind === GUILLOTINE) {
     if (random(m) < p.attr.AGR * LINK.nerve) return { ...NO_INPUT, link: true };
   }
   if (p.id === v.first || d > 13 || p.stamina < costOf(m, p.team) || o.role === 'Goalkeeper') return undefined;

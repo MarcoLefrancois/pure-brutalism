@@ -1,5 +1,5 @@
 import { costOf, SHOWSTOPPER, SLINGSHOT, TRAP, type Link } from './links';
-import { ARENA, TICK, attackDir, breathOf, charged, endLink, pylonRadius, type Input, type Match, type Player, NO_INPUT } from './match';
+import { ARENA, TICK, attackDir, breathOf, charged, endLink, pylonRadius, roomOf, type Input, type Match, type Player, NO_INPUT } from './match';
 import type { Tuning } from './tuning';
 
 const len = (x: number, y: number) => Math.sqrt(x * x + y * y);
@@ -17,7 +17,7 @@ const fresh = (kind: Link['kind'], a: Player, b: Player, at: number, x: number, 
 /** Tank and Striker, one of them on the ball, on the halfway line or along a wall. */
 export function slingshot(m: Match, p: Player, mates: Player[]): Link | undefined {
   if (p.role !== 'Tank' && p.role !== 'Striker') return undefined;
-  const dir = attackDir(m, p.team); let best: Link | undefined, near = SLING.reach;
+  const dir = attackDir(m, p.team); let best: Link | undefined, near = SLING.reach * roomOf(m, p.team);
   for (const q of mates) {
     if (q.role === p.role || (q.role !== 'Tank' && q.role !== 'Striker')) continue;
     const tank = p.role === 'Tank' ? p : q, d = len(q.x - p.x, q.y - p.y), up = tank.x * dir;
@@ -39,11 +39,11 @@ export function slingshot(m: Match, p: Player, mates: Player[]): Link | undefine
 export function wall(m: Match, p: Player, o: Player, mates: Player[]): Link | undefined {
   const dir = attackDir(m, p.team), guard = (q: Player) => q.role === 'Disruptor' || q.role === 'Tank';
   if (!guard(p) || o.role === 'Goalkeeper' || o.mode !== 'free' || o.x * dir > -8 || charged(m) === o.team) return undefined;
-  const gx = -dir * ARENA.halfX - o.x, gy = -o.y, g = len(gx, gy) || 1;
+  const gx = -dir * ARENA.halfX - o.x, gy = -o.y, g = len(gx, gy) || 1, reach = WALL.reach * roomOf(m, p.team);
   /** Which side of the way to goal he stands on, 0 when he is not in front. */
-  const side = (q: Player) => { const x = q.x - o.x, y = q.y - o.y, d = len(x, y); return d > WALL.reach || d < 1 || (x * gx + y * gy) / (d * g) < 0.1 ? 0 : Math.sign(gx * y - gy * x) || 1; };
+  const side = (q: Player) => { const x = q.x - o.x, y = q.y - o.y, d = len(x, y); return d > reach || d < 1 || (x * gx + y * gy) / (d * g) < 0.1 ? 0 : Math.sign(gx * y - gy * x) || 1; };
   const mine = side(p); if (!mine) return undefined;
-  let best: Link | undefined, near = WALL.reach;
+  let best: Link | undefined, near = reach;
   for (const q of mates) {
     if (!guard(q) || (p.role !== 'Disruptor' && q.role !== 'Disruptor') || side(q) !== -mine) continue;
     const d = len(q.x - o.x, q.y - o.y); if (d < near) { near = d; best = fresh(TRAP, p, q, o.id, o.x, o.y); }
@@ -55,7 +55,7 @@ export function wall(m: Match, p: Player, o: Player, mates: Player[]): Link | un
 export function showstopper(m: Match, p: Player, mates: Player[]): Link | undefined {
   const dir = attackDir(m, p.team), gate = (q: Player) => len(dir * ARENA.halfX - q.x, q.y), eye = (q: Player) => q.role === 'Striker' || q.role === 'Playmaker';
   if (gate(p) > SHOW.near) return undefined;
-  let best: Link | undefined, near = 13;
+  let best: Link | undefined, near = 13 * roomOf(m, p.team);
   for (const q of mates) {
     if (!((p.star && eye(q)) || (q.star && eye(p))) || gate(q) > SHOW.near + 3) continue;
     const d = len(q.x - p.x, q.y - p.y); if (d < 3.5 || d >= near) continue;

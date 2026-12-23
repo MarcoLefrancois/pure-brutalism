@@ -365,7 +365,7 @@ function board(): void {
   (['bench-a', 'bench-b'] as const).forEach((id, team) => { const n = String(match.bench[team].length); if ($(id).dataset.n !== n) $(id).dataset.n = n; });
   const asked = String(match.swaps[0].length), call = String(!demo && calls(match)); if ($('bench-a').dataset.asked !== asked) $('bench-a').dataset.asked = asked; if (document.body.dataset.call !== call) document.body.dataset.call = call;
   notices.forEach((n) => { if (!n.el.hidden && performance.now() > n.until) n.el.hidden = true; });
-  plates.forEach((el, team) => { const n = synergy(match, team as 0 | 1); if (el.hidden !== n <= 0) el.hidden = n <= 0; if (n > 0) el.style.setProperty('--left', n.toFixed(2)); });
+  plates.forEach((el, team) => { const n = synergy(match, team as 0 | 1); if (el.hidden !== n <= 0) el.hidden = n <= 0; if (n > 0) el.style.setProperty('--left', Math.min(1, n).toFixed(2)); });
   const [to, from] = view === 'classic' ? ['▲', '▼'] : ['▶', '◀']; put('arrow-a', right ? to : from); put('arrow-b', right ? from : to); document.body.classList.toggle('classic', view === 'classic');
   stage.goals.forEach((g, i) => g.emissive.setHex((i === 1) === right ? COLORS.cyan : COLORS.red));
 }

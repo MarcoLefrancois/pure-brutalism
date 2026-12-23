@@ -261,3 +261,5 @@ body[data-screen="season"] #season { display: grid; grid-template-rows: auto aut
   #season .bill td { padding: 1px 0; font-size: 15px; } #season .bill tr:last-child td { font-size: 20px; } }
 @media (max-width: 640px), (max-height: 430px) { #season[data-view="table"] #season-body .small { display: none; } #season-body .scout p { font-size: 14px; line-height: 1.25; } #season .scout b { font-size: 18px; } #season .scout { margin-top: 6px; } #season-body .news { font-size: 14px; margin-top: 5px; } }
 @media (max-width: 640px) { #season[data-view="table"] h2 { font-size: 38px; } #season[data-view="table"] td { padding-block: 3px; } #season-acts button { padding-inline: 10px; } }
+#season-body button .bond { grid-column: 1 / -1; color: var(--cyan); } #season-body button.on .bond { color: var(--soot); }
+@media (max-height: 430px) { #season .why, #season-body button:has(.bond) small:not(.bond) { display: none; } }

@@ -1,5 +1,5 @@
 import { showstopper, slingshot, wall } from './combos';
-import { ARENA, BALL_R, TICK, attackDir, charged, pylonRadius, shutterAcross, type Match, type Player } from './match';
+import { ARENA, BALL_R, TICK, attackDir, charged, pylonRadius, roomOf, shutterAcross, type Match, type Player } from './match';
 
 export const MOVES = ['Pinball Relay', 'The Guillotine', 'Slingshot Launch', 'Iron Wall Trap', 'Showstopper Finish'] as const;
 export const RELAY = 0, GUILLOTINE = 1, SLINGSHOT = 2, TRAP = 3, SHOWSTOPPER = 4;
@@ -33,7 +33,7 @@ function relay(m: Match, p: Player, mates: Player[]): Link | undefined {
   const dir = attackDir(m, p.team); let best: Link | undefined, gain = 1;
   for (const q of mates) if (pair(p, q, 'Striker', 'Playmaker')) m.pylons.forEach((py, at) => {
     const ax = p.x - py.x, ay = p.y - py.y, a = len(ax, ay), d = len(q.x - py.x, q.y - py.y);
-    if (a < 2.3 || a > LINK.near || d < 2.6 || d > 21) return;
+    if (a < 2.3 || a > LINK.near * roomOf(m, p.team) || d < 2.6 || d > 21) return;
     // Into the run: as far as he can get while the ball travels.
     const run = Math.min(6, ((a + d) / LINK.speed) * 9), x = Math.max(-27, Math.min(27, q.x + dir * run)), y = Math.max(-15, Math.min(15, q.y + q.vy * 0.2));
     const bx = x - py.x, by = y - py.y, b = len(bx, by), forward = (x - p.x) * dir;
@@ -48,8 +48,8 @@ function relay(m: Match, p: Player, mates: Player[]): Link | undefined {
 function guillotine(m: Match, p: Player, o: Player, mates: Player[]): Link | undefined {
   // Nobody jumps on a live wire.
   if (o.role === 'Goalkeeper' || o.mode !== 'free' || charged(m) === o.team) return undefined;
-  const px = p.x - o.x, py = p.y - o.y, d = len(px, py); if (d > LINK.reach || d < 1.3) return undefined;
-  let best: Link | undefined, near = LINK.reach;
+  const px = p.x - o.x, py = p.y - o.y, d = len(px, py), reach = LINK.reach * roomOf(m, p.team); if (d > reach || d < 1.3) return undefined;
+  let best: Link | undefined, near = reach;
   for (const q of mates) {
     const qx = q.x - o.x, qy = q.y - o.y, e = len(qx, qy);
     if (e < 1.3 || e >= near || !pair(p, q, 'Tank', 'Enforcer') || (px * qx + py * qy) / (d * e) > -0.25) continue;

@@ -4,7 +4,7 @@ export interface Attributes { AGR: number; ATT: number; DEF: number; SPD: number
 export interface Member { role: Role; number: number; name?: string; home: [number, number]; attr: Attributes; /** The club's name on the poster. */ star?: boolean; /** Carried off last time, and playing anyway. */ hurt?: boolean; /** What the matches before have left him, 100 when absent. */ energy?: number; /** Paid for in the locker room. His attributes already count it. */ implant?: string }
 /** What a club's Starting Nine has that no other has. */
 export type Synergy = 'Pack Mentality' | 'Heavy Impact' | 'Iron Grip' | 'Overdrive';
-export interface Squad { club: string; short: string; synergy?: Synergy; members: Member[]; bench?: Member[] }
+export interface Squad { club: string; short: string; synergy?: Synergy; /** Team Chemistry of the nine who start, 0 to 100. Absent outside a season. */ chemistry?: number; members: Member[]; bench?: Member[] }
 
 const a = (AGR: number, ATT: number, DEF: number, SPD: number, THR: number, POW: number, STA: number, INT: number): Attributes => ({ AGR, ATT, DEF, SPD, THR, POW, STA, INT });
 export const ARCHETYPE: Record<Role, Attributes> = {
