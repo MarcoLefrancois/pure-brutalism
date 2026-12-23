@@ -1,14 +1,21 @@
 # PURE BRUTALISM
 
-[![PURE BRUTALISM illustration: number 8 of the Boilermen holds the ball in front of the Anvil captain, in The Iron Boiler arena](docs/title.jpg)](https://marcolefrancois.github.io/pure-brutalism/)
+[![Title screen of PURE BRUTALISM: Morozov, number 8 of the Anvil, shouting behind his face guard, next to the main menu](docs/title.jpg)](https://marcolefrancois.github.io/pure-brutalism/)
 
-*Title illustration. Click it to open the game.*
+*The title screen. Click it to open the game.*
 
-An original arena sport game in the browser: two clubs, two 90-second halves, goals and shoulder charges. TypeScript, Three.js and Vite; the sound is synthesized.
+An original arena sport game in the browser: six clubs, nine men a side, two 90-second halves, goals and shoulder charges. TypeScript, Three.js and Vite; the sound is synthesized.
 
 **Play: https://marcolefrancois.github.io/pure-brutalism/** (keyboard, gamepad, or thumbs on a phone; the controls are in the CONTROLS menu).
 
-This is a prototype. The **The Match** stage is validated. The current stage, **The Season**, starts with **Blood Feud**: two matches linked by the injured, by what you tell the press and by a rival who remembers.
+| | |
+| :---: | :---: |
+| ![A match seen from above: a wall breaker lights up in cyan while Dead Weight chains a ball to every Anvil player](docs/match.jpg) | ![Mercer of the Boilermen celebrates in front of the goal, an Anvil player beside him with his head down](docs/goal.jpg) |
+| *A match, in the Classic camera* | *A goal for the Boilermen* |
+| ![Club selection: Boilermen and Anvil, their star players and eight ratings compared](docs/clubs.jpg) | ![YOUR NINE: the starting nine, the bench, and the card of Mercer](docs/your-nine.jpg) |
+| *Pick your club, then theirs* | *Your nine, before a season match* |
+
+This is a prototype. The **The Match** stage is validated. The current stage, **The Season**, is playable: ten matches and a final, linked by tired and injured men, by what you tell the press and by rivals who remember.
 
 ## Run the game locally
 
@@ -24,7 +31,7 @@ npm run deploy   # publishes the game page, from a `main` that is already pushed
 | :--- | :--- |
 | `src/core` | Match rules, with no display and no browser. 60 steps per second, replays identically. |
 | `src/game` | Three.js, synthesized sound, controls, test bench. |
-| `src/core/story.ts`, `src/game/tale.ts` | Blood Feud: two matches linked by the injured, the promo, Crowd Hype and Heat. |
+| `src/core/story.ts`, `src/game/tale.ts` | What links two matches against the same club: the injured, the promo, the rival, Crowd Hype and Heat. |
 | `src/core/bond.ts`, `src/core/air.ts` | Team Chemistry, then Crowd Hype and Heat in the season. Everything is read back from the results: nothing more is saved. |
 | `src/core/loot.ts`, `src/game/loot.ts` | Credits and armour on the floor, in the season only: rules, then display. |
 | `tests` | Rules, and 16 full matches. `tests/baseline`: 200 simple matches recorded before The Season, never to be recorded again. |
