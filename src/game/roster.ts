@@ -1,4 +1,4 @@
-import { IMPLANTS, type Attributes, type Member, type Role } from '../core/squads';
+import { IMPLANTS, total, type Attributes, type Member, type Role } from '../core/squads';
 import { RATINGS } from '../core/ratings';
 import { perks } from '../core/gear';
 import { PLACES, SCAR, type Scar } from '../core/scars';
@@ -27,7 +27,7 @@ export function carved(l: Scar[]): HTMLElement[] { return l.map((q) => { const d
 export interface Small { man: Member; /** Whose colours he wears. */ club: number; energy: number; /** What is wrong with him, if anything. */ word?: string; /** What a change would do, while one is being made. */ note?: string; seen: boolean; picked: boolean; /** Cannot take part in the change being made. */ shut: boolean }
 export function small(q: Small): HTMLElement {
   const { man: p } = q, b = el('button', '', 'player-card-mini'), left = gauge(q.energy), dots = el('span', '', 'dots'); left.dataset.state = fuel(q.energy);
-  for (const s of SLOTS) dots.append(el('u', '', p.implant && PLACE[p.role] === s ? 'lit' : '')); if (p.implant) { dots.setAttribute('role', 'img'); dots.setAttribute('aria-label', p.implant); } else dots.setAttribute('aria-hidden', 'true');
+  for (const s of SLOTS) dots.append(el('u', '', p.implant && PLACE[p.role] === s ? (p.proto ? 'lit proto' : 'lit') : '')); if (p.implant) { dots.setAttribute('role', 'img'); dots.setAttribute('aria-label', p.implant); } else dots.setAttribute('aria-hidden', 'true');
   const says = q.note || q.word || p.role; b.append(portrait(p, q.club), el('b', `${p.number} ${p.name}`), el('strong', String(q.energy)), el('small', says, q.note ? 'bond' : q.word ? 'hurt' : ''), left, dots);
   b.classList.toggle('seen', q.seen); b.classList.toggle('shut', q.shut); b.dataset.key = String(p.number); b.setAttribute('aria-pressed', String(q.picked)); return b;
 }
@@ -43,11 +43,11 @@ export function large(q: Large): HTMLElement[] {
     const d = el('div', '', rival && r.gap ? (r.gap > 0 ? 'more' : 'less') : ''), i = gauge(r.value, MOST), name = el('b', r.key); name.title = r.name; if (rival) i.style.setProperty('--was', `${((r.value - r.gap) / MOST) * 100}%`);
     d.append(name, i, el('strong', String(r.value)), el('em', rival && r.gap ? `${r.gap > 0 ? '+' : '−'}${Math.abs(r.gap)}` : '')); stats.append(d);
   }
-  const mine = IMPLANTS[p.role], change = (l: Partial<Attributes>) => Object.entries(l).map(([k, v]) => `${k} ${v > 0 ? '+' : '−'}${Math.abs(v)}`).join(', ');
+  const mine = IMPLANTS[p.role], all = total(p), change = (l: Partial<Attributes>) => Object.entries(l).map(([k, v]) => `${k} ${v > 0 ? '+' : '−'}${Math.abs(v)}`).join(', ');
   slots.append(el('h4', 'IMPLANTS'));
   for (const s of SLOTS) {
-    const here = PLACE[p.role] === s, on = here && !!p.implant, d = el('div', '', `slot ${on ? 'lit' : here ? 'open' : 'shut'}`), text = el('span', here ? mine.name : `Nothing for ${p.role === 'Enforcer' ? 'an' : 'a'} ${p.role} here`); if (here) text.append(el('small', `${change(mine.gain)}, ${change(mine.loss)}`)); if (on && p.legacy) text.append(el('small', `From ${p.legacy.join(', then ')}: ${change(perks(p.legacy, p.role, p.glory))}`, 'legacy'));
-    d.append(el('b', s), text); if (on) d.append(el('em', p.legacy ? 'LEGACY' : 'FITTED')); else if (here) d.append(q.fit()); slots.append(d);
+    const here = PLACE[p.role] === s, on = here && !!p.implant, d = el('div', '', `slot ${on ? 'lit' : here ? 'open' : 'shut'}`), text = el('span', here ? mine.name : `Nothing for ${p.role === 'Enforcer' ? 'an' : 'a'} ${p.role} here`); if (here) text.append(el('small', `${change(all.gain)}, ${change(all.loss)}`)); if (on && p.legacy) text.append(el('small', `From ${p.legacy.join(', then ')}: ${change(perks(p.legacy, p.role, p.glory))}`, 'legacy'));
+    d.append(el('b', s), text); if (on) d.append(el('em', p.proto ? 'OVERCLOCKED' : p.legacy ? 'LEGACY' : 'FITTED')); else if (here) d.append(q.fit()); slots.append(d);
   }
   return [shot, who, ...(rival ? [el('p', `Against ${rival.name}`, 'versus')] : []), energy, stats, slots];
 }

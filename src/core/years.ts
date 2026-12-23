@@ -7,6 +7,7 @@ import { LEGACY } from './gear';
 import { SHIELD, awards } from './awards';
 import { STAND, given, staying, taught } from './tales';
 import { endOf, marked, scarsOf } from './scars';
+import { PROTO, tuned } from './underworld';
 
 /** What the years do to a man, from one season to the next. Rules only: no screen, no sound, no clock. */
 
@@ -82,7 +83,7 @@ export function winter(s: Season): { drift: Drift; past: Past } {
   for (const [name, p] of men) {
     const age = ageOf(s, name)!, d = drift[name] ?? {}, add = (k: keyof Attributes, v: number) => { if (v) { d[k] = round((d[k] ?? 0) + v); drift[name] = d; } };
     if (stageOf(age) === 'learning') { const [m, g, b] = did[name] ?? [0, 0, 0], keys = STRONG[p.role], top = arrivalOf(s, name)?.tops[0], room = (top === undefined ? ceiling(root, name) : RISE[top]) - keys.reduce((n, k) => n + (d[k] ?? 0), 0), v = Math.min(Math.max(0, room), ((m * LESSON.match + g * LESSON.goal + b * LESSON.blow) * (led.has(name) ? MENTOR : 1) * (heir.has(name) ? LEGACY.learn : 1) * taught(s, name)) / LESSON.point); for (const k of keys) add(k, round(v / keys.length)); }
-    else { const v = round(wear(p.role, age, aged(s, p).attr.STA) * (name === best ? SHIELD : 1) * (staying(s, name) ? STAND.wear : 1)); for (const k of LEGS) add(k, -v); }
+    else { const v = round(wear(p.role, age, aged(s, p).attr.STA) * (name === best ? SHIELD : 1) * (staying(s, name) ? STAND.wear : 1) * (tuned(s, name) ? PROTO.wear : 1)); for (const k of LEGS) add(k, -v); }
   }
   return { drift, past };
 }

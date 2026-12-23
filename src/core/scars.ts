@@ -3,6 +3,7 @@ import { AGES, LAST, ageOf } from './years';
 import { isBoy } from './relief';
 import { crew, known } from './purse';
 import { BACK, returning } from './tales';
+import { PROTO, tuned } from './underworld';
 import { roll, type Man } from './story';
 import type { Attributes } from './squads';
 
@@ -32,7 +33,7 @@ export function scarring(s: Season, l: Result[]): Scar[] {
     if (mine.some((q) => q.ended || q.year === year)) continue;
     // One a season in a club at most, and never a man who is saying goodbye anyway.
     if (age >= END.age && age < LAST[role] && end < END.chance * (returning(s, club, name) ? BACK.end : 1) && !all().some((q) => q.ended && q.club === club && q.year === year)) out.push({ ...base, place, ended: true });
-    else if (mine.length < SCAR.life && scar < SCAR.chance * (s.men[club][h.man.number]?.miss ? SCAR.hurt : 1)) out.push({ ...base, place });
+    else if (mine.length < SCAR.life && scar < SCAR.chance * (s.men[club][h.man.number]?.miss ? SCAR.hurt : 1) * (club === ours(s) && tuned(s, name) ? PROTO.scar : 1)) out.push({ ...base, place });
   }
   return out;
 }

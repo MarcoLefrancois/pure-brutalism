@@ -3,7 +3,7 @@ import { RATINGS } from './ratings';
 /** Attributes and roles from the archetype sheet. 70 is neutral: it reproduces the feel validated in The Hit. */
 export type Role = 'Goalkeeper' | 'Tank' | 'Enforcer' | 'Disruptor' | 'Playmaker' | 'Striker';
 export interface Attributes { AGR: number; ATT: number; DEF: number; SPD: number; THR: number; POW: number; STA: number; INT: number }
-export interface Member { role: Role; number: number; name?: string; home: [number, number]; attr: Attributes; /** The club's name on the poster. */ star?: boolean; /** Carried off last time, and playing anyway. */ hurt?: boolean; /** What the matches before have left him, 100 when absent. */ energy?: number; /** Paid for in the locker room. His attributes already count it. */ implant?: string; /** Who wore that implant before him, the first of them first. */ legacy?: string[]; /** Those of them who had stayed for a cup, and won it. */ glory?: string[]; /** Where he comes from. */ from?: string }
+export interface Member { role: Role; number: number; name?: string; home: [number, number]; attr: Attributes; /** The club's name on the poster. */ star?: boolean; /** Carried off last time, and playing anyway. */ hurt?: boolean; /** What the matches before have left him, 100 when absent. */ energy?: number; /** Paid for in the locker room. His attributes already count it. */ implant?: string; /** That implant runs past what the league allows. */ proto?: true; /** Who wore that implant before him, the first of them first. */ legacy?: string[]; /** Those of them who had stayed for a cup, and won it. */ glory?: string[]; /** Where he comes from. */ from?: string }
 /** What a club's Starting Nine has that no other has. */
 export type Synergy = 'Pack Mentality' | 'Heavy Impact' | 'Iron Grip' | 'Overdrive' | 'Glass Cannon' | 'Bunker Down';
 export interface Squad { club: string; short: string; synergy?: Synergy; /** How much of that strength it has, 1 when absent. */ might?: number; /** Whose men count as local. */ land?: string; /** Team Chemistry of the nine who start, 0 to 100. Absent outside a season. */ chemistry?: number; members: Member[]; bench?: Member[] }
@@ -73,6 +73,10 @@ export const IMPLANTS: Record<Role, Implant> = {
   Playmaker: { name: 'Neural Predictor', gain: { INT: 14, SPD: 12 }, loss: { DEF: -6 }, says: 'Reads the ball sooner and gets there first. Easier to hurt.' },
   Striker: { name: 'Reflex Boosters', gain: { SPD: 10, POW: 12 }, loss: { DEF: -8 }, says: 'Faster, and harder to stop. Easier to hurt.' },
 };
+/** What the implant of his trade does to him, once. */
+export const effect = (p: Pick<Member, 'role'>): Pick<Implant, 'gain' | 'loss'> => IMPLANTS[p.role];
+/** What the one he wears does to him, all told. */
+export function total(p: Pick<Member, 'role' | 'proto'>): Pick<Implant, 'gain' | 'loss'> { const twice = (l: Partial<Attributes>) => Object.fromEntries(Object.entries(l).map(([k, v]) => [k, v * (p.proto ? 2 : 1)])), { gain, loss } = effect(p); return { gain: twice(gain), loss: twice(loss) }; }
 export function fitted(p: Member): Member {
   const { name, gain, loss } = IMPLANTS[p.role], attr = { ...p.attr }; for (const d of [gain, loss]) for (const [k, v] of Object.entries(d)) attr[k as keyof Attributes] += v; return { ...p, attr, implant: name };
 }
