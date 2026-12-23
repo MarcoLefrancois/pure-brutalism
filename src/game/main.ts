@@ -479,7 +479,7 @@ const SPEEDS = [{ name: 'Slow', rate: 0.8 }, { name: 'Medium', rate: 0.9 }, { na
 const saved = { level: 0, speed: 1, volume: 0.8, shake: 1, view: 'classic' as 'broadcast' | 'classic', quality: 'high' as Quality, slow: !matchMedia('(prefers-reduced-motion: reduce)').matches };
 try { const o = JSON.parse(localStorage.getItem('pure-brutalism') ?? '{}'); if (LEVELS[o.level]) saved.level = o.level; if (SPEEDS[o.speed]) saved.speed = o.speed; if (o.volume >= 0 && o.volume <= 1) saved.volume = o.volume; if (o.shake >= 0 && o.shake <= 1.5) saved.shake = o.shake; if (o.view === 'classic') saved.view = 'classic'; if (o.quality === 'low') saved.quality = 'low'; if (typeof o.slow === 'boolean') saved.slow = o.slow; } catch { /* defaults */ }
 const keep = () => { try { localStorage.setItem('pure-brutalism', JSON.stringify(saved)); } catch { /* private window */ } };
-const setQuality = (q: Quality) => { quality = q; stage.setQuality(q); $('quality').textContent = `Qualité : ${q === 'high' ? 'haute' : 'basse'}`; };
+const setQuality = (q: Quality) => { quality = q; stage.setQuality(q); $('quality').textContent = `Quality: ${q === 'high' ? 'high' : 'low'}`; };
 feel.volume = saved.volume; sound.setVolume(saved.volume); feel.shake = saved.shake; view = saved.view; impact.enabled = saved.slow; if (saved.quality !== quality) setQuality(saved.quality);
 const cycle = (v: number, step: number, max: number) => (v + step + max + 1) % (max + 1);
 const announce = () => { $('go').dataset.about = `Boilermen v Anvil at The Iron Boiler. Two halves of 90 seconds. Difficulty: ${LEVELS[saved.level].name}.`; }; announce();
@@ -546,10 +546,10 @@ addEventListener('gamepaddisconnected', () => pause(true));
 
 type Row = [string, keyof Tuning, number, number, number];
 const rows: Row[] = [
-  ['Vitesse de course', 'runSpeed', 5, 14, 0.5], ['Vitesse du sprint', 'sprintSpeed', 7, 18, 0.5], ['Vitesse du tir', 'shotSpeed', 18, 50, 1],
-  ['Force de la courbe', 'curve', 0, 120, 2], ['Freinage de la balle', 'ballDrag', 0, 2, 0.05],
-  ['Recul du plaquage', 'knockback', 4, 30, 1], ['Recul du plaquage lourd', 'heavyKnockback', 8, 45, 1],
-  ['Gel d’image (images)', 'hitstopTicks', 0, 12, 1], ['Gel d’image lourd (images)', 'heavyHitstopTicks', 0, 18, 1],
+  ['Running speed', 'runSpeed', 5, 14, 0.5], ['Sprint speed', 'sprintSpeed', 7, 18, 0.5], ['Shot speed', 'shotSpeed', 18, 50, 1],
+  ['Curve strength', 'curve', 0, 120, 2], ['Ball drag', 'ballDrag', 0, 2, 0.05],
+  ['Tackle knockback', 'knockback', 4, 30, 1], ['Heavy tackle knockback', 'heavyKnockback', 8, 45, 1],
+  ['Freeze frame (frames)', 'hitstopTicks', 0, 12, 1], ['Heavy freeze frame (frames)', 'heavyHitstopTicks', 0, 18, 1],
 ];
 function buildPanel(): void {
   const box = $('sliders'); box.replaceChildren();
@@ -560,14 +560,14 @@ function buildPanel(): void {
     l.append(label, o, i); box.append(l);
   };
   rows.forEach(([label, key, a, b, st]) => add(label, tuning[key], a, b, st, (v) => { tuning[key] = v; }));
-  add('Secousse de caméra', feel.shake, 0, 2.5, 0.1, (v) => { feel.shake = v; });
+  add('Camera shake', feel.shake, 0, 2.5, 0.1, (v) => { feel.shake = v; });
   const hear = () => { sound.unlock(); sound.tackle(true, 1); };
-  add('Impact : masse sourde', feel.weight, 0, 2, 0.1, (v) => { feel.weight = sound.weight = v; }, hear);
-  add('Impact : teinte métallique', feel.metal, 0, 3, 0.1, (v) => { feel.metal = sound.metal = v; }, hear);
+  add('Impact: dull mass', feel.weight, 0, 2, 0.1, (v) => { feel.weight = sound.weight = v; }, hear);
+  add('Impact: metallic tint', feel.metal, 0, 3, 0.1, (v) => { feel.metal = sound.metal = v; }, hear);
   add('Volume', feel.volume, 0, 1, 0.05, (v) => { feel.volume = v; sound.setVolume(v); });
 }
 $('defaults').onclick = () => { tuning = { ...defaultTuning }; feel.shake = 1; feel.weight = sound.weight = 1; feel.metal = sound.metal = 1; buildPanel(); };
-$('copy').onclick = async () => { await navigator.clipboard.writeText(JSON.stringify({ ...tuning, ...feel }, null, 1)); $('copy').textContent = 'Copié'; setTimeout(() => ($('copy').textContent = 'Copier mes réglages'), 1500); };
+$('copy').onclick = async () => { await navigator.clipboard.writeText(JSON.stringify({ ...tuning, ...feel }, null, 1)); $('copy').textContent = 'Copied'; setTimeout(() => ($('copy').textContent = 'Copy my settings'), 1500); };
 $('quality').onclick = () => setQuality(quality === 'high' ? 'low' : 'high');
 buildPanel();
 // Draw a shattered pylon once, off the clock, so its first appearance in play costs nothing.
