@@ -21,6 +21,7 @@ import { OVERHEAD, turned } from './overhead';
 import { LinkUps } from './linkups';
 import { Menu } from './menu';
 import { Meter } from './meter';
+import { Feed, FeedView, type Item } from './feed';
 import { OVERLOAD_COLORS, Overloads } from './overloads';
 import { LOOT_COLORS, LootView } from './loot';
 import { COIN, COIN_WORTH, PIECES } from '../core/loot';
@@ -51,7 +52,7 @@ const stage = new Stage($<HTMLCanvasElement>('view'), match.pylons);
 stage.setQuality(quality);
 const sound = new Sound(), debris = new Debris(stage.scene), meter = new Meter();
 sound.prepare();
-const controls = new Controls(() => { sound.unlock(); $('hint').classList.add('dim'); });
+const controls = new Controls(() => { sound.unlock(); });
 const touch = controls.touch = new Touch({ mode: () => seat(), any: () => sound.unlock() });
 /** The picture leaves the thumbs their own ground, when the phone stands up. */
 function seat(): void { const deck = $('deck').offsetHeight; document.body.style.setProperty('--deck', `${deck}px`); if (deck !== stage.deck) { stage.deck = deck; stage.resize(); } }
@@ -190,7 +191,7 @@ function onEvent(e: GameEvent): void {
     case 'clang': { const h = Math.min(1, e.speed / 30), n = nearby(e.x, e.y); sound.clang(h, n); if (Math.abs(e.x) > 20) overloads.ring(e.x, h); else stage.shutters[e.y < 0 ? 0 : 1].shake = 0.4 + 0.6 * h; trauma = Math.min(1, trauma + (e.body ? 0.5 : 0.3) * h * n); debris.burst(e.x, e.z + 0.3, e.y, 16, 7, 0xffe2a0, 0.1); break; }
     case 'loot': {
       const n = nearby(e.x, e.y), own = e.by !== undefined && e.by === match.active, tone = e.kind === COIN ? LOOT_COLORS.coin : LOOT_COLORS.steel; sound.loot(e.kind === COIN, e.move, own ? 1 : n);
-      if (e.move === 'taken') { debris.burst(e.x, 0.8, e.y, 18, 6, tone, 0.1); if (e.team === 0 || e.kind === COIN) notice(e.team!, e.kind === COIN ? `+${COIN_WORTH} credits` : PIECES[e.kind].name); if (own) controls.rumble(0.2, 0.5, 90); }
+      if (e.move === 'taken') { debris.burst(e.x, 0.8, e.y, 18, 6, tone, 0.1); if (e.kind === COIN) feed.credits(e.team!, COIN_WORTH, performance.now()); else if (e.team === 0) notice(0, PIECES[e.kind].name); if (own) controls.rumble(0.2, 0.5, 90); }
       if (e.move === 'lost') { debris.burst(e.x, 1.2, e.y, 26, 8, tone, 0.16); if (own) notice(0, `${PIECES[e.kind].name} lost`, true); }
       break;
     }
@@ -375,12 +376,10 @@ function draw(dt: number, a: number, pace = 1): void {
   stage.animate(fdt); stage.render();
 }
 
-const chips = ['boost-a', 'boost-b'].map((id) => KINDS.map((name, kind) => { const el = document.createElement('span'); el.textContent = name; el.style.setProperty('--tint', `#${OVERLOAD_COLORS[kind].toString(16)}`); el.hidden = true; $(id).append(el); return el; }));
-/** The club's own strength: lit while it works, its bar shorter with every starter carried off. */
-const plates = (['boost-a', 'boost-b'] as const).map((id, team) => { const el = document.createElement('span'); el.className = 'synergy'; el.textContent = match.squads[team].synergy ?? ''; el.style.setProperty('--tint', `var(--${team ? 'red' : 'cyan'})`); el.hidden = true; $(id).prepend(el); return el; });
-/** A Link-Up made or broken, for a second and a half under the club's name. */
-const notices = (['boost-a', 'boost-b'] as const).map((id) => { const el = document.createElement('span'); el.className = 'link'; el.hidden = true; $(id).append(el); return { el, until: 0 }; });
-function notice(team: number, text: string, bad = false): void { const n = notices[team]; n.el.hidden = true; void n.el.offsetWidth; n.el.textContent = text; n.el.classList.toggle('bad', bad); n.el.hidden = false; n.until = performance.now() + 1500; }
+const feed = new Feed(), feedView = new FeedView($('feed'));
+function notice(team: number, text: string, bad = false): void { feed.tell(team as 0 | 1, text, performance.now(), bad); }
+/** The keys, for the first ten seconds of play of the first matches. After that they are in CONTROLS. */
+const HINT = { matches: 3, lasts: 10 }; let hintLeft = 0;
 const shown: Record<string, string> = {};
 /** Writes to the page only when a value changes. */
 function put(id: string, text: string): void { if (shown[id] !== text) { shown[id] = text; $(id).textContent = text; } }
@@ -390,12 +389,15 @@ function board(): void {
   put('score-a', String(match.score[0])); put('score-b', String(match.score[1]));
   put('clock', `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`); put('half', ['1st half', '2nd half', 'Overtime'][match.half - 1]);
   match.breakers.forEach((h, i) => { const el = $(`br${i}`); el.dataset.team = String(h); el.style.setProperty('--left', h < 0 ? '1' : (match.springs[i] / BREAKER.holds).toFixed(2)); });
-  for (const [id, team] of [['mult-a', 0], ['mult-b', 1]] as const) { put(id, heldBy(match, team) > 1 ? `×${multiplier(match, team)}` : ''); }
-  match.power.forEach((left, team) => left.forEach((n, kind) => { const el = chips[team][kind]; if (el.hidden !== n <= 0) el.hidden = n <= 0; if (n > 0) el.style.setProperty('--left', String(n / OVERLOAD.lasts)); }));
+  // Shown only while one is held. Of three breakers, one club at most holds two.
+  const power = $('power'), idle = match.breakers.every((h) => h < 0), lead = ([0, 1] as const).find((t) => heldBy(match, t) > 1); if (power.hidden !== idle) power.hidden = idle;
+  power.dataset.lead = String(lead ?? ''); put('mult', lead === undefined ? 'Breakers' : `Goals ×${multiplier(match, lead)}`);
+  const now = performance.now(), effects = match.power.flatMap((left, team) => left.flatMap((n, kind): Item[] => (n > 0 ? [{ key: `${team}${kind}`, team: team as 0 | 1, text: KINDS[kind], sort: 'effect', left: n / OVERLOAD.lasts, tint: `#${OVERLOAD_COLORS[kind].toString(16)}` }] : [])));
   (['bench-a', 'bench-b'] as const).forEach((id, team) => { const n = String(match.bench[team].length); if ($(id).dataset.n !== n) $(id).dataset.n = n; });
   const asked = String(match.swaps[0].length), call = String(!demo && calls(match)); if ($('bench-a').dataset.asked !== asked) $('bench-a').dataset.asked = asked; if (document.body.dataset.call !== call) document.body.dataset.call = call;
-  notices.forEach((n) => { if (!n.el.hidden && performance.now() > n.until) n.el.hidden = true; });
-  plates.forEach((el, team) => { const n = synergy(match, team as 0 | 1); if (el.hidden !== n <= 0) el.hidden = n <= 0; if (n > 0) el.style.setProperty('--left', Math.min(1, n).toFixed(2)); });
+  feed.bench(call === 'true' && !touch.on, 'B · Bench', now); feedView.draw(feed.show(effects, now));
+  // The club's own strength: lit while it works, fewer letters with every starter carried off.
+  (['syn-a', 'syn-b'] as const).forEach((id, team) => { put(id, match.squads[team].synergy ?? ''); const lit = `${Math.round(Math.max(0, Math.min(1, synergy(match, team as 0 | 1))) * 100)}%`, el = $(id); if (el.dataset.lit !== lit) { el.dataset.lit = lit; el.style.setProperty('--lit', lit); } });
   const [to, from] = view === 'classic' ? ['▲', '▼'] : ['▶', '◀']; put('arrow-a', right ? to : from); put('arrow-b', right ? from : to); document.body.classList.toggle('classic', view === 'classic');
   stage.goals.forEach((g, i) => g.emissive.setHex((i === 1) === right ? COLORS.cyan : COLORS.red));
 }
@@ -419,8 +421,11 @@ function frame(t: number): void {
   const pace = impact.pace(dt, match.freeze > 0); bank += dt * pace * SPEEDS[saved.speed].rate; let n = 0;
   while (bank >= TICK && n++ < 6) { tick(); bank -= TICK; }
   if (n > 6) bank = 0;
+  if (hintLeft > 0 && match.phase === 'play') { hintLeft -= dt; if (hintLeft <= 0) hint(); }
   draw(dt, bank / TICK, pace);
 }
+/** The bar of keys follows `hintLeft`. */
+function hint(): void { const off = hintLeft <= 0; $('hint').hidden = off; document.body.classList.toggle('keys', !off); }
 
 /** His name stays over his head, and swells when he comes. */
 function hunted(wide: boolean): void {
@@ -432,7 +437,7 @@ function hunted(wide: boolean): void {
 }
 /** The points land on the board: the number jumps in the colour of the club. */
 function bump(team: number): void { const el = $(team ? 'score-b' : 'score-a'); el.classList.remove('up'); void el.offsetWidth; el.classList.add('up'); }
-function reset(): void { host(); stage.wear.reset(); hurled.fill(0); beaten = -1; blaze = 0; changes.close(); impact.stop(); { const seed = (Math.random() * 1e9) | 0; match = season && !over(season) && mine(season) ? kickOff(bout(season, 0), seed) : createMatch(seed); } match.skill = LEVELS[saved.level].skill; log = sheet(); plates.forEach((e, team) => { e.textContent = match.squads[team].synergy ?? ''; }); put('name-a', match.squads[0].short); put('name-b', match.squads[1].short); prev = now = snap(); past.length = 0; hurt.fill(0); wake.fill(0); say('', ''); scorer = -1; bank = 0; stage.clean(); gantry.park(); field(); }
+function reset(): void { host(); stage.wear.reset(); hurled.fill(0); beaten = -1; blaze = 0; changes.close(); impact.stop(); { const seed = (Math.random() * 1e9) | 0; match = season && !over(season) && mine(season) ? kickOff(bout(season, 0), seed) : createMatch(seed); } match.skill = LEVELS[saved.level].skill; log = sheet(); feed.clear(); put('name-a', match.squads[0].short); put('name-b', match.squads[1].short); prev = now = snap(); past.length = 0; hurt.fill(0); wake.fill(0); say('', ''); scorer = -1; bank = 0; stage.clean(); gantry.park(); field(); }
 /** Into the match, past the face of the man who waits for us in it. */
 function face(): void { const f = season && feud(season), r = f && rival(f); if (!r) { open('match'); return; } $('foe-name').textContent = r.man.name.toUpperCase(); $('foe-role').textContent = `${r.man.role}, number ${r.man.number}, ${f.squads[1].club}`; $('foe-why').textContent = why(r); open('rival'); }
 let faced = 0;
@@ -459,7 +464,7 @@ function onward(): void { if (!season || demo || match.phase !== 'over' || perfo
 function open(to: Screen, watch = false): void {
   if (to === 'title') season = undefined;
   paused = false; $('paused').hidden = true; if (to !== 'title') sound.unlock();
-  if (to === 'match') { demo = watch; reset(); stage.dry(); stage.crowd.excite(1); sound.clock(true); figures.forEach((f, i) => { f.root.rotation.y = Math.atan2(match.players[i].fx, match.players[i].fy); }); }
+  if (to === 'match') { demo = watch; hintLeft = !watch && !touch.on && saved.matches < HINT.matches ? HINT.lasts : 0; if (hintLeft) { saved.matches++; keep(); } hint(); reset(); stage.dry(); stage.crowd.excite(1); sound.clock(true); figures.forEach((f, i) => { f.root.rotation.y = Math.atan2(match.players[i].fx, match.players[i].fy); }); }
   marker.visible = aim.visible = holder.visible = trail.visible = to === 'match'; $('tag').hidden = true;
   if (to !== 'match') { overloads.clear(); lootView.clear(); gantry.park(); reset(); stage.wear.reset(0.5); figures.forEach((f) => { f.root.position.y = 0; }); }
   if (to === 'rival' || to === 'lineup') figures.forEach((f) => f.cover());
@@ -470,8 +475,8 @@ function open(to: Screen, watch = false): void {
 /** How fast the match is fed. The rules see the same ticks at every speed, so nothing in the balance moves; only the time to read and react does. */
 const SPEEDS = [{ name: 'Slow', rate: 0.8 }, { name: 'Medium', rate: 0.9 }, { name: 'Fast', rate: 1 }] as const;
 /** Kept between visits. A blocked or damaged store falls back to the defaults. */
-const saved = { level: 0, speed: 1, volume: 0.8, shake: 1, view: 'classic' as 'broadcast' | 'classic', quality: 'high' as Quality, slow: !matchMedia('(prefers-reduced-motion: reduce)').matches };
-try { const o = JSON.parse(localStorage.getItem('pure-brutalism') ?? '{}'); if (LEVELS[o.level]) saved.level = o.level; if (SPEEDS[o.speed]) saved.speed = o.speed; if (o.volume >= 0 && o.volume <= 1) saved.volume = o.volume; if (o.shake >= 0 && o.shake <= 1.5) saved.shake = o.shake; if (o.view === 'classic') saved.view = 'classic'; if (o.quality === 'low') saved.quality = 'low'; if (typeof o.slow === 'boolean') saved.slow = o.slow; } catch { /* defaults */ }
+const saved = { matches: 0, level: 0, speed: 1, volume: 0.8, shake: 1, view: 'classic' as 'broadcast' | 'classic', quality: 'high' as Quality, slow: !matchMedia('(prefers-reduced-motion: reduce)').matches };
+try { const o = JSON.parse(localStorage.getItem('pure-brutalism') ?? '{}'); if (o.matches > 0) saved.matches = o.matches; if (LEVELS[o.level]) saved.level = o.level; if (SPEEDS[o.speed]) saved.speed = o.speed; if (o.volume >= 0 && o.volume <= 1) saved.volume = o.volume; if (o.shake >= 0 && o.shake <= 1.5) saved.shake = o.shake; if (o.view === 'classic') saved.view = 'classic'; if (o.quality === 'low') saved.quality = 'low'; if (typeof o.slow === 'boolean') saved.slow = o.slow; } catch { /* defaults */ }
 const keep = () => { try { localStorage.setItem('pure-brutalism', JSON.stringify(saved)); } catch { /* private window */ } };
 const setQuality = (q: Quality) => { quality = q; stage.setQuality(q); $('quality').textContent = `Qualité : ${q === 'high' ? 'haute' : 'basse'}`; };
 feel.volume = saved.volume; sound.setVolume(saved.volume); feel.shake = saved.shake; view = saved.view; impact.enabled = saved.slow; if (saved.quality !== quality) setQuality(saved.quality);

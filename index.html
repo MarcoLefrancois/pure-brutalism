@@ -60,12 +60,11 @@
 <div id="tag" hidden></div>
 <div id="rival" hidden></div>
 <header id="board">
-  <div class="club a"><span id="arrow-a"></span><b><span id="name-a">BOILERMEN</span><i class="bench" id="bench-a" title="Bench"><u></u><u></u><u></u></i></b><strong id="score-a">0</strong></div>
-  <div class="time"><strong id="clock">1:30</strong><span id="half">1st half</span></div>
-  <div class="club b"><strong id="score-b">0</strong><b><span id="name-b">ANVIL</span><i class="bench" id="bench-b" title="Bench"><u></u><u></u><u></u></i></b><span id="arrow-b"></span></div>
+  <div class="club a"><span id="arrow-a"></span><b><span id="name-a">BOILERMEN</span><em id="syn-a"></em><i class="bench" id="bench-a" title="Bench"><u></u><u></u><u></u></i></b><strong id="score-a">0</strong></div>
+  <div class="time"><strong id="clock">1:30</strong><span id="half">1st half</span><div id="power" aria-label="Breakers" hidden><b id="mult">Breakers</b><i id="br0"></i><i id="br1"></i><i id="br2"></i></div></div>
+  <div class="club b"><strong id="score-b">0</strong><b><span id="name-b">ANVIL</span><em id="syn-b"></em><i class="bench" id="bench-b" title="Bench"><u></u><u></u><u></u></i></b><span id="arrow-b"></span></div>
 </header>
-<div id="power" aria-label="Breakers"><b id="mult-a"></b><i id="br0"></i><i id="br1"></i><i id="br2"></i><b id="mult-b"></b></div>
-<div id="boosts" aria-label="Overloads"><div id="boost-a"></div><div id="boost-b"></div></div>
+<div id="feed" aria-label="Events"></div>
 <div id="flash" aria-hidden="true"></div>
 <div id="fps" hidden></div>
 <div id="banner" role="status" hidden><div id="banner-big"></div><div id="banner-small"></div></div>
@@ -82,7 +81,7 @@
   <button id="t-pause" aria-label="Pause"><i></i></button><button id="t-bench">BENCH</button>
 </div>
 <div class="stamina"><span id="worn"></span><span id="who"></span><div><i id="energy"></i><i id="stamina"></i></div></div>
-<div id="hint">
+<div id="hint" hidden>
   <span><kbd>WASD</kbd>Move</span><span><kbd>Space</kbd>Pass / tackle</span><span><kbd>J</kbd>Shoot (hold: power) / slide</span><span><kbd>Shift</kbd>Sprint</span>
   <span><kbd>E</kbd>Link-Up</span><span><kbd>Q</kbd>Switch player</span><span class="bench-key"><kbd>B</kbd>Bench</span><span><kbd>C</kbd>Camera</span><span><kbd>R</kbd>New match</span><span><kbd>P</kbd>Pause</span>
 </div>
