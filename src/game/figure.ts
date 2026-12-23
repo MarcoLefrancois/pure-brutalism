@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { IMPLANTS } from '../core/squads';
 import { ANKLE, AT, BONES, HIP_X, HIP_Y, PARENT, SHIN, THIGH, buildBody, type Bone, type Kit, type Look } from './body';
 import { STRIKES, celebrate, type Celebration } from './celebrate';
 import { contour, detail, toon } from './look';
@@ -61,6 +62,12 @@ const HELD: Partial<Record<Pose, Held>> = {
 const smooth = (a: number, b: number, v: number) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 
+/** Which bones an implant lights, and how much. The same amber for every club. */
+const ZONES: Record<string, Record<string, number>> = {
+  [IMPLANTS.Goalkeeper.name]: { arm: 0.5, fore: 1, hand: 1 }, [IMPLANTS.Tank.name]: { chest: 1, spine: 1 }, [IMPLANTS.Enforcer.name]: { clav: 1, arm: 1 },
+  [IMPLANTS.Disruptor.name]: { leg: 0.4, shin: 1 }, [IMPLANTS.Playmaker.name]: { head: 1 }, [IMPLANTS.Striker.name]: { leg: 0.5, shin: 1, foot: 1 },
+};
+
 /**
  * A body with mass. The legs are solved from where the feet stand, so a planted foot does not slide; the pelvis sinks at
  * each step; every joint is a spring, slower and deeper for the heavy ones.
@@ -107,6 +114,8 @@ export class Figure {
   private bare = true; private readonly make: () => void;
   /** Nobody walks out without a body: one made in code stands in for a sculpture still on its way. It takes 80 ms, so only when it is needed. */
   cover(): void { if (this.bare) this.make(); }
+  /** What he wears lights the part of him it was bolted on. */
+  wear(implant?: string): void { const lit = (this.material.userData.lit as { value: Float32Array }).value, on = implant ? ZONES[implant] : undefined; BONES.forEach((b, i) => { lit[i] = on?.[b.replace(/[LR]$/, '')] ?? 0; }); lit[BONES.length] = on ? 1 : 0; }
   get cheering(): boolean { return this.was === 'cheer'; }
   /** His club is not in this match: his painting leaves the graphics memory, and comes back by itself if he does. */
   rest(): void { this.material.map?.dispose(); this.skin.visible = false; }

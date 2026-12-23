@@ -55,7 +55,7 @@ function seat(): void { const deck = $('deck').offsetHeight; document.body.style
 addEventListener('resize', () => seat());
 /** Silhouettes tell the roles apart before any label does. */
 const BULK: Record<Role, number> = { Goalkeeper: 1.12, Tank: 1.24, Enforcer: 1.1, Disruptor: 1, Playmaker: 0.93, Striker: 0.93 };
-type Who = { team: 0 | 1; role: Role; number: number; name?: string; club: string };
+type Who = { team: 0 | 1; role: Role; number: number; name?: string; club: string; implant?: string };
 const build = (p: Who, i: number) => {
   const gk = p.role === 'Goalkeeper', kit = p.club in GUESTS ? GUESTS[p.club as keyof typeof GUESTS] : p.team ? (gk ? KITS.anvilKeeper : KITS.anvil) : gk ? KITS.boilermenKeeper : KITS.boilermen;
   return new Figure({ role: p.role, number: p.number, name: p.name, kit, seed: i }, BULK[p.role], MASS[p.role]);
@@ -79,7 +79,7 @@ function join(who: Who): void {
 /** The bodies of both clubs are there before anybody walks out. */
 let clubs = ''; const playing = (key: string) => match.squads.some((s) => key.startsWith(s.short + '|'));
 const gather = () => {
-  crewOf(match).forEach((p) => { if (!cast.has(keyOf(p))) join(p); });
+  crewOf(match).forEach((p) => { if (!cast.has(keyOf(p))) join(p); cast.get(keyOf(p))!.wear(p.implant); });
   const now = match.squads.map((s) => s.short).join(); if (now !== clubs) { clubs = now; for (const [k, f] of cast) if (!playing(k)) { f.root.visible = false; f.rest(); } else if (f.resting) stage.bring(f.material.map, () => { if (playing(k)) f.wake(); }); }
 };
 /** The home club of the day dresses the arena; a final belongs to both. KICK OFF is always played at The Iron Boiler. */
