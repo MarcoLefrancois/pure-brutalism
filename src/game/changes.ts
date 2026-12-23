@@ -55,7 +55,7 @@ export class Changes {
     }));
     $('change-on').replaceChildren(...m.bench[0].map((q, i) => {
       const s = m.swaps[0].find((o) => o.on === q.number), b = row(`${q.number} ${q.name ?? q.role}`, s ? `On for ${m.players[s.out].number}` : seen ? `${q.role}. ${trade(seen, q)}` : q.role, () => this.send(q), () => { if (this.off >= 0) this.go(i); });
-      const c = CLUBS.findIndex((o) => o.club === m.squads[0].club); if (pictured(q, c)) { const f = document.createElement('i'); f.className = 'face'; f.style.backgroundImage = `url("${face(q.name!)}")`; b.prepend(f); b.classList.add('faced'); }
+      const c = CLUBS.findIndex((o) => o.club === m.squads[0].club); if (pictured(q, c)) { const f = document.createElement('i'); f.className = 'face'; f.style.backgroundImage = `url("${face(q.name!, c)}")`; b.prepend(f); b.classList.add('faced'); }
       b.classList.toggle('asked', !!s); (b as HTMLButtonElement).disabled = this.off < 0; return b;
     }));
     $('change').dataset.step = this.off < 0 ? 'off' : 'on'; $('change-ask').textContent = this.off < 0 ? 'Who goes off?' : `Who comes on for ${m.players[this.off].name ?? m.players[this.off].number}?`;

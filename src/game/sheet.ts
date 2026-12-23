@@ -29,15 +29,15 @@ for (let i = 0; i < N; i++) {
   if (Number(q.get('ball'))) { const b = new Ball(stage.scene); f.cradle(Number(q.get('ball')), b.mesh.position, Number(q.get('above'))); const sizes = (q.get('size') ?? '1').split(',').map(Number); b.mesh.scale.setScalar(sizes[i % sizes.length]); }
 }
 stage.camera.position.set(0, Number(q.get('y') ?? 2.6), Number(q.get('d') ?? 14.5)); stage.camera.lookAt(0, Number(q.get('at') ?? 1.5), 0); stage.lens(Number(q.get('fov') ?? 32)); stage.animate(0.01);
-// ?a=busts&to=<address>: every man of ours nobody has painted, head and shoulders, on black then on white. tools/portraits/busts.py receives them and cuts them out.
+// ?a=busts&club=1&to=<address>: every man who has paint of his own in this club, head and shoulders, on black then on white. tools/portraits/busts.py receives them and cuts them out.
 if (q.get('a') === 'busts') void (async () => {
-  const cv = stage.renderer.domElement, s = stage.scene, men = [...CLUBS[0].bench!, ...FREE, ...WANTED.map((w) => w.man)]; stage.quality = 'low'; s.fog = null; s.children.forEach((o) => { if (!(o instanceof THREE.Light)) o.visible = false; });
+  const cv = stage.renderer.domElement, s = stage.scene, at = Number(q.get('club') ?? 0), club = CLUBS[at], kit = [KITS.boilermen, KITS.anvil, ...Object.values(GUESTS)][at], all = [...club.members, ...club.bench!, ...FREE, ...WANTED.map((w, i) => (i + 1 === at ? w.boy : w.man))], men = all.filter((p, i) => all.findIndex((o) => o.name === p.name) === i && portrait(p.name, club.short)); stage.quality = 'low'; s.fog = null; s.children.forEach((o) => { if (!(o instanceof THREE.Light)) o.visible = false; });
   for (const p of men) {
-    const name = portrait(p.name, 'BOILERMEN'); await arrival(name); const f = new Figure({ role: p.role, number: p.number, name, seed: p.number, kit: KITS.boilermen }, 1, MASS[p.role]); await new Promise((ok) => setTimeout(ok, 400));
+    const name = portrait(p.name, club.short); await arrival(name); const f = new Figure({ role: p.role, number: p.number, name, seed: p.number, kit }, 1, MASS[p.role]); await new Promise((ok) => setTimeout(ok, 400));
     f.root.rotation.y = -0.22; for (let t = 0; t < 150; t++) f.update(1 / 60, { pose: 'proud' }); s.add(f.root); stage.camera.position.set(0, 2.1, 4.6); stage.camera.lookAt(0, 1.98, 0); stage.camera.fov = 32; stage.camera.updateProjectionMatrix();
-    for (const back of ['000000', 'ffffff']) { s.background = new THREE.Color(`#${back}`); stage.render(); const png = await new Promise<Blob>((ok) => cv.toBlob((b) => ok(b!))); await fetch(`${q.get('to')}/${p.name!.toLowerCase()}-${back}`, { method: 'POST', mode: 'no-cors', body: png }); }
+    for (const back of ['000000', 'ffffff']) { s.background = new THREE.Color(`#${back}`); stage.render(); const png = await new Promise<Blob>((ok) => cv.toBlob((b) => ok(b!))); await fetch(`${q.get('to')}/${club.short.toLowerCase()}-${p.name!.toLowerCase()}-${back}`, { method: 'POST', mode: 'no-cors', body: png }); }
     s.remove(f.root);
   }
-  document.title = 'done';
+  await fetch(`${q.get('to')}/done`, { method: 'POST', mode: 'no-cors', body: 'done' }); document.title = `done ${men.length}`;
 })();
 const frame = () => { stage.render(); requestAnimationFrame(frame); }; if (q.get('a') !== 'busts') frame();

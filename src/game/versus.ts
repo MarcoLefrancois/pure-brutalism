@@ -1,4 +1,6 @@
 import { CLUBS, type Attributes, type Member, type Synergy } from '../core/squads';
+import { known } from '../core/purse';
+import type { Club as Index } from '../core/season';
 import { HOUSES, type Club } from './houses';
 import { actionOf, Stick, type Action } from './menu';
 
@@ -27,9 +29,10 @@ export const STRENGTHS: Record<Synergy, string> = {
 export const STATS: [keyof Attributes, string][] = [['AGR', 'Aggression'], ['ATT', 'Attack'], ['DEF', 'Defence'], ['SPD', 'Speed'], ['THR', 'Throwing'], ['POW', 'Power'], ['STA', 'Stamina'], ['INT', 'Intelligence']];
 /** The full name without the short one: New Sheffield for the Boilermen, Nightshift for Vespera. */
 export const restOf = (club: number) => CLUBS[club].club.replace(new RegExp(`\\b${CLUBS[club].short}\\b`, 'i'), '').trim();
-export const face = (name: string): string => `./portraits/${name.toLowerCase()}.webp`;
-/** Whether there is a portrait of him in the colours of this club: every man who can wear ours, and the stars of the others. */
-export const pictured = (p: Member, club: number): boolean => !!p.name && (club === 0 || p.name in LINES);
+/** His portrait in the colours of this club. The stars and the Boilermen are at the root, the others in a folder of their club. */
+export const face = (name: string, club = 0): string => `./portraits/${club && !(name in LINES) ? `${CLUBS[club].short.toLowerCase()}/` : ''}${name.toLowerCase()}.webp`;
+/** Whether there is one: every man who can ever wear them has his. */
+export const pictured = (p: Member, club: number): boolean => known(club as Index).some((q) => q.name === p.name);
 export const starOf = (club: number) => CLUBS[club].members.find((p) => p.star)!;
 
 const $ = (id: string) => document.getElementById(id)!;

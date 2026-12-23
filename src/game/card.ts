@@ -31,7 +31,7 @@ export class Card {
   private turn(step: number): void { this.at = (this.at + step + this.list.length) % this.list.length; this.told.tick(); this.draw(); }
   private draw(): void {
     const { man: p, club, energy, state, where } = this.list[this.at], { rows, says } = read(p, this.first), line = LINES[p.name ?? ''], box = $('card'), img = $('card-face') as HTMLImageElement, seen = pictured(p, club);
-    box.dataset.club = String(club); box.dataset.face = String(seen); if (seen) img.src = face(p.name!); img.alt = seen ? p.name! : ''; $('card-number').textContent = String(p.number);
+    box.dataset.club = String(club); box.dataset.face = String(seen); if (seen) img.src = face(p.name!, club); img.alt = seen ? p.name! : ''; $('card-number').textContent = String(p.number);
     $('card-name').textContent = p.name ?? `Number ${p.number}`; $('card-role').textContent = `${p.role}, number ${p.number}${p.from ? `, ${p.from}` : ''}`; $('card-where').textContent = where; $('card-line').textContent = line ?? RATINGS[p.name ?? '']?.[1] ?? '';
     const bar = $('card-energy'); bar.style.setProperty('--left', `${energy}%`); bar.dataset.state = energy < 40 ? 'low' : energy < 70 ? 'tired' : 'fresh'; $('card-left').textContent = `Energy ${Math.round(energy)}`; $('card-state').textContent = state ?? '';
     $('card-implant').replaceChildren(...(p.implant ? [el('b', p.implant), el('span', IMPLANTS[p.role].says)] : []));
