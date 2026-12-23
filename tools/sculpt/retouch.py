@@ -22,14 +22,14 @@ def figure(pic, n, turn=0):
     ys, xs = np.where(ink > 127); m = cv2.getRotationMatrix2D((float(xs.mean()), float(ys.mean())), turn, 1); h, w = ink.shape
     pic, ink = (cv2.warpAffine(a, m, (w, h), flags=cv2.INTER_CUBIC) for a in (pic, ink.astype(np.float32) / 255)); ys, xs = np.where(ink > .5); s = np.s_[ys.min() - 3:ys.max() + 4, xs.min() - 3:xs.max() + 4]; return pic[s], np.clip(ink[s], 0, 1)
 
-def number(IM, view, old, fig, centre, height, pale=150):
-    """Lift the painted number inside the box `old` off the plate and stencil the new one."""
+def number(IM, view, old, fig, centre, height, pale=150, dye=(1, 1, 1)):
+    """Lift the painted number inside the box `old` off the plate and stencil the new one, in bone white unless a `dye` is given."""
     if view == 'back' and pale == 128: centre, height = (centre[0], LOW[0]), height * LOW[1]
     im = IM[view]; k = im.shape[1] / 1659; x0, y0, x1, y1 = (int(a * k) for a in old); hide = np.zeros(im.shape[:2], np.uint8)
     box = (im[y0:y1, x0:x1].min(2) > pale).astype(np.uint8); hide[y0:y1, x0:x1] = cv2.dilate(cv2.morphologyEx(box, cv2.MORPH_CLOSE, np.ones((25, 25))), np.ones((9, 9))) * 255; im[:] = cv2.inpaint(im, hide, 9, cv2.INPAINT_TELEA)
     pic, ink = fig; s = height * k / pic.shape[0]; pic, ink = (cv2.resize(a, None, fx=s, fy=s, interpolation=cv2.INTER_AREA if s < 1 else cv2.INTER_CUBIC) for a in (pic, ink)); h, w = ink.shape
     # The paint keeps its own scratches; the shade it had on the ridge of his illustration goes.
-    lum = pic.astype(np.float32).mean(2); soft = cv2.GaussianBlur(lum * ink, (0, 0), 6 * k) / np.maximum(.05, cv2.GaussianBlur(ink, (0, 0), 6 * k)); pic = np.clip(pic * (192 / np.maximum(60, soft))[..., None], 0, 235)
+    lum = pic.astype(np.float32).mean(2); soft = cv2.GaussianBlur(lum * ink, (0, 0), 6 * k) / np.maximum(.05, cv2.GaussianBlur(ink, (0, 0), 6 * k)); pic = np.clip(pic * (192 / np.maximum(60, soft))[..., None], 0, 235) * np.array(dye)
     lay(im, pic, np.clip(cv2.GaussianBlur(ink, (0, 0), .8), 0, 1) * .94, int(centre[0] * k - w / 2), int(centre[1] * k - h / 2))
 
 FACE = [(758,390),(892,390),(893,470),(880,506),(862,521),(795,521),(778,506),(757,470)]
