@@ -3,6 +3,7 @@ import { SHOW, SLING, oneTwo, sling, steer, trap } from './combos';
 import { closest, coach, type Swap } from './coach';
 import { GUILLOTINE, LINK, costOf, RELAY, SHOWSTOPPER, SLINGSHOT, TRAP, bend, linkFor, linkOf, runTo, type Kind, type Link } from './links';
 import { ANVIL, BOILERMEN, MASS, type Attributes, type Member, type Role, type Squad, type Synergy } from './squads';
+import { BULWARK, loot, shed, type Loot } from './loot';
 import { defaultTuning, type Tuning } from './tuning';
 
 export const TICK = 1 / 60;
@@ -80,6 +81,7 @@ export interface Player {
   lift: number;
   /** Side (-1 or 1, along y) and hand height of the current dive. */
   side: number; reach: number; /** Shown on his body, and nothing else: his attributes already count it. */ implant?: string;
+  /** Armour picked up on the floor, in PIECES order, and his own attributes under it. */ piece?: number; bare?: Attributes;
 }
 export interface Ball {
   x: number; y: number; z: number; vx: number; vy: number; vz: number;
@@ -104,6 +106,8 @@ export type GameEvent =
   | { type: 'clang'; x: number; y: number; z: number; speed: number; body: boolean }
   | { type: 'overload'; move: 'warn' | 'up' | 'gone'; kind: number; spot: number }
   | { type: 'overload'; move: 'taken' | 'end'; kind: number; spot: number; team: 0 | 1; by: number }
+  /** `up`: it shows. `taken`: `by` has it. `lost`: the armour is knocked off him. */
+  | { type: 'loot'; move: 'up' | 'gone' | 'taken' | 'lost'; kind: number; x: number; y: number; team?: 0 | 1; by?: number }
   | { type: 'shock'; victim: number; team: 0 | 1; x: number; y: number; dx: number; dy: number; frozen: boolean }
   | { type: 'whistle'; phase: Phase }
   | { type: 'save'; by: number; x: number; y: number; speed: number; how: Save }
@@ -154,6 +158,8 @@ export interface Match {
   grudge?: Grudge;
   /** What the crowd and the bad blood change. Absent in an ordinary match. */
   mood?: Mood;
+  /** Credits and armour on the floor. Absent in an ordinary match. */
+  loot?: Loot;
 }
 /** `breath` and `link`: how fast the side of the crowd gets its breath back, and what a Link-Up costs it. `team`: that side, 0 unless told. `risk`: added to every injury roll, both clubs. */
 export interface Mood { breath: number; link: number; risk: number; team?: 0 | 1; /** How much farther its Link-Ups reach. */ room?: number }
@@ -323,7 +329,7 @@ export function step(m: Match, inputs: (Input | undefined)[], t: Tuning = defaul
   m.tick++;
   if (!live && --m.timer <= 0) return nextPhase(m, t);
   if (live) {
-    m.gate++; for (const team of [0, 1] as const) if (m.burst[team] > 0) m.burst[team]--; overloads(m); springs(m); links(m, t);
+    m.gate++; for (const team of [0, 1] as const) if (m.burst[team] > 0) m.burst[team]--; overloads(m); if (m.loot) loot(m, turnOrder(m)); springs(m); links(m, t);
     // Told once play is on again, so that it never drowns under a goal.
     for (const team of [0, 1] as const) { const up = m.squads[team].synergy === 'Pack Mentality' && synergy(m, team) > 0; if (up && !m.rally[team]) m.events.push({ type: 'rally', team }); m.rally[team] = up; }
     SHUTTERS.forEach((_, index) => { const b = beat(m, index, 0); if (b === SHUTTER.open - SHUTTER.warn) m.events.push({ type: 'shutter', index, move: 'warn' }); if (b === SHUTTER.open) m.events.push({ type: 'shutter', index, move: 'shut' }); if (b === 0) m.events.push({ type: 'shutter', index, move: 'open' }); });
@@ -372,7 +378,7 @@ function replace(m: Match, p: Player): void {
   m.bench[p.team] = m.bench[p.team].filter((q) => q !== on);
   // Somebody has to keep goal, whoever it is.
   const role = p.role === 'Goalkeeper' ? p.role : on.role;
-  Object.assign(p, { ...enlist({ ...on, home: p.home }, p.team, p.id), role });
+  shed(m, p); Object.assign(p, { ...enlist({ ...on, home: p.home }, p.team, p.id), role });
 }
 
 /** Everything the two benches asked for since the last stoppage. A person's team only changes when told to. */
@@ -670,14 +676,17 @@ function separate(players: Player[]): void {
   }
 }
 
+const UNTOUCHED = -Infinity;
 /** Takes the energy a hit costs. Returns the damage beyond what was left. */
 function wear(m: Match, p: Player, o: Player, harm = 1): number {
+  // Armour from the floor goes with the first tackle. The plate goes instead of the man.
+  if (o.piece !== undefined) { const whole = o.piece === BULWARK; shed(m, o); if (whole) return UNTOUCHED; }
   const damage = (damageOf({ ...p.attr, POW: p.attr.POW * pack(m, p.team) }, o.attr) * impact(m, p.team) * harm) / pack(m, o.team), had = o.energy; o.energy = Math.max(0, had - damage);
   if (had > 0 && o.energy === 0) m.events.push({ type: 'spent', by: p.id, victim: o.id, x: o.x, y: o.y });
   return damage - had;
 }
 function risk(m: Match, p: Player, o: Player, excess: number, t: Tuning): void {
-  if (o.energy === 0 && m.phase === 'play' && random(m) < INJURY.base + excess * INJURY.excess + (o.hurt ? HURT.risk : 0) + (m.mood?.risk ?? 0)) injure(m, o, p, t);
+  if (excess !== UNTOUCHED && o.energy === 0 && m.phase === 'play' && random(m) < INJURY.base + excess * INJURY.excess + (o.hurt ? HURT.risk : 0) + (m.mood?.risk ?? 0)) injure(m, o, p, t);
 }
 
 function startLink(m: Match, p: Player, t: Tuning): boolean {

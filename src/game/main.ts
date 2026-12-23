@@ -22,6 +22,8 @@ import { LinkUps } from './linkups';
 import { Menu } from './menu';
 import { Meter } from './meter';
 import { OVERLOAD_COLORS, Overloads } from './overloads';
+import { LOOT_COLORS, LootView } from './loot';
+import { COIN, COIN_WORTH, PIECES } from '../core/loot';
 import { Screens, type Screen } from './screens';
 import { Tale, why } from './tale';
 import { Touch } from './touch';
@@ -107,6 +109,7 @@ const TRAIL = 16;
 const trail = new THREE.InstancedMesh(new THREE.SphereGeometry(BALL_R, 8, 6), new THREE.MeshBasicMaterial({ color: COLORS.amber, transparent: true, opacity: 0.32, depthWrite: false }), TRAIL);
 trail.frustumCulled = false; stage.scene.add(trail);
 const screens = new Screens(stage, figures, ball), eye = new THREE.Vector3(), look = new THREE.Vector3(), tagAt = new THREE.Vector3();
+const lootView = new LootView(stage.scene, match.players.length);
 const overloads = new Overloads(stage.scene, stage.shutters[0].slab.material as THREE.MeshStandardMaterial, match.players.length); let sparkIn = 0;
 const linkups = new LinkUps(stage.scene), impact = new ImpactCam($('flash'), (on) => sound.hush(on));
 const changes = new Changes({ tick: () => sound.step(1.3, 0.8), press: () => sound.tackle(false, 0.7), closed: () => controls.drop() });
@@ -185,6 +188,12 @@ function onEvent(e: GameEvent): void {
     case 'spring': sound.spring(nearby(e.x, e.y)); debris.burst(e.x, 1.7, e.y * 0.97, 8, 5, 0xe9e2d2, 0.08); break;
     case 'shutter': { const z = SHUTTERS[e.index].y, n = nearby(0, z); if (e.index === 0) sound.shutter(e.move, Math.max(n, nearby(0, -z))); if (e.move === 'shut') { trauma = Math.max(trauma, 0.3 * n); stage.dust(0, z - 2, 1.6); stage.dust(0, z + 2, 1.6); debris.burst(0, 0.2, z, 14, 4, 0x77736e, 0.12); } break; }
     case 'clang': { const h = Math.min(1, e.speed / 30), n = nearby(e.x, e.y); sound.clang(h, n); if (Math.abs(e.x) > 20) overloads.ring(e.x, h); else stage.shutters[e.y < 0 ? 0 : 1].shake = 0.4 + 0.6 * h; trauma = Math.min(1, trauma + (e.body ? 0.5 : 0.3) * h * n); debris.burst(e.x, e.z + 0.3, e.y, 16, 7, 0xffe2a0, 0.1); break; }
+    case 'loot': {
+      const n = nearby(e.x, e.y), own = e.by !== undefined && e.by === match.active, tone = e.kind === COIN ? LOOT_COLORS.coin : LOOT_COLORS.steel; sound.loot(e.kind === COIN, e.move, own ? 1 : n);
+      if (e.move === 'taken') { debris.burst(e.x, 0.8, e.y, 18, 6, tone, 0.1); if (e.team === 0 || e.kind === COIN) notice(e.team!, e.kind === COIN ? `+${COIN_WORTH} credits` : PIECES[e.kind].name); if (own) controls.rumble(0.2, 0.5, 90); }
+      if (e.move === 'lost') { debris.burst(e.x, 1.2, e.y, 26, 8, tone, 0.16); if (own) notice(0, `${PIECES[e.kind].name} lost`, true); }
+      break;
+    }
     case 'overload': {
       const z = e.spot >= 0 ? SPOTS[e.spot].y : focus.z, n = nearby(0, z); sound.overload(e.kind, e.move, n);
       if (e.move === 'taken') { debris.burst(0, 1.4, z, 46, 9, OVERLOAD_COLORS[e.kind], 0.12); stage.dust(0, z, 2.2); trauma = Math.min(1, trauma + 0.3 * n); stage.crowd.excite(0.6); if (e.by === match.active) controls.rumble(0.3, 0.7, 120); }
@@ -294,7 +303,7 @@ function draw(dt: number, a: number, pace = 1): void {
   const live = charged(match) >= 0, lit = match.links.findIndex((l) => l && ((!l.kind && l.bounced) || (l.kind === SHOWSTOPPER && l.step === 1))), relayed = lit < 0 && blaze > 0 ? blazeOf : lit; blaze = match.phase === 'play' && match.ball.owner < 0 ? Math.max(0, blaze - fdt) : 0; ballMat.emissive.setHex(live ? OVERLOAD_COLORS[1] : 0x4a3200); ballMat.emissiveIntensity = live ? 1.6 : 1; (trail.material as THREE.MeshBasicMaterial).color.setHex(live ? OVERLOAD_COLORS[1] : relayed >= 0 ? (relayed ? COLORS.red : COLORS.cyan) : COLORS.amber); (holder.material as THREE.MeshBasicMaterial).color.setHex(live ? OVERLOAD_COLORS[1] : COLORS.amber);
   if (live && (sparkIn -= fdt) <= 0) { sparkIn = 0.05 + Math.random() * 0.09; sound.spark(nearby(ball.position.x, ball.position.z)); }
   const offer = linkups.update(match, (id) => figures[id].root.position, fdt);
-  overloads.update(match, (id) => figures[id].root.position, ball.position, fdt);
+  overloads.update(match, (id) => figures[id].root.position, ball.position, fdt); lootView.update(match, (id) => figures[id].root.position, fdt, stage.camera.up.x > 0.5);
   match.pylons.forEach((p, i) => stage.updatePylon(i, p.hits, dt)); debris.update(fdt);
   trauma = Math.max(0, trauma - dt * 2.4); kick.multiplyScalar(Math.exp(-dt * 11));
   // Both views lead toward the ball, pull back when it is far, and never let the player leave the frame.
@@ -340,7 +349,7 @@ function draw(dt: number, a: number, pace = 1): void {
   const tag = $('tag'); tag.hidden = wide || match.active < 0; tagAt.set(me.x + 1.5 * above, 3.75 * (1 - above) + me.y * 0.9, me.z).project(stage.camera);
   tag.style.transform = `translate(${(((tagAt.x + 1) / 2) * innerWidth).toFixed(1)}px, ${(((1 - tagAt.y) / 2) * stage.height).toFixed(1)}px) translate(-50%, -100%)`; const mine = match.links[0]; put('tag', mine?.kind === SHOWSTOPPER && mine.a === match.active ? 'Strike it!' : offer ? `${touch.on ? '' : 'E · '}${MOVES[offer.kind]}` : p0.name ?? p0.role); tag.classList.toggle('offer', !!offer || (mine?.kind === SHOWSTOPPER && mine.a === match.active));
   hunted(wide); if (touch.on) { const ours = owner && owner.id === match.active; const bend = bending(match, match.active); touch.label(ours ? 'Pass' : bend ? 'Curve' : 'Tackle', ours ? 'Shoot' : bend ? 'Curve' : 'Slide', !ours && !bend, offer ? MOVES[offer.kind] : ''); touch.teach((match.phase === 'play' || match.phase === 'kickoff') && !wide && !demo); }
-  const left = p0.energy / ENERGY.full; $('energy').style.transform = `scaleX(${left})`; $('stamina').style.transform = `scaleX(${left * Math.min(1, p0.stamina / breathOf(p0))})`; $('energy').parentElement!.dataset.state = p0.energy < ENERGY.low ? 'low' : p0.energy < ENERGY.tires ? 'tired' : ''; $('who').textContent = label(lead);
+  const left = p0.energy / ENERGY.full; $('energy').style.transform = `scaleX(${left})`; $('stamina').style.transform = `scaleX(${left * Math.min(1, p0.stamina / breathOf(p0))})`; $('energy').parentElement!.dataset.state = p0.energy < ENERGY.low ? 'low' : p0.energy < ENERGY.tires ? 'tired' : ''; $('who').textContent = label(lead); $('worn').textContent = p0.piece === undefined ? '' : `${PIECES[p0.piece].name}: ${PIECES[p0.piece].says.toLowerCase()}`;
   board();
   stage.animate(fdt); stage.render();
 }
@@ -431,7 +440,7 @@ function open(to: Screen, watch = false): void {
   paused = false; $('paused').hidden = true; if (to !== 'title') sound.unlock();
   if (to === 'match') { demo = watch; reset(); stage.dry(); stage.crowd.excite(1); sound.clock(true); figures.forEach((f, i) => { f.root.rotation.y = Math.atan2(match.players[i].fx, match.players[i].fy); }); }
   marker.visible = aim.visible = holder.visible = trail.visible = to === 'match'; $('tag').hidden = true;
-  if (to !== 'match') { overloads.clear(); gantry.park(); reset(); stage.wear.reset(0.5); figures.forEach((f) => { f.root.position.y = 0; }); }
+  if (to !== 'match') { overloads.clear(); lootView.clear(); gantry.park(); reset(); stage.wear.reset(0.5); figures.forEach((f) => { f.root.position.y = 0; }); }
   if (to === 'rival' || to === 'lineup') figures.forEach((f) => f.cover());
   if (to === 'rival') { faced = performance.now(); screens.face = match.players.findIndex((p) => p.team === 1 && p.number === match.grudge?.number); sound.land(1.6, 1); }
   if (to === 'match' && match.mood) { const { breath, risk, team = 0 } = match.mood; if (breath > 1) { stage.crowd.excite(2.2); sound.packed(); } if (risk) say('RIVALRY NIGHT', breath > 1 ? `The crowd carries ${match.squads[team].short}` : 'Men break more easily'); else say('FULL HOUSE', `The crowd carries ${match.squads[team].short}`, team); }

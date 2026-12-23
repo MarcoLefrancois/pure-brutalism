@@ -1,5 +1,6 @@
 import type { Club, Result, Season, Sheet } from './season';
 import { CLUBS, FREE, fitted, type Member } from './squads';
+import { COIN_WORTH } from './loot';
 import { LINE, START, roll, type Gauges } from './story';
 
 /** Money between two matches: what the crowd pays, and what a club does with it. Rules only: no screen, no sound, no clock. */
@@ -10,8 +11,8 @@ export interface Buy { day: number; club: Club; deal: Deal; number: number; out?
 export const OPENING = 600;
 export const GATE = { door: 300, /** For each point of Crowd Hype above the opening one, or below. */ seat: 3, /** A Rivalry Night fills the place whoever plays. */ rivalry: 150, goal: 40, hurt: 50, late: 100, win: 200, promise: 100, /** Seconds left when the side that ends in front takes the lead. */ last: 30 };
 
-export type Line = [what: 'door' | 'goal' | 'hurt' | 'late' | 'win' | 'promise' | 'rivalry', count: number, paid: number];
-/** The crowd pays both clubs for the whole show, whoever made it. The winner has a little more. `air`: what was in the air at kick-off, an ordinary evening unless told. */
+export type Line = [what: 'door' | 'goal' | 'hurt' | 'late' | 'win' | 'promise' | 'rivalry' | 'coins', count: number, paid: number];
+/** The crowd pays both clubs for the whole show, whoever made it. The winner has a little more, and each keeps the coins its men picked up. `air`: what was in the air at kick-off, an ordinary evening unless told. */
 export function bill(r: Sheet & Pick<Result, 'said'>, at: 0 | 1, air: Gauges = START): Line[] {
   const goals = r.goals[0] + r.goals[1], t = r.turn, l: Line[] = [['door', 1, GATE.door + GATE.seat * (air.hype - START.hype)], ['goal', goals, goals * GATE.goal], ['hurt', r.hurt.length, r.hurt.length * GATE.hurt]];
   if (air.heat > LINE) l.push(['rivalry', 1, GATE.rivalry]);
@@ -19,6 +20,7 @@ export function bill(r: Sheet & Pick<Result, 'said'>, at: 0 | 1, air: Gauges = S
   if (r.score[at] > r.score[1 - at]) l.push(['win', 1, GATE.win]);
   // Only my club talks to the press, and it is always written first on its own sheet.
   if (!at && r.said?.kept) l.push(['promise', 1, GATE.promise]);
+  const found = r.coins?.[at] ?? 0; l.push(['coins', found, found * COIN_WORTH]);
   return l.filter((q) => q[2]);
 }
 export const paid = (l: Line[]): number => l.reduce((n, q) => n + q[2], 0);

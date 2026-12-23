@@ -21,7 +21,7 @@ function turning(r: Result): string {
   return `${what}, ${when}: ${t.team < 0 ? 'all level' : `${CLUBS[r.clubs[t.team as 0 | 1]].short} in front for good`}.`;
 }
 const money = (n: number) => n.toLocaleString('en-US'), many = (n: number, one: string, more: string) => `${n} ${n === 1 ? one : more}`;
-const PAID: Record<Line[0], (n: number) => string> = { door: () => 'Gate', goal: (n) => many(n, 'goal', 'goals'), hurt: (n) => many(n, 'man carried off', 'men carried off'), late: () => 'Decided in the last 30 seconds', win: () => 'Win', promise: () => 'Promise kept', rivalry: () => 'Rivalry Night' };
+const PAID: Record<Line[0], (n: number) => string> = { door: () => 'Gate', goal: (n) => many(n, 'goal', 'goals'), hurt: (n) => many(n, 'man carried off', 'men carried off'), late: () => 'Decided in the last 30 seconds', win: () => 'Win', promise: () => 'Promise kept', rivalry: () => 'Rivalry Night', coins: (n) => `${many(n, 'coin', 'coins')} picked up` };
 const NO: Record<Refusal, string> = { money: 'Not enough credits', done: '', needless: 'Not hurt', keeper: 'The keeper stays', gone: 'Not available' };
 const points = (l: Partial<Attributes>) => Object.entries(l).map(([k, v]) => `${k} ${v > 0 ? '+' : '−'}${Math.abs(v)}`).join(', ');
 /** The mark of an implant, next to a name. */
@@ -81,8 +81,8 @@ export class Table {
   private air(): HTMLElement {
     const s = this.s, g = airOf(s, today(s)[0]), box = el('section', '', 'air'), full = g.hype >= LINE, hot = g.heat > LINE, them = CLUBS[g.home].short;
     const bar = (name: string, v: number, over: string, cls = '') => { const d = el('div', '', cls), i = el('i'); i.style.setProperty('--now', `${v}%`); d.append(el('b', name), el('strong', String(v)), i, el('small', over)); return d; };
-    const crowd = bar(g.home ? `${them} CROWD HYPE` : 'CROWD HYPE', g.hype, g.home ? `${full ? 'Their crowd carries them.' : 'Too quiet to carry them.'} Yours: ${hypeOf(s, 0)}.` : full ? 'The crowd carries your nine.' : `From ${LINE}, it carries your nine.`); if (g.home) tint(crowd, g.home);
-    box.append(crowd, bar('HEAT', g.heat, hot ? 'Men break more easily.' : `Above ${LINE}, a Rivalry Night.`, 'heat')); return box;
+    const crowd = bar(g.home ? `${them} CROWD HYPE` : 'CROWD HYPE', g.hype, g.home ? `${full ? 'Their crowd carries them.' : 'Too quiet to carry them.'} Yours: ${hypeOf(s, 0)}.` : full ? 'The crowd carries your nine.' : `From ${LINE}, it carries your nine.`, full ? 'on' : ''); if (g.home) tint(crowd, g.home);
+    box.append(crowd, bar('HEAT', g.heat, hot ? 'Men break more easily.' : `Above ${LINE}, a Rivalry Night.`, hot ? 'heat on' : 'heat')); return box;
   }
   /** What the club of the day has bought: seen here before anybody walks out. */
   private scout(): HTMLElement {

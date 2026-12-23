@@ -1,6 +1,7 @@
 import { SHOW, SLING } from './combos';
 import { skillOf } from './skill';
 import { GUILLOTINE, LINK, costOf, RELAY, SHOWSTOPPER, SLINGSHOT, TRAP, linkFor, linkOf } from './links';
+import { LOOT, PLACES } from './loot';
 import { roomOf, gripOf, SYNERGY, ARENA, KEEPER, SLIDE, BREAKERS, SPOTS, SURGE, LOCKDOWN, charged, sealed, GOAL, SHUTTER, SHUTTERS, shutterAcross, shutterShut, heldBy, NO_INPUT, attackDir, pylonRadius, random, rivalOf, type Grudge, type Input, type Kick, type Match, type Player } from './match';
 
 const len = (x: number, y: number) => Math.sqrt(x * x + y * y);
@@ -11,7 +12,7 @@ interface View { dir: 1 | -1; mates: Player[]; foes: Player[]; carrier?: Player;
   /** Close to our goal, one more player stands in the line of the shot. */
   guard: number; gx: number; gy: number;
   /** Who goes for the overload on the floor. */
-  fetch: number }
+  fetch: number; /** Who goes for the coin, and for the armour. */ grab: { id: number; x: number; y: number }[] }
 
 function look(m: Match, team: 0 | 1): View {
   const mates = m.players.filter((p) => p.team === team), foes = m.players.filter((p) => p.team !== team);
@@ -35,7 +36,14 @@ function look(m: Match, team: 0 | 1): View {
     const y = SPOTS[o.spot].y; let near = 13;
     for (const p of mates) { const d = len(p.x, p.y - y) - (p.role === 'Playmaker' ? 6 : 0) - (p.attr.INT - 70) * 0.06; if (p.role !== 'Goalkeeper' && p.mode === 'free' && p !== carrier && p.id !== first && p.id !== guard && d < near) { near = d; fetch = p.id; } }
   }
-  return { dir, mates, foes, carrier, ours, first, second, bx, by, guard, gx, gy, fetch };
+  // Credits and armour: a few strides, for a man who has nothing better to do.
+  const grab: View['grab'] = [];
+  m.loot?.items.forEach((q, i) => {
+    if (q.place < 0 || q.age < -20 || q.age > LOOT.stay - 40) return; const { x, y } = PLACES[q.place]; let near = 9, id = -1;
+    for (const p of mates) { const d = len(p.x - x, p.y - y) - (p.role === 'Playmaker' ? 4 : 0) - (i && p.role === 'Tank' ? 2 : 0); if (p.role !== 'Goalkeeper' && p.mode === 'free' && (!i || p.piece === undefined) && p !== carrier && p.id !== first && p.id !== second && p.id !== guard && p.id !== fetch && d < near) { near = d; id = p.id; } }
+    if (id >= 0) grab.push({ id, x, y });
+  });
+  return { dir, mates, foes, carrier, ours, first, second, bx, by, guard, gx, gy, fetch, grab };
 }
 
 /** Inputs for every simulated player. The human's slot is filled by the caller. */
@@ -85,6 +93,7 @@ function think(m: Match, p: Player, v: View): Input {
   if (p.role === 'Goalkeeper') return keep(m, p, v);
   if (m.grudge && rivalOf(m) === p) { const at = stalk(m, p, v, m.grudge); if (at) return at; }
   if (p.id === v.fetch) return go(m, p, 0, SPOTS[m.overload.spot].y, true);
+  const loose = v.grab.find((q) => q.id === p.id); if (loose) return go(m, p, loose.x, loose.y, true);
   if (!v.carrier) {
     if (p.id === v.first) return go(m, p, v.bx, v.by, len(v.bx - p.x, v.by - p.y) > 5);
     if (p.id === v.second && (p.role === 'Enforcer' || p.role === 'Disruptor')) return go(m, p, v.bx, v.by, true);

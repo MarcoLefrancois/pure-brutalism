@@ -172,6 +172,14 @@ export class Sound {
     else if (kind === 1) { this.voice('sawtooth', 55, 110, 0.4, 0.7, out, 0.1); for (let n = 0; n < 6; n++) this.thud(2200, 0.7, 0.03, out, n * 0.07 + Math.random() * 0.04); }
     else { this.strike(0.6, 0.3); this.voice('sine', 70, 34, 0.9, 0.6, out); for (let n = 0; n < 7; n++) this.voice('triangle', 420 - n * 24, 300 - n * 18, 0.22, 0.09, out, 0.002, 0.08 + n * 0.055); }
   }
+  /** Credits ring like a nut dropped on concrete. Armour clamps on, and comes off in pieces. */
+  loot(coin: boolean, move: 'up' | 'gone' | 'taken' | 'lost', near: number): void {
+    if (!this.ctx || near < 0.08 || move === 'gone') return; const k = 0.3 + 0.7 * near, out = this.stone(coin ? 2400 : 1200, 0.35 * this.weight, 0.4);
+    if (move === 'up') { this.voice('triangle', coin ? 740 : 330, coin ? 738 : 328, 0.16 * k, 0.25, out, 0.01); return; }
+    if (coin) { [988, 1319, 1976].forEach((f, n) => this.voice('triangle', f, f * 0.995, 0.3 * k * 0.8 ** n, 0.28, out, 0.002, n * 0.06)); return; }
+    if (move === 'taken') { this.strike(0.45 * k, 0.35); this.thud(900, 0.6 * k, 0.05, out, 0.09); this.thud(700, 0.6 * k, 0.06, out, 0.17); return; }
+    this.strike(0.6 * k, 0.6); for (let n = 0; n < 4; n++) this.thud(1500 - n * 220, 0.45 * k * 0.8 ** n, 0.04, out, 0.07 + n * 0.06);
+  }
   /** One spark of the current that crawls over the charged ball. */
   spark(near: number): void { if (this.ctx && near > 0.1) this.hiss(1500 + Math.random() * 1500, 2.5, 0.16 * near, 0.03 + Math.random() * 0.03, 0.4); }
   /** The whole charge at once, like an industrial taser, with the body behind it. */

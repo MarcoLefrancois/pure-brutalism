@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ENERGY, HURT, createMatch } from '../src/core/match';
 import { play } from '../src/core/session';
-import { ABSENT, ALL, CLUBS, DAYS, MISS, REST, allowed, bout, close, enter, fixtures, foeOf, follow, isFinal, mine, over, propose, revive, sheet, side, simulate, start, states, table, type Club, type Season, type Sheet } from '../src/core/season';
+import { ABSENT, ALL, CLUBS, DAYS, MISS, REST, allowed, bout, close, enter, fixtures, foeOf, follow, isFinal, kickOff, mine, over, propose, revive, sheet, side, simulate, start, states, table, type Club, type Season, type Sheet } from '../src/core/season';
 
 const men = (c: Club) => [...CLUBS[c].members, ...CLUBS[c].bench!];
 const score = (a: number, b: number, o: Partial<Sheet> = {}): Sheet => ({ ...sheet(), score: [a, b], ...o });
@@ -80,7 +80,7 @@ describe('a whole season', () => {
     expect(a.results[12].clubs.slice().sort()).toEqual(table(a).slice(0, 2).map((r) => r.club).sort());
   });
   it('writes a sheet that agrees with the match', { timeout: 60_000 }, () => {
-    const s = start(4), b = bout(s, 0), m = createMatch(b.seed, b.squads), l = sheet(), own = [0, 0], hurt: string[] = [];
+    const s = start(4), b = bout(s, 0), m = kickOff(b), l = sheet(), own = [0, 0], hurt: string[] = [];
     while (m.phase !== 'over') { play(m); follow(l, m); for (const e of m.events) { if (e.type === 'goal' && m.players[e.by]?.team === e.team) own[e.team]++; if (e.type === 'injury') hurt.push(m.players[e.victim].name!); } }
     expect(l.score).toEqual(m.score); expect(l.goals).toEqual(m.goals); expect([0, 1].map((t) => l.scorers.filter((q) => q.team === t).reduce((n, q) => n + q.goals, 0))).toEqual(own); expect(l.hurt.map((h) => h.man.name)).toEqual(hurt);
     expect(l.turn?.team ?? -1).toBe(Math.sign(m.score[0] - m.score[1]) === 1 ? 0 : m.score[0] === m.score[1] ? -1 : 1); expect(Object.keys(l.spent[0]).length).toBeGreaterThanOrEqual(9); expect(simulate(b)).toEqual(l);

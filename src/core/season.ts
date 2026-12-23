@@ -2,6 +2,7 @@ import { createMatch, type Grudge, type Match, type Mood } from './match';
 import { play } from './session';
 import { OPENING, bill, crew, honest, known, opened, paid, spend, type Buy } from './purse';
 import { chemistry } from './bond';
+import { COIN, stock } from './loot';
 import { airOf, heatOf, hypeOf, moodIn } from './air';
 import { CLUBS, type Attributes, type Member, type Squad } from './squads';
 import { LIGHT, TONES, blank, headline, kept, roll, second, starOf, target, witness, type Man, type Report, type Story, type Tone } from './story';
@@ -23,7 +24,7 @@ export interface Scorer { team: 0 | 1; number: number; goals: number }
 /** The moment the match took the side it ended on. `by` is missing when no man in particular did it. */
 export interface Turn { half: 1 | 2 | 3; left: number; team: 0 | 1 | -1; by?: number; from: 0 | 1; how: 'goal' | 'injury' | 'pylon' }
 /** All a season keeps of a match. `spent`: energy left to everybody who set foot on the floor. */
-export interface Sheet extends Report { spent: [Record<number, number>, Record<number, number>]; scorers: Scorer[]; turn?: Turn; /** Link-Ups each side brought off. Missing from the oldest seasons. */ moves?: [number, number] }
+export interface Sheet extends Report { spent: [Record<number, number>, Record<number, number>]; scorers: Scorer[]; turn?: Turn; /** Link-Ups each side brought off. Missing from the oldest seasons. */ moves?: [number, number]; /** Coins each side picked up. */ coins?: [number, number] }
 /** What I told the press before a match, and what came of it. */
 export interface Said { tone: Tone; kept: boolean; promise: string; line: string }
 export interface Result extends Sheet { day: number; clubs: [Club, Club]; played: boolean; said?: Said }
@@ -103,7 +104,7 @@ export function sides(s: Season, clubs: [Club, Club]): { clubs: [Club, Club]; sq
 /** Every match has its own chance, fixed the day the season starts: a page loaded again tells the same story. */
 export const seedOf = (s: Season, n: number) => Math.floor(roll(s.seed + s.day * 977 + n * 7919)() * 1e9);
 
-export const sheet = (): Sheet => ({ ...blank(), spent: [{}, {}], scorers: [], moves: [0, 0] });
+export const sheet = (): Sheet => ({ ...blank(), spent: [{}, {}], scorers: [], moves: [0, 0], coins: [0, 0] });
 /** Called every tick of a match, played or simulated. */
 export function follow(l: Sheet, m: Match): void {
   const was = Math.sign(l.score[0] - l.score[1]), now = Math.sign(m.score[0] - m.score[1]); witness(l, m);
@@ -115,17 +116,18 @@ export function follow(l: Sheet, m: Match): void {
       if (own) { const q = l.scorers.find((v) => v.team === own.team && v.number === own.number); if (q) q.goals++; else l.scorers.push({ team: own.team, number: own.number, goals: 1 }); }
     }
     if (e.type === 'link' && e.move === 'made' && l.moves) l.moves[e.team]++;
+    if (e.type === 'loot' && e.move === 'taken' && e.kind === COIN && l.coins) l.coins[e.team!]++;
     if (e.type === 'injury') turn = { how: 'injury', by: m.players[e.by].number, from: e.team };
   }
   if (now !== was) l.turn = { half: m.half, left: Math.ceil(m.clock / 60), team: now > 0 ? 0 : now < 0 ? 1 : -1, ...(turn ?? { how: 'pylon', from: now > was ? 0 : 1 }) };
 }
-export interface Bout { seed: number; squads: [Squad, Squad]; mood?: Mood; grudge?: Grudge; golden?: boolean }
+export interface Bout { seed: number; squads: [Squad, Squad]; mood?: Mood; grudge?: Grudge; golden?: boolean; /** Armour on the floor, and coins when true. Nothing at all when absent. */ coins?: boolean }
 /** Another seed for a match somebody plays: only a simulated one has to come out the same twice. */
-export function kickOff(b: Bout, seed = b.seed): Match { const m = createMatch(seed, b.squads); m.mood = b.mood; m.grudge = b.grudge && { ...b.grudge }; m.golden = b.golden; return m; }
+export function kickOff(b: Bout, seed = b.seed): Match { const m = createMatch(seed, b.squads); m.mood = b.mood; m.grudge = b.grudge && { ...b.grudge }; m.golden = b.golden; if (b.coins !== undefined) m.loot = stock(b.coins); return m; }
 /** A whole match nobody plays, with the engine of all the others. */
 export function simulate(b: Bout): Sheet { const m = kickOff(b), l = sheet(); while (m.phase !== 'over') { play(m); follow(l, m); } return l; }
 export function bout(s: Season, n: number): Bout {
-  const f = n ? undefined : feud(s), { clubs, squads } = sides(s, today(s)[n]), mood = moodIn(s, clubs, s.tone), b = { seed: seedOf(s, n), golden: isFinal(s) }; return f ? { ...b, ...second(f), mood } : { ...b, squads, mood };
+  const f = n ? undefined : feud(s), { clubs, squads } = sides(s, today(s)[n]), mood = moodIn(s, clubs, s.tone), b = { seed: seedOf(s, n), golden: isFinal(s), coins: !isFinal(s) }; return f ? { ...b, ...second(f), mood } : { ...b, squads, mood };
 }
 
 /** From the fourth day on, every club I meet remembers the last time. */
@@ -184,7 +186,7 @@ export function revive(text: string | null): Season | undefined {
   try {
     const s = opened(JSON.parse(text ?? '') as Season), int = (v: unknown): v is number => Number.isInteger(v), pair = (v: unknown, ok: (x: unknown) => boolean) => Array.isArray(v) && v.length === 2 && v.every(ok);
     const club = (v: unknown) => int(v) && v >= 0 && v < 4, one = (v: unknown, c: Club) => { const m = v as { number: number; name: string }; return known(c).some((p) => p.number === m.number && p.name === m.name); };
-    const sound = (r: Result) => int(r.day) && pair(r.clubs, club) && r.clubs[0] !== r.clubs[1] && pair(r.score, int) && pair(r.goals, int) && int(r.star) && (r.moves === undefined || pair(r.moves, (v) => int(v) && v >= 0)) && typeof r.played === 'boolean'
+    const sound = (r: Result) => int(r.day) && pair(r.clubs, club) && r.clubs[0] !== r.clubs[1] && pair(r.score, int) && pair(r.goals, int) && int(r.star) && [r.moves, r.coins].every((q) => q === undefined || pair(q, (v) => int(v) && v >= 0)) && typeof r.played === 'boolean'
       && pair(r.spent, (v) => !!v && typeof v === 'object' && Object.values(v).every((e) => int(e) && e >= 0 && e <= 100))
       && Array.isArray(r.scorers) && r.scorers.every((q) => (q.team === 0 || q.team === 1) && int(q.goals) && known(r.clubs[q.team]).some((p) => p.number === q.number))
       && Array.isArray(r.hurt) && r.hurt.every((h) => (h.team === 0 || h.team === 1) && typeof h.grave === 'boolean' && typeof h.starter === 'boolean' && one(h.man, r.clubs[h.team]) && one(h.by, r.clubs[1 - h.team]))

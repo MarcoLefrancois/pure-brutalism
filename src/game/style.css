@@ -56,6 +56,7 @@ main button { font: inherit; color: var(--bone); background: none; border: 0; cu
 #board { background: var(--soot); border: 0; box-shadow: 0 6px 24px rgba(0, 0, 0, .5); } .club { gap: 16px; padding: 6px 18px; } .club b { font: 400 26px/1 var(--heavy); color: var(--bone); } .club strong { font: 400 44px/1 var(--heavy); min-width: 58px; }
 .time { padding: 4px 20px; background: var(--amber); } .time strong { font: 400 32px/1 var(--heavy); color: var(--soot); } .time span { color: var(--soot); }
 #banner { padding: 12px 44px 14px; background: var(--soot); border-block-width: 6px; } #banner-big { font: 400 clamp(38px, 6vw, 84px)/1 var(--heavy); color: var(--bone); }
+#worn { display: block; margin-bottom: 3px; font: 600 14px/1.2 Bahnschrift, sans-serif; color: #e4ebf2; text-shadow: 0 2px 8px #000; } #worn:empty { display: none; } .touch #worn { max-width: 150px; white-space: normal; font-size: 12px; line-height: 1.1; }
 #who { font: 400 24px/1 var(--heavy); text-shadow: 0 2px 8px #000; } .stamina div { height: 10px; background: rgba(10, 12, 15, .8); }
 #hint { text-shadow: 0 1px 6px #000; } #paused { font: 400 48px/1.2 var(--heavy); background: var(--amber); color: var(--soot); border: 0; }
 @media (max-width: 900px), (max-aspect-ratio: 11/10) {
@@ -267,7 +268,7 @@ body[data-screen="season"] #season { display: grid; grid-template-rows: auto aut
 #season .air i { position: relative; grid-column: 1 / -1; height: 8px; margin: 2px 0 3px; background: linear-gradient(to right, var(--fill) var(--now), #07080a 0); } #season .air i::after { content: ''; position: absolute; left: 75%; top: -2px; bottom: -2px; width: 3px; background: var(--bone); }
 #season-line .hot { color: var(--amber); } #season-body .hype { color: var(--cyan); }
 @media (max-width: 640px) { #season .why { display: none; } #season .air { gap: 4px 14px; margin-top: 6px; } #season .air :is(b, strong) { font-size: 16px; } #season .air small { font-size: 13px; } }
-@media (max-height: 430px) { #season .air { margin-top: 4px; } #season .air :is(b, strong) { font-size: 14px; } #season .air i { height: 5px; } #season .air small { display: none; }
+@media (max-height: 430px) { #season .air { margin-top: 4px; } #season .air :is(b, strong) { font-size: 14px; } #season .air i { height: 5px; } #season .air div:not(.on) small { display: none; } #season .air small { font-size: 12px; line-height: 1.15; }
   #season[data-view="table"] #season-body:has(.air) { display: grid; grid-template-columns: 5fr 6fr; grid-template-rows: auto auto 1fr; gap: 0 18px; align-items: start; } #season-body:has(.air) > table { grid-row: 1 / 4; } #season-body:has(.air) > :not(table) { grid-column: 2; } #season-body:has(.air) :is(th, td).more { display: none; } #season-body:has(.air) > .news { margin-top: 4px; font-size: 13px; line-height: 1.25; } #season-body:has(.air) .scout p { font-size: 13px; line-height: 1.2; } }
 #season-body button .bond { grid-column: 1 / -1; color: var(--cyan); } #season-body button.on .bond { color: var(--soot); }
 @media (max-height: 430px) { #season .why, #season-body button:has(.bond) small:not(.bond) { display: none; } }
