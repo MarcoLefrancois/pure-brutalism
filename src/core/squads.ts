@@ -46,3 +46,5 @@ export const VESPERA: Squad = {
   members: build(['Goalkeeper', 'Tank', 'Enforcer', 'Enforcer', 'Playmaker', 'Disruptor', 'Striker', 'Striker', 'Striker'], ['Calloway', 'Broussard', 'Vance', 'Rourke', 'Delacroix', 'Montoya', 'Fontaine', 'Escarra', 'Whitlock'], 2),
   bench: reserve(['Striker', 'Enforcer', 'Disruptor'], ['Ledoux', 'Barragan', 'Pruitt']),
 };
+/** The four clubs of the season, mine first. */
+export const CLUBS = [BOILERMEN, ANVIL, IRONPORT, VESPERA] as const;
