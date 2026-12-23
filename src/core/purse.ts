@@ -5,6 +5,7 @@ import { aged, retired } from './years';
 import { boyOf, boys } from './relief';
 import { gearOf, inherited } from './gear';
 import { endOf } from './scars';
+import { rushed } from './tales';
 import { LINE, START, roll, type Gauges } from './story';
 
 /** Money between two matches: what the crowd pays, and what a club does with it. Rules only: no screen, no sound, no clock. */
@@ -70,7 +71,7 @@ export const WINDOW = [3, 4];
 export const isOpen = (s: Season): boolean => WINDOW.includes(s.day);
 /** The men for sale today, club by club. Each comes with the implant of his trade: without it, 1,500 credits bought nothing that could be measured. */
 export const market = (s: Season): { club: Club; man: Member; was: number }[] => (isOpen(s) ? WANTED.map((w, i) => ({ club: (i + 1) as Club, man: aged(s, w.man), was: w.was })).filter((q) => q.club !== ours(s) && !retired(s, q.man) && !endOf(s, q.man.name) && !s.buys.some((b) => b.deal === 'transfer' && b.number === q.man.number)) : []);
-export type Refusal = 'money' | 'done' | 'needless' | 'keeper' | 'gone' | 'hero' | 'quota' | 'over';
+export type Refusal = 'money' | 'done' | 'needless' | 'keeper' | 'gone' | 'hero' | 'quota' | 'over' | 'late';
 /** Why this cannot be bought, or nothing when it can. */
 export function refusal(s: Season, c: Club, deal: Deal, number: number, out?: number): Refusal | undefined {
   const all = crew(s, c), p = all.find((q) => q.number === number), shape = s.men[c][number];
@@ -79,7 +80,7 @@ export function refusal(s: Season, c: Club, deal: Deal, number: number, out?: nu
     const i = all.findIndex((q) => q.number === out); if (out !== undefined && i <= 0) return i ? 'gone' : 'keeper'; if (i > 0 && deal === 'transfer' && all[i].star && !endOf(s, all[i].name)) return 'hero';
     if (i > 0 && all.filter((q) => local(q === all[i] ? on : q, CLUBS[c])).length < QUOTA.twelve) return 'quota';
   }
-  else if (!p) return 'gone'; else if (endOf(s, p.name)) return 'over'; else if (deal === 'heal') { if (!shape.miss) return 'needless'; if (shape.healed) return 'done'; } else if (p.implant) return 'done';
+  else if (!p) return 'gone'; else if (endOf(s, p.name)) return 'over'; else if (deal === 'heal') { if (!shape.miss) return 'needless'; if (shape.healed) return 'done'; if (rushed(s, c, p.name)) return 'late'; } else if (p.implant) return 'done';
   return s.purse[c] < PRICE[deal] ? 'money' : undefined;
 }
 /** Paid at once and for good. Nothing happens when it is refused. */

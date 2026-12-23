@@ -5,6 +5,7 @@ import { RISE, arrivalOf, isBoy, sound } from './relief';
 import { roll } from './story';
 import { LEGACY } from './gear';
 import { SHIELD, awards } from './awards';
+import { STAND, given, staying, taught } from './tales';
 import { endOf, marked, scarsOf } from './scars';
 
 /** What the years do to a man, from one season to the next. Rules only: no screen, no sound, no clock. */
@@ -50,9 +51,9 @@ export const greenAge = (name: string): number => 18 + (Math.abs(mark(name)) % 3
 /** Too old by now, wherever he was, or broken in a season before this one. */
 export const retired = (s: Pick<Season, 'year' | 'relief' | 'scars'>, p: Member): boolean => (ageOf(s, p.name) ?? 0) > LAST[p.role] || (endOf(s, p.name)?.year ?? Infinity) < (s.year ?? 0);
 /** The man as he is today, his scars included. Before any of that, exactly as he was written. */
-export function aged(s: Pick<Season, 'year' | 'drift' | 'scars'>, p: Member): Member {
-  const d = s.drift?.[p.name ?? ''] ?? {}, scars = scarsOf(s, p.name).length; if (!scars && !s.drift?.[p.name ?? '']) return p; const attr = marked(s, p.attr, p.name);
-  for (const [k, v] of Object.entries(d) as [keyof Attributes, number][]) attr[k] += v;
+export function aged(s: Pick<Season, 'year' | 'drift' | 'scars' | 'tales'>, p: Member): Member {
+  const d = s.drift?.[p.name ?? ''] ?? {}, more = Object.entries(given(s, p)), scars = scarsOf(s, p.name).length; if (!scars && !more.length && !s.drift?.[p.name ?? '']) return p; const attr = marked(s, p.attr, p.name);
+  for (const [k, v] of [...Object.entries(d), ...more] as [keyof Attributes, number][]) attr[k] += v;
   for (const k of Object.keys(attr) as (keyof Attributes)[]) if (attr[k] !== p.attr[k]) attr[k] = Math.max(BOUNDS[0], Math.min(BOUNDS[1], Math.round(attr[k]))); return { ...p, attr };
 }
 export const mark = (name: string): number => [...name].reduce((n, c) => (n * 31 + c.charCodeAt(0)) | 0, 7);
@@ -80,8 +81,8 @@ export function winter(s: Season): { drift: Drift; past: Past } {
   const best = awards(s).find((m) => !m.trophy)?.name, heir = new Set<string>(); for (const c of [0, 1, 2, 3, 4, 5] as const) for (const p of crew(s, c)) if (p.legacy) heir.add(p.name!);
   for (const [name, p] of men) {
     const age = ageOf(s, name)!, d = drift[name] ?? {}, add = (k: keyof Attributes, v: number) => { if (v) { d[k] = round((d[k] ?? 0) + v); drift[name] = d; } };
-    if (stageOf(age) === 'learning') { const [m, g, b] = did[name] ?? [0, 0, 0], keys = STRONG[p.role], top = arrivalOf(s, name)?.tops[0], room = (top === undefined ? ceiling(root, name) : RISE[top]) - keys.reduce((n, k) => n + (d[k] ?? 0), 0), v = Math.min(Math.max(0, room), ((m * LESSON.match + g * LESSON.goal + b * LESSON.blow) * (led.has(name) ? MENTOR : 1) * (heir.has(name) ? LEGACY.learn : 1)) / LESSON.point); for (const k of keys) add(k, round(v / keys.length)); }
-    else { const v = round(wear(p.role, age, aged(s, p).attr.STA) * (name === best ? SHIELD : 1)); for (const k of LEGS) add(k, -v); }
+    if (stageOf(age) === 'learning') { const [m, g, b] = did[name] ?? [0, 0, 0], keys = STRONG[p.role], top = arrivalOf(s, name)?.tops[0], room = (top === undefined ? ceiling(root, name) : RISE[top]) - keys.reduce((n, k) => n + (d[k] ?? 0), 0), v = Math.min(Math.max(0, room), ((m * LESSON.match + g * LESSON.goal + b * LESSON.blow) * (led.has(name) ? MENTOR : 1) * (heir.has(name) ? LEGACY.learn : 1) * taught(s, name)) / LESSON.point); for (const k of keys) add(k, round(v / keys.length)); }
+    else { const v = round(wear(p.role, age, aged(s, p).attr.STA) * (name === best ? SHIELD : 1) * (staying(s, name) ? STAND.wear : 1)); for (const k of LEGS) add(k, -v); }
   }
   return { drift, past };
 }

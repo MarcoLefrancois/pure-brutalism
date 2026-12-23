@@ -2,6 +2,7 @@ import { ALL, DAYS, champion, ours, over, table, yearOf, type Club, type Season 
 import { crew, known } from './purse';
 import { AGES, PRIME, ageOf, deeds, type Past } from './years';
 import { isBoy, leaving } from './relief';
+import { asking, fulfilled } from './tales';
 import type { Grudge } from './match';
 import type { Role, Squad } from './squads';
 
@@ -53,13 +54,13 @@ export const medalsOf = (s: Season, name: string): Medal[] => [...(s.medals ?? [
 
 /** What opens the door of the Hall of Fame to a man who leaves: the Sphere once, two of the others, or a long life of goals or of blows. */
 export const HALL = { others: 2, goals: 20, blows: 35 };
-export interface Legend { name: string; club: Club; role: Role; year: number; matches: number; goals: number; blows: number; medals: { trophy: Trophy; year: number }[] }
+export interface Legend { name: string; club: Club; role: Role; year: number; matches: number; goals: number; blows: number; medals: { trophy: Trophy; year: number }[]; /** He stayed one more year for a cup, and won it. */ stood?: true }
 /** Who goes in at the end of this season, whatever his club. */
 export function legends(s: Season): Legend[] {
   if (!over(s)) return []; const now: Past = deeds(s), l: Legend[] = [], fresh = awards(s);
   for (const c of ALL) for (const p of crew(s, c)) {
-    if (!leaving(s, p)) continue; const name = p.name!, past = s.past?.[name] ?? [0, 0, 0], [m, g, b] = (now[name] ?? [0, 0, 0]).map((v, i) => v + past[i]), medals = [...(s.medals ?? []), ...fresh].filter((q) => q.name === name);
-    if (medals.some((q) => !q.trophy) || medals.length >= HALL.others || g >= HALL.goals || b >= HALL.blows) l.push({ name, club: c, role: p.role, year: yearOf(s), matches: m, goals: g, blows: b, medals: medals.map(({ trophy, year }) => ({ trophy, year: year + yearOf(s) - (s.year ?? 0) })) });
+    if (!leaving(s, p) || asking(s)?.name === p.name) continue; const name = p.name!, stood = fulfilled(s, name), past = s.past?.[name] ?? [0, 0, 0], [m, g, b] = (now[name] ?? [0, 0, 0]).map((v, i) => v + past[i]), medals = [...(s.medals ?? []), ...fresh].filter((q) => q.name === name);
+    if (medals.some((q) => !q.trophy) || medals.length >= HALL.others || g >= HALL.goals || b >= HALL.blows || stood) l.push({ name, club: c, role: p.role, year: yearOf(s), matches: m, goals: g, blows: b, medals: medals.map(({ trophy, year }) => ({ trophy, year: year + yearOf(s) - (s.year ?? 0) })), ...(stood && { stood }) });
   }
   return l;
 }

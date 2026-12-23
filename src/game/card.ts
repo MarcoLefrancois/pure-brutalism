@@ -7,7 +7,7 @@ import { Stick, actionOf, type Action } from './menu';
 import { LINES, STATS, face, pictured } from './versus';
 
 /** A man as a screen knows him: `club` paints the card, `state` is a word on his health, `where` what he is doing here. */
-export interface Shown { man: Member; club: number; energy: number; state?: string; where: string; /** Only a season has birthdays. */ age?: number; /** What he has done since the career began. */ career?: string; scars?: Scar[] }
+export interface Shown { man: Member; club: number; energy: number; state?: string; where: string; /** Only a season has birthdays. */ age?: number; /** What he has done since the career began. */ career?: string; scars?: Scar[]; /** What he lived through with my club, a line each. */ stories?: string[] }
 /** What each number does on the floor, as the rules read it and nothing more. */
 export const DOES: Record<keyof Attributes, string> = {
   AGR: 'Hits harder, slides longer', ATT: 'Holds hard passes, slides longer', DEF: 'Loses less when he is hit', SPD: 'Runs faster', THR: 'Throws faster and further', POW: 'Hurts more when he hits', STA: 'Sprints for longer', INT: 'Reads the ball sooner',
@@ -33,11 +33,11 @@ export class Card {
   close(): void { if (!this.on || performance.now() - this.since < 200) return; this.on = false; this.held = true; $('card').hidden = true; this.told.press(); this.from?.focus({ preventScroll: true }); }
   private turn(step: number): void { this.at = (this.at + step + this.list.length) % this.list.length; this.told.tick(); this.draw(); }
   private draw(): void {
-    const { man: p, club, energy, state, where, age, career, scars } = this.list[this.at], { rows, says } = read(p, this.first), line = LINES[p.name ?? ''], box = $('card'), img = $('card-face') as HTMLImageElement, seen = pictured(p, club);
+    const { man: p, club, energy, state, where, age, career, scars, stories } = this.list[this.at], { rows, says } = read(p, this.first), line = LINES[p.name ?? ''], box = $('card'), img = $('card-face') as HTMLImageElement, seen = pictured(p, club);
     box.dataset.club = String(club); box.dataset.face = String(seen); if (seen) img.src = face(p.name!, club); img.alt = seen ? p.name! : ''; $('card-number').textContent = String(p.number);
     $('card-name').textContent = p.name ?? `Number ${p.number}`; $('card-role').textContent = `${p.role}, number ${p.number}${p.from ? `, ${p.from}` : ''}${age ? `, age ${age}` : ''}`; $('card-career').textContent = career ?? ''; $('card-where').textContent = where; $('card-line').textContent = line ?? RATINGS[p.name ?? '']?.[1] ?? '';
     const bar = $('card-energy'); bar.style.setProperty('--left', `${energy}%`); bar.dataset.state = energy < 40 ? 'low' : energy < 70 ? 'tired' : 'fresh'; $('card-left').textContent = `Energy ${Math.round(energy)}`; $('card-state').textContent = state ?? '';
-    $('card-implant').replaceChildren(...carved(scars ?? []), ...(p.implant ? [el('b', p.implant), el('span', `${IMPLANTS[p.role].says}${p.legacy ? ` From ${p.legacy.join(', then ')}: ${Object.entries(perks(p.legacy, p.role)).map(([k, v]) => `${STATS.find((q) => q[0] === k)![1].toLowerCase()} +${v}`).join(', ')}.` : ''}`)] : []));
+    $('card-implant').replaceChildren(...carved(scars ?? []), ...(stories ?? []).map((t) => el('p', t, 'scar tale')), ...(p.implant ? [el('b', p.implant), el('span', `${IMPLANTS[p.role].says}${p.legacy ? ` From ${p.legacy.join(', then ')}: ${Object.entries(perks(p.legacy, p.role, p.glory)).map(([k, v]) => `${STATS.find((q) => q[0] === k)![1].toLowerCase()} +${v}`).join(', ')}.` : ''}`)] : []));
     $('card-stats').replaceChildren(...rows.map((r) => {
       const d = el('div', '', r.gap > 0 ? 'more' : r.gap < 0 ? 'less' : ''), i = el('i'); i.style.setProperty('--now', `${(r.value / MOST) * 100}%`); i.style.setProperty('--was', `${((r.value - r.gap) / MOST) * 100}%`);
       d.append(el('b', r.name), el('small', p.role === 'Goalkeeper' && r.key === 'DEF' ? 'Stops more shots' : DOES[r.key]), i, el('strong', String(r.value)), el('em', r.gap ? `${r.gap > 0 ? '+' : '−'}${Math.abs(r.gap)}` : '')); return d;

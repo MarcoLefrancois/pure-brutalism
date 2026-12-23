@@ -477,7 +477,7 @@ const stare = () => { if (screens.now === 'rival' && performance.now() - faced >
 /** What is written on the shelf is written before anything is shown. */
 const shelf = new Shelf(() => localStorage), keepSeason = () => { if (season) { shelf.keep(season); shelf.engrave(season); } };
 /** Into a season. A day left before its other matches were played is finished first. */
-function resume(s: Season): void { season = s; keepSeason(); open('season'); if (s.mine) void finish(); }
+function resume(s: Season): void { if (s.year && !s.cups) s.cups = shelf.cups(s); season = s; keepSeason(); open('season'); if (s.mine) void finish(); }
 /** The other matches of the day, then the day is closed. A season left in the meantime is finished by the next visit. */
 async function finish(): Promise<void> {
   const s = season!; desk.wait(); const others = isFinal(s) ? [] : await Promise.all([away(bout(s, 1)), away(bout(s, 2))]); if (season !== s) return;

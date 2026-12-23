@@ -46,7 +46,7 @@ export function large(q: Large): HTMLElement[] {
   const mine = IMPLANTS[p.role], change = (l: Partial<Attributes>) => Object.entries(l).map(([k, v]) => `${k} ${v > 0 ? '+' : '−'}${Math.abs(v)}`).join(', ');
   slots.append(el('h4', 'IMPLANTS'));
   for (const s of SLOTS) {
-    const here = PLACE[p.role] === s, on = here && !!p.implant, d = el('div', '', `slot ${on ? 'lit' : here ? 'open' : 'shut'}`), text = el('span', here ? mine.name : `Nothing for ${p.role === 'Enforcer' ? 'an' : 'a'} ${p.role} here`); if (here) text.append(el('small', `${change(mine.gain)}, ${change(mine.loss)}`)); if (on && p.legacy) text.append(el('small', `From ${p.legacy.join(', then ')}: ${change(perks(p.legacy, p.role))}`, 'legacy'));
+    const here = PLACE[p.role] === s, on = here && !!p.implant, d = el('div', '', `slot ${on ? 'lit' : here ? 'open' : 'shut'}`), text = el('span', here ? mine.name : `Nothing for ${p.role === 'Enforcer' ? 'an' : 'a'} ${p.role} here`); if (here) text.append(el('small', `${change(mine.gain)}, ${change(mine.loss)}`)); if (on && p.legacy) text.append(el('small', `From ${p.legacy.join(', then ')}: ${change(perks(p.legacy, p.role, p.glory))}`, 'legacy'));
     d.append(el('b', s), text); if (on) d.append(el('em', p.legacy ? 'LEGACY' : 'FITTED')); else if (here) d.append(q.fit()); slots.append(d);
   }
   return [shot, who, ...(rival ? [el('p', `Against ${rival.name}`, 'versus')] : []), energy, stats, slots];
