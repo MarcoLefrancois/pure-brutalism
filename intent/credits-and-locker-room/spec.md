@@ -93,7 +93,7 @@ Réglés à l'étape 2 : sur 2 040 matchs par cas et des saisons neuves, 10,4 vi
 | **Téléphone** : chaque écran tient sur un petit téléphone, debout ou couché. | R21 |
 | **Aucun achat réel** : les crédits se gagnent en jouant, jamais avec de l'argent. | R1 et R4 sont les seules entrées d'argent |
 | **Hors périmètre** : transferts, salaires, commanditaires, crédits au sol, implants illégaux, carrière sur plusieurs saisons. | Aucune exigence n'en parle |
-| **Rien d'emprunté** : aucun nom, visuel, texte ou son du jeu de 1990. | Implants tirés du carnet de Marco ; noms des recrues à valider (concern 3) |
+| **Rien d'emprunté** : aucun nom, visuel, texte ou son du jeu de 1990. | Implants tirés du carnet de Marco ; noms des recrues retenus par Marco (concern 3) |
 
 ## Open questions from the intent
 - Quel avantage et quel défaut porte l'implant de chaque métier ? À écrire dans la spécification, puis à mesurer. *Proposé* : le tableau des implants, réglé jusqu'à tenir R18.
@@ -103,7 +103,7 @@ Réglés à l'étape 2 : sur 2 040 matchs par cas et des saisons neuves, 10,4 vi
 ## Areas of concern
 1. **Le poids des achats** : personne ne sait encore ce que vaut un implant. Proposition : construire les règles sans écran d'abord, mesurer R18 et R19, corriger les tableaux, puis seulement dessiner. Owner : Claude mesure.
 2. **La lueur vue d'en haut** : elle peut se perdre dans la lumière de l'arène ou se confondre avec l'ambre du ballon chargé. Proposition : un essai sur un seul homme, en vue Classic et Broadcast, avant les cinq autres. Si elle ne se voit pas, un anneau au sol la remplace. Owner : Claude essaie, Marco juge.
-3. **Les noms des recrues** : les sept sont inventés ici. Proposition : Marco raye ceux qu'il n'aime pas. Owner : Marco.
+3. **Les noms des recrues** : les sept sont inventés ici. Proposition : Marco raye ceux qu'il n'aime pas. Owner : Marco. **Réglé le 2026-12-23** : « Oui, garde-les ».
 4. **Les matchs entre rivaux** : « mêmes règles » (Q5) voudrait un joueur libre pour eux aussi. Il faudrait le peindre dans deux couleurs de plus, pour un homme qu'on verrait rarement. Proposition : ne pas en offrir ces jours-là ; chaque rival a sa chance les deux fois où il t'affronte. Owner : Marco.
 5. **La promesse** : seul New Sheffield parle à la presse, donc lui seul peut toucher les 100 de R1. Proposition : le garder, c'est la récompense d'un risque. Owner : Marco.
 6. **Le poids des images** : treize images, dans les deux tailles, ajoutent environ 6 Mo au site. Un joueur en télécharge une seule à la fois, 0,1 Mo sur téléphone. Owner : Claude.
