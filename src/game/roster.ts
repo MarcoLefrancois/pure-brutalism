@@ -13,21 +13,21 @@ export const PLACE: Record<Role, Slot> = { Goalkeeper: 'Limbs', Tank: 'Core', En
 export const ROWS = ['DEFENSE', 'MIDFIELD', 'ATTACK'] as const;
 export const fuel = (energy: number): 'low' | 'tired' | 'fresh' => (energy < 40 ? 'low' : energy < 70 ? 'tired' : 'fresh');
 
-export function portrait(p: Member): HTMLElement { const f = el('span', '', 'face'); if (pictured(p, 0)) f.style.backgroundImage = `url("${face(p.name!)}")`; else f.textContent = String(p.number); f.setAttribute('aria-hidden', 'true'); return f; }
+export function portrait(p: Member, club: number): HTMLElement { const f = el('span', '', 'face'); if (pictured(p, club)) f.style.backgroundImage = `url("${face(p.name!)}")`; else f.textContent = String(p.number); f.setAttribute('aria-hidden', 'true'); return f; }
 function gauge(value: number, most = 100): HTMLElement { const i = el('i', '', 'gauge-bar'); i.style.setProperty('--now', `${Math.min(100, (value / most) * 100)}%`); return i; }
 
-export interface Small { man: Member; energy: number; /** What is wrong with him, if anything. */ word?: string; /** What a change would do, while one is being made. */ note?: string; seen: boolean; picked: boolean; /** Cannot take part in the change being made. */ shut: boolean }
+export interface Small { man: Member; /** Whose colours he wears. */ club: number; energy: number; /** What is wrong with him, if anything. */ word?: string; /** What a change would do, while one is being made. */ note?: string; seen: boolean; picked: boolean; /** Cannot take part in the change being made. */ shut: boolean }
 export function small(q: Small): HTMLElement {
   const { man: p } = q, b = el('button', '', 'player-card-mini'), left = gauge(q.energy), dots = el('span', '', 'dots'); left.dataset.state = fuel(q.energy);
   for (const s of SLOTS) dots.append(el('u', '', p.implant && PLACE[p.role] === s ? 'lit' : '')); if (p.implant) { dots.setAttribute('role', 'img'); dots.setAttribute('aria-label', p.implant); } else dots.setAttribute('aria-hidden', 'true');
-  const says = q.note || q.word || p.role; b.append(portrait(p), el('b', `${p.number} ${p.name}`), el('strong', String(q.energy)), el('small', says, q.note ? 'bond' : q.word ? 'hurt' : ''), left, dots);
+  const says = q.note || q.word || p.role; b.append(portrait(p, q.club), el('b', `${p.number} ${p.name}`), el('strong', String(q.energy)), el('small', says, q.note ? 'bond' : q.word ? 'hurt' : ''), left, dots);
   b.classList.toggle('seen', q.seen); b.classList.toggle('shut', q.shut); b.dataset.key = String(p.number); b.setAttribute('aria-pressed', String(q.picked)); return b;
 }
 
-export interface Large { man: Member; energy: number; word?: string; where: string; /** The man he would replace, or who would replace him: his numbers are set against his. */ against?: Member; /** The way to the clinic, when he has no implant yet. */ fit: () => HTMLElement }
+export interface Large { man: Member; club: number; energy: number; word?: string; where: string; /** The man he would replace, or who would replace him: his numbers are set against his. */ against?: Member; /** The way to the clinic, when he has no implant yet. */ fit: () => HTMLElement }
 export function large(q: Large): HTMLElement[] {
   const { man: p, against } = q, shot = el('div', '', 'shot'), who = el('div', '', 'who'), stats = el('div', '', 'stats'), slots = el('div', '', 'slots');
-  shot.append(portrait(p)); if (q.word) shot.append(el('em', q.word, 'alert'));
+  shot.append(portrait(p, q.club)); if (q.word) shot.append(el('em', q.word, 'alert'));
   who.append(el('h3', `${p.number} ${p.name}`), el('p', [p.role, p.from, q.where].filter(Boolean).join(' · ')), el('p', LINES[p.name ?? ''] ?? RATINGS[p.name ?? '']?.[1] ?? '', 'line'));
   const energy = el('div', '', 'energy'), left = gauge(q.energy); left.dataset.state = fuel(q.energy); energy.append(el('b', 'ENERGY'), left, el('strong', String(q.energy)));
   const rival = against && against.number !== p.number ? against : undefined, { rows } = read(p, rival ?? p);
@@ -38,7 +38,7 @@ export function large(q: Large): HTMLElement[] {
   const mine = IMPLANTS[p.role], change = (l: Partial<Attributes>) => Object.entries(l).map(([k, v]) => `${k} ${v > 0 ? '+' : '−'}${Math.abs(v)}`).join(', ');
   slots.append(el('h4', 'IMPLANTS'));
   for (const s of SLOTS) {
-    const here = PLACE[p.role] === s, on = here && !!p.implant, d = el('div', '', `slot ${on ? 'lit' : here ? 'open' : 'shut'}`), text = el('span', here ? mine.name : `Nothing for a ${p.role} here`); if (here) text.append(el('small', `${change(mine.gain)}, ${change(mine.loss)}`));
+    const here = PLACE[p.role] === s, on = here && !!p.implant, d = el('div', '', `slot ${on ? 'lit' : here ? 'open' : 'shut'}`), text = el('span', here ? mine.name : `Nothing for ${p.role === 'Enforcer' ? 'an' : 'a'} ${p.role} here`); if (here) text.append(el('small', `${change(mine.gain)}, ${change(mine.loss)}`));
     d.append(el('b', s), text); if (on) d.append(el('em', 'FITTED')); else if (here) d.append(q.fit()); slots.append(d);
   }
   return [shot, who, ...(rival ? [el('p', `Against ${rival.name}`, 'versus')] : []), energy, stats, slots];

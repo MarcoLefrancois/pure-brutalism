@@ -1,5 +1,5 @@
 import { PRICE, buy, type Deal } from './purse';
-import { side, type Club, type Season } from './season';
+import { ours, side, type Club, type Season } from './season';
 import { CLUBS } from './squads';
 
 /** Team Chemistry: how well nine men know each other. Read from the results, never written down: any season on file has it. */
@@ -17,5 +17,5 @@ export function chemistry(s: Season, c: Club, nine: number[]): number {
 }
 /** What the nine of a club would be worth once a man has signed in the place of another. Nothing is bought. */
 export function chemistryAfter(s: Season, c: Club, on: number, out: number, deal: Deal = 'sign'): number {
-  const t = structuredClone(s); t.purse[c] = PRICE[deal]; buy(t, c, deal, on, out); return side(t, c, c ? undefined : t.nine).chemistry!;
+  const t = structuredClone(s); t.purse[c] = PRICE[deal]; buy(t, c, deal, on, out); return side(t, c, c === ours(s) ? t.nine : undefined).chemistry!;
 }

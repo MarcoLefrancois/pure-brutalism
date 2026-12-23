@@ -5,7 +5,7 @@ import type { Attributes, Member, Role, Squad } from './squads';
 export interface Man { name: string; number: number; role: Role }
 /** `grave`: he misses the next match, whatever anybody says. */
 export interface Hurt { team: 0 | 1; man: Man; by: Man; starter: boolean; grave: boolean }
-/** What a match leaves behind. `star`: goals of the club's name on the poster. */
+/** What a match leaves behind. `star`: goals of the club's shooter. */
 export interface Report { score: [number, number]; goals: [number, number]; star: number; hurt: Hurt[] }
 export type Tone = 'Respectful' | 'Cocky' | 'Aggressive';
 /** `squads`: who can walk out for the second match, mine first. */
@@ -19,12 +19,14 @@ export const TONES: Record<Tone, { now: Shift; kept: Shift; broken: Shift; quote
   Aggressive: { now: [0, 20], kept: [0, 20], broken: [-10, 0], quote: (_, f) => `${f ?? 'One of them'} is leaving on the crane.`, promise: (_, f) => `You put ${f ?? 'one of theirs'} out of the match` },
 };
 
+/** Whose goals the crowd counts, and the press: the name on the poster, unless he is there to stop goals or to break men. */
+export const shooter = (q: Squad): Member | undefined => q.members.find((p) => p.star && p.role === 'Striker') ?? q.members.find((p) => p.role === 'Striker') ?? q.members.find((p) => p.star);
 const man = (p: { name?: string; number: number; role: Role }): Man => ({ name: p.name ?? `Number ${p.number}`, number: p.number, role: p.role });
 export const blank = (): Report => ({ score: [0, 0], goals: [0, 0], star: 0, hurt: [] });
 /** Called every tick. Names are taken at the moment of the blow: a minute later another man stands in that place. */
 export function witness(r: Report, m: Match): void {
   for (const e of m.events) {
-    if (e.type === 'goal') { const p = m.players[e.by]; if (e.team === 0 && p?.team === 0 && p.star) r.star++; }
+    if (e.type === 'goal') { const p = m.players[e.by]; if (e.team === 0 && p?.team === 0 && p.number === shooter(m.squads[0])?.number) r.star++; }
     if (e.type === 'injury') {
       const p = m.players[e.victim];
       r.hurt.push({ team: p.team, man: man(p), by: man(m.players[e.by]), starter: m.squads[p.team].members.some((q) => q.number === p.number), grave: false });
@@ -45,7 +47,7 @@ function promote(q: Squad, n?: number): Squad {
   const off = q.members.filter((p) => p.role !== 'Goalkeeper' && !p.star).reduce((b, p) => (gap(on, p) < gap(on, b) ? p : b));
   return { ...q, members: q.members.map((p) => (p === off ? { ...on, home: p.home } : p)), bench: q.bench!.map((r) => (r === on ? { ...off, home: on.home } : r)) };
 }
-export const starOf = (s: Story): string => s.squads[0].members.find((p) => p.star)?.name ?? 'Your striker';
+export const starOf = (s: Story): string => shooter(s.squads[0])?.name ?? 'Your striker';
 
 /** Why he is coming: he did it, he takes over from the man who did, he avenges the man you hurt, or you asked for it. */
 export interface Rival { man: Man; why: 'guilty' | 'heir' | 'avenger' | 'called'; over?: Man; from?: Man }

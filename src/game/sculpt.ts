@@ -39,6 +39,11 @@ export function arrival(who?: string): Promise<Sculpt | undefined> {
   if (!who || !isSculpted(who)) return Promise.resolve(undefined);
   let s = coming.get(who); if (!s) { const [file, whose] = SCULPTED[who].split(':'); coming.set(who, (s = fetched(file, whose))); if (!bench.test(file)) first.push(s); } return s;
 }
-/** Under which name his painting is kept: a man who may play for two clubs has one for each. */
-export const portrait = (name: string | undefined, club: string): string | undefined => (name && `${name}_${club}` in SCULPTED ? `${name}_${club}` : name);
+/** Whose colours a painting wears, by the first word of its file. */
+const COLOURS: Record<string, string> = { anvil: 'ANVIL', iron: 'IRONPORT', night: 'VESPERA', frost: 'VALKYRION', forge: 'TARRAGONA' };
+/** Under which name his painting is kept: a man who may play for two clubs has one for each. Nothing when he was only ever painted for somebody else: the body made in code wears the right colours. */
+export function portrait(name: string | undefined, club: string): string | undefined {
+  if (!name) return name; if (`${name}_${club}` in SCULPTED) return `${name}_${club}`;
+  const file = SCULPTED[name]; return file && (COLOURS[file.split('_')[0]] ?? 'BOILERMEN') !== club ? '' : name;
+}
 export const isSculpted = (who?: string): boolean => !!who && who in SCULPTED;

@@ -1,4 +1,4 @@
-import { DAYS, fixtures, table, type Club, type Result, type Season } from './season';
+import { DAYS, fixtures, ours, table, type Club, type Result, type Season } from './season';
 import { LINE, START, TONES, blood, clamp, moodOf, type Gauges, type Tone } from './story';
 import type { Mood } from './match';
 
@@ -8,7 +8,7 @@ import type { Mood } from './match';
 export const HYPE = { keep: 0.7, win: 8, loss: -8, goal: 2, move: 2, blow: 5, /** What counts at most in one match. */ goals: 5, moves: 4, blows: 2 };
 
 /** Who opens the doors. In a final, the leader of the table. */
-export const homeOf = (s: Season, day: number, c: Club): Club => (day < DAYS ? fixtures(day).find((f) => f.includes(c))![0] : table(s)[0].club);
+export const homeOf = (s: Season, day: number, c: Club): Club => (day < DAYS ? fixtures(day, ours(s)).find((f) => f.includes(c))![0] : table(s)[0].club);
 const words = (r: Pick<Result, 'said'>, k: 0 | 1, at: 0 | 1): number => (r.said && !at ? TONES[r.said.tone].now[k] + TONES[r.said.tone][r.said.kept ? 'kept' : 'broken'][k] : 0);
 
 /** Heat lies between two clubs: what their last meeting left, blood first, then the words. Older grudges have cooled. */
@@ -26,8 +26,8 @@ export function hypeOf(s: Season, c: Club, day = s.day): number {
 }
 /** The air of one match: the hype of whoever opens the doors, and the heat between the two. My words to the press count at once. */
 export function airOf(s: Season, clubs: [Club, Club], day = s.day, tone?: Tone): Gauges & { home: Club } {
-  const home = homeOf(s, day, clubs[0]), [hype, heat] = tone && clubs.includes(0) ? TONES[tone].now : [0, 0];
-  return { home, hype: clamp(hypeOf(s, home, day) + (home ? 0 : hype)), heat: clamp(heatOf(s, clubs[0], clubs[1], day) + heat) };
+  const home = homeOf(s, day, clubs[0]), [hype, heat] = tone && clubs.includes(ours(s)) ? TONES[tone].now : [0, 0];
+  return { home, hype: clamp(hypeOf(s, home, day) + (home === ours(s) ? hype : 0)), heat: clamp(heatOf(s, clubs[0], clubs[1], day) + heat) };
 }
 /** What a full house gives its nine in a season: breath, cheaper Link-Ups, and from farther. Blood Feud's own figures changed nothing over 1,600 matches; these win five or so in a hundred. */
 export const CARRIED = { breath: 1.25, link: 0.75, room: 1.15 };
