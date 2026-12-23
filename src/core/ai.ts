@@ -60,7 +60,7 @@ export function aiInputs(m: Match): Input[] {
 }
 
 /** Move toward a point, sliding around pylons instead of running into them. */
-function go(m: Match, p: Player, x: number, y: number, sprint = false): Input {
+export function go(m: Match, p: Player, x: number, y: number, sprint = false): Input {
   // A shutter that is up, or will be on arrival, is walked around by its nearer end.
   const wall = Math.abs(p.x) < 9 ? shutterAcross(m, p.x, p.y, x, y, Math.min(45, Math.abs(p.x) * 6), 0.7) : -1;
   if (wall >= 0) { const s = SHUTTERS[wall].y; y = s + (p.y >= s ? 1 : -1) * (SHUTTER.half + 1.5); x = p.x * (Math.abs(p.y - y) > 1.2 ? 0.6 : -1); if (Math.abs(p.x) < 1.6 && Math.abs(p.y - y) > 1.2) x = p.x; }
@@ -263,7 +263,7 @@ function lane(foes: Player[], x: number, y: number, tx: number, ty: number): num
   }, 99);
 }
 
-function aimed(m: Match, p: Player, tx: number, ty: number, speed: number, lob: boolean, pass = false): Input {
+export function aimed(m: Match, p: Player, tx: number, ty: number, speed: number, lob: boolean, pass = false): Input {
   const spread = (100 - p.attr.THR) * 0.0032, dx = tx - p.x, dy = ty - p.y, d = len(dx, dy) || 1;
   const e = (random(m) + random(m) - 1) * spread, x = dx / d - (dy / d) * e, y = dy / d + (dx / d) * e, n = len(x, y);
   const kick: Kick = { x: x / n, y: y / n, speed: speed * (1 + (p.attr.THR - 70) * 0.005) * (pass ? gripOf(m, p.team, SYNERGY.throw) : cannon(m, p.team)), lob };

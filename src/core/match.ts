@@ -153,6 +153,8 @@ export interface Match {
   burst: [number, number];
   /** The Link-Up Move each team has under way. */
   links: [Link | undefined, Link | undefined];
+/** Teams that follow orders: their bench only moves when told to. Absent in an ordinary match. */
+  bossed?: [boolean, boolean];
   events: GameEvent[];
   /** One man of the other club has a score to settle. Absent in an ordinary match, which then plays exactly as it always did. */
   grudge?: Grudge;
@@ -389,7 +391,7 @@ function replace(m: Match, p: Player): void {
 /** Everything the two benches asked for since the last stoppage. A person's team only changes when told to. */
 function changes(m: Match): void {
   for (const team of [0, 1] as const) {
-    if (team || m.active < 0) coach(m, team);
+    if ((team || m.active < 0) && !m.bossed?.[team]) coach(m, team);
     for (const s of [...m.swaps[team]]) {
       const p = m.players[s.out], on = m.bench[team].find((q) => q.number === s.on); if (!on || p.out) continue;
       m.events.push({ type: 'swap', team, id: p.id, off: { number: p.number, role: p.role }, on }); replace(m, p);

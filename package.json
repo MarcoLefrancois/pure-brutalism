@@ -9,6 +9,7 @@
     "test": "vitest run",
     "check": "tsc --noEmit && vitest run",
     "lab": "node lab.mjs",
+    "agent": "node agent.mjs",
     "deploy": "node deploy.mjs"
   },
   "dependencies": {
