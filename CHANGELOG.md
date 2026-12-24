@@ -6,6 +6,10 @@ What a player can notice, the newest version first. The game reads this file: WH
 - Five lines at most per version, 110 characters at most per line, so that a version fits on a phone.
 - Versions up to 0.4.5 were numbered afterwards, on 2026-12-23: several publications of the same hours share one.
 
+## 0.6.25 · 2026-12-24 · Under the counter
+- The black market has its own lettering, the same on every device.
+- On a phone, the black market pages no longer run off the right of the screen.
+
 ## 0.6.24 · 2026-12-24 · Sharp in the hand
 - On a phone the picture uses every dot of the screen: faces, plates and outlines are much crisper.
 - If your phone falls behind, the picture gets a little softer, one step at a time, and stays quick.
