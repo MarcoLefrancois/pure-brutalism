@@ -6,6 +6,13 @@ What a player can notice, the newest version first. The game reads this file: WH
 - Five lines at most per version, 110 characters at most per line, so that a version fits on a phone.
 - Versions up to 0.4.5 were numbered afterwards, on 2026-12-23: several publications of the same hours share one.
 
+## 0.6.2 · 2026-12-23 · Six halls
+- Six arenas: a drop hammer, a warship in dry dock, a vault door, a forge under ice, a ladle of steel.
+- Each has its own floor, light and air: rain at Ironport, frost at Valkyrion, sparks at Tarragona.
+- Every hall answers a goal in its own voice. In The Vault, red lamps turn when a man is carried off.
+- A match opens on the hall. Any key, click or touch cuts it short.
+- Nothing changes in the rules, the plan or the walls.
+
 ## 0.6.1 · 2026-12-23 · Under one mark
 - Every club has its logo: flame, anvil, anchor, moon, frost and tower.
 - Every man wears it on his left shoulder. It hangs over the stands and on the sign of the hall.

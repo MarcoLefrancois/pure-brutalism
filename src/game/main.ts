@@ -121,7 +121,11 @@ const gather = () => {
   const now = match.squads.map((s) => s.short).join(); if (now !== clubs) { clubs = now; for (const [k, f] of cast) if (!playing(k)) { f.root.visible = false; f.rest(); } else if (f.resting) stage.bring(f.material.map, () => { if (playing(k)) f.wake(); }); }
 };
 /** The home club of the day dresses the arena, and a blind test always has the same one; a final belongs to both. A quick match is played at my own club's. */
-const host = () => { const [a, b] = drill >= 0 || secret ? ['BOILERMEN' as House] : season && !over(season) ? today(season)[0].map((c) => CLUBS[c].short as House) : [CLUBS[pair[0]].short as House]; stage.host(a, season && isFinal(season) ? b : undefined); };
+/** Seconds of the walk-in still to come. */
+let arrival = 0;
+/** The hammer of the Anvil Dome falls on every tenth second. */
+const BEAT = 10;
+const host = () => { const [a, b] = drill >= 0 || secret ? ['BOILERMEN' as House] : season && !over(season) ? today(season)[0].map((c) => CLUBS[c].short as House) : [CLUBS[pair[0]].short as House]; stage.host(a, season && isFinal(season) ? b : undefined); sound.place(a); };
 gather(); match.players.forEach((p) => figures.push(cast.get(keyOf(p))!));
 
 /** Puts the right body in each place after a substitution or a new match. */
@@ -184,7 +188,7 @@ function onEvent(e: GameEvent): void {
       break;
     }
     case 'goal': {
-      sound.goal(); trauma = 1; spot = undefined; beaten = 1 - e.team; bump(e.team); scorer = match.players[e.by]?.team === e.team ? e.by : -1; past.length = 0;
+      sound.goal(); stage.signal('goal'); trauma = 1; spot = undefined; beaten = 1 - e.team; bump(e.team); scorer = match.players[e.by]?.team === e.team ? e.by : -1; past.length = 0;
       if (scorer >= 0) hurt[scorer] = wake[scorer] = hurled[scorer] = reach[scorer] = thrown[scorer] = 0;
       // Never the same gesture twice in a row.
       if (scorer >= 0) { const own = CELEBRATIONS[match.players[scorer].role].filter((a) => a !== act); act = own[party++ % own.length]; }
@@ -221,7 +225,7 @@ function onEvent(e: GameEvent): void {
     case 'rally': { sound.rally(); stage.crowd.excite(1.1); match.players.forEach((p) => { if (p.team === e.team && !p.out) { wake[p.id] = 1; stage.dust(p.x, p.y, 1); } }); if (e.team === 0) controls.rumble(0.5, 0.2, 380); break; }
     case 'injury': {
       { const by = match.players[e.by], n = Math.hypot(e.x - by.x, e.y - by.y) || 1; impact.start('injury', match, e.x, e.y, (e.x - by.x) / n, (e.y - by.y) / n, [e.by, e.victim]); }
-      sound.injury(); trauma = 1; spot = undefined; stage.crowd.excite(2.2); hurt[e.victim] = 1; sparks.burst(e.x, 1.2, e.y, 44, 10); controls.rumble(1, 1, 700);
+      sound.injury(); stage.signal('injury'); trauma = 1; spot = undefined; stage.crowd.excite(2.2); hurt[e.victim] = 1; sparks.burst(e.x, 1.2, e.y, 44, 10); controls.rumble(1, 1, 700);
       say(`${(match.players[e.victim].name ?? label(e.victim)).toUpperCase()} IS OUT`, `+${e.points} points ${match.squads[e.team].short} · ${e.on ? `${e.on.number} ${e.on.name ?? e.on.role} comes on` : 'Bench empty'}`, e.team); break;
     }
     case 'spent': { const n = nearby(e.x, e.y); sound.spent(n); debris.burst(e.x, 1.5, e.y, 26, 8, COLORS.amber, 0.09); for (let i = 0; i < 4; i++) stage.smoke(e.x + Math.random() - 0.5, 1 + i * 0.3, e.y + Math.random() - 0.5); if (e.victim === match.active) controls.rumble(1, 0.5, 420); break; }
@@ -407,11 +411,12 @@ function draw(dt: number, a: number, pace = 1): void {
   // Whoever still stands between the lens and the man of the moment steps out of the picture.
   figures.forEach((f, i) => { f.root.visible = !match.players[i].out && !(hero && i !== star && blocks(eye, hero, f.root.position)); });
   contact.begin(); figures.forEach((f, i) => { if (f.root.visible) { const p = match.players[i], flat = p.mode === 'down' || p.mode === 'dive' || p.mode === 'slide'; contact.add(f.root.position.x, f.root.position.y, f.root.position.z, (flat && !f.cheering ? 1.2 : 0.95) * BULK[p.role]); } }); contact.end();
-  const low = impact.frame(eye, look, impact.on && match.phase !== 'goal' && match.hurt >= 0 ? tagAt.set(match.players[match.hurt].x, 0, match.players[match.hurt].y) : undefined), wide = !!hero || low > 0.3;
+  const low = impact.frame(eye, look, impact.on && match.phase !== 'goal' && match.hurt >= 0 ? tagAt.set(match.players[match.hurt].x, 0, match.players[match.hurt].y) : undefined), wide = !!hero || low > 0.3 || arrival > 0;
   if (low) document.body.classList.add('goal');
   // Close shots stand upright again, whatever the view.
-  const above = tilt * (1 - Math.max(low, hero ? closeUp : 0)); stage.above(above, lying()); if (lying()) stage.camera.up.set(0, 1 - above, -above).normalize(); else stage.camera.up.set(above, 1 - above, 0).normalize();
-  stage.lens(34 + 14 * low - (34 - (secret ? WHOLE : OVERHEAD.fov)) * above, secret ? 0 : THREE.MathUtils.lerp(1.5, across, above)); stage.camera.position.copy(eye); stage.camera.lookAt(look); stage.camera.updateMatrixWorld();
+  const come = THREE.MathUtils.smoothstep(arrival, 0, ARRIVAL.glide); if (come) { const slim = stage.camera.aspect < 1, near = 1 - arrival / ARRIVAL.lasts; eye.lerp(tagAt.set(-2.5 + 2 * near, 3, 15.5 - 2.5 * near), come); look.lerp(tagAt.set(0, slim ? 9 : 10.5, -30), come); }
+  const above = tilt * (1 - Math.max(low, hero ? closeUp : 0, come)); stage.above(above, lying()); if (lying()) stage.camera.up.set(0, 1 - above, -above).normalize(); else stage.camera.up.set(above, 1 - above, 0).normalize();
+  stage.lens(34 + 10 * come + 14 * low - (34 - (secret ? WHOLE : OVERHEAD.fov)) * above, secret ? 0 : THREE.MathUtils.lerp(1.5, across, above)); stage.camera.position.copy(eye); stage.camera.lookAt(look); stage.camera.updateMatrixWorld();
   marker.visible &&= !wide; aim.visible &&= !wide; holder.visible &&= !wide;
   const tag = $('tag'); tag.hidden = wide || match.active < 0; tagAt.set(me.x + 1.5 * above, 3.75 * (1 - above) + me.y * 0.9, me.z).project(stage.camera);
   tag.style.transform = `translate(${(((tagAt.x + 1) / 2) * innerWidth).toFixed(1)}px, ${(((1 - tagAt.y) / 2) * stage.height).toFixed(1)}px) translate(-50%, -100%)`; const mine = match.links[0]; put('tag', mine?.kind === SHOWSTOPPER && mine.a === match.active ? 'Strike it!' : offer ? `${touch.on ? '' : 'E · '}${MOVES[offer.kind]}` : p0.name ?? p0.role); tag.classList.toggle('offer', !!offer || (mine?.kind === SHOWSTOPPER && mine.a === match.active));
@@ -429,7 +434,7 @@ const shown: Record<string, string> = {};
 /** Writes to the page only when a value changes. */
 function put(id: string, text: string): void { if (shown[id] !== text) { shown[id] = text; $(id).textContent = text; } }
 function board(): void {
-  const s = Math.ceil(match.clock / 60); if (s !== lastSecond) { lastSecond = s; if (s > 0 && s <= 5 && match.phase === 'play') sound.second(s); }
+  const s = Math.ceil(match.clock / 60); if (s !== lastSecond) { lastSecond = s; if (match.phase === 'play' && s > 0) { if (s <= 5) sound.second(s); else if (s % BEAT === 0) { sound.beat(); stage.signal('beat'); } } }
   const right = attackDir(match, 0) === 1;
   put('score-a', String(match.score[0])); put('score-b', String(match.score[1]));
   put('clock', `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`); put('half', ['1st half', '2nd half', 'Overtime'][match.half - 1]);
@@ -447,6 +452,9 @@ function board(): void {
   stage.goals.forEach((g, i) => g.emissive.setHex(SIDES[(i === 1) === right ? 0 : 1]));
 }
 
+/** The teams walk in: the hall and its giant, then the camera takes its place. Nothing is played meanwhile, and any key, click or touch cuts it short. */
+const ARRIVAL = { lasts: 2.6, glide: 0.8 }, cut = () => { if (arrival < ARRIVAL.lasts - 0.2) arrival = Math.min(arrival, ARRIVAL.glide * 0.6); };
+for (const e of ['keydown', 'pointerdown'] as const) addEventListener(e, cut);
 let last = 0, bank = 0;
 /** A phone that cannot keep up loses its shadows and its glow for this visit, before its owner loses patience. */
 let seen = 0, late = 0, chosen = false;
@@ -465,6 +473,7 @@ function frame(t: number): void {
   // The winners get their moment, then the numbers come.
   if (match.phase === 'over' && !halt.on && performance.now() - whistled > 2600) halt.finish(scene());
   ease(ms);
+  if (arrival > 0) { if (navigator.getGamepads().some((g) => g?.buttons.some((b) => b.pressed))) cut(); arrival = Math.max(0, arrival - dt); document.body.classList.toggle('arrival', arrival > 0); draw(dt, 0); return; }
   const pace = impact.pace(dt, match.freeze > 0); bank += dt * pace * SPEEDS[saved.speed].rate; let n = 0;
   while (bank >= TICK && n++ < 6) { tick(); bank -= TICK; }
   if (n > 6) bank = 0;
@@ -495,7 +504,7 @@ declare const __BUILD__: string;
 let watching: { by: Watcher; seed: number; kept?: boolean } | undefined;
 function record(): void { if (!watching || watching.kept !== undefined || (match.phase !== 'over' && !watching.by.faults.length)) return; watching.kept = write(watching.by.entry(new Date().toISOString(), __BUILD__, watching.seed, tuning)); }
 addEventListener('error', (e) => watching?.by.error(e.message)); addEventListener('pagehide', record);
-function reset(): void { record(); watching = answer = undefined; told = tally(); halt.close(); recall = false; host(); stage.wear.reset(); hurled.fill(0); beaten = -1; blaze = 0; changes.close(); impact.stop(); { const seed = (Math.random() * 1e9) | 0; school = drill < 0 ? undefined : new Training(drill, seed, tuning); match = school ? school.match : season && demo ? kickOff(bout(season, 0)) : season && !over(season) && mine(season) ? kickOff(bout(season, 0), seed) : createMatch(seed, secret ? [hooded(secret[0], 0), hooded(secret[1], 1)] : [CLUBS[pair[0]], CLUBS[pair[1]]]); if (demo && !season && !secret) watching = { by: new Watcher(match), seed }; } if (!school && !(season && demo)) match.skill = LEVELS[saved.level].skill; log = sheet(); feed.clear(); paintSides(document.documentElement, match.squads[0].short, match.squads[1].short); marker.material.color.setHex(SIDES[0]); put('name-a', match.squads[0].short); put('name-b', match.squads[1].short); badge($('name-a').closest<HTMLElement>('.club')!, match.squads[0].short); badge($('name-b').closest<HTMLElement>('.club')!, match.squads[1].short); prev = now = snap(); past.length = 0; hurt.fill(0); wake.fill(0); say('', ''); scorer = -1; bank = 0; stage.clean(); sparks.clear(); unhail(); gantry.park(); field(); }
+function reset(): void { arrival = 0; document.body.classList.remove('arrival'); record(); watching = answer = undefined; told = tally(); halt.close(); recall = false; host(); stage.wear.reset(); hurled.fill(0); beaten = -1; blaze = 0; changes.close(); impact.stop(); { const seed = (Math.random() * 1e9) | 0; school = drill < 0 ? undefined : new Training(drill, seed, tuning); match = school ? school.match : season && demo ? kickOff(bout(season, 0)) : season && !over(season) && mine(season) ? kickOff(bout(season, 0), seed) : createMatch(seed, secret ? [hooded(secret[0], 0), hooded(secret[1], 1)] : [CLUBS[pair[0]], CLUBS[pair[1]]]); if (demo && !season && !secret) watching = { by: new Watcher(match), seed }; } if (!school && !(season && demo)) match.skill = LEVELS[saved.level].skill; log = sheet(); feed.clear(); paintSides(document.documentElement, match.squads[0].short, match.squads[1].short); marker.material.color.setHex(SIDES[0]); put('name-a', match.squads[0].short); put('name-b', match.squads[1].short); badge($('name-a').closest<HTMLElement>('.club')!, match.squads[0].short); badge($('name-b').closest<HTMLElement>('.club')!, match.squads[1].short); prev = now = snap(); past.length = 0; hurt.fill(0); wake.fill(0); say('', ''); scorer = -1; bank = 0; stage.clean(); sparks.clear(); unhail(); gantry.park(); field(); }
 /** Into the match, past the face of the man who waits for us in it. */
 function face(): void { const f = season && feud(season), r = f && rival(f); if (!r) { open('match'); return; } $('foe-name').textContent = r.man.name.toUpperCase(); $('foe-role').textContent = `${r.man.role}, number ${r.man.number}, ${f.squads[1].club}`; $('foe-why').textContent = why(r); open('rival'); }
 let faced = 0;
@@ -528,7 +537,7 @@ function open(to: Screen, watch = false, lessonAt = -1): void {
   clearTimeout(settling);
   if (to === 'title') season = undefined;
   paused = false; halt.close(); if (to !== 'title') sound.unlock();
-  if (to === 'match') { demo = watch; hintLeft = !watch && drill < 0 && !touch.on && saved.matches < HINT.matches ? HINT.lasts : 0; if (hintLeft) { saved.matches++; keep(); } hint(); reset(); stage.dry(); stage.crowd.excite(1); sound.clock(true); figures.forEach((f, i) => { f.root.rotation.y = Math.atan2(match.players[i].fx, match.players[i].fy); }); }
+  if (to === 'match') { demo = watch; hintLeft = !watch && drill < 0 && !touch.on && saved.matches < HINT.matches ? HINT.lasts : 0; if (hintLeft) { saved.matches++; keep(); } hint(); reset(); stage.dry(); stage.crowd.excite(1); sound.clock(true); if (drill < 0 && !secret && !matchMedia('(prefers-reduced-motion: reduce)').matches) { arrival = ARRIVAL.lasts; document.body.classList.add('arrival'); } figures.forEach((f, i) => { f.root.rotation.y = Math.atan2(match.players[i].fx, match.players[i].fy); }); }
   marker.visible = aim.visible = holder.visible = trail.visible = to === 'match'; $('tag').hidden = true;
   if (to !== 'match') { record(); demo = false; overloads.clear(); lootView.clear(); gantry.park(); reset(); stage.wear.reset(0.5); figures.forEach((f) => { f.root.position.y = 0; }); }
   if (to === 'rival') figures.forEach((f) => f.cover());

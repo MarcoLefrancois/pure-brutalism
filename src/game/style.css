@@ -63,7 +63,7 @@ main button { font: inherit; color: var(--bone); background: none; border: 0; cu
 
 /* The celebration is seen head to boots: the banner shrinks to the lower edge. */
 body.goal #banner { bottom: 18px; padding: 6px 30px 8px; } body.goal #banner-big { font-size: clamp(28px, 4vw, 52px); } body.goal #banner-small { margin-top: 2px; }
-body.goal :is(#hint, .stamina, #panel, #power, #feed) { visibility: hidden; }
+body:is(.goal, .arrival) :is(#hint, .stamina, #panel, #power, #feed) { visibility: hidden; } body.arrival :is(#board, #tag, #deck) { visibility: hidden; }
 
 /* The breakers: a plate under the clock while at least one is held. Each cell drains until its breaker springs back. */
 #power { position: absolute; top: 100%; left: 50%; transform: translateX(-50%); display: grid; grid-template-columns: repeat(3, 32px); gap: 4px; padding: 5px 12px 8px; background: var(--brushed), linear-gradient(#1c2026, #111417); border: 2px solid var(--steel-highlight); border-top: 0; border-radius: 0 0 var(--radius-panel) var(--radius-panel); box-shadow: 0 6px 16px rgba(0, 0, 0, .4); animation: drop .18s ease-out; }

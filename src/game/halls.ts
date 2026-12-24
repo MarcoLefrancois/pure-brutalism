@@ -1,0 +1,147 @@
+import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import type { Club } from './houses';
+import { enamel, inked } from './ink';
+
+/** The giant of each arena, over the far terrace: a boiler, a drop hammer, a ship, the door of a vault, a forge under ice, a ladle of molten steel.
+ *  Seen in the menus, when the teams walk in and behind a scorer. It leaves with the roof when the camera hangs over the pitch. */
+export type Signal = 'goal' | 'injury' | 'beat';
+export interface Hall { group: THREE.Group; move(dt: number, clock: number): void; on(what: Signal): void }
+const { PI } = Math, FAR = -33;
+function dice(seed: number): () => number { let r = seed; return () => ((r = (r * 16807) % 2147483647) / 2147483647); }
+
+/** Puts pieces together, then draws them like the rest of the arena. Pieces of one colour in one part become a single draw. */
+class Works {
+  readonly group = new THREE.Group();
+  private readonly parts = new Map<THREE.Object3D, Map<number | THREE.Material, THREE.BufferGeometry[]>>(); private readonly at = new THREE.Object3D();
+  /** `fire`: the lights of the house, three that flicker apart. */
+  constructor(readonly fire: THREE.MeshBasicMaterial[]) {}
+  /** A part that moves on its own, around the place where it hangs. */
+  moving(x: number, y: number, z: number): THREE.Group { const g = new THREE.Group(); g.position.set(x, y, z); this.group.add(g); return g; }
+  put(g: THREE.BufferGeometry, paint: number | THREE.Material, x: number, y: number, z: number, turn: [number, number, number] = [0, 0, 0], to: THREE.Object3D = this.group): void {
+    this.at.position.set(x, y, z); this.at.rotation.set(...turn); this.at.updateMatrix(); const flat = (g.index ? g.toNonIndexed() : g).applyMatrix4(this.at.matrix);
+    let pile = this.parts.get(to); if (!pile) this.parts.set(to, (pile = new Map())); const l = pile.get(paint); if (l) l.push(flat); else pile.set(paint, [flat]);
+  }
+  box(w: number, h: number, d: number, x: number, y: number, z: number, paint: number, tilt = 0, to?: THREE.Object3D): void { this.put(new THREE.BoxGeometry(w, h, d), paint, x, y, z, [0, 0, tilt], to); }
+  /** A round bar, `r` at its foot, `top` at its head. Upright unless turned. */
+  bar(r: number, long: number, paint: number, x: number, y: number, z: number, turn?: [number, number, number], to?: THREE.Object3D, top = r, sides = 16): void { this.put(new THREE.CylinderGeometry(top, r, long, sides), paint, x, y, z, turn, to); }
+  /** A rib of the roof, from wall to wall. */
+  arch(R: number, thick: number, y: number, z: number, paint: number): void { this.put(new THREE.TorusGeometry(R, thick, 4, 40, PI), paint, 0, y, z); }
+  /** What gives light takes no line and no shadow. */
+  glow(g: THREE.BufferGeometry, m: THREE.Material, x: number, y: number, z: number, to: THREE.Object3D = this.group): THREE.Mesh { const o = new THREE.Mesh(g, m); o.position.set(x, y, z); to.add(o); return o; }
+  done(move: Hall['move'] = () => {}, on: Hall['on'] = () => {}): Hall {
+    for (const [to, pile] of this.parts) {
+      for (const [paint, l] of pile) to.add(new THREE.Mesh(mergeGeometries(l), paint instanceof THREE.Material ? paint : enamel(new THREE.MeshStandardMaterial({ color: paint }), 0.2)));
+      to.add(inked([...pile.values()].flat(), 0.08, 31)); for (const g of [...pile.values()].flat()) g.dispose();
+    }
+    return { group: this.group, move, on };
+  }
+}
+type Build = (w: Works) => Hall;
+
+/** Black brick, rusted frames, furnaces behind arched windows, the copper boiler. */
+const boiler: Build = (w) => {
+  const rust = 0x5c3220, bars = 0x2f3238, iron = new THREE.MeshStandardMaterial({ color: bars, roughness: 0.6, metalness: 0.5 }), copper = new THREE.MeshStandardMaterial({ color: 0x8a4b28, roughness: 0.45, metalness: 0.6 });
+  const arch = new THREE.Shape(); arch.moveTo(-1.8, 0); arch.lineTo(1.8, 0); arch.lineTo(1.8, 4); arch.absarc(0, 4, 1.8, 0, PI, false); arch.lineTo(-1.8, 0); const pane = new THREE.ShapeGeometry(arch, 12);
+  for (let i = 0; i < 9; i++) {
+    const x = -40 + i * 10; w.glow(pane, w.fire[i % 3], x + 5, 13, -33.9); for (const q of [-0.9, 0, 0.9]) w.box(0.14, 5.9, 0.1, x + 5 + q, 15.9, -33.8, bars); for (const q of [14.6, 16.4]) w.box(3.7, 0.14, 0.1, x + 5, q, -33.8, bars);
+    w.box(0.9, 26, 0.35, x, 13, -32.9, rust); w.box(0.35, 26, 0.9, x, 13, -33.1, rust);
+  }
+  for (const z of [-31, -20, -8]) { w.box(110, 0.6, 0.6, 0, 24, z, rust); w.box(110, 0.3, 0.3, 0, 21.6, z, rust); for (let x = -50; x < 50; x += 5) w.box(0.22, 5.3, 0.22, x + 2.5, 22.8, z, rust, (x / 5) % 2 ? 1.12 : -1.12); }
+  w.put(new THREE.CylinderGeometry(4.2, 4.2, 22, 28), copper, 0, 17.2, -30.5, [0, 0, PI / 2]);
+  for (const x of [-11, -6, 0, 6, 11]) w.put(new THREE.TorusGeometry(4.25, 0.24, 8, 32), iron, x, 17.2, -30.5, [0, PI / 2, 0]);
+  for (const [x, y] of [[-24, 11.6], [24, 11.6], [-24, 19.5], [24, 19.5]]) w.put(new THREE.CylinderGeometry(0.55, 0.55, 26, 12), y > 15 ? copper : iron, x, y, -31.8, [0, 0, PI / 2]);
+  return w.done();
+};
+
+/** A dome of raw concrete, and a drop hammer as tall as the hall. It falls on every tenth second of the clock, and three times for a goal. */
+const hammer: Build = (w) => {
+  const stone = 0x74777b, dark = 0x55585c, steel = 0x3a3e44, red = 0x7c2a22, rest = 18.9, low = 17.35;
+  for (const R of [25, 33, 41]) w.arch(R, 1, -5, FAR + 0.6, R === 33 ? stone : dark); w.arch(30, 1.1, -7, -19, stone); w.arch(30, 1.1, -7, -8, dark);
+  for (let i = 1; i < 12; i++) { const a = (i * PI) / 12; w.box(17, 0.8, 0.8, Math.cos(a) * 33, -5 + Math.sin(a) * 33, FAR + 0.4, dark, a); }
+  for (const k of [-1, 1]) { w.box(2.6, 17, 3.4, k * 6.6, 17, -30, stone); w.box(3.4, 1.2, 4, k * 6.6, 11, -30, dark); w.box(0.5, 12, 0.5, k * 5, 19, -28.1, steel); w.box(0.24, 5, 0.12, k * 6.6, 18, -28.24, red); }
+  w.box(18.5, 3, 4.4, 0, 25, -30, stone); w.bar(1.7, 3.4, steel, 0, 22.6, -30); w.box(19, 1.1, 3.4, 0, 15, -29.6, steel); w.box(11, 4, 3, 0, 12.6, -29.6, dark);
+  const ram = w.moving(0, rest, -29.8); w.bar(0.75, 7, 0x9a9da0, 0, 4.8, 0, undefined, ram); w.box(8.6, 2.6, 3, 0, 0.4, 0, steel, 0, ram); w.box(6.4, 0.9, 2.6, 0, -1.3, 0, 0x8d9094, 0, ram); for (let i = 0; i < 5; i++) w.box(0.55, 2.4, 0.1, -3.2 + i * 1.6, 0.4, 1.56, i % 2 ? red : 0xb08a3c, 0.5, ram);
+  let t = 9, left = 0;
+  return w.done((dt) => { t += dt; if (left && t > 0.7) { left--; t = 0; } const fall = Math.min(1, t / 0.13), up = THREE.MathUtils.smoothstep(t, 0.34, left ? 0.7 : 1.9); ram.position.y = rest - (rest - low) * fall * fall * (1 - up); }, (what) => { if (what === 'injury') return; t = 0; left = what === 'goal' ? 2 : 0; });
+};
+
+/** The bow of a warship, seen from the bottom of its dry dock. */
+const ship: Build = (w) => {
+  const rust = 0x5a3a24, wall = 0x2b3334, foot = 9, head = 25;
+  /** The plates between two heights. The stem leans out over the terrace as it climbs. */
+  const plates = (y0: number, y1: number, out = 0): THREE.BufferGeometry => {
+    const at: number[] = [], uv: number[] = [], index: number[] = [], rows = 6, cols = 20;
+    for (let r = 0; r <= rows; r++) for (let c = 0; c <= cols; c++) { const y = y0 + ((y1 - y0) * r) / rows, u = (y - foot) / (head - foot), s = (c / cols) * 2 - 1, wide = 5.5 + 6.5 * u ** 1.4 + out, stem = -29.6 + 6.4 * u ** 1.25 + out; at.push(Math.sign(s) * wide * Math.abs(s) ** 0.72, y, stem + (FAR - stem) * Math.abs(s) ** 1.25); uv.push(c / cols, r / rows); }
+    for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) { const a = r * (cols + 1) + c, b = a + cols + 1; index.push(a, a + 1, b, a + 1, b + 1, b); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(at, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(index); g.computeVertexNormals(); return g;
+  };
+  w.put(plates(foot, 15.6), 0xa8412b, 0, 0, 0); w.put(plates(15.6, 16.3, 0.04), 0xd8d0ba, 0, 0, 0); w.put(plates(16.3, 23.4), 0x6d8084, 0, 0, 0); w.put(plates(23.4, 24.5, 0.25), 0xb87a1c, 0, 0, 0); for (const y of [18.6, 21]) w.put(plates(y, y + 0.14, 0.05), 0x46565a, 0, 0, 0);
+  for (const k of [-1, 1]) {
+    // Hawse, chain and anchor
+    w.put(new THREE.TorusGeometry(0.62, 0.2, 6, 14), 0x8d9390, k * 4.5, 19.6, -26.9, [0, k * 0.85, 0]); w.box(0.34, 3, 0.34, k * 4.75, 18, -26.7, 0x8d9390); w.box(2.3, 0.42, 0.42, k * 4.75, 16.6, -26.6, 0x8d9390); for (const q of [-1, 1]) w.box(0.4, 1, 0.4, k * 4.75 + q * 1.05, 17, -26.6, 0x8d9390, -q * 0.35);
+    // The steps of the dock, its shores, its lamps
+    for (let i = 0; i < 5; i++) w.box(26 - i * 2.6, 2, 2.4, k * (28.5 + i * 1.3), 10 + i * 2, FAR + 1.6 - i * 0.2, i % 2 ? wall : 0x2f3738);
+    for (const y of [12.6, 18.2]) w.bar(0.34, 8.4, 0x6e5030, k * 12.6, y, -30.4, [0, 0, PI / 2 + k * 0.16]);
+    for (let i = 0; i < 4; i++) w.glow(new THREE.CircleGeometry(0.42, 14), w.fire[i % 3], k * (18 + i * 6.4), 16.9, FAR + 2.75);
+  }
+  // Girders of the yard, and the crane that never left
+  for (const z of [-22, -9]) { w.box(110, 0.9, 0.5, 0, 25.2, z, rust); w.box(110, 0.5, 0.5, 0, 21.4, z, rust); for (let i = 0; i < 14; i++) for (const k of [-1, 1]) w.box(0.3, 5.4, 0.2, -52 + i * 8, 23.3, z, rust, k * 0.8); }
+  const hook = w.moving(17, 25, -20); w.box(3, 1.4, 2, 0, 0, 0, 0xa5731f, 0, hook); w.box(0.14, 6, 0.14, -0.4, -3.6, 0, 0x20282a, 0, hook); w.box(0.14, 6, 0.14, 0.4, -3.6, 0, 0x20282a, 0, hook); w.box(1.5, 1.3, 0.9, 0, -7, 0, 0xa5731f, 0, hook); w.put(new THREE.TorusGeometry(0.6, 0.18, 6, 12, 4.4), 0x8d9390, 0, -8.2, 0, [0, 0, -2.6], hook);
+  const eye = new THREE.MeshBasicMaterial({ color: 0xfff2c8 }), lamp = w.glow(new THREE.SphereGeometry(0.55, 12, 8), eye, 0, 20.6, -23.9); let flash = 0; void lamp;
+  return w.done((dt, clock) => { hook.rotation.z = Math.sin(clock * 0.7) * 0.05; hook.position.x = 17 + Math.sin(clock * 0.09) * 5; flash = Math.max(0, flash - dt * 0.45); eye.color.setHex(0xffe6a8).multiplyScalar(0.55 + 2.2 * flash); }, (what) => { if (what === 'goal') flash = 1; });
+};
+
+/** A steel cage, and at the end of it the door nobody has opened. Red lamps turn when a man is carried off. */
+const vault: Build = (w) => {
+  const door = 0x4d4a5c, rim = 0x2a2833, steel = 0x837e94, cy = 18.4, cz = -30.4, flat: [number, number, number] = [PI / 2, 0, 0];
+  for (let x = -50; x <= 50; x += 2) if (Math.abs(x) > 11) w.box(0.36, 18, 0.36, x, 17.5, FAR + 2, rim); for (const y of [11.6, 17.5, 23.4]) for (const k of [-1, 1]) w.box(40, 0.5, 0.6, k * 31.4, y, FAR + 2, rim);
+  for (const z of [-24, -16, -8]) { w.box(110, 0.7, 0.7, 0, 24.6, z, rim); } for (let x = -48; x <= 48; x += 6) w.box(0.3, 0.3, 26, x, 24.2, -18, rim);
+  w.bar(9.6, 1.6, rim, 0, cy, cz - 0.9, flat, undefined, 9.6, 40); w.bar(8.4, 1.8, door, 0, cy, cz, flat, undefined, 8.4, 40); w.bar(6.3, 0.9, 0x5e5a70, 0, cy, cz + 1.1, flat, undefined, 6.3, 36); w.bar(4.2, 0.6, rim, 0, cy, cz + 1.7, flat, undefined, 4.2, 30);
+  for (let i = 0; i < 16; i++) { const a = (i * PI) / 8; w.bar(0.42, 2.6, steel, Math.cos(a) * 8.5, cy + Math.sin(a) * 8.5, cz + 0.9, [0, 0, a - PI / 2], undefined, 0.42, 10); if (i % 2) w.bar(0.26, 0.4, steel, Math.cos(a) * 5.3, cy + Math.sin(a) * 5.3, cz + 1.7, flat, undefined, 0.26, 8); }
+  for (const y of [-4, 4]) { w.box(4, 2.2, 2.4, 10.4, cy + y, cz, rim); w.bar(0.8, 3, steel, 12, cy + y, cz + 0.6); }
+  const wheel = w.moving(0, cy, cz + 2.7); w.put(new THREE.TorusGeometry(3, 0.26, 8, 30), steel, 0, 0, 0, undefined, wheel); w.bar(0.75, 0.9, steel, 0, 0, 0, flat, wheel, 0.75, 14); for (let i = 0; i < 5; i++) { const a = (i * PI * 2) / 5; w.bar(0.16, 3.6, steel, Math.cos(a) * 1.8, Math.sin(a) * 1.8, 0, [0, 0, a - PI / 2], wheel, 0.16, 8); w.put(new THREE.SphereGeometry(0.36, 10, 8), steel, Math.cos(a) * 3.6, Math.sin(a) * 3.6, 0, undefined, wheel); }
+  // Beacons: a lamp in a cage, and the beam that sweeps out of it
+  const red = new THREE.MeshBasicMaterial({ color: 0x5a0c10 }), beam = new THREE.MeshBasicMaterial({ color: 0xff1c1c, transparent: true, opacity: 0, vertexColors: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }), beams: THREE.Mesh[] = [], ray = new THREE.ConeGeometry(2.6, 14, 20, 5, true).translate(0, -7, 0).rotateZ(PI / 2);
+  // The light dies on its way: black adds nothing.
+  { const p = ray.attributes.position, tone = new Float32Array(p.count * 3); for (let i = 0; i < p.count; i++) tone.fill(Math.max(0, 1 - Math.abs(p.getX(i)) / 13) ** 1.6, i * 3, i * 3 + 3); ray.setAttribute('color', new THREE.BufferAttribute(tone, 3)); }
+  for (const x of [-36, -21, -12.2, 12.2, 21, 36]) { w.box(1.5, 0.4, 1.5, x, 18.6, FAR + 2.9, rim); w.glow(new THREE.CylinderGeometry(0.5, 0.55, 1.1, 14), red, x, 17.8, FAR + 3); beams.push(w.glow(ray, beam, x, 17.8, FAR + 3.4)); }
+  let on = 0, spin = 0;
+  return w.done((dt, clock) => { on = Math.max(0, on - dt); const k = Math.min(1, on * 1.4); spin += dt * (0.05 + (k ? 0.9 : 0)); wheel.rotation.z = -spin * 0.6; red.color.setHex(0xff2020).multiplyScalar(0.32 + 1.5 * k); beam.opacity = 0.34 * k; beams.forEach((b, i) => { b.rotation.y = clock * 3.4 * (i % 2 ? 1 : -1) + i; }); }, (what) => { if (what !== 'beat') on = what === 'injury' ? 3.6 : 1.6; });
+};
+
+/** Arches white with frost, and a hearth that burns inside a hill of ice. */
+const frost: Build = (w) => {
+  const rnd = dice(61), pale = 0x9fb6c4, blue = 0x6f9db8, clear = 0xb8dcee;
+  for (const z of [FAR + 0.8, -24, -14, -5]) { w.arch(29, 0.5, -6.5, z, pale); w.arch(26.6, 0.3, -6.5, z, 0x6f8796); for (let i = 1; i < 24; i++) { const a = (i * PI) / 24; w.box(2.6, 0.2, 0.2, Math.cos(a) * 27.8, -6.5 + Math.sin(a) * 27.8, z, 0x6f8796, a + (i % 2 ? 0.7 : -0.7)); } }
+  for (const z of [FAR + 1, -24]) for (let i = 0; i < 44; i++) { const a = PI * (0.18 + 0.64 * rnd()), l = 0.7 + rnd() * 2.6; w.bar(0.02, l, clear, Math.cos(a) * 26.3, -6.7 + Math.sin(a) * 26.3 - l / 2, z + (rnd() - 0.5) * 0.6, undefined, undefined, 0.2 + rnd() * 0.12, 6); }
+  // The hill: blades of ice leaning away from the fire, open in the middle
+  const hill: [number, number, number, number, number][] = [[-13.5, 6, 1.9, -30.6, blue], [-10.6, 9.4, 2.1, -31, pale], [-7.9, 12.4, 2.3, -31.4, blue], [-5.2, 9, 1.5, -29.4, clear], [5.2, 8.2, 1.5, -29.4, clear], [7.6, 13.2, 2.4, -31.4, blue], [10.5, 10, 2, -31, pale], [13.4, 6.8, 1.8, -30.6, blue], [-2.6, 14, 2.1, -32.2, pale], [2.4, 15, 2.2, -32.4, blue], [-16.4, 3.8, 1.5, -30.2, clear], [16.2, 4.4, 1.5, -30.2, clear]];
+  for (const [x, h, r, z, c] of hill) w.bar(r, h, c, x, 9 + h / 2, z, [0.04, rnd() * 3, -x * 0.018], undefined, 0.12, 6);
+  for (const k of [-1, 1]) { w.box(1.1, 6.4, 1.6, k * 3.6, 17.4, -29, 0x39434b); w.box(1.5, 0.6, 1.9, k * 3.6, 20.6, -29, pale); } w.box(9.4, 1.1, 1.9, 0, 21.2, -29, 0x39434b); w.box(9.8, 0.35, 2.1, 0, 21.9, -29, clear); for (let i = 0; i < 11; i++) { const l = 0.5 + rnd() * 1.3; w.bar(0.02, l, clear, -4.4 + i * 0.88, 20.7 - l / 2, -28.1, undefined, undefined, 0.16, 6); }
+  // The fire: white at the coals, dark at the lintel, in tongues
+  const blaze = new THREE.CanvasTexture((() => { const c = document.createElement('canvas'), g = c.getContext('2d')!; c.width = c.height = 128; const back = g.createLinearGradient(0, 128, 0, 0); back.addColorStop(0, '#ff9a34'); back.addColorStop(0.45, '#c8400c'); back.addColorStop(1, '#2a0a04'); g.fillStyle = back; g.fillRect(0, 0, 128, 128); for (const [tall, wide, tone] of [[104, 30, '#f0641a'], [78, 22, '#ffa23c'], [50, 15, '#ffe2a0']] as const) for (let i = 0; i < 5; i++) { const x = 12 + i * 26, h = tall * (0.62 + 0.38 * rnd()) * (1 - Math.abs(i - 2) * 0.13); g.fillStyle = tone; g.beginPath(); g.moveTo(x - wide / 2, 128); g.quadraticCurveTo(x - wide * 0.7, 128 - h * 0.45, x + (rnd() - 0.5) * 10, 128 - h); g.quadraticCurveTo(x + wide * 0.7, 128 - h * 0.45, x + wide / 2, 128); g.fill(); } return c; })()); blaze.colorSpace = THREE.SRGBColorSpace;
+  const core = new THREE.MeshBasicMaterial({ map: blaze }); w.glow(new THREE.PlaneGeometry(6.2, 6.4), core, 0, 17.8, -29.6); let flare = 0;
+  return w.done((dt, clock) => { flare = Math.max(0, flare - dt * 0.5); const k = 0.62 + 0.08 * Math.sin(clock * 2.1) + 0.05 * Math.sin(clock * 9) + 0.9 * flare; core.color.setScalar(k + 0.45); }, (what) => { if (what === 'goal') flare = 1; });
+};
+
+/** Armoured walls with teeth, a ladle the size of a house, and steel that never stops falling. */
+const foundry: Build = (w) => {
+  const plate = 0x4f4e4d, dark = 0x2b2a2a, edge = 0x6a6763;
+  // Thirteen towers, lower where the ladle hangs
+  for (let i = -6; i <= 6; i++) { const mid = Math.abs(i) < 2, h = mid ? 6 : 12; w.box(6.4, h, 1.4, i * 7, 9 + h / 2, FAR + 0.9, i % 2 ? plate : dark); if (!mid) for (const q of [-2.3, 0, 2.3]) w.box(1.4, 1.9, 1.6, i * 7 + q, 9 + h + 0.9, FAR + 0.9, i % 2 ? plate : dark); w.box(0.5, h, 1.9, i * 7 + 3.5, 9 + h / 2, FAR + 0.9, edge); }
+  for (const z of [-26, -14]) { w.box(110, 1.3, 1, 0, 25, z, dark); for (let x = -48; x <= 48; x += 8) w.box(0.9, 1.9, 1.3, x, 25, z, edge); }
+  const lava = new THREE.CanvasTexture((() => { const c = document.createElement('canvas'), g = c.getContext('2d')!, rnd = dice(13); c.width = 64; c.height = 256; g.fillStyle = '#ff8a1e'; g.fillRect(0, 0, 64, 256); for (let i = 0; i < 90; i++) { g.fillStyle = rnd() < 0.5 ? `rgba(255,226,120,${0.25 + rnd() * 0.6})` : `rgba(206,52,8,${0.2 + rnd() * 0.5})`; const x = rnd() * 64, y = rnd() * 256, l = 20 + rnd() * 80; g.fillRect(x, y, 2 + rnd() * 9, l); g.fillRect(x, y - 256, 2 + rnd() * 9, l); } return c; })());
+  lava.colorSpace = THREE.SRGBColorSpace; lava.wrapS = lava.wrapT = THREE.RepeatWrapping; const melt = new THREE.MeshBasicMaterial({ map: lava });
+  // Falls of steel out of the wall, each from its own mouth
+  for (const x of [-35, -21, -12.4, 12.4, 21, 35]) { const near = Math.abs(x) < 15, top = near ? 17.6 : 18.6; w.box(3, 1.2, 2.4, x, top + 0.5, FAR + 2.2, edge); w.glow(new THREE.PlaneGeometry(near ? 1.5 : 2, top - 9), melt, x, 9 + (top - 9) / 2, FAR + 3.1); for (const k of [-1, 1]) w.box(0.35, top - 9, 0.7, x + k * (near ? 0.95 : 1.2), 9 + (top - 9) / 2, FAR + 2.7, dark); }
+  // The basin, glowing through its grate, and the ladle over it
+  w.box(19, 1.1, 3, 0, 16, -29, edge); w.box(19, 1, 3, 0, 14, -29, dark); w.glow(new THREE.PlaneGeometry(18.4, 1.4), w.fire[0], 0, 15.1, -28.3); for (let i = 0; i <= 12; i++) w.box(0.3, 1.6, 0.4, -9 + i * 1.5, 15.1, -27.9, dark);
+  const ladle = w.moving(-3.2, 21.4, -29); w.bar(2.5, 4.6, 0x595d63, 0, -0.6, 0, undefined, ladle, 3.3, 40); w.put(new THREE.TorusGeometry(3.3, 0.42, 6, 32), dark, 0, 1.5, 0, [PI / 2, 0, 0], ladle); w.put(new THREE.TorusGeometry(2.95, 0.3, 4, 32), 0x8a8f96, 0, -0.4, 0, [PI / 2, 0, 0], ladle); for (let i = 0; i < 14; i++) { const a = (i * PI) / 7; w.put(new THREE.SphereGeometry(0.17, 6, 5), 0x8a8f96, Math.cos(a) * 3.1, 0.7, Math.sin(a) * 3.1, undefined, ladle); } w.box(1.6, 0.5, 1.5, 3.5, 1.6, 0, edge, 0.3, ladle); w.bar(0.5, 8, edge, 0, 0.3, 0, [PI / 2, 0, 0], ladle, 0.5, 12);
+  w.glow(new THREE.CircleGeometry(3.1, 24).rotateX(-PI / 2), melt, 0, 1.72, 0, ladle); for (const k of [-1, 1]) w.box(0.5, 6, 0.4, -3.2, 24, -29 + k * 3.6, dark);
+  const pour = w.glow(new THREE.CylinderGeometry(0.5, 0.34, 5, 10, 1, true).translate(0, -2.5, 0), melt, 0.6, 21.4, -28.4); let much = 0;
+  return w.done((dt, clock) => { much = Math.max(0, much - dt * 0.35); lava.offset.y = (lava.offset.y + dt * 0.85) % 1; const lean = 0.34 + 0.05 * Math.sin(clock * 0.6) + 0.22 * much; ladle.rotation.z = -lean; pour.scale.set(1 + 1.3 * much + 0.08 * Math.sin(clock * 13), 1, 1 + 1.3 * much); melt.color.setScalar(0.92 + 0.08 * Math.sin(clock * 5) + 0.6 * much); }, (what) => { if (what === 'goal') much = 1; });
+};
+
+const RAISED: Record<Club, Build> = { BOILERMEN: boiler, ANVIL: hammer, IRONPORT: ship, VESPERA: vault, VALKYRION: frost, TARRAGONA: foundry };
+export const raise = (club: Club, fire: THREE.MeshBasicMaterial[]): Hall => RAISED[club](new Works(fire));
