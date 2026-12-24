@@ -6,25 +6,28 @@ What a player can notice, the newest version first. The game reads this file: WH
 - Five lines at most per version, 110 characters at most per line, so that a version fits on a phone.
 - Versions up to 0.4.5 were numbered afterwards, on 2026-12-23: several publications of the same hours share one.
 
-## 0.6.2 · 2026-12-23 · Six halls
+## 0.6.2 · 2026-12-24 · Six halls
 - Six arenas: a drop hammer, a warship in dry dock, a vault door, a forge under ice, a ladle of steel.
 - Each has its own floor, light and air: rain at Ironport, frost at Valkyrion, sparks at Tarragona.
 - Every hall answers a goal in its own voice. In The Vault, red lamps turn when a man is carried off.
 - A match opens on the hall. Any key, click or touch cuts it short.
 - Nothing changes in the rules, the plan or the walls.
 
-## 0.6.1 · 2026-12-23 · Under one mark
+## 0.6.1 · 2026-12-24 · Under one mark
 - Every club has its logo: flame, anvil, anchor, moon, frost and tower.
 - Every man wears it on his left shoulder. It hangs over the stands and on the sign of the hall.
 - It stands beside the name in the score, the league table, the calendar and at the end of a match.
 - Each club has its motto. It is shown when you choose a club for a season, and when a club wins.
 
-## 0.6.0 · 2026-12-23 · Six ways to play
+## 0.6.0 · 2026-12-24 · Six ways to play
 - Each club stands in a figure of its own: arrowhead, pack, two blocks, high line, two wings or wall.
 - It shows where the clubs are chosen, for a match and for a season.
 - WATCH has a BLIND TEST: two clubs in yellow and purple, the whole floor in view, and you name them.
 - A season hurts more: about four injuries a match, against three.
 - A season already started goes on.
+
+## 0.5.2 · 2026-12-23 · Bolder sparks
+- Seen from above, the sparks of a heavy tackle are thicker and longer.
 
 ## 0.5.1 · 2026-12-23 · Under the lamp
 - After a goal the arena goes down and one lamp finds the scorer, in the colours of the club.

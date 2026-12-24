@@ -19,6 +19,10 @@ describe('sparks', () => {
     for (let i = 0; i < 10; i++) s.burst(0, 1, 0, 44, 11); expect(s.burning).toBe(120); expect(s.mesh.count).toBe(120);
     run(s, 1); expect(s.burning).toBe(0); expect(s.mesh.count).toBe(0);
   });
+  it('are drawn bolder from above, and no more of them', () => {
+    const wide = (above: number) => { const s = new Sparks(new Scene()), m = s.mesh.instanceMatrix.array; s.above = above; s.burst(0, 1, 0, 120, 9); s.update(1 / 60); let w = 0; for (let q = 0; q < 120 * 16; q += 16) w += Math.hypot(m[q], m[q + 1], m[q + 2]) / 120; return { w, n: s.burning }; };
+    const low = wide(0), high = wide(1); expect(high.n).toBe(low.n); expect(high.w / low.w).toBeGreaterThan(2.5); expect(high.w).toBeLessThan(0.13);
+  });
   it('stay above the floor, and lie along their flight', () => {
     const s = new Sparks(new Scene()), m = s.mesh.instanceMatrix.array; s.burst(0, 0.1, 0, 36, 9);
     for (let i = 0; i < 30; i++) {
