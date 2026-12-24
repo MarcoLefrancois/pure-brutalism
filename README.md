@@ -8,6 +8,8 @@ An original arena sport game in the browser: six clubs, nine men a side, two 90-
 
 **Play: https://marcolefrancois.github.io/pure-brutalism/** (keyboard, gamepad, or thumbs on a phone; the controls are in the CONTROLS menu).
 
+What changed in each version is in [CHANGELOG.md](CHANGELOG.md), and under WHAT'S NEW on the title screen.
+
 | | |
 | :---: | :---: |
 | ![A match seen from above: a wall breaker lights up in cyan while Dead Weight chains a ball to every Anvil player](docs/match.jpg) | ![Mercer of the Boilermen celebrates in front of the goal, an Anvil player beside him with his head down](docs/goal.jpg) |
@@ -24,7 +26,7 @@ npm install
 npm run dev      # game: http://localhost:5175  test bench: /bench.html
 npm run check    # types and tests
 npm run lab      # 600 simulated matches: clubs, swapped sides, mirror
-npm run deploy   # publishes the game page, from a `main` that is already pushed
+npm run deploy   # publishes the game page, from a `main` that is already pushed, with its version in CHANGELOG.md
 ```
 
 | Folder | Role |

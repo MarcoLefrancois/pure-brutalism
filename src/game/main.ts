@@ -2,6 +2,8 @@ import * as THREE from 'three';
 import './style.css';
 import './rules.css';
 import './clubs.css';
+import './news.css';
+import { News } from './news';
 import { writeRules } from './rules';
 import { ARENA, shotOf, bending, powerOf, STRIKE, NO_INPUT, synergy, INJURY_TICKS, BREAKER, ENERGY, breathOf, KINDS, OVERLOAD, SPOTS, charged, SHUTTERS, heldBy, multiplier, shutterLift, shutterWarns, BALL_R, TICK, attackDir, createMatch, type GameEvent, type Match, GOAL_TICKS, rivalOf } from '../core/match';
 import { play } from '../core/session';
@@ -232,7 +234,7 @@ function onEvent(e: GameEvent): void {
     case 'whistle':
       if (e.phase === 'play') { sound.clock(false); say('', ''); }
       if (e.phase === 'half') { sound.clock(true); if (match.half === 1) say('HALF TIME', 'Teams change sides'); else say('ALL LEVEL', 'Overtime: the next point wins'); }
-      if (e.phase === 'over') { whistled = performance.now(); sound.clock(true); const [a, b] = match.score; say('FULL TIME', `${a === b ? 'Draw' : `${match.squads[a > b ? 0 : 1].club} win`}`, a === b ? undefined : a > b ? 0 : 1); }
+      if (e.phase === 'over') { whistled = performance.now(); void news.check(); sound.clock(true); const [a, b] = match.score; say('FULL TIME', `${a === b ? 'Draw' : `${match.squads[a > b ? 0 : 1].club} win`}`, a === b ? undefined : a > b ? 0 : 1); }
       break;
     case 'pylon': {
       const broke = e.hits === 3 && stage.pylons[e.index].whole.visible;
@@ -509,7 +511,7 @@ function open(to: Screen, watch = false, lessonAt = -1): void {
   if (to === 'rival') figures.forEach((f) => f.cover());
   if (to === 'rival') { faced = performance.now(); screens.face = match.players.findIndex((p) => p.team === 1 && p.number === match.grudge?.number); sound.land(1.6, 1); }
   if (to === 'match' && match.mood) { const { breath, risk, team = 0 } = match.mood; if (breath > 1) { stage.crowd.excite(2.2); sound.packed(); } if (risk) say('RIVALRY NIGHT', breath > 1 ? `The crowd carries ${match.squads[team].short}` : 'Men break more easily'); else say('FULL HOUSE', `The crowd carries ${match.squads[team].short}`, team); }
-  screens.go(to); document.body.classList.toggle('demo', demo); controls.drop(); seat(); if (to === 'season') { if (season) desk.show(season); else if (shelf.read()) desk.lost(); else desk.choose(); } if (to === 'tale') tale.show(feud(season!)!); if (to === 'title') menu.arm(); if (to === 'lineup') versus.show(pair, watch); if (to === 'log') book.show();
+  screens.go(to); document.body.classList.toggle('demo', demo); controls.drop(); seat(); if (to === 'season') { if (season) desk.show(season); else if (shelf.read()) desk.lost(); else desk.choose(); } if (to === 'tale') tale.show(feud(season!)!); if (to === 'title') { menu.arm(); void news.check(); } if (to === 'lineup') versus.show(pair, watch); if (to === 'log') book.show();
 }
 /** How fast the match is fed. The rules see the same ticks at every speed, so nothing in the balance moves; only the time to read and react does. */
 const SPEEDS = [{ name: 'Slow', rate: 0.8 }, { name: 'Medium', rate: 0.9 }, { name: 'Fast', rate: 1 }] as const;
@@ -534,11 +536,12 @@ const settings: Setting[] = [
   { name: 'Graphics', value: () => (quality === 'high' ? 'High' : 'Low'), change: () => { chosen = true; saved.quality = quality === 'high' ? 'low' : 'high'; setQuality(saved.quality); keep(); } },
 ];
 writeRules($('rules'));
-const menu = new Menu(settings, { start: () => open('lineup'), season: () => { const s = shelf.read(); if (s && s !== 'lost') resume(s); else { season = undefined; open('season'); } }, watch: () => open('lineup', true), train: () => { fill(); const next = DRILLS.findIndex((_, i) => !(saved.drills >> i & 1)); open('match', false, next); }, tick: () => { sound.unlock(); sound.step(1.3, 0.8); }, press: () => { sound.unlock(); sound.tackle(false, 0.7); } });
+const news = new News($('news'), $('new'), $('older'), $('newer'), () => localStorage);
+const menu = new Menu(settings, { start: () => open('lineup'), season: () => { const s = shelf.read(); if (s && s !== 'lost') resume(s); else { season = undefined; open('season'); } }, watch: () => open('lineup', true), train: () => { fill(); const next = DRILLS.findIndex((_, i) => !(saved.drills >> i & 1)); open('match', false, next); }, news, tick: () => { sound.unlock(); sound.step(1.3, 0.8); }, press: () => { sound.unlock(); sound.tackle(false, 0.7); } });
 /** The difficulty is set at the kick-off: it is not offered in the middle of a match. */
 const halt = new Halt(settings.filter((s) => s.name !== 'Difficulty'), {
   tick: () => sound.step(1.3, 0.8), press: () => sound.tackle(false, 0.7), resume: () => pause(false), bench: () => { pause(false); recall = true; changes.open(match); }, restart: () => { paused = false; again(); }, random: () => { paused = false; pair = saved.pair = drawn(pair); keep(); again(); },
-  leave: () => open(season ? 'season' : 'title'), onward: () => onward(), title: () => open('title'), drill: (i) => { paused = false; drill = i; again(); },
+  leave: () => open(season ? 'season' : 'title'), onward: () => onward(), title: () => open('title'), update: () => { news.reload(); }, drill: (i) => { paused = false; drill = i; again(); },
 });
 const tale = new Tale({ tick: () => sound.step(1.3, 0.8), press: () => sound.tackle(false, 0.7), speak: (t) => { speak(season!, t); keepSeason(); go(going); }, leave: () => open('season') });
 const desk = new Table({ cards: (l, at, against) => card.open(l, at, against), tick: () => sound.step(1.3, 0.8), press: () => sound.tackle(false, 0.7), changed: () => keepSeason(), play: () => go('play'), simulate: () => { if (mine(season!)) go('simulate'); else void simulated(); }, watch: () => { fill(); open('match', true); }, onward: () => go(going), fresh: (club) => { shelf.clear(); resume(start((Math.random() * 1e9) | 0, club)); }, again: () => { const was = season!; resume(next(was, (Math.random() * 1e9) | 0)); desk.winter(was); }, honours: () => shelf.honours(), older: () => !!shelf.older(), resume: () => { const s = shelf.swap(season!); if (s) resume(s); }, leave: () => open('title') });
@@ -580,7 +583,7 @@ addEventListener('keydown', (e) => {
   if (e.code === 'KeyC') { view = saved.view = view === 'classic' ? 'broadcast' : 'classic'; keep(); }
   if (e.code === 'KeyT') $('fps').hidden = $('panel').hidden = !$('panel').hidden;
 });
-const scene = (): Scene => ({ match, tally: told, season: !!season, watching: demo, training: school && { at: drill, drills: DRILLS.map((d, i) => ({ name: d.name, done: !!(saved.drills >> i & 1) })) }, note: watching ? (watching.kept ? 'Written in the match log.' : 'This browser did not keep the match.') : undefined });
+const scene = (): Scene => ({ match, tally: told, season: !!season, watching: demo, update: news.out?.id, training: school && { at: drill, drills: DRILLS.map((d, i) => ({ name: d.name, done: !!(saved.drills >> i & 1) })) }, note: watching ? (watching.kept ? 'Written in the match log.' : 'This browser did not keep the match.') : undefined });
 function pause(on: boolean): void { if (on && (screens.now !== 'match' || match.phase === 'over' || changes.on || halt.on)) return; paused = on; if (on) halt.pause(scene()); else halt.close(); controls.drop(); }
 /** The same two clubs, from the kick-off. */
 function again(): void { reset(); closeUp = 0; stage.dry(); sound.clock(true); controls.drop(); }
@@ -591,7 +594,7 @@ $('t-bench').onclick = () => { if (!demo && !paused && match.phase !== 'over') c
 // A finger after the last whistle calls the numbers, as Space would.
 document.addEventListener('pointerup', (e) => { if (!touch.on || (e.target as HTMLElement).closest('button') || screens.now !== 'match' || match.phase !== 'over') return; skip(); });
 // A call, a message, another app: the match waits.
-document.addEventListener('visibilitychange', () => { if (document.hidden) pause(true); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) pause(true); else if (screens.now === 'title') void news.check(); });
 addEventListener('gamepaddisconnected', () => pause(true));
 
 type Row = [string, keyof Tuning, number, number, number];
