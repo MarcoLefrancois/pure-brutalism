@@ -6,7 +6,7 @@ import { contour, ramp } from './look';
 
 /** Bare steel painted by hand: the same bands of light as the armour, one hard highlight and its thinner echo. `shine` is how bare the steel is. */
 export function enamel(from: THREE.MeshStandardMaterial, shine = 0.3): THREE.MeshToonMaterial {
-  const m = new THREE.MeshToonMaterial({ color: from.color, map: from.map, gradientMap: ramp });
+  const m = new THREE.MeshToonMaterial({ color: from.color, map: from.map, gradientMap: ramp }); m.name = from.name;
   m.onBeforeCompile = (s) => {
     s.uniforms.shine = { value: shine };
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float shine;');

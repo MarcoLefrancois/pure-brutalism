@@ -19,7 +19,7 @@ export const AT = { hips: [0, HIP_Y, 0], spine: [0, 1.14, 0], chest: [0, 1.34, 0
 
 /** main: the paint of the plates. dark: their shadow and the stencils. trim: edges and knees. steel: helmets and cuirasses. rim: the light of the eyepieces. */
 export interface Kit { main: number; dark: number; trim: number; rim: number; steel: number }
-export interface Look { role: Role; number: number; name?: string; /** Whose painting he wears, when it is not simply his name. */ paint?: string; kit: Kit; seed: number }
+export interface Look { /** The club whose logo he wears on the shoulder. */ crest?: string; role: Role; number: number; name?: string; /** Whose painting he wears, when it is not simply his name. */ paint?: string; kit: Kit; seed: number }
 const SUIT = 0x24262f, LEATHER = 0x4a3427, GLOVE = 0x2e2622, BOOT = 0x46362c, TAPE = 0x94866c, INK = 0x0b0c0f, TEETH = 0xd9d0ba, SKIN = [0xb0724c, 0x9d623f, 0xb9805a, 0x6b412a, 0x8a5735];
 const HAIR = [0x1a1512, 0x3a2114, 0x2a1d16, 0x4a4038];
 

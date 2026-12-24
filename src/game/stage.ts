@@ -1,6 +1,10 @@
 import { SIDES } from './colours';
 import * as THREE from 'three';
-import { HOUSES, type Club, type House } from './houses';
+import { stamp } from './crest';
+import { Falls } from './falls';
+import { greyOf, MASONRY, STUFF } from './ground';
+import { raise, type Hall, type Signal } from './halls';
+import { HOUSES, type Club, type Coat, type House } from './houses';
 import { weather, Wear } from './wear';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
@@ -23,6 +27,10 @@ export const GUESTS = {
   VESPERA: { main: 0x4a2a80, dark: 0x130f1a, trim: 0xb0a8b4, rim: 0xb388ff, steel: 0x55545c },
   VALKYRION: { main: 0xdfe6ea, dark: 0x111820, trim: 0x39495a, rim: 0xe4f6ff, steel: 0x6a7075 },
   TARRAGONA: { main: 0x5a6b1c, dark: 0x12140d, trim: 0xb3a996, rim: 0xb9ef3a, steel: 0x57584f },
+} as const;
+/** A blind test, Marco's choice of 2026-12-23: yellow against purple. Drawn by lot, so the purple of Vespera says nothing. */
+export const PLAIN = {
+  YELLOW: { main: 0xe8b400, dark: 0x2a2410, trim: 0x1d1a10, rim: 0xffe14a, steel: 0xb8923a }, PURPLE: { main: 0x6a1fb8, dark: 0x150d1f, trim: 0xd9c8ee, rim: 0xb45cff, steel: 0x5b4676 },
 } as const;
 /** How thick the air is: from the side the stands sink into it; from above everything is far away, the men too, so it has to clear. */
 const HAZE = { low: 0.012, above: 0.0018 };
@@ -74,17 +82,17 @@ const LINE = '#aaa99c', YARD = '#a8822a';
 /** `worn`: after the match. Fresh, it was repainted this morning: few chips, no oil, no cracks. */
 function floorArt(standing: boolean, worn: boolean, house: House): THREE.CanvasTexture {
   const WASH = house.wash;
-  const S = matchMedia('(pointer: coarse)').matches ? 24 : 34, some = (n: number, kept: number) => Math.round(worn ? n : n * kept), W = ARENA.halfX * 2 * S, H = ARENA.halfY * 2 * S, rnd = dice(77), ph = H / 7;
+  const S = matchMedia('(pointer: coarse)').matches ? 24 : 34, some = (n: number, kept: number) => Math.round(worn ? n : n * kept), W = ARENA.halfX * 2 * S, H = ARENA.halfY * 2 * S, rnd = dice(77), ph = H / 7, made = house.air.matter, stuff = made === 'plate' ? undefined : STUFF[made], grey = greyOf(made);
   return canvas(W, H, (g) => {
     g.fillStyle = '#4c4d4c'; g.fillRect(0, 0, W, H);
-    for (let x = 0; x < W; x += 5 * S) for (let y = 0; y < H - 2; y += ph) {
+    if (stuff) stuff.lay(g, W, H, S, rnd); else for (let x = 0; x < W; x += 5 * S) for (let y = 0; y < H - 2; y += ph) {
       const v = 68 + rnd() * 20, tread = rnd() < 0.2; g.fillStyle = `rgb(${v + 1},${v + 1},${v})`; g.fillRect(x, y, 5 * S, ph);
       // Some plates are tread steel: small bars laid crosswise.
       if (tread) { g.lineWidth = 2.5; for (let a = 8; a < 5 * S; a += 15) for (let b = 8; b < ph; b += 15) { const up = ((a + b) / 15) & 1; g.strokeStyle = 'rgba(150,152,150,.34)'; g.beginPath(); g.moveTo(x + a - 4, y + b - (up ? 4 : -4)); g.lineTo(x + a + 4, y + b + (up ? 4 : -4)); g.stroke(); } }
     }
     const line = (color: string, w: number, path: () => void) => { g.strokeStyle = color; g.lineWidth = w * S; g.beginPath(); path(); g.stroke(); };
     // The club's emblem, almost walked away
-    g.save(); g.translate(W / 2, H / 2); if (standing) g.rotate(Math.PI / 2); g.globalAlpha = worn ? 0.5 : 0.85; g.fillStyle = house.wheel; gear(g, 0, 0, 7.6 * S, 18); g.globalAlpha = 1; g.fillStyle = '#454645'; g.beginPath(); g.arc(0, 0, 5.7 * S, 0, 7); g.fill();
+    g.save(); g.translate(W / 2, H / 2); if (standing) g.rotate(Math.PI / 2); g.globalAlpha = worn ? 0.5 : 0.85; g.fillStyle = house.wheel; gear(g, 0, 0, 7.6 * S, 18); g.globalAlpha = 1; g.fillStyle = stuff?.hollow ?? '#454645'; g.beginPath(); g.arc(0, 0, 5.7 * S, 0, 7); g.fill();
     g.globalAlpha = worn ? 0.55 : 0.9; g.fillStyle = house.mark; house.emblem(g, S);
     g.globalAlpha = 0.8; g.fillStyle = LINE; g.font = `${1.5 * S}px ${HEAVY}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('2075', 0, 4.1 * S); g.restore();
     g.globalAlpha = worn ? 0.85 : 1; line(LINE, 0.16, () => g.arc(W / 2, H / 2, 5.7 * S, 0, 7)); line(YARD, 0.18, () => g.arc(W / 2, H / 2, 8.1 * S, 0, 7));
@@ -102,10 +110,12 @@ function floorArt(standing: boolean, worn: boolean, house: House): THREE.CanvasT
     // Old blue paint, dragged by boots
     for (let i = 0; i < some(46, 0); i++) { g.globalAlpha = 0.1 + rnd() * 0.22; g.strokeStyle = WASH; g.lineWidth = 5 + rnd() * 16; const x = rnd() * W, y = rnd() * H, up = rnd() < 0.5, l = 30 + rnd() * 120; g.beginPath(); g.moveTo(x, y); g.lineTo(x + (up ? rnd() * 12 : l), y + (up ? l : rnd() * 12)); g.stroke(); }
     // Flaking: bare plate eats every line
-    g.globalAlpha = 1; for (let i = 0; i < some(9000, 0.06); i++) { const v = 66 + rnd() * 20; g.fillStyle = `rgba(${v},${v},${v - 2},${0.4 + rnd() * 0.5})`; const q = 1 + rnd() * 6; g.fillRect(rnd() * W, rnd() * H, q * (0.5 + rnd() * 2), q * 0.6); }
+    g.globalAlpha = 1; for (let i = 0; i < some(9000, 0.06); i++) { const v = 66 + rnd() * 20; g.fillStyle = grey(v, 0.4 + rnd() * 0.5); const q = 1 + rnd() * 6; g.fillRect(rnd() * W, rnd() * H, q * (0.5 + rnd() * 2), q * 0.6); }
     // Seams, rivets
+    if (stuff) stuff.finish(g, W, H, S, rnd); else {
     for (const [o, c] of [[0, 'rgba(8,9,11,.75)'], [2.5, 'rgba(170,172,168,.16)']] as const) { g.strokeStyle = c; g.lineWidth = o ? 1.5 : 3.5; for (let x = 0; x <= W; x += 5 * S) { g.beginPath(); g.moveTo(x + o, 0); g.lineTo(x + o, H); g.stroke(); } for (let y = 0; y <= H + 1; y += ph) { g.beginPath(); g.moveTo(0, y + o); g.lineTo(W, y + o); g.stroke(); } }
     for (let x = 0; x <= W; x += 5 * S) for (let y = 0; y <= H; y += ph / 6) for (const q of [-8, 9]) { g.fillStyle = 'rgba(10,11,13,.6)'; g.beginPath(); g.arc(x + q, y, 2.6, 0, 7); g.fill(); g.fillStyle = 'rgba(190,192,188,.3)'; g.fillRect(x + q - 1.5, y - 2, 1.6, 1.6); }
+    }
     // Oil, rust, skid marks
     const stain = (x: number, y: number, r: number, c: string, a: number) => { const d = g.createRadialGradient(x, y, 0, x, y, r); d.addColorStop(0, `rgba(${c},${a})`); d.addColorStop(0.65, `rgba(${c},${a * 0.6})`); d.addColorStop(1, `rgba(${c},0)`); g.fillStyle = d; g.fillRect(x - r, y - r, r * 2, r * 2); };
     for (let i = 0; i < some(60, 0.05); i++) { const x = rnd() * W, y = rnd() * H; for (let q = 0; q < 4; q++) stain(x + (rnd() - 0.5) * 70, y + (rnd() - 0.5) * 50, 12 + rnd() * 46, '14,14,15', 0.14 + rnd() * 0.2); }
@@ -122,6 +132,7 @@ function floorArt(standing: boolean, worn: boolean, house: House): THREE.CanvasT
     }
     g.globalCompositeOperation = 'color-dodge';
     for (const x of [0.1, 0.37, 0.63, 0.9]) for (const y of [0.24, 0.76]) { const r = g.createRadialGradient(W * x, H * y, 0, W * x, H * y, 11 * S); r.addColorStop(0, standing ? 'rgba(120,124,118,.62)' : 'rgba(124,128,122,.6)'); r.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = r; g.fillRect(0, 0, W, H); }
+    if (stuff?.glow) { g.globalCompositeOperation = 'source-over'; stuff.glow(g, W, H, S, rnd); }
   });
 }
 /** Boiler plate for the walls: ribs, rivets, and rust running down from every seam. */
@@ -139,12 +150,17 @@ const brick = () => canvas(512, 512, (g) => {
   const rnd = dice(5); g.fillStyle = '#0c0c0e'; g.fillRect(0, 0, 512, 512);
   for (let r = 0; r < 16; r++) for (let c = -1; c < 8; c++) { const v = 22 + rnd() * 22; g.fillStyle = `rgb(${v + 9 * rnd()},${v},${v})`; g.fillRect(c * 64 + (r % 2) * 32 + 2, r * 32 + 2, 60, 28); }
 }, [13, 3]);
-const board = (text: string, ink: string, paper: string, w = 1024, size = 100) => canvas(w, 128, (g) => {
-  g.fillStyle = paper; g.fillRect(0, 0, w, 128); g.fillStyle = ink; g.font = `${size}px ${HEAVY}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, w / 2, 68, w * 0.94);
+const masonry = (h: House) => { const m = h.air.matter; return m === 'plate' ? brick() : canvas(512, 512, (g) => MASONRY[m].draw(g, dice(5)), MASONRY[m].tiles); };
+/** `house`: the board carries the name of the club, between two logos. */
+const board = (text: string, ink: string, paper: string, house?: House, w = 1024, size = 100) => canvas(w, 128, (g) => {
+  g.fillStyle = paper; g.fillRect(0, 0, w, 128); g.fillStyle = ink; g.font = `${size}px ${HEAVY}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, w / 2, 68, house ? w - 290 : w * 0.94); if (house) for (const x of [76, w - 76]) stamp(g, house, x, 64, 96, ink);
   const rnd = dice(text.length * 91 + 7); g.fillStyle = paper; for (let i = 0; i < 90; i++) g.fillRect(rnd() * w, rnd() * 128, rnd() * 16, 1 + rnd() * 3);
 });
 
-const AMBER = new THREE.Color(COLORS.amber);
+const AMBER = new THREE.Color(COLORS.amber), RED = new THREE.Color(0xff1a1a);
+const COATS = new Set<string>(['plate', 'cap', 'step', 'rail', 'iron'] satisfies Coat[]);
+/** How long the red lamps of The Vault turn, in seconds: play has stopped, the crane is working. One slow swell a second, never a strobe. */
+const ALARM = 3.4;
 
 /** Arena, lights and renderer, shared by the game and the bench. */
 export class Stage {
@@ -166,11 +182,16 @@ export class Stage {
   /** Trusses, lamps and pipes: between the pitch and a camera that hangs over it. */
   private roof: THREE.Object3D[] = [];
   private readonly sun: THREE.DirectionalLight; private readonly lamps: { l: THREE.Light; full: number }[]; private dimmed = 0;
+  /** The giant of the home club, built the first time it plays at home. */
+  private hall!: Hall; private readonly built = new Map<Club, Hall>(); private readonly falls = new Falls(); private flare = 0; private high = false;
+  /** Every material an arena may colour, and what it wears in the Iron Boiler. */
+  private readonly coats = new Map<THREE.Material & { color: THREE.Color }, number>();
+  private readonly bulb = new THREE.MeshBasicMaterial(); private readonly beam = { value: new THREE.Color() };
   /** Takes away a share of the light of the whole arena, 0 to 1. Only strengths change: no shader is rebuilt. */
-  dim(k: number): void { if (k === this.dimmed) return; this.dimmed = k; for (const { l, full } of this.lamps) l.intensity = full * (1 - k); this.scene.environmentIntensity = 0.32 * (1 - k); }
+  dim(k: number, again = false): void { if (k === this.dimmed && !again) return; this.dimmed = k; for (const { l, full } of this.lamps) l.intensity = full * (1 - k); this.scene.environmentIntensity = 0.32 * (1 - k); }
   private readonly composer: EffectComposer; private readonly bloom: UnrealBloomPass;
   private readonly steam: { s: THREE.Sprite; x: number; y: number; t: number; v: number }[] = [];
-  private readonly fires: THREE.MeshBasicMaterial[] = []; private clock = 0;
+  private readonly fires = [0, 1, 2].map(() => new THREE.MeshBasicMaterial({ color: 0xff8a24 })); private clock = 0;
   private readonly marks: THREE.Mesh[] = []; private nextMark = 0; private readonly puffs: { m: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>; t: number; r: number }[] = []; private nextPuff = 0;
   quality: Quality = 'high'; lost = false;
   /** Goal frames, left then right: they take the colour of the team that attacks them. */
@@ -194,7 +215,8 @@ export class Stage {
     s.add(sun, back);
     // Steel needs something to reflect: a plain lit room, seen only in the metal.
     const pm = new THREE.PMREMGenerator(this.renderer); s.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture; s.environmentIntensity = 0.32; pm.dispose(); this.lamps = [sky, sun, back].map((l) => ({ l, full: l.intensity }));
-    this.buildArena(); this.crowd = new Crowd(s, this.buildStands()); const built = new Set(s.children); this.buildHall(); this.roof = s.children.filter((o) => !built.has(o) && o !== this.sign && !(o instanceof THREE.Sprite) && o.position.y > 9); this.buildGallery(); pylons.forEach((p) => this.buildPylon(p)); this.buildMarks(); this.buildMachines(); this.ink();
+    this.buildArena(); this.crowd = new Crowd(s, this.buildStands()); const built = new Set(s.children); this.buildHall(); this.roof = s.children.filter((o) => !built.has(o) && o !== this.sign && !(o instanceof THREE.Sprite) && o.position.y > 9); this.buildGallery(); pylons.forEach((p) => this.buildPylon(p)); this.buildMarks(); this.buildMachines(); this.ink(); s.add(this.falls.group);
+    s.traverse((o) => { if (o instanceof THREE.Mesh) for (const m of [o.material].flat()) if (COATS.has(m.name)) this.coats.set(m, m.color.getHex()); }); this.settle('BOILERMEN');
     const target = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4 });
     this.composer = new EffectComposer(this.renderer, target);
     this.bloom = new UnrealBloomPass(new THREE.Vector2(4, 4), 0.34, 0.5, 0.95);
@@ -204,7 +226,7 @@ export class Stage {
 
   private readonly beams: THREE.Mesh[][] = [];
   /** Bare pieces to draw, by what they are made of. */
-  private readonly bare: Record<'wall' | 'rail' | 'hall' | 'copper', THREE.Material[]> = { wall: [], rail: [], hall: [], copper: [] };
+  private readonly bare: Record<'wall' | 'rail' | 'hall', THREE.Material[]> = { wall: [], rail: [], hall: [] };
   /** The arena is drawn like the players: black line, banded light. The floor is left alone, so that the men come first. */
   private ink(): void {
     const redo = (m: THREE.Mesh, to: THREE.Material) => { m.material = to; m.receiveShadow = false; }; // Banded light shows its own shadow as a weave on the faces that turn away from the lamp.
@@ -221,7 +243,7 @@ export class Stage {
     this.scene.add(inkedInPlace(pieces(this.scene, this.bare.wall), 0.05));
     const rail = pieces(this.scene, this.bare.rail); this.scene.add(inkedInPlace(rail, 0.03)); coat(rail, 0.2);
     // Far away, the line has to be thicker to be seen at all. It leaves with the roof when the camera hangs over the pitch.
-    const hall = pieces(this.scene, this.bare.hall), drawn = inkedInPlace([...hall, ...pieces(this.scene, this.bare.copper).filter((m) => m.geometry.type === 'CylinderGeometry')], 0.08, 31); coat(hall.filter((m) => m.geometry.type === 'BoxGeometry'), 0.2);
+    const hall = pieces(this.scene, this.bare.hall), drawn = inkedInPlace(hall, 0.08, 31); coat(hall, 0.2);
     this.scene.add(drawn); this.roof.push(drawn);
   }
 
@@ -238,10 +260,23 @@ export class Stage {
     const h = HOUSES[home], moved = home !== this.home, swap = (l: THREE.Texture[], i: number, worn: boolean) => () => { const old = l[i], t = (l[i] = floorArt(i === 1, worn, h)); this.renderer.initTexture(t); if (this.ground.map === old) this.ground.map = t; if (this.under.value === old) this.under.value = t; old.dispose(); };
     this.home = home; this.split = against; if (moved) this.todo = [];
     if (moved) for (const i of [1, 0]) this.todo.push(swap(this.paint, i, false), swap(this.ruin, i, true));
+    if (moved) this.todo.push(() => this.settle(home));
     if (moved) for (const [m, art] of this.dress) this.todo.push(() => { m.map?.dispose(); m.map = art(h); });
     for (const c of [this.crowd, this.gallery]) this.todo.push(() => c.wear(h, against && HOUSES[against]));
     this.work();
   }
+  /** Light, colours, weather and giant of an arena, all at once: strengths and colours only, no lamp comes or goes. */
+  private settle(home: Club): void {
+    const { air } = HOUSES[home], s = this.scene, [sky, sun, rear] = this.lamps, fog = s.fog as THREE.FogExp2, lit = sky.l as THREE.HemisphereLight;
+    (s.background as THREE.Color).setHex(air.dark); fog.color.setHex(air.haze); lit.color.setHex(air.sky[0]); lit.groundColor.setHex(air.sky[1]); sky.full = air.sky[2];
+    sun.l.color.setHex(air.sun[0]); sun.full = air.sun[1]; rear.l.color.setHex(air.rear[0]); rear.full = air.rear[1]; this.dim(this.dimmed, true);
+    this.bulb.color.setHex(air.lamp).multiplyScalar(2); this.beam.value.setHex(air.lamp); this.ground.roughness = air.gloss; for (const [m, own] of this.coats) m.color.setHex(air.coats[m.name as Coat] ?? own);
+    this.falls.set(air.falls); this.flare = this.alarm = 0;
+    if (this.hall) s.remove(this.hall.group); let h = this.built.get(home); if (!h) this.built.set(home, (h = raise(home, this.fires))); this.hall = h; h.group.visible = !this.high; s.add(h.group);
+  }
+  /** Something the whole arena answers: its giant moves, its fires flare. */
+  signal(what: Signal): void { this.hall.on(what); if (what !== 'beat' && HOUSES[this.home].air.falls !== undefined) this.flare = 1; if (what === 'injury' && this.home === 'VESPERA') this.alarm = ALARM; }
+  private alarm = 0;
   private work(): void { clearTimeout(this.brush); this.brush = window.setTimeout(() => { (this.arriving.shift() ?? this.todo.shift())?.(); if (this.arriving.length + this.todo.length) this.work(); }, 60); }
   /** A painting goes back to the graphics memory, each in its turn: a whole club at once would freeze the picture. */
   bring(map: THREE.Texture | null | undefined, then: () => void): void { this.arriving.push(() => { if (map) this.renderer.initTexture(map); then(); }); this.work(); }
@@ -253,7 +288,7 @@ export class Stage {
     const floor = new THREE.Mesh(new THREE.PlaneGeometry(hx * 2, hy * 2), this.ground);
     floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; s.add(floor);
     const wallTex = plating(); wallTex.wrapS = THREE.RepeatWrapping; wallTex.repeat.set(4, 1);
-    const wall = new THREE.MeshStandardMaterial({ map: wallTex, color: 0xb4b6b6, roughness: 0.7, metalness: 0.3 }); this.bare.wall.push(wall);
+    const wall = new THREE.MeshStandardMaterial({ name: 'plate', map: wallTex, color: 0xb4b6b6, roughness: 0.7, metalness: 0.3 }); this.bare.wall.push(wall);
     const strip = new THREE.MeshStandardMaterial({ color: 0x100a00, emissive: COLORS.amber, emissiveIntensity: 0.75 });
     const add = this.box.bind(this);
     for (const k of [-1, 1]) {
@@ -265,14 +300,14 @@ export class Stage {
     }
     // House boards along the far wall and behind the goals
     HOUSES.BOILERMEN.boards.forEach(([t, ink, paper], i) => {
-      const m = new THREE.Mesh(new THREE.PlaneGeometry(11.4, 1.42), new THREE.MeshStandardMaterial({ map: board(t, ink, paper), roughness: 0.8 })); m.position.set(-24 + i * 12, 1.15, -hy + 0.03); m.receiveShadow = true; s.add(m); this.dress.push([m.material, (h) => board(...h.boards[i])]);
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(11.4, 1.42), new THREE.MeshStandardMaterial({ map: board(t, ink, paper, i === 1 ? HOUSES.BOILERMEN : undefined), roughness: 0.8 })); m.position.set(-24 + i * 12, 1.15, -hy + 0.03); m.receiveShadow = true; s.add(m); this.dress.push([m.material, (h) => board(...h.boards[i], i === 1 ? h : undefined)]);
     });
     for (const k of [-1, 1]) for (const q of [-1, 1]) { const m = new THREE.Mesh(new THREE.PlaneGeometry(11, 1.42), new THREE.MeshStandardMaterial({ map: board(q < 0 ? 'NO WAY THROUGH' : 'PUSH HARDER', '#15171a', '#8d8a82'), roughness: 0.8 })); m.position.set(k * (hx - 0.03), 1.15, q * 10.6); m.rotation.y = (-k * Math.PI) / 2; s.add(m); }
   }
 
   /** Raked terraces on three sides. The camera side stays open. */
   private buildStands(): Seat[] {
-    const { halfX: hx, halfY: hy } = ARENA, seats: Seat[] = [], step = new THREE.MeshStandardMaterial({ color: 0x25272c, roughness: 0.95 }), rust = new THREE.MeshStandardMaterial({ color: 0x6b3a22, roughness: 0.8, metalness: 0.3 });
+    const { halfX: hx, halfY: hy } = ARENA, seats: Seat[] = [], step = new THREE.MeshStandardMaterial({ name: 'step', color: 0x25272c, roughness: 0.95 }), rust = new THREE.MeshStandardMaterial({ name: 'rail', color: 0x6b3a22, roughness: 0.8, metalness: 0.3 });
     this.bare.rail.push(rust);
     for (let r = 0; r < 8; r++) {
       const y = 1.5 + r * 1.15, z = -(hy + 3.7 + r * 1.55); this.box(hx * 2 + 34, 1.2, 1.55, 0, y - 0.6, z, step);
@@ -292,7 +327,7 @@ export class Stage {
   }
 
   private buildGallery(): void {
-    const { halfX: hx, halfY: hy } = ARENA, seats: Seat[] = [], step = new THREE.MeshStandardMaterial({ color: 0x25272c, roughness: 0.95 }), rust = new THREE.MeshStandardMaterial({ color: 0x6b3a22, roughness: 0.8, metalness: 0.3 });
+    const { halfX: hx, halfY: hy } = ARENA, seats: Seat[] = [], step = new THREE.MeshStandardMaterial({ name: 'step', color: 0x25272c, roughness: 0.95 }), rust = new THREE.MeshStandardMaterial({ name: 'rail', color: 0x6b3a22, roughness: 0.8, metalness: 0.3 });
     const put = (w: number, h: number, d: number, x: number, y: number, z: number, m: THREE.Material) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.position.set(x, y, z); o.receiveShadow = true; this.near.add(o); };
     for (let r = 0; r < 6; r++) {
       const y = 1.5 + r * 1.15, z = hy + 3.7 + r * 1.55; put(hx * 2 + 34, 1.2, 1.55, 0, y - 0.6, z, step);
@@ -309,43 +344,29 @@ export class Stage {
       if (ends) { g.fillStyle = 'rgba(201,138,30,.5)'; g.fillRect(0, 60, W, 4); }
     });
     // Each plate is laid with its striped edge toward the pitch. The stencils on the long walls climb the screen, like the boards.
-    const lay = (w: number, d: number, x: number, z: number, turn: number, side?: 0 | 1) => { const art = (h: House) => cap(Math.round(w), side === undefined ? '' : h.caps[side], side === undefined, turn === Math.PI), o = new THREE.Mesh(new THREE.PlaneGeometry(w, d).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ map: art(HOUSES.BOILERMEN), roughness: 0.6, metalness: 0.25 })); if (side !== undefined) this.dress.push([o.material, art]); o.position.set(x, 2.412, z); o.rotation.y = turn; o.receiveShadow = true; this.scene.add(o); };
+    const lay = (w: number, d: number, x: number, z: number, turn: number, side?: 0 | 1) => { const art = (h: House) => cap(Math.round(w), side === undefined ? '' : h.caps[side], side === undefined, turn === Math.PI), o = new THREE.Mesh(new THREE.PlaneGeometry(w, d).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ name: 'cap', map: art(HOUSES.BOILERMEN), roughness: 0.6, metalness: 0.25 })); if (side !== undefined) this.dress.push([o.material, art]); o.position.set(x, 2.412, z); o.rotation.y = turn; o.receiveShadow = true; this.scene.add(o); };
     lay(hx * 2 + 8, 3, 0, hy + 1.5, 0, 0); lay(hx * 2 + 8, 3, 0, -hy - 1.5, Math.PI, 1);
     const side = hy - GOAL.half, mid = GOAL.half + side / 2; for (const k of [-1, 1]) for (const q of [-1, 1]) lay(side, 4, k * (hx + 2), q * mid, (k * Math.PI) / 2);
-    const bar = new THREE.MeshStandardMaterial({ color: 0x17191d, roughness: 0.6, metalness: 0.5 });
+    const bar = new THREE.MeshStandardMaterial({ color: 0x17191d, roughness: 0.6, metalness: 0.5 }); let pits = 0;
     for (const x of [-32.2, -11.3, 11.3, 32.2]) for (const k of [-1, 1]) {
-      const m = new THREE.MeshBasicMaterial({ color: 0xff8a24 }), pit = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 1.3).rotateX(-Math.PI / 2), m); this.fires.push(m); pit.position.set(x, 2.425, k * (hy + 1.75)); this.scene.add(pit);
+      const pit = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 1.3).rotateX(-Math.PI / 2), this.fires[pits++ % 3]); pit.position.set(x, 2.425, k * (hy + 1.75)); this.scene.add(pit);
       for (let i = 0; i <= 8; i++) this.box(0.17, 0.1, 1.5, x - 1.7 + i * 0.425, 2.46, k * (hy + 1.75), bar); for (const q of [-0.72, 0.72]) this.box(3.6, 0.12, 0.14, x, 2.47, k * (hy + 1.75) + q, bar);
     }
   }
 
-  /** The hall itself: black brick, rusted frames, furnaces behind arched windows, the boiler. */
+  /** What every hall has: four walls, a sign, lamps, chains, banners, steam. The giant over the far terrace is built in `halls.ts`. */
   private buildHall(): void {
-    const s = this.scene, rust = new THREE.MeshStandardMaterial({ color: 0x5c3220, roughness: 0.75, metalness: 0.35 }), iron = new THREE.MeshStandardMaterial({ color: 0x2f3238, roughness: 0.6, metalness: 0.5 }), copper = new THREE.MeshStandardMaterial({ color: 0x8a4b28, roughness: 0.45, metalness: 0.6 });
-    this.bare.hall.push(rust, iron); this.bare.copper.push(copper);
-    const wall = new THREE.Mesh(new THREE.PlaneGeometry(130, 32), new THREE.MeshStandardMaterial({ map: brick(), color: 0xa89a92, roughness: 1 })); wall.position.set(0, 14, -34); s.add(wall);
+    const s = this.scene, iron = new THREE.MeshStandardMaterial({ name: 'iron', color: 0x2f3238, roughness: 0.6, metalness: 0.5 }); this.bare.hall.push(iron);
+    const wall = new THREE.Mesh(new THREE.PlaneGeometry(130, 32), new THREE.MeshStandardMaterial({ map: masonry(HOUSES.BOILERMEN), color: 0xa89a92, roughness: 1 })); wall.position.set(0, 14, -34); s.add(wall); this.dress.push([wall.material, masonry]);
     for (const k of [-1, 1]) { const w = wall.clone(); w.position.set(k * 50, 14, 0); w.rotation.y = (-k * Math.PI) / 2; s.add(w); }
-    const arch = new THREE.Shape(); arch.moveTo(-1.8, 0); arch.lineTo(1.8, 0); arch.lineTo(1.8, 4); arch.absarc(0, 4, 1.8, 0, Math.PI, false); arch.lineTo(-1.8, 0);
-    const pane = new THREE.ShapeGeometry(arch, 12);
-    for (let i = 0; i < 9; i++) {
-      const x = -40 + i * 10, m = new THREE.MeshBasicMaterial({ color: 0xff8a24 }); this.fires.push(m);
-      const w = new THREE.Mesh(pane, m); w.position.set(x + 5, 13, -33.9); s.add(w); for (const q of [-0.9, 0, 0.9]) this.box(0.14, 5.9, 0.1, x + 5 + q, 15.9, -33.8, iron); for (const q of [14.6, 16.4]) this.box(3.7, 0.14, 0.1, x + 5, q, -33.8, iron);
-      // Riveted frame
-      this.box(0.9, 26, 0.35, x, 13, -32.9, rust); this.box(0.35, 26, 0.9, x, 13, -33.1, rust);
-    }
-    for (const z of [-31, -20, -8]) { this.box(110, 0.6, 0.6, 0, 24, z, rust); this.box(110, 0.3, 0.3, 0, 21.6, z, rust); for (let x = -50; x < 50; x += 5) { const d = this.box(0.22, 5.3, 0.22, x + 2.5, 22.8, z, rust); d.rotation.z = (x / 5) % 2 ? 1.12 : -1.12; } }
-    // The boiler, over the far terrace
-    const tank = new THREE.Mesh(new THREE.CylinderGeometry(4.2, 4.2, 22, 28), copper); tank.rotation.z = Math.PI / 2; tank.position.set(0, 17.2, -30.5); s.add(tank);
-    for (const x of [-11, -6, 0, 6, 11]) { const h = new THREE.Mesh(new THREE.TorusGeometry(4.25, 0.24, 8, 32), iron); h.rotation.y = Math.PI / 2; h.position.set(x, 17.2, -30.5); s.add(h); }
-    const neon = (h: House) => canvas(1200, 184, (g) => { g.fillStyle = '#120d08'; g.fillRect(0, 0, 1200, 184); g.fillStyle = '#ffae3a'; g.font = `150px ${HEAVY}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(h.hall, 600, 98, 1120); });
+    const neon = (h: House) => canvas(1200, 184, (g) => { g.fillStyle = '#120d08'; g.fillRect(0, 0, 1200, 184); g.fillStyle = h.air.neon; g.font = `150px ${HEAVY}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(h.hall, 600, 98, 820); for (const x of [96, 1104]) stamp(g, h, x, 92, 136, h.air.neon); });
     const sign = new THREE.Mesh(new THREE.PlaneGeometry(15, 2.3), new THREE.MeshBasicMaterial({ map: neon(HOUSES.BOILERMEN) })); this.dress.push([sign.material, neon]); sign.position.set(0, 13.4, -26); s.add(sign); this.sign = sign; this.box(15.5, 2.8, 0.2, 0, 13.4, -26.15, iron);
-    for (const [x, y] of [[-24, 11.6], [24, 11.6], [-24, 19.5], [24, 19.5]]) { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.55, 26, 12), y > 15 ? copper : iron); p.rotation.z = Math.PI / 2; p.position.set(x, y, -31.8); s.add(p); }
     // Lamps and their shafts of light
-    const shaft = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+    const shaft = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { tone: this.beam },
       vertexShader: 'varying float h; varying vec3 n, v; void main(){ h = uv.y; vec4 p = modelViewMatrix * vec4(position, 1.0); n = normalMatrix * normal; v = -p.xyz; gl_Position = projectionMatrix * p; }',
-      fragmentShader: 'varying float h; varying vec3 n, v; void main(){ float f = pow(abs(dot(normalize(n), normalize(v))), 2.5); gl_FragColor = vec4(vec3(0.8, 0.95, 1.0) * f * h * h * 0.2, 1.0); }' }), bulb = new THREE.MeshBasicMaterial({ color: new THREE.Color(0xeaf6ff).multiplyScalar(2) });
+      fragmentShader: 'uniform vec3 tone; varying float h; varying vec3 n, v; void main(){ float f = pow(abs(dot(normalize(n), normalize(v))), 2.5); gl_FragColor = vec4(tone * f * h * h * 0.2, 1.0); }' });
     // Banks of stadium lamps, five by three, and a cold shaft under each
-    const spots = new THREE.InstancedMesh(new THREE.CircleGeometry(0.34, 12), bulb, 60), one = new THREE.Object3D(); spots.position.y = 19.4; spots.frustumCulled = false; s.add(spots);
+    const spots = new THREE.InstancedMesh(new THREE.CircleGeometry(0.34, 12), this.bulb, 60), one = new THREE.Object3D(); spots.position.y = 19.4; spots.frustumCulled = false; s.add(spots);
     [-25, -9, 9, 25].forEach((x, n) => {
       const c = new THREE.Mesh(new THREE.CylinderGeometry(1.6, 6, 20, 28, 1, true), shaft); c.position.set(x, 9.6, -20.5); s.add(c);
       const rack = this.box(4.7, 2.9, 0.3, x, 19.4, -21, iron); rack.rotation.x = 0.5;
@@ -357,7 +378,7 @@ export class Stage {
     // Banners hung over the terrace
     HOUSES.BOILERMEN.banners.forEach((_, i) => {
       const cloth = (h: House) => { const [t, ink, paper] = h.banners[i];
-      return canvas(192, 620, (g) => { g.fillStyle = paper; g.fillRect(0, 0, 192, 620); g.fillStyle = ink; g.fillRect(0, 0, 192, 14); g.fillRect(0, 606, 192, 14); g.translate(96, 310); g.rotate(-Math.PI / 2); g.font = `128px ${HEAVY}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(t, 0, 6, 560); }); };
+      return canvas(192, 620, (g) => { g.fillStyle = paper; g.fillRect(0, 0, 192, 620); g.fillStyle = ink; g.fillRect(0, 0, 192, 14); g.fillRect(0, 606, 192, 14); stamp(g, h, 96, 104, 144, ink); g.translate(96, 396); g.rotate(-Math.PI / 2); g.font = `128px ${HEAVY}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(t, 0, 6, 390); }); };
       const m = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 8.4), new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, roughness: 1, map: cloth(HOUSES.BOILERMEN) })); this.dress.push([m.material, cloth]);
       m.position.set([-29, -15, 15, 29][i], 14.6, -27.4); s.add(m);
     });
@@ -495,7 +516,10 @@ export class Stage {
   animate(dt: number): void {
     this.clock += dt; this.crowd.update(dt); if (this.near.visible) { this.gallery.excite(this.crowd.mood); this.gallery.update(dt); }
     for (const p of this.puffs) if (p.m.visible) { p.t += dt; const a = p.t / 0.38; p.m.visible = a < 1; p.m.scale.setScalar(0.4 + p.r * (1 - (1 - Math.min(1, a)) ** 3)); p.m.material.opacity = 0.42 * (1 - a) ** 2; }
-    this.fires.forEach((m, i) => m.color.setHex(0xc85a1c).multiplyScalar(0.45 + 0.12 * Math.sin(this.clock * (3 + (i % 3)) + i * 2) + 0.12 * Math.sin(this.clock * 11 + i)));
+    const { fire: [glow, power, unrest], sky } = HOUSES[this.home].air; this.flare = Math.max(0, this.flare - dt * 0.6);
+    this.fires.forEach((m, i) => m.color.setHex(glow).multiplyScalar(power * (0.45 + unrest * (0.12 * Math.sin(this.clock * (3 + i) + i * 2) + 0.12 * Math.sin(this.clock * 11 + i)) + 0.9 * this.flare)));
+    this.hall.move(dt, this.clock); if (this.falls.group.visible) this.falls.update(dt, this.renderer.domElement.height, this.camera.fov);
+    if (this.alarm > 0) { this.alarm = Math.max(0, this.alarm - dt); const k = 0.5 - 0.5 * Math.cos((ALARM - this.alarm) * Math.PI * 2), on = k * Math.min(1, this.alarm * 2); (this.lamps[0].l as THREE.HemisphereLight).color.setHex(sky[0]).lerp(RED, 0.75 * on); for (const m of this.fires) m.color.lerp(RED, on); }
     for (const p of this.smokes) if (p.s.visible) { p.t += dt; const a = p.t / 0.85; p.s.visible = a < 1; p.s.position.y += dt * 2.1; p.s.scale.setScalar(0.7 + a * 1.1); p.s.material.opacity = 1 * (1 - a * 0.5) * Math.sin(Math.min(1, a + 0.12) * Math.PI); }
     for (const p of this.steam) { p.t = (p.t + dt * p.v) % 3; const a = p.t / 3; p.s.position.x = p.x + Math.sin(p.t * 2 + p.x) * 0.6; p.s.position.y = p.y + a * 8; p.s.scale.setScalar(1.5 + a * 5.5); p.s.material.opacity = 0.3 * Math.sin(a * Math.PI); }
   }
@@ -511,10 +535,10 @@ export class Stage {
     const a = this.camera.aspect, want = a >= across ? fov : Math.min(78, (2 * Math.atan((Math.tan((fov * Math.PI) / 360) * across) / a) * 180) / Math.PI);
     if (Math.abs(this.camera.fov - want) > 0.01) { this.camera.fov = want; this.camera.updateProjectionMatrix(); }
   }
-  /** 0: seen from the side of the pitch. 1: from right above it: no roof, no haze, and the paint turned to be read. */
-  above(k: number): void {
-    const f = this.scene.fog as THREE.FogExp2, high = k > 0.2, map = this.paint[k > 0.5 ? 1 : 0]; f.density = HAZE.low + (HAZE.above - HAZE.low) * k;
-    if (this.ground.map !== map) { this.ground.map = map; this.under.value = this.ruin[k > 0.5 ? 1 : 0]; } if (this.roof[0].visible === high) for (const o of this.roof) o.visible = !high; this.near.visible = k > 0.6;
+  /** 0: seen from the side of the pitch. 1: from right above it: no roof, no haze, and the paint turned to be read, unless the floor lies on its side. */
+  above(k: number, lying = false): void {
+    const f = this.scene.fog as THREE.FogExp2, high = k > 0.2, turned = k > 0.5 && !lying ? 1 : 0, map = this.paint[turned]; f.density = HAZE.low + (HAZE.above - HAZE.low) * k;
+    if (this.ground.map !== map) { this.ground.map = map; this.under.value = this.ruin[turned]; } if (this.roof[0].visible === high) for (const o of this.roof) o.visible = !high; this.high = high; this.hall.group.visible = !high; this.near.visible = k > 0.6;
   }
   render(): void { if (this.lost) return; if (this.quality === 'high') this.composer.render(); else this.renderer.render(this.scene, this.camera); }
 }

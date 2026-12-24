@@ -191,7 +191,8 @@ export const INJURY_TICKS = 200;
  * Heavy Impact: tackles cost more energy, and so injure more. Each starter carried off takes a third of it away.
  * Iron Grip: after a clean save, passes leave faster and hands reach further. Overdrive: a pass cut out sends everybody running.
  * Glass Cannon: from half time on, level or behind, they run and shoot faster. Bunker Down: while the ball is in their half, tackles cost them less.
- * The first two are whole as The Match had them: `might`, in squads.ts, says what a club has of it today. The Boilermen are down to 8 %, near the 10 % of the notebook: with 20 they won 66 matches in a hundred and a third of the cups. All six tuned over 36 careers of six seasons: 43 to 55 % of the first season for everybody, and at most 31 % of the cups (the Anvil, at 30 % of its strength; at 20 % since men are scarred for good, for 30 % of the cups).
+ * The first two are whole again since the clubs have figures (2026-12-23); `might`, in squads.ts, can still take some of it from a club. They were down to 8 % and 2 %, for with the old grid the Boilermen won 66 matches in a hundred.
+ * Measured with the figures, 36 careers of six seasons: 44 to 54 % of the first season for everybody, then Ironport wins about 60 % and 34 % of all the cups, and Vespera 5 % of them. Still to be tuned, once Marco knows the clubs by sight.
  */
 export const SYNERGY = { pack: 0.2, impact: 0.1, fade: 1 / 3, throw: 0.35, hands: 0.4, grip: 360, drive: 0.17, run: 240, dash: 0.06, shot: 0.12, wall: 0.05 };
 const BURST: Partial<Record<Synergy, number>> = { 'Iron Grip': SYNERGY.grip, Overdrive: SYNERGY.run };
@@ -219,7 +220,7 @@ function spur(m: Match, team: 0 | 1, name: Synergy): void { if (m.squads[team].s
 export const INJURY = { base: 0.12, excess: 0.005 };
 
 export function createMatch(seed = 2075, squads: [Squad, Squad] = [BOILERMEN, ANVIL], t: Tuning = defaultTuning): Match {
-  const players = squads.flatMap((s, team) => s.members.map((q) => ({ q, team: team as 0 | 1 }))).map(({ q, team }, id) => enlist(q, team, id));
+  const players = squads.flatMap((s, team) => s.members.map((q) => ({ q, team: team as 0 | 1 }))).map(({ q, team }, id) => { const post = squads[team].style?.posts?.[(id % 9) - 1]; return enlist(post ? { ...q, home: post } : q, team, id); });
   const m: Match = {
     tick: 0, freeze: 0, rng: seed | 0, skill: FULL,
     phase: 'kickoff', timer: 0, clock: t.halfSeconds * 60, half: 1, score: [0, 0], goals: [0, 0],
@@ -235,13 +236,19 @@ export function createMatch(seed = 2075, squads: [Squad, Squad] = [BOILERMEN, AN
 /** +1 when the team attacks toward positive x. Sides change at half time. */
 export const attackDir = (m: Match, team: 0 | 1): 1 | -1 => ((team === 0) === (m.half === 1) ? 1 : -1);
 
+/** Where a man waits for the ball, along the attacking frame. A club with a figure of its own fits the whole of it in its half: everybody stands still, so it is the best look at it there is. */
+export function startOf(m: Match, p: Player): number {
+  const l = m.squads[p.team].style?.posts; if (!l || p.role === 'Goalkeeper') return Math.min(p.home[0], p.home[0] > 0 ? -7 : p.home[0]);
+  let front = -99, back = 99; for (const [x] of l) { front = Math.max(front, x); back = Math.min(back, x); }
+  return (p.home[0] - front) * Math.min(1, 17 / (front - back)) - 3;
+}
 /** `keep`: play resumes after an injury, so the breakers and overloads stay as they were. */
 function kickoff(m: Match, keep = false): void {
   m.links = [undefined, undefined];
   for (const p of m.players) {
     if (p.out) continue;
     const d = attackDir(m, p.team);
-    p.x = Math.min(p.home[0], p.home[0] > 0 ? -7 : p.home[0]) * d; p.y = p.home[1] * d;
+    p.x = startOf(m, p) * d; p.y = p.home[1] * d;
     Object.assign(p, { vx: 0, vy: 0, fx: d, fy: 0, mode: 'free', timer: 0, buffer: 0, noPickup: 0, fireHeld: 0, strikeHeld: 0, lift: 0, stamina: Math.min(breathOf(p), p.stamina + 0.5) });
   }
   m.ball = { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, owner: -1, shooter: -1, aftertouch: 0, chain: 0 };

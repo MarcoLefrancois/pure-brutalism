@@ -1,0 +1,98 @@
+import type { Matter } from './houses';
+
+/** What each arena is poured, welded or frozen from: its floor, and the wall behind the far terrace. The plate of the Iron Boiler is painted in `stage.ts`. */
+type G = CanvasRenderingContext2D; type Dice = () => number;
+interface Stuff {
+  /** How a grey of the paint leans, red, green, blue. */ tone: [number, number, number];
+  /** Inside the wheel of the emblem. */ hollow: string;
+  /** Welded plates keep their seams and rivets. */ seams: boolean;
+  /** The bare floor, under every line of paint. */ lay: (g: G, W: number, H: number, S: number, rnd: Dice) => void;
+  /** What lies on top of the paint. */ finish: (g: G, W: number, H: number, S: number, rnd: Dice) => void;
+  /** What gives light of its own, laid last: no shadow of the walls falls on it. */ glow?: (g: G, W: number, H: number, S: number, rnd: Dice) => void;
+}
+const tint = (t: Stuff['tone'], v: number, a = 1) => `rgba(${Math.round(v * t[0])},${Math.round(v * t[1])},${Math.round(v * t[2])},${a})`;
+const blot = (g: G, x: number, y: number, r: number, c: string, a: number) => { const d = g.createRadialGradient(x, y, 0, x, y, r); d.addColorStop(0, `rgba(${c},${a})`); d.addColorStop(1, `rgba(${c},0)`); g.fillStyle = d; g.fillRect(x - r, y - r, r * 2, r * 2); };
+/** A line that wanders, as ice and concrete split. */
+function split(g: G, x: number, y: number, step: number, n: number, rnd: Dice): void { let a = rnd() * 7; g.beginPath(); g.moveTo(x, y); for (let i = 0; i < n; i++) { a += (rnd() - 0.5) * 1.1; x += Math.cos(a) * step; y += Math.sin(a) * step; g.lineTo(x, y); } g.stroke(); }
+/** Something that creeps in from the four walls and never reaches the middle. */
+function creep(g: G, W: number, H: number, S: number, rnd: Dice, c: string, n: number, far: number, a: number): void {
+  for (let i = 0; i < n; i++) { const along = rnd(), deep = far * S * rnd() ** 2.2, r = S * (0.25 + rnd() * 1.1), long = rnd() < W / (W + H), x = long ? along * W : rnd() < 0.5 ? deep : W - deep, y = long ? (rnd() < 0.5 ? deep : H - deep) : along * H; blot(g, x, y, r, c, a * (0.4 + rnd() * 0.6)); }
+}
+const CONCRETE: Stuff['tone'] = [1.02, 1.03, 1.07], HULL: Stuff['tone'] = [0.72, 0.95, 0.95], VAULT: Stuff['tone'] = [0.74, 0.71, 0.88], ICE: Stuff['tone'] = [0.68, 0.9, 1.12], BRICKS: Stuff['tone'] = [0.98, 0.83, 0.76];
+
+export const STUFF: Record<Exclude<Matter, 'plate'>, Stuff> = {
+  /** Poured in long lifts, the grain of the boards still in it, frost along the walls. */
+  concrete: {
+    tone: CONCRETE, hollow: '#4b4d50', seams: false,
+    lay: (g, W, H, S, rnd) => {
+      for (let x = 0; x < W; x += 10 * S) for (let y = 0; y < H - 2; y += H / 3) { g.fillStyle = tint(CONCRETE, 80 + rnd() * 14); g.fillRect(x, y, 10 * S, H / 3); for (let b = 0; b < H / 3; b += 0.55 * S) { g.fillStyle = rnd() < 0.5 ? 'rgba(20,22,25,.09)' : 'rgba(200,205,210,.05)'; g.fillRect(x, y + b, 10 * S, 0.5 * S); } }
+      for (let i = 0; i < 160; i++) blot(g, rnd() * W, rnd() * H, S * (0.6 + rnd() * 2.6), rnd() < 0.6 ? '28,30,34' : '186,192,198', 0.05 + rnd() * 0.1);
+    },
+    finish: (g, W, H, S, rnd) => {
+      g.strokeStyle = 'rgba(12,13,15,.85)'; g.lineWidth = 0.11 * S; for (let x = 0; x <= W; x += 10 * S) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, H); g.stroke(); } for (let y = 0; y <= H + 1; y += H / 3) { g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); }
+      for (let x = 2.5 * S; x < W; x += 5 * S) for (let y = H / 12; y < H; y += H / 6) { g.fillStyle = 'rgba(10,11,13,.7)'; g.beginPath(); g.arc(x, y, 0.13 * S, 0, 7); g.fill(); g.strokeStyle = 'rgba(190,196,202,.22)'; g.lineWidth = 1.5; g.beginPath(); g.arc(x, y, 0.17 * S, 0.4, 2.6); g.stroke(); }
+      g.strokeStyle = 'rgba(10,11,13,.5)'; for (let i = 0; i < 9; i++) { g.lineWidth = 1 + rnd() * 2; split(g, rnd() * W, rnd() * H, 0.6 * S, 14, rnd); }
+      creep(g, W, H, S, rnd, '206,218,230', 520, 3.6, 0.17);
+    },
+  },
+  /** Ship's plate, laid like bricks, never dry. */
+  hull: {
+    tone: HULL, hollow: '#35403f', seams: false,
+    lay: (g, W, H, S, rnd) => {
+      const h = H / 9; for (let r = 0; r < 9; r++) for (let x = -(r % 2) * 3.5 * S; x < W; x += 7 * S) { const rust = rnd() < 0.13; g.fillStyle = rust ? tint([1.12, 0.78, 0.62], 66 + rnd() * 12) : tint(HULL, 64 + rnd() * 22); g.fillRect(x, r * h, 7 * S, h); }
+    },
+    finish: (g, W, H, S, rnd) => {
+      const h = H / 9; for (let r = 0; r < 9; r++) { g.fillStyle = 'rgba(6,10,11,.8)'; g.fillRect(0, r * h - 2, W, 4); g.fillStyle = 'rgba(160,190,188,.16)'; g.fillRect(0, r * h + 2, W, 2); for (let x = -(r % 2) * 3.5 * S; x < W; x += 7 * S) { g.fillStyle = 'rgba(6,10,11,.8)'; g.fillRect(x - 2, r * h, 4, h); for (let q = 0.12; q < 1; q += 0.19) { g.fillStyle = 'rgba(8,11,12,.7)'; g.beginPath(); g.arc(x + 0.28 * S, (r + q) * h, 0.07 * S, 0, 7); g.arc(x - 0.28 * S, (r + q) * h, 0.07 * S, 0, 7); g.fill(); } } }
+      // Water stands wherever a plate has sunk: dark, with a rim of light.
+      for (let i = 0; i < 34; i++) { const x = rnd() * W, y = rnd() * H, a = rnd() * 3, parts = 3 + Math.floor(rnd() * 3), at = Array.from({ length: parts }, () => [(rnd() - 0.5) * 2.6 * S, (rnd() - 0.5) * 1.5 * S, S * (0.5 + rnd() * 1.1)] as const);
+        const pool = (grow: number, style: string) => { g.fillStyle = style; g.beginPath(); for (const [dx, dy, r] of at) { g.moveTo(x + dx + r + grow, y + dy); g.ellipse(x + dx, y + dy, r + grow, r * 0.62 + grow, a, 0, 7); } g.fill(); };
+        pool(0.06 * S, 'rgba(120,170,166,.28)'); pool(0, 'rgba(24,38,39,.72)'); blot(g, x - 0.3 * S, y - 0.2 * S, 0.9 * S, '150,205,200', 0.2); }
+    },
+  },
+  /** Polished dark steel, and the works of a lock let into it. */
+  vault: {
+    tone: VAULT, hollow: '#33313c', seams: false,
+    lay: (g, W, H, S, rnd) => { const q = H / 12; for (let x = 0; x < W; x += q) for (let y = 0; y < H - 2; y += q) { const v = 58 + rnd() * 13; g.fillStyle = tint(VAULT, v); g.fillRect(x, y, q, q); g.fillStyle = tint(VAULT, v + 9); g.fillRect(x + 0.16 * S, y + 0.16 * S, q - 0.32 * S, q - 0.32 * S); } },
+    finish: (g, W, H, S, rnd) => {
+      const q = H / 12; g.strokeStyle = 'rgba(8,7,12,.8)'; g.lineWidth = 0.08 * S; for (let x = 0; x <= W; x += q) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, H); g.stroke(); } for (let y = 0; y <= H; y += q) { g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); }
+      const ring = (r: number, w: number, c: string) => { g.strokeStyle = c; g.lineWidth = w * S; g.beginPath(); g.arc(W / 2, H / 2, r * S, 0, 7); g.stroke(); };
+      ring(12.4, 0.5, 'rgba(10,9,15,.62)'); ring(12.75, 0.07, 'rgba(176,164,212,.34)'); ring(20, 0.7, 'rgba(10,9,15,.55)'); ring(20.45, 0.07, 'rgba(176,164,212,.28)');
+      for (let i = 0; i < 24; i++) { g.save(); g.translate(W / 2, H / 2); g.rotate((i * Math.PI) / 12); g.fillStyle = 'rgba(10,9,15,.55)'; g.fillRect(12.7 * S, -0.34 * S, (i % 2 ? 2.2 : 7) * S, 0.68 * S); g.fillStyle = 'rgba(176,164,212,.2)'; g.fillRect(12.7 * S, -0.34 * S, (i % 2 ? 2.2 : 7) * S, 0.06 * S); g.restore(); }
+      for (let i = 0; i < 70; i++) { g.strokeStyle = `rgba(190,182,214,${0.04 + rnd() * 0.08})`; g.lineWidth = 1; const x = rnd() * W, y = rnd() * H; g.beginPath(); g.moveTo(x, y); g.lineTo(x + (rnd() - 0.5) * 6 * S, y + (rnd() - 0.5) * 6 * S); g.stroke(); }
+    },
+  },
+  /** One sheet of ice, cut by every boot that crossed it. */
+  ice: {
+    tone: ICE, hollow: '#41525f', seams: false,
+    lay: (g, W, H, S, rnd) => { g.fillStyle = tint(ICE, 68); g.fillRect(0, 0, W, H); for (let i = 0; i < 320; i++) blot(g, rnd() * W, rnd() * H, S * (1 + rnd() * 5), rnd() < 0.55 ? '26,44,60' : '150,186,206', 0.05 + rnd() * 0.12); },
+    finish: (g, W, H, S, rnd) => {
+      for (let i = 0; i < 30; i++) { const x = rnd() * W, y = rnd() * H, w = 0.7 + rnd() * 2; g.strokeStyle = `rgba(206,230,242,${0.16 + rnd() * 0.24})`; g.lineWidth = w; split(g, x, y, S, 7 + Math.floor(rnd() * 12), rnd); }
+      for (let i = 0; i < 620; i++) { const x = rnd() * W, y = rnd() * H, a = rnd() * 7, l = S * (0.5 + rnd() * 2.6); g.strokeStyle = `rgba(214,234,244,${0.05 + rnd() * 0.13})`; g.lineWidth = 0.8 + rnd() * 1.4; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + Math.cos(a) * l * 0.5 + S * 0.3, y + Math.sin(a) * l * 0.5, x + Math.cos(a) * l, y + Math.sin(a) * l); g.stroke(); }
+      creep(g, W, H, S, rnd, '196,218,232', 700, 3, 0.15);
+    },
+  },
+  /** Firebrick, still hot along the walls. */
+  brick: {
+    tone: BRICKS, hollow: '#4c3e36', seams: false,
+    lay: (g, W, H, S, rnd) => { const h = H / 20, l = W / 34; g.fillStyle = '#150f0c'; g.fillRect(0, 0, W, H); for (let r = 0; r < 20; r++) for (let x = -(r % 2) * 0.5 * l; x < W; x += l) { const v = 58 + rnd() * 20; g.fillStyle = tint(BRICKS, v); g.fillRect(x + 2.5, r * h + 2.5, l - 5, h - 5); g.fillStyle = tint(BRICKS, v + 12, 0.5); g.fillRect(x + 2.5, r * h + 2.5, l - 5, 3); } for (let i = 0; i < 120; i++) blot(g, rnd() * W, rnd() * H, S * (0.5 + rnd() * 2), '16,10,8', 0.1 + rnd() * 0.18); },
+    finish: () => {},
+    glow: (g, W, H, S, rnd) => {
+      const h = H / 20, l = W / 34, hot = (x: number, y: number) => Math.max(0, 1 - Math.min(x, W - x, y, H - y) / (3.4 * S));
+      for (let r = 0; r <= 20; r++) for (let x = -(r % 2) * 0.5 * l; x < W; x += l) { const k = hot(Math.max(1, x), r * h) * (0.45 + rnd() * 0.55); if (k < 0.08) continue; g.fillStyle = `rgba(255,${Math.round(96 + 90 * k)},36,${0.85 * k})`; g.fillRect(x, r * h - 2.5, l, 5); g.fillRect(x - 2.5, r * h, 5, h); }
+      creep(g, W, H, S, rnd, '255,106,26', 300, 2.2, 0.13);
+    },
+  },
+};
+/** A grey of the paint, as this floor turns it. */
+export const greyOf = (m: Matter) => (v: number, a: number) => (m === 'plate' ? `rgba(${v},${v},${v - 2},${a})` : tint(STUFF[m].tone, v, a));
+
+/** The wall behind the far terrace, one tile of 512, and how many tiles it takes across and up. */
+export const MASONRY: Record<Exclude<Matter, 'plate'>, { tiles: [number, number]; draw: (g: G, rnd: Dice) => void }> = {
+  concrete: { tiles: [9, 2], draw: (g, rnd) => { for (const y of [0, 256]) { const v = 58 + rnd() * 10; g.fillStyle = `rgb(${v},${v + 1},${v + 4})`; g.fillRect(0, y, 512, 256); for (let b = 0; b < 256; b += 21) { g.fillStyle = rnd() < 0.5 ? 'rgba(10,11,13,.13)' : 'rgba(200,206,212,.05)'; g.fillRect(0, y + b, 512, 19); } } g.fillStyle = 'rgba(8,9,11,.85)'; for (const y of [0, 256]) g.fillRect(0, y, 512, 5); g.fillRect(0, 0, 5, 512); for (const x of [128, 384]) for (const y of [64, 192, 320, 448]) { g.beginPath(); g.arc(x, y, 9, 0, 7); g.fill(); } for (let i = 0; i < 40; i++) { const x = rnd() * 512, y = rnd() * 400, d = g.createLinearGradient(0, y, 0, y + 110); d.addColorStop(0, 'rgba(206,220,232,.16)'); d.addColorStop(1, 'rgba(206,220,232,0)'); g.fillStyle = d; g.fillRect(x, y, 6 + rnd() * 26, 110); } } },
+  hull: { tiles: [12, 2], draw: (g, rnd) => { for (let x = 0; x < 512; x += 32) { const d = g.createLinearGradient(x, 0, x + 32, 0); d.addColorStop(0, '#182022'); d.addColorStop(0.5, '#3c494a'); d.addColorStop(1, '#161d1f'); g.fillStyle = d; g.fillRect(x, 0, 32, 512); } for (let i = 0; i < 70; i++) { const x = rnd() * 512, y = rnd() < 0.5 ? 0 : 256, l = 60 + rnd() * 190, d = g.createLinearGradient(0, y, 0, y + l); d.addColorStop(0, `rgba(118,62,32,${0.2 + rnd() * 0.4})`); d.addColorStop(1, 'rgba(90,46,26,0)'); g.fillStyle = d; g.fillRect(x, y, 5 + rnd() * 24, l); } g.fillStyle = '#0c1112'; g.fillRect(0, 0, 512, 7); g.fillRect(0, 256, 512, 7); } },
+  /** Row upon row of deposit boxes. */
+  vault: { tiles: [10, 3], draw: (g, rnd) => { g.fillStyle = '#0a0910'; g.fillRect(0, 0, 512, 512); for (let x = 0; x < 512; x += 128) for (let y = 0; y < 512; y += 64) { const v = 38 + rnd() * 16; g.fillStyle = `rgb(${v},${v - 2},${v + 9})`; g.fillRect(x + 4, y + 4, 120, 56); g.fillStyle = 'rgba(190,180,214,.16)'; g.fillRect(x + 4, y + 4, 120, 3); g.fillStyle = '#0a0910'; for (const q of [48, 80]) { g.beginPath(); g.arc(x + q, y + 32, 6, 0, 7); g.fill(); } if (rnd() < 0.12) { g.fillStyle = '#8a1a20'; g.beginPath(); g.arc(x + 108, y + 18, 4, 0, 7); g.fill(); } } } },
+  ice: { tiles: [9, 2], draw: (g, rnd) => { for (let x = 0; x < 512; x += 128) for (const y of [0, 256]) { const v = 40 + rnd() * 14; g.fillStyle = `rgb(${v},${v + 13},${v + 24})`; g.fillRect(x, y, 128, 256); } g.fillStyle = '#0b1218'; for (let x = 0; x < 512; x += 128) g.fillRect(x, 0, 5, 512); for (const y of [0, 256]) { g.fillRect(0, y, 512, 5); for (let i = 0; i < 80; i++) { const x = rnd() * 512, l = 20 + rnd() * 130, w = 4 + rnd() * 14, d = g.createLinearGradient(0, y, 0, y + l); d.addColorStop(0, 'rgba(206,230,242,.5)'); d.addColorStop(1, 'rgba(206,230,242,.05)'); g.fillStyle = d; g.beginPath(); g.moveTo(x, y); g.lineTo(x + w, y); g.lineTo(x + w / 2, y + l); g.fill(); } } } },
+  /** Armour, bolted on. Scorched from below. */
+  brick: { tiles: [7, 2], draw: (g, rnd) => { for (let x = 0; x < 512; x += 256) for (const y of [0, 256]) { const v = 46 + rnd() * 12; g.fillStyle = `rgb(${v + 6},${v},${v - 7})`; g.fillRect(x, y, 256, 256); g.strokeStyle = '#0d0906'; g.lineWidth = 9; g.strokeRect(x, y, 256, 256); g.strokeStyle = 'rgba(220,180,140,.14)'; g.lineWidth = 3; g.strokeRect(x + 9, y + 9, 238, 238); g.fillStyle = '#0d0906'; for (const a of [30, 128, 226]) for (const b of [30, 128, 226]) if (a !== 128 || b !== 128) { g.beginPath(); g.arc(x + a, y + b, 9, 0, 7); g.fill(); } } const d = g.createLinearGradient(0, 512, 0, 180); d.addColorStop(0, 'rgba(255,104,28,.34)'); d.addColorStop(1, 'rgba(255,104,28,0)'); g.fillStyle = d; g.fillRect(0, 0, 512, 512); } },
+};

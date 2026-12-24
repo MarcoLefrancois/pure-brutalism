@@ -5,10 +5,17 @@ export interface Heard { id: string; group: string; name: string; when: string; 
 const roll = (s: Sound) => { for (let i = 0; i <= 12; i++) setTimeout(() => s.roll(i === 12 ? 0 : 1 - i / 14), i * 120); };
 type Row = [id: string, group: string, name: string, when: string, play: (s: Sound) => void, last: number, said?: string];
 const ROWS: Row[] = [
-  ['goal', 'Redone', "Goal", "The impact of the ball, then the boiler's steam siren and the crowd exploding.", (s) => s.goal(), 4.5, "rethink the sound, I don't like it"],
+  ['goal', 'Redone', "Goal", "The impact of the ball, then the boiler's steam siren and the crowd exploding.", (s) => { s.place('BOILERMEN'); s.goal(); }, 4.5, "rethink the sound, I don't like it"],
+  ['goal-anvil', 'The halls', "Goal in the Anvil Dome", "The ball, then the drop hammer three times.", (s) => { s.place('ANVIL'); s.goal(); }, 4.5],
+  ['goal-ironport', 'The halls', "Goal in the Shipyard Vault", "The ball, then a foghorn.", (s) => { s.place('IRONPORT'); s.goal(); }, 4.8],
+  ['goal-vespera', 'The halls', "Goal in The Vault", "The ball, then three blasts of a low horn.", (s) => { s.place('VESPERA'); s.goal(); }, 4.5],
+  ['goal-valkyrion', 'The halls', "Goal in Frostforge Dome", "The ball, then wooden drums that speed up, and a shout.", (s) => { s.place('VALKYRION'); s.goal(); }, 4.8],
+  ['goal-tarragona', 'The halls', "Goal in La Fundición", "The ball, then the rumble of the ladle and the stand beating time.", (s) => { s.place('TARRAGONA'); s.goal(); }, 4.8],
+  ['beat', 'The halls', "The hammer keeps time", "Anvil Dome only: a distant blow on every tenth second.", (s) => { s.place('ANVIL'); s.beat(); }, 2],
+  ['alarm', 'The halls', "The alarm of The Vault", "An injury in Vespera: two low notes turn with the red lamps.", (s) => { s.place('VESPERA'); s.injury(); }, 4.8],
   ['whistle', 'Redone', "Buzzer", "The arena buzzer, at the end of each half and at the start of the match.", (s) => s.clock(true), 2.6, "I want a buzzer, like in hockey"],
   ['tick', 'Redone', "Last five seconds", "New: a press slams down every second, from 5 to 1, then the buzzer.", (s) => { for (let i = 0; i < 5; i++) setTimeout(() => s.second(5 - i), i * 1000); setTimeout(() => s.clock(true), 5000); }, 7, "redo"],
-  ['injury', 'Redone', "Injury", "Something breaks, the crowd groans, and only the crane is left.", (s) => s.injury(), 4.6, "it's bad"],
+  ['injury', 'Redone', "Injury", "Something breaks, the crowd groans, and only the crane is left.", (s) => { s.place('BOILERMEN'); s.injury(); }, 4.6, "it's bad"],
   ['rally', 'Redone', "Pack Mentality", "The drums in the stands, then an “oh” from the whole crowd.", (s) => s.rally(), 3.6, "I want a real drum sound"],
   ['shot', 'Redone', "Shot or pass", "A piston spits out a cannonball: the click, the air, the mass leaving, its wake.", (s) => s.shot(false), 0.8, "does not say what is happening, not right"],
   ['lob', 'Redone', "Lob", "A softer push, then a breath that rises with the ball.", (s) => s.shot(true), 1.2, "does not say what is happening"],
