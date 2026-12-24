@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ENERGY, HURT, createMatch } from '../src/core/match';
 import { play } from '../src/core/session';
-import { ABSENT, ALL, CLUBS, DAYS, MISS, QUOTA, REST, RETURN, allowed, bout, calendar, close, enter, fixtures, foeOf, follow, isFinal, kickOff, leaders, locals, mine, needed, over, propose, revive, sheet, side, simulate, start, states, table, type Club, type Season, type Sheet } from '../src/core/season';
+import { ABSENT, ALL, CLUBS, DAYS, MISS, QUOTA, REST, RETURN, allowed, bout, calendar, close, enter, fixtures, foeOf, follow, isFinal, kickOff, leaders, locals, mine, needed, over, propose, revive, sheet, side, simulate, start, states, streak, table, type Club, type Season, type Sheet } from '../src/core/season';
 import { FREE, WANTED } from '../src/core/squads';
 
 const men = (c: Club) => [...CLUBS[c].members, ...CLUBS[c].bench!];
@@ -100,6 +100,11 @@ describe('a whole season', () => {
 });
 
 describe('what the calendar page tells', () => {
+  it('counts how the last days went, and forgets the ones before', () => {
+    // My score comes first, home or away.
+    const s = start(5), seen = [streak(s)]; for (const [a, b] of [[20, 10], [30, 12], [9, 9], [4, 11], [4, 12], [4, 13], [8, 2]]) { day(s, score(a, b)); seen.push(streak(s)); }
+    expect(seen).toEqual(['', 'W1', 'W2', 'D1', 'L1', 'L2', 'L3', 'W1']);
+  });
   it('has my ten days, my own score first, and nothing for the days ahead', () => {
     const s = start(5); expect(calendar(s).every((d) => !d.score)).toBe(true); day(s, score(20, 10)); day(s, score(30, 12)); const l = calendar(s);
     expect(l).toHaveLength(DAYS); expect(l[0]).toMatchObject({ home: true, score: [20, 10] }); expect(l[1]).toMatchObject({ home: false, score: [30, 12] }); expect(l[2].score).toBeUndefined(); expect(l[2].foe).toBe(foeOf(s));
