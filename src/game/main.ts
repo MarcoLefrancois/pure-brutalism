@@ -475,12 +475,15 @@ function ease(ms: number): void {
   if (!touch.on || chosen || quality === 'low') return; seen++; if (ms > 24) late++;
   if (seen >= 150) { if (late > 60) setQuality('low'); seen = late = 0; }
 }
+/** Behind a list the arena barely moves: 30 images a second are enough, and the chip is free to show the list. */
+const BEHIND = 32, listed = () => (screens.staged ? screens.now !== 'rival' : paused || changes.on);
 function frame(t: number): void {
-  requestAnimationFrame(frame); pacer.beat(t - shown0); shown0 = t; if (stage.busy) return;
+  requestAnimationFrame(frame); pacer.beat(t - shown0); shown0 = t;
+  // A list answers at every refresh, image or not: a press between two images would be lost.
+  menuPad(t); if (stage.busy || (listed() && t - last < BEHIND)) return;
   const ms = last ? t - last : 16.7, dt = Math.min(ms / 1000, 0.1); last = t;
   if (meter.frame(t, ms)) $('fps').textContent = `${meter.fps} fps · worst ${meter.worstMs} ms`;
   $('lost').hidden = !stage.lost;
-  menuPad(t);
   if (screens.staged && !stage.lost) { screens.draw(dt); if (screens.now === 'rival' && t - faced > 3600) open('match'); return; }
   if (paused || changes.on || stage.lost) { stage.render(); return; }
   // The winners get their moment, then the numbers come.
