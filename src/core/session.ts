@@ -1,6 +1,6 @@
 import { aiInputs } from './ai';
 import { SHOWSTOPPER } from './links';
-import { step, type Input, type Match, type Player } from './match';
+import { onceFor, step, type Input, type Match, type Player } from './match';
 import { defaultTuning, type Tuning } from './tuning';
 
 /**
@@ -13,6 +13,8 @@ export function chooseActive(m: Match, team: 0 | 1, input: Input, switchPressed:
   // A one-two comes back to the one who called it.
   const l = m.links[team]; if (l?.kind === SHOWSTOPPER && l.a === m.active) return;
   const b = m.ball, owner = m.players[b.owner];
+  // SHOOT while our pass travels calls on the man it is meant for. He is the one to steer from there: the stick picks the corner.
+  const man = onceFor(m); if (man?.team === team && (input.strike || (b.once !== undefined && man.id === m.active))) return set(man.id);
   if (owner?.team === team && owner.role !== 'Goalkeeper') return set(owner.id);
   const mates = m.players.filter((p) => p.team === team && p.role !== 'Goalkeeper');
   const far = (p: Player) => Math.hypot(b.x + b.vx * 0.25 - p.x, b.y + b.vy * 0.25 - p.y) + (p.mode === 'down' ? 12 : 0);

@@ -1,4 +1,4 @@
-import { LOB, STRIKE, loftOf, passOf, powerOf, shutterFor, type Match } from '../core/match';
+import { LOB, STRIKE, loftOf, onceFor, passOf, powerOf, shutterFor, type Match } from '../core/match';
 import type { Tuning } from '../core/tuning';
 
 /** The force meter over the man the person plays: what the button held down is worth right now. */
@@ -10,7 +10,10 @@ export const NOTCH = LOB.from / (LOB.from + LOB.time);
 const QUIET = 4;
 
 export function forceOf(m: Match, t: Tuning): Force | undefined {
-  const p = m.players[m.active]; if (!p || m.phase !== 'play' || m.ball.owner !== p.id || p.mode !== 'free') return undefined;
+  const p = m.players[m.active], wound = m.ball.once;
+  // He waits for the pass, ready to strike it: the bar is what the shot is already worth.
+  if (p && wound !== undefined && onceFor(m) === p) return { kind: 'shot', fill: powerOf(wound), lob: false };
+  if (!p || m.phase !== 'play' || m.ball.owner !== p.id || p.mode !== 'free') return undefined;
   if (p.strikeHeld > STRIKE.late) return { kind: 'shot', fill: powerOf(p.strikeHeld), lob: false };
   if (p.fireHeld <= QUIET) return undefined;
   const lob = p.fireHeld >= LOB.from;
