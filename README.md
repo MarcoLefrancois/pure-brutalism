@@ -45,6 +45,26 @@ In `src/core`: no `Math.random`, no `Math.sin`, no clock. Chance goes through `r
 
 Game without a human player: http://localhost:5175/?demo
 
+## Play it as an app
+The same game, with no browser and no network. `src/` does not know about it: `desktop/` (Electron) and `android/` (a web view) only open the built page.
+
+| Machine | File in `release/` | How |
+| :--- | :--- | :--- |
+| Windows, handheld PC | `…-windows.zip` | Unzip, open `Pure Brutalism.exe`. F11 leaves full screen. |
+| Steam Deck, Linux | `…-linux.tar.gz` | In desktop mode, unpack, then Steam > Add a Non-Steam Game > `pure-brutalism`. |
+| Android phone or handheld (Android 10 and later) | `…-android.apk` | Copy it over, open it, allow the install. |
+
+```powershell
+npm run build                                   # the game, first
+npm --prefix desktop install                    # once
+npm --prefix desktop run package                # Windows and Linux
+cd android; .\gradlew assembleRelease           # app/build/outputs/apk/release (needs the Android SDK)
+```
+
+- Seasons stay with each app: carry one over with SEASON FILE. The number of the game comes from `CHANGELOG.md`.
+- The APK is signed with the debug key of the computer that made it. An update must come from the same computer, or the app has to be uninstalled first, and its seasons with it.
+- On Android a button the game leaves alone would turn into Back and close it: `GameActivity.dispatchKeyEvent` stops that.
+
 ## Display
 `look.ts`: flat paint, black outline, neon edge · `ink.ts`: the same line work on the arena · `body.ts`: bodies and armour by archetype · `controls.ts`: keyboard, mouse, gamepad and thumbs into one input · `bindings.ts`: which button does what, and the curve of the stick · `keys.ts`: the list that changes them · `crest.ts`: the logo of each club · `houses.ts`: what the home club changes, light and colours included · `halls.ts`: the giant of each arena · `ground.ts`: its floor and its far wall · `falls.ts`: rain, frost, sparks, dust · `/sheet.html?a=team&hall=IRONPORT&y=3&d=16&at=8&fov=44`: a hall on its own · `figure.ts`: skeleton, gait, falls, dives · `contact.ts`: the shadow under each man · `sparks.ts`: sparks of the heavy blows · `spotlight.ts`: the lamp on the scorer · `/celebrations.html`: the six celebrations in a loop, `?solo=0` to `5` for one of them under the lamp · `/sheet.html?a=run&role=Tank`: contact sheet of one action (`run`, `stop`, `tackle`, `down`, `dive`) · `overloads.ts`: hatches, icons and effects of the Overloads · `stage.ts` and `crowd.ts`: The Iron Boiler and its crowd · `logo.ts`, `screens.ts` and `menu.ts`: title, menu, settings and introduction · `C` key: Broadcast or Classic camera.
 The browser pane throttles hidden pages (10 to 14 frames per second): measure smoothness only while the pane is showing.
