@@ -9,7 +9,7 @@ export const glare = (t: number): number => (t < 0 || t >= SPOT.lasts ? 0 : Math
 
 /** One lamp from the roof for the man who scored, while the rest of the arena steps back. */
 export class Spotlight {
-  private readonly cone: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>; private t = SPOT.lasts;
+  private readonly cone: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>; private t = SPOT.lasts; private beam = true;
   /** `lamp`: one that already hangs in the scene. A new light would rebuild every shader and freeze the frame. */
   constructor(scene: THREE.Object3D, private readonly lamp: THREE.SpotLight) {
     // Black adds nothing: the beam thins out on its way down and has no edge at the floor.
@@ -22,14 +22,14 @@ export class Spotlight {
   }
   private show(on: boolean): void { this.cone.geometry.setDrawRange(0, on ? Infinity : 0); }
   get on(): boolean { return this.t < SPOT.lasts; }
-  start(color: number): void { this.t = 0; this.cone.material.color.setHex(color); this.lamp.color.setHex(color).lerp(WHITE, 0.25); this.lamp.angle = Math.atan(WIDE / HIGH) * 1.15; }
+  start(color: number, beam = true): void { this.t = 0; this.beam = beam; this.cone.material.color.setHex(color); this.lamp.color.setHex(color).lerp(WHITE, 0.25); this.lamp.angle = Math.atan(WIDE / HIGH) * 1.15; if (!beam) this.show(false); }
   /** Gives the lamp back at once: play is on again. */
   stop(): void { if (!this.on) return; this.t = SPOT.lasts; this.lamp.intensity = 0; this.show(false); }
   /** Returns how much of the moment is on. The caller dims the arena with it. */
   update(dt: number, x: number, z: number): number {
     if (!this.on) return 0; this.t += dt; const k = glare(this.t); if (!this.on) { this.t = 0; this.stop(); return 0; }
     this.lamp.intensity = SPOT.power * k; this.lamp.position.set(x, HIGH, z + 0.6); this.lamp.target.position.set(x, 0, z);
-    this.show(true); this.cone.material.opacity = SPOT.cone * k; this.cone.position.set(x, HIGH / 2, z); return k;
+    if (this.beam) { this.show(true); this.cone.material.opacity = SPOT.cone * k; this.cone.position.set(x, HIGH / 2, z); } return k;
   }
 }
 const WHITE = new THREE.Color(0xffffff);

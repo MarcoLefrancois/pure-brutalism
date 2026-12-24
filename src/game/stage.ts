@@ -190,8 +190,21 @@ export class Stage {
   /** Every material an arena may colour, and what it wears in the Iron Boiler. */
   private readonly coats = new Map<THREE.Material & { color: THREE.Color }, number>();
   private readonly bulb = new THREE.MeshBasicMaterial(); private readonly beam = { value: new THREE.Color() };
+  /** Pre-match walk-in blackout: dims roof banks and shutter tracks, pools club light at the team's boots. */
+  private walkGlow!: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>; private walkTrack: THREE.Object3D[] = []; private walkK = 0;
   /** Takes away a share of the light of the whole arena, 0 to 1. Only strengths change: no shader is rebuilt. */
   dim(k: number, again = false): void { if (k === this.dimmed && !again) return; this.dimmed = k; for (const { l, full } of this.lamps) l.intensity = full * (1 - k); this.scene.environmentIntensity = 0.32 * (1 - k); }
+  /** Pre-match atmosphere during the team walk-in: dims the stands, roof lamps and shutter strips while pooling club light on the floor. */
+  prematch(k: number, tint?: number): void {
+    const c = Math.max(0, Math.min(1, k)); const { air } = HOUSES[this.home];
+    this.walkK = c; this.dim(0.46 * c);
+    this.bulb.color.setHex(air.lamp).multiplyScalar(2 - 1.62 * c);
+    this.beam.value.setHex(air.lamp).multiplyScalar(1 - 0.78 * c);
+    for (const s of this.shutters) s.lamps.emissiveIntensity = 0.4 * (1 - c);
+    for (const o of this.walkTrack) o.visible = c < 0.05;
+    this.walkGlow.visible = c > 0.01 && tint !== undefined;
+    if (tint !== undefined) { this.walkGlow.material.color.setHex(tint); this.walkGlow.material.opacity = 0.34 * c; }
+  }
   private readonly composer: EffectComposer; private readonly bloom: UnrealBloomPass;
   private readonly steam: { s: THREE.Sprite; x: number; y: number; t: number; v: number }[] = [];
   private readonly fires = [0, 1, 2].map(() => new THREE.MeshBasicMaterial({ color: 0xff8a24 })); private clock = 0;
@@ -275,7 +288,7 @@ export class Stage {
     const { air } = HOUSES[home], s = this.scene, [sky, sun, rear] = this.lamps, fog = s.fog as THREE.FogExp2, lit = sky.l as THREE.HemisphereLight;
     (s.background as THREE.Color).setHex(air.dark); fog.color.setHex(air.haze); lit.color.setHex(air.sky[0]); lit.groundColor.setHex(air.sky[1]); sky.full = air.sky[2];
     sun.l.color.setHex(air.sun[0]); sun.full = air.sun[1]; rear.l.color.setHex(air.rear[0]); rear.full = air.rear[1]; this.dim(this.dimmed, true);
-    this.bulb.color.setHex(air.lamp).multiplyScalar(2); this.beam.value.setHex(air.lamp); this.ground.roughness = air.gloss; for (const [m, own] of this.coats) m.color.setHex(air.coats[m.name as Coat] ?? own);
+    this.bulb.color.setHex(air.lamp).multiplyScalar(2 - 1.62 * this.walkK); this.beam.value.setHex(air.lamp).multiplyScalar(1 - 0.78 * this.walkK); this.ground.roughness = air.gloss; for (const [m, own] of this.coats) m.color.setHex(air.coats[m.name as Coat] ?? own);
     this.falls.set(air.falls); this.flare = this.alarm = 0;
     if (this.hall) s.remove(this.hall.group); let h = this.built.get(home); if (!h) this.built.set(home, (h = raise(home, this.fires))); this.hall = h; h.group.visible = !this.high; s.add(h.group);
   }
@@ -469,12 +482,18 @@ export class Stage {
     const slabMat = new THREE.MeshStandardMaterial({ map: stripes, roughness: 0.55, metalness: 0.35 });
     for (const q of SHUTTERS) {
       const lamps = new THREE.MeshStandardMaterial({ color: 0x120c00, emissive: COLORS.amber, emissiveIntensity: 0.4 }), long = SHUTTER.half * 2;
-      this.box(SHUTTER.thick * 2 + 0.36, 0.03, long + 0.4, 0, 0.012, q.y, dark);
-      for (const k of [-1, 1]) this.box(0.11, 0.05, long + 0.4, k * (SHUTTER.thick + 0.24), 0.03, q.y, lamps);
-      for (const k of [-1, 1]) this.box(0.75, 0.1, 0.24, 0, 0.05, q.y + k * (SHUTTER.half + 0.3), lamps);
+      const track = [
+        this.box(SHUTTER.thick * 2 + 0.36, 0.03, long + 0.4, 0, 0.012, q.y, dark),
+        ...([-1, 1] as const).map((k) => this.box(0.11, 0.05, long + 0.4, k * (SHUTTER.thick + 0.24), 0.03, q.y, lamps)),
+        ...([-1, 1] as const).map((k) => this.box(0.75, 0.1, 0.24, 0, 0.05, q.y + k * (SHUTTER.half + 0.3), lamps)),
+      ];
+      if (q.y > 0) this.walkTrack.push(...track);
       const slab = this.box(SHUTTER.thick * 2, SHUTTER.height, long, 0, -SHUTTER.height / 2 - 0.05, q.y, slabMat); slab.castShadow = true;
       this.shutters.push({ slab, lamps, shake: 0 });
     }
+    const pool = canvas(256, 256, (g) => { const r = g.createRadialGradient(128, 128, 8, 128, 128, 124); r.addColorStop(0, 'rgba(255,255,255,.95)'); r.addColorStop(0.45, 'rgba(255,255,255,.42)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, 256, 256); });
+    this.walkGlow = new THREE.Mesh(new THREE.PlaneGeometry(17, 11).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: pool, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending }));
+    this.walkGlow.position.set(0, 0.026, 1.4); this.walkGlow.visible = false; this.walkGlow.frustumCulled = false; this.scene.add(this.walkGlow);
   }
   updateBreaker(i: number, holder: number, dt: number, going = false, aimed = false): void {
     const b = this.breakers[i], want = holder === 0 ? -0.95 : holder === 1 ? 0.95 : 0; b.flash = Math.max(0, b.flash - dt * 2.2);
