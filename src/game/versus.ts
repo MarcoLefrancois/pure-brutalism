@@ -28,9 +28,11 @@ export const STRENGTHS: Record<Synergy, string> = {
 };
 /** How they play, whoever wears the shirt: `style` in squads.ts, in words. */
 export const PLAYS: Record<string, string> = {
-  BOILERMEN: 'Balanced. Behind, two men hunt the ball.', ANVIL: 'Packed in the middle, two men on the ball.', IRONPORT: 'Strung out from goal to goal. They wait, then throw long.',
-  VESPERA: 'High up the floor, two men on the ball.', VALKYRION: 'Wide on both wings, and high.', TARRAGONA: 'Deep and narrow. Behind, they come out.',
+  BOILERMEN: 'An arrowhead, pointed at the other goal.', ANVIL: 'A pack. All eight move with the ball.', IRONPORT: 'Two blocks, four back and four up, nobody between.',
+  VESPERA: 'One line across the floor, high up.', VALKYRION: 'Two wings along the walls, the middle left open.', TARRAGONA: 'A wall of five in front of their goal.',
 };
+/** The same, drawn: eight dots, attacking to the right. */
+export const figure = (club: number): string => `<svg class="figure" viewBox="-30 -17 60 34" aria-hidden="true"><path d="M0-17V17M-30-3.5h3v7h-3M30-3.5h-3v7h3"/>${CLUBS[club].style!.posts!.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="2"/>`).join('')}</svg>`;
 export const STATS: [keyof Attributes, string][] = [['AGR', 'Aggression'], ['ATT', 'Attack'], ['DEF', 'Defence'], ['SPD', 'Speed'], ['THR', 'Throwing'], ['POW', 'Power'], ['STA', 'Stamina'], ['INT', 'Intelligence']];
 /** The full name without the short one: New Sheffield for the Boilermen, Nightshift for Vespera. */
 export const restOf = (club: number) => CLUBS[club].club.replace(new RegExp(`\\b${CLUBS[club].short}\\b`, 'i'), '').trim();
@@ -41,7 +43,7 @@ export const pictured = (p: Member, club: number): boolean => known(club as Inde
 export const starOf = (club: number) => CLUBS[club].members.find((p) => p.star)!;
 
 const $ = (id: string) => document.getElementById(id)!;
-export interface Asks { tick(): void; press(): void; /** Another club on one side. */ changed(p: Pair): void; /** Its name, after `step` levels up or down. */ level(step: number): string; go(watch: boolean): void; /** Two clubs in grey, to be named. */ blind(): void; log(): void; leave(): void }
+export interface Asks { tick(): void; press(): void; /** Another club on one side. */ changed(p: Pair): void; /** Its name, after `step` levels up or down. */ level(step: number): string; go(watch: boolean): void; /** Two clubs in yellow and purple, to be named. */ blind(): void; log(): void; leave(): void }
 
 /** Two clubs face to face, each behind its star. Every row answers to the arrows, a stick or a finger. */
 export class Versus {
@@ -62,7 +64,7 @@ export class Versus {
     this.pair.forEach((club, side) => {
       const c = CLUBS[club], s = $(`side-${side}`), p = starOf(club), put = (q: string, t: string) => { s.querySelector(q)!.textContent = t; }, img = s.querySelector('img')!;
       s.dataset.club = String(club); s.setAttribute('aria-label', c.club); put('h2', c.short); put('.from', restOf(club));
-      put('h3', p.name!); put('.role', `${p.role}, number ${p.number}`); put('.line', LINES[p.name!]); put('.plays', PLAYS[c.short]); put('.synergy b', c.synergy ?? ''); put('.synergy span', c.synergy ? STRENGTHS[c.synergy] : ''); img.src = face(p.name!); img.alt = p.name!;
+      put('h3', p.name!); put('.role', `${p.role}, number ${p.number}`); put('.line', LINES[p.name!]); s.querySelector('.plays')!.innerHTML = figure(club) + PLAYS[c.short]; put('.synergy b', c.synergy ?? ''); put('.synergy span', c.synergy ? STRENGTHS[c.synergy] : ''); img.src = face(p.name!); img.alt = p.name!;
     });
     $('hall').textContent = HOUSES[CLUBS[this.pair[0]].short as Club].hall;
     const mean = (club: number, k: keyof Attributes) => { const l = CLUBS[club].members; return Math.round(l.reduce((n, p) => n + p.attr[k], 0) / l.length); };

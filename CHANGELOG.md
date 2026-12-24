@@ -7,10 +7,10 @@ What a player can notice, the newest version first. The game reads this file: WH
 - Versions up to 0.4.5 were numbered afterwards, on 2026-12-23: several publications of the same hours share one.
 
 ## 0.6.0 · 2026-12-23 · Six ways to play
-- Each club now has its own way to play: high, deep, wide, packed, strung out, or two men on the ball.
+- Each club stands in a figure of its own: arrowhead, pack, two blocks, high line, two wings or wall.
 - It shows where the clubs are chosen, for a match and for a season.
-- WATCH has a BLIND TEST: two clubs in grey, the whole floor in view, and you name them.
-- Matches are more open: about one goal more in each.
+- WATCH has a BLIND TEST: two clubs in yellow and purple, the whole floor in view, and you name them.
+- A season hurts more: about four injuries a match, against three.
 - A season already started goes on.
 
 ## 0.5.1 · 2026-12-23 · Under the lamp

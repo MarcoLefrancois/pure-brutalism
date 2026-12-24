@@ -471,7 +471,7 @@ describe('line synergies', () => {
     expect(left([0, 2])).toBeGreaterThan(left([0, 0]));
   });
   it('Heavy Impact costs more energy, whatever the score', () => {
-    const plain = real(); plain.squads = [plain.squads[0], { ...plain.squads[1], synergy: undefined }]; expect(cost(real(), 16, 6) / cost(plain, 16, 6)).toBeCloseTo(1 + SYNERGY.impact * ANVIL.might!);
+    const plain = real(); plain.squads = [plain.squads[0], { ...plain.squads[1], synergy: undefined }]; expect(cost(real(), 16, 6) / cost(plain, 16, 6)).toBeCloseTo(1 + SYNERGY.impact * (ANVIL.might ?? 1));
   });
   it('fades with every starter carried off, not with a substitute', () => {
     const m = real(), carry = (id: number) => { m.phase = 'injury'; m.timer = 1; m.hurt = id; run(m, 2, () => m.players.map(() => idle)); };

@@ -1,7 +1,7 @@
 import { CLUBS, type Member, type Squad } from '../core/squads';
 
 /** The two sides of a blind test. */
-export const HOODS = ['PALE', 'DARK'] as const;
+export const HOODS = ['YELLOW', 'PURPLE'] as const;
 export type Hood = (typeof HOODS)[number];
 /** `star` stays: the rules read it for the Showstopper, and it says a number, never a name. */
 const bare = ({ role, number, home, attr, star }: Member): Member => ({ role, number, home, attr, star });
@@ -22,6 +22,6 @@ export const honestCalls = (v: unknown): Call[] => (Array.isArray(v) ? v.filter(
 const right = (l: readonly Call[]) => l.filter(([a, b]) => a === b).length;
 /** The answer, and how it has gone so far. `all` holds these two calls already. */
 export function verdict(two: readonly [Call, Call], all: readonly Call[]): { title: string; note: string } {
-  const was = ([truth, said]: Call, side: number) => `${side ? 'Dark' : 'Pale'}: ${CLUBS[truth].short}${truth === said ? '' : `, not ${CLUBS[said].short}`}.`;
+  const was = ([truth, said]: Call, side: number) => `${side ? 'Purple' : 'Yellow'}: ${CLUBS[truth].short}${truth === said ? '' : `, not ${CLUBS[said].short}`}.`;
   return { title: ['BOTH WRONG', 'ONE OF TWO', 'BOTH RIGHT'][right(two)], note: `${two.map(was).join(' ')} So far ${right(all)} of ${all.length}. Luck alone names one in six.` };
 }

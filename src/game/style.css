@@ -268,9 +268,10 @@ body:not([data-screen="match"]) #halt { display: none; } body:has(#halt:not([hid
 #halt .side { min-height: 0; display: flex; flex-direction: column; } #halt h2 { margin: 0 0 clamp(4px, 1.6vh, 16px); font: 400 clamp(32px, 7vh, 72px)/.95 var(--heavy); color: var(--bone); }
 #halt-note { margin: 0 0 14px; font-size: clamp(15px, 2.3vh, 19px); max-width: 38ch; } #halt-note:empty { display: none; }
 #halt-list { display: grid; align-content: start; gap: clamp(4px, 1vh, 10px); padding: 3px; overflow: auto; scrollbar-width: none; } #halt-list button { display: flex; justify-content: space-between; align-items: center; gap: 1em; min-height: 44px; padding: 2px 22px; text-align: left; font: 400 clamp(20px, 3.6vh, 36px)/1.14 var(--heavy); } #halt-list button.btn-secondary { background: var(--brushed), var(--face, linear-gradient(#2a3038, #1c2026)); } #halt-list span { color: var(--neon-cyan); } #halt-list small { flex: 1; text-align: right; font: 600 clamp(13px, 2vh, 17px)/1.2 var(--ui, "Segoe UI", Arial, sans-serif); color: #c8d0db; }
-@media (min-aspect-ratio: 1/1) { #halt:is([data-page="pale"], [data-page="dark"]) { grid-template-columns: minmax(300px, 7fr) 5fr; } }
-@media (max-height: 480px) and (min-aspect-ratio: 1/1) { #halt:is([data-page="pale"], [data-page="dark"]) { grid-template-columns: minmax(0, 1fr); } #halt:is([data-page="pale"], [data-page="dark"]) #halt-body { display: none; } }
-@media (max-aspect-ratio: 1/1) { #halt-list button:has(small) { flex-direction: column; align-items: flex-start; justify-content: center; gap: 0; } #halt-list small { flex: none; text-align: left; } }
+@media (min-aspect-ratio: 1/1) { #halt:is([data-page="yellow"], [data-page="purple"]) { grid-template-columns: minmax(300px, 7fr) 5fr; } }
+@media (max-height: 480px) and (min-aspect-ratio: 1/1) { #halt:is([data-page="yellow"], [data-page="purple"]) { grid-template-columns: minmax(0, 1fr); } #halt:is([data-page="yellow"], [data-page="purple"]) #halt-body { display: none; } }
+@media (max-aspect-ratio: 1/1) { #halt-list button:has(small) { flex-direction: column; align-items: flex-start; justify-content: center; gap: 0; } #halt-list small { flex: none; text-align: left; } #halt-list button:has(.figure) { position: relative; padding-right: 108px; } #halt-list .figure { position: absolute; right: 18px; top: 50%; translate: 0 -50%; } }
+@media (max-height: 480px) { #halt-list .figure { width: 54px; } }
 #halt-list b { font-weight: 400; }
 #halt-body { min-height: 0; overflow: auto; scrollbar-width: none; } #halt .rows { padding: clamp(6px, 1.6vh, 16px) 18px; display: grid; gap: clamp(3px, 1.1vh, 12px); }
 #halt .rows div { display: grid; grid-template-columns: 4.2em 1fr 4.2em; align-items: baseline; font-size: clamp(14px, 2.2vh, 19px); text-align: center; color: #c8d0db; } #halt .rows b { font: 400 clamp(19px, 3.6vh, 32px)/1.1 var(--heavy); color: var(--text-soft); text-align: left; } #halt .rows span + b { text-align: right; }
@@ -300,7 +301,8 @@ body[data-screen="lineup"] #lineup { display: grid; }
 #lineup .frame button { position: absolute; top: 0; bottom: 0; width: 56px; padding: 0; font: 700 64px/1 "Segoe UI", Arial, sans-serif; text-align: center; color: var(--bone); background: linear-gradient(to right, rgba(8, 9, 11, .75), transparent); border: 0; }
 #lineup .frame button:first-child { left: 0; } #lineup .frame button:last-child { right: 0; background: linear-gradient(to left, rgba(8, 9, 11, .75), transparent); } #lineup section.on .frame button, #lineup .frame button:hover { color: var(--neon-cyan); }
 #lineup h3 { margin: -20px 0 4px; position: relative; padding: 2px 14px; font: 400 28px/1.15 var(--heavy); text-transform: uppercase; color: var(--soot); background: var(--club); }
-#lineup .role { color: var(--bone); } #lineup .plays { margin-top: 6px; max-width: 34ch; font-size: 15px; line-height: 1.3; color: var(--bone); } #lineup .synergy { margin-top: 10px; max-width: 34ch; font-size: 15px; line-height: 1.3; } #lineup .synergy b { display: block; font: 400 22px/1.15 var(--heavy); text-transform: uppercase; color: var(--club); }
+#lineup .role { color: var(--bone); } .figure { width: 72px; flex: none; aspect-ratio: 60 / 34; background: #0c0e11; border: 1px solid #3a414b; } .figure circle { fill: var(--bone); } .figure path { stroke: #4a525d; fill: none; } #lineup .plays .figure { display: block; width: 96px; margin: 0 auto 4px; }
+#lineup .plays { margin-top: 6px; max-width: 34ch; font-size: 15px; line-height: 1.3; color: var(--bone); } #lineup .synergy { margin-top: 10px; max-width: 34ch; font-size: 15px; line-height: 1.3; } #lineup .synergy b { display: block; font: 400 22px/1.15 var(--heavy); text-transform: uppercase; color: var(--club); }
 #lineup section.new img { animation: arrive .22s ease-out; } @keyframes arrive { from { opacity: 0; transform: scale(1.05); } }
 #lineup .mid { display: grid; gap: 8px; } #hall { text-align: center; font: 400 24px/1.1 var(--heavy) !important; color: var(--amber) !important; }
 #stats { padding: 12px 14px; display: grid; gap: 5px; }
@@ -309,7 +311,7 @@ body[data-screen="lineup"] #lineup { display: grid; }
 #stats b { color: #8b929b; } #stats .win-a b:first-child, #stats .win-b b:last-child { color: #fff; } #stats .win-a i:first-of-type u, #stats .win-b i:last-of-type u { opacity: 1; }
 #level { display: flex; justify-content: space-between; align-items: center; min-height: 44px; padding: 0 22px; font: 400 22px/1 var(--heavy); } #level b { font-weight: 400; color: var(--muted); } #level span::before, #level span::after { content: '‹'; margin-right: 10px; font: 700 26px/0 "Segoe UI", Arial, sans-serif; } #level span::after { content: '›'; margin: 0 0 0 10px; }
 #kick { font: 400 40px/1.3 var(--heavy); text-align: center; } #back { min-height: 44px; font: 400 20px/1 var(--heavy); text-align: center; }
-@media (max-height: 760px) { #lineup .line { display: none; } }
+@media (max-height: 820px) { #lineup .line { display: none; } }
 @media (max-aspect-ratio: 1/1) {
   #lineup { grid-template-columns: repeat(2, minmax(0, 1fr)); align-content: start; gap: 10px; padding: calc(8px + env(safe-area-inset-top, 0px)) 12px 12px; } #lineup .mid { grid-column: 1 / -1; grid-row: 2; width: min(100%, 460px); justify-self: center; gap: 6px; }
   #lineup .mid { grid-template-columns: 1fr 1fr; } #lineup .mid > * { grid-column: 1 / -1; } #lineup .mid > #log-open { grid-column: 1; } #lineup .mid > #log-open:not([hidden]) + #back { grid-column: 2; } #lineup .mid > #random { grid-column: 1; } #lineup .mid > #blind { grid-column: 2; }

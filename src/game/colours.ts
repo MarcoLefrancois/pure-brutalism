@@ -7,7 +7,7 @@ export const CLUB_COLOURS: Record<Short, number> = {
   BOILERMEN: 0x00e5ff, ANVIL: 0xff3b34, IRONPORT: 0xcf7a42, VESPERA: 0xa982ff, VALKYRION: 0x8fb4ee, TARRAGONA: 0x9fc24a,
 };
 /** The two sides of a blind test, which wear no club's colour. */
-const HOODED: Record<Hood, number> = { PALE: 0xece4d4, DARK: 0x8a919a };
+const HOODED: Record<Hood, number> = { YELLOW: 0xffd21f, PURPLE: 0xb45cff };
 /** The two clubs on the floor, team 0 then team 1. Read it when drawing: it changes with the match. */
 export const SIDES: [number, number] = [CLUB_COLOURS.BOILERMEN, CLUB_COLOURS.ANVIL];
 export const css = (c: number): string => `#${c.toString(16).padStart(6, '0')}`;

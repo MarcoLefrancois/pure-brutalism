@@ -24,9 +24,9 @@ export const GUESTS = {
   VALKYRION: { main: 0xdfe6ea, dark: 0x111820, trim: 0x39495a, rim: 0xe4f6ff, steel: 0x6a7075 },
   TARRAGONA: { main: 0x5a6b1c, dark: 0x12140d, trim: 0xb3a996, rim: 0xb9ef3a, steel: 0x57584f },
 } as const;
-/** A blind test: the same grey steel on every man, light on one side and dark on the other. */
+/** A blind test, Marco's choice of 2026-12-23: yellow against purple. Drawn by lot, so the purple of Vespera says nothing. */
 export const PLAIN = {
-  PALE: { main: 0xb9bcbe, dark: 0x3a3d41, trim: 0x2a2c2f, rim: 0xffffff, steel: 0x8b8e91 }, DARK: { main: 0x2b2e33, dark: 0x0f1012, trim: 0x9a9da1, rim: 0x6f7780, steel: 0x3c3f44 },
+  YELLOW: { main: 0xe8b400, dark: 0x2a2410, trim: 0x1d1a10, rim: 0xffe14a, steel: 0xb8923a }, PURPLE: { main: 0x6a1fb8, dark: 0x150d1f, trim: 0xd9c8ee, rim: 0xb45cff, steel: 0x5b4676 },
 } as const;
 /** How thick the air is: from the side the stands sink into it; from above everything is far away, the men too, so it has to clear. */
 const HAZE = { low: 0.012, above: 0.0018 };

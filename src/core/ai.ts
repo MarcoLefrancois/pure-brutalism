@@ -3,14 +3,14 @@ import { skillOf } from './skill';
 import { GUILLOTINE, LINK, costOf, RELAY, SHOWSTOPPER, SLINGSHOT, TRAP, linkFor, linkOf } from './links';
 import { LOOT, PLACES } from './loot';
 import type { Squad, Style } from './squads';
-import { roomOf, gripOf, cannon, SYNERGY, ARENA, KEEPER, SLIDE, BREAKERS, SPOTS, SURGE, LOCKDOWN, charged, sealed, GOAL, SHUTTER, SHUTTERS, shutterAcross, shutterShut, heldBy, NO_INPUT, attackDir, pylonRadius, random, paidMan, rivalOf, type Grudge, type Input, type Kick, type Match, type Player } from './match';
+import { roomOf, gripOf, cannon, SYNERGY, ARENA, KEEPER, SLIDE, BREAKERS, SPOTS, SURGE, LOCKDOWN, charged, sealed, GOAL, SHUTTER, SHUTTERS, shutterAcross, shutterShut, heldBy, NO_INPUT, attackDir, pylonRadius, random, paidMan, rivalOf, startOf, type Grudge, type Input, type Kick, type Match, type Player } from './match';
 
 const len = (x: number, y: number) => Math.sqrt(x * x + y * y);
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 
-type Plan = Required<Omit<Style, 'trailing'>>;
+type Plan = Required<Omit<Style, 'trailing' | 'posts'>>;
 /** No style at all: every number leaves the shape exactly where it was. */
-const PLAIN: Plan = { line: 0, width: 1, stretch: 1, press: false, wait: Infinity, long: 0 };
+const PLAIN: Plan = { pull: [0.55, 0.22], zone: false, line: 0, press: false, long: 0 };
 const plans = new WeakMap<Squad, [level: Plan, behind: Plan]>();
 /** How this team plays right now. */
 function planOf(m: Match, team: 0 | 1): Plan {
@@ -101,7 +101,7 @@ function think(m: Match, p: Player, v: View): Input {
   }
   if (p.mode !== 'free') { brain.windup = 0; return p.mode === 'tackle' && brain.legs ? { ...NO_INPUT, fire: true, strike: true } : NO_INPUT; }
   brain.legs = false;
-  if (m.phase !== 'play') return go(m, p, Math.min(p.home[0], -3) * v.dir, p.home[1] * v.dir);
+  if (m.phase !== 'play') return go(m, p, Math.min(m.squads[p.team].style?.posts ? startOf(m, p) : p.home[0], -3) * v.dir, p.home[1] * v.dir);
   if (m.ball.owner === p.id) return carry(m, p, v);
   if (p.role === 'Goalkeeper') return keep(m, p, v);
   if (m.bounty && paidMan(m, p)) { const at = stalk(m, p, v, m.bounty); if (at) return at; }
@@ -115,7 +115,7 @@ function think(m: Match, p: Player, v: View): Input {
     // Two men in front of him, in their own third: shut the door.
     if (brain.cooldown === 0 && (p.role === 'Disruptor' || p.role === 'Tank') && m.brains[v.carrier.id].held > 14 && linkFor(m, p)?.kind === TRAP && random(m) < p.attr.INT * LINK.wit) return { ...NO_INPUT, link: true };
     const jaws = squeeze(m, p, v); if (jaws) return jaws;
-    if (p.id === v.first && v.carrier.x * v.dir < v.plan.wait) return hunt(m, p, v.carrier);
+    if (p.id === v.first) return hunt(m, p, v.carrier);
     if (p.id === v.guard) return go(m, p, v.gx, v.gy, len(v.gx - p.x, v.gy - p.y) > 1.5);
     // The second man cuts the way to goal instead of piling in, unless he is a hunter by trade.
     if (p.id === v.second && (p.role === 'Enforcer' || v.plan.press)) return hunt(m, p, v.carrier);
@@ -208,14 +208,14 @@ function bully(m: Match, p: Player, v: View): Input | undefined {
 /** Formation, stretched toward the ball. Each role bends it in its own way. */
 function shape(m: Match, p: Player, v: View): Input {
   const b = m.ball, bx = b.x * v.dir, [hx, hy] = p.home, brain = m.brains[p.id];
-  let x = hx * 0.8 * v.plan.stretch + bx * 0.55 + (v.ours ? 5 : -5) + v.plan.line, y = hy * v.dir * (v.ours ? 1.1 : 0.8) * v.plan.width + b.y * 0.22;
+  let x = hx * 0.8 + bx * v.plan.pull[0] + (v.ours ? 5 : -5) + v.plan.line, y = hy * v.dir * (v.ours ? 1.1 : 0.8) + b.y * v.plan.pull[1];
   if (v.ours && (p.role === 'Striker' || p.role === 'Playmaker')) {
     if (--brain.roam < -70) brain.roam = 40 + Math.floor(random(m) * 60);
     y += (brain.roam > 0 ? 3.2 : -3.2); if (p.role === 'Striker') x += 3;
     // Break into the space near a breaker the team does not hold yet.
     BREAKERS.forEach((q, i) => { const d = Math.abs(q.x - x * v.dir); if (m.breakers[i] !== p.team && d < 9 && q.y * y > 0) y += Math.sign(q.y) * 2.5 * (1 - d / 9); });
   }
-  if (!v.ours && v.carrier && (p.role === 'Disruptor' || p.role === 'Tank' || p.role === 'Playmaker')) {
+  if (!v.plan.zone && !v.ours && v.carrier && (p.role === 'Disruptor' || p.role === 'Tank' || p.role === 'Playmaker')) {
     // Stand between the most dangerous free opponent and the ball (Disruptor) or the goal (Tank).
     let worst: Player | undefined, best = 11;
     for (const o of v.foes) { if (o === v.carrier) continue; const d = len(o.x - x * v.dir, o.y - y); if (d < best) { best = d; worst = o; } }
