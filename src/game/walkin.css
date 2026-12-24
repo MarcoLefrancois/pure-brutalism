@@ -41,6 +41,8 @@
 #walk .syn::before { content: '·'; margin-right: 10px; color: var(--steel-highlight); }
 
 body.grand :is(#banner, #rival, #touch) { visibility: hidden; }
+/* Nothing to press while they walk in: on a phone held upright the arena goes down to the bottom of the screen. */
+body.full.touch[data-screen="match"] #deck { display: none; }
 @media (max-width: 560px) {
   #walk { bottom: max(12px, env(safe-area-inset-bottom)); width: calc(100vw - 16px); padding: 11px 16px 12px 26px; gap: 0 11px; }
   #walk::after { background-position: 8px 50%, -18px 50%, calc(100% - 5px) 5px, calc(100% - 5px) calc(100% - 5px), calc(100% - 14px) 50%, 0 0, 0 0; }
