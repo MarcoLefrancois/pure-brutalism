@@ -17,9 +17,11 @@ export class Lag {
     if (this.at && gap > HOLE.ms && gap < 1000 && far > HOLE.moved && ms < HOLE.ms) { this.holes++; this.worst = Math.max(this.worst, gap); }
     this.at = g.timestamp; this.x = x; this.y = y;
   }
+  /** Enough was played to say something. */
+  get told(): boolean { return this.frames.length >= 60; }
   /** One line for CONTROLS. */
   get text(): string {
-    if (this.frames.length < 60) return 'Play a match first';
+    if (!this.told) return 'Play a match first';
     const l = [...this.frames].sort((a, b) => a - b), at = (k: number) => l[Math.floor((l.length - 1) * k)];
     return `${Math.round(1000 / at(0.5))} images a second, 1 in 100 takes ${Math.round(at(0.99))} ms.${this.seen > 1 ? ` Stick: ${this.holes ? `silent ${this.holes} ${this.holes > 1 ? 'times' : 'time'} while moving, up to ${Math.round(this.worst)} ms` : 'no silence'}.` : ''}`;
   }
