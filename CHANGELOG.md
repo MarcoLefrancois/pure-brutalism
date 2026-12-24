@@ -6,6 +6,12 @@ What a player can notice, the newest version first. The game reads this file: WH
 - Five lines at most per version, 110 characters at most per line, so that a version fits on a phone.
 - Versions up to 0.4.5 were numbered afterwards, on 2026-12-23: several publications of the same hours share one.
 
+## 0.6.22 · 2026-12-24 · Built to size
+- The players stand on longer legs, in proportion with their chest and arms. Nobody gets taller.
+- Faces have a real nose, mouth and chin, from the side as well as from the front.
+- A raised arm stays on its shoulder, when a keeper dives and when a scorer lifts his fist.
+- Only the looks change: they run, hit and shoot as before.
+
 ## 0.6.21 · 2026-12-24 · Cleaner season desk
 - League table: VS sits inside the opponent row and a Top 2 cutoff line separates the final spots cleanly.
 - Away arena pill and away Crowd Hype take the host club colour; Domestic Quota now states the minimum.
