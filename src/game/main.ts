@@ -26,7 +26,7 @@ import { Controls, type Setup } from './controls';
 import { defaults, honestBinds, honestPlay, namesOf, type Act } from './bindings';
 import { Keys } from './keys';
 import { Lag } from './lag';
-import { Pace } from './pace';
+import { handScales, Pace, SCALES } from './pace';
 import { Figure, type Pose } from './figure';
 import { fileName, pick, save } from './season-file';
 import { portrait } from './sculpt';
@@ -68,7 +68,7 @@ import { Log, write } from './log';
 import { DRILLS, Training } from '../core/training';
 import { Lesson } from './lesson';
 import { Watcher } from '../core/watch-log';
-import { COLORS, GUESTS, KITS, PLAIN, Stage, type Quality } from './stage';
+import { COLORS, GUESTS, HAND, KITS, PLAIN, Stage, type Quality } from './stage';
 import { KEPT, honestCalls, hooded, verdict, type Call, type Hood } from './blind';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -511,11 +511,11 @@ function parade(dt: number, beat: 'away' | 'home', t: number): void {
 }
 /** The men go to their places, and the picture is the match's again. On a phone held upright it gives the thumbs their ground back, in the same cut. */
 function takePlaces(): void { announce(''); document.body.classList.remove('full'); seat(); unhail(); stage.prematch(0); ball.visible = trail.visible = true; figures.forEach((f, i) => { f.root.rotation.y = Math.atan2(match.players[i].fx, match.players[i].fy); }); }
-let last = 0, bank = 0, shown0 = 0; const pacer = new Pace();
-/** A phone that cannot keep up loses its shadows and its glow for this visit, before its owner loses patience. */
+let last = 0, bank = 0, shown0 = 0; const pacer = new Pace(HAND ? handScales(devicePixelRatio) : SCALES);
+/** A phone that cannot keep up, once its picture is as small as it gets, loses its shadows and its glow for this visit, before its owner loses patience. */
 let seen = 0, late = 0, chosen = false;
 function ease(ms: number): void {
-  if (!touch.on || chosen || quality === 'low') return; seen++; if (ms > 24) late++;
+  if (!touch.on || chosen || quality === 'low' || !pacer.spent) return; seen++; if (ms > 24) late++;
   if (seen >= 150) { if (late > 60) setQuality('low'); seen = late = 0; }
 }
 /** Behind a list the arena barely moves: 30 images a second are enough, and the chip is free to show the list. */
@@ -531,7 +531,7 @@ function frame(t: number): void {
   if (paused || changes.on || stage.lost) { stage.render(); return; }
   // The winners get their moment, then the numbers come.
   if (match.phase === 'over' && !halt.on && performance.now() - whistled > 2600) halt.finish(scene());
-  ease(ms); if (!touch.on && quality === 'high' && match.phase === 'play' && pacer.drew(ms)) { stage.scale = pacer.scale; stage.resize(); }
+  ease(ms); if ((HAND || !touch.on) && quality === 'high' && match.phase === 'play' && pacer.drew(ms)) { stage.scale = pacer.scale; stage.resize(); }
   if (arrival > 0) { if (controls.pad()?.buttons.some((b) => b.pressed)) cut(); arrival = Math.max(0, arrival - dt); document.body.classList.toggle('arrival', arrival > 0);
     if (grand) { const { beat, t: at } = beatAt(arrival); if (beat === 'away' || beat === 'home') { parade(dt, beat, at); return; } if (beat === 'hall') { announce(beat, grand); stage.prematch(0.55); } else { if (told0) takePlaces(); stage.prematch(arrival ? (arrival / WALK.glide) * 0.65 : 0); if (!arrival) { grand = undefined; document.body.classList.remove('grand'); } } }
     draw(dt, 0); return; }
@@ -657,7 +657,7 @@ writeRules($('rules'));
 const news = new News($('news'), $('new'), $('older'), $('newer'), () => localStorage);
 /** CONTROLS, on the title screen and in the pause. */
 const keys = new Keys(setup, { pads, keep: () => keep(), paint: () => { menu.paint(); halt.paint(); }, press: () => sound.tackle(false, 0.7), tick: () => sound.step(1.3, 0.8), touch: () => touch.on });
-const lists = { controls: () => keys.rows(), keys: () => { document.querySelectorAll('[data-lag]').forEach((e) => { e.textContent = lag.text; }); const d = controls.device; keys.open(d === 'pad' ? 'pad' : 'keys'); } };
+const lists = { controls: () => keys.rows(), keys: () => { document.querySelectorAll('[data-lag]').forEach((e) => { e.textContent = lag.text + (HAND && lag.told ? ` Picture ${quality === 'high' ? `at ${Math.round(pacer.scale * 100)}%` : 'on low'}.` : ''); }); const d = controls.device; keys.open(d === 'pad' ? 'pad' : 'keys'); } };
 const menu = new Menu(settings, { ...lists, start: () => open('lineup'), season: () => { const s = held ?? shelf.read(); if (s && s !== 'lost') resume(s); else { season = undefined; open('season'); } }, watch: () => open('lineup', true), train: () => { fill(); const next = DRILLS.findIndex((_, i) => !(saved.drills >> i & 1)); open('match', false, next); }, news, tick: () => { sound.unlock(); sound.step(1.3, 0.8); }, press: () => { sound.unlock(); sound.tackle(false, 0.7); } });
 // On the site only: whoever plays the app already has it. A browser that refuses the new tab (a gamepad press) opens it here.
 $('get').hidden = inApp(location); $('get').onclick = () => { sound.unlock(); sound.tackle(false, 0.7); const tab = window.open(APPS, '_blank'); if (tab) tab.opener = null; else location.assign(APPS); };

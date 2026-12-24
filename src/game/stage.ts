@@ -1,3 +1,4 @@
+import { dots } from './pace';
 import { Queue } from './queue';
 import { SIDES } from './colours';
 import * as THREE from 'three';
@@ -161,7 +162,7 @@ const AMBER = new THREE.Color(COLORS.amber), RED = new THREE.Color(0xff1a1a);
 const COATS = new Set<string>(['plate', 'cap', 'step', 'rail', 'iron'] satisfies Coat[]);
 /** How long the red lamps of The Vault turn, in seconds: play has stopped, the crane is working. One slow swell a second, never a strobe. */
 /** A phone or a tablet: it draws straight to the page when the quality is low. */
-const HAND = matchMedia('(pointer: coarse)').matches;
+export const HAND = matchMedia('(pointer: coarse)').matches;
 const ALARM = 3.4;
 
 /** Arena, lights and renderer, shared by the game and the bench. */
@@ -571,7 +572,7 @@ export class Stage {
   scale = 1;
   resize(): void {
     this.forget(); // A new size wipes the picture: the next one does not wait.
-    this.renderer.setPixelRatio(Math.min(devicePixelRatio, this.quality === 'high' ? 1.5 : HAND ? 1.2 : 0.8) * (this.quality === 'high' ? this.scale : 1));
+    this.renderer.setPixelRatio(this.quality === 'high' ? dots(devicePixelRatio, HAND) * this.scale : Math.min(devicePixelRatio, HAND ? 1.2 : 0.8));
     this.renderer.setSize(innerWidth, this.height, false); this.composer.setPixelRatio(this.renderer.getPixelRatio()); this.composer.setSize(innerWidth, this.height);
     // A glow is soft: past 720 lines it only costs more, and shrinks.
     const high = this.height * this.renderer.getPixelRatio(), k = Math.min(1, 720 / high); this.bloom.setSize(innerWidth * this.renderer.getPixelRatio() * k, high * k);
