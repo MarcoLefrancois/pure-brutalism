@@ -87,9 +87,19 @@
   <div class="foot"><button id="change-cards" class="btn-secondary">PLAYER CARDS</button><button id="change-done" class="btn-primary">PLAY ON</button></div>
 </section>
 <section id="card" role="dialog" aria-labelledby="card-name" hidden>
-  <div class="who panel-steel"><div class="frame"><img id="card-face" alt=""><span id="card-number" aria-hidden="true"></span></div><h2 id="card-name"></h2><p id="card-role"></p><p id="card-where"></p><p id="card-line"></p><p id="card-career"></p></div>
-  <div class="what panel-steel"><div class="fit"><i id="card-energy"></i><span id="card-left"></span><span id="card-state"></span></div><div id="card-stats"></div><p id="card-says" aria-live="polite"></p><p id="card-implant"></p></div>
-  <div class="foot"><button id="card-prev" class="btn-secondary" aria-label="Previous man">‹</button><span id="card-at"></span><button id="card-next" class="btn-secondary" aria-label="Next man">›</button><button id="card-close" class="btn-primary">CLOSE</button></div>
+  <header><b>PLAYER INSPECTION</b><small>Unit telemetry &amp; bio-mechanics</small><span id="card-club"></span><i class="logo"></i></header>
+  <div class="who bolted">
+    <div class="banner"><i class="logo"></i><b id="card-team"></b><small id="card-motto"></small></div>
+    <div class="frame"><img id="card-face" alt=""><span id="card-number" aria-hidden="true"></span></div>
+    <h2 id="card-name"></h2>
+    <div class="file"><p id="card-role"></p><p id="card-from"></p><p id="card-line"></p><p id="card-where"></p><p id="card-career"></p><b id="card-post"></b><div id="card-play"></div></div>
+  </div>
+  <div class="what bolted">
+    <div class="fit part"><b id="card-left"></b><span id="card-state"></span><i id="card-energy"></i></div>
+    <div class="part"><h3>ATTRIBUTES</h3><div id="card-stats"></div><p id="card-says" aria-live="polite"></p></div>
+    <div class="part"><h3>CYBER-CLINIC IMPLANT</h3><div id="card-implant"></div></div>
+  </div>
+  <div class="foot"><div class="pages"><button id="card-prev" class="btn-secondary" aria-label="Previous man">‹</button><span id="card-at"></span><button id="card-next" class="btn-secondary" aria-label="Next man">›</button></div><button id="card-close" class="btn-primary">CLOSE</button></div>
 </section>
 <section id="halt" role="dialog" aria-labelledby="halt-title" hidden>
   <header id="halt-score"></header>
