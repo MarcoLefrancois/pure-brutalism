@@ -39,7 +39,9 @@ import { OVERHEAD, turned } from './overhead';
 import { LinkUps } from './linkups';
 import { Halt, type Scene } from './halt';
 import { Menu, type Setting } from './menu';
+import { pads } from './pads';
 import { Meter } from './meter';
+import { NOTCH, forceOf } from './force';
 import { Feed, FeedView, type Item } from './feed';
 import { OVERLOAD_COLORS, Overloads } from './overloads';
 import { LOOT_COLORS, LootView } from './loot';
@@ -87,6 +89,7 @@ const sound = new Sound(), debris = new Debris(stage.scene), sparks = new Sparks
 sound.prepare();
 /** What the person plays with, and which button does what. */
 const setup: Setup = { play: 'auto', binds: defaults() };
+$('force').style.setProperty('--notch', `${NOTCH * 100}%`);
 const controls = new Controls(() => { sound.unlock(); }, setup);
 const touch = controls.touch = new Touch({ mode: () => seat(), any: () => sound.unlock() });
 /** The picture leaves the thumbs their own ground, when the phone stands up. */
@@ -365,8 +368,9 @@ function draw(dt: number, a: number, pace = 1): void {
   marker.visible = aim.visible = match.active >= 0;
   holder.visible = !!owner; if (owner) holder.position.set(figures[owner.id].root.position.x, 0.025, figures[owner.id].root.position.z);
   marker.position.set(me.x, 0.03, me.z); aim.position.set(me.x + p0.fx * 1.5, 0.12, me.z + p0.fy * 1.5); aim.rotation.z = -Math.atan2(p0.fx, p0.fy);
-  // The arrow grows with the shot, and the button and the name fill up.
-  const wind = match.ball.owner === match.active && match.active >= 0 && match.phase === 'play' ? powerOf(p0.strikeHeld) : 0; aim.scale.set(1 + wind * 0.6, 1 + wind * 2.4, 1); document.body.style.setProperty('--wind', `${Math.round(wind * 100)}%`); document.body.classList.toggle('winding', wind > 0); document.body.classList.toggle('full', wind === 1);
+  // The arrow grows with the shot. The meter under the name, and the button on a phone, fill up for a shot and a pass.
+  const wind = match.ball.owner === match.active && match.active >= 0 && match.phase === 'play' ? powerOf(p0.strikeHeld) : 0; aim.scale.set(1 + wind * 0.6, 1 + wind * 2.4, 1); const force = forceOf(match, tuning), bar = $('force'); bar.hidden = !force; document.body.classList.toggle('winding', force?.kind === 'shot'); document.body.classList.toggle('lofting', force?.kind === 'pass');
+  if (force) { document.body.style.setProperty('--wind', `${Math.round(force.fill * 100)}%`); bar.dataset.kind = force.kind; bar.dataset.full = String(force.fill === 1); bar.dataset.shutter = force.shutter ?? ''; }
   truth.lerpVectors(prev.b, now.b, a); truth.y += BALL_R;
   if (carry.by !== match.ball.owner) { carry.by = match.ball.owner; carry.slack.copy(carry.off); carry.hold = 0; carry.at = carry.side; }
   carry.hold += (+tucked - carry.hold) * (1 - Math.exp(-fdt * (tucked ? 12 : 26))); carry.at += (carry.side - carry.at) * (1 - Math.exp(-fdt * 11)); carry.slack.multiplyScalar(Math.exp(-fdt * 24));
@@ -431,8 +435,8 @@ function draw(dt: number, a: number, pace = 1): void {
   stage.lens(34 + 10 * come + 14 * low - (34 - (secret ? WHOLE : OVERHEAD.fov)) * above, secret ? 0 : THREE.MathUtils.lerp(1.5, across, above)); stage.camera.position.copy(eye); stage.camera.lookAt(look); stage.camera.updateMatrixWorld();
   marker.visible &&= !wide; aim.visible &&= !wide; holder.visible &&= !wide;
   const tag = $('tag'); tag.hidden = wide || match.active < 0; tagAt.set(me.x + 1.5 * above, 3.75 * (1 - above) + me.y * 0.9, me.z).project(stage.camera);
-  tag.style.transform = `translate(${(((tagAt.x + 1) / 2) * innerWidth).toFixed(1)}px, ${(((1 - tagAt.y) / 2) * stage.height).toFixed(1)}px) translate(-50%, -100%)`; const mine = match.links[0]; put('tag', mine?.kind === SHOWSTOPPER && mine.a === match.active ? 'Strike it!' : offer ? `${touch.on ? '' : `${written('link')} · `}${MOVES[offer.kind]}` : p0.name ?? p0.role); tag.classList.toggle('offer', !!offer || (mine?.kind === SHOWSTOPPER && mine.a === match.active));
-  hunted(wide); if (touch.on) { const ours = owner && owner.id === match.active; const bend = bending(match, match.active); touch.label(ours ? 'Pass' : bend ? 'Curve' : 'Tackle', ours ? 'Shoot' : bend ? 'Curve' : 'Slide', !ours && !bend, offer ? MOVES[offer.kind] : ''); touch.teach((match.phase === 'play' || match.phase === 'kickoff') && !wide && !demo); }
+  tag.style.transform = `translate(${(((tagAt.x + 1) / 2) * innerWidth).toFixed(1)}px, ${(((1 - tagAt.y) / 2) * stage.height).toFixed(1)}px) translate(-50%, -100%)`; const mine = match.links[0]; put('tag-text', mine?.kind === SHOWSTOPPER && mine.a === match.active ? 'Strike it!' : offer ? `${touch.on ? '' : `${written('link')} · `}${MOVES[offer.kind]}` : p0.name ?? p0.role); tag.classList.toggle('offer', !!offer || (mine?.kind === SHOWSTOPPER && mine.a === match.active));
+  hunted(wide); if (touch.on) { const ours = owner && owner.id === match.active; const bend = bending(match, match.active); touch.label(ours ? 'Pass' : bend ? 'Curve' : 'Slide', ours ? 'Shoot' : bend ? 'Curve' : 'Tackle', !ours && !bend, offer ? MOVES[offer.kind] : ''); touch.teach((match.phase === 'play' || match.phase === 'kickoff') && !wide && !demo); }
   const left = p0.energy / ENERGY.full; $('energy').style.transform = `scaleX(${left})`; $('stamina').style.transform = `scaleX(${left * Math.min(1, p0.stamina / breathOf(p0))})`; $('energy').parentElement!.dataset.state = p0.energy < ENERGY.low ? 'low' : p0.energy < ENERGY.tires ? 'tired' : ''; $('who').textContent = label(lead); $('worn').textContent = p0.piece === undefined ? '' : `${PIECES[p0.piece].name}: ${PIECES[p0.piece].says.toLowerCase()}`;
   board();
   stage.animate(fdt); stage.render();
@@ -494,7 +498,7 @@ function frame(t: number): void {
   while (bank >= TICK && n++ < 6) { tick(); bank -= TICK; }
   if (n > 6) bank = 0;
   const hand = controls.device; if (hand !== holding) { holding = hand; hint(); }
-  if (school) { const [pass, shoot, link] = (['pass', 'shoot', 'link'] as const).map(written); lesson.draw(school, hand, hand === 'touch' ? undefined : [pass, shoot, pass, shoot, link]); } else lesson.draw(undefined, hand);
+  if (school) { const [pass, shoot, link] = (['pass', 'shoot', 'link'] as const).map(written); lesson.draw(school, hand, hand === 'touch' ? undefined : [pass, shoot, shoot, pass, link]); } else lesson.draw(undefined, hand);
   if (school?.done && !(saved.drills >> drill & 1)) { saved.drills |= 1 << drill; keep(); sound.clock(true); stage.crowd.excite(1.6); }
   if (school?.finished) { drill++; again(); }
   if (hintLeft > 0 && match.phase === 'play') { hintLeft -= dt; if (hintLeft <= 0) hint(); }
@@ -596,7 +600,7 @@ const settings: Setting[] = [
 writeRules($('rules'));
 const news = new News($('news'), $('new'), $('older'), $('newer'), () => localStorage);
 /** CONTROLS, on the title screen and in the pause. */
-const keys = new Keys(setup, { pads: () => navigator.getGamepads().filter((g): g is Gamepad => !!g?.connected), keep: () => keep(), paint: () => { menu.paint(); halt.paint(); }, press: () => sound.tackle(false, 0.7), tick: () => sound.step(1.3, 0.8), touch: () => touch.on });
+const keys = new Keys(setup, { pads, keep: () => keep(), paint: () => { menu.paint(); halt.paint(); }, press: () => sound.tackle(false, 0.7), tick: () => sound.step(1.3, 0.8), touch: () => touch.on });
 const lists = { controls: () => keys.rows(), keys: () => { $('lag').textContent = lag.text; const d = controls.device; keys.open(d === 'pad' ? 'pad' : 'keys'); } };
 const menu = new Menu(settings, { ...lists, start: () => open('lineup'), season: () => { const s = held ?? shelf.read(); if (s && s !== 'lost') resume(s); else { season = undefined; open('season'); } }, watch: () => open('lineup', true), train: () => { fill(); const next = DRILLS.findIndex((_, i) => !(saved.drills >> i & 1)); open('match', false, next); }, news, tick: () => { sound.unlock(); sound.step(1.3, 0.8); }, press: () => { sound.unlock(); sound.tackle(false, 0.7); } });
 /** The difficulty is set at the kick-off: it is not offered in the middle of a match. */
@@ -664,6 +668,8 @@ $('t-bench').onclick = () => { if (!demo && !paused && match.phase !== 'over') c
 // A finger after the last whistle calls the numbers, as Space would.
 document.addEventListener('pointerup', (e) => { if (!touch.on || (e.target as HTMLElement).closest('button') || screens.now !== 'match' || match.phase !== 'over') return; skip(); });
 // A call, a message, another app: the match waits.
+// Another window in front: the gamepad is not ours any more, and nobody plays on without it.
+addEventListener('blur', () => { if (!demo && controls.device === 'pad') pause(true); });
 document.addEventListener('visibilitychange', () => { if (document.hidden) pause(true); else if (screens.now === 'title') void news.check(); });
 addEventListener('gamepaddisconnected', () => { if (holding === 'pad') pause(true); });
 

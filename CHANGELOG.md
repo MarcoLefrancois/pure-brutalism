@@ -6,6 +6,23 @@ What a player can notice, the newest version first. The game reads this file: WH
 - Five lines at most per version, 110 characters at most per line, so that a version fits on a phone.
 - Versions up to 0.4.5 were numbered afterwards, on 2026-12-23: several publications of the same hours share one.
 
+## 0.6.13 · 2026-12-24 · Over the wall
+- A lob goes higher and farther the longer you hold PASS. Held long enough, it clears the steel shutters.
+- It now comes down on the man you look at: a short hold finds a near one, a long hold a far one.
+- A force meter under the name of your man, for passes and for shots. Past the notch, the pass goes up.
+- With a shutter in the way, the meter is red while the ball would hit it, and says OVER once it clears.
+- A high lob also flies over the pylons.
+
+## 0.6.12 · 2026-12-24 · Two buttons, swapped
+- Without the ball, PASS now slides and SHOOT now tackles. It was the other way round.
+- Same on the keyboard, the mouse, the gamepad and the phone. Buttons you chose yourself stay where they are.
+- A tackle about to miss can still go to the floor: press PASS on the way.
+
+## 0.6.11 · 2026-12-24 · Hands off
+- The game only hears your gamepad when its window is in front. Play something else, it stays where it was.
+- You play with a gamepad and go to another window: the match pauses.
+- Back in the game, a button you still hold does nothing until you let go.
+
 ## 0.6.10 · 2026-12-24 · The desk
 - LOCKER ROOM: one man on THE DESK, with his numbers, his state and the three places for an implant.
 - Only one place is for his trade. The two others stay shut: still one implant for each man.

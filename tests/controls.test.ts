@@ -23,10 +23,10 @@ describe('the stick', () => {
   it('goes straight when it is pushed straight: a shot down the middle picks no corner', () => { expect(tilt(0.95, 0.08).y).toBe(0); expect(tilt(-0.05, -0.9).x).toBe(0); expect(tilt(0.8, 0.4).y).toBeGreaterThan(0); });
 });
 describe('one of the two, or both', () => {
-  let on: Record<string, ((e: object) => void)[]>, pads: ({ index: number; connected: boolean; id: string; axes: number[]; buttons: { pressed: boolean }[] } | null)[];
+  let front = true, on: Record<string, ((e: object) => void)[]>, pads: ({ index: number; connected: boolean; id: string; axes: number[]; buttons: { pressed: boolean }[] } | null)[];
   const pad = (index = 0) => ({ index, connected: true, id: SONY, axes: [0, 0, 0, 0], buttons: Array.from({ length: 18 }, () => ({ pressed: false })) });
   const press = (code: string) => on.keydown.forEach((f) => f({ code, target: null, repeat: false, preventDefault() {} })), make = (play: Setup['play']) => new Controls(() => {}, { play, binds: defaults() });
-  beforeEach(() => { on = {}; pads = [null, pad(1)]; vi.stubGlobal('addEventListener', (t: string, f: (e: object) => void) => (on[t] ??= []).push(f)); vi.stubGlobal('navigator', { getGamepads: () => pads }); vi.stubGlobal('document', { body: { dataset: { screen: 'match' } } }); vi.stubGlobal('HTMLInputElement', class {}); });
+  beforeEach(() => { front = true; on = {}; pads = [null, pad(1)]; vi.stubGlobal('addEventListener', (t: string, f: (e: object) => void) => (on[t] ??= []).push(f)); vi.stubGlobal('navigator', { getGamepads: () => pads }); vi.stubGlobal('document', { hasFocus: () => front, body: { dataset: { screen: 'match' } } }); vi.stubGlobal('HTMLInputElement', class {}); });
   afterEach(() => vi.unstubAllGlobals());
   it('keeps the keyboard out once the gamepad is chosen', () => { const c = make('pad'); press('Space'); expect(c.read().fire).toBe(false); expect(c.device).toBe('pad'); pads[1]!.buttons[0].pressed = true; expect(c.read().fire).toBe(true); });
   it('keeps the gamepad out once the keyboard is chosen', () => { const c = make('keys'); pads[1]!.buttons[0].pressed = true; pads[1]!.axes[0] = 1; expect(c.read()).toMatchObject({ fire: false, x: 0 }); expect(c.pad()).toBeUndefined(); press('Space'); expect(c.read().fire).toBe(true); });
@@ -35,5 +35,10 @@ describe('one of the two, or both', () => {
   it('never loses a tap that came and went between two ticks', () => { const c = make('auto'); pads[1]!.buttons[0].pressed = true; c.poll(); pads[1]!.buttons[0].pressed = false; c.poll(); expect(c.read().fire).toBe(true); expect(c.read().fire).toBe(false); });
   it('does not play the button that closed a menu until it is let go', () => { const c = make('auto'), b = pads[1]!.buttons[0]; b.pressed = true; c.poll(); c.drop(); expect(c.read().fire).toBe(false); expect(c.read().fire).toBe(false); b.pressed = false; c.poll(); b.pressed = true; expect(c.read().fire).toBe(true); });
   it('follows the gamepad that is being pressed', () => { pads.push(pad(2)); const c = make('auto'); c.poll(); expect(c.pad()!.index).toBe(1); pads[2]!.buttons[3].pressed = true; expect(c.read().link).toBe(true); expect(c.pad()!.index).toBe(2); });
+  it('does not hear the gamepad while another window is in front, nor a button still held on the way back', () => {
+    const c = make('auto'), g = pads[1]!, b = g.buttons[0]; b.pressed = true; expect(c.read().fire).toBe(true); front = false; g.axes[0] = 1; expect(c.pad()).toBeUndefined(); expect(c.read()).toMatchObject({ fire: false, x: 0 }); expect(c.device).toBe('pad');
+    front = true; expect(c.read().fire).toBe(false); b.pressed = false; expect(c.read().x).toBe(1); b.pressed = true; expect(c.read().fire).toBe(true);
+  });
+  it('keeps the same gamepad in hand after a look at another window', () => { pads.push(pad(2)); const c = make('auto'); pads[2]!.buttons[3].pressed = true; c.poll(); pads[2]!.buttons[3].pressed = false; front = false; c.poll(); front = true; expect(c.pad()!.index).toBe(2); });
   it('moves with the cross, unless the cross was given something else', () => { const c = make('auto'); pads[1]!.buttons[15].pressed = true; expect(c.read().x).toBe(1); c.setup.binds.pad = rebind(c.setup.binds.pad, 'link', 'B15')!; expect(c.read()).toMatchObject({ x: 0, link: true }); });
 });
