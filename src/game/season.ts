@@ -426,10 +426,14 @@ export class Table {
     // The nearest button that way, straight ahead first.
     // Measured from edge to edge: between centres, a wide button is far from the one right beside it. Centres only settle a tie.
     const r = c.getBoundingClientRect(), flat = a === 'left' || a === 'right';
-    const to = l.filter((b) => b !== c).map((b) => { const q = b.getBoundingClientRect(), on = { up: r.top - q.bottom, down: q.top - r.bottom, left: r.left - q.right, right: q.left - r.right }[a];
+    // Among the clubs, left and right stay in their row: from START, left is BACK, not a club.
+    const club = (b: HTMLElement) => b.classList.contains('club-card'), apart = (b: HTMLElement) => this.view === 'choose' && club(c) !== club(b);
+    const to = l.filter((b) => b !== c && !(flat && apart(b))).map((b) => { const q = b.getBoundingClientRect(), on = { up: r.top - q.bottom, down: q.top - r.bottom, left: r.left - q.right, right: q.left - r.right }[a];
       const off = Math.max(0, flat ? Math.max(q.top - r.bottom, r.top - q.bottom) : Math.max(q.left - r.right, r.left - q.right)), tie = Math.abs(flat ? q.top + q.height / 2 - r.top - r.height / 2 : q.left + q.width / 2 - r.left - r.width / 2);
       return { b, on, far: on + off * 2 + tie / 100 }; }).filter((q) => q.on > -4).sort((p, q) => p.far - q.far)[0];
-    if (to) this.mark(to.b);
+    if (!to) return;
+    // From the clubs to the buttons under them, the choice is kept: down goes to START, never to BACK, and up goes back to the club chosen.
+    this.mark(apart(to.b) ? l.find((b) => (club(c) ? b.matches('#season-acts .btn-primary') : b.dataset.key === `c${this.chosen}`)) ?? to.b : to.b);
   }
   key(e: KeyboardEvent): void { const a = actionOf(e); if (a) this.act(a); }
   pad(g: Gamepad | undefined, now: number): void { const a = this.stick.read(g, now); if (a) this.act(a); }
