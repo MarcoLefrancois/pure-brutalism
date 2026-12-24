@@ -18,6 +18,7 @@ import { Sound } from './audio';
 import { Controls, type Setup } from './controls';
 import { defaults, honestBinds, honestPlay, namesOf, type Act } from './bindings';
 import { Keys } from './keys';
+import { Lag } from './lag';
 import { Figure, type Pose } from './figure';
 import { portrait } from './sculpt';
 import { Debris } from './fx';
@@ -478,7 +479,7 @@ function frame(t: number): void {
   if (match.phase === 'over' && !halt.on && performance.now() - whistled > 2600) halt.finish(scene());
   ease(ms);
   if (arrival > 0) { if (controls.pad()?.buttons.some((b) => b.pressed)) cut(); arrival = Math.max(0, arrival - dt); document.body.classList.toggle('arrival', arrival > 0); draw(dt, 0); return; }
-  controls.poll(); const pace = impact.pace(dt, match.freeze > 0); bank += dt * pace * SPEEDS[saved.speed].rate; let n = 0;
+  controls.poll(); if (match.phase === 'play' && !demo) lag.feed(ms, controls.pad()); const pace = impact.pace(dt, match.freeze > 0); bank += dt * pace * SPEEDS[saved.speed].rate; let n = 0;
   while (bank >= TICK && n++ < 6) { tick(); bank -= TICK; }
   if (n > 6) bank = 0;
   const hand = controls.device; if (hand !== holding) { holding = hand; hint(); }
@@ -490,7 +491,7 @@ function frame(t: number): void {
 }
 /** The first of the buttons for that, as it is written on what the person holds. */
 const written = (a: Act): string => { const pad = controls.device === 'pad'; return namesOf(setup.binds[pad ? 'pad' : 'keys'][a].slice(0, 1), keys.pad); };
-let holding = '';
+let holding = ''; const lag = new Lag();
 /** The bar of keys follows `hintLeft`, and what the person holds. */
 function hint(): void { const off = hintLeft <= 0; if (!off) document.querySelectorAll<HTMLElement>('#hint [data-act]').forEach((k) => { const a = k.dataset.act!, pad = controls.device === 'pad'; k.textContent = a === 'move' ? (pad ? 'Left stick' : [...new Set((['up', 'left', 'down', 'right'] as const).map(written))].join(' ')) : a === 'pause' && !pad ? 'Esc' : written(a as Act); k.parentElement!.hidden = k.textContent === 'Not set'; }); $('hint').hidden = off; document.body.classList.toggle('keys', !off); }
 
@@ -545,7 +546,7 @@ function open(to: Screen, watch = false, lessonAt = -1): void {
   clearTimeout(settling);
   if (to === 'title') season = undefined;
   paused = false; halt.close(); if (to !== 'title') sound.unlock();
-  if (to === 'match') { demo = watch; hintLeft = !watch && drill < 0 && !touch.on && saved.matches < HINT.matches ? HINT.lasts : 0; if (hintLeft) { saved.matches++; keep(); } hint(); reset(); stage.dry(); stage.crowd.excite(1); sound.clock(true); if (drill < 0 && !secret && !matchMedia('(prefers-reduced-motion: reduce)').matches) { arrival = ARRIVAL.lasts; document.body.classList.add('arrival'); } figures.forEach((f, i) => { f.root.rotation.y = Math.atan2(match.players[i].fx, match.players[i].fy); }); }
+  if (to === 'match') { demo = watch; hintLeft = !watch && drill < 0 && !touch.on && saved.matches < HINT.matches ? HINT.lasts : 0; if (!watch) lag.clear(); if (hintLeft) { saved.matches++; keep(); } hint(); reset(); stage.dry(); stage.crowd.excite(1); sound.clock(true); if (drill < 0 && !secret && !matchMedia('(prefers-reduced-motion: reduce)').matches) { arrival = ARRIVAL.lasts; document.body.classList.add('arrival'); } figures.forEach((f, i) => { f.root.rotation.y = Math.atan2(match.players[i].fx, match.players[i].fy); }); }
   marker.visible = aim.visible = holder.visible = trail.visible = to === 'match'; $('tag').hidden = true;
   if (to !== 'match') { record(); demo = false; overloads.clear(); lootView.clear(); gantry.park(); reset(); stage.wear.reset(0.5); figures.forEach((f) => { f.root.position.y = 0; }); }
   if (to === 'rival') figures.forEach((f) => f.cover());
@@ -579,7 +580,7 @@ writeRules($('rules'));
 const news = new News($('news'), $('new'), $('older'), $('newer'), () => localStorage);
 /** CONTROLS, on the title screen and in the pause. */
 const keys = new Keys(setup, { pads: () => navigator.getGamepads().filter((g): g is Gamepad => !!g?.connected), keep: () => keep(), paint: () => { menu.paint(); halt.paint(); }, press: () => sound.tackle(false, 0.7), tick: () => sound.step(1.3, 0.8), touch: () => touch.on });
-const lists = { controls: () => keys.rows(), keys: () => { const d = controls.device; keys.open(d === 'pad' ? 'pad' : 'keys'); } };
+const lists = { controls: () => keys.rows(), keys: () => { $('lag').textContent = lag.text; const d = controls.device; keys.open(d === 'pad' ? 'pad' : 'keys'); } };
 const menu = new Menu(settings, { ...lists, start: () => open('lineup'), season: () => { const s = shelf.read(); if (s && s !== 'lost') resume(s); else { season = undefined; open('season'); } }, watch: () => open('lineup', true), train: () => { fill(); const next = DRILLS.findIndex((_, i) => !(saved.drills >> i & 1)); open('match', false, next); }, news, tick: () => { sound.unlock(); sound.step(1.3, 0.8); }, press: () => { sound.unlock(); sound.tackle(false, 0.7); } });
 /** The difficulty is set at the kick-off: it is not offered in the middle of a match. */
 const halt = new Halt(settings.filter((s) => s.name !== 'Difficulty'), {
