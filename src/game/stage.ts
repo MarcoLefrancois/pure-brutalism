@@ -93,7 +93,7 @@ function floorArt(standing: boolean, worn: boolean, house: House): THREE.CanvasT
     const line = (color: string, w: number, path: () => void) => { g.strokeStyle = color; g.lineWidth = w * S; g.beginPath(); path(); g.stroke(); };
     // The club's emblem, almost walked away
     g.save(); g.translate(W / 2, H / 2); if (standing) g.rotate(Math.PI / 2); g.globalAlpha = worn ? 0.5 : 0.85; g.fillStyle = house.wheel; gear(g, 0, 0, 7.6 * S, 18); g.globalAlpha = 1; g.fillStyle = stuff?.hollow ?? '#454645'; g.beginPath(); g.arc(0, 0, 5.7 * S, 0, 7); g.fill();
-    g.globalAlpha = worn ? 0.55 : 0.9; g.fillStyle = house.mark; house.emblem(g, S);
+    g.globalAlpha = worn ? 0.55 : 0.9; g.fillStyle = house.mark; stamp(g, house.club, 0, -0.75 * S, 7 * S, house.mark);
     g.globalAlpha = 0.8; g.fillStyle = LINE; g.font = `${1.5 * S}px ${HEAVY}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('2075', 0, 4.1 * S); g.restore();
     g.globalAlpha = worn ? 0.85 : 1; line(LINE, 0.16, () => g.arc(W / 2, H / 2, 5.7 * S, 0, 7)); line(YARD, 0.18, () => g.arc(W / 2, H / 2, 8.1 * S, 0, 7));
     line(LINE, 0.18, () => { g.moveTo(W / 2, 0); g.lineTo(W / 2, H / 2 - 8.1 * S); g.moveTo(W / 2, H / 2 + 8.1 * S); g.lineTo(W / 2, H); });
@@ -153,7 +153,7 @@ const brick = () => canvas(512, 512, (g) => {
 const masonry = (h: House) => { const m = h.air.matter; return m === 'plate' ? brick() : canvas(512, 512, (g) => MASONRY[m].draw(g, dice(5)), MASONRY[m].tiles); };
 /** `house`: the board carries the name of the club, between two logos. */
 const board = (text: string, ink: string, paper: string, house?: House, w = 1024, size = 100) => canvas(w, 128, (g) => {
-  g.fillStyle = paper; g.fillRect(0, 0, w, 128); g.fillStyle = ink; g.font = `${size}px ${HEAVY}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, w / 2, 68, house ? w - 290 : w * 0.94); if (house) for (const x of [76, w - 76]) stamp(g, house, x, 64, 96, ink);
+  g.fillStyle = paper; g.fillRect(0, 0, w, 128); g.fillStyle = ink; g.font = `${size}px ${HEAVY}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, w / 2, 68, house ? w - 290 : w * 0.94); if (house) for (const x of [76, w - 76]) stamp(g, house.club, x, 64, 108, ink);
   const rnd = dice(text.length * 91 + 7); g.fillStyle = paper; for (let i = 0; i < 90; i++) g.fillRect(rnd() * w, rnd() * 128, rnd() * 16, 1 + rnd() * 3);
 });
 
@@ -359,7 +359,7 @@ export class Stage {
     const s = this.scene, iron = new THREE.MeshStandardMaterial({ name: 'iron', color: 0x2f3238, roughness: 0.6, metalness: 0.5 }); this.bare.hall.push(iron);
     const wall = new THREE.Mesh(new THREE.PlaneGeometry(130, 32), new THREE.MeshStandardMaterial({ map: masonry(HOUSES.BOILERMEN), color: 0xa89a92, roughness: 1 })); wall.position.set(0, 14, -34); s.add(wall); this.dress.push([wall.material, masonry]);
     for (const k of [-1, 1]) { const w = wall.clone(); w.position.set(k * 50, 14, 0); w.rotation.y = (-k * Math.PI) / 2; s.add(w); }
-    const neon = (h: House) => canvas(1200, 184, (g) => { g.fillStyle = '#120d08'; g.fillRect(0, 0, 1200, 184); g.fillStyle = h.air.neon; g.font = `150px ${HEAVY}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(h.hall, 600, 98, 820); for (const x of [96, 1104]) stamp(g, h, x, 92, 136, h.air.neon); });
+    const neon = (h: House) => canvas(1200, 184, (g) => { g.fillStyle = '#120d08'; g.fillRect(0, 0, 1200, 184); g.fillStyle = h.air.neon; g.font = `150px ${HEAVY}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(h.hall, 600, 98, 820); for (const x of [96, 1104]) stamp(g, h.club, x, 92, 146, h.air.neon); });
     const sign = new THREE.Mesh(new THREE.PlaneGeometry(15, 2.3), new THREE.MeshBasicMaterial({ map: neon(HOUSES.BOILERMEN) })); this.dress.push([sign.material, neon]); sign.position.set(0, 13.4, -26); s.add(sign); this.sign = sign; this.box(15.5, 2.8, 0.2, 0, 13.4, -26.15, iron);
     // Lamps and their shafts of light
     const shaft = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { tone: this.beam },
@@ -378,7 +378,7 @@ export class Stage {
     // Banners hung over the terrace
     HOUSES.BOILERMEN.banners.forEach((_, i) => {
       const cloth = (h: House) => { const [t, ink, paper] = h.banners[i];
-      return canvas(192, 620, (g) => { g.fillStyle = paper; g.fillRect(0, 0, 192, 620); g.fillStyle = ink; g.fillRect(0, 0, 192, 14); g.fillRect(0, 606, 192, 14); stamp(g, h, 96, 104, 144, ink); g.translate(96, 396); g.rotate(-Math.PI / 2); g.font = `128px ${HEAVY}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(t, 0, 6, 390); }); };
+      return canvas(192, 620, (g) => { g.fillStyle = paper; g.fillRect(0, 0, 192, 620); g.fillStyle = ink; g.fillRect(0, 0, 192, 14); g.fillRect(0, 606, 192, 14); stamp(g, h.club, 96, 104, 156, ink); g.translate(96, 396); g.rotate(-Math.PI / 2); g.font = `128px ${HEAVY}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(t, 0, 6, 390); }); };
       const m = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 8.4), new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, roughness: 1, map: cloth(HOUSES.BOILERMEN) })); this.dress.push([m.material, cloth]);
       m.position.set([-29, -15, 15, 29][i], 14.6, -27.4); s.add(m);
     });

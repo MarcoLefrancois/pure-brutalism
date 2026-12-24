@@ -1,18 +1,23 @@
 import { describe, expect, it } from 'vitest';
 import { CLUBS } from '../src/core/squads';
-import { badge, badgeOf } from '../src/game/crest';
+import { badge, badgeOf, painted, stamp } from '../src/game/crest';
+import { EMBLEMS } from '../src/game/emblems';
 import { hooded } from '../src/game/blind';
-import { HOUSES, type Club } from '../src/game/houses';
+import type { Club } from '../src/game/houses';
 import { mottoOf } from '../src/game/versus';
 
 const all = CLUBS.map((_, i) => i);
 /** A sheet that only writes down what it is asked. */
-function drawing(club: Club): string {
+function drawing(club: Club, size: number): string {
   const said: string[] = [], g = new Proxy({} as Record<string, unknown>, { get: (o, k) => (k in o ? o[k as string] : (...a: unknown[]) => { said.push(`${String(k)}(${a.map((v) => (typeof v === 'number' ? v.toFixed(2) : v)).join()})`); }), set: (o, k, v) => { o[k as string] = v; return true; } });
-  HOUSES[club].emblem(g as unknown as CanvasRenderingContext2D, 1); return said.join(';');
+  stamp(g as unknown as CanvasRenderingContext2D, club, 0, 0, size, '#fff'); return said.join(';');
 }
 describe('the identity of a club', () => {
-  it('has a logo of its own for each', () => { const l = all.map((c) => drawing(CLUBS[c].short as Club)); expect(new Set(l).size).toBe(CLUBS.length); for (const d of l) expect(d).toMatch(/fill|stroke/); });
+  it('has a logo of its own for each', () => { for (const size of [20, 200]) { const l = all.map((c) => drawing(CLUBS[c].short as Club, size)); expect(new Set(l).size).toBe(CLUBS.length); for (const d of l) expect(d).toMatch(/lineTo.*fill\(evenodd\)/); } });
+  it('fits its square, and is simpler when it is small', () => {
+    for (const c of all) { const e = EMBLEMS[CLUBS[c].short as Club]; expect(e.plain.length).toBeLessThan(e.fine.length); for (const l of [e.fine, e.plain]) { const n = l.split(/[| ]/).map(Number); expect(n.every(Number.isFinite)).toBe(true); expect(Math.max(...n.map(Math.abs))).toBeLessThanOrEqual(504); } }
+  });
+  it('has its painting on the site', () => { const there = Object.keys(import.meta.glob('../public/logos/*.webp')); for (const c of all) expect(there).toContain(`../public${painted(CLUBS[c].short as Club).slice(1)}`); });
   it('has a motto of its own for each, short enough for a phone', () => { const l = all.map(mottoOf); expect(new Set(l).size).toBe(CLUBS.length); for (const m of l) { expect(m).toMatch(/\.$/); expect(m.length).toBeLessThanOrEqual(26); } });
   it('gives no logo away in a blind test', () => {
     const e = { dataset: { club: '3' } } as unknown as HTMLElement;

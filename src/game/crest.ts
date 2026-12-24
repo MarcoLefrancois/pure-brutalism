@@ -1,27 +1,24 @@
 import * as THREE from 'three';
 import { CLUBS } from '../core/squads';
 import { CLUB_COLOURS, css } from './colours';
-import { HOUSES, type Club, type House } from './houses';
+import { EMBLEMS } from './emblems';
+import { HOUSES, type Club } from './houses';
 
-/** The logo of a club is the emblem of its floor (houses.ts), the only drawing there is of it: one colour, one shape, so that it reads at the size of a letter. */
+/** The logo of a club is Marco's drawing (emblems.ts, traced from his pictures). In one colour everywhere on the floor and in the text; painted, where there is room for it. */
 type Paper = CanvasRenderingContext2D;
-/** What the emblem covers, in its own units: each was drawn round the middle of a floor, none is quite centred. */
-const spans = new Map<House, [x: number, y: number, size: number]>();
-function spanOf(house: House): [number, number, number] {
-  let s = spans.get(house); if (s) return s;
-  const n = 120, k = 12, c = document.createElement('canvas'); c.width = c.height = n; const g = c.getContext('2d', { willReadFrequently: true })!; g.translate(n / 2, n / 2); g.fillStyle = '#fff'; house.emblem(g, k);
-  const d = g.getImageData(0, 0, n, n).data; let x0 = n, x1 = 0, y0 = n, y1 = 0;
-  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (d[(y * n + x) * 4 + 3] > 60) { x0 = Math.min(x0, x); x1 = Math.max(x1, x + 1); y0 = Math.min(y0, y); y1 = Math.max(y1, y + 1); }
-  spans.set(house, (s = [((x0 + x1) / 2 - n / 2) / k, ((y0 + y1) / 2 - n / 2) / k, Math.max(x1 - x0, y1 - y0) / k])); return s;
+const read = (line: string): number[][][] => line.split('|').map((l) => { const n = l.split(' ').map(Number), p: number[][] = []; for (let i = 0; i < n.length; i += 2) p.push([n[i], n[i + 1]]); return p; });
+const lines = new Map<string, number[][][]>();
+/** The logo in a square of `size` round this point. Under a hundred pixels the rivets and the cracks are only dirt: the plain drawing takes over. */
+export function stamp(g: Paper, club: Club, x: number, y: number, size: number, ink: string): void {
+  const how = size < 100 ? 'plain' : 'fine', key = club + how, k = size / 1000; let l = lines.get(key); if (!l) lines.set(key, (l = read(EMBLEMS[club][how])));
+  g.save(); g.translate(x, y); g.fillStyle = ink; g.beginPath(); for (const p of l) { p.forEach(([a, b], i) => (i ? g.lineTo(a * k, b * k) : g.moveTo(a * k, b * k))); g.closePath(); } g.fill('evenodd'); g.restore();
 }
-/** The logo in a square of `size` round this point. */
-export function stamp(g: Paper, house: House, x: number, y: number, size: number, ink: string): void {
-  const [cx, cy, wide] = spanOf(house), S = size / wide; g.save(); g.translate(x - cx * S, y - cy * S); g.fillStyle = ink; house.emblem(g, S); g.restore();
-}
+/** The painted logo, cut out. */
+export const painted = (club: Club): string => `./logos/${club.toLowerCase()}.webp`;
 const square = (n: number, draw: (g: Paper) => void): HTMLCanvasElement => { const c = document.createElement('canvas'); c.width = c.height = n; draw(c.getContext('2d')!); return c; };
 
-/** For style.css: --crest-0 to --crest-5, in the order of CLUBS. Masks: the page gives them their colour. */
-export function paintCrests(root: HTMLElement): void { CLUBS.forEach((c, i) => root.style.setProperty(`--crest-${i}`, `url(${square(128, (g) => stamp(g, HOUSES[c.short as Club], 64, 64, 122, '#fff')).toDataURL()})`)); }
+/** For clubs.css, in the order of CLUBS: --crest-0 to --crest-5 are masks, the page gives them their colour; --logo-0 to --logo-5 are the paintings. */
+export function paintCrests(root: HTMLElement): void { CLUBS.forEach((c, i) => { const club = c.short as Club; root.style.setProperty(`--crest-${i}`, `url(${square(96, (g) => stamp(g, club, 48, 48, 94, '#fff')).toDataURL()})`); root.style.setProperty(`--logo-${i}`, `url(${new URL(painted(club), document.baseURI).href})`); }); }
 
 /** This element speaks of that club: its colour and its logo follow. Two clubs in a blind test are nobody. */
 export function badge<T extends HTMLElement>(e: T, short: string): T { const i = CLUBS.findIndex((c) => c.short === short); if (i < 0) delete e.dataset.club; else e.dataset.club = String(i); return e; }
@@ -29,8 +26,8 @@ export function badge<T extends HTMLElement>(e: T, short: string): T { const i =
 const badges = new Map<string, THREE.Texture>();
 /** The plate riveted on a shoulder: dark, with the logo and its ring in the colour of the club. Nobody's in a blind test. */
 export function badgeOf(short: string): THREE.Texture | undefined {
-  const house = HOUSES[short as Club]; if (!house) return undefined; let t = badges.get(short); if (t) return t;
-  const ink = css(CLUB_COLOURS[short as Club]);
-  t = new THREE.CanvasTexture(square(128, (g) => { g.fillStyle = '#0b0d10'; g.beginPath(); g.arc(64, 64, 62, 0, 7); g.fill(); g.strokeStyle = ink; g.lineWidth = 6; g.beginPath(); g.arc(64, 64, 57, 0, 7); g.stroke(); stamp(g, house, 64, 64, 74, ink); }));
+  const club = short as Club; if (!HOUSES[club]) return undefined; let t = badges.get(short); if (t) return t;
+  const ink = css(CLUB_COLOURS[club]);
+  t = new THREE.CanvasTexture(square(128, (g) => { g.fillStyle = '#0b0d10'; g.beginPath(); g.arc(64, 64, 62, 0, 7); g.fill(); g.strokeStyle = ink; g.lineWidth = 6; g.beginPath(); g.arc(64, 64, 57, 0, 7); g.stroke(); stamp(g, club, 64, 64, 80, ink); }));
   t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; badges.set(short, t); return t;
 }
