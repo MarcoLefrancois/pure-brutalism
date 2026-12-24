@@ -6,9 +6,16 @@ What a player can notice, the newest version first. The game reads this file: WH
 - Five lines at most per version, 110 characters at most per line, so that a version fits on a phone.
 - Versions up to 0.4.5 were numbered afterwards, on 2026-12-23: several publications of the same hours share one.
 
-## 0.6.13 · 2026-12-24 · The walk-in
+## 0.6.14 · 2026-12-24 · The walk-in
 - On a Rivalry Night and in the final, both teams walk in, their star at the point of the arrow.
 - The announcer names the nine, and says how it ended last time. Any button skips it.
+
+## 0.6.13 · 2026-12-24 · Over the wall
+- A lob goes higher and farther the longer you hold PASS. Held long enough, it clears the steel shutters.
+- It now comes down on the man you look at: a short hold finds a near one, a long hold a far one.
+- A force meter under the name of your man, for passes and for shots. Past the notch, the pass goes up.
+- With a shutter in the way, the meter is red while the ball would hit it, and says OVER once it clears.
+- A high lob also flies over the pylons.
 
 ## 0.6.12 · 2026-12-24 · Two buttons, swapped
 - Without the ball, PASS now slides and SHOOT now tackles. It was the other way round.

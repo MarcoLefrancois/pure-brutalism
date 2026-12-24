@@ -12,6 +12,8 @@ export const PLAYER_R = 0.6;
 export const BALL_R = 0.35;
 export const PYLON_R = 1.6;
 export const PYLON_BROKEN_R = 1.1;
+/** Above this the ball flies over a pylon. Only a lob a person held long enough gets there: the AI's own never do. */
+export const PYLON_TOP = 2.8;
 /**
  * What a keeper does with a ball he reaches. Nothing ever goes through him: held, beaten away wide, spilled in front of
  * him when it hits him square, or only touched with the fingers, and then it goes on, slower and bent outward.
@@ -55,7 +57,7 @@ export interface Input { x: number; y: number; fire: boolean; strike?: boolean; 
 /** A keeper's leap: sideways speed, and the height of the hands. */
 export interface Dive { vy: number; z: number; feet?: boolean }
 /** A deliberate kick from the AI: exact direction, speed in m/s. People go through FIRE and the aim assist instead. */
-export interface Kick { x: number; y: number; speed: number; lob: boolean }
+export interface Kick { x: number; y: number; speed: number; lob: boolean; /** A held lob: upward speed, and the height it leaves from. */ rise?: number; from?: number }
 export const NO_INPUT: Input = { x: 0, y: 0, fire: false, sprint: false, curve: false };
 
 /** Hits wear a player down for the match. It tells below `tires`. `slow`, `weak` and `soft`: what a spent one loses in speed, tackle force and knockback; `breath`: the sprint nobody can take away; `rest`: given back at half time; `low`: where it shows. */
@@ -450,7 +452,7 @@ function readFire(m: Match, p: Player, i: number, input: Input, t: Tuning): void
     if (!hasBall && input.dive && p.role === 'Goalkeeper') { if (input.dive.feet) slide(m, p, input); else dive(m, p, input.dive); return; }
     if (hasBall && input.kick) { kick(m, p, i, input.kick); return; }
     if (hasBall && loosed) kick(m, p, i, shotOf(m, p, input, t, powerOf(wind)));
-    else if (hasBall && released) kick(m, p, i, m.active === i ? passOf(m, p, held >= TAP, t) : instinct(m, p, held >= TAP, input, t));
+    else if (hasBall && released) kick(m, p, i, m.active === i ? passOf(m, p, held >= TAP, t, loftOf(held)) : instinct(m, p, held >= TAP, input, t));
     else if (!hasBall && (pressed || struck)) {
       const near = b.owner < 0 && p.noPickup === 0 && len(b.x - p.x, b.y - p.y) < 2.6;
       // Waiting for the return of a one-two, FIRE means strike it, however early.
@@ -467,6 +469,15 @@ function readFire(m: Match, p: Player, i: number, input: Input, t: Tuning): void
 export const STRIKE = { tap: 1, full: 1.3, late: 5, time: 28, legs: 0.4 };
 /** 0 for a tap, 1 once the shot is fully wound up. */
 export const powerOf = (held: number): number => Math.max(0, Math.min(1, (held - STRIKE.late) / STRIKE.time));
+/**
+ * The lob: PASS held past a tap goes up, and the longer the higher and the farther. `time`: ticks from the lowest to the
+ * highest. `rise` and `hand`: what the highest adds to the upward speed and to the height of the hands, so that it clears
+ * a shutter he leans on. `far`: what it adds to the throw. `near` and `long`: metres the lowest and the highest look for a
+ * mate at. `meets`: height at which it comes down to him.
+ */
+export const LOB = { from: TAP, time: 26, up: 9, hands: 1.2, rise: 3, hand: 1, far: 0.25, near: 9, long: 21, meets: 1.6 };
+/** 0 for the lowest lob, 1 for the highest. */
+export const loftOf = (held: number): number => Math.max(0, Math.min(1, (held - LOB.from) / LOB.time));
 /** The person's own ball is on its way, and can still be bent. */
 export const bending = (m: Match, i: number): boolean => m.active === i && m.ball.shooter === i && m.ball.owner < 0 && m.ball.aftertouch > 0;
 
@@ -515,17 +526,48 @@ export function shotOf(m: Match, p: Player, input: Input, t: Tuning, power = 0):
 }
 
 /** The pass: the mate he looks at, near before far. The keeper only when he is looked at squarely. Nobody there: straight ahead. */
-export function passOf(m: Match, p: Player, lob: boolean, t: Tuning): Kick {
-  const grip = gripOf(m, p.team, SYNERGY.throw), full = (lob ? t.lobSpeed : t.shotSpeed) * throwOf(p) * grip;
-  let best = 0.55, aim: Kick = { x: p.fx, y: p.fy, speed: lob ? full : Math.min(full, 26 * grip), lob };
+export function passOf(m: Match, p: Player, lob: boolean, t: Tuning, loft = 0): Kick {
+  if (lob) return lobOf(m, p, loft, t);
+  const grip = gripOf(m, p.team, SYNERGY.throw), full = t.shotSpeed * throwOf(p) * grip;
+  let best = 0.55, aim: Kick = { x: p.fx, y: p.fy, speed: Math.min(full, 26 * grip), lob };
   for (const o of m.players) {
     if (o.team !== p.team || o === p || o.mode === 'down' || o.out) continue;
     const d0 = len(o.x - p.x, o.y - p.y); if (d0 < 3 || d0 > 28) continue;
-    const speed = lob ? full : Math.min(full, (17 + d0 * 0.8) * grip), lead = d0 / speed;
+    const speed = Math.min(full, (17 + d0 * 0.8) * grip), lead = d0 / speed;
     const x = o.x + o.vx * lead - p.x, y = o.y + o.vy * lead - p.y, n = len(x, y), cos = (x * p.fx + y * p.fy) / n, rank = cos - d0 * 0.008;
     if (cos > (o.role === 'Goalkeeper' ? 0.93 : 0.6) && rank > best - 0.2) { best = rank + 0.2; aim = { x: x / n, y: y / n, speed, lob }; }
   }
   return aim;
+}
+
+/** One tick of flight, the same for the ball and for whoever wants to know where it will go. */
+const GRAVITY = 26;
+const dragOf = (t: Tuning) => 1 - t.ballDrag * TICK;
+
+/** The lob comes down on the mate he looks at: a short hold looks for a near one, a long hold for a far one. */
+function lobOf(m: Match, p: Player, loft: number, t: Tuning): Kick {
+  const rise = t.lobLift + LOB.rise * loft, from = LOB.hands + LOB.hand * loft, full = t.lobSpeed * throwOf(p) * gripOf(m, p.team, SYNERGY.throw) * (1 + LOB.far * loft);
+  // Time in the air, and metres covered for each m/s of the throw.
+  let time = 0, reach = 0; for (let z = from, vz = rise, k = 1; vz > 0 || z > LOB.meets; time += TICK) { k *= dragOf(t); vz -= GRAVITY * TICK; z += vz * TICK; reach += k * TICK; }
+  const want = LOB.near + (LOB.long - LOB.near) * loft, held = 0.75;
+  let best = 0.35, aim: Kick = { x: p.fx, y: p.fy, speed: full, lob: true, rise, from };
+  for (const o of m.players) {
+    if (o.team !== p.team || o === p || o.mode === 'down' || o.out) continue;
+    const d0 = len(o.x - p.x, o.y - p.y); if (d0 < 3 || d0 > 28) continue;
+    const x = o.x + o.vx * time - p.x, y = o.y + o.vy * time - p.y, n = len(x, y) || 1, cos = (x * p.fx + y * p.fy) / n, rank = cos - Math.abs(d0 - want) * 0.015;
+    if (cos > (o.role === 'Goalkeeper' ? 0.93 : 0.6) && rank > best) { best = rank; aim = { ...aim, x: x / n, y: y / n, speed: Math.min(full, Math.max(0, n - held) / reach) }; }
+  }
+  return aim;
+}
+
+/** What a pass would do at a raised shutter: `hit` it, or go `over`. Nothing when none stands in the way. */
+export function shutterFor(m: Match, k: Kick, t: Tuning): 'hit' | 'over' | undefined {
+  let { x, y } = m.ball, z = k.lob ? k.from ?? LOB.hands : 0.6, vx = k.x * k.speed, vy = k.y * k.speed, vz = k.lob ? k.rise ?? LOB.up : 0, over: 'over' | undefined;
+  for (let ahead = 1; ahead < 90; ahead++) {
+    vx *= dragOf(t); vy *= dragOf(t); vz -= GRAVITY * TICK; x += vx * TICK; y += vy * TICK; z += vz * TICK; if (z < 0) { if (k.lob) break; z = vz = 0; }
+    if (Math.abs(x) < SHUTTER.thick + BALL_R && SHUTTERS.some((s, i) => Math.abs(y - s.y) < SHUTTER.half + BALL_R && shutterShut(m, i, ahead))) { if (z <= SHUTTER.height) return 'hit'; over = 'over'; }
+  }
+  return over;
 }
 
 function kick(m: Match, p: Player, i: number, k: Kick): void {
@@ -533,7 +575,7 @@ function kick(m: Match, p: Player, i: number, k: Kick): void {
   if (l?.kind === SHOWSTOPPER && l.step === 2 && l.a === i) { const at = k.x * attackDir(m, p.team) > 0.3; if (at) k = { ...k, speed: k.speed * SHOW.power }; endLink(m, l, at ? 'made' : 'end'); }
   const b = m.ball;
   b.owner = -1; b.shooter = i; b.chain = 0; b.aftertouch = AFTERTOUCH;
-  b.vx = k.x * k.speed; b.vy = k.y * k.speed; b.vz = k.lob ? 9 : 0; b.z = k.lob ? 1.2 : 0.6;
+  b.vx = k.x * k.speed; b.vy = k.y * k.speed; b.vz = k.lob ? k.rise ?? LOB.up : 0; b.z = k.lob ? k.from ?? LOB.hands : 0.6;
   p.fx = k.x; p.fy = k.y; p.noPickup = 15; p.buffer = 0;
   m.events.push({ type: 'shot', x: b.x, y: b.y, lob: k.lob, by: i, speed: k.speed });
 }
@@ -862,8 +904,8 @@ function moveBall(m: Match, inputs: (Input | undefined)[], t: Tuning): void {
       b.vx *= k; b.vy *= k;
     }
   }
-  const drag = 1 - t.ballDrag * TICK;
-  b.vx *= drag; b.vy *= drag; b.vz -= 26 * TICK;
+  const drag = dragOf(t);
+  b.vx *= drag; b.vy *= drag; b.vz -= GRAVITY * TICK;
   b.x += b.vx * TICK; b.y += b.vy * TICK; b.z += b.vz * TICK;
   if (b.z < 0) {
     // A steel ball: it lands hard, bounces low and loses pace on concrete.
@@ -986,7 +1028,7 @@ function trySave(m: Match, p: Player, input: Input, t: Tuning): boolean {
 }
 
 function bouncePylon(m: Match, py: Pylon, index: number, t: Tuning): void {
-  const b = m.ball;
+  const b = m.ball; if (b.z > PYLON_TOP) return;
   let nx = b.x - py.x, ny = b.y - py.y;
   const d = len(nx, ny), r = pylonRadius(py) + BALL_R;
   if (d >= r || d === 0) return;
