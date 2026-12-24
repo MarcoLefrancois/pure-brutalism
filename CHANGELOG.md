@@ -8,7 +8,7 @@ What a player can notice, the newest version first. The game reads this file: WH
 
 ## 0.6.4 · 2026-12-24 · Painted steel
 - New logos for the six clubs: on the floor, the banners, the shoulders and every screen.
-- KICK OFF: two plates of riveted steel, lit in the colours of the clubs, with their logos painted in full.
+- Choosing a club, in KICK OFF and in a season: plates of riveted steel, lit in its colour, its logo in full.
 - Seventeen new sounds that say what is happening. Breakers count aloud: one, two or three notes.
 - Lockdown runs its chain, Surge charges and tears, Dead Weight sinks. A team-mate shouts for a Link-Up.
 - Each Link-Up Move has its own: pinball bumpers, a falling blade, skittles, iron doors, brass.

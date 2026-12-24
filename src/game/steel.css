@@ -1,0 +1,19 @@
+/* The riveted plate of a club: KICK OFF, WATCH (versus.css) and CHOOSE YOUR CLUB (clubs.css). Measured in the width of the plate (cqw), so its
+   section is a container. Hidden until a screen has the room and shows it. `--lintel` and `--sill` are where the posts begin and end, `--well`
+   the width of the dark middle, `--joints` what is riveted to the posts.
+   `:where` gives way: whatever a screen says about its own plates wins. */
+:where(#lineup section, #season-body .club-card) { --lintel: 26cqw; --sill: 27cqw; --well: 66cqw; }
+:where(#lineup section, #season-body .club-card) :is(.plate, .tube) { display: none; position: absolute; pointer-events: none; }
+/* One outline, four times: its lit edge, the rim, the lit line inside it, the face with its seams and rivets. */
+:where(#lineup section, #season-body .club-card) :is(.plate, .plate b), :where(#lineup section, #season-body .club-card) .plate::before, :where(#lineup section, #season-body .club-card) .plate::after { content: ''; position: absolute; padding: 0; clip-path: polygon(4.3cqw 0, 23cqw 0, 24.4cqw 1.4cqw, calc(100% - 24.4cqw) 1.4cqw, calc(100% - 23cqw) 0, calc(100% - 4.3cqw) 0, 100% 4.3cqw, 100% var(--lintel), calc(100% - 1.7cqw) calc(var(--lintel) + 1.7cqw), calc(100% - 1.7cqw) calc(100% - var(--sill) - 1.7cqw), 100% calc(100% - var(--sill)), 100% calc(100% - 4.3cqw), calc(100% - 4.3cqw) 100%, calc(100% - 23cqw) 100%, calc(100% - 24.4cqw) calc(100% - 1.4cqw), 24.4cqw calc(100% - 1.4cqw), 23cqw 100%, 4.3cqw 100%, 0 calc(100% - 4.3cqw), 0 calc(100% - var(--sill)), 1.7cqw calc(100% - var(--sill) - 1.7cqw), 1.7cqw calc(var(--lintel) + 1.7cqw), 0 var(--lintel), 0 4.3cqw); }
+:where(#lineup section, #season-body .club-card) .plate { inset: 0; background: linear-gradient(#7a828f, #4a505b 30%, #59606c); } :where(#lineup section, #season-body .club-card) .plate::before { inset: 2px; background: linear-gradient(#3a3f49, #262a31); }
+:where(#lineup section, #season-body .club-card) .plate b { inset: 1.5cqw; background: #59606c; }
+:where(#lineup section, #season-body .club-card) .plate::after { inset: calc(1.5cqw + 2px);
+  background: var(--rivet) 2.6cqw 2.6cqw / 12px 12px no-repeat, var(--rivet) calc(100% - 2.6cqw) 2.6cqw / 12px 12px no-repeat, var(--rivet) 2.6cqw calc(100% - 2.6cqw) / 12px 12px no-repeat, var(--rivet) calc(100% - 2.6cqw) calc(100% - 2.6cqw) / 12px 12px no-repeat,
+    var(--joints, linear-gradient(transparent, transparent)),
+    linear-gradient(90deg, #4b515c 0 1px, #0c0d10 1px 3px, #101217 3px calc(100% - 3px), #0c0d10 calc(100% - 3px) calc(100% - 1px), #4b515c 0) 50% 100% / var(--well) calc(100% - var(--lintel) - 1cqw) no-repeat,
+    var(--brushed), linear-gradient(160deg, #373b45, #2a2e36 45%, #22252c); }
+/* The light: a tube let into each side, one under the lintel. */
+:where(#lineup section, #season-body .club-card) .tube { left: 2.7cqw; width: max(5px, 1.1cqw); border-radius: 3px; background: linear-gradient(90deg, var(--club), color-mix(in srgb, var(--club) 55%, #fff) 50%, var(--club)); box-shadow: 0 0 0 2px #0a0b0e, 0 0 1.4cqw var(--club), 0 0 4cqw color-mix(in srgb, var(--club) 45%, transparent); opacity: .82; transition: opacity .15s; }
+:where(#lineup section, #season-body .club-card) .tube:not(.top) + .tube { left: auto; right: 2.7cqw; }
+:where(#lineup section, #season-body .club-card) .tube.top { width: auto; height: max(5px, 1cqw); background: linear-gradient(var(--club), color-mix(in srgb, var(--club) 55%, #fff) 50%, var(--club)); }

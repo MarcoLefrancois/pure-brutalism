@@ -1,6 +1,6 @@
 /* KICK OFF and WATCH: two steel plates face to face, after Marco's drawing of 2026-12-24 (reference/menus/team_selection.jpeg).
    Small screens first: the logo and the two arrows lie over the portrait. */
-#lineup section { grid-template-columns: minmax(0, 1fr); } #lineup :is(.plate, .tube) { display: none; }
+#lineup section { grid-template-columns: minmax(0, 1fr); }
 #lineup :is(.frame, .turn, .logo) { grid-area: 5 / 1; } #lineup small { grid-row: 1; } #lineup h2 { grid-row: 2; } #lineup .from { grid-row: 3; } #lineup .motto { grid-row: 4; display: none; } #lineup h3 { grid-row: 6; } #lineup .role { grid-row: 7; } #lineup .line { grid-row: 8; } #lineup .plays { grid-row: 9; } #lineup .synergy { grid-row: 10; }
 #lineup .logo { z-index: 1; justify-self: start; align-self: start; width: clamp(40px, 26%, 84px); aspect-ratio: 1; margin: 12px 0 0 4px; background: var(--logo) center / contain no-repeat; filter: drop-shadow(0 2px 3px rgb(0 0 0 / .7)); pointer-events: none; }
 #lineup .turn { z-index: 1; justify-self: start; align-self: stretch; width: 46px; min-height: 44px; padding: 0; color: var(--bone); background: none; border: 0; outline: 0; cursor: pointer; } #lineup .turn + .turn { justify-self: end; }
@@ -17,24 +17,14 @@
   #lineup section { grid-template: auto auto auto auto minmax(0, 1fr) repeat(5, auto) 3.4vh / 18% minmax(0, 1fr) 18%; }
   #lineup section > * { grid-column: 2; } #lineup section > :is(.plate, .tube, .logo) { grid-area: auto; }
 
-  /* The steel. One outline, four times: its lit edge, the rim, the lit line inside it, the face with its seams and rivets. */
-  #lineup .plate, #lineup .plate::before, #lineup .plate::after, #lineup .plate b { content: ''; position: absolute; clip-path: polygon(4.3cqw 0, 23cqw 0, 24.4cqw 1.4cqw, calc(100% - 24.4cqw) 1.4cqw, calc(100% - 23cqw) 0, calc(100% - 4.3cqw) 0, 100% 4.3cqw, 100% 26cqw, calc(100% - 1.7cqw) 27.7cqw, calc(100% - 1.7cqw) calc(100% - 28.7cqw), 100% calc(100% - 27cqw), 100% calc(100% - 4.3cqw), calc(100% - 4.3cqw) 100%, calc(100% - 23cqw) 100%, calc(100% - 24.4cqw) calc(100% - 1.4cqw), 24.4cqw calc(100% - 1.4cqw), 23cqw 100%, 4.3cqw 100%, 0 calc(100% - 4.3cqw), 0 calc(100% - 27cqw), 1.7cqw calc(100% - 28.7cqw), 1.7cqw 27.7cqw, 0 26cqw, 0 4.3cqw); }
-  #lineup .plate { display: block; inset: 0; background: linear-gradient(#7a828f, #4a505b 30%, #59606c); } #lineup .plate::before { inset: 2px; background: linear-gradient(#3a3f49, #262a31); }
-  #lineup .plate b { inset: 1.5cqw; background: #59606c; }
-  #lineup .plate::after { inset: calc(1.5cqw + 2px); --seam: linear-gradient(#0c0d10 0 2px, #4b515c 2px 3px, transparent 0); --post: 15.2cqw 3px;
-    background:
-      var(--rivet) 2.6cqw 2.6cqw / 12px 12px no-repeat, var(--rivet) calc(100% - 2.6cqw) 2.6cqw / 12px 12px no-repeat, var(--rivet) 2.6cqw calc(100% - 2.6cqw) / 12px 12px no-repeat, var(--rivet) calc(100% - 2.6cqw) calc(100% - 2.6cqw) / 12px 12px no-repeat,
+  /* The steel and the tubes are in steel.css. */
+  #lineup :is(.plate, .tube) { display: block; } #lineup .tube { top: 29.6cqw; bottom: 30.6cqw; } #lineup .tube.top { inset: 3cqw 27cqw auto; }
+  #lineup section.on .tube { opacity: 1; box-shadow: 0 0 0 2px #0a0b0e, 0 0 2cqw var(--club), 0 0 7cqw color-mix(in srgb, var(--club) 75%, transparent); }
+  /* The posts hold the arrows: two seams each, two rivets on either side of a seam. */
+  #lineup .plate::after { --seam: linear-gradient(#0c0d10 0 2px, #4b515c 2px 3px, transparent 0); --post: 15.2cqw 3px; --joints:
       var(--rivet) 4.6cqw 32.4cqw / 12px 12px no-repeat, var(--rivet) 12.4cqw 32.4cqw / 12px 12px no-repeat, var(--rivet) calc(100% - 4.6cqw) 32.4cqw / 12px 12px no-repeat, var(--rivet) calc(100% - 12.4cqw) 32.4cqw / 12px 12px no-repeat,
       var(--rivet) 4.6cqw calc(100% - 39cqw) / 12px 12px no-repeat, var(--rivet) 12.4cqw calc(100% - 39cqw) / 12px 12px no-repeat, var(--rivet) calc(100% - 4.6cqw) calc(100% - 39cqw) / 12px 12px no-repeat, var(--rivet) calc(100% - 12.4cqw) calc(100% - 39cqw) / 12px 12px no-repeat,
-      var(--seam) 0 29.8cqw / var(--post) no-repeat, var(--seam) 100% 29.8cqw / var(--post) no-repeat, var(--seam) 0 calc(100% - 36.4cqw) / var(--post) no-repeat, var(--seam) 100% calc(100% - 36.4cqw) / var(--post) no-repeat,
-      linear-gradient(90deg, #4b515c 0 1px, #0c0d10 1px 3px, #101217 3px calc(100% - 3px), #0c0d10 calc(100% - 3px) calc(100% - 1px), #4b515c 0) 50% 100% / 66cqw calc(100% - 27cqw) no-repeat,
-      var(--brushed), linear-gradient(160deg, #373b45, #2a2e36 45%, #22252c); }
-
-  /* The light: a tube let into each side, one under the lintel. */
-  #lineup .tube { display: block; position: absolute; left: 2.7cqw; top: 29.6cqw; bottom: 30.6cqw; width: max(5px, 1.1cqw); border-radius: 3px; background: linear-gradient(90deg, var(--club), color-mix(in srgb, var(--club) 55%, #fff) 50%, var(--club)); box-shadow: 0 0 0 2px #0a0b0e, 0 0 1.4cqw var(--club), 0 0 4cqw color-mix(in srgb, var(--club) 45%, transparent); opacity: .82; transition: opacity .15s; }
-  #lineup .tube:not(.top) + .tube { left: auto; right: 2.7cqw; }
-  #lineup .tube.top { inset: 3cqw 27cqw auto; width: auto; height: max(5px, 1cqw); background: linear-gradient(var(--club), color-mix(in srgb, var(--club) 55%, #fff) 50%, var(--club)); }
-  #lineup section.on .tube { opacity: 1; box-shadow: 0 0 0 2px #0a0b0e, 0 0 2cqw var(--club), 0 0 7cqw color-mix(in srgb, var(--club) 75%, transparent); }
+      var(--seam) 0 29.8cqw / var(--post) no-repeat, var(--seam) 100% 29.8cqw / var(--post) no-repeat, var(--seam) 0 calc(100% - 36.4cqw) / var(--post) no-repeat, var(--seam) 100% calc(100% - 36.4cqw) / var(--post) no-repeat; }
 
   /* The lintel: the logo, then the name on the middle line. */
   #lineup :is(small, h2, .from, .motto) { position: relative; grid-column: 1 / -1; }
