@@ -1,5 +1,7 @@
-/* The two fonts of the game, the same on every machine. `tools/fonts/cut.py` makes the files; their licences are beside them. */
+/* The three fonts of the game, the same on every machine. `tools/fonts/cut.py` makes the files; their licences are beside them. */
 @font-face { font-family: 'Pure Heavy'; src: url('/fonts/heavy-900.woff2') format('woff2'); font-weight: 100 900; font-display: block; }
 @font-face { font-family: 'Pure Plain'; src: url('/fonts/plain-600.woff2') format('woff2'); font-weight: 100 600; font-display: block; }
 @font-face { font-family: 'Pure Plain'; src: url('/fonts/plain-700.woff2') format('woff2'); font-weight: 700 900; font-display: block; }
-:root { --heavy: 'Pure Heavy', Impact, sans-serif; --plain: 'Pure Plain', Bahnschrift, sans-serif; }
+/* The titles of the black market. No canvas paints with it, so nothing waits for it: the first of those pages fetches it. */
+@font-face { font-family: 'Pure Terminal'; src: url('/fonts/terminal-700.woff2') format('woff2'); font-weight: 100 900; font-display: block; }
+:root { --heavy: 'Pure Heavy', Impact, sans-serif; --plain: 'Pure Plain', Bahnschrift, sans-serif; --terminal: 'Pure Terminal', Consolas, monospace; }

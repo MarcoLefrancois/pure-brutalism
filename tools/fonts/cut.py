@@ -1,12 +1,13 @@
-"""The two fonts of the game, from the files of Google Fonts to what the page loads.
+"""The three fonts of the game, from the files of Google Fonts to what the page loads.
 
-  python tools/fonts/cut.py <folder of the three .ttf>      (needs fonttools and brotli)
+  python tools/fonts/cut.py <folder of the four .ttf>      (needs fonttools and brotli)
 
 - https://github.com/google/fonts/tree/main/ofl/archivo : `Archivo[wdth,wght].ttf`, saved as `Archivo.ttf`
 - https://github.com/google/fonts/tree/main/ofl/barlow : `Barlow-SemiBold.ttf`, `Barlow-Bold.ttf`
+- https://github.com/google/fonts/tree/main/ofl/inconsolata : `Inconsolata[wdth,wght].ttf`, saved as `Inconsolata.ttf`
 
-Both are under the SIL Open Font License 1.1: its text goes beside the fonts, in `public/fonts`.
-The game was laid out with Impact and Bahnschrift, which only Windows has and nobody may ship. Archivo and Barlow take their
+All are under the SIL Open Font License 1.1: its text goes beside the fonts, in `public/fonts`.
+The game was laid out with Impact, Bahnschrift and Consolas, which only Windows has and nobody may ship. These three take their
 size and their line here, inside the file, so that a page and a canvas both get it and no style has to know.
 """
 import sys
@@ -75,3 +76,5 @@ def cut(source: str, name: str, weight: int, size: float, line: tuple[float, flo
 cut('Archivo.ttf', 'Pure Heavy', 900, 1.05, (0.975, 0.245), {'wdth': 62, 'wght': 900}, space=0.176)
 cut('Barlow-SemiBold.ttf', 'Pure Plain', 600, 1.015, (0.794, 0.206))
 cut('Barlow-Bold.ttf', 'Pure Plain', 700, 1.015, (0.794, 0.206))
+# The black market. Capitals in the middle of the line.
+cut('Inconsolata.ttf', 'Pure Terminal', 700, 1.05, (0.827, 0.173), {'wdth': 100, 'wght': 700})

@@ -149,7 +149,7 @@ body[data-screen="season"] #season[data-view] { gap: 0; }
 
 /* The terminal: the locker room in another light. */
 #season[data-dark="true"] { --neon-cyan: #ff9a2e; --neon-amber: #ff4a36; }
-#season[data-dark="true"] :is(#season-title, .panel-steel > h3, .offer b) { color: #ff6a4d; font-family: ui-monospace, Consolas, monospace; letter-spacing: 0; }
+#season[data-dark="true"] :is(#season-title, .panel-steel > h3, .offer b) { color: #ff6a4d; font-family: var(--terminal); letter-spacing: 0; }
 #season[data-dark="true"] .offer p { color: #ffc48a; } #season[data-dark="true"] .face { filter: sepia(1) saturate(2.6) hue-rotate(-28deg) brightness(.85); }
 #season[data-dark="true"] .panel-steel { background-color: #170807; background-image: repeating-linear-gradient(transparent 0 2px, rgb(0 0 0 / .28) 2px 4px); }
 #season-acts .crt { color: #ff6a4d; border-color: #6b2a20; } #season .dark { color: #ff8a6b; }
