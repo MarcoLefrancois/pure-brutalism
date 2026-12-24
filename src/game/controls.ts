@@ -1,5 +1,6 @@
 import { NO_INPUT, type Input } from '../core/match';
 import { tilt, type Act, type Binds, type Play } from './bindings';
+import { pads } from './pads';
 import type { Touch } from './touch';
 
 export interface Setup { play: Play; binds: Binds }
@@ -35,11 +36,11 @@ export class Controls {
   private get playing(): boolean { return document.body.dataset.screen === 'match'; }
   /** What the person plays with, to name the right button. */
   get device(): 'keys' | 'pad' | 'touch' { const { play } = this.setup; return this.touch?.on ? 'touch' : play === 'keys' ? 'keys' : play === 'pad' && this.pad() ? 'pad' : this.held; }
-  /** The gamepad in hand: with two of them, the one last pressed. None when the keyboard is chosen. */
+  /** The gamepad in hand: with two of them, the one last pressed. None when the keyboard is chosen, or when another window is in front. */
   pad(): Gamepad | undefined {
     if (this.setup.play === 'keys') return undefined;
-    const l = navigator.getGamepads().filter((g): g is Gamepad => !!g?.connected), busy = (g?: Gamepad) => !!g?.buttons.some((b) => b.pressed), mine = l.find((g) => g.index === this.index);
-    if (!busy(mine)) this.index = (l.find(busy) ?? mine ?? l[0])?.index ?? -1;
+    const l = pads(), busy = (g?: Gamepad) => !!g?.buttons.some((b) => b.pressed), mine = l.find((g) => g.index === this.index);
+    if (l.length && !busy(mine)) this.index = (l.find(busy) ?? mine ?? l[0])?.index ?? -1;
     return l.find((g) => g.index === this.index);
   }
   /** The keyboard plays, unless a gamepad was chosen and is there. */

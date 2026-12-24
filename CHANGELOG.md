@@ -6,9 +6,50 @@ What a player can notice, the newest version first. The game reads this file: WH
 - Five lines at most per version, 110 characters at most per line, so that a version fits on a phone.
 - Versions up to 0.4.5 were numbered afterwards, on 2026-12-23: several publications of the same hours share one.
 
-## 0.6.6 · 2026-12-24 · The walk-in
+## 0.6.13 · 2026-12-24 · The walk-in
 - On a Rivalry Night and in the final, both teams walk in, their star at the point of the arrow.
 - The announcer names the nine, and says how it ended last time. Any button skips it.
+
+## 0.6.12 · 2026-12-24 · Two buttons, swapped
+- Without the ball, PASS now slides and SHOOT now tackles. It was the other way round.
+- Same on the keyboard, the mouse, the gamepad and the phone. Buttons you chose yourself stay where they are.
+- A tackle about to miss can still go to the floor: press PASS on the way.
+
+## 0.6.11 · 2026-12-24 · Hands off
+- The game only hears your gamepad when its window is in front. Play something else, it stays where it was.
+- You play with a gamepad and go to another window: the match pauses.
+- Back in the game, a button you still hold does nothing until you let go.
+
+## 0.6.10 · 2026-12-24 · The desk
+- LOCKER ROOM: one man on THE DESK, with his numbers, his state and the three places for an implant.
+- Only one place is for his trade. The two others stay shut: still one implant for each man.
+- ON THE MARKET has its own tab, with the number of men for sale. CANCEL brings you back to it.
+- PLAYER CARDS: a new card, in the colours of his club, with its logo, its shape and its strength.
+- Eight bars that say what each number does, and what he gains or loses against another man.
+
+## 0.6.9 · 2026-12-24 · Passing of the Steel
+- When a man leaves his implant to the club, it lies under the lamps, with his name on a brass plate.
+- His career, what the steel gives, and who may wear it: all on one screen, on a phone too.
+- Kinetic Pauldrons are painted. The five other implants show their name on a steel plate for now.
+- A scoreboard hangs in the six halls: clubs, score, clock and half. You see it as the teams walk in.
+- The menus and the pause answer your gamepad sooner, and no longer miss a quick press.
+
+## 0.6.8 · 2026-12-24 · Quick locker room
+- KICK OFF has a LOCKER ROOM: pick your nine, look at the cards and swap men before a single match.
+- You have 1,500 credits for that match: implants, or a free agent. The other club spends as much as you do.
+- It stays for a rematch, and is forgotten when you change club or go back to the title screen.
+- Your season is never touched.
+
+## 0.6.7 · 2026-12-24 · Smoother picture
+- On a computer with a quick screen, the game draws many more images a second: everything moves more smoothly.
+- When your computer cannot keep up, the picture stays sharper than before.
+- It gets softer than that only when the game falls under 60 images a second.
+
+## 0.6.6 · 2026-12-24 · Season file
+- SEASON FILE, in the calendar: save your season, your men and your honours to a file.
+- Open that file on another device, or after your browser forgot everything. CHOOSE YOUR CLUB has it too.
+- The season it replaces is put aside: OLD SEASON brings it back.
+- When your browser cannot keep your season, the game tells you, instead of losing it in silence.
 
 ## 0.6.5 · 2026-12-24 · Painted steel
 - New logos for the six clubs: on the floor, the banners, the shoulders and every screen.

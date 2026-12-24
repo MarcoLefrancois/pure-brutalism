@@ -1,13 +1,12 @@
-import { ARCHETYPE, IMPLANTS, type Attributes, type Member } from '../core/squads';
+import { ARCHETYPE, CLUBS, type Attributes, type Member } from '../core/squads';
 import { RATINGS } from '../core/ratings';
-import { perks } from '../core/gear';
 import type { Scar } from '../core/scars';
-import { carved } from './roster';
+import { carved, socket } from './roster';
 import { Stick, actionOf, type Action } from './menu';
-import { LINES, STATS, face, pictured } from './versus';
+import { LINES, STATS, face, figure, mottoOf, pictured, restOf } from './versus';
 
 /** A man as a screen knows him: `club` paints the card, `state` is a word on his health, `where` what he is doing here. */
-export interface Shown { man: Member; club: number; energy: number; state?: string; where: string; /** Only a season has birthdays. */ age?: number; /** What he has done since the career began. */ career?: string; scars?: Scar[]; /** What he lived through with my club, a line each. */ stories?: string[] }
+export interface Shown { man: Member; club: number; energy: number; state?: string; where: string; /** The same in a word, for the plate beside his name. */ post: string; /** Only a season has birthdays. */ age?: number; /** What he has done since the career began. */ career?: string; scars?: Scar[]; /** What he lived through with my club, a line each. */ stories?: string[] }
 /** What each number does on the floor, as the rules read it and nothing more. */
 export const DOES: Record<keyof Attributes, string> = {
   AGR: 'Hits harder, slides longer', ATT: 'Holds hard passes, slides longer', DEF: 'Loses less when he is hit', SPD: 'Runs faster', THR: 'Throws faster and further', POW: 'Hurts more when he hits', STA: 'Sprints for longer', INT: 'Reads the ball sooner',
@@ -33,14 +32,16 @@ export class Card {
   close(): void { if (!this.on || performance.now() - this.since < 200) return; this.on = false; this.held = true; $('card').hidden = true; this.told.press(); this.from?.focus({ preventScroll: true }); }
   private turn(step: number): void { this.at = (this.at + step + this.list.length) % this.list.length; this.told.tick(); this.draw(); }
   private draw(): void {
-    const { man: p, club, energy, state, where, age, career, scars, stories } = this.list[this.at], { rows, says } = read(p, this.first), line = LINES[p.name ?? ''], box = $('card'), img = $('card-face') as HTMLImageElement, seen = pictured(p, club);
-    box.dataset.club = String(club); box.dataset.face = String(seen); if (seen) img.src = face(p.name!, club); img.alt = seen ? p.name! : ''; $('card-number').textContent = String(p.number);
-    $('card-name').textContent = p.name ?? `Number ${p.number}`; $('card-role').textContent = `${p.role}, number ${p.number}${p.from ? `, ${p.from}` : ''}${age ? `, age ${age}` : ''}`; $('card-career').textContent = career ?? ''; $('card-where').textContent = where; $('card-line').textContent = line ?? RATINGS[p.name ?? '']?.[1] ?? '';
-    const bar = $('card-energy'); bar.style.setProperty('--left', `${energy}%`); bar.dataset.state = energy < 40 ? 'low' : energy < 70 ? 'tired' : 'fresh'; $('card-left').textContent = `Energy ${Math.round(energy)}`; $('card-state').textContent = state ?? '';
-    $('card-implant').replaceChildren(...carved(scars ?? []), ...(stories ?? []).map((t) => el('p', t, 'scar tale')), ...(p.implant ? [el('b', p.proto ? `${p.implant}, overclocked` : p.implant), el('span', `${IMPLANTS[p.role].says}${p.legacy ? ` From ${p.legacy.join(', then ')}: ${Object.entries(perks(p.legacy, p.role, p.glory)).map(([k, v]) => `${STATS.find((q) => q[0] === k)![1].toLowerCase()} +${v}`).join(', ')}.` : ''}`)] : []));
+    const { man: p, club, energy, state, where, post, age, career, scars, stories } = this.list[this.at], { rows, says } = read(p, this.first), box = $('card'), img = $('card-face') as HTMLImageElement, seen = pictured(p, club), home = CLUBS[club], put = (id: string, text = '') => { $(id).textContent = text; };
+    box.dataset.club = String(club); box.dataset.face = String(seen); if (seen) img.src = face(p.name!, club); img.alt = seen ? p.name! : '';
+    put('card-club', home && `${home.short}\n${restOf(club)}`); put('card-team', home?.short); put('card-motto', home && `${restOf(club)} • ${mottoOf(club)}`); $('card-play').innerHTML = home ? figure(club) : ''; if (home?.synergy) $('card-play').append(el('small', home.synergy));
+    put('card-number', String(p.number)); put('card-name', p.name ?? `Number ${p.number}`); put('card-role', `#${p.number} • ${p.role}`); put('card-from', [p.from, age && `Age ${age}`].filter(Boolean).join(' • ')); put('card-line', LINES[p.name ?? ''] ?? RATINGS[p.name ?? '']?.[1]); put('card-where', where && `${where}.`); put('card-career', career);
+    put('card-post', `${post} • ${state || 'Ready'}`); $('card-post').dataset.well = String(!state);
+    const bar = $('card-energy'); bar.style.setProperty('--left', `${energy}%`); bar.dataset.state = energy < 40 ? 'low' : energy < 70 ? 'tired' : 'fresh'; $('card-left').replaceChildren('Energy ', el('span', `${Math.round(energy)} / 100`)); put('card-state', state && `[ ${state} ]`);
+    $('card-implant').replaceChildren(...socket(p), ...carved(scars ?? []), ...(stories ?? []).map((t) => el('p', t, 'scar tale')));
     $('card-stats').replaceChildren(...rows.map((r) => {
-      const d = el('div', '', r.gap > 0 ? 'more' : r.gap < 0 ? 'less' : ''), i = el('i'); i.style.setProperty('--now', `${Math.min(100, (r.value / MOST) * 100)}%`); i.style.setProperty('--was', `${((r.value - r.gap) / MOST) * 100}%`);
-      d.append(el('b', r.name), el('small', p.role === 'Goalkeeper' && r.key === 'DEF' ? 'Stops more shots' : DOES[r.key]), i, el('strong', String(r.value)), el('em', r.gap ? `${r.gap > 0 ? '+' : '−'}${Math.abs(r.gap)}` : '')); return d;
+      const d = el('div', '', r.gap > 0 ? 'more' : r.gap < 0 ? 'less' : ''), i = el('i'), at = (v: number) => `${Math.min(100, (v / MOST) * 100)}%`; d.style.setProperty('--now', at(r.value)); d.style.setProperty('--was', at(r.value - r.gap));
+      const well = el('span'); well.append(i, el('small', p.role === 'Goalkeeper' && r.key === 'DEF' ? 'Stops more shots' : DOES[r.key])); d.append(el('b', r.name), well, el('strong', String(r.value)), el('em', r.gap ? `${r.gap > 0 ? '+' : '−'}${Math.abs(r.gap)}` : '')); return d;
     }));
     $('card-says').textContent = says; $('card-at').textContent = `${this.at + 1} of ${this.list.length}`;
   }

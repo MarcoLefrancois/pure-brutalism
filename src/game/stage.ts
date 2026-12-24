@@ -1,3 +1,4 @@
+import { Queue } from './queue';
 import { SIDES } from './colours';
 import * as THREE from 'three';
 import { stamp } from './crest';
@@ -358,13 +359,26 @@ export class Stage {
     }
   }
 
+  private readonly tally = canvas(1536, 262, (g) => { g.fillStyle = '#0a0806'; g.fillRect(0, 0, 1536, 262); }); private told = '';
+  /** What the board over the terrace shows. Painted again only when something on it has changed. */
+  score(names: [string, string], score: [number, number], clock: string, half: string): void {
+    const now = [...names, ...score, clock, half].join('|'); if (now === this.told) return; this.told = now;
+    const g = (this.tally.image as HTMLCanvasElement).getContext('2d')!, put = (t: string, x: number, y: number, size: number, ink: string, wide: number) => { g.font = `${size}px ${HEAVY}`; g.fillStyle = ink; g.fillText(t, x, y, wide); };
+    g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.fillStyle = '#0a0806'; g.fillRect(0, 0, 1536, 262); g.textAlign = 'center'; g.textBaseline = 'middle';
+    names.forEach((n, i) => { const k = i ? 1 : -1; put(n, 768 + k * 570, 136, 118, `#${new THREE.Color(SIDES[i]).getHexString()}`, 350); g.fillStyle = '#1f150c'; g.fillRect(768 + k * 280 - 98, 22, 196, 218); put(String(score[i]), 768 + k * 280, 140, 210, '#ff9a3c', 180); });
+    put(clock, 768, 104, 168, '#ffc24a', 320); put(half.toUpperCase(), 768, 220, 58, '#d8cbb4', 300);
+    g.fillStyle = 'rgba(0,0,0,.24)'; for (let y = 0; y < 262; y += 6) g.fillRect(0, y, 1536, 1.8); this.tally.needsUpdate = true;
+  }
   /** What every hall has: four walls, a sign, lamps, chains, banners, steam. The giant over the far terrace is built in `halls.ts`. */
   private buildHall(): void {
     const s = this.scene, iron = new THREE.MeshStandardMaterial({ name: 'iron', color: 0x2f3238, roughness: 0.6, metalness: 0.5 }); this.bare.hall.push(iron);
     const wall = new THREE.Mesh(new THREE.PlaneGeometry(130, 32), new THREE.MeshStandardMaterial({ map: masonry(HOUSES.BOILERMEN), color: 0xa89a92, roughness: 1 })); wall.position.set(0, 14, -34); s.add(wall); this.dress.push([wall.material, masonry]);
     for (const k of [-1, 1]) { const w = wall.clone(); w.position.set(k * 50, 14, 0); w.rotation.y = (-k * Math.PI) / 2; s.add(w); }
     const neon = (h: House) => canvas(1200, 184, (g) => { g.fillStyle = '#120d08'; g.fillRect(0, 0, 1200, 184); g.fillStyle = h.air.neon; g.font = `150px ${HEAVY}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(h.hall, 600, 98, 820); for (const x of [96, 1104]) stamp(g, h.club, x, 92, 146, h.air.neon); });
-    const sign = new THREE.Mesh(new THREE.PlaneGeometry(15, 2.3), new THREE.MeshBasicMaterial({ map: neon(HOUSES.BOILERMEN) })); this.dress.push([sign.material, neon]); sign.position.set(0, 13.4, -26); s.add(sign); this.sign = sign; this.box(15.5, 2.8, 0.2, 0, 13.4, -26.15, iron);
+    const sign = new THREE.Mesh(new THREE.PlaneGeometry(15, 2.3), new THREE.MeshBasicMaterial({ map: neon(HOUSES.BOILERMEN) })); this.dress.push([sign.material, neon]); sign.position.set(0, 13.4, -26); s.add(sign); this.sign = sign;
+    // The scoreboard hangs under the name of the hall, never above it: everything that moves in the giants is over 15 m.
+    const hang = new THREE.Mesh(new THREE.PlaneGeometry(15, 2.56), new THREE.MeshBasicMaterial({ map: this.tally })); hang.position.set(0, 10.8, -26); s.add(hang);
+    this.box(15.6, 5.4, 0.3, 0, 12.05, -26.2, iron); for (const y of [9.35, 12.16, 14.7]) this.box(15.9, 0.24, 0.5, 0, y, -26.1, iron); for (const k of [-1, 1]) this.box(0.4, 5.7, 0.6, k * 7.8, 12.05, -26.1, iron);
     // Lamps and their shafts of light
     const shaft = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { tone: this.beam },
       vertexShader: 'varying float h; varying vec3 n, v; void main(){ h = uv.y; vec4 p = modelViewMatrix * vec4(position, 1.0); n = normalMatrix * normal; v = -p.xyz; gl_Position = projectionMatrix * p; }',
@@ -533,7 +547,7 @@ export class Stage {
   /** Set by the pace of the images: see `Pace`. */
   scale = 1;
   resize(): void {
-    this.flag = null; // A new size wipes the picture: the next one does not wait.
+    this.forget(); // A new size wipes the picture: the next one does not wait.
     this.renderer.setPixelRatio(Math.min(devicePixelRatio, this.quality === 'high' ? 1.5 : HAND ? 1.2 : 0.8) * (this.quality === 'high' ? this.scale : 1));
     this.renderer.setSize(innerWidth, this.height, false); this.composer.setPixelRatio(this.renderer.getPixelRatio()); this.composer.setSize(innerWidth, this.height);
     // A glow is soft: past 720 lines it only costs more, and shrinks.
@@ -550,18 +564,26 @@ export class Stage {
     const f = this.scene.fog as THREE.FogExp2, high = k > 0.2, turned = k > 0.5 && !lying ? 1 : 0, map = this.paint[turned]; f.density = HAZE.low + (HAZE.above - HAZE.low) * k;
     if (this.ground.map !== map) { this.ground.map = map; this.under.value = this.ruin[turned]; } if (this.roof[0].visible === high) for (const o of this.roof) o.visible = !high; this.high = high; this.hall.group.visible = !high; this.near.visible = k > 0.6;
   }
-  private flag: WebGLSync | null = null; private asked = 0;
-  /** The chip still works on the last image. One more in the queue would only show the buttons later. */
+  private flags: WebGLSync[] = []; private readonly queue = new Queue(); private asking = 0;
+  /** The chip still has enough to do. One more in the queue would only show the buttons later: see `Queue`. */
   get busy(): boolean {
-    if (!this.flag || this.lost) return false;
-    const gl = this.renderer.getContext() as WebGL2RenderingContext;
-    if (gl.getSyncParameter(this.flag, gl.SYNC_STATUS) !== gl.SIGNALED && performance.now() - this.asked < 250) return true;
-    gl.deleteSync(this.flag); this.flag = null; return false;
+    if (this.lost) return false;
+    this.look(); const wait = this.queue.waits(performance.now()); if (this.flags.length > this.queue.length) this.forget(); return wait;
   }
+  /** Which images the chip is done with. */
+  private look(): void {
+    const gl = this.renderer.getContext() as WebGL2RenderingContext;
+    while (this.flags.length && gl.getSyncParameter(this.flags[0], gl.SYNC_STATUS) === gl.SIGNALED) { gl.deleteSync(this.flags.shift()!); this.queue.done(performance.now()); }
+  }
+  /** Looks again between two refreshes: only then is it known how long an image takes. */
+  private readonly ask = (): void => { this.asking = 0; if (this.lost) return; this.look(); if (this.flags.length) this.asking = window.setTimeout(this.ask, 1); };
+  private forget(): void { const gl = this.renderer.getContext(); for (const f of this.flags) (gl as WebGL2RenderingContext).deleteSync(f); this.flags = []; this.queue.clear(); }
   render(): void {
-    if (this.lost) { this.flag = null; return; }
+    if (this.lost) { this.forget(); return; }
     if (this.quality === 'high' || !HAND) this.composer.render(); else this.renderer.render(this.scene, this.camera);
-    const gl = this.renderer.getContext() as WebGL2RenderingContext; if (this.flag) gl.deleteSync(this.flag);
-    this.flag = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); this.asked = performance.now(); gl.flush();
+    // The bench and the other test pages draw without asking first: they do not pile up flags.
+    if (this.flags.length > 2) this.forget();
+    const gl = this.renderer.getContext() as WebGL2RenderingContext, flag = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); gl.flush(); if (!flag) return;
+    this.flags.push(flag); this.queue.sent(performance.now()); if (!this.asking) this.asking = window.setTimeout(this.ask, 1);
   }
 }

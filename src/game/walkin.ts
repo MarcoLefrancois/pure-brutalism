@@ -20,6 +20,14 @@ export function placeOf(k: number, t: number): Place {
   const row = Math.ceil(k / 2), stop = k ? HALT : FRONT, far = Math.max(0, stop - t) * STRIDE;
   return { x: (k % 2 ? 1 : -1) * row * 1.75 + 0, z: (k ? 2.1 : 3) - row * 0.95 - far, vz: far ? STRIDE : 0 };
 }
+/** Half the width of the biggest man, his arms out. */
+export const ARMS = 1.25;
+export interface Shot { /** Of the lens, for a picture wide enough. */ fov: number; /** Width kept in the picture, against its height: see `Stage.lens`. */ across: number; x: number; z: number }
+/** Where the camera stands, `t` seconds into a walk. All nine are in the picture, down to a tablet held upright; on a phone held upright it slides along them and ends on the five in front. */
+export function shotAt(aspect: number, t: number): Shot {
+  const z = 13.9 - 0.25 * t; if (aspect >= 0.75) return { fov: 38, across: 1.72, x: -0.5 + 0.3 * t, z };
+  const k = Math.min(1, t / 1.9); return { fov: 38, across: 1.1, x: -5 * (1 - k * k * (3 - 2 * k)), z };
+}
 /** The crowd came for him: he walks at the point. The lightest walk beside him and the giants at the ends, or nobody would see him. */
 export function arrow<T extends { number: number; role: Role; star?: boolean }>(nine: T[]): T[] { const l = [...nine].sort((a, b) => MASS[a.role] - MASS[b.role] || a.number - b.number), i = Math.max(0, l.findIndex((p) => p.star)); return [...l.splice(i, 1), ...l]; }
 

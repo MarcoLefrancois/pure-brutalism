@@ -7,7 +7,7 @@ export type Act = (typeof ACTS)[number];
 /** Keys by physical place (event.code), Mouse0 to Mouse4, and B0 to B31 for the buttons of a gamepad. */
 export type Map12 = Record<Act, string[]>;
 export type Binds = Record<Device, Map12>;
-export const LABELS: Record<Act, string> = { up: 'Up', down: 'Down', left: 'Left', right: 'Right', pass: 'Pass, tackle', shoot: 'Shoot, slide', sprint: 'Sprint', switch: 'Switch player', link: 'Link-Up', bench: 'Bench', camera: 'Camera', pause: 'Pause' };
+export const LABELS: Record<Act, string> = { up: 'Up', down: 'Down', left: 'Left', right: 'Right', pass: 'Pass, slide', shoot: 'Shoot, tackle', sprint: 'Sprint', switch: 'Switch player', link: 'Link-Up', bench: 'Bench', camera: 'Camera', pause: 'Pause' };
 /** The stick and the cross move the man on a gamepad: only the rest is chosen. */
 export const CHOSEN: Record<Device, readonly Act[]> = { keys: ACTS, pad: ACTS.slice(4) };
 

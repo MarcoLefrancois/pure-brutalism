@@ -48,3 +48,9 @@
 }
 /* Low windows: the portrait keeps its place, the words that can wait give theirs. */
 @media (min-aspect-ratio: 1/1) and (min-height: 481px) and (max-height: 640px) { #lineup :is(.line, .plays .figure) { display: none; } #lineup .plays { min-height: 2lh; } }
+/* On a phone the level and the locker room share one line, the name above the choice: KICK OFF stays on the screen. */
+@media (max-aspect-ratio: 1/1), (max-height: 480px) {
+  #lineup .mid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } #lineup .mid > * { grid-column: 1 / -1; }
+  #lineup .mid > #level { grid-column: 1; } #lineup .mid > #dress { grid-column: 2; }
+  #lineup .mid > :is(#level, #dress) { flex-direction: column; justify-content: center; gap: 2px; padding: 4px 6px; font-size: 18px; white-space: nowrap; } #lineup :is(#level, #dress) b { font-size: 14px; }
+}

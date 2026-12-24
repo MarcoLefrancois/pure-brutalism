@@ -26,8 +26,8 @@
       <table class="thumbs"><tbody>
         <tr><th>Move</th><td>Left thumb, anywhere</td></tr>
         <tr><th>Sprint</th><td>Push past the ring</td></tr>
-        <tr><th>Pass, tackle</th><td>PASS / TACKLE. Hold PASS for a lob</td></tr>
-        <tr><th>Shoot, slide</th><td>SHOOT / SLIDE. Hold SHOOT for power</td></tr>
+        <tr><th>Pass, slide</th><td>PASS / SLIDE. Hold PASS for a lob</td></tr>
+        <tr><th>Shoot, tackle</th><td>SHOOT / TACKLE. Hold SHOOT for power</td></tr>
         <tr><th>Curve a shot</th><td>Press again while it flies, and steer</td></tr>
         <tr><th>Switch player</th><td>Tap the small button</td></tr>
         <tr><th>Link-Up</th><td>Its button, when it lights up</td></tr>
@@ -54,7 +54,7 @@
     <h3></h3><p class="role"></p><p class="line"></p>
     <p class="plays"></p><div class="synergy"><b></b><span></span></div>
   </section>
-  <div class="mid"><p id="hall"></p><div id="stats" class="panel-steel"></div><button id="level" class="btn-secondary"><b>Level</b><span></span></button><button id="kick" class="btn-primary">KICK OFF</button><button id="random" class="btn-secondary">RANDOM CLUBS</button><button id="blind" class="btn-secondary">BLIND TEST</button><button id="log-open" class="btn-secondary">MATCH LOG</button><button id="back" class="btn-secondary">BACK</button></div>
+  <div class="mid"><p id="hall"></p><div id="stats" class="panel-steel"></div><button id="level" class="btn-secondary"><b>Level</b><span></span></button><button id="dress" class="btn-secondary"><b>Locker room</b><span></span></button><button id="kick" class="btn-primary">KICK OFF</button><button id="random" class="btn-secondary">RANDOM CLUBS</button><button id="blind" class="btn-secondary">BLIND TEST</button><button id="log-open" class="btn-secondary">MATCH LOG</button><button id="back" class="btn-secondary">BACK</button></div>
   <section id="side-1" class="b panel-steel" tabindex="0" role="group">
     <i class="plate" aria-hidden="true"><b></b></i><i class="tube top" aria-hidden="true"></i><i class="tube" aria-hidden="true"></i><i class="tube" aria-hidden="true"></i><i class="logo" aria-hidden="true"></i>
     <small></small><h2></h2><p class="from"></p><p class="motto"></p>
@@ -88,9 +88,19 @@
   <div class="foot"><button id="change-cards" class="btn-secondary">PLAYER CARDS</button><button id="change-done" class="btn-primary">PLAY ON</button></div>
 </section>
 <section id="card" role="dialog" aria-labelledby="card-name" hidden>
-  <div class="who panel-steel"><div class="frame"><img id="card-face" alt=""><span id="card-number" aria-hidden="true"></span></div><h2 id="card-name"></h2><p id="card-role"></p><p id="card-where"></p><p id="card-line"></p><p id="card-career"></p></div>
-  <div class="what panel-steel"><div class="fit"><i id="card-energy"></i><span id="card-left"></span><span id="card-state"></span></div><div id="card-stats"></div><p id="card-says" aria-live="polite"></p><p id="card-implant"></p></div>
-  <div class="foot"><button id="card-prev" class="btn-secondary" aria-label="Previous man">‹</button><span id="card-at"></span><button id="card-next" class="btn-secondary" aria-label="Next man">›</button><button id="card-close" class="btn-primary">CLOSE</button></div>
+  <header><b>PLAYER INSPECTION</b><small>Unit telemetry &amp; bio-mechanics</small><span id="card-club"></span><i class="logo"></i></header>
+  <div class="who bolted">
+    <div class="banner"><i class="logo"></i><b id="card-team"></b><small id="card-motto"></small></div>
+    <div class="frame"><img id="card-face" alt=""><span id="card-number" aria-hidden="true"></span></div>
+    <h2 id="card-name"></h2>
+    <div class="file"><p id="card-role"></p><p id="card-from"></p><p id="card-line"></p><p id="card-where"></p><p id="card-career"></p><b id="card-post"></b><div id="card-play"></div></div>
+  </div>
+  <div class="what bolted">
+    <div class="fit part"><b id="card-left"></b><span id="card-state"></span><i id="card-energy"></i></div>
+    <div class="part"><h3>ATTRIBUTES</h3><div id="card-stats"></div><p id="card-says" aria-live="polite"></p></div>
+    <div class="part"><h3>CYBER-CLINIC IMPLANT</h3><div id="card-implant"></div></div>
+  </div>
+  <div class="foot"><div class="pages"><button id="card-prev" class="btn-secondary" aria-label="Previous man">‹</button><span id="card-at"></span><button id="card-next" class="btn-secondary" aria-label="Next man">›</button></div><button id="card-close" class="btn-primary">CLOSE</button></div>
 </section>
 <section id="halt" role="dialog" aria-labelledby="halt-title" hidden>
   <header id="halt-score"></header>
@@ -99,13 +109,13 @@
 </section>
 <div id="touch">
   <div id="deck"></div><div id="thumb-left"></div>
-  <div id="thumb-right"><span id="t-link">Link-Up</span><span id="t-curve">Switch</span><span id="t-fire">Tackle</span><span id="t-strike">Slide</span></div>
+  <div id="thumb-right"><span id="t-link">Link-Up</span><span id="t-curve">Switch</span><span id="t-fire">Slide</span><span id="t-strike">Tackle</span></div>
   <div id="stick"><i></i></div><div id="teach" role="status" hidden></div>
   <button id="t-pause" aria-label="Pause"><i></i></button><button id="t-bench">BENCH</button>
 </div>
 <div class="stamina"><span id="worn"></span><span id="who"></span><div><i id="energy"></i><i id="stamina"></i></div></div>
 <div id="hint" hidden>
-  <span><kbd data-act="move"></kbd>Move</span><span><kbd data-act="pass"></kbd>Pass / tackle</span><span><kbd data-act="shoot"></kbd>Shoot (hold: power) / slide</span><span><kbd data-act="sprint"></kbd>Sprint</span>
+  <span><kbd data-act="move"></kbd>Move</span><span><kbd data-act="pass"></kbd>Pass / slide</span><span><kbd data-act="shoot"></kbd>Shoot (hold: power) / tackle</span><span><kbd data-act="sprint"></kbd>Sprint</span>
   <span><kbd data-act="link"></kbd>Link-Up</span><span><kbd data-act="switch"></kbd>Switch player</span><span class="bench-key"><kbd data-act="bench"></kbd>Bench</span><span><kbd data-act="camera"></kbd>Camera</span><span><kbd data-act="pause"></kbd>Pause</span>
 </div>
 <aside id="panel" hidden><div id="sliders"></div><button id="quality">Quality: high</button><button id="copy">Copy my settings</button><button id="defaults">Restore the defaults</button></aside>

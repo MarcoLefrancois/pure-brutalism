@@ -20,7 +20,7 @@ export function under(at: { x: number; y: number }, keys: Partial<Record<Key, Ro
 /** What a new player is told, one line at a time, until he has done it. Counted in ticks. */
 export class Lessons {
   private at = 0; private done = 0; private seen = 0; private was = false;
-  static readonly LINES = ['Left thumb: slide to run', 'Right thumb: PASS with the ball, TACKLE without', 'Hold SHOOT for power. Without the ball, it slides'];
+  static readonly LINES = ['Left thumb: slide to run', 'Right thumb: PASS with the ball, SLIDE without', 'Hold SHOOT for power. Without the ball, it tackles'];
   constructor(private known = false) {}
   get line(): string { return this.known ? '' : Lessons.LINES[this.at]; }
   /** True once, when the last one is learned. */

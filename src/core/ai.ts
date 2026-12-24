@@ -151,11 +151,11 @@ function stalk(m: Match, p: Player, v: View, g: Grudge): Input | undefined {
   if (!o || o.role === 'Goalkeeper' || o.mode === 'down' || ++g.chase > CHASE) { if (g.chase > CHASE) { g.wait = g.every; g.chase = 0; } brain.windup = 0; return undefined; }
   const d = len(o.x - p.x, o.y - p.y), lead = Math.min(0.35, d / 30), run = go(m, p, o.x + o.vx * lead, o.y + o.vy * lead, true), skill = skillOf(m, p);
   if (brain.windup > 0) {
-    if (--brain.windup === 0) { g.wait = g.every; g.chase = 0; brain.cooldown = 90; return { ...run, fire: true }; }
+    if (--brain.windup === 0) { g.wait = g.every; g.chase = 0; brain.cooldown = 90; return { ...run, strike: true }; }
     return { ...run, x: run.x * 0.5, y: run.y * 0.5, sprint: false };
   }
   // The carrier keeps his moment to look up, whoever is coming.
-  if (d < 3.4 && p.fireHeld === 0 && (m.ball.owner !== o.id || m.brains[o.id].held > 20 + skill.grace)) brain.windup = 13 + skill.tell;
+  if (d < 3.4 && p.strikeHeld === 0 && (m.ball.owner !== o.id || m.brains[o.id].held > 20 + skill.grace)) brain.windup = 13 + skill.tell;
   return run;
 }
 const nearestMan = (l: Player[], p: Player) => l.filter((q) => q.role !== 'Goalkeeper' && !q.out && q.mode === 'free').reduce<Player | undefined>((b, q) => (b && len(b.x - p.x, b.y - p.y) <= len(q.x - p.x, q.y - p.y) ? b : q), undefined);
@@ -166,18 +166,18 @@ function hunt(m: Match, p: Player, o: Player): Input {
   const danger = len(o.x + attackDir(m, p.team) * ARENA.halfX, o.y) < 22;
   const run = go(m, p, o.x + o.vx * lead, o.y + o.vy * lead, d > 3.5 || p.role === 'Enforcer');
   if (brain.windup > 0) {
-    if (--brain.windup === 0) { brain.cooldown = Math.round((200 - (p.attr.AGR - 50) * 1.8) * (danger ? 0.4 : 0.8)); return { ...run, fire: true }; }
+    if (--brain.windup === 0) { brain.cooldown = Math.round((200 - (p.attr.AGR - 50) * 1.8) * (danger ? 0.4 : 0.8)); return { ...run, strike: true }; }
     return m.active === o.id && !run.sprint ? { ...run, x: run.x * 0.5, y: run.y * 0.5 } : run;
   }
   // A thinking man lets the charge run out. Tanks and Enforcers find out the hard way.
   if (charged(m) === o.team && p.attr.INT > 65 && m.power[o.team][SURGE] > 25) return d < 3 ? { ...run, x: 0, y: 0, sprint: false } : run;
   // A Disruptor who is being left behind goes for the legs. It is his trade, and nobody else's habit.
-  if (p.role === 'Disruptor' && d > 3.6 && d < SLIDE.far && brain.cooldown === 0 && p.fireHeld === 0 && m.brains[o.id].held > 30 && ((o.x - p.x) * p.fx + (o.y - p.y) * p.fy) / d > 0.8) {
+  if (p.role === 'Disruptor' && d > 3.6 && d < SLIDE.far && brain.cooldown === 0 && p.strikeHeld === 0 && m.brains[o.id].held > 30 && ((o.x - p.x) * p.fx + (o.y - p.y) * p.fy) / d > 0.8) {
     // He charges, and goes down only if the charge would miss.
-    brain.legs = true; brain.cooldown = danger ? 150 : 260; return { ...run, fire: true };
+    brain.legs = true; brain.cooldown = danger ? 150 : 260; return { ...run, strike: true };
   }
   // The carrier gets a moment to look up before anyone may launch.
-  if (d < 3.4 && brain.cooldown === 0 && p.fireHeld === 0 && m.brains[o.id].held > 20 + skill.grace) brain.windup = (m.active === o.id ? (danger ? 10 : 13) : 9) + skill.tell;
+  if (d < 3.4 && brain.cooldown === 0 && p.strikeHeld === 0 && m.brains[o.id].held > 20 + skill.grace) brain.windup = (m.active === o.id ? (danger ? 10 : 13) : 9) + skill.tell;
   return run;
 }
 
@@ -202,7 +202,7 @@ function bully(m: Match, p: Player, v: View): Input | undefined {
   const o = v.foes.find((q) => q.mode === 'free' && len(q.x - p.x, q.y - p.y) < 2.8);
   if (!o || random(m) > p.attr.AGR * 0.0003) return undefined;
   m.brains[p.id].cooldown = 420;
-  return { ...go(m, p, o.x, o.y), fire: true };
+  return { ...go(m, p, o.x, o.y), strike: true };
 }
 
 /** Formation, stretched toward the ball. Each role bends it in its own way. */
@@ -241,7 +241,7 @@ function keep(m: Match, p: Player, v: View): Input {
   // A carrier who walks into the box: the keeper comes off his line and goes down at the feet, hands on the ball.
   if (v.carrier && !v.ours && d < 8.5) {
     const o = v.carrier, near = len(o.x - p.x, o.y - p.y), run = go(m, p, o.x + o.vx * 0.12, o.y + o.vy * 0.12, true);
-    if (near < 3 && m.brains[p.id].cooldown === 0 && p.fireHeld === 0) { m.brains[p.id].cooldown = 75; return { ...run, dive: { vy: 0, z: 0, feet: true } }; }
+    if (near < 3 && m.brains[p.id].cooldown === 0 && p.strikeHeld === 0) { m.brains[p.id].cooldown = 75; return { ...run, dive: { vy: 0, z: 0, feet: true } }; }
     if (near < 6) return run;
   }
   // Eyes first: nothing moves until he has read the shot, sooner for a sharper mind. A good finish from close in beats him.

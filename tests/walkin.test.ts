@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { CLUBS, DAYS, bout, enter, close, simulate, start, today, type Season } from '../src/core/season';
 import { MASS } from '../src/core/squads';
-import { WALK, WALK_LASTS, arrow, beatAt, billing, headline, placeOf } from '../src/game/walkin';
+import { ARMS, WALK, WALK_LASTS, arrow, beatAt, billing, headline, placeOf, shotAt } from '../src/game/walkin';
 
 /** The same season, played by nobody, up to that day. */
 function until(day: number): Season { const s = start(7); while (s.day < day) { enter(s, simulate(bout(s, 0)), false); close(s, simulate(bout(s, 1)), simulate(bout(s, 2))); } return s; }
@@ -15,6 +15,13 @@ describe('the teams walk in', () => {
     const l = Array.from({ length: 9 }, (_, k) => placeOf(k, WALK.away)); expect(l.every((p) => p.vz === 0)).toBe(true);
     l.forEach((p, i) => { expect(Math.abs(p.x)).toBeLessThan(9); l.slice(i + 1).forEach((q) => expect(Math.hypot(p.x - q.x, p.z - q.z)).toBeGreaterThan(1.7)); });
     expect(l.slice(1).every((p) => p.z < l[0].z)).toBe(true); expect(placeOf(3, 0).z).toBeLessThan(placeOf(3, 1).z);
+  });
+  it('cuts nobody at the edge of the picture, from a wide screen to a tablet held upright', () => {
+    /** Who is out of the picture at that second: the same sums as `Stage.lens`. */
+    const out = (aspect: number, t: number, men: number): number[] => { const s = shotAt(aspect, t), half = Math.min(Math.tan((s.fov * Math.PI) / 360) * Math.max(s.across, aspect), Math.tan((39 * Math.PI) / 180) * aspect), turn = Math.atan2(-0.2 * s.x, s.z + 4);
+      return Array.from({ length: men }, (_, k) => k).filter((k) => { const p = placeOf(k, t); return [-ARMS, ARMS].some((w) => Math.abs(Math.tan(Math.atan2(p.x + w - s.x, s.z - p.z) - turn)) > half); }); };
+    for (const beat of ['away', 'home'] as const) { for (const aspect of [0.75, 0.96, 1.1, 1.33, 1.5, 1.6, 1.78, 2.2]) for (let t = 0; t <= WALK[beat]; t += 0.1) expect(out(aspect, t, 9), `${aspect} at ${t}`).toEqual([]);
+      for (const aspect of [0.46, 0.56, 0.74]) expect(out(aspect, WALK[beat], 5), `${aspect}`).toEqual([]); }
   });
   it('puts the star at the point, and somebody there when he is missing', () => {
     for (const c of CLUBS) { const l = arrow(c.members); expect(l).toHaveLength(9); expect(l[0].star).toBe(true); expect(new Set(l).size).toBe(9); expect(MASS[l[1].role]).toBeLessThanOrEqual(MASS[l[8].role]); expect(arrow(c.members.filter((p) => !p.star))).toHaveLength(8); }
