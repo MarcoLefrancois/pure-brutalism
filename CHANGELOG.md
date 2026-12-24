@@ -9,6 +9,7 @@ What a player can notice, the newest version first. The game reads this file: WH
 ## 0.6.24 · 2026-12-24 · Sharp in the hand
 - On a phone the picture uses every dot of the screen: faces, plates and outlines are much crisper.
 - If your phone falls behind, the picture gets a little softer, one step at a time, and stays quick.
+- The game brings its own lettering: titles, scoreboard and arena floor look the same on every device.
 - After a match, CONTROLS tells the size of the picture next to the images a second.
 
 ## 0.6.23 · 2026-12-24 · Take it with you
