@@ -1,0 +1,22 @@
+/* YOUR MEN, after a match: one line for each man, his mark at the far end. The tabs are the ones of the locker room, laid across the page.
+   The two ids are there to win over the league table, whose cells every other table on these pages inherits. */
+#season:is([data-view="day"], [data-view="marks"]) .tabs { order: -2; margin: 0; }
+#season[data-view="marks"] #season-body { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: clamp(6px, 1.2vh, 14px); }
+#season .evening { padding: 0 clamp(8px, 1.1vw, 24px) clamp(4px, 1vh, 14px); }
+#season #season-body .evening table { width: 100%; border-collapse: collapse; }
+#season #season-body .evening :is(th, td) { height: auto; padding: clamp(2px, .5vh, 9px) clamp(6px, .9vw, 20px); font: 600 clamp(14px, 2.2vh, 24px)/1.2 var(--plain); text-align: left; vertical-align: middle; color: var(--text-main); background: none; border: 0 solid #333943; border-top-width: 1px; }
+#season #season-body .evening thead th { padding-block: clamp(3px, .8vh, 10px); font-size: clamp(12px, 1.8vh, 20px); text-transform: uppercase; color: var(--text-muted); border-top-width: 0; }
+#season #season-body .evening tbody th { width: 34%; white-space: nowrap; }
+#season .evening th span { display: inline-block; min-width: 1.7em; font-variant-numeric: tabular-nums; color: var(--text-soft); }
+#season .evening th b { margin-right: .5em; font: 400 1.16em/1 var(--heavy); text-transform: uppercase; color: #fff; }
+#season .evening small { font: 600 .84em/1.2 var(--plain); color: var(--text-soft); } #season .evening td small { margin-left: .8em; white-space: nowrap; }
+#season #season-body .evening :is(thead th:last-child, .given) { width: 4.2em; text-align: right; }
+#season #season-body .evening .given { font: 400 clamp(19px, 3.1vh, 38px)/1 var(--heavy); font-variant-numeric: tabular-nums; color: #fff; }
+#season #season-body .evening .top :is(th, td) { background: #10272e; } #season #season-body .evening .top .given { color: var(--neon-cyan); }
+#season #season-body .evening .poor .given { color: #ff8a80; } #season #season-body .evening .none .given { color: var(--text-muted); }
+#season-body .evening .key { margin: 0; padding: clamp(4px, .9vh, 12px) clamp(6px, .9vw, 20px) 0; font-size: clamp(13px, 1.9vh, 20px); color: var(--text-soft); border-top: 1px solid #333943; }
+/* Upright, the trade goes under the name and what he did takes the room it needs. */
+@media (max-aspect-ratio: 1/1) {
+  #season #season-body .evening :is(th, td) { padding: 5px; font-size: clamp(14px, 3.7vw, 24px); } #season #season-body .evening tbody th { width: 36%; }
+  #season .evening :is(th, td) small { display: block; margin-left: 0; } #season .evening th small { padding-left: 2em; } #season #season-body .evening :is(thead th:last-child, .given) { width: 2.6em; }
+}
