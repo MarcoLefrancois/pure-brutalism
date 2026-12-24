@@ -6,6 +6,12 @@ What a player can notice, the newest version first. The game reads this file: WH
 - Five lines at most per version, 110 characters at most per line, so that a version fits on a phone.
 - Versions up to 0.4.5 were numbered afterwards, on 2026-12-23: several publications of the same hours share one.
 
+## 0.6.6 · 2026-12-24 · Season file
+- SEASON FILE, in the calendar: save your season, your men and your honours to a file.
+- Open that file on another device, or after your browser forgot everything. CHOOSE YOUR CLUB has it too.
+- The season it replaces is put aside: OLD SEASON brings it back.
+- When your browser cannot keep your season, the game tells you, instead of losing it in silence.
+
 ## 0.6.5 · 2026-12-24 · Painted steel
 - New logos for the six clubs: on the floor, the banners, the shoulders and every screen.
 - Choosing a club, in KICK OFF and in a season: plates of riveted steel, lit in its colour, its logo in full.
