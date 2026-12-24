@@ -74,6 +74,9 @@ const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 /** A ball under the arm, from the chest. */
 export const CRADLE = { x: 0.38, y: -0.06, z: 0.2, /** Seen from above, the shoulder would hide it: it rides further out, on the forearm. */ above: { x: 0.45, z: 0.5 } };
 
+/** How high the hand is above the shoulder, from -1 hanging to 1 straight up: the shoulder plate starts to turn in one piece, and does so entirely. No stride lifts a hand that high, not even the arm that holds a man off. */
+const RAISED = [0.06, 0.3], /** Under a raised arm the plate comes in toward the neck, in metres. */ SHRUG = 0.05, AHEAD = new THREE.Vector3(0, 0, 1);
+
 /** Which bones an implant lights, and how much. The same amber for every club. */
 const ZONES: Record<string, Record<string, number>> = {
   [IMPLANTS.Goalkeeper.name]: { arm: 0.5, fore: 1, hand: 1 }, [IMPLANTS.Tank.name]: { spine: 1, hips: 0.8 }, [IMPLANTS.Enforcer.name]: { clav: 1, arm: 1 },
@@ -109,7 +112,9 @@ export class Figure {
     this.neon = new THREE.Color(look.kit.rim); this.edge = isSculpted(look.paint ?? look.name) ? RIM.painted : RIM.made; this.material = toon({ rim: look.kit.rim, rimPower: this.edge, badge: look.crest ? badgeOf(look.crest) : undefined });
     const mesh = new THREE.SkinnedMesh(new THREE.BufferGeometry(), this.material);
     mesh.frustumCulled = false; mesh.add(this.bones.hips); mesh.updateMatrixWorld(true);
-    const skeleton = new THREE.Skeleton(list); mesh.bind(skeleton);
+    // Nothing but the shoulder plates hangs on a collarbone: its place in the skin goes to a bone of their own (shoulder(), below).
+    for (const k of ['L', 'R'] as const) { const b = (this.rides[k] = new THREE.Bone()); b.matrixAutoUpdate = false; this.bones[`clav${k}`].add(b); } mesh.updateMatrixWorld(true);
+    const skeleton = new THREE.Skeleton(list.map((b) => (b === this.bones.clavL ? this.rides.L : b === this.bones.clavR ? this.rides.R : b))); mesh.bind(skeleton);
     this.line = new THREE.SkinnedMesh(mesh.geometry, contour(0.014)); this.line.frustumCulled = false; this.line.bind(skeleton, mesh.bindMatrix);
     const shade = new THREE.SkinnedMesh(mesh.geometry, UNSEEN); shade.castShadow = true; shade.frustumCulled = false; shade.bind(skeleton, mesh.bindMatrix);
     mesh.visible = this.line.visible = shade.visible = false;
@@ -250,6 +255,27 @@ export class Figure {
       for (let i = 0; i < 8; i += 4) { f[i] += (goal[i] - f[i]) * e; f[i + 2] += (goal[i + 1] - f[i + 2]) * e; f[i + 1] += (ANKLE + goal[i + 2] - f[i + 1]) * e; f[i + 3] += (goal[i + 3] - f[i + 3]) * e; }
       hips.updateMatrix(); this.leg('L', HIP_X, 0); this.leg('R', -HIP_X, 4);
     }
+    this.shoulder('L'); this.shoulder('R');
+  }
+
+  private readonly rides = {} as Record<'L' | 'R', THREE.Bone>;
+  private readonly whole = new THREE.Matrix4(); private readonly half = new THREE.Matrix4(); private readonly turn = new THREE.Quaternion(); private readonly aside = new THREE.Quaternion();
+  /**
+   * A shoulder plate is skinned half to the collarbone, half to the arm. The average of two turns is thinner than either: at 160 degrees apart
+   * the plate is a sliver, and the arm floats. Past RAISED it turns in one piece instead, about half as far as the arm. The skin still averages, so its
+   * collarbone gets what makes the average come out right: twice the turn of the plate, less the arm, about the joint of the arm.
+   */
+  private shoulder(k: 'L' | 'R'): void {
+    const arm = this.bones[`arm${k}`], ride = this.rides[k], q = arm.quaternion, up = 2 * (q.x * q.x + q.z * q.z) - 1, e = smooth(RAISED[0], RAISED[1], up), m = ride.matrix.identity().elements;
+    if (e > 0) {
+      // An arm that went up ahead of him would tip the plate over backwards, its dark hollow to the lens: the higher the hand, the more the plate goes up by the side.
+      // Turned like that it is narrower, so it also comes in toward the neck, as a raised shoulder does.
+      const s = k === 'L' ? 1 : -1, high = smooth(0.1, 0.9, up), far = 2 * Math.acos(clamp(q.w, -1, 1)), t = this.turn.set(q.x, q.y, q.z, q.w + 1).normalize().slerp(this.aside.setFromAxisAngle(AHEAD, s * far * 0.6), high);
+      const a = this.whole.makeRotationFromQuaternion(q).elements, h = this.half.makeRotationFromQuaternion(t).elements, { x, y, z } = arm.position;
+      for (const i of [0, 1, 2, 4, 5, 6, 8, 9, 10]) m[i] += e * (2 * h[i] - a[i] - m[i]);
+      m[12] = x - m[0] * x - m[4] * y - m[8] * z - 2 * s * SHRUG * high * e; m[13] = y - m[1] * x - m[5] * y - m[9] * z; m[14] = z - m[2] * x - m[6] * y - m[10] * z;
+    }
+    ride.matrixWorldNeedsUpdate = true;
   }
 
   private readonly target = new THREE.Vector3(); private readonly inverse = new THREE.Matrix4();
