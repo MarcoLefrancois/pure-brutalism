@@ -6,6 +6,9 @@ What a player can notice, the newest version first. The game reads this file: WH
 - Five lines at most per version, 110 characters at most per line, so that a version fits on a phone.
 - Versions up to 0.4.5 were numbered afterwards, on 2026-12-23: several publications of the same hours share one.
 
+## 0.5.2 · 2026-12-23 · Bolder sparks
+- Seen from above, the sparks of a heavy tackle are thicker and longer.
+
 ## 0.5.1 · 2026-12-23 · Under the lamp
 - After a goal the arena goes down and one lamp finds the scorer, in the colours of the club.
 - The scorer drops everything to celebrate, and the ball leaves the floor until kickoff.
