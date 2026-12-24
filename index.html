@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0c0e11"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="preload" href="./fonts/heavy-900.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="./fonts/plain-600.woff2" as="font" type="font/woff2" crossorigin><title>PURE BRUTALISM</title>  <script type="module" crossorigin src="./assets/index-DtvoZjaL.js"></script>
-  <link rel="stylesheet" crossorigin href="./assets/index-jeor9oV4.css">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0c0e11"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="preload" href="./fonts/heavy-900.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="./fonts/plain-600.woff2" as="font" type="font/woff2" crossorigin><title>PURE BRUTALISM</title>  <script type="module" crossorigin src="./assets/index-CML3uWAu.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-CJhcTq9g.css">
 </head>
 <body>
 <canvas id="view"></canvas>
@@ -77,7 +77,21 @@
 </main>
 <main id="log"><h2>MATCH LOG</h2><p id="log-line"></p><div id="log-body"></div><div id="log-acts"></div></main>
 <main id="tale">
-  <h2 id="tale-title"></h2><div id="tale-news"></div><div id="tale-gauges"></div><h3 id="tale-ask"></h3><div id="tale-acts"></div>
+  <header class="tale-head">
+    <div class="tale-lead"><h2 id="tale-title"></h2><p id="tale-sub"></p></div>
+    <div id="tale-pills" class="tale-pills"></div>
+  </header>
+  <div class="tale-body">
+    <div class="tale-top">
+      <section id="tale-news" class="panel-steel"></section>
+      <section class="panel-steel tale-meter"><h3>ATMOSPHERE</h3><div id="tale-gauges"></div></section>
+    </div>
+    <section class="tale-desk">
+      <div class="tale-prompt"><h3 id="tale-ask"></h3><span id="tale-hint"></span></div>
+      <div id="tale-acts"></div>
+    </section>
+  </div>
+  <footer class="tale-foot"><button id="tale-back" class="btn-secondary back">BACK</button><span class="tale-key-hint">SELECT A RESPONSE TO ADDRESS THE PRESS</span></footer>
 </main>
 <main id="season"><h2 id="season-title"></h2><p id="season-line"></p><div id="season-body"></div><div id="season-acts"></div></main>
 <section id="foe"><h2 id="foe-name"></h2><p id="foe-role"></p><p id="foe-why"></p></section>
