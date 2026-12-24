@@ -6,6 +6,10 @@ What a player can notice, the newest version first. The game reads this file: WH
 - Five lines at most per version, 110 characters at most per line, so that a version fits on a phone.
 - Versions up to 0.4.5 were numbered afterwards, on 2026-12-23: several publications of the same hours share one.
 
+## 0.6.23 · 2026-12-24 · Take it with you
+- GET THE APP, at the bottom of the title screen, leads to the game for Windows, Steam Deck and Android.
+- The arm a runner lifts goes into his shoulder plate instead of floating beside it.
+
 ## 0.6.22 · 2026-12-24 · Built to size
 - The players stand on longer legs, in proportion with their chest and arms. Nobody gets taller.
 - Faces have a real nose, mouth and chin, from the side as well as from the front.
