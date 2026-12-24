@@ -1,5 +1,6 @@
 import type * as THREE from 'three';
 import type { Figure } from './figure';
+import type { Theme } from './home';
 import type { Stage } from './stage';
 import { Wall } from './wall';
 
@@ -12,6 +13,8 @@ export class Screens {
   private readonly wall = new Wall(); private t = 0;
   constructor(private readonly stage: Stage, private readonly figures: Figure[], private readonly ball: THREE.Object3D) {}
   get staged(): boolean { return this.now !== 'match'; }
+  /** Sets the title backdrop theme and hero accent colour, repainting when the title is visible. */
+  dress(theme: Theme, accent: number): void { this.wall.show(theme, accent); }
   go(to: Screen): void {
     this.now = to; this.t = 0;
     // The arena is reset behind the title: no shutter left standing, no colour on the breakers.

@@ -1,0 +1,16 @@
+{
+  "name": "pure-brutalism-desktop",
+  "productName": "Pure Brutalism",
+  "private": true,
+  "type": "module",
+  "main": "main.mjs",
+  "scripts": {
+    "start": "electron . --window",
+    "package": "node build.mjs"
+  },
+  "devDependencies": {
+    "@electron/packager": "20.3.1",
+    "archiver": "8.0.0",
+    "electron": "45.8.2"
+  }
+}

@@ -4,20 +4,26 @@
 <body>
 <canvas id="view"></canvas>
 <div class="vignette"></div>
-<main id="title">
+<main id="title" data-theme="poster">
   <canvas id="wall"></canvas>
-  <div class="art"><h1 id="name"><img src="./name.webp" alt="PURE BRUTALISM" width="1160" height="538" fetchpriority="high"></h1><img class="man" src="./title.webp" alt="" width="2044" height="1164" fetchpriority="high"></div>
+  <div class="art"><h1 id="name"><img src="./name.webp" alt="PURE BRUTALISM" width="1160" height="538" fetchpriority="high"></h1><img id="hero" class="man" src="./title.webp" alt="" width="2044" height="1164" fetchpriority="high"></div>
   <div class="menu">
     <nav data-page="root" aria-label="Main menu">
-      <button id="go" data-about="Quick match. Pick your club, then theirs.">KICK OFF</button>
-      <button id="season-go" data-about="Six clubs, ten matches and a final. Tired men stay tired, hurt men stay hurt, and nobody forgets who did it.">SEASON</button>
-      <button id="watch" data-about="Pick two clubs. They play without you.">WATCH</button>
-      <button id="train" data-about="Four short drills, then the arena to yourself. No clock.">TRAINING</button>
-      <button id="how" data-about="The points, and what the arena can do for you.">HOW TO PLAY</button>
-      <button id="keys" data-about="Play with a gamepad or with the keyboard and mouse, and choose your buttons.">CONTROLS</button>
-      <button id="setup" data-about="Difficulty, speed, sound, camera and graphics.">SETTINGS</button>
-      <button id="new">WHAT'S NEW</button>
-      <p id="about"></p>
+      <div class="modes">
+        <button id="go" data-about="Quick match. Pick your club, then theirs.">KICK OFF</button>
+        <button id="season-go" data-about="Six clubs, ten matches and a final. Tired men stay tired, hurt men stay hurt, and nobody forgets who did it."><span>SEASON</span><em id="season-tag" hidden></em></button>
+        <button id="train" data-about="Four short drills, then the arena to yourself. No clock.">TRAINING</button>
+        <button id="watch" data-about="Pick two clubs. They play without you.">WATCH</button>
+      </div>
+      <footer class="sill">
+        <p id="about"></p>
+        <div class="util">
+          <button id="how" data-about="The points, and what the arena can do for you.">HOW TO PLAY</button>
+          <button id="keys" data-about="Play with a gamepad or with the keyboard and mouse, and choose your buttons.">CONTROLS</button>
+          <button id="setup" data-about="Difficulty, speed, sound, camera and graphics.">SETTINGS</button>
+          <button id="new">WHAT'S NEW</button>
+        </div>
+      </footer>
     </nav>
     <section data-page="rules" hidden><h2>HOW TO PLAY</h2><div id="rules"></div><button data-back>BACK</button></section>
     <section data-page="news" hidden><h2>WHAT'S NEW</h2><div id="news" aria-live="polite"></div><div class="turn"><button id="older">OLDER</button><button id="newer">NEWER</button></div><button data-back>BACK</button></section>

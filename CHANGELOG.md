@@ -6,6 +6,21 @@ What a player can notice, the newest version first. The game reads this file: WH
 - Five lines at most per version, 110 characters at most per line, so that a version fits on a phone.
 - Versions up to 0.4.5 were numbered afterwards, on 2026-12-23: several publications of the same hours share one.
 
+## 0.6.21 · 2026-12-24 · Cleaner season desk
+- League table: VS sits inside the opponent row and a Top 2 cutoff line separates the final spots cleanly.
+- Away arena pill and away Crowd Hype take the host club colour; Domestic Quota now states the minimum.
+- Next Match: Scout Details moves to the header, alerts list each fact clearly, and the nine open cards.
+- Pick the Nine and Locker Room share the header pills; Pick the Nine warns when starters play hurt.
+
+## 0.6.20 · 2026-12-24 · Clean front door
+- Four game modes stay on the left; help, controls, settings and version sit in a steel bar below.
+- Two looks alternate at random: the concrete-and-amber poster and dark riveted steel over the arena.
+- The star on the right matches your season club, or picks among all six clubs between seasons.
+- SEASON shows your current day and club right on the front menu.
+
+## 0.6.19 · 2026-12-24 · The right names
+- Before a match against a man who waits for you, the big board behind him names tonight's two clubs.
+
 ## 0.6.18 · 2026-12-24 · The walk-in
 - On a Rivalry Night and in the final, both teams walk in, their star at the point of the arrow.
 - The announcer names the nine, and says how it ended last time. Any button skips it.
