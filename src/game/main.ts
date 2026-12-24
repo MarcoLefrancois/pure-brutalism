@@ -602,7 +602,7 @@ writeRules($('rules'));
 const news = new News($('news'), $('new'), $('older'), $('newer'), () => localStorage);
 /** CONTROLS, on the title screen and in the pause. */
 const keys = new Keys(setup, { pads, keep: () => keep(), paint: () => { menu.paint(); halt.paint(); }, press: () => sound.tackle(false, 0.7), tick: () => sound.step(1.3, 0.8), touch: () => touch.on });
-const lists = { controls: () => keys.rows(), keys: () => { $('lag').textContent = lag.text; const d = controls.device; keys.open(d === 'pad' ? 'pad' : 'keys'); } };
+const lists = { controls: () => keys.rows(), keys: () => { document.querySelectorAll('[data-lag]').forEach((e) => { e.textContent = lag.text; }); const d = controls.device; keys.open(d === 'pad' ? 'pad' : 'keys'); } };
 const menu = new Menu(settings, { ...lists, start: () => open('lineup'), season: () => { const s = held ?? shelf.read(); if (s && s !== 'lost') resume(s); else { season = undefined; open('season'); } }, watch: () => open('lineup', true), train: () => { fill(); const next = DRILLS.findIndex((_, i) => !(saved.drills >> i & 1)); open('match', false, next); }, news, tick: () => { sound.unlock(); sound.step(1.3, 0.8); }, press: () => { sound.unlock(); sound.tackle(false, 0.7); } });
 /** The difficulty is set at the kick-off: it is not offered in the middle of a match. */
 const halt = new Halt(settings.filter((s) => s.name !== 'Difficulty'), {

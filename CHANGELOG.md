@@ -6,6 +6,10 @@ What a player can notice, the newest version first. The game reads this file: WH
 - Five lines at most per version, 110 characters at most per line, so that a version fits on a phone.
 - Versions up to 0.4.5 were numbered afterwards, on 2026-12-23: several publications of the same hours share one.
 
+## 0.6.17 · 2026-12-24 · How fast is your phone
+- On a phone, CONTROLS now tells how smoothly your last match ran, as it does on a computer.
+- Its last line gives the images a second and the slow ones. Read it after a match, or in the pause.
+
 ## 0.6.16 · 2026-12-24 · Steel shines again
 - The arena no longer stays darker when your device cuts the 3D picture and gives it back.
 - The glow of the goals, pylons and implants looks the same and asks less of the graphics chip of a computer.
