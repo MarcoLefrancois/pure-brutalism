@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { defaultTuning } from '../src/core/tuning';
-import { shotOf, passOf, powerOf, STRIKE, ENERGY, INJURY, INJURY_TICKS, SYNERGY, synergy, damageOf, ARENA, BALL_R, BREAKER, BREAKERS, OVERLOAD, LOCKDOWN, SURGE, DEAD_WEIGHT, SPOTS, SHUTTER, SHUTTERS, multiplier, shutterShut, NO_INPUT, attackDir, createMatch, step, type GameEvent, type Input, type Match } from '../src/core/match';
+import { LOB, PYLON_TOP, loftOf, shutterFor, shotOf, passOf, powerOf, STRIKE, ENERGY, INJURY, INJURY_TICKS, SYNERGY, synergy, damageOf, ARENA, BALL_R, BREAKER, BREAKERS, OVERLOAD, LOCKDOWN, SURGE, DEAD_WEIGHT, SPOTS, SHUTTER, SHUTTERS, multiplier, shutterShut, NO_INPUT, attackDir, createMatch, step, type GameEvent, type Input, type Match } from '../src/core/match';
 import { aiInputs } from '../src/core/ai';
 import { COACH, order } from '../src/core/coach';
 import { linkFor } from '../src/core/links';
@@ -31,6 +31,15 @@ describe('ball', () => {
       expect(ev.find((e) => e.type === 'shot')).toMatchObject({ lob });
       expect(m.ball.owner).toBe(-1);
     }
+  });
+  it('the longer the pass is held, the higher and the farther it goes, up to a point', () => {
+    const lob = (ticks: number) => { const m = duel(); m.active = 0; m.players[1].y = 14; m.ball.owner = 0; let top = 0, land = 0; for (let i = 0; i < ticks + 90; i++) { step(m, [{ ...idle, fire: i < ticks }, idle]); top = Math.max(top, m.ball.z); if (!land && i > ticks + 5 && m.ball.z === 0) land = m.ball.x; } return { top, land }; };
+    const [short, mid, long, longer] = [LOB.from, LOB.from + LOB.time / 2, LOB.from + LOB.time, 90].map(lob);
+    expect(short.top).toBeGreaterThan(SHUTTER.height); expect(mid.top).toBeGreaterThan(short.top + 0.5); expect(long.top).toBeGreaterThan(mid.top + 0.5); expect(long.land).toBeGreaterThan(short.land + 4); expect(longer.top).toBeCloseTo(long.top, 5);
+  });
+  it('a high lob flies over a pylon, a low ball never does', () => {
+    const over = (z: number) => { const m = duel(); m.players[0].y = m.players[1].y = 14; const py = m.pylons[0]; Object.assign(m.ball, { x: py.x - 3, y: py.y, z, vx: 25, vz: 3, shooter: 0 }); return run(m, 15, () => [idle, idle]).some((e) => e.type === 'pylon'); };
+    expect(over(PYLON_TOP + 0.5)).toBe(false); expect(over(0.6)).toBe(true);
   });
   it('aftertouch bends the shot without speeding it up', () => {
     const shoot = (curve: boolean) => {
@@ -253,6 +262,19 @@ describe('shutters', () => {
   const fire = (up: boolean, z = 0.6, vz = 0) => { const m = shut(up); Object.assign(m.ball, { x: -5, y: SHUTTERS[0].y, z, vx: 30, vz, shooter: 0 }); run(m, 25, () => [idle, idle]); return m.ball.x; };
   it('stops a low shot, lets it through when down, and a lob clears it', () => {
     expect(fire(true)).toBeLessThan(-0.5); expect(fire(false)).toBeGreaterThan(2); expect(fire(true, 1.5, 9)).toBeGreaterThan(2);
+  });
+  it('a pass held long enough goes over from anywhere, even leaning on it, and lands on the mate behind', () => {
+    for (const from of [-0.9, -2, -4, -8]) for (const to of [2.5, 5, 9]) {
+      const m = createMatch(3); m.phase = 'play'; m.gate = SHUTTER.open + 5; m.active = 6; m.players.forEach((q) => Object.assign(q, { x: q.team ? 25 : -25, y: 14 }));
+      const y = SHUTTERS[0].y, p = m.players[6]; Object.assign(p, { x: from, y, fx: 1, fy: 0 }); Object.assign(m.players[7], { x: to, y }); m.ball.owner = 6; m.ball.x = from + 0.75; m.ball.y = y;
+      const n = LOB.from + LOB.time, ev = run(m, n + 80, (i) => m.players.map((q) => (q.id === 6 && i < n ? { ...idle, fire: true } : idle)));
+      expect(ev.filter((e) => e.type === 'clang'), `${from} to ${to}`).toEqual([]); expect(ev.find((e) => e.type === 'pickup'), `${from} to ${to}`).toMatchObject({ by: 7 });
+    }
+  });
+  it('is told in advance: a tap hits it, a short lob too from up close, a long one goes over', () => {
+    const m = shut(true), p = m.players[0]; Object.assign(p, { x: -2, y: SHUTTERS[0].y, fx: 1, fy: 0 }); m.ball.owner = 0; m.ball.x = -1.25; m.ball.y = p.y;
+    const say = (held: number) => shutterFor(m, passOf(m, p, held >= LOB.from, defaultTuning, loftOf(held)), defaultTuning);
+    expect([say(3), say(LOB.from), say(LOB.from + LOB.time)]).toEqual(['hit', 'hit', 'over']); m.gate = 60; expect(say(3)).toBeUndefined();
   });
   it('stops a sprinting player, and the gaps stay open', () => {
     const dash = (y: number) => { const m = shut(true); Object.assign(m.players[0], { x: -6, y }); run(m, 70, () => [{ ...idle, x: 1, sprint: true }, idle]); return m.players[0].x; };

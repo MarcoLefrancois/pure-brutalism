@@ -17,7 +17,7 @@ export function rules(t: Tuning = defaultTuning): Rules {
     ],
     more: [
       { name: 'Breakers', says: `Three on the walls. Hit them with the ball: with two lit all your points count ×${MULTIPLIER[2]}, with three ×${MULTIPLIER[3]}. They go out after ${secs(BREAKER.holds)} seconds.` },
-      { name: 'Shutters', says: 'Steel walls rise on the halfway line when their lamps flash. Go around, or lob the ball over.' },
+      { name: 'Shutters', says: 'Steel walls rise on the halfway line when their lamps flash. Go around, or hold PASS until the ball goes over.' },
       { name: 'Overloads', says: `Step on the lit hatch at halfway for ${secs(OVERLOAD.lasts)} seconds of power. ${lock} shuts your goal. ${surge} makes the ball stun an opponent. ${weight} slows them all.` },
       { name: 'Link-Ups', says: 'When the floor lights up, two of your men can make a move together. One button.' },
       { name: 'Energy', says: 'Every hit wears a man down. Tired, he is slower and gets hurt more easily. Send him to the bench.' },
