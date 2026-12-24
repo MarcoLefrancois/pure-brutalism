@@ -8,10 +8,12 @@ import { Ball } from './ball';
 import { Figure, type Motion, type Pose } from './figure';
 import type { Celebration } from './celebrate';
 import type { Club } from './houses';
+import { lettered } from './lettering';
 import { GUESTS, KITS, Stage } from './stage';
 
 /** Contact sheet: one action seen at several instants, side by side. ?a=run&role=Tank&v=9 */
 const q = new URLSearchParams(location.search), a = (q.get('a') ?? 'run') as Pose | 'stop', role = (q.get('role') ?? 'Tank') as Role, v = Number(q.get('v') ?? 9), view = q.get('view') ?? 'side';
+await lettered();
 const stage = new Stage(document.getElementById('view') as HTMLCanvasElement, createMatch().pylons); stage.pylons.forEach((p) => { p.group.visible = false; }); if (q.has('hall')) { stage.host(q.get('hall') as Club); stage.dry(); }
 // ?a=team&club=1: the nine of a club and their reserves, front and back.
 if (q.get('a') === 'team') { const l = CLUBS[Number(q.get('club') ?? 0)], from = Number(q.get('from') ?? 0), many = Number(q.get('n') ?? 5), poses: Pose[] = ['fists', 'proud', 'ball', 'folded'];

@@ -31,7 +31,7 @@
 #walk:not([data-team="0"]):not([data-team="1"]) .kicker { justify-content: center; }
 #walk .pill { display: inline-block; padding: 2px 9px; font: 400 clamp(12px, 1.35vw, 15px)/1.15 var(--heavy); letter-spacing: .04em; text-transform: uppercase; color: var(--soot); background: var(--neon-amber); border-radius: var(--radius-sharp); }
 #walk .pill:empty, #walk .meta:empty, #walk .syn:empty { display: none; }
-#walk .meta { font: 700 clamp(12px, 1.35vw, 15px)/1.1 "Bahnschrift", "DIN Alternate", sans-serif; letter-spacing: .05em; text-transform: uppercase; color: var(--text-soft); font-variant-numeric: tabular-nums; }
+#walk .meta { font: 700 clamp(12px, 1.35vw, 15px)/1.1 var(--plain); letter-spacing: .05em; text-transform: uppercase; color: var(--text-soft); font-variant-numeric: tabular-nums; }
 #walk h2 { margin: 0; font: 400 clamp(24px, 4vw, 48px)/.98 var(--heavy); color: var(--bone); text-transform: uppercase; letter-spacing: .01em; }
 #walk:not([data-team="0"]):not([data-team="1"]) h2 { font-size: clamp(32px, 5.2vw, 62px); }
 #walk p { margin: 6px 0 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; font-size: clamp(14px, 1.65vw, 19px); line-height: 1.25; color: var(--text-main); }

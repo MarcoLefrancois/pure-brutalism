@@ -2,9 +2,11 @@ import './style.css';
 import { createMatch } from '../core/match';
 import { Figure } from './figure';
 import { Meter } from './meter';
+import { lettered } from './lettering';
 import { KITS, Stage } from './stage';
 
 /** 18 skinned players with shadows: does the platform hold 60 frames per second? */
+await lettered();
 const stage = new Stage(document.getElementById('view') as HTMLCanvasElement, createMatch().pylons);
 const ROLES = ['Goalkeeper', 'Tank', 'Enforcer', 'Disruptor', 'Playmaker', 'Striker'] as const;
 const low = new URLSearchParams(location.search).has('low');

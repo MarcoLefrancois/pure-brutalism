@@ -3,6 +3,7 @@ import { Queue } from './queue';
 import { SIDES } from './colours';
 import * as THREE from 'three';
 import { stamp } from './crest';
+import { HEAVY } from './lettering';
 import { Falls } from './falls';
 import { Finish, Glow } from './glow';
 import { greyOf, MASONRY, STUFF } from './ground';
@@ -69,7 +70,6 @@ function canvas(w: number, h: number, draw: (g: CanvasRenderingContext2D) => voi
   if (repeat) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(...repeat); }
   return t;
 }
-const HEAVY = 'Impact, Haettenschweiler, "Arial Black", sans-serif';
 function gear(g: CanvasRenderingContext2D, x: number, y: number, r: number, teeth: number): void {
   g.beginPath();
   for (let i = 0; i < teeth * 4; i++) { const a = ((i - 0.5) / (teeth * 4)) * Math.PI * 2, q = i % 4 < 2 ? r : r * 0.86; g.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); }
