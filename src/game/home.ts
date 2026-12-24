@@ -16,12 +16,12 @@ export interface Hero {
 }
 
 const ART: Record<Short, { src: string; alt: string; shape: Shape }> = {
-  BOILERMEN: { src: './heroes/boilermen.webp', alt: 'Jack Mercer, New Sheffield Boilermen', shape: 'wide' },
+  BOILERMEN: { src: './heroes/boilermen.webp', alt: 'Jack Mercer, New Sheffield Boilermen', shape: 'tall' },
   ANVIL: { src: './title.webp', alt: 'Viktor Morozov, Krasnometal Anvil', shape: 'wide' },
   IRONPORT: { src: './heroes/ironport.webp', alt: 'Callum Reid, Ironport Dreadnoughts', shape: 'tall' },
-  VESPERA: { src: './heroes/vespera.webp', alt: 'Dante Vance, Vespera Nightshift', shape: 'wide' },
+  VESPERA: { src: './heroes/vespera.webp', alt: 'Dante Vance, Vespera Nightshift', shape: 'tall' },
   VALKYRION: { src: './heroes/valkyrion.webp', alt: 'Freya Lindqvist, Valkyrion Icebreakers', shape: 'tall' },
-  TARRAGONA: { src: './heroes/tarragona.webp', alt: 'Mateo Cruz, Tarragona Bastion', shape: 'wide' },
+  TARRAGONA: { src: './heroes/tarragona.webp', alt: 'Mateo Cruz, Tarragona Bastion', shape: 'tall' },
 };
 
 /** Random on first visit, then alternates on every return to the title screen. */

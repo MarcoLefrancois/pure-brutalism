@@ -313,7 +313,7 @@ function tick(): void {
   if (school?.moved) { prev = now; past.length = 0; hurt.fill(0); wake.fill(0); closeUp = 0; scorer = -1; beaten = -1; unhail(); field(); say('', ''); }
   if (match.phase === 'kickoff' && was !== 'kickoff') { prev = now; past.length = 0; hurt.fill(0); wake.fill(0); closeUp = 0; scorer = -1; beaten = -1; unhail(); field(); if (was === 'injury') gantry.park(); if (was !== 'half') say('', ''); else say(match.half === 3 ? 'OVERTIME' : 'SECOND HALF', match.half === 3 ? 'Next point wins' : '', undefined); }
   match.events.forEach(onEvent); if (match.phase === 'play') stage.wear.tread(match.players);
-  if (match.phase === 'half' && match.half === 1 && match.timer === 130 && !demo) changes.open(match, true);
+  if (match.phase === 'half' && match.half === 1 && match.timer === 130 && !demo) changes.open(match, true, told);
 }
 
 /** Is this body on the way from the lens to its subject? The closer to the lens, the more of the frame it eats. */
@@ -667,7 +667,7 @@ $('get').hidden = inApp(location); $('get').onclick = () => { sound.unlock(); so
 /** The difficulty is set at the kick-off: it is not offered in the middle of a match. */
 const halt = new Halt(settings.filter((s) => s.name !== 'Difficulty'), {
   ...lists, pauses: (code) => controls.is(code, 'pause'),
-  tick: () => sound.step(1.3, 0.8), press: () => sound.tackle(false, 0.7), resume: () => pause(false), bench: () => { pause(false); recall = true; changes.open(match); }, restart: () => { paused = false; again(); }, random: () => { paused = false; if (secret) secret = drawn(secret); else { pair = saved.pair = drawn(pair); keep(); } again(); },
+  tick: () => sound.step(1.3, 0.8), press: () => sound.tackle(false, 0.7), resume: () => pause(false), bench: () => { pause(false); recall = true; changes.open(match, false, told); }, restart: () => { paused = false; again(); }, random: () => { paused = false; if (secret) secret = drawn(secret); else { pair = saved.pair = drawn(pair); keep(); } again(); },
   scene: () => scene(), call: (said) => { const two = secret!.map((c, i): Call => [c, said[i]]) as [Call, Call]; saved.named = [...saved.named, ...two].slice(-KEPT); keep(); answer = verdict(two, saved.named); },
   leave: () => open(season ? 'season' : 'title'), onward: () => onward(), title: () => open('title'), update: () => { news.reload(); }, drill: (i) => { paused = false; drill = i; again(); },
 });
@@ -682,7 +682,7 @@ function menuPad(t: number): void {
   const g = controls.pad(), a = !!g?.buttons[0]?.pressed, v = controls.holds('bench'), s = controls.holds('pause'), c = controls.holds('camera');
   if (card.pad(g, t)) { /* The card has it. */ } else if (screens.now === 'title') menu.pad(g, t); else if (screens.now === 'lineup') versus.pad(g, t); else if (screens.now === 'log') book.pad(g, t);
   else if (screens.now === 'tale') tale.pad(g, t); else if (screens.now === 'season') desk.pad(g, t); else if (screens.now === 'rival') { if (a && !padA) stare(); } else if (halt.on) halt.pad(g, t); else if (match.phase === 'over') { if (a && !padA) skip(); }
-  else if (changes.on) changes.pad(g, t); else if (v && !padV && !demo && !school && !paused) changes.open(match);
+  else if (changes.on) changes.pad(g, t); else if (v && !padV && !demo && !school && !paused) changes.open(match, false, told);
   else if (s && !padS) pause(true); else if (c && !padC) swing();
   padS = s; padA = a; padV = v; padC = c;
 }
@@ -712,7 +712,7 @@ addEventListener('keydown', (e) => {
   else if (e.code === 'Escape' || controls.is(e.code, 'pause')) { pause(true); return; }
   else if (e.code === 'KeyR' && controls.typed && !controls.bound(e.code) && school) { again(); return; }
   else if (e.code === 'KeyR' && controls.typed && !controls.bound(e.code)) { paused = true; controls.drop(); halt.restart(scene()); return; }
-  if (controls.is(e.code, 'bench') && !demo && !school && !paused && match.phase !== 'over') changes.open(match);
+  if (controls.is(e.code, 'bench') && !demo && !school && !paused && match.phase !== 'over') changes.open(match, false, told);
   if (controls.is(e.code, 'camera')) swing();
   if (e.code === 'KeyT' && !controls.bound(e.code)) $('fps').hidden = $('panel').hidden = !$('panel').hidden;
 });
@@ -725,7 +725,7 @@ function again(): void { reset(); closeUp = 0; stage.dry(); sound.clock(true); c
 /** Straight to the numbers, for whoever has seen enough. */
 function skip(): void { if (!halt.on && performance.now() - whistled > 900) halt.finish(scene()); }
 $('t-pause').onclick = () => { if (match.phase === 'over') skip(); else pause(true); };
-$('t-bench').onclick = () => { if (!demo && !paused && match.phase !== 'over') changes.open(match); };
+$('t-bench').onclick = () => { if (!demo && !paused && match.phase !== 'over') changes.open(match, false, told); };
 // A finger after the last whistle calls the numbers, as Space would.
 document.addEventListener('pointerup', (e) => { if (!touch.on || (e.target as HTMLElement).closest('button') || screens.now !== 'match' || match.phase !== 'over') return; skip(); });
 // A call, a message, another app: the match waits.

@@ -6,7 +6,7 @@
 <div class="vignette"></div>
 <main id="title" data-theme="poster">
   <canvas id="wall"></canvas>
-  <div class="art"><h1 id="name"><img src="./name.webp" alt="PURE BRUTALISM" width="1160" height="538" fetchpriority="high"></h1><img id="hero" class="man" src="./title.webp" alt="" width="2044" height="1164" fetchpriority="high"></div>
+  <div class="art"><h1 id="name"><img src="./name.webp" alt="PURE BRUTALISM" width="1160" height="538" fetchpriority="high"></h1><img id="hero" class="man" src="./title.webp" alt="" width="2058" height="1164" fetchpriority="high"></div>
   <div class="menu">
     <nav data-page="root" aria-label="Main menu">
       <div class="modes">
@@ -93,8 +93,14 @@
 <div id="fps" hidden></div>
 <div id="banner" role="status" hidden><div id="banner-big"></div><div id="banner-small"></div></div>
 <section id="change" class="panel-steel" role="dialog" aria-labelledby="change-title" hidden>
-  <h2 id="change-title">BENCH</h2><p id="change-note"></p><h3 id="change-ask" aria-live="polite"></h3>
-  <div class="cols"><div id="change-off"></div><div id="change-on"></div></div>
+  <header class="head">
+    <div class="lead"><h2 id="change-title">BENCH</h2><p id="change-note"></p></div>
+    <div class="meta"><div id="change-score" class="score-pill"></div><span id="change-subs" class="subs-pill"></span></div>
+  </header>
+  <div class="cols">
+    <div class="col"><div class="col-head"><h3 id="change-ask" aria-live="polite"></h3><span id="change-off-meta"></span></div><div id="change-off"></div></div>
+    <div class="col side-col"><div class="col-head"><h3 id="change-bench-title">RESERVES</h3><span id="change-on-meta"></span></div><div id="change-on"></div><section id="change-stats" class="half-stats" hidden></section></div>
+  </div>
   <div class="foot"><button id="change-cards" class="btn-secondary">PLAYER CARDS</button><button id="change-done" class="btn-primary">PLAY ON</button></div>
 </section>
 <section id="card" role="dialog" aria-labelledby="card-name" hidden>
