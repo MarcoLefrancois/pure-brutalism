@@ -1,5 +1,5 @@
 /** How large the picture is drawn, against the size of the window. Below the last one the men lose their faces. */
-export const SCALES = [1, 0.85, 0.75, 0.65, 0.55] as const;
+export const SCALES = [1, 0.85, 0.75, 0.65] as const;
 /** Images looked at before the size changes, those left out after a change, and the pace that is good enough, in ms: past 60 a second, sharpness is worth more. */
 export const PACE = { looks: 45, settles: 8, enough: 17 };
 
