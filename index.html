@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0c0e11"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="preload" href="./fonts/heavy-900.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="./fonts/plain-600.woff2" as="font" type="font/woff2" crossorigin><title>PURE BRUTALISM</title>  <script type="module" crossorigin src="./assets/index-DHOBJKId.js"></script>
-  <link rel="stylesheet" crossorigin href="./assets/index-B9IsMnpI.css">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0c0e11"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="preload" href="./fonts/heavy-900.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="./fonts/plain-600.woff2" as="font" type="font/woff2" crossorigin><title>PURE BRUTALISM</title>  <script type="module" crossorigin src="./assets/index-B6GXDAUd.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-jeor9oV4.css">
 </head>
 <body>
 <canvas id="view"></canvas>
@@ -95,8 +95,14 @@
 <div id="fps" hidden></div>
 <div id="banner" role="status" hidden><div id="banner-big"></div><div id="banner-small"></div></div>
 <section id="change" class="panel-steel" role="dialog" aria-labelledby="change-title" hidden>
-  <h2 id="change-title">BENCH</h2><p id="change-note"></p><h3 id="change-ask" aria-live="polite"></h3>
-  <div class="cols"><div id="change-off"></div><div id="change-on"></div></div>
+  <header class="head">
+    <div class="lead"><h2 id="change-title">BENCH</h2><p id="change-note"></p></div>
+    <div class="meta"><div id="change-score" class="score-pill"></div><span id="change-subs" class="subs-pill"></span></div>
+  </header>
+  <div class="cols">
+    <div class="col"><div class="col-head"><h3 id="change-ask" aria-live="polite"></h3><span id="change-off-meta"></span></div><div id="change-off"></div></div>
+    <div class="col side-col"><div class="col-head"><h3 id="change-bench-title">RESERVES</h3><span id="change-on-meta"></span></div><div id="change-on"></div><section id="change-stats" class="half-stats" hidden></section></div>
+  </div>
   <div class="foot"><button id="change-cards" class="btn-secondary">PLAYER CARDS</button><button id="change-done" class="btn-primary">PLAY ON</button></div>
 </section>
 <section id="card" role="dialog" aria-labelledby="card-name" hidden>
