@@ -42,7 +42,7 @@ const TACKLE_TICKS = 17;
 const SPENT = -1e6;
 const RECOVER_TICKS = 18;
 /**
- * The other button, without the ball: longer and wider than a charge, it takes the legs of anybody whatever he
+ * The pass button, without the ball: longer and wider than a charge, it takes the legs of anybody whatever he
  * weighs, and hardly hurts. Missing one leaves the man on the floor. A Disruptor's servo knees go further and steal clean.
  */
 export const SLIDE = { from: 8, time: 22, servo: 1.25, speed: 15, drag: 17, steer: 9, home: 26, reach: 0.65, square: 0.55, see: 2.2, cone: -0.25, low: 1.3, down: 40, up: 30, far: 6.5, spring: 14, harm: 0.35 };
@@ -50,7 +50,7 @@ export const SLIDE = { from: 8, time: 22, servo: 1.25, speed: 15, drag: 17, stee
 export const DIVE_TICKS = 58;
 export const DIVE_GROUND = 36;
 
-/** Two buttons. `fire`: pass, or tackle without the ball. `strike`: shoot, the longer the harder, or slide without the ball. */
+/** Two buttons. `fire`: pass, or slide without the ball. `strike`: shoot, the longer the harder, or tackle without the ball. */
 export interface Input { x: number; y: number; fire: boolean; strike?: boolean; sprint: boolean; curve: boolean; link?: boolean; kick?: Kick; dive?: Dive }
 /** A keeper's leap: sideways speed, and the height of the hands. */
 export interface Dive { vy: number; z: number; feet?: boolean }
@@ -455,11 +455,12 @@ function readFire(m: Match, p: Player, i: number, input: Input, t: Tuning): void
       const near = b.owner < 0 && p.noPickup === 0 && len(b.x - p.x, b.y - p.y) < 2.6;
       // Waiting for the return of a one-two, FIRE means strike it, however early.
       const l = m.links[p.team], due = l?.kind === SHOWSTOPPER && l.a === i;
-      if (near || due) { p.buffer = due ? 40 : BUFFER; p.first = struck || due ? 'shot' : 'pass'; } else if (struck) { slide(m, p, input); return; } else lunge(m, p, i, t);
+      // Only a person asks for a shot early. Anybody else meant to tackle, and plays the ball as he sees fit.
+      if (near || due) { p.buffer = due ? 40 : BUFFER; p.first = due || (struck && m.active === i) ? 'shot' : 'pass'; } else if (pressed) { slide(m, p, input); return; } else lunge(m, p, i, t);
     }
   }
   p.fireHeld = input.fire ? held + 1 : 0; // A shot is wound up with the ball in hand: a slide kept down must not fire what it wins.
-  p.strikeHeld = !input.strike ? 0 : hasBall ? wind + 1 : SPENT;
+  p.strikeHeld = !input.strike ? 0 : hasBall || wind < 0 ? wind + 1 : SPENT + 1; // Without the ball it counts from SPENT: how long a charge has been held.
 }
 
 /** `tap`: a quick shot, as it always was, `full`: a shot wound up all the way. `late`: ticks before it starts to build. `legs`: running lost at full power. */
@@ -796,7 +797,7 @@ function resolveTackle(m: Match, i: number, t: Tuning, input: Input = NO_INPUT):
     return len(dx, dy) <= PLAYER_R * 2 + 0.35 && dx * p.fx + dy * p.fy >= 0;
   });
   // A charge about to miss can still go to the floor.
-  if (!o) { if (input.strike && (input.fire ? p.fireHeld > SLIDE.from : p.timer < TACKLE_TICKS - SLIDE.from) && !lands(m, p)) slide(m, p, input); return; }
+  if (!o) { if (input.fire && (input.strike ? p.strikeHeld - SPENT > SLIDE.from : p.timer < TACKLE_TICKS - SLIDE.from) && !lands(m, p)) slide(m, p, input); return; }
   if (p.fireHeld > 0) p.fireHeld = SPENT; if (p.strikeHeld > 0) p.strikeHeld = SPENT;
   const carrier = m.ball.owner === o.id;
   // Laying hands on a charged carrier: the one who tackles takes the current.

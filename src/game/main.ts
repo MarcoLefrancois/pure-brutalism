@@ -433,7 +433,7 @@ function draw(dt: number, a: number, pace = 1): void {
   marker.visible &&= !wide; aim.visible &&= !wide; holder.visible &&= !wide;
   const tag = $('tag'); tag.hidden = wide || match.active < 0; tagAt.set(me.x + 1.5 * above, 3.75 * (1 - above) + me.y * 0.9, me.z).project(stage.camera);
   tag.style.transform = `translate(${(((tagAt.x + 1) / 2) * innerWidth).toFixed(1)}px, ${(((1 - tagAt.y) / 2) * stage.height).toFixed(1)}px) translate(-50%, -100%)`; const mine = match.links[0]; put('tag', mine?.kind === SHOWSTOPPER && mine.a === match.active ? 'Strike it!' : offer ? `${touch.on ? '' : `${written('link')} · `}${MOVES[offer.kind]}` : p0.name ?? p0.role); tag.classList.toggle('offer', !!offer || (mine?.kind === SHOWSTOPPER && mine.a === match.active));
-  hunted(wide); if (touch.on) { const ours = owner && owner.id === match.active; const bend = bending(match, match.active); touch.label(ours ? 'Pass' : bend ? 'Curve' : 'Tackle', ours ? 'Shoot' : bend ? 'Curve' : 'Slide', !ours && !bend, offer ? MOVES[offer.kind] : ''); touch.teach((match.phase === 'play' || match.phase === 'kickoff') && !wide && !demo); }
+  hunted(wide); if (touch.on) { const ours = owner && owner.id === match.active; const bend = bending(match, match.active); touch.label(ours ? 'Pass' : bend ? 'Curve' : 'Slide', ours ? 'Shoot' : bend ? 'Curve' : 'Tackle', !ours && !bend, offer ? MOVES[offer.kind] : ''); touch.teach((match.phase === 'play' || match.phase === 'kickoff') && !wide && !demo); }
   const left = p0.energy / ENERGY.full; $('energy').style.transform = `scaleX(${left})`; $('stamina').style.transform = `scaleX(${left * Math.min(1, p0.stamina / breathOf(p0))})`; $('energy').parentElement!.dataset.state = p0.energy < ENERGY.low ? 'low' : p0.energy < ENERGY.tires ? 'tired' : ''; $('who').textContent = label(lead); $('worn').textContent = p0.piece === undefined ? '' : `${PIECES[p0.piece].name}: ${PIECES[p0.piece].says.toLowerCase()}`;
   board();
   stage.animate(fdt); stage.render();
@@ -495,7 +495,7 @@ function frame(t: number): void {
   while (bank >= TICK && n++ < 6) { tick(); bank -= TICK; }
   if (n > 6) bank = 0;
   const hand = controls.device; if (hand !== holding) { holding = hand; hint(); }
-  if (school) { const [pass, shoot, link] = (['pass', 'shoot', 'link'] as const).map(written); lesson.draw(school, hand, hand === 'touch' ? undefined : [pass, shoot, pass, shoot, link]); } else lesson.draw(undefined, hand);
+  if (school) { const [pass, shoot, link] = (['pass', 'shoot', 'link'] as const).map(written); lesson.draw(school, hand, hand === 'touch' ? undefined : [pass, shoot, shoot, pass, link]); } else lesson.draw(undefined, hand);
   if (school?.done && !(saved.drills >> drill & 1)) { saved.drills |= 1 << drill; keep(); sound.clock(true); stage.crowd.excite(1.6); }
   if (school?.finished) { drill++; again(); }
   if (hintLeft > 0 && match.phase === 'play') { hintLeft -= dt; if (hintLeft <= 0) hint(); }
