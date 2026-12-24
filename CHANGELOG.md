@@ -6,6 +6,9 @@ What a player can notice, the newest version first. The game reads this file: WH
 - Five lines at most per version, 110 characters at most per line, so that a version fits on a phone.
 - Versions up to 0.4.5 were numbered afterwards, on 2026-12-23: several publications of the same hours share one.
 
+## 0.6.19 · 2026-12-24 · The right names
+- Before a match against a man who waits for you, the big board behind him names tonight's two clubs.
+
 ## 0.6.18 · 2026-12-24 · The walk-in
 - On a Rivalry Night and in the final, both teams walk in, their star at the point of the arrow.
 - The announcer names the nine, and says how it ended last time. Any button skips it.
