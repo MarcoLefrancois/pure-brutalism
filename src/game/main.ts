@@ -10,6 +10,7 @@ import './news.css';
 import './walkin.css';
 import { WALK, WALK_LASTS, arrow, beatAt, billing, headline, placeOf, recordOf, shotAt, stanceOf, type Words } from './walkin';
 import { News } from './news';
+import { lettered } from './lettering';
 import { APPS, heroOf, inApp, pickClub, pickTheme, seasonTag, type Theme } from './home';
 import { writeRules } from './rules';
 import { ARENA, shotOf, bending, onceFor, powerOf, STRIKE, NO_INPUT, synergy, INJURY_TICKS, BREAKER, ENERGY, breathOf, KINDS, OVERLOAD, SPOTS, charged, SHUTTERS, heldBy, multiplier, shutterLift, shutterWarns, BALL_R, TICK, attackDir, createMatch, type GameEvent, type Match, GOAL_TICKS, rivalOf } from '../core/match';
@@ -86,6 +87,8 @@ let quality: Quality = 'high', paused = false, switchHeld = false, demo = new UR
 let lastSecond = 0, beaten = -1;
 const kick = new THREE.Vector2(), focus = new THREE.Vector3();
 
+// The arena paints its names once: the fonts have to be there first.
+await lettered();
 const stage = new Stage($<HTMLCanvasElement>('view'), match.pylons);
 stage.setQuality(quality);
 const sound = new Sound(), debris = new Debris(stage.scene), sparks = new Sparks(stage.scene), contact = new Contact(stage.scene, 18), meter = new Meter();

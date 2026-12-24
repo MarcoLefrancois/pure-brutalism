@@ -9,12 +9,14 @@ import { Figure } from './figure';
 import { arrival, portrait } from './sculpt';
 import { SPOT, Spotlight } from './spotlight';
 import { Sparks } from './sparks';
+import { lettered } from './lettering';
 import { GUESTS, KITS, Stage } from './stage';
 
 /** The six goal celebrations, one man of each club, side by side, on a loop. ?solo=0 to 5: one of them alone, under the spotlight, as after a goal. */
 const CAST: [Celebration, string, string][] = [['hammer', 'Morozov', 'Hammer'], ['stomp', 'Vance', 'Stomp'], ['pound', 'Reid', 'Chest Pound'], ['flex', 'Mercer', 'Flex'], ['stare', 'Olmos', 'Cold Stare'], ['fist', 'Lindqvist', 'Rising Fist']];
 const BULK: Record<Role, number> = { Goalkeeper: 1.12, Tank: 1.24, Enforcer: 1.1, Disruptor: 1, Playmaker: 0.93, Striker: 0.93 };
 const LOOP = GOAL_TICKS / 60 + 0.5, solo = new URLSearchParams(location.search).get('solo');
+await lettered();
 const stage = new Stage(document.getElementById('view') as HTMLCanvasElement, createMatch().pylons); stage.pylons.forEach((p) => { p.group.visible = false; });
 const lamp = new SpotLight(0xffffff, 0, 26, 0.2, 0.6, 1); stage.scene.add(lamp, lamp.target);
 const sparks = new Sparks(stage.scene), contact = new Contact(stage.scene, CAST.length), spotlight = new Spotlight(stage.scene, lamp), struck = new Vector3();
