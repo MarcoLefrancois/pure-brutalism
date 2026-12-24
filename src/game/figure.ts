@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { IMPLANTS } from '../core/squads';
-import { ANKLE, AT, BONES, HIP_X, HIP_Y, PARENT, SHIN, THIGH, buildBody, lengthen, type Bone, type Kit, type Look } from './body';
+import { ANKLE, AT, BONES, HIP_X, HIP_Y, PARENT, SHIN, THIGH, buildBody, lengthen, type Bone, type Kit, type Look, drawIn } from './body';
 import { STRIKES, celebrate, type Celebration } from './celebrate';
 import { badgeOf } from './crest';
 import { contour, detail, toon } from './look';
@@ -123,7 +123,7 @@ export class Figure {
     this.line = new THREE.SkinnedMesh(mesh.geometry, contour(0.014)); this.line.frustumCulled = false; this.line.bind(skeleton, mesh.bindMatrix);
     const shade = new THREE.SkinnedMesh(mesh.geometry, UNSEEN); shade.castShadow = true; shade.frustumCulled = false; shade.bind(skeleton, mesh.bindMatrix);
     mesh.visible = this.line.visible = shade.visible = false;
-    const put = (g: THREE.BufferGeometry, rough: THREE.BufferGeometry, map: THREE.Texture) => { this.bare = false; mesh.visible = this.line.visible = shade.visible = true; mesh.geometry = this.line.geometry = g; shade.geometry = rough; this.material.map = map; this.material.needsUpdate = true; };
+    const put = (g: THREE.BufferGeometry, rough: THREE.BufferGeometry, map: THREE.Texture) => { this.bare = false; mesh.visible = this.line.visible = shade.visible = true; mesh.geometry = this.line.geometry = g; this.draw = drawIn(g, lift); this.shoulder('L'); this.shoulder('R'); shade.geometry = rough; this.material.map = map; this.material.needsUpdate = true; };
     this.make = () => {
       const key = `${look.role}|${look.number}|${look.kit.main}|${look.name ?? ''}|${legs}`; let c = cache.get(key);
       if (!c) cache.set(key, (c = { geometry: lengthen(buildBody(look), legs), shade: lengthen(light(look), legs), map: plate(look.number, look.kit, look.name) })); put(c.geometry, c.shade, c.map);
@@ -265,6 +265,8 @@ export class Figure {
     this.shoulder('L'); this.shoulder('R');
   }
 
+  /** Where the arm hangs on the collarbone at rest, and how far in it comes when it goes up. */
+  private readonly joint = { L: AT.armL[0] - AT.clavL[0], R: AT.armR[0] - AT.clavR[0] }; private draw = 0;
   private readonly rides = {} as Record<'L' | 'R', THREE.Bone>;
   private readonly whole = new THREE.Matrix4(); private readonly half = new THREE.Matrix4(); private readonly turn = new THREE.Quaternion(); private readonly aside = new THREE.Quaternion();
   /**
@@ -273,14 +275,15 @@ export class Figure {
    * collarbone gets what makes the average come out right: twice the turn of the plate, less the arm, about the joint of the arm.
    */
   private shoulder(k: 'L' | 'R'): void {
-    const arm = this.bones[`arm${k}`], ride = this.rides[k], q = arm.quaternion, up = 2 * (q.x * q.x + q.z * q.z) - 1, e = smooth(RAISED[0], RAISED[1], up), m = ride.matrix.identity().elements;
+    const arm = this.bones[`arm${k}`], ride = this.rides[k], q = arm.quaternion, up = 2 * (q.x * q.x + q.z * q.z) - 1, e = smooth(RAISED[0], RAISED[1], up), m = ride.matrix.identity().elements; arm.position.set(this.joint[k], 0, 0);
     if (e > 0) {
       // An arm that went up ahead of him would tip the plate over backwards, its dark hollow to the lens: the higher the hand, the more the plate goes up by the side.
       // Turned like that it is narrower, so it also comes in toward the neck, as a raised shoulder does.
       const s = k === 'L' ? 1 : -1, high = smooth(0.1, 0.9, up), far = 2 * Math.acos(clamp(q.w, -1, 1)), t = this.turn.set(q.x, q.y, q.z, q.w + 1).normalize().slerp(this.aside.setFromAxisAngle(AHEAD, s * far * 0.6), high);
-      const a = this.whole.makeRotationFromQuaternion(q).elements, h = this.half.makeRotationFromQuaternion(t).elements, { x, y, z } = arm.position;
+      const a = this.whole.makeRotationFromQuaternion(q).elements, h = this.half.makeRotationFromQuaternion(t).elements, x = this.joint[k], d = this.draw * high * e;
       for (const i of [0, 1, 2, 4, 5, 6, 8, 9, 10]) m[i] += e * (2 * h[i] - a[i] - m[i]);
-      m[12] = x - m[0] * x - m[4] * y - m[8] * z - 2 * s * SHRUG * high * e; m[13] = y - m[1] * x - m[5] * y - m[9] * z; m[14] = z - m[2] * x - m[6] * y - m[10] * z;
+      // The arm of a narrow man comes in and up with it, or it would float beside his head: half of that already moves the plate, the collarbone's share is what is left.
+      m[12] = x - m[0] * x - s * (2 * SHRUG * high * e - d / 2); m[13] = -m[1] * x - d * 0.22; m[14] = -m[2] * x; arm.position.set(x - s * d, d * 0.22, 0);
     }
     ride.matrixWorldNeedsUpdate = true;
   }

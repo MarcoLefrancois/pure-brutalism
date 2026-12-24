@@ -158,3 +158,16 @@ export function buildBody({ role, number, name, kit, seed }: Look): THREE.Buffer
   if (her) for (let i = 0; i < 6; i++) head(block(0.036 - i * 0.003, 0.034, 0.036 - i * 0.003, 2.2, 0, 8), 0.03 * (i % 2 ? 1 : -1) * 0.3, -0.15 - i * 0.048, -0.165 - i * 0.012, hair);
   return weld(out);
 }
+
+/** Half the width of a heavy man's ribs, in metres, and how far a shoulder may draw in. */
+const RIBS = 0.348, DRAW = 0.1, drawn = new WeakMap<THREE.BufferGeometry, number>();
+/**
+ * How far the joint of a raised arm comes in toward the neck, in metres. The skeleton puts everybody's shoulder at the same place: right for a heavy man,
+ * a hand too far out for a runner, whose arm would lie on the end of his plate. Read once from the ribs of each body, under the arm. A heavy man gets none: his arm already touches his helmet.
+ */
+export function drawIn(g: THREE.BufferGeometry, lift: number): number {
+  let d = drawn.get(g); if (d !== undefined) return d;
+  const p = g.getAttribute('position'), b = g.getAttribute('skinIndex'), w = g.getAttribute('skinWeight'), chest = BONES.indexOf('chest'); let wide = 0;
+  for (let i = 0; i < p.count; i++) { const y = p.getY(i) - lift; if (y > 1.34 && y < 1.46 && b.getX(i) === chest && w.getX(i) > 0.5) wide = Math.max(wide, p.getX(i)); }
+  drawn.set(g, (d = wide ? Math.min(DRAW, Math.max(0, (RIBS - wide) * 1.35)) : 0)); return d;
+}
