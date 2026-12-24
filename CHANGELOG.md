@@ -6,6 +6,12 @@ What a player can notice, the newest version first. The game reads this file: WH
 - Five lines at most per version, 110 characters at most per line, so that a version fits on a phone.
 - Versions up to 0.4.5 were numbered afterwards, on 2026-12-23: several publications of the same hours share one.
 
+## 0.6.8 · 2026-12-24 · Quick locker room
+- KICK OFF has a LOCKER ROOM: pick your nine, look at the cards and swap men before a single match.
+- You have 1,500 credits for that match: implants, or a free agent. The other club spends as much as you do.
+- It stays for a rematch, and is forgotten when you change club or go back to the title screen.
+- Your season is never touched.
+
 ## 0.6.7 · 2026-12-24 · Smoother picture
 - On a computer with a quick screen, the game draws many more images a second: everything moves more smoothly.
 - When your computer cannot keep up, the picture stays sharper than before.
