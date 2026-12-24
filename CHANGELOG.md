@@ -2,9 +2,16 @@
 
 What a player can notice, the newest version first. The game reads this file: WHAT'S NEW on the title screen shows it, and `npm run deploy` refuses a changed game without a new version here.
 
-- Heading: `## number · date · name`. The middle number is the stage of the roadmap (2 The Match, 3 The Season, 4 The Legacy), the last one goes up at each publication.
+- Heading: `## number · date · name`. The middle number is the stage of the roadmap (2 The Match, 3 The Season, 4 The Legacy, 5 The Underworld), the last one goes up at each publication.
 - Five lines at most per version, 110 characters at most per line, so that a version fits on a phone.
 - Versions up to 0.4.5 were numbered afterwards, on 2026-12-23: several publications of the same hours share one.
+
+## 0.5.0 · 2026-12-23 · The Underworld
+- After a bad injury or a lost Rivalry Night, a terminal opens in the locker room. It sells what is forbidden.
+- Overclocked implants, Stims, a contract on a rival, a leak, false papers: one deal before each match.
+- Every deal raises League Scrutiny. From 40 the press asks about it, and you may refuse to answer.
+- From 75 the league comes the morning after: The Subpoena, The Raid or The Scandal.
+- A season already started goes on.
 
 ## 0.4.6 · 2026-12-23 · The changelog
 - WHAT'S NEW on the title screen: every version of the game, and what changed in it.
