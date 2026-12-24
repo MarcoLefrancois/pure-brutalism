@@ -3,11 +3,11 @@ plugins { id("com.android.application") }
 // The number of the game, read where the players read it.
 val version = Regex("""^## (\d+)\.(\d+)\.(\d+) · """, RegexOption.MULTILINE).find(rootProject.file("../CHANGELOG.md").readText())!!.destructured.toList()
 
-/** The published game, copied beside the app. The clips of the site stay out. */
+/** The built game, copied beside the app. What `npm run deploy` adds to dist for the site stays out: the app is the same before and after a deploy. */
 val game = tasks.register<Sync>("game") {
     val built = rootProject.file("../dist")
     doFirst { check(built.resolve("index.html").exists()) { "Run `npm run build` at the root of the repository first." } }
-    from(built) { exclude("replays/**") }
+    from(built) { exclude("replays/**", "three-license.txt", "CHANGELOG.md", ".nojekyll") }
     from(rootProject.file("../node_modules/three/LICENSE")) { rename { "three-license.txt" } }
     into(layout.projectDirectory.dir("src/main/assets/game"))
 }
