@@ -23,6 +23,7 @@ import { Keys } from './keys';
 import { Lag } from './lag';
 import { Pace } from './pace';
 import { Figure, type Pose } from './figure';
+import { fileName, pick, save } from './season-file';
 import { portrait } from './sculpt';
 import { Debris } from './fx';
 import { GRAB, Gantry, lifted } from './gantry';
@@ -522,7 +523,9 @@ function face(): void { const f = season && feud(season), r = f && rival(f); if 
 let faced = 0;
 const stare = () => { if (screens.now === 'rival' && performance.now() - faced > 450) open('match'); };
 /** What is written on the shelf is written before anything is shown. */
-const shelf = new Shelf(() => localStorage), keepSeason = () => { if (season) { shelf.keep(season); shelf.engrave(season); } };
+/** A season the browser refused to keep stays in hand, even on the title screen. */
+let unkept = false, held: Season | undefined;
+const shelf = new Shelf(() => localStorage), keepSeason = () => { if (season) { const kept = shelf.keep(season); unkept = !shelf.engrave(season) || !kept; } };
 /** Into a season. A day left before its other matches were played is finished first. */
 function resume(s: Season): void { if (s.year && !s.cups) s.cups = shelf.cups(s); season = s; keepSeason(); open('season'); if (s.mine) void finish(); }
 /** The other matches of the day, then the day is closed. A season left in the meantime is finished by the next visit. */
@@ -547,7 +550,7 @@ function onward(): void {
 function open(to: Screen, watch = false, lessonAt = -1): void {
   drill = to === 'match' ? lessonAt : -1; if (to !== 'match') secret = undefined;
   clearTimeout(settling);
-  if (to === 'title') season = undefined;
+  if (to === 'title') { if (season) held = unkept ? season : undefined; season = undefined; }
   paused = false; halt.close(); if (to !== 'title') sound.unlock();
   if (to === 'match') { demo = watch; hintLeft = !watch && drill < 0 && !touch.on && saved.matches < HINT.matches ? HINT.lasts : 0; if (!watch) lag.clear(); if (pacer.retry()) { stage.scale = pacer.scale; stage.resize(); } if (hintLeft) { saved.matches++; keep(); } hint(); reset(); stage.dry(); stage.crowd.excite(1); sound.clock(true); if (drill < 0 && !secret && !matchMedia('(prefers-reduced-motion: reduce)').matches) { arrival = ARRIVAL.lasts; document.body.classList.add('arrival'); } figures.forEach((f, i) => { f.root.rotation.y = Math.atan2(match.players[i].fx, match.players[i].fy); }); }
   marker.visible = aim.visible = holder.visible = trail.visible = to === 'match'; $('tag').hidden = true;
@@ -584,7 +587,7 @@ const news = new News($('news'), $('new'), $('older'), $('newer'), () => localSt
 /** CONTROLS, on the title screen and in the pause. */
 const keys = new Keys(setup, { pads: () => navigator.getGamepads().filter((g): g is Gamepad => !!g?.connected), keep: () => keep(), paint: () => { menu.paint(); halt.paint(); }, press: () => sound.tackle(false, 0.7), tick: () => sound.step(1.3, 0.8), touch: () => touch.on });
 const lists = { controls: () => keys.rows(), keys: () => { $('lag').textContent = lag.text; const d = controls.device; keys.open(d === 'pad' ? 'pad' : 'keys'); } };
-const menu = new Menu(settings, { ...lists, start: () => open('lineup'), season: () => { const s = shelf.read(); if (s && s !== 'lost') resume(s); else { season = undefined; open('season'); } }, watch: () => open('lineup', true), train: () => { fill(); const next = DRILLS.findIndex((_, i) => !(saved.drills >> i & 1)); open('match', false, next); }, news, tick: () => { sound.unlock(); sound.step(1.3, 0.8); }, press: () => { sound.unlock(); sound.tackle(false, 0.7); } });
+const menu = new Menu(settings, { ...lists, start: () => open('lineup'), season: () => { const s = held ?? shelf.read(); if (s && s !== 'lost') resume(s); else { season = undefined; open('season'); } }, watch: () => open('lineup', true), train: () => { fill(); const next = DRILLS.findIndex((_, i) => !(saved.drills >> i & 1)); open('match', false, next); }, news, tick: () => { sound.unlock(); sound.step(1.3, 0.8); }, press: () => { sound.unlock(); sound.tackle(false, 0.7); } });
 /** The difficulty is set at the kick-off: it is not offered in the middle of a match. */
 const halt = new Halt(settings.filter((s) => s.name !== 'Difficulty'), {
   ...lists, pauses: (code) => controls.is(code, 'pause'),
@@ -593,7 +596,9 @@ const halt = new Halt(settings.filter((s) => s.name !== 'Difficulty'), {
   leave: () => open(season ? 'season' : 'title'), onward: () => onward(), title: () => open('title'), update: () => { news.reload(); }, drill: (i) => { paused = false; drill = i; again(); },
 });
 const tale = new Tale({ tick: () => sound.step(1.3, 0.8), press: () => sound.tackle(false, 0.7), speak: (t) => { speak(season!, t); keepSeason(); go(going); }, leave: () => open('season') });
-const desk = new Table({ cards: (l, at, against) => card.open(l, at, against), tick: () => sound.step(1.3, 0.8), press: () => sound.tackle(false, 0.7), changed: () => keepSeason(), play: () => go('play'), simulate: () => { if (mine(season!)) go('simulate'); else void simulated(); }, watch: () => { fill(); open('match', true); }, onward: () => go(going), fresh: (club) => { shelf.clear(); resume(start((Math.random() * 1e9) | 0, club)); }, again: () => { const was = season!; resume(next(was, (Math.random() * 1e9) | 0)); desk.winter(was); }, honours: () => shelf.honours(), older: () => !!shelf.older(), resume: () => { const s = shelf.swap(season!); if (s) resume(s); }, leave: () => open('title') });
+const desk = new Table({ cards: (l, at, against) => card.open(l, at, against), tick: () => sound.step(1.3, 0.8), press: () => sound.tackle(false, 0.7), changed: () => keepSeason(), play: () => go('play'), simulate: () => { if (mine(season!)) go('simulate'); else void simulated(); }, watch: () => { fill(); open('match', true); }, onward: () => go(going), fresh: (club) => { shelf.clear(); resume(start((Math.random() * 1e9) | 0, club)); }, again: () => { const was = season!; resume(next(was, (Math.random() * 1e9) | 0)); desk.winter(was); }, honours: () => shelf.honours(), older: () => !!shelf.older(), resume: () => { const s = shelf.swap(season!); if (s) resume(s); }, unkept: () => unkept,
+  save: () => { const name = fileName(season!); save(name, shelf.pack(season!)); return name; },
+  open: (no) => pick((text) => { if (screens.now !== 'season' || !desk.filing) return; const s = shelf.take(text, season); if (typeof s === 'string') no(s); else resume(s); }), leave: () => open('title') });
 $('foe').parentElement!.addEventListener('pointerdown', stare);
 let padS = true, padA = true, padV = true, padC = true;
 function menuPad(t: number): void {
