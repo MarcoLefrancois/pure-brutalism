@@ -33,6 +33,9 @@ export class Menu {
     $('older').onclick = () => this.turn(1); $('newer').onclick = () => this.turn(-1);
     document.querySelectorAll<HTMLElement>('#title [data-back]').forEach((b) => { b.onclick = () => this.back(); });
     document.querySelectorAll<HTMLElement>('#title button').forEach((b) => { b.onpointermove = () => this.focus(b, false); b.onfocus = () => this.focus(b, false); });
+    // Menu handles Enter/Space on keydown; prevent a follow-up native button click on whichever button just received focus.
+    $('title').addEventListener('keypress', (e) => { if (e.code === 'Enter' || e.code === 'NumpadEnter') e.preventDefault(); });
+    $('title').addEventListener('keyup', (e) => { if (e.code === 'Space') e.preventDefault(); });
     this.refresh();
   }
   private lay(id: string, l: Setting[]): void {
@@ -62,6 +65,25 @@ export class Menu {
   back(): void { if (this.page === 'root') return; this.on.tick(); this.open('root', DOOR[this.page]); }
   act(a: Action): void {
     const l = this.items, c = this.current, i = l.indexOf(c);
+    if (this.page === 'root') {
+      const modes = [...document.querySelectorAll<HTMLElement>('#title .modes button:not([hidden])')];
+      const util = [...document.querySelectorAll<HTMLElement>('#title .util button:not([hidden])')];
+      const mi = modes.indexOf(c), ui = util.indexOf(c);
+      if (mi >= 0) {
+        if (a === 'up') this.focus(mi > 0 ? modes[mi - 1] : (util[0] ?? modes[modes.length - 1]));
+        else if (a === 'down') this.focus(mi < modes.length - 1 ? modes[mi + 1] : (util[0] ?? modes[0]));
+        else if (a === 'right' && util.length) this.focus(util[0]);
+        else if (a === 'ok') c.click();
+        return;
+      }
+      if (ui >= 0) {
+        if (a === 'left' || a === 'right') this.focus(util[(ui + (a === 'left' ? util.length - 1 : 1)) % util.length]);
+        else if (a === 'up' && modes.length) this.focus(modes[modes.length - 1]);
+        else if (a === 'down' && modes.length) this.focus(modes[0]);
+        else if (a === 'ok') c.click();
+        return;
+      }
+    }
     if (a === 'up' || a === 'down') this.focus(l[(i + (a === 'up' ? l.length - 1 : 1)) % l.length]);
     else if (a === 'back') this.back(); else if (a === 'ok') c.click(); else if (c.dataset.setting) this.change(c, a === 'left' ? -1 : 1); else if (this.page === 'news') this.turn(a === 'left' ? 1 : -1);
   }

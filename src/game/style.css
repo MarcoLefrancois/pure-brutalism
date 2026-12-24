@@ -82,21 +82,52 @@ body:is(.goal, .arrival) :is(#hint, .stamina, #panel, #power, #feed) { visibilit
 @media (max-width: 900px), (max-aspect-ratio: 11/10) { #feed { top: 112px; bottom: auto; } #feed span, #feed .effect { font-size: 17px; } .club em { display: none; } }
 .touch #feed { top: 112px; bottom: auto; }
 
-/* Title: a painted wall. --u is a hundredth of a 16:9 frame that fits the window: the name and the man keep their proportions. */
-#title { --u: min(1vh, .5625vw); position: fixed; inset: 0; overflow: hidden; background: #96928b; }
-#wall { position: absolute; inset: 0; width: 100%; height: 100%; } .art { position: absolute; inset: 0; overflow: hidden; }
-#name { position: absolute; margin: 0; left: max(3vw, env(safe-area-inset-left)); top: calc(4.8 * var(--u)); width: calc(76.7 * var(--u)); height: calc(35.6 * var(--u)); } #name img { display: block; width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 .5vh .4vh rgba(10, 8, 6, .5)); }
-/* The picture of the man stops at his fists: he always stands on the lower edge of the window. */
-.art .man { position: absolute; left: max(71.2vw, calc(3.3vw + 25vh + 80 * var(--u))); bottom: 0; height: calc(96.3 * var(--u)); width: auto; max-width: none; transform: translateX(-50%); }
-.menu { position: absolute; left: max(3.3vw, env(safe-area-inset-left)); bottom: calc(max(6.4vh, 34px) + 8.4vh); width: min(46vw, 640px); max-height: 83vh; overflow: auto; scrollbar-width: none; }
-.menu nav, .menu section { display: grid; justify-items: start; } .menu section { background: var(--brushed), linear-gradient(#1a1e24, #101318); border: 2px solid var(--steel-highlight); border-left: 8px solid var(--amber); border-radius: var(--radius-panel); box-shadow: 0 10px 30px rgba(0, 0, 0, .55); padding: 18px 24px; }
-.menu button { font: 400 clamp(30px, 6.6vh, 62px)/1.12 var(--heavy); min-height: 44px; padding: 0 .5em 0 .32em; color: var(--text-soft); outline: 0; transition: padding .09s ease-out; }
+/* Title: two rotating looks (poster and riveted steel) sharing a clean 4-mode menu and a bottom steel sill.
+   --u is a hundredth of a 16:9 frame that fits the window: the name and the hero keep their proportions. */
+#title { --u: min(1vh, .5625vw); --sill-h: clamp(46px, 6.2vh, 62px); position: fixed; inset: 0; overflow: hidden; background: #96928b; }
+#title[data-theme="steel"] { background: #0c0e12; }
+#wall { position: absolute; inset: 0; width: 100%; height: 100%; } .art { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+#name { position: absolute; margin: 0; left: max(3vw, env(safe-area-inset-left)); top: calc(4.2 * var(--u)); width: calc(74 * var(--u)); height: calc(34.3 * var(--u)); }
+#name img { display: block; width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 .5vh .45vh rgba(10, 8, 6, .55)); }
+#title[data-theme="steel"] #name img { filter: drop-shadow(0 .8vh 1.6vh rgba(0, 0, 0, .85)); }
+/* The hero anchors flush to the top of the bottom steel sill, never overlapping the left menu. */
+.art .man { position: absolute; left: max(71.5vw, calc(3.3vw + 24vh + 72 * var(--u))); bottom: var(--sill-h); height: calc(88.5 * var(--u)); width: auto; max-width: none; transform: translateX(-50%); }
+.art .man[data-shape="tall"] { left: max(73vw, calc(3.3vw + 24vh + 56 * var(--u))); height: calc(88 * var(--u)); }
+#title[data-theme="steel"] .art .man { filter: drop-shadow(0 0 2.6vh rgba(0, 0, 0, .65)); }
+
+.menu { position: absolute; inset: 0; pointer-events: none; }
+.menu > * { pointer-events: auto; }
+.menu nav { position: absolute; inset: 0; display: block; }
+.menu .modes { position: absolute; left: max(3.3vw, env(safe-area-inset-left)); bottom: calc(var(--sill-h) + clamp(24px, 5.4vh, 64px)); display: grid; justify-items: start; gap: clamp(2px, .7vh, 8px); }
+.menu section { position: absolute; left: max(3.3vw, env(safe-area-inset-left)); bottom: calc(var(--sill-h) + 4vh); width: min(46vw, 640px); max-height: calc(100vh - var(--sill-h) - 8vh); overflow: auto; scrollbar-width: none; display: grid; justify-items: start; background: var(--brushed), linear-gradient(#1a1e24, #101318); border: 2px solid var(--steel-highlight); border-left: 8px solid var(--amber); border-radius: var(--radius-panel); box-shadow: 0 10px 30px rgba(0, 0, 0, .55); padding: 18px 24px; }
+.menu button { font: 400 clamp(30px, 6.2vh, 62px)/1.12 var(--heavy); min-height: 44px; padding: 0 .5em 0 .32em; color: var(--text-soft); outline: 0; transition: padding .09s ease-out; }
 .menu button.on { background: var(--amber); color: var(--soot); padding-left: .62em; box-shadow: inset .2em 0 0 var(--bone); }
-.menu nav button { color: var(--soot); font-size: clamp(28px, 5.1vh, 74px); line-height: 1.14; } .menu nav button.on { background: var(--soot); color: var(--amber); box-shadow: inset .2em 0 0 var(--red); }
 .menu button:active { background: var(--bone); }
+
+/* Main 4 game modes: poster (dark steel plate on amber) vs steel (riveted amber primary plate on gunmetal). */
+.menu .modes button { display: inline-flex; align-items: center; gap: .38em; font-size: clamp(32px, 6.2vh, 72px); line-height: 1.1; letter-spacing: .01em; padding: .08em .55em .08em .22em; border: 2px solid transparent; border-radius: var(--radius-panel); color: var(--soot); transition: padding .09s ease-out, border-color .09s ease-out; }
+.menu .modes button.on { min-width: min(26vw, 330px); padding: .1em .7em .1em .42em; color: var(--neon-amber); border-color: #2c313a; border-left: 6px solid var(--neon-red); box-shadow: 0 6px 18px rgba(0, 0, 0, .42); background: var(--rivet) calc(100% - 6px) 6px / 9px 9px no-repeat, var(--rivet) calc(100% - 6px) calc(100% - 6px) / 9px 9px no-repeat, var(--brushed), linear-gradient(#232830, #14171c); }
+#title[data-theme="steel"] .menu .modes button { color: #b7c0cc; text-shadow: 0 2px 10px rgba(0, 0, 0, .6); }
+#title[data-theme="steel"] .menu .modes #season-go { color: var(--text-main); }
+#title[data-theme="steel"] .menu .modes button.on { color: #14161a; text-shadow: none; border-color: #fff2d0; border-left-width: 2px; box-shadow: var(--glow-amber); background: var(--rivet) 5px 5px / 9px 9px no-repeat, var(--rivet) calc(100% - 5px) 5px / 9px 9px no-repeat, var(--rivet) 5px calc(100% - 5px) / 9px 9px no-repeat, var(--rivet) calc(100% - 5px) calc(100% - 5px) / 9px 9px no-repeat, var(--brushed), linear-gradient(#ffd067, #ffae00); }
+
+/* Inline season badge beside SEASON (hidden when no season is in progress). */
+#season-tag { font: 600 clamp(12px, 1.85vh, 20px)/1 Bahnschrift, "Arial Narrow", sans-serif; font-style: normal; letter-spacing: .05em; text-transform: uppercase; padding: .34em .68em; border-radius: var(--radius-sharp); color: var(--neon-cyan); background: #14181e; border: 1.5px solid #2e3944; box-shadow: 0 2px 6px rgba(0, 0, 0, .35); white-space: nowrap; }
+#title[data-theme="steel"] #season-tag { background: rgba(10, 26, 33, .85); border-color: var(--neon-cyan); box-shadow: var(--glow-cyan); }
+#title[data-theme="steel"] #season-go.on #season-tag { background: #14171c; border-color: #14171c; color: var(--neon-cyan); box-shadow: none; }
+
+/* Full-width dark brushed-steel sill along the bottom edge: helper line on the left, utilities on the right. */
+#title .sill { position: fixed; left: 0; right: 0; bottom: 0; min-height: var(--sill-h); padding: 6px max(2.4vw, env(safe-area-inset-right)) calc(6px + env(safe-area-inset-bottom, 0px)) max(3.3vw, env(safe-area-inset-left)); display: flex; align-items: center; justify-content: space-between; gap: 16px; background: var(--brushed), linear-gradient(#20252c, #13161b); border-top: 2px solid var(--steel-highlight); box-shadow: 0 -2px 0 #07080a, 0 -8px 24px rgba(0, 0, 0, .35); z-index: 2; }
+#about { margin: 0; flex: 1 1 auto; min-width: 0; font: 600 clamp(13px, 1.95vh, 21px)/1.25 Bahnschrift, "Arial Narrow", sans-serif; color: #c8d0db; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#title .util { display: flex; align-items: center; flex: 0 0 auto; gap: clamp(4px, .6vw, 10px); }
+#title .util button { min-height: 36px; padding: 4px clamp(10px, 1vw, 16px); font: 600 clamp(13px, 1.9vh, 19px)/1 Bahnschrift, "Arial Narrow", sans-serif; letter-spacing: .06em; text-transform: uppercase; color: #c8d0db; border-radius: var(--radius-sharp); border: 1.5px solid transparent; transition: none; white-space: nowrap; }
+#title[data-theme="poster"] .util button + button { position: relative; }
+#title[data-theme="poster"] .util button + button::before { content: ''; position: absolute; left: calc(-.3vw - 3px); top: 24%; bottom: 24%; width: 1px; background: var(--steel-highlight); pointer-events: none; }
+#title[data-theme="poster"] .util button.on { background: #142a31; border-color: var(--neon-cyan); color: #fff; box-shadow: var(--glow-cyan); padding-inline: clamp(10px, 1vw, 16px); }
+#title[data-theme="steel"] .util button { background: var(--brushed), linear-gradient(#272d36, #191d23); border-color: var(--steel-highlight); border-radius: var(--radius-panel); color: var(--text-main); box-shadow: inset 0 0 0 1px #07080a; }
+#title[data-theme="steel"] .util button.on { background: var(--brushed), linear-gradient(#1c4550, #142a31); border-color: var(--neon-cyan); color: #fff; box-shadow: var(--glow-cyan); padding-inline: clamp(10px, 1vw, 16px); }
+
 .menu p { margin: 14px 0 0; max-width: 46ch; font-size: 17px; color: var(--bone); min-height: 1.4em; text-wrap: balance; }
-/* What the chosen line does, on a smoked plate: readable over the wall and over the man. */
-#about { position: fixed; left: max(3.3vw, env(safe-area-inset-left)); bottom: 4.6vh; min-height: max(6.4vh, 34px); margin: 0; max-width: 93vw; padding: .3em 2.6vh; display: flex; align-items: center; background: rgba(20, 19, 18, .84); border-radius: 1vh; color: #fff; font-size: clamp(14px, 2.4vh, 36px); font-weight: 500; line-height: 1.25; }
 .menu h2 { margin: 0 0 10px; font: 400 clamp(26px, 5vh, 46px)/1 var(--heavy); color: var(--text-main); }
 .menu section button { border-radius: var(--radius-sharp); } .menu section button.on { color: #fff; background: linear-gradient(#17414d, #14272f); box-shadow: inset 0 0 0 2px var(--neon-cyan), var(--glow-cyan); }
 .menu table { border-collapse: collapse; font-size: clamp(14px, 2.1vh, 17px); width: 100%; } .menu th, .menu td { text-align: left; padding: .28em 1.1em .28em 0; font-weight: 600; } .menu td { color: #fff; } .menu thead th { color: var(--amber); } .menu tbody th { color: var(--text-soft); }
@@ -106,22 +137,46 @@ body:is(.goal, .arrival) :is(#hint, .stamina, #panel, #power, #feed) { visibilit
 .menu #controls-list ~ .desk { margin-top: 6px; font-size: clamp(12px, 1.7vh, 16px); } .menu #controls-list ~ .desk :is(th, td) { padding-block: .12em; } .menu section[data-page="controls"] > button { margin-top: 6px; }
 @media (max-height: 480px) { .menu #controls-list ~ .desk { display: none; } #controls-list { max-height: 60vh; } }
 #settings-list { width: 100%; display: grid; } #settings-list button { display: flex; justify-content: space-between; gap: 1em; font-size: clamp(24px, 4.6vh, 42px); } #settings-list b { font-weight: 400; }
+
+/* Upright phone / narrow tablet: hero stage above, 4 clean modes + steel utility bar below. */
 @media (max-aspect-ratio: 6/5) {
-  /* Upright: the art takes what the menu leaves, and is measured from that. */
-  body[data-screen="title"] #title { display: grid; grid-template-rows: minmax(0, 1fr) auto; } .art { position: relative; inset: auto; container-type: size; }
-  #name { left: 50%; transform: translateX(-50%); top: max(5cqh, env(safe-area-inset-top)); width: min(90cqw, 67cqh); height: 35cqh; } .art .man { left: 50%; top: 41cqh; bottom: auto; height: 107cqh; }
-  .menu { position: relative; left: auto; bottom: auto; width: auto; max-height: none; overflow: visible; background: var(--amber); border-top: 10px solid var(--soot); padding: 12px 5vw max(12px, env(safe-area-inset-bottom)); }
-  .menu button { width: 100%; font-size: clamp(28px, 4.9vh, 54px); } .menu nav button, .menu section > button { width: auto; }
-  #about { position: static; min-height: 4.2em; max-width: 46ch; border-radius: 0; font-weight: 600; margin-top: 6px; padding: 0; display: block; background: none; color: var(--soot); font-size: clamp(15px, 1.9vh, 22px); line-height: 1.4; }
-  /* The menu keeps its place under a page, so that the wall does not move. */
-  .menu nav[hidden] { display: grid !important; visibility: hidden; } .menu section:not([hidden]) { position: fixed; left: 0; right: 0; bottom: 0; max-height: 100vh; overflow: auto; border-left: 0; border-top: 10px solid var(--amber); padding: 18px 5vw max(18px, env(safe-area-inset-bottom)); }
+  body[data-screen="title"] #title { display: grid; grid-template-rows: minmax(0, 1fr) auto; }
+  .art { position: relative; inset: auto; container-type: size; }
+  #name { left: 50%; transform: translateX(-50%); top: max(4cqh, env(safe-area-inset-top)); width: min(90cqw, 67cqh); height: 33cqh; }
+  .art .man, .art .man[data-shape="tall"] { left: 50%; top: 38cqh; bottom: auto; height: 74cqh; }
+  .art .man[data-shape="wide"] { height: 78cqh; }
+  .menu { position: relative; inset: auto; pointer-events: auto; }
+  .menu nav { position: relative; inset: auto; display: grid; }
+  .menu .modes { position: static; padding: 14px 5vw 10px; gap: 4px; background: var(--amber); border-top: 6px solid var(--soot); }
+  #title[data-theme="steel"] .menu .modes { background: var(--brushed), linear-gradient(#1f242b, #14181e); border-top: 2px solid var(--steel-highlight); box-shadow: 0 -2px 0 #07080a; }
+  .menu .modes button { width: 100%; justify-content: space-between; min-width: 0; font-size: clamp(28px, 4.6vh, 48px); min-height: 46px; }
+  .menu .modes button.on { min-width: 0; }
+  #title .sill { position: static; flex-direction: column; align-items: stretch; gap: 8px; padding: 10px 4vw max(12px, env(safe-area-inset-bottom)); }
+  #about { white-space: normal; font-size: clamp(13px, 1.8vh, 17px); min-height: 2.5em; color: #c8d0db; }
+  #title .util { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+  #title .util button { min-height: 42px; padding: 4px 4px; font-size: clamp(11px, 3vw, 15px); text-align: center; justify-content: center; letter-spacing: .02em; }
+  #title[data-theme="poster"] .util button + button::before { display: none; }
+  #title[data-theme="poster"] .util button { background: #1a1e24; border-color: var(--steel-border); }
+  .menu nav[hidden] { display: grid !important; visibility: hidden; }
+  .menu section:not([hidden]) { position: fixed; left: 0; right: 0; bottom: 0; width: auto; max-height: 100vh; border-left: 0; border-top: 8px solid var(--amber); padding: 18px 5vw max(18px, env(safe-area-inset-bottom)); z-index: 4; }
 }
 @media (max-width: 480px) { .menu table { font-size: 14px; } .menu th, .menu td { padding: .2em .7em .2em 0; } .menu section p { font-size: 15px; } }
-@media (max-height: 480px) and (min-aspect-ratio: 5/4) {
-  .art .man { left: max(78vw, calc(266px + 82vh)); } .menu { max-height: 96vh; width: min(54vw, 640px); } .menu:has(section:not([hidden])) { top: 2vh; bottom: 2vh; } .menu section { padding: 10px 16px; } .menu section p { font-size: 14px; margin-top: 6px; }
-  .menu table { font-size: 13px; } .menu section > button { margin-top: 6px; } .menu nav button { font-size: clamp(24px, 3.4vw, 28px); min-height: 40px; }
-  /* Two columns: in one, the menu climbs over the name of the game. */
-  .menu nav:not([hidden]) { grid-template-columns: auto auto; justify-content: start; column-gap: 14px; }
+
+/* Phone lying down: single clean 4-row column on the left, compact steel sill on the bottom. */
+@media (max-height: 480px) and (min-aspect-ratio: 6/5) {
+  #title { --sill-h: 42px; }
+  #name { top: 3vh; width: calc(64 * var(--u)); height: calc(30 * var(--u)); }
+  .art .man { left: max(76vw, calc(260px + 62vh)); height: calc(84 * var(--u)); }
+  .menu .modes { bottom: calc(var(--sill-h) + 12px); gap: 2px; }
+  .menu .modes button { font-size: clamp(22px, 6.4vh, 32px); min-height: 36px; padding-block: 2px; }
+  .menu .modes button.on { min-width: 190px; }
+  #season-tag { font-size: 11px; padding: 2px 6px; }
+  #title .sill { padding-block: 3px; gap: 10px; }
+  #about { font-size: 13px; }
+  #title .util button { min-height: 32px; font-size: 12px; padding: 2px 8px; }
+  .menu section { top: 2vh; bottom: 2vh; width: min(60vw, 640px); max-height: 96vh; padding: 10px 16px; z-index: 4; }
+  .menu section p { font-size: 14px; margin-top: 6px; }
+  .menu table { font-size: 13px; } .menu section > button { margin-top: 6px; }
 }
 /* Three men on the bench, one mark each. */
 .bench { display: flex; gap: 4px; }
