@@ -26,6 +26,8 @@ const cache = new Map<string, { geometry: THREE.BufferGeometry; shade: THREE.Buf
 /** Drawn only into the shadow map. */
 const UNSEEN = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false });
 const light = (look: Look) => { detail.value = 0.45; const g = buildBody(look); detail.value = 1; return g; };
+/** Strength of the neon edge: a painting already carries its own light, a body made in code does not. */
+const RIM = { painted: 0.4, made: 0.5 };
 export type Pose = 'run' | 'tackle' | 'down' | 'windup' | 'recover' | 'dive' | 'proud' | 'fists' | 'folded' | 'ball' | 'cheer' | 'hung' | 'air' | 'grip' | 'hurl' | 'wall' | 'slide' | 'throw' | 'punch';
 export interface Motion {
   pose: Pose;
@@ -86,7 +88,7 @@ export class Figure {
   readonly material: THREE.MeshToonMaterial;
   readonly bones = {} as Record<Bone, THREE.Bone>;
   /** Called when a foot takes the weight, and when the body hits the floor. */
-  onStep?: (speed: number) => void; onLand?: () => void; onStrike?: (floor: boolean) => void;
+  onStep?: (speed: number) => void; onLand?: () => void; onStrike?: (floor: boolean, by: Bone[]) => void;
   private readonly line: THREE.SkinnedMesh; private readonly skin = new THREE.Group();
   private readonly spring = {} as Record<Bone, Float64Array>;
   private readonly scale: number;
@@ -103,7 +105,7 @@ export class Figure {
       if (p) this.bones[p].add(b);
       this.bones[name] = b; this.spring[name] = new Float64Array(6); return b;
     });
-    this.material = toon({ rim: look.kit.rim, rimPower: isSculpted(look.paint ?? look.name) ? 0.1 : 0.4 });
+    this.neon = new THREE.Color(look.kit.rim); this.edge = isSculpted(look.paint ?? look.name) ? RIM.painted : RIM.made; this.material = toon({ rim: look.kit.rim, rimPower: this.edge });
     const mesh = new THREE.SkinnedMesh(new THREE.BufferGeometry(), this.material);
     mesh.frustumCulled = false; mesh.add(this.bones.hips); mesh.updateMatrixWorld(true);
     const skeleton = new THREE.Skeleton(list); mesh.bind(skeleton);
@@ -130,6 +132,9 @@ export class Figure {
     const x = CRADLE.x + (CRADLE.above.x - CRADLE.x) * above, z = CRADLE.z + (CRADLE.above.z - CRADLE.z) * above;
     this.root.updateMatrixWorld(true); return this.bones.chest.localToWorld(out.set(side * x, CRADLE.y, z + (1 - side * side) * Math.max(0, 0.6 - z)));
   }
+  private readonly neon: THREE.Color; private readonly edge: number;
+  /** The neon edge that cuts him out of the dark: 1 in play, more when the arena goes down around him. `tint` replaces the colour of his kit. */
+  rim(power: number, tint?: number): void { const c = (this.material.userData.rim as { value: THREE.Color }).value; (tint === undefined ? c.copy(this.neon) : c.setHex(tint)).multiplyScalar(this.edge * power); }
   get cheering(): boolean { return this.was === 'cheer'; }
   /** His club is not in this match: his painting leaves the graphics memory, and comes back by itself if he does. */
   rest(): void { this.material.map?.dispose(); this.skin.visible = false; }
@@ -154,7 +159,7 @@ export class Figure {
       T.chest = [(T.chest?.[0] ?? 0) + breath, T.chest?.[1] ?? 0, T.chest?.[2]];
     } else if (pose === 'cheer') {
       const act = q.act ?? 'fist', s = celebrate(act, this.since, set); drop = s.drop; stiff = s.stiff / Math.sqrt(m); swift = 24; fl = s.feet.slice(0, 3); fr = s.feet.slice(3);
-      if (STRIKES[act].at.some((t) => this.since >= t && this.since - dt < t)) { this.yv -= STRIKES[act].floor ? 1.2 * m : 0.35; this.onStrike?.(STRIKES[act].floor); }
+      const { at, floor, by } = STRIKES[act], hit = at.findIndex((t) => this.since >= t && this.since - dt < t); if (hit >= 0) { this.yv -= floor ? 1.2 * m : 0.35; this.onStrike?.(floor, by[hit]); }
     } else if (pose === 'hung') {
       // Held by the harness: nothing answers any more, everything swings.
       drop = 0; plant = false; stiff = 6.5 / Math.sqrt(m); damp = 0.22; set('hips', 0.1); set('spine', 0.22); set('chest', 0.3); set('neck', 0.45); set('head', 0.5, 0.12, 0.2);

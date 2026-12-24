@@ -6,6 +6,12 @@ What a player can notice, the newest version first. The game reads this file: WH
 - Five lines at most per version, 110 characters at most per line, so that a version fits on a phone.
 - Versions up to 0.4.5 were numbered afterwards, on 2026-12-23: several publications of the same hours share one.
 
+## 0.5.1 · 2026-12-23 · Under the lamp
+- After a goal the arena goes down and one lamp finds the scorer, in the colours of the club.
+- The scorer drops everything to celebrate, and the ball leaves the floor until kickoff.
+- Heavy tackles, knock-outs, Hammer and Stomp throw sparks.
+- A sharper neon edge on every man, a shadow under his feet, and haze over the stands.
+
 ## 0.5.0 · 2026-12-23 · The Underworld
 - After a bad injury or a lost Rivalry Night, a terminal opens in the locker room. It sells what is forbidden.
 - Overclocked implants, Stims, a contract on a rival, a leak, false papers: one deal before each match.

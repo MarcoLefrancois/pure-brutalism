@@ -11,7 +11,7 @@ export const lifted = (t: number) => 7.5 * smooth(GRAB + 0.1, 3.5, t) ** 1.25;
 /** The house crane. It rolls in over the injured, takes them by the harness and shows them to the crowd. */
 export class Gantry {
   private readonly bridge = new THREE.Group(); private readonly trolley = new THREE.Group(); private readonly claw = new THREE.Group(); private readonly fingers: THREE.Group[] = [];
-  private readonly cables: THREE.Mesh[] = []; private readonly lamp: THREE.MeshStandardMaterial; private readonly beam: THREE.SpotLight; private readonly rest = new THREE.Vector3();
+  private readonly cables: THREE.Mesh[] = []; private readonly lamp: THREE.MeshStandardMaterial; /** Lent to the scorer's spotlight: one goal and one injury never share the floor. */ readonly beam: THREE.SpotLight; private readonly rest = new THREE.Vector3();
   constructor(scene: THREE.Scene) {
     const iron = new THREE.MeshStandardMaterial({ color: 0x3a3e45, roughness: 0.6, metalness: 0.45, emissive: 0x3a3e45, emissiveIntensity: 0.25 }), paint = new THREE.MeshStandardMaterial({ color: 0xc98a1e, roughness: 0.7, metalness: 0.2, emissive: 0xc98a1e, emissiveIntensity: 0.22 }), rope = new THREE.MeshStandardMaterial({ color: 0x15171a, roughness: 0.6, metalness: 0.5 });
     this.lamp = new THREE.MeshStandardMaterial({ color: 0x120c00, emissive: COLORS.amber, emissiveIntensity: 1 });
@@ -39,7 +39,7 @@ export class Gantry {
     this.trolley.position.z = z; this.claw.position.set(this.rest.x - x + (t < GRAB ? Math.sin(t * 9) * 0.25 * (1 - come) : 0), this.rest.y, this.rest.z);
     this.fingers.forEach((f) => { f.rotation.z = 0.75 * (1 - shut) - 0.12; });
     const len = Math.max(0.2, TOP - this.rest.y - 1); this.cables.forEach((c) => { c.scale.y = len; c.position.y = TOP - len / 2; c.position.z = this.claw.position.z - z; });
-    this.lamp.emissiveIntensity = Math.sin(t * 15) > 0 ? 2.6 : 0.25; this.beam.intensity = 34 * smooth(0.5, 1, t); this.beam.position.set(bx, TOP + 0.5, z + 1.5); this.beam.target.position.set(x, 0, z);
+    this.lamp.emissiveIntensity = Math.sin(t * 15) > 0 ? 2.6 : 0.25; this.beam.color.setHex(0xffd9a0); this.beam.angle = 0.42; this.beam.intensity = 34 * smooth(0.5, 1, t); this.beam.position.set(bx, TOP + 0.5, z + 1.5); this.beam.target.position.set(x, 0, z);
   }
   park(): void { this.bridge.visible = false; this.beam.intensity = 0; }
 }
