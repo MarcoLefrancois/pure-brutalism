@@ -18,6 +18,7 @@ What a player can notice, the newest version first. The game reads this file: WH
 - His career, what the steel gives, and who may wear it: all on one screen, on a phone too.
 - Kinetic Pauldrons are painted. The five other implants show their name on a steel plate for now.
 - A scoreboard hangs in the six halls: clubs, score, clock and half. You see it as the teams walk in.
+- The menus and the pause answer your gamepad sooner, and no longer miss a quick press.
 
 ## 0.6.8 · 2026-12-24 · Quick locker room
 - KICK OFF has a LOCKER ROOM: pick your nine, look at the cards and swap men before a single match.
