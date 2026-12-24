@@ -6,6 +6,12 @@ What a player can notice, the newest version first. The game reads this file: WH
 - Five lines at most per version, 110 characters at most per line, so that a version fits on a phone.
 - Versions up to 0.4.5 were numbered afterwards, on 2026-12-23: several publications of the same hours share one.
 
+## 0.6.18 · 2026-12-24 · Clean front door
+- Four game modes stay on the left; help, controls, settings and version sit in a steel bar below.
+- Two looks alternate at random: the concrete-and-amber poster and dark riveted steel over the arena.
+- The star on the right matches your season club, or picks among all six clubs between seasons.
+- SEASON shows your current day and club right on the front menu.
+
 ## 0.6.17 · 2026-12-24 · How fast is your phone
 - On a phone, CONTROLS now tells how smoothly your last match ran, as it does on a computer.
 - Its last line gives the images a second and the slow ones. Read it after a match, or in the pause.

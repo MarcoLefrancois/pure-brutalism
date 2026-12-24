@@ -1,10 +1,8 @@
-/* WHAT'S NEW: one version on the plate, and a red number on its door while there is something to read. */
-.menu nav #new { display: flex; align-items: center; gap: .4em; }
-/* An eighth line would push the menu over the name of the game: its door stands in the corner, or beside SETTINGS on an upright phone. */
-@media (min-aspect-ratio: 6/5) and (min-height: 481px) { .menu nav #new { position: fixed; top: max(2.6vh, env(safe-area-inset-top)); right: max(1.6vw, env(safe-area-inset-right)); font-size: clamp(22px, 3.2vh, 46px); color: #fff; background: rgba(20, 19, 18, .84); border-radius: 1vh; } .menu nav #new.on { background: var(--soot); color: var(--amber); } }
-@media (max-aspect-ratio: 6/5) { .menu nav #setup { grid-area: 7 / 1; } .menu nav #new { grid-area: 7 / 1; justify-self: end; align-self: center; font-size: clamp(20px, 2.6vh, 34px); } }
-#new i, #news i { font: 400 .62em/1 var(--heavy); padding: .16em .4em .12em; color: #fff; background: #c21f1f; border-radius: var(--radius-sharp); }
-.menu nav #new.out:not(.on) { color: #fff; background: #c21f1f; }
+/* WHAT'S NEW: version button inside the bottom steel sill, with a red dot when unread or red alarm when outdated. */
+#title .util #new { display: inline-flex; align-items: center; gap: .45em; font-variant-numeric: tabular-nums; text-transform: none; }
+#title .util #new i { width: 8px; height: 8px; border-radius: 50%; background: var(--neon-red); box-shadow: var(--glow-red); flex: none; }
+#title .util #new.out:not(.on) { color: #fff; background: #9e1b1b; border-color: var(--neon-red); box-shadow: var(--glow-red); }
+#news i { font: 400 .62em/1 var(--heavy); padding: .16em .4em .12em; color: #fff; background: #c21f1f; border-radius: var(--radius-sharp); }
 #news { width: 100%; min-height: clamp(210px, 37vh, 420px); }
 #news h3 { display: flex; align-items: center; gap: .4em; margin: 0; font: 400 clamp(22px, 3.8vh, 42px)/1.1 var(--heavy); text-transform: uppercase; color: var(--neon-amber); }
 #news p { margin: 2px 0 0; min-height: 0; max-width: none; font-size: clamp(13px, 1.9vh, 22px); color: var(--text-soft); }

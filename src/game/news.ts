@@ -38,15 +38,20 @@ export class News {
   private readonly all = versions(); private readonly fresh: number; private at = 0; private asked = -PAUSE;
   /** A version the site has and this page does not: a tab left open keeps the game of the day it was opened. */ out?: Version;
   constructor(private readonly box: HTMLElement, private readonly door: HTMLElement, private readonly older: HTMLElement, private readonly newer: HTMLElement, private readonly store: () => Store) {
-    this.fresh = missed(this.all, store); if (this.all.length) door.dataset.about = `Version ${this.all[0].id}. What changed in the game.`;
-    if (this.fresh) { const n = el('i', String(this.fresh)); n.setAttribute('aria-label', `${this.fresh} new`); door.append(n); }
+    this.fresh = missed(this.all, store);
+    if (this.all.length) {
+      door.textContent = `v${this.all[0].id}`;
+      door.setAttribute('aria-label', `What's new, version ${this.all[0].id}`);
+      door.dataset.about = `Version ${this.all[0].id}. What changed in the game.`;
+    }
+    if (this.fresh) { const n = el('i'); n.setAttribute('aria-label', `${this.fresh} new`); door.append(n); }
   }
   /** The changelog is published beside the game: the one on the site tells what this page is missing. No network, no word. */
   async check(): Promise<void> {
     if (this.out || performance.now() - this.asked < PAUSE) return; this.asked = performance.now();
     try { const r = await fetch('./CHANGELOG.md', { cache: 'no-store' }); if (r.ok) this.out = newer(this.all, versions(await r.text())); } catch { /* offline */ }
     if (!this.out) return; const say = `Version ${this.out.id} is out: ${this.out.name}. Press to load it.`;
-    this.door.textContent = 'NEW VERSION'; this.door.classList.add('out'); this.door.dataset.about = say; if (this.door.classList.contains('on')) document.getElementById('about')!.textContent = say;
+    this.door.textContent = 'UPDATE'; this.door.classList.add('out'); this.door.dataset.about = say; if (this.door.classList.contains('on')) document.getElementById('about')!.textContent = say;
   }
   /** Nothing is lost: settings, season and match log are kept in the browser. False when this page is up to date. */
   reload(): boolean { if (!this.out) return false; location.reload(); return true; }
