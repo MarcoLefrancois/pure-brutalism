@@ -7,10 +7,12 @@ ramp.minFilter = ramp.magFilter = THREE.NearestFilter; ramp.needsUpdate = true;
 
 /** One light for each bone of the skeleton (BONES, body.ts), then the stripe over the helmet (from above, the shoulders hide everything else) and the band round it. */
 const LIT = 21;
+/** Where the neon edge starts on a player, from 0 facing the lens to 1 seen edge on. */
+const RIM_EDGE = 0.7;
 export interface ToonOptions { rim: number; rimPower?: number; crowd?: { value: number }[]; map?: THREE.Texture }
 export function toon({ rim, rimPower = 1, crowd, map }: ToonOptions): THREE.MeshToonMaterial {
   const m = new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: ramp, map: map ?? null });
-  const rimColor = { value: new THREE.Color(rim).multiplyScalar(rimPower) };
+  const rimColor = { value: new THREE.Color(rim).multiplyScalar(rimPower) }; m.userData.rim = rimColor;
   // How much each bone is lit by an implant. One list for each man: the body itself may be shared.
   const lit = { value: new Float32Array(LIT) }; m.userData.lit = lit;
   m.onBeforeCompile = (s) => {
@@ -41,7 +43,9 @@ export function toon({ rim, rimPower = 1, crowd, map }: ToonOptions): THREE.Mesh
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
         vec3 eye = normalize(vViewPosition); float edge = 1.0 - max(dot(normal, eye), 0.0);
         float side = smoothstep(-0.25, 0.5, normal.y * 0.8 + abs(normal.x) * 0.55);
-        totalEmissiveRadiance += rimColor * smoothstep(0.62, 0.74, edge) * side;
+        ${crowd ? 'float cutout = smoothstep(0.62, 0.74, edge);' : `// One hard step, one pixel soft: a line of neon inside the black one, never a haze.
+        float soft = max(fwidth(edge), 0.004), cutout = smoothstep(${RIM_EDGE.toFixed(2)} - soft, ${RIM_EDGE.toFixed(2)} + soft, edge);`}
+        totalEmissiveRadiance += rimColor * cutout * side;
         totalEmissiveRadiance += diffuseColor.rgb * max(vGlow, 0.0) * 2.6;
         ${crowd ? '' : `float crest = max(lit[${LIT - 2}] * step(1.8, vRest.y) * smoothstep(0.075, 0.062, abs(vRest.x)), lit[${LIT - 1}] * smoothstep(0.045, 0.036, abs(vRest.y - 1.95))); diffuseColor.rgb *= 1.0 - 0.9 * max(crest, min(1.0, vLit) * 0.6);
         totalEmissiveRadiance = mix(totalEmissiveRadiance, vec3(1.0, 0.36, 0.0) * 1.15, crest);

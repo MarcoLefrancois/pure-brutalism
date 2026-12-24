@@ -14,16 +14,18 @@ import { ARENA, BREAKERS, BREAKER_HALF, SHUTTER, SHUTTERS, GOAL, PYLON_BROKEN_R,
 export const COLORS = { amber: 0xffae00, red: 0xff2a2a };
 /** What each club wears: paint, shadow, lettering and the neon that cuts its outline. */
 export const KITS = {
-  boilermen: { main: 0x125872, dark: 0x14181d, trim: 0xb9b3a4, rim: 0x2fe6ff, steel: 0x5f6164 }, boilermenKeeper: { main: 0x125872, dark: 0x14181d, trim: 0xb9b3a4, rim: 0x2fe6ff, steel: 0x5f6164 },
-  anvil: { main: 0x7c1716, dark: 0x160f10, trim: 0xb3a996, rim: 0xff5a32, steel: 0x55555a }, anvilKeeper: { main: 0x7c1716, dark: 0x160f10, trim: 0xb3a996, rim: 0xff5a32, steel: 0x55555a },
+  boilermen: { main: 0x125872, dark: 0x14181d, trim: 0xb9b3a4, rim: 0x00e5ff, steel: 0x5f6164 }, boilermenKeeper: { main: 0x125872, dark: 0x14181d, trim: 0xb9b3a4, rim: 0x00e5ff, steel: 0x5f6164 },
+  anvil: { main: 0x7c1716, dark: 0x160f10, trim: 0xb3a996, rim: 0xff2a2a, steel: 0x55555a }, anvilKeeper: { main: 0x7c1716, dark: 0x160f10, trim: 0xb3a996, rim: 0xff2a2a, steel: 0x55555a },
 };
 /** Those who joined for The Season. */
 export const GUESTS = {
-  IRONPORT: { main: 0x8a5a14, dark: 0x17130d, trim: 0xb3a996, rim: 0xffb648, steel: 0x5a5852 },
-  VESPERA: { main: 0x4a2a80, dark: 0x130f1a, trim: 0xb0a8b4, rim: 0xb48cff, steel: 0x55545c },
+  IRONPORT: { main: 0x8a5a14, dark: 0x17130d, trim: 0xb3a996, rim: 0xffae00, steel: 0x5a5852 },
+  VESPERA: { main: 0x4a2a80, dark: 0x130f1a, trim: 0xb0a8b4, rim: 0xb388ff, steel: 0x55545c },
   VALKYRION: { main: 0xdfe6ea, dark: 0x111820, trim: 0x39495a, rim: 0xe4f6ff, steel: 0x6a7075 },
   TARRAGONA: { main: 0x5a6b1c, dark: 0x12140d, trim: 0xb3a996, rim: 0xb9ef3a, steel: 0x57584f },
 } as const;
+/** How thick the air is: from the side the stands sink into it; from above everything is far away, the men too, so it has to clear. */
+const HAZE = { low: 0.012, above: 0.0018 };
 export type Quality = 'high' | 'low';
 
 export function concrete(seed: number, seams: boolean): THREE.CanvasTexture {
@@ -163,7 +165,9 @@ export class Stage {
   private paint: THREE.Texture[] = []; private ground!: THREE.MeshStandardMaterial;
   /** Trusses, lamps and pipes: between the pitch and a camera that hangs over it. */
   private roof: THREE.Object3D[] = [];
-  private readonly sun: THREE.DirectionalLight;
+  private readonly sun: THREE.DirectionalLight; private readonly lamps: { l: THREE.Light; full: number }[]; private dimmed = 0;
+  /** Takes away a share of the light of the whole arena, 0 to 1. Only strengths change: no shader is rebuilt. */
+  dim(k: number): void { if (k === this.dimmed) return; this.dimmed = k; for (const { l, full } of this.lamps) l.intensity = full * (1 - k); this.scene.environmentIntensity = 0.32 * (1 - k); }
   private readonly composer: EffectComposer; private readonly bloom: UnrealBloomPass;
   private readonly steam: { s: THREE.Sprite; x: number; y: number; t: number; v: number }[] = [];
   private readonly fires: THREE.MeshBasicMaterial[] = []; private clock = 0;
@@ -180,8 +184,8 @@ export class Stage {
     canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); this.lost = true; });
     canvas.addEventListener('webglcontextrestored', () => { this.lost = false; });
     const s = this.scene;
-    s.background = new THREE.Color(0x07080b); s.fog = new THREE.Fog(0x0d0b0c, 45, 120);
-    s.add(new THREE.HemisphereLight(0x9aa9b4, 0x2c2622, 1.1));
+    s.background = new THREE.Color(0x07080b); s.fog = new THREE.FogExp2(0x0a090c, HAZE.low);
+    const sky = new THREE.HemisphereLight(0x9aa9b4, 0x2c2622, 1.1); s.add(sky);
     const sun = (this.sun = new THREE.DirectionalLight(0xfff0da, 3.1));
     sun.position.set(-15, 34, 17); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
     Object.assign(sun.shadow.camera, { left: -36, right: 36, top: 26, bottom: -26, near: 5, far: 80 });
@@ -189,7 +193,7 @@ export class Stage {
     const back = new THREE.DirectionalLight(0x79b4c6, 0.7); back.position.set(14, 12, -30);
     s.add(sun, back);
     // Steel needs something to reflect: a plain lit room, seen only in the metal.
-    const pm = new THREE.PMREMGenerator(this.renderer); s.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture; s.environmentIntensity = 0.32; pm.dispose();
+    const pm = new THREE.PMREMGenerator(this.renderer); s.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture; s.environmentIntensity = 0.32; pm.dispose(); this.lamps = [sky, sun, back].map((l) => ({ l, full: l.intensity }));
     this.buildArena(); this.crowd = new Crowd(s, this.buildStands()); const built = new Set(s.children); this.buildHall(); this.roof = s.children.filter((o) => !built.has(o) && o !== this.sign && !(o instanceof THREE.Sprite) && o.position.y > 9); this.buildGallery(); pylons.forEach((p) => this.buildPylon(p)); this.buildMarks(); this.buildMachines(); this.ink();
     const target = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4 });
     this.composer = new EffectComposer(this.renderer, target);
@@ -509,7 +513,7 @@ export class Stage {
   }
   /** 0: seen from the side of the pitch. 1: from right above it: no roof, no haze, and the paint turned to be read. */
   above(k: number): void {
-    const f = this.scene.fog as THREE.Fog, high = k > 0.2, map = this.paint[k > 0.5 ? 1 : 0]; f.near = 45 + 75 * k; f.far = 120 + 80 * k;
+    const f = this.scene.fog as THREE.FogExp2, high = k > 0.2, map = this.paint[k > 0.5 ? 1 : 0]; f.density = HAZE.low + (HAZE.above - HAZE.low) * k;
     if (this.ground.map !== map) { this.ground.map = map; this.under.value = this.ruin[k > 0.5 ? 1 : 0]; } if (this.roof[0].visible === high) for (const o of this.roof) o.visible = !high; this.near.visible = k > 0.6;
   }
   render(): void { if (this.lost) return; if (this.quality === 'high') this.composer.render(); else this.renderer.render(this.scene, this.camera); }

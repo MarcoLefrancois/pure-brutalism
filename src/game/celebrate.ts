@@ -6,10 +6,10 @@ export const CELEBRATIONS: Record<string, Celebration[]> = {
   Tank: ['hammer', 'stomp', 'flex'], Enforcer: ['pound', 'stomp', 'hammer'], Disruptor: ['stare', 'fist', 'stomp'],
   Playmaker: ['stare', 'fist', 'flex'], Striker: ['fist', 'pound', 'flex', 'hammer'], Goalkeeper: ['pound', 'hammer', 'stare'],
 };
-/** Instants, in seconds, when something strikes: the floor, or a fist on the chest plate. */
-export const STRIKES: Record<Celebration, { at: number[]; floor: boolean }> = {
-  hammer: { at: [0.74], floor: true }, stomp: { at: [0.62, 1.5], floor: true }, pound: { at: [0.42, 0.78, 1.14, 1.5], floor: false },
-  flex: { at: [1.45], floor: false }, stare: { at: [], floor: false }, fist: { at: [], floor: false },
+/** Instants, in seconds, when something strikes: the floor, or a fist on the chest plate. `by`: what strikes it, each time. */
+export const STRIKES: Record<Celebration, { at: number[]; floor: boolean; by: Bone[][] }> = {
+  hammer: { at: [0.74], floor: true, by: [['handL', 'handR']] }, stomp: { at: [0.62, 1.5], floor: true, by: [['footR'], ['footL']] }, pound: { at: [0.42, 0.78, 1.14, 1.5], floor: false, by: [['handR'], ['handL'], ['handR'], ['handL']] },
+  flex: { at: [1.45], floor: false, by: [[]] }, stare: { at: [], floor: false, by: [] }, fist: { at: [], floor: false, by: [] },
 };
 type Set = (n: Bone, x: number, z?: number, y?: number) => void;
 export interface Stance { drop: number; stiff: number; feet: number[] }
@@ -50,4 +50,12 @@ export function celebrate(kind: Celebration, t: number, set: Set): Stance {
       if (t < 0.55) { set('hips', 0.3); set('spine', 0.25); set('chest', 0.2, 0, -0.35); set('head', 0.15); set('armR', 0.35, -0.3); set('foreR', -1.9); set('armL', -0.45, 0.4); set('foreL', -1.2); return { drop: 0.34, stiff: 11, feet: wide }; }
       set('chest', -0.14, 0.05, 0.3); set('spine', -0.05); set('head', -0.32, 0, -0.1); set('clavR', 0, -0.35); set('armR', -2.95, -0.12); set('foreR', -0.2); set('armL', 0.2, 0.5); set('foreL', -1.15); return { drop: 0.1, stiff: t < 0.9 ? 30 : 16, feet: wide };
   }
+}
+
+/** Steps of play before the gesture starts: enough to stand up straight, and at most this long to stop running. */
+const SETTLE = { least: 10, most: 18 };
+/** What the scorer shows, `t` steps after the goal. Whatever he was doing is over: no tackle, no fall, no ball under the arm. The rules still let him slide to a stop. */
+export function acclaimed(t: number, speed: number, lift: number, cheering: boolean): 'air' | 'run' | 'cheer' {
+  if (cheering) return 'cheer'; if (lift > 0.05 && t < SETTLE.most) return 'air';
+  return t < (speed > 0.6 ? SETTLE.most : SETTLE.least) ? 'run' : 'cheer';
 }
