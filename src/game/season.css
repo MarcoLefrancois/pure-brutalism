@@ -90,3 +90,10 @@
   #season .days table { padding: 0 5px 3px; } #season .days th { padding-block: 1px; font-size: 11px; } #season .days td { padding-block: 0; font-size: 14px; } #season .days td.venue { font-size: 12px; } #season .status { padding: 0 .5em; font-size: 11px; border-width: 1px; } #season .leaders { gap: 5px; grid-template-rows: none; } #season .leaders div { font-size: 14px; line-height: 17px; } #season .leaders small { font-size: 11px; } #season-body .snapshot p { margin-block: 3px; font-size: 12px; line-height: 1.3; }
   #season[data-view="file"] #season-body { padding-inline: var(--l) var(--r); gap: 10px; } #season .saving .who { padding: 4px 8px; } #season .saving .logo { width: 38px; } #season .saving .who b { max-width: none; font-size: 18px; } #season .saving dl { gap: 4px 6px; margin-inline: 8px; } #season .saving dl div { padding: 2px 8px; } #season .saving dd { font-size: 16px; } #season-body .word { margin-inline: 8px; padding: 5px 0; font-size: 12px; line-height: 1.2; } #season .folder { width: 44px; margin: 4px 0; } #season .opening .what { font-size: 19px; } #season :is(.saving, .opening) > button { min-height: 42px; margin: 0 8px 7px; font-size: 18px; }
 }
+
+/* The browser keeps nothing: the warning takes a row of its own above the plates. On a low screen the nine faces give it their place. */
+@media (min-aspect-ratio: 1/1) {
+  #season:is([data-view="table"], [data-view="calendar"]) #season-body:has(> .unkept) { grid-template-rows: auto minmax(0, 1fr); } #season-body:is(#season-body) > .unkept { margin: 0; padding: 4px 14px; }
+}
+@media (min-aspect-ratio: 1/1) and (max-height: 860px) { #season-body:has(> .unkept) .match .faces { display: none; } #season-body:has(> .unkept) .days :is(td, th) { padding-block: 0; line-height: 1.1; } #season-body:has(> .unkept) .days .status { padding-block: 0; line-height: 1.25; } }
+@media (min-aspect-ratio: 1/1) and (max-height: 480px) { #season-body:is(#season-body) > .unkept { flex-wrap: nowrap; padding: 1px 10px; font-size: 13px; } #season-body:has(> .unkept) .match .air { display: none; } #season-body > .unkept button { white-space: nowrap; } }

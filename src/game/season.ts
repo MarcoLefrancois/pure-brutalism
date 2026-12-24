@@ -124,7 +124,7 @@ export class Table {
     const s = this.from === 'lost' || (this.from === 'choose' && this.before !== 'calendar' && this.before !== 'table') ? undefined : this.s, body = $('season-body'), say = (of: 'save' | 'open', t: string) => { this.of = of; this.heard = t; this.draw(of); };
     /** What the card is for, until there is something to report. */
     const word = (of: 'save' | 'open', text: string) => { const here = this.heard && this.of === of, p = el('p', here ? this.heard : text, here ? 'word heard' : 'word'); if (here) p.setAttribute('role', 'status'); return p; };
-    const kept = el('span', this.on.unkept() ? 'LOCAL STORAGE • BLOCKED' : 'LOCAL STORAGE • ACTIVE', this.on.unkept() ? 'pill alarm' : 'pill'); this.title('SEASON FILE', 'Stored locally in this browser. Export a file to back up or move devices.'); this.end(kept);
+    const kept = el('span', this.on.unkept() ? 'LOCAL STORAGE • BLOCKED' : 'LOCAL STORAGE • ACTIVE', this.on.unkept() ? 'pill alarm' : 'pill'); this.title('SEASON FILE', this.on.unkept() ? 'This browser keeps nothing. Save a file, or the season is gone when you close the page.' : 'Stored locally in this browser. Export a file to back up or move devices.'); this.end(kept);
     if (s) {
       const c = CLUBS[this.me], card = tint(this.plate('SAVE CURRENT SEASON', 'saving'), this.me), who = el('div', '', 'who'), facts = el('dl'); who.append(el('i', '', 'logo'), el('b', c.club));
       for (const [k, v] of [['Year', String(yearOf(s))], ['Day', over(s) ? 'SEASON OVER' : isFinal(s) ? 'THE FINAL' : `${s.day + 1} OF ${DAYS}`], ['Record', this.record()], ['Funds', `${money(s.purse[this.me])} CREDITS`]]) { const d = el('div'); d.append(el('dt', k), el('dd', v)); facts.append(d); }
