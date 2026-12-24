@@ -4,7 +4,7 @@ import './sounds.css';
 
 /** Listening page: one row per sound, kept or sent back with a reason. The answers stay in this browser and copy as text. */
 interface Answer { v?: 'keep' | 'redo'; why: string[]; note: string }
-const WHY = ['Too loud', 'Too weak', 'Too sharp', 'Too long', 'Not heavy enough', 'Not metallic enough', 'Does not say what is happening'], KEY = 'pure-brutalism-sounds-2';
+const WHY = ['Too loud', 'Too weak', 'Too sharp', 'Too long', 'Not heavy enough', 'Not metallic enough', 'Does not say what is happening'], KEY = 'pure-brutalism-sounds-3';
 let answers: Record<string, Answer> = {}; try { answers = JSON.parse(localStorage.getItem(KEY) ?? '{}'); } catch { /* a fresh start */ }
 /** Reasons saved before this page was in English, in the order of WHY. */
 const BEFORE = ['Trop fort', 'Trop faible', 'Trop aigu', 'Trop long', 'Pas assez lourd', 'Pas assez métal', 'Ne dit pas ce qui se passe']; for (const a of Object.values(answers)) a.why = a.why.map((w) => WHY[BEFORE.indexOf(w)] ?? w);

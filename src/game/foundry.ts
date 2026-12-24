@@ -49,6 +49,26 @@ function horn(d: Wave, at: number, sec: number, f: number, amp: number, dull: nu
   const s = Math.floor(at * R), n = Math.floor(sec * R), a = 1 - Math.exp((-TAU * dull) / R); let ph = rnd(), x = 0, y = 0; const rest = 0.825 * (2 * shape - 1);
   for (let i = 0; i < n && s + i < d.length; i++) { const t = i / R, left = sec - t, e = Math.min(1, t / on) * Math.min(1, left / off), bend = 1 - 0.09 * Math.exp(-t / (on * 0.8)) - 0.07 * Math.max(0, 1 - left / (off * 1.4)); ph += (f * bend) / R; if (ph >= 1) ph--; const w = ph < shape ? 1 - (2 * ph) / shape * 0.35 : -0.65 - (0.35 * (ph - shape)) / (1 - shape); x += a * (w - rest - x); y += a * (x - y); d[s + i] += y * e * amp; }
 }
+/** A motor, a current or a string: a buzzing note that goes where `pitch` leads it (Hz, over 0 to 1), dulled above `dull` Hz. */
+function glide(d: Wave, at: number, sec: number, pitch: (u: number) => number, amp: number, dull: number, env: (u: number) => number): void {
+  const s = Math.floor(at * R), n = Math.floor(sec * R), a = 1 - Math.exp((-TAU * dull) / R); let ph = 0, x = 0, y = 0;
+  for (let i = 0; i < n && s + i < d.length; i++) { const u = i / n; ph += pitch(u) / R; ph -= Math.floor(ph); x += a * (ph * 2 - 1 - x); y += a * (x - y); d[s + i] += y * env(u) * amp * Math.min(1, i / (0.004 * R)); }
+}
+/** Links running over an edge: `n` of them, faster and faster when `rush` is above 1. */
+function chain(d: Wave, at: number, sec: number, n: number, amp: number, rush = 1): void { for (let i = 0; i < n; i++) { const t = at + sec * (1 - (1 - i / n) ** rush) + rnd() * 0.006, k = amp * (0.7 + 0.3 * rnd()); ring(d, t, steel(330 + rnd() * 190, 0.035), 0.5 * k); grit(d, t, 400, 2600, 0.005, 0.6 * k); } }
+/** A struck bell with a clear note: what an arcade counts with. */
+const bell = (f: number, long: number): [number, number, number][] => [[f, 1, long], [f * 2, 0.35, long * 0.6], [f * 2.76, 0.3, long * 0.3], [f * 5.4, 0.08, long * 0.12]];
+/** Two tons of steel plate meeting its frame. */
+function gate(d: Wave, at: number, f: number, amp: number): void { thump(d, at, 118, 36, 0.045, 0.2, 1.7 * amp); grit(d, at, 90, 1500, 0.03, 1.2 * amp); ring(d, at, steel(f, 0.45), 1.1 * amp); ring(d, at + 0.006, steel(f * 1.37, 0.28), 0.6 * amp); }
+/** A bolt thrown home: two dry clicks. */
+function bolt(d: Wave, at: number, amp: number): void { for (const [t, k] of [[0, 0.7], [0.07, 1]] as const) { grit(d, at + t, 300, 3000, 0.007, 1.1 * k * amp); ring(d, at + t, steel(287, 0.06), 0.9 * k * amp); thump(d, at + t, 150, 70, 0.02, 0.05, 0.8 * k * amp); } }
+/** One man calls another: HEY. The mouth opens on the first half and closes on the second. */
+function hey(d: Wave, at: number, amp: number): void { throng(d, at, 0.24, 2, [[560, 6, 1], [1720, 8, 0.55], [2500, 8, 0.2]], amp, (u) => 1.25 + 0.3 * Math.sin(Math.PI * Math.min(1, u * 1.3)), (u) => Math.min(1, u * 9) * (1 - u) ** 0.8); throng(d, at + 0.12, 0.24, 2, [[340, 6, 1], [2050, 9, 0.4]], amp * 0.8, (u) => 1.45 - 0.5 * u, (u) => Math.min(1, u * 5) * (1 - u) ** 1.3); }
+/** A contactor: the arm swings, the copper meets, the current settles in. `held` notes say how many are yours. */
+function contactor(d: Wave, held: number): void {
+  grit(d, 0, 300, 2600, 0.008, 0.8); ring(d, 0, steel(310, 0.05), 0.6); gate(d, 0.06, 158, 0.9); for (let n = 0; n < 5; n++) grit(d, 0.075 + n * 0.021 + rnd() * 0.012, 700, 3400, 0.006, 0.8 * rnd());
+  glide(d, 0.08, 0.5 + 0.15 * held, () => 60, 0.5, 420, (u) => (1 - u) ** 1.2); [392, 494, 587].slice(0, held).forEach((f, n) => ring(d, 0.24 + n * 0.17, bell(f, n === held - 1 ? 0.5 : 0.16), 1));
+}
 const push = (d: Wave, k: number): Wave => { let top = 0; for (const v of d) top = Math.max(top, Math.abs(v)); const g = k / (top || 1); for (let i = 0; i < d.length; i++) d[i] = Math.tanh(d[i] * g); return d; };
 /** No standing offset, full scale, and an end that does not click. */
 function pour(d: Wave): Wave {
@@ -125,11 +145,53 @@ const CASTS = {
   goalValkyrion: () => answer(3.8, (h) => { let at = 0.2, gap = 0.36, n = 0; while (at < 2.3) { log(h, at, n % 3 ? 128 : 92, n % 3 ? 0.75 : 1.1); if (n % 3 === 0) drum(h, at, 56, 0.6); at += gap; gap = Math.max(0.11, gap * 0.88); n++; } drum(h, 2.4, 50, 1.4); log(h, 2.4, 84, 1.3); throng(h, 2.38, 0.9, 34, OH, 2, (u) => 1.25 - 0.4 * u, swell(0.08, 0.4)); }, 4),
   /** La Fundición: the ladle tips. A mountain of metal starts to run, and the wall beats time under it. */
   goalTarragona: () => answer(4.2, (h) => { grit(h, 0.15, 30, 210, 1.5, 2.4, 0.7); drag(h, 0.3, 3.2, 130, 90, 1.1, 1.2, (u) => Math.sin(Math.PI * u) ** 0.7); drag(h, 0.4, 2.8, 900, 420, 0.8, 0.22, (u) => Math.sin(Math.PI * u)); for (const at of [0.3, 0.98, 1.66, 2.0, 2.34]) { drum(h, at, 52, 0.9); throng(h, at, 0.3, 20, OH, 1.5, () => 0.95, swell(0.1, 0.4)); } }, 3.2),
+  /** Play! The short sister of the buzzer that ends a half, and the latch that lets the ball go. */
+  restart: () => { const d = blank(0.8); for (const [f, a] of [[208, 1], [262, 0.8], [104, 0.6]] as const) { horn(d, 0, 0.26, f, a, 1900, 0.3, 0.006, 0.03); horn(d, 0, 0.26, f * 1.008, a * 0.6, 1900, 0.3, 0.006, 0.03); } push(d, 1.6); bolt(d, 0.27, 0.6); thump(d, 0.34, 140, 50, 0.03, 0.12, 0.9); return d; },
+  /** A solid steel ball on a stone floor: it knocks, and it rings a little. */
+  bounce: () => { const d = blank(0.5); thump(d, 0, 165, 74, 0.02, 0.06, 1.4); grit(d, 0, 300, 2600, 0.006, 0.9); ring(d, 0, [[612, 0.8, 0.11], [987, 0.5, 0.08], [1630, 0.25, 0.05]], 0.9); return push(d, 1.6); },
+  one: () => { const d = blank(1.3); contactor(d, 1); return push(d, 1.7); },
+  two: () => { const d = blank(1.5); contactor(d, 2); return push(d, 1.7); },
+  /** All three: the count runs to the top, the lamps come on one bank after the other, the current climbs. */
+  three: () => { const d = blank(2.6); contactor(d, 3); glide(d, 0.3, 1, (u) => 60 * 4 ** u, 0.6, 900, (u) => u * (1 - u ** 8)); for (const [n, f] of [392, 494, 587, 784].entries()) ring(d, 0.86 + n * 0.012, bell(f, 0.8), 0.6); for (const at of [0.86, 1.04, 1.22]) gate(d, at, 121, 0.7); return push(d, 1.9); },
+  /** The current dies: the note falls, the arm drops back. */
+  slack: () => { const d = blank(0.9); glide(d, 0, 0.55, (u) => 250 * 0.2 ** u, 1.1, 800, (u) => (1 - u) ** 0.7); bolt(d, 0.5, 0.7); return push(d, 1.5); },
+  /** Something heavy is about to move: two pips of a reversing truck, over a motor and its chain. */
+  warning: () => { const d = blank(1.3); for (const at of [0, 0.36]) for (const f of [330, 332.5]) horn(d, at, 0.19, f, 0.8, 1300, 0.45, 0.008, 0.03); glide(d, 0.1, 1.1, (u) => 42 + 26 * u, 0.7, 360, (u) => Math.min(1, u * 3) * Math.min(1, (1 - u) * 8)); chain(d, 0.3, 0.85, 13, 0.45); return push(d, 1.5); },
+  /** The steel wall is up: it hits its stop, and the frame rings. */
+  gate: () => { const d = blank(1.5); chain(d, 0, 0.09, 3, 0.6); gate(d, 0.08, 104, 1.2); bolt(d, 0.3, 0.45); return push(d, 2.2); },
+  /** A loose sheet of steel struck flat: it booms, then shudders. */
+  sheet: () => { const d = blank(1.7); thump(d, 0, 130, 52, 0.03, 0.12, 1.2); grit(d, 0, 200, 3000, 0.012, 1); ring(d, 0, [[88, 0.8, 0.7], [139, 0.7, 0.6], [201, 0.6, 0.5], [317, 0.5, 0.36], [452, 0.36, 0.26], [688, 0.22, 0.18], [1040, 0.12, 0.1]], 1.5); for (let i = 0; i < d.length; i++) { const t = i / R; d[i] *= 1 - 0.55 * Math.min(1, t * 8) * (0.5 + 0.5 * Math.sin(TAU * (13 - 3 * t) * t)); } for (let n = 0; n < 8; n++) grit(d, 0.05 + n * 0.075, 350, 1900, 0.012, 0.45 * 0.78 ** n); return push(d, 1.9); },
+  /** The floor opens: a hydraulic ram, and the slab that slides. */
+  hatch: () => { const d = blank(1.3); bolt(d, 0, 0.6); drag(d, 0.08, 0.95, 260, 520, 1.6, 0.7, (u) => Math.sin(Math.PI * u) ** 0.6); glide(d, 0.08, 0.95, (u) => 48 + 40 * u, 0.7, 300, (u) => Math.sin(Math.PI * u) ** 0.5); grit(d, 0.1, 60, 420, 0.6, 0.6, 0.25); return push(d, 1.4); },
+  /** Something to take: four bells going up, as in every arcade. */
+  prize: () => { const d = blank(1.1); [392, 494, 587, 784].forEach((f, n) => ring(d, n * 0.075, bell(f, n === 3 ? 0.42 : 0.14), 1)); thump(d, 0, 140, 70, 0.02, 0.06, 0.6); return push(d, 1.2); },
+  /** Your goal closes: the chain runs out, the portcullis lands, two bolts go home. */
+  lockdown: () => { const d = blank(2); chain(d, 0, 0.42, 14, 0.75, 1.6); drag(d, 0, 0.42, 420, 900, 2.4, 0.4, (u) => u); gate(d, 0.44, 92, 1.5); bolt(d, 0.8, 1); bolt(d, 1.02, 1.1); return push(d, 2.1); },
+  /** The ball fills up: a dynamo that climbs and starts to spit. */
+  charge: () => { const d = blank(1.25); glide(d, 0, 1.05, (u) => 58 * 7 ** u, 1, 1500, (u) => (0.25 + 0.75 * u) * Math.min(1, (1 - u) * 20)); glide(d, 0, 1.05, (u) => 58.8 * 7 ** u, 0.3, 1500, (u) => (0.25 + 0.75 * u) * Math.min(1, (1 - u) * 20)); for (let n = 0; n < 12; n++) grit(d, 0.35 + 0.7 * (n / 12) ** 0.7, 900, 3800, 0.008, 0.5 + 0.5 * (n / 12)); return push(d, 1.6); },
+  /** And lets go through a man: the arc tears, the body drops. */
+  zap: () => { const d = blank(1.1), g = blank(1.1); grit(d, 0, 300, 4600, 0.012, 1.6); glide(g, 0, 0.5, () => 100, 1.4, 2400, (u) => (1 - u) ** 0.8); drag(g, 0, 0.5, 2400, 1500, 1.2, 1.3, (u) => (1 - u) ** 0.8); let open = 1, left = 0; for (let i = 0; i < g.length; i++) { if (--left < 0) { open = rnd() > 0.35 ? 0.6 + 0.4 * rnd() : 0.05; left = (0.004 + rnd() * 0.022) * R; } d[i] += g[i] * open; } thump(d, 0, 130, 40, 0.04, 0.2, 1.4); thump(d, 0.42, 104, 36, 0.04, 0.14, 1.1); ring(d, 0.43, steel(150, 0.12), 0.5); return push(d, 2); },
+  /** Everything gets heavy: the note sinks, and a ball and chain lands on their feet. */
+  burden: () => { const d = blank(1.7); for (const [k, l] of [[1, 1.2], [1.01, 0.35]]) glide(d, 0, 0.75, (u) => 290 * k * 0.15 ** u, l, 900, (u) => Math.min(1, (1 - u) * 5)); gate(d, 0.7, 84, 1.3); thump(d, 0.7, 86, 27, 0.08, 0.35, 1.2); chain(d, 0.78, 0.5, 9, 0.6, 0.7); return push(d, 1.9); },
+  /** A team-mate shouts, and knocks on his chest plate. */
+  call: () => { const d = blank(0.6); hey(d, 0.01, 2.6); push(d, 1.3); thump(d, 0, 170, 90, 0.02, 0.05, 0.5); ring(d, 0, steel(262, 0.05), 0.3); return d; },
+  /** Pinball Relay: three bumpers, each higher than the last. */
+  bumpers: () => { const d = blank(1.3); [392, 523, 784].forEach((f, n) => { const at = n * 0.13; thump(d, at, 190, 70, 0.02, 0.06, 1.1); grit(d, at, 300, 2200, 0.007, 0.7); ring(d, at, bell(f, n === 2 ? 0.55 : 0.2), 1.1); }); return push(d, 1.6); },
+  /** The Guillotine: the blade runs down its rails, and the block. */
+  blade: () => { const d = blank(1.7); drag(d, 0, 0.19, 2600, 1100, 5, 1.1, (u) => 0.3 + 0.7 * u); chain(d, 0, 0.17, 6, 0.35, 1.4); grit(d, 0.19, 500, 5000, 0.007, 1.5); thump(d, 0.19, 132, 30, 0.05, 0.36, 2); grit(d, 0.19, 80, 800, 0.05, 1.3); ring(d, 0.19, steel(196, 0.42), 0.9); thump(d, 0.52, 96, 48, 0.03, 0.08, 0.7); return push(d, 2.4); },
+  /** Slingshot: the cable is let go, twangs, and a body tears through the air. */
+  sling: () => { const d = blank(1.1); grit(d, 0, 250, 2200, 0.01, 0.9); for (const k of [1, 1.006]) glide(d, 0, 0.65, (u) => 98 * k * (1 + 0.42 * Math.exp(-u * 4) * Math.cos(TAU * 7 * u)), 1.2, 1300, (u) => (1 - u) ** 1.6); drag(d, 0.05, 0.75, 380, 1150, 1.6, 0.9, (u) => Math.sin(Math.PI * u ** 0.8) ** 1.4); return push(d, 1.5); },
+  /** He lands in the middle of them like a ball among skittles. */
+  strike: () => { const d = blank(1.8); thump(d, 0, 116, 31, 0.05, 0.32, 2); grit(d, 0, 80, 1600, 0.04, 1.4); for (let n = 0; n < 15; n++) { const at = 0.015 + (n / 15) ** 1.5 * 0.7 + rnd() * 0.03, k = 0.9 * (1 - n / 19); ring(d, at, steel(190 + rnd() * 330, 0.07), 0.8 * k); grit(d, at, 250, 2500, 0.009, 0.8 * k); thump(d, at, 180, 80, 0.02, 0.04, 0.5 * k); } return push(d, 2.3); },
+  /** Iron Wall Trap: one door, the other, and the key turns. */
+  doors: () => { const d = blank(1.7); gate(d, 0, 118, 1.2); gate(d, 0.17, 97, 1.5); grit(d, 0.17, 60, 500, 0.1, 1); bolt(d, 0.5, 1); return push(d, 2.3); },
+  /** Showstopper Finish: the blow, then the brass stands up. */
+  fanfare: () => { const d = blank(2.7), h = blank(2.7); for (const [at, sec, notes] of [[0.16, 0.15, [175, 220, 262]], [0.36, 0.15, [175, 220, 262]], [0.56, 1.5, [233, 294, 349, 117]]] as const) for (const f of notes) for (const k of [1, 1.006]) horn(h, at, sec, f * k, 0.6, 1500, 0.3, 0.025, sec > 1 ? 0.7 : 0.05); push(h, 1.7); thump(d, 0, 120, 30, 0.06, 0.36, 2); grit(d, 0, 80, 1600, 0.05, 1.4); ring(d, 0, steel(112, 0.4), 0.9); drum(d, 0.56, 55, 1.2); push(d, 2.3); for (let i = 0; i < d.length; i++) d[i] = d[i] * 0.85 + h[i] * 0.7; return d; },
 } satisfies Record<string, (n: number) => Wave>;
 export type Cast = keyof typeof CASTS;
 export const CAST_NAMES = Object.keys(CASTS) as Cast[];
 /** Sounds heard often come in several castings, so that no two in a row are the same. */
-export const TAKES: Partial<Record<Cast, number>> = { shot: 3, catch: 3, wall: 3, chest: 2, step: 4, fall: 3, slide: 2, trip: 2, slam: 2, buzzer: 2 };
+export const TAKES: Partial<Record<Cast, number>> = { shot: 3, catch: 3, wall: 3, chest: 2, step: 4, fall: 3, slide: 2, trip: 2, slam: 2, buzzer: 2, bounce: 2, sheet: 2, call: 3 };
 export function cast(name: Cast, take = 0, rate = 48000): Wave { R = rate; seed = 7919 * (CAST_NAMES.indexOf(name) + 1) + take * 104729 + 1; return pour(CASTS[name](take)); }
 /** How a room answers: how long it goes on, how bright it starts, how far apart its walls are. The first is brick; then raw concrete, wet plate, a steel box, ice, firebrick. */
 export const ROOMS: Record<string, [tail: number, bright: number, apart: number]> = { BOILERMEN: [0.42, 3600, 0.013], ANVIL: [0.8, 2500, 0.021], IRONPORT: [0.5, 6200, 0.016], VESPERA: [0.24, 5200, 0.007], VALKYRION: [0.66, 6800, 0.018], TARRAGONA: [0.46, 2100, 0.011] };

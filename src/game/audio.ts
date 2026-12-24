@@ -149,18 +149,10 @@ export class Sound {
       for (const d of [1, 1.006]) this.voice('sine', pitch * k * d, pitch * k * d * 0.995, l * 0.5, dur / (1 + n * 0.22), f, 0.012);
     });
   }
-  /** A knife switch thrown in a stone hall: contactor slam, a dull arc, and a hum that climbs with each one held. */
-  breaker(held: number, near: number): void {
-    if (!this.ctx) return; const k = 0.45 + 0.55 * near, out = this.stone(900, 0.6 * this.weight, 0.5);
-    this.strike(0.42 * k, 0.35); this.thud(1300, 1.3 * k, 0.05, out); this.thud(700, 1.1 * k, 0.09, out, 0.07);
-    for (const [n, f] of [55, 82.5, 110].slice(0, held).entries()) this.voice('sawtooth', f, f * 0.99, 0.28 * k, 0.7 + 0.2 * held, out, 0.03, 0.08 + n * 0.04);
-    if (held === 3) { this.gong(0.7, 2.6, 110); this.gong(0.5, 2.6, 165); this.cheer(0.2, 1.4); } else if (held === 2) this.cheer(0.12, 0.6);
-  }
-  /** The switch falls back on its own: a slack spring and one dull contact. */
-  spring(near: number): void {
-    if (!this.ctx || near < 0.08) return; const out = this.stone(620, 0.5 * this.weight, 0.5);
-    this.voice('triangle', 165, 82, 0.4 * near, 0.22, out, 0.004); this.thud(420, 1.1 * near, 0.09, out, 0.14); this.strike(0.18 * near, 0.3);
-  }
+  /** A switch thrown in a stone hall. It counts aloud: one note for one breaker held, two for two, three for the lot. */
+  breaker(held: number, near: number): void { if (!this.ctx) return; const k = 0.45 + 0.55 * near; this.hit(held >= 3 ? 'three' : held === 2 ? 'two' : 'one', (held >= 3 ? 0.8 : 0.62) * k, { wet: 0.35 }); if (held >= 3) this.cheer(0.2, 1.4); else if (held === 2) this.cheer(0.12, 0.6); }
+  /** The switch falls back on its own: the current dies. */
+  spring(near: number): void { if (near >= 0.08) this.hit('slack', 0.42 * near); }
   /** An injury: something breaks, the stand groans, and only the crane is left. */
   injury(): void { if (this.club === 'VESPERA') this.hit('alarm', 0.5, { at: 0.55, wet: 0.5 }); this.hit('snap', 1, { wet: 0.35 }); this.hit('groan', 0.42, { at: 0.35, crowd: true, wet: 0.5 }); this.hit('crane', 0.62, { at: 0.75, wet: 0.45 }); }
   /** The last of a man's strength: a dull crack, then the air going out of him. */
@@ -168,23 +160,13 @@ export class Sound {
     if (!this.ctx || near < 0.08) return; const out = this.stone(480, 0.6 * this.weight, 0.5);
     this.strike(0.4 * near, 0.25); this.voice('sine', 92, 38, 0.8 * near, 0.7, out, 0.01, 0.05); this.thud(520, 1.2 * near, 0.55, out, 0.12); this.cheer(0.14 * near, 0.9);
   }
-  /** Two dull knocks announce it, then stone and steel meet. */
-  shutter(move: 'warn' | 'shut' | 'open', near: number): void {
-    if (!this.ctx || near < 0.08) return; const out = this.stone(move === 'warn' ? 620 : 380, 0.5 * this.weight, 0.45);
-    if (move === 'warn') { for (const at of [0, 0.3]) this.voice('triangle', 196, 150, 0.4 * near, 0.12, out, 0.005, at); this.thud(240, 0.5 * near, 0.7, out, 0.1); }
-    else if (move === 'shut') { this.strike(0.4 * near, 0.4); this.voice('sine', 64, 38, 0.9 * near, 0.35, out); }
-    else this.thud(260, 0.9 * near, 0.35, out);
-  }
-  /** Stone hatch, then each overload in its own matter: gate, current, chain. */
+  /** Two pips and a motor announce it, then steel meets its frame. */
+  shutter(move: 'warn' | 'shut' | 'open', near: number): void { if (near < 0.08) return; if (move === 'warn') this.hit('warning', 0.44 * near); else if (move === 'shut') this.hit('gate', 0.66 * near, { wet: 0.35 }); else this.hit('gate', 0.3 * near, { rate: 1.25, dull: 900 }); }
+  /** The hatch, the four bells of a prize, then each overload in its own matter: gate, current, chain. */
   overload(kind: number, move: 'warn' | 'up' | 'gone' | 'taken' | 'end', near: number): void {
-    if (!this.ctx) return; const k = 0.35 + 0.65 * near, out = this.stone(move === 'taken' ? 760 : 460, 0.5 * this.weight, 0.5);
-    if (move === 'warn') { this.thud(220, 0.8 * k, 0.8, out); this.voice('triangle', 82, 123, 0.4 * k, 0.9, out, 0.3); return; }
-    if (move === 'up') { this.voice('triangle', 147, 146, 0.55 * k, 0.3, out, 0.01); this.voice('triangle', 220, 219, 0.5 * k, 0.5, out, 0.01, 0.13); return; }
-    if (move !== 'taken') { this.thud(240, 0.6 * k, 0.3, out); return; }
-    this.cheer(0.12, 0.6);
-    if (kind === 0) { this.strike(0.75, 0.7); this.gong(0.5, 1.6, 87); }
-    else if (kind === 1) { this.voice('sawtooth', 55, 110, 0.4, 0.7, out, 0.1); for (let n = 0; n < 6; n++) this.thud(2200, 0.7, 0.03, out, n * 0.07 + Math.random() * 0.04); }
-    else { this.strike(0.6, 0.3); this.voice('sine', 70, 34, 0.9, 0.6, out); for (let n = 0; n < 7; n++) this.voice('triangle', 420 - n * 24, 300 - n * 18, 0.22, 0.09, out, 0.002, 0.08 + n * 0.055); }
+    if (!this.ctx) return; const k = 0.35 + 0.65 * near;
+    if (move === 'warn') this.hit('hatch', 0.4 * k); else if (move === 'up') this.hit('prize', 0.46 * k, { wet: 0.35 }); else if (move !== 'taken') this.hit('slack', 0.26 * k, { dull: 1100 });
+    else { this.cheer(0.12, 0.6); this.hit(kind === 0 ? 'lockdown' : kind === 1 ? 'charge' : 'burden', kind === 1 ? 0.6 : 0.8, { wet: 0.35 }); }
   }
   /** Credits ring like a nut dropped on concrete. Armour clamps on, and comes off in pieces. */
   loot(coin: boolean, move: 'up' | 'gone' | 'taken' | 'lost', near: number): void {
@@ -196,44 +178,28 @@ export class Sound {
   }
   /** One spark of the current that crawls over the charged ball. */
   spark(near: number): void { if (this.ctx && near > 0.1) this.hiss(1500 + Math.random() * 1500, 2.5, 0.16 * near, 0.03 + Math.random() * 0.03, 0.4); }
-  /** The whole charge at once, like an industrial taser, with the body behind it. */
-  shock(near: number): void {
-    if (!this.ctx) return; const k = 0.4 + 0.6 * near, out = this.stone(1100, 0.55 * this.weight, 0.5); this.strike(0.65 * k, 0.4);
-    for (let n = 0; n < 9; n++) { this.thud(2600, 0.95 * k * 0.9 ** n, 0.035, out, n * 0.042); this.voice('sawtooth', 98, 92, 0.42 * k * 0.88 ** n, 0.036, out, 0.002, n * 0.042); }
-    this.cheer(0.18, 0.8);
-  }
-  clang(hard: number, near: number): void { if (this.ctx && near > 0.08) { this.strike((0.3 + 0.35 * hard) * near, 0.55); this.gong(0.35 * hard * near, 0.9, 123); } }
-  /** Three different signals: the buzzer ends a period, a drum puts the ball back in play, a press counts the last seconds. */
-  clock(long: boolean): void { if (!this.ctx) return; if (long) { this.hit('buzzer', 0.88, { take: 0, wet: 0.5 }); this.cheer(0.16, 1.4); } else this.hit('second', 0.6, { rate: 0.8, wet: 0.5 }); }
+  /** The whole charge at once, through a man. */
+  shock(near: number): void { if (!this.ctx) return; this.hit('zap', 0.78 * (0.4 + 0.6 * near), { wet: 0.3 }); this.cheer(0.18, 0.8); }
+  clang(hard: number, near: number): void { if (near > 0.08) this.hit('sheet', (0.3 + 0.45 * hard) * near, { rate: 1.12 - 0.14 * hard, dull: 1400 + 8000 * hard, wet: 0.35 }); }
+  /** Three different signals: the buzzer ends a period, a short one puts the ball back in play, a press counts the last seconds. */
+  clock(long: boolean): void { if (!this.ctx) return; if (long) { this.hit('buzzer', 0.88, { take: 0, wet: 0.5 }); this.cheer(0.16, 1.4); } else this.hit('restart', 0.6, { wet: 0.4 }); }
   /** Every tenth second of play. Only the Anvil Dome keeps time aloud, low enough to play over. */
   beat(): void { if (this.club === 'ANVIL') this.hit('pile', 0.34, { at: 0.12, dull: 1400, wet: 0.7 }); }
   second(left: number): void { this.hit('second', 0.42 + 0.07 * (5 - left), { rate: 1 + 0.035 * (5 - left), wet: 0.3 }); }
   goal(): void { if (!this.ctx) return; this.hit(HORNS[this.club], 1, { wet: 0.4 }); this.hit('roar', 0.5, { at: 0.25, crowd: true, wet: 0.4 }); this.cheer(0.16, 2.4); }
-  /** A move is called: two plates click together, and the threat hums until it lands. */
-  link(kind: number, near: number): void {
-    if (!this.ctx || near < 0.08) return; const out = this.stone(1100, 0.5 * this.weight, 0.4);
-    for (const at of [0, 0.085]) { this.voice('triangle', 330 + at * 1200, 210, 0.55 * near, 0.09, out, 0.002, at); this.thud(1500, 0.5 * near, 0.04, out, at); }
-    if (kind === 1 || kind === 3) this.voice('sawtooth', 52, 88, 0.3 * near, 0.42, this.stone(320, 0.6 * this.weight, 0.4), 0.05, 0.08);
-  }
-  /** It comes off: a low ringing for the relay, two hammers on one anvil for the Guillotine. */
+  /** A move is called: a man shouts for it. */
+  link(_kind: number, near: number): void { if (near >= 0.08) this.hit('call', 0.5 * near, { wet: 0.3 }); }
+  /** It comes off, and says its name: bumpers, blade, skittles, doors, brass. In the order of the moves. */
   linked(kind: number, near: number): void {
-    if (!this.ctx || near < 0.08) return;
-    if (kind === 2) { const out = this.stone(460, 0.75 * this.weight, 0.7); this.voice('sine', 78, 30, 0.7 * near, 0.5, out, 0.003); this.thud(260, 1.5 * near, 0.35, out); this.cheer(0.19, 1.3); return; }
-    // A steel door shut in his face.
-    if (kind === 3) { const out = this.stone(520, 0.8 * this.weight, 0.8); this.strike(0.8 * near, 0.7); this.gong(0.4 * near, 1.3, 104); this.thud(300, 1.3 * near, 0.3, out, 0.02); this.cheer(0.16, 1); return; }
-    if (kind === 4) { const out = this.stone(700, 0.8 * this.weight, 0.7); this.strike(0.9 * near, 0.5); this.voice('sine', 96, 34, 1 * near, 0.5, out, 0.003); this.gong(0.34 * near, 1, 196); this.gong(0.3 * near, 1.2, 247); this.cheer(0.22, 1.8); return; }
-    if (kind) { const out = this.stone(420, 0.9 * this.weight, 0.8); this.strike(1, 0.5); this.voice('sine', 70, 26, 1.1 * near, 0.7, out, 0.003); this.thud(240, 1.6 * near, 0.4, out, 0.03); this.cheer(0.2, 1.4); }
-    else { this.gong(0.85 * near, 0.7, 196); this.gong(0.65 * near, 0.8, 294); this.cheer(0.12, 0.8); }
+    if (!this.ctx || near < 0.08) return; this.hit((['bumpers', 'blade', 'strike', 'doors', 'fanfare'] as const)[kind], [0.66, 0.92, 0.88, 0.88, 0.9][kind] * near, { wet: 0.38 });
+    if (kind === 4) this.hit('roar', 0.4 * near, { at: 0.4, crowd: true, wet: 0.4 }); this.cheer([0.12, 0.2, 0.19, 0.16, 0.22][kind], [0.8, 1.4, 1.3, 1, 1.8][kind]);
   }
   /** Steel on concrete, long and low, with a short breath of the pistons. */
   slide(near: number): void { if (near >= 0.08) this.hit('slide', 0.62 * near, { wet: 0.18 }); }
   /** Legs taken: a dry knock of shin plates, then the fall. */
   trip(near: number, clean: boolean): void { if (!this.ctx || near < 0.08) return; this.hit('trip', 0.72 * near, { rate: clean ? 0.94 : 1.04 }); this.hit('fall', 0.6 * near, { at: 0.26, rate: 1.06 }); this.cheer(0.1 * near, 0.5); }
-  /** The throw: a heavy breath out, and a body cutting the air. */
-  hurl(near: number): void {
-    if (!this.ctx || near < 0.08) return; const out = this.stone(520, 0.7 * this.weight, 0.4);
-    this.voice('sawtooth', 112, 58, 0.5 * near, 0.3, out, 0.02); this.thud(300, 1.2 * near, 0.16, out); this.hiss(520, 0.9, 0.3 * near, 0.65, 0.5); this.cheer(0.13 * near, 0.7);
-  }
+  /** The throw: a cable let go, and a body cutting the air. */
+  hurl(near: number): void { if (!this.ctx || near < 0.08) return; this.hit('sling', 0.66 * near); this.cheer(0.13 * near, 0.7); }
   /** Broken Link: a chain parts, and the air goes out of the stand. */
   snapped(near: number): void {
     if (!this.ctx || near < 0.08) return; const out = this.stone(760, 0.6 * this.weight, 0.5);
@@ -272,7 +238,8 @@ export class Sound {
   body(hard: number, near: number): void { if (near > 0.1) this.hit('chest', (0.35 + 0.5 * hard) * near, { rate: 1.12 - 0.14 * hard, dull: 1500 + 9000 * hard }); }
   /** The frame of the goal: stone thud under a long steel note. */
   post(hard: number): void { if (!this.ctx) return; this.hit('post', 0.4 + 0.45 * hard, { dull: 2200 + 9000 * hard, wet: 0.4 }); this.cheer(0.16, 0.6); }
-  bounce(hard: number, near: number): void { if (this.ctx && near > 0.1) { const out = this.stone(620, 1.1 * this.weight, 0.3), k = hard * near; this.voice('triangle', 160, 62, k, 0.12, out); this.thud(480, k * 1.4, 0.06, out); } }
+  /** The ball coming down on the floor. */
+  bounce(hard: number, near: number): void { if (near > 0.1) this.hit('bounce', (0.16 + 0.5 * hard) * near, { rate: 1.1 - 0.12 * hard, dull: 900 + 8000 * hard, wet: 0.2 }); }
 
   private send(from: AudioNode, dry: number, wet: number): void {
     const c = this.ctx!, d = c.createGain(), w = c.createGain(); d.gain.value = dry; w.gain.value = dry * wet;
