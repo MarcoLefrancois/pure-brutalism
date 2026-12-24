@@ -46,6 +46,13 @@ const along = (chain: [Bone, number][], band: number) => (_: number, y: number):
   return [B(chain[i][0]), B(chain[i + 1][0]), t * t * (3 - 2 * t)];
 };
 
+/** The same body on longer legs: they stretch, and everything above goes up with the hip. */
+export function lengthen(g: THREE.BufferGeometry, legs: number): THREE.BufferGeometry {
+  if (legs === 1) return g; const { position: p, skinIndex: b, skinWeight: w } = g.attributes, first = B('legL');
+  for (let i = 0; i < p.count; i++) { let k = 0; for (let j = 0; j < w.itemSize; j++) if (b.getComponent(i, j) >= first) k += w.getComponent(i, j); const y = p.getY(i); p.setY(i, k * y * legs + (1 - k) * (y + HIP_Y * (legs - 1))); }
+  p.needsUpdate = true; return g;
+}
+
 export function buildBody({ role, number, name, kit, seed }: Look): THREE.BufferGeometry {
   const out: THREE.BufferGeometry[] = [], { main, dark, trim, steel } = kit, gear = OWN[name ?? ''] ?? GEAR[number] ?? GEAR[9], her = !!gear.braid, skin = SKIN[(seed * 7 + 2) % SKIN.length], hair = HAIR[(seed * 3) % HAIR.length];
   const heavy = !!gear.cage, edge = heavy ? steel : trim, m = role === 'Tank' ? 1.3 : heavy ? 1.2 : role === 'Enforcer' ? 1.14 : her ? 0.98 : 1.08, W = heavy ? 1.12 : her ? 0.94 : 1.03;

@@ -1,10 +1,10 @@
 import * as THREE from 'three';
 import { IMPLANTS } from '../core/squads';
-import { ANKLE, AT, BONES, HIP_X, HIP_Y, PARENT, SHIN, THIGH, buildBody, type Bone, type Kit, type Look } from './body';
+import { ANKLE, AT, BONES, HIP_X, HIP_Y, PARENT, SHIN, THIGH, buildBody, lengthen, type Bone, type Kit, type Look } from './body';
 import { STRIKES, celebrate, type Celebration } from './celebrate';
 import { badgeOf } from './crest';
 import { contour, detail, toon } from './look';
-import { arrival, isSculpted } from './sculpt';
+import { arrival, isSculpted, legsOf } from './sculpt';
 
 /** The cuirass, painted: dented steel, a stencilled number in front, the name over it on the back. The left strip stays white for plain paint. */
 function plate(number: number, kit: Kit, name = ''): THREE.CanvasTexture {
@@ -24,6 +24,8 @@ function plate(number: number, kit: Kit, name = ''): THREE.CanvasTexture {
 }
 
 const cache = new Map<string, { geometry: THREE.BufferGeometry; shade: THREE.BufferGeometry; map: THREE.Texture }>();
+/** Top of the helmet on the first skeleton. */
+const TALL = 2.12;
 /** Drawn only into the shadow map. */
 const UNSEEN = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false });
 const light = (look: Look) => { detail.value = 0.45; const g = buildBody(look); detail.value = 1; return g; };
@@ -93,20 +95,23 @@ export class Figure {
   private readonly line: THREE.SkinnedMesh; private readonly skin = new THREE.Group();
   private readonly spring = {} as Record<Bone, Float64Array>;
   private readonly scale: number;
+  /** How much longer his legs are than those of the first skeleton. The gait, the crouches and the falls are written for that one: what hangs from the hip is stretched by this much, and every angle stays. */
+  private readonly legs: number;
   private phase: number; private clock: number; private since = 0; private was: Pose = 'run'; private landed = false; private foot = -1;
   private y = 0; private yv = 0; private lx = 0; private lz = 0; private ax = 0; private az = 0; private planted = 1;
   private readonly feet = [HIP_X, ANKLE, 0, 0, -HIP_X, ANKLE, 0, 0];
 
   constructor(look: Look, bulk = 1, private readonly mass = 1) {
     this.clock = look.seed * 1.7; this.phase = (look.seed * 0.37) % 1;
+    const legs = (this.legs = legsOf(look.paint ?? look.name)), lift = HIP_Y * (legs - 1), rest = (n: Bone) => { const [x, y, z] = AT[n]; return [x, /^(leg|shin|foot)/.test(n) ? y * legs : y + lift, z]; };
     const list = BONES.map((name) => {
-      const b = new THREE.Bone(), p = PARENT[name], at = AT[name], from = p ? AT[p] : [0, 0, 0];
+      const b = new THREE.Bone(), p = PARENT[name], at = rest(name), from = p ? rest(p) : [0, 0, 0];
       b.position.set(at[0] - from[0], at[1] - from[1], at[2] - from[2]);
       if (name.startsWith('leg')) b.rotation.order = 'ZXY';
       if (p) this.bones[p].add(b);
       this.bones[name] = b; this.spring[name] = new Float64Array(6); return b;
     });
-    this.neon = new THREE.Color(look.kit.rim); this.edge = isSculpted(look.paint ?? look.name) ? RIM.painted : RIM.made; this.material = toon({ rim: look.kit.rim, rimPower: this.edge, badge: look.crest ? badgeOf(look.crest) : undefined });
+    this.neon = new THREE.Color(look.kit.rim); this.edge = isSculpted(look.paint ?? look.name) ? RIM.painted : RIM.made; this.material = toon({ lift, rim: look.kit.rim, rimPower: this.edge, badge: look.crest ? badgeOf(look.crest) : undefined });
     const mesh = new THREE.SkinnedMesh(new THREE.BufferGeometry(), this.material);
     mesh.frustumCulled = false; mesh.add(this.bones.hips); mesh.updateMatrixWorld(true);
     const skeleton = new THREE.Skeleton(list); mesh.bind(skeleton);
@@ -115,13 +120,15 @@ export class Figure {
     mesh.visible = this.line.visible = shade.visible = false;
     const put = (g: THREE.BufferGeometry, rough: THREE.BufferGeometry, map: THREE.Texture) => { this.bare = false; mesh.visible = this.line.visible = shade.visible = true; mesh.geometry = this.line.geometry = g; shade.geometry = rough; this.material.map = map; this.material.needsUpdate = true; };
     this.make = () => {
-      const key = `${look.role}|${look.number}|${look.kit.main}|${look.name ?? ''}`; let c = cache.get(key);
-      if (!c) cache.set(key, (c = { geometry: buildBody(look), shade: light(look), map: plate(look.number, look.kit, look.name) })); put(c.geometry, c.shade, c.map);
+      const key = `${look.role}|${look.number}|${look.kit.main}|${look.name ?? ''}|${legs}`; let c = cache.get(key);
+      if (!c) cache.set(key, (c = { geometry: lengthen(buildBody(look), legs), shade: lengthen(light(look), legs), map: plate(look.number, look.kit, look.name) })); put(c.geometry, c.shade, c.map);
     };
     // The painting already holds its shadows: the lamps only tint it.
     if (!isSculpted(look.paint ?? look.name)) this.make(); else void arrival(look.paint ?? look.name).then((s) => { if (!s) { this.cover(); return; } put(s.geometry, s.shade, s.map); this.material.color.setScalar(0.62); this.material.emissive.setScalar(0.3); this.material.emissiveMap = s.map; });
-    this.skin.add(mesh, this.line, shade); this.root.add(this.skin); this.scale = 1.45 * (1 + (bulk - 1) * 0.6);
-    this.root.scale.set(1.45 * bulk, this.scale, 1.45 * bulk);
+    this.skin.add(mesh, this.line, shade); this.root.add(this.skin);
+    // Longer legs do not make a taller man: he keeps his height, and the rest of him comes down a little.
+    const size = (1.45 * TALL) / (TALL + lift); this.scale = size * (1 + (bulk - 1) * 0.6);
+    this.root.scale.set(size * bulk, this.scale, size * bulk);
   }
   private bare = true; private readonly make: () => void;
   /** Nobody walks out without a body: one made in code stands in for a sculpture still on its way. It takes 80 ms, so only when it is needed. */
@@ -187,8 +194,8 @@ export class Figure {
       set('clavL', 0, 0, -0.3); set('armL', -0.95, 0.2); set('foreL', -2.0, -0.3); set('armR', 0.85, -0.35); set('foreR', -1.1); set('handR', -0.3);
     } else {
       // Gait. One cycle covers a real distance, and a foot on the ground travels back exactly as fast as the body goes forward.
-      const cycle = (2 + sp * 0.33 + (m - 1) * 0.3) / this.scale, duty = 0.62 - 0.33 * go, reach = Math.min(1.08, duty * cycle);
-      this.phase = (this.phase + (sp / this.scale) * dt / cycle) % 1;
+      const cycle = (2 + sp * 0.33 + (m - 1) * 0.3) / (this.scale * this.legs), duty = 0.62 - 0.33 * go, reach = Math.min(1.08, duty * cycle);
+      this.phase = (this.phase + (sp / (this.scale * this.legs)) * dt / cycle) % 1;
       const ux = sp > 0.1 ? vx / sp : 0, uz = sp > 0.1 ? vz / sp : 1, step = (u: number, s: number) => {
         const lift = 0.1 + 0.2 * go; let along: number, y = 0, tip = 0;
         if (u < duty) { const p = u / duty; along = reach * (0.5 - p); tip = 0.75 * smooth(0.62, 1, p) * go; y = tip * 0.13; }
@@ -243,7 +250,7 @@ export class Figure {
       for (let j = 0; j < 3; j++) for (let i = 0; i < n; i++) { s[j + 3] += ((goal[j] - s[j]) * w * w - s[j + 3] * 2 * damp * w) * h; s[j] += s[j + 3] * h; }
       this.bones[name].rotation.set(s[0], s[1], s[2]);
     }
-    const hips = this.bones.hips; hips.position.y = Math.max(0.17, this.y);
+    const hips = this.bones.hips; hips.position.y = Math.max(0.17, this.y) * this.legs;
     this.planted += ((plant ? 1 : 0) - this.planted) * (1 - Math.exp(-dt * 13));
     if (plant) {
       const e = 1 - Math.exp(-dt * swift), f = this.feet, goal = [...fl, hop[0], ...fr, hop[1]];
@@ -255,7 +262,7 @@ export class Figure {
   private readonly target = new THREE.Vector3(); private readonly inverse = new THREE.Matrix4();
   /** Two-bone solve from hip to ankle: knee forward, boot flat unless the gait tips it. */
   private leg(k: 'L' | 'R', x: number, i: number): void {
-    const t = this.target.set(this.feet[i], this.feet[i + 1], this.feet[i + 2]).applyMatrix4(this.inverse.copy(this.bones.hips.matrix).invert()); t.x -= x; t.y += HIP_Y - 0.95;
+    const l = this.legs, t = this.target.set(x + (this.feet[i] - x) * l, this.feet[i + 1] * l, this.feet[i + 2] * l).applyMatrix4(this.inverse.copy(this.bones.hips.matrix).invert()); t.x -= x; t.y += (HIP_Y - 0.95) * l; t.divideScalar(l);
     const d = clamp(t.length(), 0.25, THIGH + SHIN - 0.004), flat = Math.hypot(t.x, t.y), roll = Math.atan2(t.x, -t.y), pitch = -Math.atan2(t.z, flat);
     const bend = Math.PI - Math.acos(clamp((THIGH ** 2 + SHIN ** 2 - d * d) / (2 * THIGH * SHIN), -1, 1)), up = Math.acos(clamp((THIGH ** 2 + d * d - SHIN ** 2) / (2 * THIGH * d), -1, 1));
     const leg = this.bones[`leg${k}`], shin = this.bones[`shin${k}`], foot = this.bones[`foot${k}`], w = this.planted, hx = this.bones.hips.rotation.x, hz = this.bones.hips.rotation.z;

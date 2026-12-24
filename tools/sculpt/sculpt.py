@@ -37,7 +37,7 @@ def extents(p, view):
 
 def shape(p):
     """Width from the front picture, depth from the side one, for every row."""
-    q = P[p]; y0, y1 = q['rows']; y = np.arange(y0, y1 + .1, (y1 - y0) / max(8, round((y1 - y0) / 10)))
+    q = P[p]; y0, y1 = q['rows']; y = np.arange(y0, y1 + .1, (y1 - y0) / max(8, round((y1 - y0) / q.get('step', 10))))
     if 'front' in q: L, R = (f(y) for f in extents(p, 'front'))
     if 'F' in q:
         F = q['F']; a, b = np.interp(y, [r[0] for r in F], [r[1] for r in F]), np.interp(y, [r[0] for r in F], [r[2] for r in F])
@@ -46,7 +46,9 @@ def shape(p):
     ys = lerp(q.get('ys', SAME))(y); A, B = (f(ys if 'side' in q else ys) for f in extents(p, 'side')); ax = q['axis']; ax = lerp(ax)(y) if isinstance(ax, list) else ax
     return y, L, R, ax - B, ax - A   # back and front, forward is positive
 
-ROUND = {'leg': .88, 'torso': .82, 'arm': .95, 'pad': .8}; ROUNDS = {'torso': 96, 'leg': 80, 'arm': 56, 'neck': 40}
+ROUND = {'leg': .88, 'torso': .82, 'arm': .95, 'pad': .8}; ROUNDS = {'torso': 96, 'leg': 80, 'arm': 56, 'neck': 40, **globals().get('FINE', {})}
+# Legs as long as he was painted: how much longer than the first skeleton had them, and how far that lifts everything above. The game holds the same number (LEGS, sculpt.ts).
+LEGS = globals().get('LEGS', 1); LIFT = .98 * (LEGS - 1)
 def recipe():
     o = ['# Written by sculpt.py: x to his left, z up, one unit = 100 pixels of the paintings']
     for n in P:
@@ -107,9 +109,10 @@ def bake(solids):
         push = np.zeros(len(v))
         for view, poly, h in q.get('relief', []):
             key = 'side' if view == 'clean' else view; face = {'front': N0[:, 2], 'back': -N0[:, 2], 'side': N0[:, 0] if not q.get('bothsides') and n not in ('torso', 'head') else np.abs(N0[:, 0])}[key]; face = np.where(fz >= 0 if key == 'front' else fz < 0, 1, 0) if q.get('facing') else face; k = np.clip(inside(poly, *uv[key].T) / 5 + .5, 0, 1) * np.clip((face - .15) / .25, 0, 1); push = np.where(np.abs(k * h) > np.abs(push), k * h, push)
+        if 'mould' in q: z = z + q['mould'](*uv['front'].T, d) * np.clip(N0[:, 2] / .35, 0, 1) * (fz > 0)
         side = N0 * [1, .3, 1]; side /= np.maximum(.2, np.linalg.norm(side, axis=1))[:, None]; px, z = px + side[:, 0] * push, z + side[:, 2] * push
         if n == 'arm': Y = armY(py); X = (px - armC(py)) * K + armX(Y); w = chain(Y, [('armL', 9), ('foreL', 1.24), ('handL', .93)])
-        elif n == 'leg': Y = legY(py); X = .17 + (px - legC(py)) * K; w = chain(Y, [('legL', 9), ('shinL', .52), ('footL', .11)], .07)
+        elif n == 'leg': Y = legY(py); X = .17 + (px - legC(py)) * K; w = chain(Y, [('legL', 9), ('shinL', .52 * LEGS), ('footL', .11 * LEGS)], .07)
         elif n == 'pad': Y = trunkY(py) + PADY; X = padX(px); w = np.zeros((len(X), 19)); w[:, 5] = w[:, 6] = .5
         else:
             Y = trunkY(py); X = (px - (MID if n in ('face', 'head') else mid)) * K; w = chain(Y, [('chest', 9), ('spine', 1.33), ('hips', 1.14)], .07) if n == 'torso' else chain(Y, [('head', 9), ('neck', 1.72), ('chest', 1.66)], .03) if n == 'neck' else chain(Y, [('head', 9)])
@@ -230,6 +233,8 @@ def main():
     load(sys.argv[2]); globals().get('RETOUCH', lambda *_: None)(IM, sys.argv[2]); sign(); os.makedirs(OUT, exist_ok=True); rec = os.path.join(HERE, NAME + '.sculta'); obj = os.path.join(HERE, NAME + '.obj'); open(rec, 'w').write(recipe())
     r = subprocess.run(f'npx -y sculta-3d@0.4.7 eval --scene --out "{obj}" "{rec}"', shell=True, capture_output=True, text=True, encoding='utf8'); print(r.stdout[-1500:], r.stderr[-500:])
     pos, nor, uv, bi, bw, idx, ink = [], [], [], [], [], [], []; base = 0; solids = read(obj); pieces = bake(solids); pieces = pieces + extras(pieces); os.remove(obj)
+    for p in pieces:
+        if p[5] != 'leg': p[0][:, 1] += LIFT
     if len(sys.argv) > 3: preview([p[:2] for p in pieces], [n for n in solids for _ in range(2 if n in ('arm', 'leg', 'pad') else 1)], sys.argv[3])
     # A shoulder pad painted for one side only takes a cell of its own.
     global AH
@@ -237,12 +242,13 @@ def main():
     if lone: AH, CELL['padL'] = 1936, (0, 1536, 1024, 400)
     atlas = np.zeros((AH, AW, 3), np.uint8)
     for Q, F, N, U, W, n, grid, *line in pieces:
+        line = line or [globals().get('INK', {}).get(n, 1)]  # how thick its black contour is
         x, y, w, h = CELL['padL' if lone and n == 'pad' and grid else n]; c = U[F, 0]; wrap = (c < .25) & (c.max(1) > .75)[:, None] & (n not in ('steel', 'trim', 'hair')); k, inv = np.unique(F * 2 + wrap, return_inverse=True); v, s = k // 2, k % 2; t = np.c_[(x + 2 + (U[v, 0] + s) * (w - 5)) / AW, 1 - (y + 2 + U[v, 1] * (h - 5)) / AH]
         if n == 'hair': g = np.random.default_rng(6).random((1, w)) * .5 + .6; atlas[y:y + h, x:x + w] = (g[..., None] * np.array([44, 58, 86])).astype(np.uint8)
         if n in ('steel', 'trim'): a = STEEL if n == 'steel' else TRIM; k = sh['front'][1]; atlas[y:y + h, x:x + w] = cv2.resize(sh['front'][0][int(a[0]*k):int(a[1]*k), int(a[2]*k):int(a[3]*k)], (w, h))
         if grid: atlas[y:y + h, x:x + w] = unroll(n, grid, {**sh, 'front': sh['frontL'], 'back': sh['backL']} if lone and n == 'pad' else sh)
         if grid and lone and n == 'pad': x, y, w, h = CELL[n]; atlas[y:y + h, x:x + w] = unroll(n, grid, sh)
-        pos.append(Q[v]); nor.append(N[v]); ink.append(np.full(len(v), line[0] if line else 1)); uv.append(t); o = np.argsort(-W[v], 1)[:, :4]; q = np.take_along_axis(W[v], o, 1); bi.append(o); bw.append(q / q.sum(1, keepdims=True)); idx.append(inv.reshape(-1, 3) + base); base += len(v)
+        pos.append(Q[v]); nor.append(N[v]); ink.append(np.full(len(v), line[0])); uv.append(t); o = np.argsort(-W[v], 1)[:, :4]; q = np.take_along_axis(W[v], o, 1); bi.append(o); bw.append(q / q.sum(1, keepdims=True)); idx.append(inv.reshape(-1, 3) + base); base += len(v)
     pos, nor, uv, bi, bw, idx, ink = map(np.concatenate, (pos, nor, uv, bi, bw, idx, ink))
     head = json.dumps({'vertices': int(base), 'triangles': int(len(idx))}).encode().ljust(64)
     raw = os.path.join(HERE, NAME + '.raw')
