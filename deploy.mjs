@@ -31,6 +31,8 @@ if (online && !process.argv.includes('--quiet') && git('ls-tree', '--name-only',
 execSync('npm run check && npm run build', { stdio: 'inherit' });
 writeFileSync('dist/.nojekyll', '');
 copyFileSync('node_modules/three/LICENSE', 'dist/three-license.txt');
+// A page left open reads it to learn that a newer version is out.
+copyFileSync('CHANGELOG.md', 'dist/CHANGELOG.md');
 // The page of the clips and its videos. The README next to them is for GitHub.
 cpSync('replays', 'dist/replays', { recursive: true, filter: (f) => !f.endsWith('.md') });
 

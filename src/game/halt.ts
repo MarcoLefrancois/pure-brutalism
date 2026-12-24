@@ -7,8 +7,8 @@ const el = (tag: string, text = '', cls = '') => { const e = document.createElem
 type Page = 'root' | 'settings' | 'controls' | 'restart' | 'quit' | 'final' | 'drills';
 type Item = { name: string; act?: () => void; setting?: Setting };
 /** `season`: leaving goes back to the table. `watching`: nobody plays, so there is no bench to call. */
-export interface Scene { match: Match; tally: Tally; season: boolean; watching: boolean; /** A word under the result. */ note?: string; /** No score here, only drills. */ training?: { drills: { name: string; done: boolean }[]; at: number } }
-interface Told { tick(): void; press(): void; resume(): void; bench(): void; restart(): void; /** Another match to watch, with two clubs out of the hat. */ random(): void; leave(): void; onward(): void; title(): void; drill(index: number): void }
+export interface Scene { match: Match; tally: Tally; season: boolean; watching: boolean; /** A word under the result. */ note?: string; /** The number of a newer version of the game. */ update?: string; /** No score here, only drills. */ training?: { drills: { name: string; done: boolean }[]; at: number } }
+interface Told { tick(): void; press(): void; resume(): void; bench(): void; restart(): void; /** Another match to watch, with two clubs out of the hat. */ random(): void; leave(): void; onward(): void; title(): void; /** Loads the newer version. */ update(): void; drill(index: number): void }
 
 /** The match stops here: the pause and, after the last whistle, the result. One list on the left, the match in numbers on the right. */
 export class Halt {
@@ -36,10 +36,10 @@ export class Halt {
       : page === 'controls' ? [{ name: 'BACK', act: back(place('CONTROLS')) }]
       : page === 'restart' ? [{ name: 'KEEP PLAYING', act: t.resume }, { name: 'RESTART', act: t.restart }]
       : page === 'quit' ? [{ name: 'KEEP PLAYING', act: t.resume }, { name: 'QUIT', act: t.leave }]
-      : season ? [{ name: 'CONTINUE', act: t.onward }] : [{ name: watching ? 'WATCH ANOTHER' : 'REMATCH', act: t.restart }, ...(watching ? [{ name: 'WATCH RANDOM CLUBS', act: t.random }] : []), { name: 'MAIN MENU', act: t.title }];
+      : season ? [{ name: 'CONTINUE', act: t.onward }] : [{ name: watching ? 'WATCH ANOTHER' : 'REMATCH', act: t.restart }, ...(watching ? [{ name: 'WATCH RANDOM CLUBS', act: t.random }] : []), { name: 'MAIN MENU', act: t.title }, ...(this.s.update ? [{ name: 'GET NEW VERSION', act: t.update }] : [])];
     $('halt').dataset.page = page;
     $('halt-title').textContent = { root: 'PAUSED', drills: 'DRILLS', settings: 'SETTINGS', controls: 'CONTROLS', restart: 'RESTART?', quit: 'QUIT?', final: a === b ? 'DRAW' : watching ? `${match.squads[a > b ? 0 : 1].short} WIN` : a > b ? 'VICTORY' : 'DEFEAT' }[page];
-    $('halt-note').textContent = page === 'restart' ? 'This match starts again from the kick-off. The score is lost.' : page === 'quit' ? (season && watching ? 'You go back to the season. The final is not lost: it waits for you, from the kick-off.' : season ? 'You go back to the season. This match does not count: it waits for you, from the kick-off.' : 'You go back to the main menu. The score is lost.') : page === 'final' ? this.s.note ?? '' : '';
+    $('halt-note').textContent = page === 'restart' ? 'This match starts again from the kick-off. The score is lost.' : page === 'quit' ? (season && watching ? 'You go back to the season. The final is not lost: it waits for you, from the kick-off.' : season ? 'You go back to the season. This match does not count: it waits for you, from the kick-off.' : 'You go back to the main menu. The score is lost.') : page === 'final' ? [this.s.note, this.s.update && `Version ${this.s.update} of the game is out${season ? ': it waits for you on the main menu' : ''}.`].filter(Boolean).join(' ') : '';
     $('halt-list').replaceChildren(...this.items.map((i, n) => {
       const b = document.createElement('button'), go = !n && ['root', 'restart', 'quit', 'final'].includes(page); b.className = go ? 'btn-primary' : n && (page === 'restart' || page === 'quit') ? 'btn-danger' : 'btn-secondary'; b.append(el('b', i.name)); if (i.setting) b.append(el('span', i.setting.value()));
       b.onclick = () => { if (!this.ready) return; this.at = n; if (i.setting) this.change(1); else { t.press(); i.act!(); } }; b.onpointermove = (e) => { if (e.pointerType === 'mouse') this.move(n); }; return b;

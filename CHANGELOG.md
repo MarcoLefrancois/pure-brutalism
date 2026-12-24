@@ -9,6 +9,7 @@ What a player can notice, the newest version first. The game reads this file: WH
 ## 0.4.6 · 2026-12-23 · The changelog
 - WHAT'S NEW on the title screen: every version of the game, and what changed in it.
 - A red number tells how many versions came out since you last looked.
+- When a newer version is out, the title screen and the end of a match tell you.
 
 ## 0.4.5 · 2026-12-23 · Payday
 - Your twelve are paid out of the takings of each match. Better men cost more.

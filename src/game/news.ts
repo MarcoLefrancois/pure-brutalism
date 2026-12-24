@@ -24,16 +24,32 @@ export function missed(all: Version[], store: () => Store): number {
 }
 export function look(all: Version[], store: () => Store): void { try { if (all.length) store().setItem(SEEN, all[0].id); } catch { /* private window */ } }
 
+const rank = (v: Version) => v.id.split('.').reduce((n, p) => n * 1000 + Number(p), 0);
+/** The newest version of `there`, if it came out after everything known `here`. An older or unreadable list says nothing. */
+export const newer = (here: Version[], there: Version[]): Version | undefined => (there.length && here.length && rank(there[0]) > rank(here[0]) ? there[0] : undefined);
+/** Milliseconds between two looks at the site. */
+const PAUSE = 60_000;
+
 const el = (tag: string, words = '') => { const e = document.createElement(tag); e.textContent = words; return e; };
 const day = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
 
 /** WHAT'S NEW: one version at a time, for the arrows cannot scroll. */
 export class News {
-  private readonly all = versions(); private readonly fresh: number; private at = 0;
+  private readonly all = versions(); private readonly fresh: number; private at = 0; private asked = -PAUSE;
+  /** A version the site has and this page does not: a tab left open keeps the game of the day it was opened. */ out?: Version;
   constructor(private readonly box: HTMLElement, private readonly door: HTMLElement, private readonly older: HTMLElement, private readonly newer: HTMLElement, private readonly store: () => Store) {
     this.fresh = missed(this.all, store); if (this.all.length) door.dataset.about = `Version ${this.all[0].id}. What changed in the game.`;
     if (this.fresh) { const n = el('i', String(this.fresh)); n.setAttribute('aria-label', `${this.fresh} new`); door.append(n); }
   }
+  /** The changelog is published beside the game: the one on the site tells what this page is missing. No network, no word. */
+  async check(): Promise<void> {
+    if (this.out || performance.now() - this.asked < PAUSE) return; this.asked = performance.now();
+    try { const r = await fetch('./CHANGELOG.md', { cache: 'no-store' }); if (r.ok) this.out = newer(this.all, versions(await r.text())); } catch { /* offline */ }
+    if (!this.out) return; const say = `Version ${this.out.id} is out: ${this.out.name}. Press to load it.`;
+    this.door.textContent = 'NEW VERSION'; this.door.classList.add('out'); this.door.dataset.about = say; if (this.door.classList.contains('on')) document.getElementById('about')!.textContent = say;
+  }
+  /** Nothing is lost: settings, season and match log are kept in the browser. False when this page is up to date. */
+  reload(): boolean { if (!this.out) return false; location.reload(); return true; }
   open(): void { look(this.all, this.store); this.door.querySelector('i')?.remove(); this.at = 0; this.draw(); }
   /** One version back in time, or one forward. False at either end. */
   turn(step: number): boolean { const to = this.at + step; if (!this.all[to]) return false; this.at = to; this.draw(); return true; }

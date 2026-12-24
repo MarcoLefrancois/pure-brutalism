@@ -24,13 +24,13 @@ export class Stick {
 
 export class Menu {
   private page: Page = 'root'; private readonly stick = new Stick();
-  constructor(private readonly settings: Setting[], private readonly on: { start(): void; season(): void; watch(): void; train(): void; news: { open(): void; turn(step: number): boolean }; tick(): void; press(): void }) {
+  constructor(private readonly settings: Setting[], private readonly on: { start(): void; season(): void; watch(): void; train(): void; news: { open(): void; turn(step: number): boolean; reload(): boolean }; tick(): void; press(): void }) {
     $('settings-list').replaceChildren(...settings.map((s, i) => {
       const b = document.createElement('button'), n = document.createElement('b'), v = document.createElement('span'); n.textContent = s.name; b.append(n, v); b.dataset.setting = String(i);
       b.onclick = () => this.change(b, 1); return b;
     }));
     $('go').onclick = () => { on.press(); on.start(); }; $('season-go').onclick = () => { on.press(); on.season(); }; $('watch').onclick = () => { on.press(); on.watch(); }; $('train').onclick = () => { on.press(); on.train(); };
-    for (const [page, id] of Object.entries(DOOR) as [keyof typeof DOOR, string][]) $(id).onclick = () => { on.press(); this.open(page); };
+    for (const [page, id] of Object.entries(DOOR) as [keyof typeof DOOR, string][]) $(id).onclick = () => { on.press(); if (page !== 'news' || !on.news.reload()) this.open(page); };
     $('older').onclick = () => this.turn(1); $('newer').onclick = () => this.turn(-1);
     document.querySelectorAll<HTMLElement>('#title [data-back]').forEach((b) => { b.onclick = () => this.back(); });
     document.querySelectorAll<HTMLElement>('#title button').forEach((b) => { b.onpointermove = () => this.focus(b, false); b.onfocus = () => this.focus(b, false); });
