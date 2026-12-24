@@ -6,6 +6,11 @@ What a player can notice, the newest version first. The game reads this file: WH
 - Five lines at most per version, 110 characters at most per line, so that a version fits on a phone.
 - Versions up to 0.4.5 were numbered afterwards, on 2026-12-23: several publications of the same hours share one.
 
+## 0.6.7 · 2026-12-24 · Smoother picture
+- On a computer with a quick screen, the game draws many more images a second: everything moves more smoothly.
+- When your computer cannot keep up, the picture stays sharper than before.
+- It gets softer than that only when the game falls under 60 images a second.
+
 ## 0.6.6 · 2026-12-24 · Season file
 - SEASON FILE, in the calendar: save your season, your men and your honours to a file.
 - Open that file on another device, or after your browser forgot everything. CHOOSE YOUR CLUB has it too.
