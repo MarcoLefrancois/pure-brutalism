@@ -6,6 +6,13 @@ What a player can notice, the newest version first. The game reads this file: WH
 - Five lines at most per version, 110 characters at most per line, so that a version fits on a phone.
 - Versions up to 0.4.5 were numbered afterwards, on 2026-12-23: several publications of the same hours share one.
 
+## 0.6.14 · 2026-12-24 · Season in steel
+- The season screens are in riveted steel, like the locker room: the table, the calendar and the season file.
+- The table counts wins, draws and losses, and points at your next opponent. Your nine are beside it.
+- NEXT MATCH: both clubs face to face, who is hurt, what the other club bought. DETAILS has the full story.
+- CALENDAR: every day with its place, its result and its score, the leaders with bars, and your streak.
+- SEASON FILE: one card to save, one to open. It shows which season you are about to save.
+
 ## 0.6.13 · 2026-12-24 · Over the wall
 - A lob goes higher and farther the longer you hold PASS. Held long enough, it clears the steel shutters.
 - It now comes down on the man you look at: a short hold finds a near one, a long hold a far one.
