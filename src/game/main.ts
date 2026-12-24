@@ -4,14 +4,14 @@ import './rules.css';
 import './steel.css';
 import './clubs.css'; import './ceremony.css';
 import './versus.css';
-import './locker.css';
+import './locker.css'; import './season.css';
 import './inspection.css';
 import './news.css';
 import './walkin.css';
 import { WALK, WALK_LASTS, arrow, beatAt, billing, headline, placeOf, recordOf, shotAt, stanceOf, type Words } from './walkin';
 import { News } from './news';
 import { writeRules } from './rules';
-import { ARENA, shotOf, bending, powerOf, STRIKE, NO_INPUT, synergy, INJURY_TICKS, BREAKER, ENERGY, breathOf, KINDS, OVERLOAD, SPOTS, charged, SHUTTERS, heldBy, multiplier, shutterLift, shutterWarns, BALL_R, TICK, attackDir, createMatch, type GameEvent, type Match, GOAL_TICKS, rivalOf } from '../core/match';
+import { ARENA, shotOf, bending, onceFor, powerOf, STRIKE, NO_INPUT, synergy, INJURY_TICKS, BREAKER, ENERGY, breathOf, KINDS, OVERLOAD, SPOTS, charged, SHUTTERS, heldBy, multiplier, shutterLift, shutterWarns, BALL_R, TICK, attackDir, createMatch, type GameEvent, type Match, GOAL_TICKS, rivalOf } from '../core/match';
 import { play } from '../core/session';
 import { CELEBRATIONS, acclaimed, type Celebration } from './celebrate';
 import { Contact } from './contact';
@@ -80,7 +80,7 @@ let recall = false;
 let season: Season | undefined, log: Sheet = sheet();
 let tuning: Tuning = { ...defaultTuning };
 const feel = { shake: 1, volume: 0.8, weight: 1, metal: 1 };
-let view: 'broadcast' | 'classic' = 'classic', tilt = 1, closeUp = 0, scorer = -1, act: Celebration = 'fist', party = 0, spot: { x: number; z: number } | undefined;
+let view: 'broadcast' | 'classic' = 'classic', tilt = 1, closeUp = 0, scorer = -1, /** Who struck the last ball as it came. */ firstTime = -1, act: Celebration = 'fist', party = 0, spot: { x: number; z: number } | undefined;
 let quality: Quality = 'high', paused = false, switchHeld = false, demo = new URLSearchParams(location.search).has('demo'), trauma = 0, zoom = 1;
 let lastSecond = 0, beaten = -1;
 const kick = new THREE.Vector2(), focus = new THREE.Vector3();
@@ -211,7 +211,7 @@ function onEvent(e: GameEvent): void {
       if (scorer >= 0) { const own = CELEBRATIONS[match.players[scorer].role].filter((a) => a !== act); act = own[party++ % own.length]; }
       if (e.points > tuning.goalPoints) impact.start('goal', match, e.x, match.ball.y, Math.sign(e.x), 0, []);
       stage.crowd.excite(2.1); debris.burst(e.x, 1.2, 0, 120, 13, SIDES[e.team], 0.2, -Math.sign(e.x) * 9);
-      const p = match.players[e.by]; say(`GOAL ${match.squads[e.team].short}`, `${p ? (p.team === e.team ? label(p.id) : 'Own goal') : 'Loose ball'} · ${e.points} points`, e.team); break;
+      const p = match.players[e.by]; say(`GOAL ${match.squads[e.team].short}`, `${p ? (p.team === e.team ? label(p.id) : 'Own goal') : 'Loose ball'}${p && e.by === firstTime ? ' · One-timer' : ''} · ${e.points} points`, e.team); break;
     }
     case 'save': {
       const hard = Math.min(1, e.speed / 34); sound.save(e.how, hard); stage.crowd.excite(e.how === 'spilled' ? 1.2 : 0.9); reach[e.by] = e.how === 'beaten' ? 0.3 : 0; trauma = Math.min(1, trauma + 0.35 * hard);
@@ -293,10 +293,11 @@ function onEvent(e: GameEvent): void {
     }
     case 'shot': {
       // Wound up well past a tap: it leaves with a kick.
-      const hard = match.active === e.by ? THREE.MathUtils.clamp((e.speed / tuning.shotSpeed - 1) / (STRIKE.full - 1), 0, 1) : 0; if (hard > 0.3) { trauma = Math.min(1, trauma + 0.3 * hard); controls.rumble(0.7 * hard, 0.5, 110); debris.burst(e.x, 0.8, e.y, Math.round(16 * hard), 6, 0xffe2a0, 0.12); }
+      firstTime = e.once ? e.by : -1; const hard = match.active === e.by ? THREE.MathUtils.clamp((e.speed / tuning.shotSpeed - 1) / (STRIKE.full - 1), e.once ? 0.45 : 0, 1) : 0; if (hard > 0.3) { trauma = Math.min(1, trauma + 0.3 * hard); controls.rumble(0.7 * hard, 0.5, 110); debris.burst(e.x, 0.8, e.y, Math.round(16 * hard), 6, 0xffe2a0, 0.12); }
       sound.shot(e.lob); if (match.players[e.by].role === 'Goalkeeper') thrown[e.by] = 0.38; break;
     }
-    case 'pickup': sound.pickup(Math.min(1, e.speed / 34)); break;
+    case 'call': if (e.by === match.active) controls.rumble(0.1, 0.4, 60); break;
+    case 'pickup': firstTime = -1; sound.pickup(Math.min(1, e.speed / 34)); break;
     case 'lunge': sound.lunge(); break;
   }
 }
@@ -352,7 +353,7 @@ function draw(dt: number, a: number, pace = 1): void {
     const want = Math.atan2(p.fx, p.fy), d = Math.atan2(Math.sin(want - f.root.rotation.y), Math.cos(want - f.root.rotation.y));
     if (match.phase !== 'goal' || i !== scorer) f.root.rotation.y += d * (1 - Math.exp(-fdt * 17 / p.mass));
     const hero = match.phase === 'goal' && i === scorer, speed = Math.hypot(p.vx, p.vy), bow = hero ? acclaimed(GOAL_TICKS - match.timer, speed, f.root.position.y, f.cheering) : undefined, still = bow === 'cheer'; if (still && !f.cheering) hail(f, p.team);
-    const pose: Pose = bow ? bow : smother ? 'dive' : gone ? (since > GRAB ? 'hung' : 'down') : stance ? stance : match.phase === 'goal' && beaten >= 0 && p.team !== beaten && p.mode === 'free' && Math.hypot(p.vx, p.vy) < 0.6 ? 'fists' : p.mode === 'free' || p.mode === 'air' ? (match.brains[i].windup > 0 ? 'windup' : 'run') : p.mode;
+    const pose: Pose = bow ? bow : smother ? 'dive' : gone ? (since > GRAB ? 'hung' : 'down') : stance ? stance : match.phase === 'goal' && beaten >= 0 && p.team !== beaten && p.mode === 'free' && Math.hypot(p.vx, p.vy) < 0.6 ? 'fists' : p.mode === 'free' || p.mode === 'air' ? (match.brains[i].windup > 0 || (match.ball.once !== undefined && match.ball.to === i) ? 'windup' : 'run') : p.mode;
     const goalie = p.role === 'Goalkeeper' && match.ball.owner !== i && match.phase === 'play', bear = Math.atan2(match.ball.x - p.x, match.ball.y - p.y) - f.root.rotation.y;
     // In the rules a dive goes along y; here that is left or right of the way the keeper faces.
     const tuck = match.ball.owner === i && pose === 'run' ? arm : 0; if (tuck) tucked = true;
@@ -438,7 +439,7 @@ function draw(dt: number, a: number, pace = 1): void {
   marker.visible &&= !wide; aim.visible &&= !wide; holder.visible &&= !wide;
   const tag = $('tag'); tag.hidden = wide || match.active < 0; tagAt.set(me.x + 1.5 * above, 3.75 * (1 - above) + me.y * 0.9, me.z).project(stage.camera);
   tag.style.transform = `translate(${(((tagAt.x + 1) / 2) * innerWidth).toFixed(1)}px, ${(((1 - tagAt.y) / 2) * stage.height).toFixed(1)}px) translate(-50%, -100%)`; const mine = match.links[0]; put('tag-text', mine?.kind === SHOWSTOPPER && mine.a === match.active ? 'Strike it!' : offer ? `${touch.on ? '' : `${written('link')} · `}${MOVES[offer.kind]}` : p0.name ?? p0.role); tag.classList.toggle('offer', !!offer || (mine?.kind === SHOWSTOPPER && mine.a === match.active));
-  hunted(wide); if (touch.on) { const ours = owner && owner.id === match.active; const bend = bending(match, match.active); touch.label(ours ? 'Pass' : bend ? 'Curve' : 'Slide', ours ? 'Shoot' : bend ? 'Curve' : 'Tackle', !ours && !bend, offer ? MOVES[offer.kind] : ''); touch.teach((match.phase === 'play' || match.phase === 'kickoff') && !wide && !demo); }
+  hunted(wide); if (touch.on) { const ours = owner && owner.id === match.active; const bend = bending(match, match.active), once = onceFor(match)?.team === 0; touch.label(ours ? 'Pass' : bend ? 'Curve' : 'Slide', ours || once ? 'Shoot' : bend ? 'Curve' : 'Tackle', !ours && !bend && !once, offer ? MOVES[offer.kind] : ''); touch.teach((match.phase === 'play' || match.phase === 'kickoff') && !wide && !demo); }
   const left = p0.energy / ENERGY.full; $('energy').style.transform = `scaleX(${left})`; $('stamina').style.transform = `scaleX(${left * Math.min(1, p0.stamina / breathOf(p0))})`; $('energy').parentElement!.dataset.state = p0.energy < ENERGY.low ? 'low' : p0.energy < ENERGY.tires ? 'tired' : ''; $('who').textContent = label(lead); $('worn').textContent = p0.piece === undefined ? '' : `${PIECES[p0.piece].name}: ${PIECES[p0.piece].says.toLowerCase()}`;
   board();
   stage.animate(fdt); stage.render();
@@ -640,7 +641,7 @@ writeRules($('rules'));
 const news = new News($('news'), $('new'), $('older'), $('newer'), () => localStorage);
 /** CONTROLS, on the title screen and in the pause. */
 const keys = new Keys(setup, { pads, keep: () => keep(), paint: () => { menu.paint(); halt.paint(); }, press: () => sound.tackle(false, 0.7), tick: () => sound.step(1.3, 0.8), touch: () => touch.on });
-const lists = { controls: () => keys.rows(), keys: () => { $('lag').textContent = lag.text; const d = controls.device; keys.open(d === 'pad' ? 'pad' : 'keys'); } };
+const lists = { controls: () => keys.rows(), keys: () => { document.querySelectorAll('[data-lag]').forEach((e) => { e.textContent = lag.text; }); const d = controls.device; keys.open(d === 'pad' ? 'pad' : 'keys'); } };
 const menu = new Menu(settings, { ...lists, start: () => open('lineup'), season: () => { const s = held ?? shelf.read(); if (s && s !== 'lost') resume(s); else { season = undefined; open('season'); } }, watch: () => open('lineup', true), train: () => { fill(); const next = DRILLS.findIndex((_, i) => !(saved.drills >> i & 1)); open('match', false, next); }, news, tick: () => { sound.unlock(); sound.step(1.3, 0.8); }, press: () => { sound.unlock(); sound.tackle(false, 0.7); } });
 /** The difficulty is set at the kick-off: it is not offered in the middle of a match. */
 const halt = new Halt(settings.filter((s) => s.name !== 'Difficulty'), {

@@ -3,15 +3,14 @@ import { SIDES } from './colours';
 import * as THREE from 'three';
 import { stamp } from './crest';
 import { Falls } from './falls';
+import { Finish, Glow } from './glow';
 import { greyOf, MASONRY, STUFF } from './ground';
 import { raise, type Hall, type Signal } from './halls';
 import { HOUSES, type Club, type Coat, type House } from './houses';
 import { weather, Wear } from './wear';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
-import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { Crowd, type Seat } from './crowd';
 import { enamel, inked, inkedInPlace } from './ink';
 import { ARENA, BREAKERS, BREAKER_HALF, SHUTTER, SHUTTERS, GOAL, PYLON_BROKEN_R, PYLON_R, type Pylon } from '../core/match';
@@ -205,7 +204,7 @@ export class Stage {
     this.walkGlow.visible = c > 0.01 && tint !== undefined;
     if (tint !== undefined) { this.walkGlow.material.color.setHex(tint); this.walkGlow.material.opacity = 0.34 * c; }
   }
-  private readonly composer: EffectComposer; private readonly bloom: UnrealBloomPass;
+  private readonly composer: EffectComposer; private readonly bloom: Glow;
   private readonly steam: { s: THREE.Sprite; x: number; y: number; t: number; v: number }[] = [];
   private readonly fires = [0, 1, 2].map(() => new THREE.MeshBasicMaterial({ color: 0xff8a24 })); private clock = 0;
   private readonly marks: THREE.Mesh[] = []; private nextMark = 0; private readonly puffs: { m: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>; t: number; r: number }[] = []; private nextPuff = 0;
@@ -220,7 +219,8 @@ export class Stage {
     this.renderer.toneMappingExposure = 1.15;
     this.renderer.shadowMap.enabled = true;
     canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); this.lost = true; });
-    canvas.addEventListener('webglcontextrestored', () => { this.lost = false; });
+    // The reflections were drawn once, on the chip only: a chip that comes back has forgotten them, and the arena would stay darker.
+    canvas.addEventListener('webglcontextrestored', () => { this.lost = false; this.reflect(); });
     const s = this.scene;
     s.background = new THREE.Color(0x07080b); s.fog = new THREE.FogExp2(0x0a090c, HAZE.low);
     const sky = new THREE.HemisphereLight(0x9aa9b4, 0x2c2622, 1.1); s.add(sky);
@@ -230,18 +230,22 @@ export class Stage {
     sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.03;
     const back = new THREE.DirectionalLight(0x79b4c6, 0.7); back.position.set(14, 12, -30);
     s.add(sun, back);
-    // Steel needs something to reflect: a plain lit room, seen only in the metal.
-    const pm = new THREE.PMREMGenerator(this.renderer); s.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture; s.environmentIntensity = 0.32; pm.dispose(); this.lamps = [sky, sun, back].map((l) => ({ l, full: l.intensity }));
+    this.reflect(); s.environmentIntensity = 0.32; this.lamps = [sky, sun, back].map((l) => ({ l, full: l.intensity }));
     this.buildArena(); this.crowd = new Crowd(s, this.buildStands()); const built = new Set(s.children); this.buildHall(); this.roof = s.children.filter((o) => !built.has(o) && o !== this.sign && !(o instanceof THREE.Sprite) && o.position.y > 9); this.buildGallery(); pylons.forEach((p) => this.buildPylon(p)); this.buildMarks(); this.buildMachines(); this.ink(); s.add(this.falls.group);
     s.traverse((o) => { if (o instanceof THREE.Mesh) for (const m of [o.material].flat()) if (COATS.has(m.name)) this.coats.set(m, m.color.getHex()); }); this.settle('BOILERMEN');
     // Light above white for the glow, in half the memory of a half float: nothing here needs an alpha.
     const target = new THREE.WebGLRenderTarget(4, 4, { format: THREE.RGBFormat, type: THREE.UnsignedInt101111Type, samples: 4 });
     this.composer = new EffectComposer(this.renderer, target);
-    this.bloom = new UnrealBloomPass(new THREE.Vector2(4, 4), 0.34, 0.5, 0.95);
-    this.composer.addPass(new RenderPass(s, this.camera)); this.composer.addPass(this.bloom); this.composer.addPass(new OutputPass());
+    this.bloom = new Glow(0.34, 0.5, 0.95);
+    this.composer.addPass(new RenderPass(s, this.camera)); this.composer.addPass(this.bloom); this.composer.addPass(new Finish(this.bloom));
     this.resize(); addEventListener('resize', () => this.resize());
   }
 
+  /** Steel needs something to reflect: a plain lit room, seen only in the metal. How strong it is stays with `dim`. What came before needs no freeing: it went with the chip. */
+  private reflect(): void {
+    const pm = new THREE.PMREMGenerator(this.renderer), room = new RoomEnvironment();
+    this.scene.environment = pm.fromScene(room, 0.04).texture; room.dispose(); pm.dispose();
+  }
   private readonly beams: THREE.Mesh[][] = [];
   /** Bare pieces to draw, by what they are made of. */
   private readonly bare: Record<'wall' | 'rail' | 'hall', THREE.Material[]> = { wall: [], rail: [], hall: [] };

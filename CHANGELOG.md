@@ -6,9 +6,31 @@ What a player can notice, the newest version first. The game reads this file: WH
 - Five lines at most per version, 110 characters at most per line, so that a version fits on a phone.
 - Versions up to 0.4.5 were numbered afterwards, on 2026-12-23: several publications of the same hours share one.
 
-## 0.6.14 · 2026-12-24 · The walk-in
+## 0.6.18 · 2026-12-24 · The walk-in
 - On a Rivalry Night and in the final, both teams walk in, their star at the point of the arrow.
 - The announcer names the nine, and says how it ended last time. Any button skips it.
+
+## 0.6.17 · 2026-12-24 · How fast is your phone
+- On a phone, CONTROLS now tells how smoothly your last match ran, as it does on a computer.
+- Its last line gives the images a second and the slow ones. Read it after a match, or in the pause.
+
+## 0.6.16 · 2026-12-24 · Steel shines again
+- The arena no longer stays darker when your device cuts the 3D picture and gives it back.
+- The glow of the goals, pylons and implants looks the same and asks less of the graphics chip of a computer.
+
+## 0.6.15 · 2026-12-24 · First time
+- One-timer: near their goal, pass, then press SHOOT before the ball gets there. He strikes it as it comes.
+- The sooner you press, the harder it leaves. Steer to pick the corner: he is your man as soon as you press.
+- With his back to the goal he needs time to turn. Hit him before the ball comes, and there is no shot.
+- The other clubs do it too, now and then: rarely on Rookie, more often on Brutal.
+- TRAINING has a lesson for it. Near their goal SHOOT no longer curves a pass: PASS still does.
+
+## 0.6.14 · 2026-12-24 · Season in steel
+- The season screens are in riveted steel, like the locker room: the table, the calendar and the season file.
+- The table counts wins, draws and losses, and points at your next opponent. Your nine are beside it.
+- NEXT MATCH: both clubs face to face, who is hurt, what the other club bought. DETAILS has the full story.
+- CALENDAR: every day with its place, its result and its score, the leaders with bars, and your streak.
+- SEASON FILE: one card to save, one to open. It shows which season you are about to save.
 
 ## 0.6.13 · 2026-12-24 · Over the wall
 - A lob goes higher and farther the longer you hold PASS. Held long enough, it clears the steel shutters.

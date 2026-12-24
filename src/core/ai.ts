@@ -3,19 +3,21 @@ import { skillOf } from './skill';
 import { GUILLOTINE, LINK, costOf, RELAY, SHOWSTOPPER, SLINGSHOT, TRAP, linkFor, linkOf } from './links';
 import { LOOT, PLACES } from './loot';
 import type { Squad, Style } from './squads';
-import { roomOf, gripOf, cannon, SYNERGY, ARENA, KEEPER, SLIDE, BREAKERS, SPOTS, SURGE, LOCKDOWN, charged, sealed, GOAL, SHUTTER, SHUTTERS, shutterAcross, shutterShut, heldBy, NO_INPUT, attackDir, pylonRadius, random, paidMan, rivalOf, startOf, type Grudge, type Input, type Kick, type Match, type Player } from './match';
+import { roomOf, gripOf, cannon, onceFor, SYNERGY, ARENA, KEEPER, SLIDE, BREAKERS, SPOTS, SURGE, LOCKDOWN, charged, sealed, GOAL, SHUTTER, SHUTTERS, shutterAcross, shutterShut, heldBy, NO_INPUT, attackDir, pylonRadius, random, paidMan, rivalOf, startOf, type Grudge, type Input, type Kick, type Match, type Player } from './match';
 
 const len = (x: number, y: number) => Math.sqrt(x * x + y * y);
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 
 type Plan = Required<Omit<Style, 'trailing' | 'posts'>>;
 /** No style at all: every number leaves the shape exactly where it was. */
-const PLAIN: Plan = { pull: [0.55, 0.22], zone: false, line: 0, press: false, long: 0 };
+const PLAIN: Plan = { pull: [0.55, 0.22], zone: false, line: 0, press: false, long: 0, once: 0 };
+/** One-timers: how often a club with a style goes for one when it is on, and the ticks its man takes to see the pass. */
+const WILL = 0.25, SEES = 6;
 const plans = new WeakMap<Squad, [level: Plan, behind: Plan]>();
 /** How this team plays right now. */
 function planOf(m: Match, team: 0 | 1): Plan {
   const s = m.squads[team]; if (!s.style) return PLAIN; let l = plans.get(s);
-  if (!l) { const { trailing, ...style } = s.style, level = { ...PLAIN, ...style }; plans.set(s, (l = [level, { ...level, ...trailing }])); }
+  if (!l) { const { trailing, ...style } = s.style, level = { ...PLAIN, once: WILL, ...style }; plans.set(s, (l = [level, { ...level, ...trailing }])); }
   return l[m.score[team] < m.score[1 - team] ? 1 : 0];
 }
 
@@ -103,6 +105,7 @@ function think(m: Match, p: Player, v: View): Input {
   brain.legs = false;
   if (m.phase !== 'play') return go(m, p, Math.min(m.squads[p.team].style?.posts ? startOf(m, p) : p.home[0], -3) * v.dir, p.home[1] * v.dir);
   if (m.ball.owner === p.id) return carry(m, p, v);
+  if (m.ball.to === p.id && first(m, p, v)) return { ...NO_INPUT, strike: true };
   if (p.role === 'Goalkeeper') return keep(m, p, v);
   if (m.bounty && paidMan(m, p)) { const at = stalk(m, p, v, m.bounty); if (at) return at; }
   if (m.grudge && rivalOf(m) === p) { const at = stalk(m, p, v, m.grudge); if (at) return at; }
@@ -125,6 +128,15 @@ function think(m: Match, p: Player, v: View): Input {
   else { const near = support(m, p, v); if (near) return near; }
   return shape(m, p, v);
 }
+
+/** The pass is for him, near their goal: does he strike it as it comes? One look at each pass, once he has seen it leave. My team-mates wait for my word. */
+function first(m: Match, p: Player, v: View): boolean {
+  if (!v.plan.once || m.ball.once !== undefined || m.ball.aftertouch !== 40 - SEES || onceFor(m) !== p || m.players[m.active]?.team === p.team || sealed(m, v.dir)) return false;
+  const gx = v.dir * ARENA.halfX, keeper = v.foes.find((o) => o.role === 'Goalkeeper');
+  return len(gx - p.x, p.y) < rangeOf(p) + 3 && lane(v.foes.filter((o) => o !== keeper), p.x, p.y, gx, 0) > 0.8 && random(m) < v.plan.once * skillOf(m, p).once;
+}
+/** From how far out he fancies a shot. */
+const rangeOf = (p: Player) => 9 + 8 * (p.role === 'Striker' ? 1 : p.role === 'Playmaker' ? 0.75 : 0.6);
 
 /** Somebody has the ball where a move is possible: the man it takes comes within reach. */
 function support(m: Match, p: Player, v: View): Input | undefined {
@@ -278,10 +290,10 @@ function lane(foes: Player[], x: number, y: number, tx: number, ty: number): num
   }, 99);
 }
 
-function aimed(m: Match, p: Player, tx: number, ty: number, speed: number, lob: boolean, pass = false): Input {
+function aimed(m: Match, p: Player, tx: number, ty: number, speed: number, lob: boolean, pass = false, to?: number): Input {
   const spread = (100 - p.attr.THR) * 0.0032, dx = tx - p.x, dy = ty - p.y, d = len(dx, dy) || 1;
   const e = (random(m) + random(m) - 1) * spread, x = dx / d - (dy / d) * e, y = dy / d + (dx / d) * e, n = len(x, y);
-  const kick: Kick = { x: x / n, y: y / n, speed: speed * (1 + (p.attr.THR - 70) * 0.005) * (pass ? gripOf(m, p.team, SYNERGY.throw) : cannon(m, p.team)), lob };
+  const kick: Kick = { x: x / n, y: y / n, speed: speed * (1 + (p.attr.THR - 70) * 0.005) * (pass ? gripOf(m, p.team, SYNERGY.throw) : cannon(m, p.team)), lob, to };
   return { ...NO_INPUT, kick };
 }
 
@@ -320,8 +332,7 @@ function carry(m: Match, p: Player, v: View): Input {
       const l = linkFor(m, p), q = l && m.players[l.b];
       if (l && q && l.kind === SHOWSTOPPER && lane(v.foes, p.x, p.y, q.x, q.y) > 1.1 && lane(v.foes, q.x, q.y, p.x + v.dir * 3, p.y) > 1.1 && random(m) < LINK.show) return { ...NO_INPUT, link: true };
     }
-    const eager = p.role === 'Striker' ? 1 : p.role === 'Playmaker' ? 0.75 : 0.6;
-    if (!keeper && !shut && gd < 9 + 8 * eager + (charged(m) === p.team ? 4 : 0)) {
+    if (!keeper && !shut && gd < rangeOf(p) + (charged(m) === p.team ? 4 : 0)) {
       const foe = v.foes.find((o) => o.role === 'Goalkeeper')!;
       // How far from the keeper each corner would pass. No room on either side: go closer rather than shoot at his chest.
       const room = (ty: number) => { const k = (foe.x - p.x) / (gx - p.x); return k > 0 && k < 1 ? Math.abs(p.y + (ty - p.y) * k - foe.y) : 9; };
@@ -350,7 +361,7 @@ function carry(m: Match, p: Player, v: View): Input {
     const pass = bestPass(m, p, v);
     // From the corner every pass goes backward and rates too low: any of them beats standing there.
     const need = keeper || brain.cornered > TRAPPED ? -99 : hot && brain.alert ? 0 : press < 3 ? 1 : p.role === 'Playmaker' ? 5.5 : 7.5;
-    if (pass && pass.value > need) return aimed(m, p, pass.x, pass.y, pass.lob ? 23 : Math.min(34, 21 + pass.d * 0.6), pass.lob, true);
+    if (pass && pass.value > need) return aimed(m, p, pass.x, pass.y, pass.lob ? 23 : Math.min(34, 21 + pass.d * 0.6), pass.lob, true, v.plan.once ? pass.to : undefined);
     if (keeper && brain.held > 90) return aimed(m, p, p.x + v.dir * 20, p.y > 0 ? 12 : -12, 23, true);
   }
   if (keeper) return go(m, p, gx * -0.86, 0);
@@ -369,8 +380,8 @@ function carry(m: Match, p: Player, v: View): Input {
   return go(m, p, clamp(p.x + x * 6, -EDGE.x, EDGE.x), clamp(p.y + y * 6, -EDGE.y, EDGE.y), press > 2.5 || gd < 12);
 }
 
-function bestPass(m: Match, p: Player, v: View): { x: number; y: number; d: number; lob: boolean; value: number } | undefined {
-  let best: { x: number; y: number; d: number; lob: boolean; value: number } | undefined;
+function bestPass(m: Match, p: Player, v: View): { x: number; y: number; d: number; lob: boolean; value: number; to: number } | undefined {
+  let best: ReturnType<typeof bestPass>;
   for (const o of v.mates) {
     if (o === p || o.mode !== 'free' || o.role === 'Goalkeeper') continue;
     const d0 = len(o.x - p.x, o.y - p.y); if (d0 < 4 || d0 > 30) continue;
@@ -380,7 +391,7 @@ function bestPass(m: Match, p: Player, v: View): { x: number; y: number; d: numb
     if (m.pylons.some((q) => { const l2 = d * d, k = clamp(((q.x - p.x) * (x - p.x) + (q.y - p.y) * (y - p.y)) / l2, 0, 1); return len(q.x - p.x - (x - p.x) * k, q.y - p.y - (y - p.y) * k) < pylonRadius(q) + 0.7; })) continue;
     const forward = (x - p.x) * v.dir, open = Math.min(6, nearest(v.foes, x, y));
     const value = forward * (0.35 + v.plan.long) + open * 0.9 + Math.min(clear, 3) * 0.6 - (lob ? 3 : 0) + (o.role === 'Striker' ? 1 : 0) + random(m) * 1.5 - 3;
-    if (!best || value > best.value) best = { x, y, d, lob, value };
+    if (!best || value > best.value) best = { x, y, d, lob, value, to: o.id };
   }
   return best;
 }

@@ -220,6 +220,11 @@ export function leaders(s: Season): { scorers: Best[]; broken: Best[] } {
 /** My ten match days. `score`: mine first, as in every result I am in, once the day is over. */
 export interface Date { day: number; foe: Club; home: boolean; score?: [number, number] }
 export const calendar = (s: Season): Date[] => Array.from({ length: DAYS }, (_, day) => { const [a, b] = fixtures(day, ours(s))[0], home = a === ours(s), r = s.results.find((q) => q.day === day && q.clubs.includes(ours(s))); return { day, foe: home ? b : a, home, ...(r && { score: r.score }) }; });
+/** How my last days went on, the final aside: W3, L2 or D1. Nothing before the first match. */
+export function streak(s: Season): string {
+  const l = calendar(s).flatMap((d) => (d.score ? ['LDW'[Math.sign(d.score[0] - d.score[1]) + 1]] : [])), last = l[l.length - 1]; if (!last) return '';
+  let n = 0; while (l[l.length - 1 - n] === last) n++; return `${last}${n}`;
+}
 /** What is left of a season: the man who scored most, the man who left most often on the crane, and the morning paper. */
 export function epilogue(s: Season): { champion: Club; scorer?: Best; broken?: Best; line: string } {
   const f = s.results[s.results.length - 1], me = ours(s), won = champion(s), place = table(s).findIndex((r) => r.club === me), { scorers: goals, broken: hurt } = leaders(s);

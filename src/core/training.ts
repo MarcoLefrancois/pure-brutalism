@@ -24,6 +24,8 @@ const pair: readonly Spot[] = [[4, 2, 0], [7, 8, -6], [8, 8, 6], KEEPER];
 const stroll = (m: Match, id: number): Input => (m.ball.owner === id ? { ...NO_INPUT, x: -0.5, y: Math.sin(m.tick / 45) * 0.3 } : NO_INPUT);
 const walker: readonly Spot[] = [[2, -7, 2], [15, 9, 0]];
 const lit: readonly Spot[] = [[7, 9, -4], KEEPER];
+/** One on each side of their goal, clear of the pylons. */
+const wings: readonly Spot[] = [[7, 20, -6], [8, 20, 6], KEEPER];
 const goal = (e: GameEvent) => e.type === 'goal' && e.team === 0;
 
 /** The Boilermen against the Anvil, whoever plays the other matches: the roles have to be there. */
@@ -31,6 +33,7 @@ export const DRILLS: readonly Drill[] = [
   { name: 'Pass and shoot', tasks: [
     { need: 3, men: pair, ball: 4, order: () => NO_INPUT, say: (k) => `Look at a teammate and press ${k[0]}. You become the man who gets the ball.`, earns: (_, e, t) => +(e.type === 'pickup' && t.kicker >= 0 && e.by < 9 && e.by !== t.kicker) },
     { need: 3, men: pair, ball: 4, say: (k) => `Now score. ${k[1]} shoots: hold it for power, and steer to pick a corner.`, earns: (_, e) => +goal(e) },
+    { need: 2, men: wings, ball: 7, order: () => NO_INPUT, say: (k) => `One-timer: pass with ${k[0]}, then press ${k[1]} before the ball gets there. He strikes it as it comes.`, earns: (_, e) => +(e.type === 'shot' && !!e.once && e.by < 9) },
   ] },
   { name: 'Win the ball', tasks: [
     { need: 2, men: walker, ball: 15, fixed: true, order: stroll, say: (k) => `He has the ball. Get close, face him and press ${k[2]}.`, earns: (_, e) => +(e.type === 'tackle' && e.by === 2 && e.stripped) },
