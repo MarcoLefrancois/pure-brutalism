@@ -9,26 +9,30 @@ ramp.minFilter = ramp.magFilter = THREE.NearestFilter; ramp.needsUpdate = true;
 const LIT = 21;
 /** Where the neon edge starts on a player, from 0 facing the lens to 1 seen edge on. */
 const RIM_EDGE = 0.7;
-export interface ToonOptions { rim: number; rimPower?: number; crowd?: { value: number }[]; map?: THREE.Texture }
-export function toon({ rim, rimPower = 1, crowd, map }: ToonOptions): THREE.MeshToonMaterial {
+/** The logo on the left shoulder, seen from above: its middle on the body at rest, and half its width. Every body has its shoulder plate there. */
+const BADGE = { x: 0.42, z: -0.02, r: 0.14 };
+/** Worn by whoever has no logo. */
+const BARE = new THREE.DataTexture(new Uint8Array(4), 1, 1); BARE.needsUpdate = true;
+export interface ToonOptions { /** The logo on his shoulder. */ badge?: THREE.Texture; rim: number; rimPower?: number; crowd?: { value: number }[]; map?: THREE.Texture }
+export function toon({ rim, rimPower = 1, crowd, map, badge }: ToonOptions): THREE.MeshToonMaterial {
   const m = new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: ramp, map: map ?? null });
   const rimColor = { value: new THREE.Color(rim).multiplyScalar(rimPower) }; m.userData.rim = rimColor;
   // How much each bone is lit by an implant. One list for each man: the body itself may be shared.
   const lit = { value: new Float32Array(LIT) }; m.userData.lit = lit;
   m.onBeforeCompile = (s) => {
-    s.uniforms.rimColor = rimColor; if (!crowd) s.uniforms.lit = lit;
-    s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nattribute float glow; varying float vGlow; varying vec3 vRest;${crowd ? '\nattribute float seat; uniform float time; uniform float roar;' : `\nvarying float vLit; uniform float lit[${LIT}];`}`)
+    s.uniforms.rimColor = rimColor; if (!crowd) { s.uniforms.lit = lit; s.uniforms.badge = { value: badge ?? BARE }; }
+    s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nattribute float glow; varying float vGlow; varying vec3 vRest;${crowd ? '\nattribute float seat; uniform float time; uniform float roar;' : `\nvarying float vLit; varying float vTop; uniform float lit[${LIT}];`}`)
       .replace('#include <color_vertex>', crowd
         // Skin keeps its own colour; only the clothes take the colour of the seat.
         ? 'vGlow = 0.0; vColor = vec4(color * mix(vec3(1.0), instanceColor, glow), 1.0);'
-        : '#include <color_vertex>\nvGlow = glow; vRest = position; vLit = 0.0;\n#ifdef USE_SKINNING\nvLit = dot(skinWeight, vec4(lit[int(skinIndex.x)], lit[int(skinIndex.y)], lit[int(skinIndex.z)], lit[int(skinIndex.w)]));\n#endif');
+        : '#include <color_vertex>\nvGlow = glow; vRest = position; vTop = normal.y; vLit = 0.0;\n#ifdef USE_SKINNING\nvLit = dot(skinWeight, vec4(lit[int(skinIndex.x)], lit[int(skinIndex.y)], lit[int(skinIndex.z)], lit[int(skinIndex.w)]));\n#endif');
     if (crowd) {
       s.uniforms.time = crowd[0] as { value: number }; s.uniforms.roar = crowd[1] as { value: number };
       s.vertexShader = s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
         transformed.y += abs(sin(time * (2.2 + fract(seat * 7.0) * 1.6 + roar * 5.0) + seat * 40.0)) * (0.04 + roar * 0.42);
         transformed.x += sin(time * 1.3 + seat * 60.0) * 0.05 * position.y;`);
     }
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nuniform vec3 rimColor; varying float vGlow; varying vec3 vRest;${crowd ? '' : ` varying float vLit; uniform float lit[${LIT}];`}
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nuniform vec3 rimColor; varying float vGlow; varying vec3 vRest;${crowd ? '' : ` varying float vLit; varying float vTop; uniform sampler2D badge; uniform float lit[${LIT}];`}
         float hash(vec3 p) { p = fract(p * 0.3183 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
         float cloud(vec3 x) { vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
           return mix(mix(mix(hash(i), hash(i + vec3(1, 0, 0)), f.x), mix(hash(i + vec3(0, 1, 0)), hash(i + vec3(1, 1, 0)), f.x), f.y), mix(mix(hash(i + vec3(0, 0, 1)), hash(i + vec3(1, 0, 1)), f.x), mix(hash(i + vec3(0, 1, 1)), hash(i + vec3(1, 1, 1)), f.x), f.y), f.z); }`)
@@ -39,8 +43,12 @@ export function toon({ rim, rimPower = 1, crowd, map }: ToonOptions): THREE.Mesh
           diffuseColor.rgb *= 0.72 + 0.46 * grime;
           diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.15, 0.075, 0.04), 0.6 * smoothstep(0.76, 0.82, chip) * smoothstep(0.45, 0.6, grime));
           diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.06, 0.05, 0.05), 0.75 * smoothstep(0.82, 0.86, cut));
-        }`}`)
+        }
+        // Read from above: ahead of him is the top of the logo. Always sampled, so that its mipmaps hold.
+        vec2 spot = (vRest.xz - vec2(${BADGE.x}, ${BADGE.z})) / ${BADGE.r}; vec4 logo = texture2D(badge, vec2(0.5 - spot.x * 0.5, 0.5 + spot.y * 0.5));
+        float worn = vRest.y > 1.5 && vTop > 0.1 && dot(spot, spot) < 1.0 ? logo.a : 0.0; diffuseColor.rgb = mix(diffuseColor.rgb, logo.rgb, worn);`}`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+        ${crowd ? '' : '// A painting lights itself: not through the logo.\n        totalEmissiveRadiance = mix(totalEmissiveRadiance, logo.rgb * 0.45, worn);'}
         vec3 eye = normalize(vViewPosition); float edge = 1.0 - max(dot(normal, eye), 0.0);
         float side = smoothstep(-0.25, 0.5, normal.y * 0.8 + abs(normal.x) * 0.55);
         ${crowd ? 'float cutout = smoothstep(0.62, 0.74, edge);' : `// One hard step, one pixel soft: a line of neon inside the black one, never a haze.

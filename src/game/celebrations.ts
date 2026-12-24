@@ -22,7 +22,7 @@ const shown = CAST.filter((_, i) => solo === null || i === Number(solo));
 const cast = shown.map(([act, who, name]) => {
   const club = CLUBS.find((c) => c.members.some((m) => m.name === who))!, p = club.members.find((m) => m.name === who)!, paint = portrait(who, club.short); void arrival(paint);
   const kit = club.short in GUESTS ? GUESTS[club.short as keyof typeof GUESTS] : club.short === 'ANVIL' ? KITS.anvil : KITS.boilermen;
-  const f = new Figure({ role: p.role, number: p.number, name: who, paint, kit, seed: p.number }, BULK[p.role], MASS[p.role]), at = f.root.position;
+  const f = new Figure({ role: p.role, number: p.number, name: who, paint, crest: club.short, kit, seed: p.number }, BULK[p.role], MASS[p.role]), at = f.root.position;
   f.onStrike = (floor, by) => { if (!floor) return; stage.crack(at.x, at.z + 0.4, 3); stage.dust(at.x, at.z, 3); for (const b of by) { f.bones[b].getWorldPosition(struck); sparks.burst(struck.x, 0.1, struck.z, 36 / by.length, 9); } }; stage.scene.add(f.root);
   const tag = document.createElement('div'); tag.textContent = name; tag.style.cssText = `position:fixed;transform:translateX(-50%);font:400 clamp(14px,2vw,28px) var(--heavy);color:var(--bone)`; document.body.append(tag);
   return { f, act, tag, bulk: BULK[p.role], colour: CLUB_COLOURS[club.short as keyof typeof CLUB_COLOURS] };

@@ -1,5 +1,6 @@
 import { SIDES } from './colours';
 import * as THREE from 'three';
+import { stamp } from './crest';
 import { HOUSES, type Club, type House } from './houses';
 import { weather, Wear } from './wear';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
@@ -143,8 +144,9 @@ const brick = () => canvas(512, 512, (g) => {
   const rnd = dice(5); g.fillStyle = '#0c0c0e'; g.fillRect(0, 0, 512, 512);
   for (let r = 0; r < 16; r++) for (let c = -1; c < 8; c++) { const v = 22 + rnd() * 22; g.fillStyle = `rgb(${v + 9 * rnd()},${v},${v})`; g.fillRect(c * 64 + (r % 2) * 32 + 2, r * 32 + 2, 60, 28); }
 }, [13, 3]);
-const board = (text: string, ink: string, paper: string, w = 1024, size = 100) => canvas(w, 128, (g) => {
-  g.fillStyle = paper; g.fillRect(0, 0, w, 128); g.fillStyle = ink; g.font = `${size}px ${HEAVY}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, w / 2, 68, w * 0.94);
+/** `house`: the board carries the name of the club, between two logos. */
+const board = (text: string, ink: string, paper: string, house?: House, w = 1024, size = 100) => canvas(w, 128, (g) => {
+  g.fillStyle = paper; g.fillRect(0, 0, w, 128); g.fillStyle = ink; g.font = `${size}px ${HEAVY}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, w / 2, 68, house ? w - 290 : w * 0.94); if (house) for (const x of [76, w - 76]) stamp(g, house, x, 64, 96, ink);
   const rnd = dice(text.length * 91 + 7); g.fillStyle = paper; for (let i = 0; i < 90; i++) g.fillRect(rnd() * w, rnd() * 128, rnd() * 16, 1 + rnd() * 3);
 });
 
@@ -269,7 +271,7 @@ export class Stage {
     }
     // House boards along the far wall and behind the goals
     HOUSES.BOILERMEN.boards.forEach(([t, ink, paper], i) => {
-      const m = new THREE.Mesh(new THREE.PlaneGeometry(11.4, 1.42), new THREE.MeshStandardMaterial({ map: board(t, ink, paper), roughness: 0.8 })); m.position.set(-24 + i * 12, 1.15, -hy + 0.03); m.receiveShadow = true; s.add(m); this.dress.push([m.material, (h) => board(...h.boards[i])]);
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(11.4, 1.42), new THREE.MeshStandardMaterial({ map: board(t, ink, paper, i === 1 ? HOUSES.BOILERMEN : undefined), roughness: 0.8 })); m.position.set(-24 + i * 12, 1.15, -hy + 0.03); m.receiveShadow = true; s.add(m); this.dress.push([m.material, (h) => board(...h.boards[i], i === 1 ? h : undefined)]);
     });
     for (const k of [-1, 1]) for (const q of [-1, 1]) { const m = new THREE.Mesh(new THREE.PlaneGeometry(11, 1.42), new THREE.MeshStandardMaterial({ map: board(q < 0 ? 'NO WAY THROUGH' : 'PUSH HARDER', '#15171a', '#8d8a82'), roughness: 0.8 })); m.position.set(k * (hx - 0.03), 1.15, q * 10.6); m.rotation.y = (-k * Math.PI) / 2; s.add(m); }
   }
@@ -341,7 +343,7 @@ export class Stage {
     // The boiler, over the far terrace
     const tank = new THREE.Mesh(new THREE.CylinderGeometry(4.2, 4.2, 22, 28), copper); tank.rotation.z = Math.PI / 2; tank.position.set(0, 17.2, -30.5); s.add(tank);
     for (const x of [-11, -6, 0, 6, 11]) { const h = new THREE.Mesh(new THREE.TorusGeometry(4.25, 0.24, 8, 32), iron); h.rotation.y = Math.PI / 2; h.position.set(x, 17.2, -30.5); s.add(h); }
-    const neon = (h: House) => canvas(1200, 184, (g) => { g.fillStyle = '#120d08'; g.fillRect(0, 0, 1200, 184); g.fillStyle = '#ffae3a'; g.font = `150px ${HEAVY}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(h.hall, 600, 98, 1120); });
+    const neon = (h: House) => canvas(1200, 184, (g) => { g.fillStyle = '#120d08'; g.fillRect(0, 0, 1200, 184); g.fillStyle = '#ffae3a'; g.font = `150px ${HEAVY}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(h.hall, 600, 98, 820); for (const x of [96, 1104]) stamp(g, h, x, 92, 136, '#ffae3a'); });
     const sign = new THREE.Mesh(new THREE.PlaneGeometry(15, 2.3), new THREE.MeshBasicMaterial({ map: neon(HOUSES.BOILERMEN) })); this.dress.push([sign.material, neon]); sign.position.set(0, 13.4, -26); s.add(sign); this.sign = sign; this.box(15.5, 2.8, 0.2, 0, 13.4, -26.15, iron);
     for (const [x, y] of [[-24, 11.6], [24, 11.6], [-24, 19.5], [24, 19.5]]) { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.55, 26, 12), y > 15 ? copper : iron); p.rotation.z = Math.PI / 2; p.position.set(x, y, -31.8); s.add(p); }
     // Lamps and their shafts of light
@@ -361,7 +363,7 @@ export class Stage {
     // Banners hung over the terrace
     HOUSES.BOILERMEN.banners.forEach((_, i) => {
       const cloth = (h: House) => { const [t, ink, paper] = h.banners[i];
-      return canvas(192, 620, (g) => { g.fillStyle = paper; g.fillRect(0, 0, 192, 620); g.fillStyle = ink; g.fillRect(0, 0, 192, 14); g.fillRect(0, 606, 192, 14); g.translate(96, 310); g.rotate(-Math.PI / 2); g.font = `128px ${HEAVY}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(t, 0, 6, 560); }); };
+      return canvas(192, 620, (g) => { g.fillStyle = paper; g.fillRect(0, 0, 192, 620); g.fillStyle = ink; g.fillRect(0, 0, 192, 14); g.fillRect(0, 606, 192, 14); stamp(g, h, 96, 104, 144, ink); g.translate(96, 396); g.rotate(-Math.PI / 2); g.font = `128px ${HEAVY}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(t, 0, 6, 390); }); };
       const m = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 8.4), new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, roughness: 1, map: cloth(HOUSES.BOILERMEN) })); this.dress.push([m.material, cloth]);
       m.position.set([-29, -15, 15, 29][i], 14.6, -27.4); s.add(m);
     });

@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { IMPLANTS } from '../core/squads';
 import { ANKLE, AT, BONES, HIP_X, HIP_Y, PARENT, SHIN, THIGH, buildBody, type Bone, type Kit, type Look } from './body';
 import { STRIKES, celebrate, type Celebration } from './celebrate';
+import { badgeOf } from './crest';
 import { contour, detail, toon } from './look';
 import { arrival, isSculpted } from './sculpt';
 
@@ -105,7 +106,7 @@ export class Figure {
       if (p) this.bones[p].add(b);
       this.bones[name] = b; this.spring[name] = new Float64Array(6); return b;
     });
-    this.neon = new THREE.Color(look.kit.rim); this.edge = isSculpted(look.paint ?? look.name) ? RIM.painted : RIM.made; this.material = toon({ rim: look.kit.rim, rimPower: this.edge });
+    this.neon = new THREE.Color(look.kit.rim); this.edge = isSculpted(look.paint ?? look.name) ? RIM.painted : RIM.made; this.material = toon({ rim: look.kit.rim, rimPower: this.edge, badge: look.crest ? badgeOf(look.crest) : undefined });
     const mesh = new THREE.SkinnedMesh(new THREE.BufferGeometry(), this.material);
     mesh.frustumCulled = false; mesh.add(this.bones.hips); mesh.updateMatrixWorld(true);
     const skeleton = new THREE.Skeleton(list); mesh.bind(skeleton);
