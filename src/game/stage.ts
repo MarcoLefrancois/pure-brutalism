@@ -160,6 +160,8 @@ const board = (text: string, ink: string, paper: string, house?: House, w = 1024
 const AMBER = new THREE.Color(COLORS.amber), RED = new THREE.Color(0xff1a1a);
 const COATS = new Set<string>(['plate', 'cap', 'step', 'rail', 'iron'] satisfies Coat[]);
 /** How long the red lamps of The Vault turn, in seconds: play has stopped, the crane is working. One slow swell a second, never a strobe. */
+/** A phone or a tablet: it draws straight to the page when the quality is low. */
+const HAND = matchMedia('(pointer: coarse)').matches;
 const ALARM = 3.4;
 
 /** Arena, lights and renderer, shared by the game and the bench. */
@@ -198,7 +200,8 @@ export class Stage {
   readonly goals: THREE.MeshStandardMaterial[] = [];
 
   constructor(canvas: HTMLCanvasElement, pylons: Pylon[]) {
-    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+    // A computer draws into the composer, which smooths the edges itself: asked of the page as well, that is paid twice.
+    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: HAND, powerPreference: 'high-performance' });
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.15;
     this.renderer.shadowMap.enabled = true;
@@ -217,7 +220,8 @@ export class Stage {
     const pm = new THREE.PMREMGenerator(this.renderer); s.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture; s.environmentIntensity = 0.32; pm.dispose(); this.lamps = [sky, sun, back].map((l) => ({ l, full: l.intensity }));
     this.buildArena(); this.crowd = new Crowd(s, this.buildStands()); const built = new Set(s.children); this.buildHall(); this.roof = s.children.filter((o) => !built.has(o) && o !== this.sign && !(o instanceof THREE.Sprite) && o.position.y > 9); this.buildGallery(); pylons.forEach((p) => this.buildPylon(p)); this.buildMarks(); this.buildMachines(); this.ink(); s.add(this.falls.group);
     s.traverse((o) => { if (o instanceof THREE.Mesh) for (const m of [o.material].flat()) if (COATS.has(m.name)) this.coats.set(m, m.color.getHex()); }); this.settle('BOILERMEN');
-    const target = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4 });
+    // Light above white for the glow, in half the memory of a half float: nothing here needs an alpha.
+    const target = new THREE.WebGLRenderTarget(4, 4, { format: THREE.RGBFormat, type: THREE.UnsignedInt101111Type, samples: 4 });
     this.composer = new EffectComposer(this.renderer, target);
     this.bloom = new UnrealBloomPass(new THREE.Vector2(4, 4), 0.34, 0.5, 0.95);
     this.composer.addPass(new RenderPass(s, this.camera)); this.composer.addPass(this.bloom); this.composer.addPass(new OutputPass());
@@ -483,7 +487,7 @@ export class Stage {
   }
 
   setQuality(q: Quality): void {
-    this.quality = q; this.renderer.setPixelRatio(Math.min(devicePixelRatio, q === 'high' ? 1.5 : matchMedia('(pointer: coarse)').matches ? 1.2 : 0.8));
+    this.quality = q; this.bloom.enabled = q === 'high';
     if (this.sun.castShadow !== (q === 'high')) {
       this.sun.castShadow = q === 'high';
       this.scene.traverse((o) => { if (o instanceof THREE.Mesh) for (const m of [o.material].flat()) (m as THREE.Material).needsUpdate = true; });
@@ -526,8 +530,14 @@ export class Stage {
   /** On a phone held upright the picture stops above the thumbs. */
   deck = 0;
   get height(): number { return Math.max(1, innerHeight - this.deck); }
+  /** Set by the pace of the images: see `Pace`. */
+  scale = 1;
   resize(): void {
+    this.flag = null; // A new size wipes the picture: the next one does not wait.
+    this.renderer.setPixelRatio(Math.min(devicePixelRatio, this.quality === 'high' ? 1.5 : HAND ? 1.2 : 0.8) * (this.quality === 'high' ? this.scale : 1));
     this.renderer.setSize(innerWidth, this.height, false); this.composer.setPixelRatio(this.renderer.getPixelRatio()); this.composer.setSize(innerWidth, this.height);
+    // A glow is soft: past 720 lines it only costs more, and shrinks.
+    const high = this.height * this.renderer.getPixelRatio(), k = Math.min(1, 720 / high); this.bloom.setSize(innerWidth * this.renderer.getPixelRatio() * k, high * k);
     this.camera.aspect = innerWidth / this.height; this.camera.updateProjectionMatrix();
   }
   /** On a narrow window the view widens, so that the same width of arena stays visible: `across`, against its height. */
@@ -540,5 +550,18 @@ export class Stage {
     const f = this.scene.fog as THREE.FogExp2, high = k > 0.2, turned = k > 0.5 && !lying ? 1 : 0, map = this.paint[turned]; f.density = HAZE.low + (HAZE.above - HAZE.low) * k;
     if (this.ground.map !== map) { this.ground.map = map; this.under.value = this.ruin[turned]; } if (this.roof[0].visible === high) for (const o of this.roof) o.visible = !high; this.high = high; this.hall.group.visible = !high; this.near.visible = k > 0.6;
   }
-  render(): void { if (this.lost) return; if (this.quality === 'high') this.composer.render(); else this.renderer.render(this.scene, this.camera); }
+  private flag: WebGLSync | null = null; private asked = 0;
+  /** The chip still works on the last image. One more in the queue would only show the buttons later. */
+  get busy(): boolean {
+    if (!this.flag || this.lost) return false;
+    const gl = this.renderer.getContext() as WebGL2RenderingContext;
+    if (gl.getSyncParameter(this.flag, gl.SYNC_STATUS) !== gl.SIGNALED && performance.now() - this.asked < 250) return true;
+    gl.deleteSync(this.flag); this.flag = null; return false;
+  }
+  render(): void {
+    if (this.lost) { this.flag = null; return; }
+    if (this.quality === 'high' || !HAND) this.composer.render(); else this.renderer.render(this.scene, this.camera);
+    const gl = this.renderer.getContext() as WebGL2RenderingContext; if (this.flag) gl.deleteSync(this.flag);
+    this.flag = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); this.asked = performance.now(); gl.flush();
+  }
 }

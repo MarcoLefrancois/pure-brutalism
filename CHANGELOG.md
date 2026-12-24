@@ -6,12 +6,17 @@ What a player can notice, the newest version first. The game reads this file: WH
 - Five lines at most per version, 110 characters at most per line, so that a version fits on a phone.
 - Versions up to 0.4.5 were numbered afterwards, on 2026-12-23: several publications of the same hours share one.
 
-## 0.6.4 · 2026-12-24 · Painted steel
+## 0.6.5 · 2026-12-24 · Painted steel
 - New logos for the six clubs: on the floor, the banners, the shoulders and every screen.
 - Choosing a club, in KICK OFF and in a season: plates of riveted steel, lit in its colour, its logo in full.
 - Seventeen new sounds that say what is happening. Breakers count aloud: one, two or three notes.
 - Lockdown runs its chain, Surge charges and tears, Dead Weight sinks. A team-mate shouts for a Link-Up.
 - Each Link-Up Move has its own: pinball bumpers, a falling blade, skittles, iron doors, brass.
+
+## 0.6.4 · 2026-12-24 · Quicker buttons
+- Your buttons answer sooner, above all on a large screen.
+- When your computer cannot keep up, the picture gets a little softer instead of late.
+- CONTROLS tells how the last match ran: images a second, and silences of the gamepad.
 
 ## 0.6.3 · 2026-12-24 · Your buttons
 - CONTROLS: play with a gamepad or with the keyboard and mouse only. The other one stays out of the match.
