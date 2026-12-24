@@ -6,12 +6,18 @@ What a player can notice, the newest version first. The game reads this file: WH
 - Five lines at most per version, 110 characters at most per line, so that a version fits on a phone.
 - Versions up to 0.4.5 were numbered afterwards, on 2026-12-23: several publications of the same hours share one.
 
-## 0.6.9 · 2026-12-24 · The desk
+## 0.6.10 · 2026-12-24 · The desk
 - LOCKER ROOM: one man on THE DESK, with his numbers, his state and the place for his implant.
 - The arrows go over your men and the desk follows. The man you choose is lit in amber.
 - PLAYER CARDS: a new card, in the colours of his club, with its logo, its shape and its strength.
 - Eight bars that say what each number does, and what he gains or loses against another man.
 - The market is under your men: a man for sale is on the desk before you pay.
+
+## 0.6.8 · 2026-12-24 · Passing of the Steel
+- When a man leaves his implant to the club, it lies under the lamps, with his name on a brass plate.
+- His career, what the steel gives, and who may wear it: all on one screen, on a phone too.
+- Kinetic Pauldrons are painted. The five other implants show their name on a steel plate for now.
+- A scoreboard hangs in the six halls: clubs, score, clock and half. You see it as the teams walk in.
 
 ## 0.6.7 · 2026-12-24 · Smoother picture
 - On a computer with a quick screen, the game draws many more images a second: everything moves more smoothly.
