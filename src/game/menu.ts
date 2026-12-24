@@ -1,5 +1,5 @@
 /** Title menu: one list at a time, driven the same way by mouse, keyboard and gamepad. */
-export interface Setting { name: string; value(): string; change(step: number): void }
+export interface Setting { name: string; value(): string; change(step: number): void; /** What pressing it does, when that is not one step further. */ ok?(): void }
 type Page = 'root' | 'rules' | 'controls' | 'settings' | 'news';
 /** The button of the first list that opens each page. */
 const DOOR = { rules: 'how', controls: 'keys', settings: 'setup', news: 'new' } as const;
@@ -7,6 +7,8 @@ const $ = (id: string) => document.getElementById(id)!;
 
 export type Action = 'up' | 'down' | 'left' | 'right' | 'ok' | 'back';
 const KEYS: Record<string, Action> = { ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', Enter: 'ok', NumpadEnter: 'ok', Space: 'ok', Escape: 'back', Backspace: 'back' };
+/** Does this key move a list? */
+export const moves = (code: string): boolean => code in KEYS;
 /** The same keys for every list in the game. */
 export function actionOf(e: KeyboardEvent): Action | undefined { const a = KEYS[e.code]; if (!a || (e.repeat && a === 'ok')) return undefined; e.preventDefault(); return a; }
 /** Once per frame: a held stick repeats, a held button does not. */
@@ -24,11 +26,8 @@ export class Stick {
 
 export class Menu {
   private page: Page = 'root'; private readonly stick = new Stick();
-  constructor(private readonly settings: Setting[], private readonly on: { start(): void; season(): void; watch(): void; train(): void; news: { open(): void; turn(step: number): boolean; reload(): boolean }; tick(): void; press(): void }) {
-    $('settings-list').replaceChildren(...settings.map((s, i) => {
-      const b = document.createElement('button'), n = document.createElement('b'), v = document.createElement('span'); n.textContent = s.name; b.append(n, v); b.dataset.setting = String(i);
-      b.onclick = () => this.change(b, 1); return b;
-    }));
+  constructor(private readonly settings: Setting[], private readonly on: { /** The list of CONTROLS, as it stands. */ controls(): Setting[]; /** CONTROLS opens. */ keys(): void; start(): void; season(): void; watch(): void; train(): void; news: { open(): void; turn(step: number): boolean; reload(): boolean }; tick(): void; press(): void }) {
+    this.lay('settings-list', settings);
     $('go').onclick = () => { on.press(); on.start(); }; $('season-go').onclick = () => { on.press(); on.season(); }; $('watch').onclick = () => { on.press(); on.watch(); }; $('train').onclick = () => { on.press(); on.train(); };
     for (const [page, id] of Object.entries(DOOR) as [keyof typeof DOOR, string][]) $(id).onclick = () => { on.press(); if (page !== 'news' || !on.news.reload()) this.open(page); };
     $('older').onclick = () => this.turn(1); $('newer').onclick = () => this.turn(-1);
@@ -36,19 +35,27 @@ export class Menu {
     document.querySelectorAll<HTMLElement>('#title button').forEach((b) => { b.onpointermove = () => this.focus(b, false); b.onfocus = () => this.focus(b, false); });
     this.refresh();
   }
+  private lay(id: string, l: Setting[]): void {
+    $(id).replaceChildren(...l.map((s, i) => {
+      const b = document.createElement('button'), n = document.createElement('b'), v = document.createElement('span'); n.textContent = s.name; v.textContent = s.value(); b.append(n, v); b.dataset.setting = String(i);
+      b.onclick = () => { if (s.ok) s.ok(); else this.change(b, 1); }; b.onpointermove = b.onfocus = () => this.focus(b, false); return b;
+    }));
+  }
+  /** The list of CONTROLS changed under the hand: the same line stays chosen. */
+  paint(): void { if (this.page !== 'controls') return; const at = this.items.findIndex((b) => b.classList.contains('on')); this.lay('controls-list', this.on.controls()); const l = this.items; l.forEach((b) => b.classList.remove('on')); this.focus(l[Math.max(0, Math.min(at, l.length - 1))], false); }
   private get items(): HTMLElement[] { return [...document.querySelectorAll<HTMLElement>(`#title [data-page="${this.page}"] button:not([hidden])`)]; }
   private get current(): HTMLElement { return this.items.find((b) => b.classList.contains('on')) ?? this.items[0]; }
-  private refresh(): void { this.settings.forEach((s, i) => { document.querySelector(`[data-setting="${i}"] span`)!.textContent = s.value(); }); }
-  private change(b: HTMLElement, step: number): void { this.settings[Number(b.dataset.setting)].change(step); this.refresh(); this.on.tick(); }
+  private refresh(): void { this.settings.forEach((s, i) => { document.querySelector(`#settings-list [data-setting="${i}"] span`)!.textContent = s.value(); }); }
+  private change(b: HTMLElement, step: number): void { (this.page === 'controls' ? this.on.controls() : this.settings)[Number(b.dataset.setting)].change(step); this.refresh(); this.on.tick(); }
   private turn(step: number): void { if (this.on.news.turn(step)) this.on.tick(); }
   private focus(b: HTMLElement, sound = true): void {
     if (b.classList.contains('on')) return;
-    this.items.forEach((o) => o.classList.toggle('on', o === b)); if (document.activeElement !== b) b.focus({ preventScroll: true });
+    this.items.forEach((o) => o.classList.toggle('on', o === b)); if (document.activeElement !== b) b.focus({ preventScroll: true }); if (sound) b.scrollIntoView({ block: 'nearest' });
     if (this.page === 'root') $('about').textContent = b.dataset.about ?? ''; if (sound) this.on.tick();
   }
   open(page: Page, from?: string): void {
     this.refresh(); // The pause may have changed them.
-    if (page === 'news') this.on.news.open();
+    if (page === 'news') this.on.news.open(); if (page === 'controls') { this.on.keys(); this.lay('controls-list', this.on.controls()); }
     this.page = page; document.querySelectorAll<HTMLElement>('#title [data-page]').forEach((p) => { p.hidden = p.dataset.page !== page; });
     this.items.forEach((b) => b.classList.remove('on')); this.focus((from && $(from)) || this.items[0], false);
   }

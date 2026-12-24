@@ -64,6 +64,8 @@ export class Touch {
     for (const el of [left, right]) el.addEventListener('contextmenu', (e) => e.preventDefault());
     addEventListener('blur', () => this.drop());
   }
+  /** Something else is being played with. */
+  away(): void { this.set(false); }
   private set(on: boolean): void { if (this.on === on) return; this.on = on; document.body.classList.toggle('touch', on); if (!on) this.drop(); this.told.mode(); }
   private keys(): Partial<Record<Key, Round>> { return Object.fromEntries(KEYS.filter((k) => k === 'fire' || k === 'strike' || $(`t-${k}`).classList.contains('lit')).map((k) => { const b = $(`t-${k}`).getBoundingClientRect(); return [k, { x: b.x + b.width / 2, y: b.y + b.height / 2, r: b.width / 2 }]; })); }
   private press(e: PointerEvent, k: Key): void { this.thumbs.set(e.pointerId, k); this.tapped.add(k); this.light(); }

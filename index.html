@@ -14,7 +14,7 @@
       <button id="watch" data-about="Pick two clubs. They play without you.">WATCH</button>
       <button id="train" data-about="Four short drills, then the arena to yourself. No clock.">TRAINING</button>
       <button id="how" data-about="The points, and what the arena can do for you.">HOW TO PLAY</button>
-      <button id="keys" data-about="Keyboard, gamepad and touch.">CONTROLS</button>
+      <button id="keys" data-about="Play with a gamepad or with the keyboard and mouse, and choose your buttons.">CONTROLS</button>
       <button id="setup" data-about="Difficulty, speed, sound, camera and graphics.">SETTINGS</button>
       <button id="new">WHAT'S NEW</button>
       <p id="about"></p>
@@ -33,19 +33,12 @@
         <tr><th>Link-Up</th><td>Its button, when it lights up</td></tr>
         <tr><th>Bench, pause</th><td>Top corners</td></tr>
       </tbody></table>
-      <table class="desk"><thead><tr><th></th><th>Keyboard</th><th>Gamepad</th></tr></thead><tbody>
-        <tr><th>Move</th><td>WASD or arrows</td><td>Left stick</td></tr>
-        <tr><th>Pass, tackle</th><td>Space</td><td>A</td></tr>
-        <tr><th>Shoot, hold for power</th><td>J or F</td><td>X</td></tr>
-        <tr><th>Slide tackle</th><td>J or F</td><td>X</td></tr>
-        <tr><th>Lob, clears a shutter</th><td>Hold Space</td><td>Hold A</td></tr>
-        <tr><th>Sprint</th><td>Shift</td><td>B or RT</td></tr>
-        <tr><th>Switch player</th><td>Q</td><td>LB or LT</td></tr>
-        <tr><th>Curve a shot in flight</th><td>Space, J or Q, and steer</td><td>A or X</td></tr>
-        <tr><th>Link-Up, when the floor lights up</th><td>E</td><td>Y</td></tr>
-        <tr><th>Bench</th><td>B</td><td>View</td></tr>
-        <tr><th>Camera</th><td>C</td><td></td></tr>
-        <tr><th>Pause</th><td>Esc or P</td><td>Menu</td></tr>
+      <div id="controls-list"></div>
+      <table class="desk"><tbody>
+        <tr><th>Lob, clears a shutter</th><td>Hold the pass</td></tr>
+        <tr><th>Power</th><td>Hold the shot</td></tr>
+        <tr><th>Curve a shot in flight</th><td>Press again, and steer</td></tr>
+        <tr><th>On a gamepad</th><td>Left stick or D-pad to move</td></tr>
       </tbody></table>
       <button data-back>BACK</button>
     </section>
@@ -108,8 +101,8 @@
 </div>
 <div class="stamina"><span id="worn"></span><span id="who"></span><div><i id="energy"></i><i id="stamina"></i></div></div>
 <div id="hint" hidden>
-  <span><kbd>WASD</kbd>Move</span><span><kbd>Space</kbd>Pass / tackle</span><span><kbd>J</kbd>Shoot (hold: power) / slide</span><span><kbd>Shift</kbd>Sprint</span>
-  <span><kbd>E</kbd>Link-Up</span><span><kbd>Q</kbd>Switch player</span><span class="bench-key"><kbd>B</kbd>Bench</span><span><kbd>C</kbd>Camera</span><span><kbd>Esc</kbd>Pause</span>
+  <span><kbd data-act="move"></kbd>Move</span><span><kbd data-act="pass"></kbd>Pass / tackle</span><span><kbd data-act="shoot"></kbd>Shoot (hold: power) / slide</span><span><kbd data-act="sprint"></kbd>Sprint</span>
+  <span><kbd data-act="link"></kbd>Link-Up</span><span><kbd data-act="switch"></kbd>Switch player</span><span class="bench-key"><kbd data-act="bench"></kbd>Bench</span><span><kbd data-act="camera"></kbd>Camera</span><span><kbd data-act="pause"></kbd>Pause</span>
 </div>
 <aside id="panel" hidden><div id="sliders"></div><button id="quality">Quality: high</button><button id="copy">Copy my settings</button><button id="defaults">Restore the defaults</button></aside>
 <div id="lost" hidden>3D display lost. Trying to restore it…<br>If nothing happens, reload the page.</div>
