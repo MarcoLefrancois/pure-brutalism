@@ -6,6 +6,12 @@ What a player can notice, the newest version first. The game reads this file: WH
 - Five lines at most per version, 110 characters at most per line, so that a version fits on a phone.
 - Versions up to 0.4.5 were numbered afterwards, on 2026-12-23: several publications of the same hours share one.
 
+## 0.6.29 · 2026-12-24 · Every season desk in steel
+- Honours joins the steel season layout with season ledger, Hall of Fame plaques and trophy entry marks.
+- Blood Feud press screen shows the rival portrait, injury log, atmosphere panel and colour-coded tone cards.
+- Match results, receipts/purse, storylines, transfer wire, awards gala, retirements and winter match it.
+- Your Nine matches The Desk: square portraits, stat gaps, implant sockets and role tags.
+
 ## 0.6.27 · 2026-12-24 · Sharper half-time bench
 - Half Time and Bench show the live score, subs used, starter portraits, HURT tags and +20 rest preview.
 - Reserves compare right away against the most worn starter with colour-coded attribute chips.

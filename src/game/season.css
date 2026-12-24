@@ -2,9 +2,9 @@
    neon-brutalism.css; here is what stands on them. Cyan is me and where I am, amber is what comes next, red is what hurts. */
 #season { --ok: #4fd69c; --bad: #ff7468; --plate: linear-gradient(#20242c, #191c23); }
 /* The wall behind the plates, and a painted warning down each side of it. */
-#season:is([data-view="table"], [data-view="calendar"], [data-view="file"], [data-view="team"], [data-view="locker"]) { background: rgb(12 13 16 / .975); }
+#season:is([data-view="table"], [data-view="calendar"], [data-view="file"], [data-view="team"], [data-view="locker"], [data-view="honours"], [data-view="day"], [data-view="bill"], [data-view="story"], [data-view="signed"], [data-view="gala"], [data-view="relief"], [data-view="winter"]) { background: rgb(12 13 16 / .975); }
 @media (min-width: 701px) and (min-height: 481px) {
-  #season:is([data-view="table"], [data-view="calendar"], [data-view="file"], [data-view="team"], [data-view="locker"]) { --stripe: repeating-linear-gradient(45deg, #4b3a0e 0 22px, #14161a 22px 44px); background: linear-gradient(90deg, transparent calc(100% - 2px), #2c313a 0) 0 0 / 2.1vw 100% no-repeat, linear-gradient(90deg, #2c313a 2px, transparent 0) 100% 0 / 2.1vw 100% no-repeat, var(--stripe) 0 0 / 2.1vw 100% no-repeat, var(--stripe) 100% 0 / 2.1vw 100% no-repeat, radial-gradient(60% 50% at 22% 30%, rgb(70 78 90 / .16), transparent), radial-gradient(50% 60% at 80% 75%, rgb(70 78 90 / .12), transparent), rgb(12 13 16 / .975); }
+  #season:is([data-view="table"], [data-view="calendar"], [data-view="file"], [data-view="team"], [data-view="locker"], [data-view="honours"], [data-view="day"], [data-view="bill"], [data-view="story"], [data-view="signed"], [data-view="gala"], [data-view="relief"], [data-view="winter"]) { --stripe: repeating-linear-gradient(45deg, #4b3a0e 0 22px, #14161a 22px 44px); background: linear-gradient(90deg, transparent calc(100% - 2px), #2c313a 0) 0 0 / 2.1vw 100% no-repeat, linear-gradient(90deg, #2c313a 2px, transparent 0) 100% 0 / 2.1vw 100% no-repeat, var(--stripe) 0 0 / 2.1vw 100% no-repeat, var(--stripe) 100% 0 / 2.1vw 100% no-repeat, radial-gradient(60% 50% at 22% 30%, rgb(70 78 90 / .16), transparent), radial-gradient(50% 60% at 80% 75%, rgb(70 78 90 / .12), transparent), rgb(12 13 16 / .975); }
 }
 
 /* The lintel: what is lit beside the title, and what is riveted at the far end. */
@@ -12,8 +12,11 @@
 #season .pill { display: inline-block; padding: .26em .68em; font: 400 clamp(14px, 2.4vh, 28px)/1.1 var(--heavy); letter-spacing: .01em; white-space: nowrap; text-transform: uppercase; color: #7fe9f7; background: #0c1e24; border: 2px solid color-mix(in srgb, var(--neon-cyan) 60%, #14272f); border-radius: var(--radius-panel); box-shadow: 0 0 10px rgb(0 229 255 / .16); } #season .pill b { font: inherit; color: #fff; } #season .pill small { font: 600 .66em/1 var(--plain); color: var(--text-soft); letter-spacing: .03em; }
 #season .pill.away { color: color-mix(in srgb, var(--club) 75%, #fff); background: color-mix(in srgb, var(--club) 14%, #101318); border-color: color-mix(in srgb, var(--club) 65%, #2c313a); box-shadow: 0 0 10px color-mix(in srgb, var(--club) 20%, transparent); }
 #season .pill.alarm { color: #ff9d94; background: #2b1214; border-color: #a52a2a; box-shadow: none; }
+#season .pill.cup-pill { color: #ffd978; background: #261e0c; border-color: var(--neon-amber); box-shadow: 0 0 10px rgb(255 174 0 / .22); }
+#season .pill.sim-pill { color: var(--text-soft); background: #14171c; border-color: #353c47; box-shadow: none; }
 #season-title .pill + .pill { margin-left: calc(-1 * clamp(0px, .2vw, 6px)); }
 #season-line .end { position: absolute; right: var(--r); bottom: clamp(12px, 3vh, 30px); display: flex; align-items: center; gap: clamp(8px, 1.1vw, 24px); } #season-line .end .plate { position: static; }
+#season:is([data-view="day"], [data-view="bill"], [data-view="honours"], [data-view="story"], [data-view="signed"], [data-view="gala"], [data-view="relief"], [data-view="winter"]) #season-line .end { bottom: calc(100% + clamp(6px, 1vh, 14px)); }
 
 /* A table on a plate: figures under each other, whatever they are. */
 #season :is(.league, .days) table { height: 100%; font-variant-numeric: tabular-nums; } #season :is(.league, .days) th { font: 600 clamp(12px, 1.8vh, 21px)/1.1 var(--plain); text-transform: uppercase; color: var(--text-muted); }
@@ -80,6 +83,222 @@
 #season .folder { flex: none; align-self: center; width: clamp(64px, 17vh, 250px); aspect-ratio: 1; margin: clamp(6px, 2vh, 34px) 0; background: linear-gradient(#8af3ff, var(--neon-cyan)); mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48' fill='none' stroke='%23000' stroke-width='2.600' stroke-linejoin='round' stroke-linecap='round'%3E%3Cpath d='M20 12h-3l-4-4H5v32h32l7-22H12L5 40M40 18v-6h-8'/%3E%3Cpath d='M26 5v22m-6-6 6 6 6-6' stroke-width='3.600'/%3E%3C/svg%3E") center / contain no-repeat; }
 #season :is(.saving, .opening) > button { position: relative; text-align: center; min-height: clamp(46px, 8.4vh, 118px); margin: 0 clamp(12px, 1.6vw, 40px) clamp(10px, 2.4vh, 36px); font-size: clamp(20px, 4vh, 52px); } #season .opening > .btn-secondary { --edge-c: var(--neon-cyan); color: var(--neon-cyan); box-shadow: 0 0 10px rgb(0 229 255 / .22); } #season .opening > .btn-secondary:is(.on, :focus-visible) { color: #fff; box-shadow: var(--glow-cyan), 0 0 0 2px var(--neon-cyan); }
 
+/* YOUR NINE: riveted mini-cards keeping role + status tag visible, and PLAYER DOSSIER matching THE DESK. */
+#season[data-view="team"] #season-body { grid-template: minmax(0, 3.45fr) minmax(0, 1.2fr) / minmax(0, 61fr) minmax(0, 42fr); }
+#season[data-view="team"] #season-body .team-desk { display: flex; flex-direction: column; grid-column: 2; grid-row: 1 / 3; gap: clamp(3px, .75vh, 10px); --tab: clamp(200px, 30vh, 280px); }
+#season[data-view="team"] #season-body .team-desk > .clinic { grid-row: auto; align-self: stretch; margin-top: auto; padding-top: clamp(4px, .7vh, 8px); gap: clamp(4px, .65vh, 8px) clamp(6px, .7vw, 12px); }
+#season[data-view="team"] .team-desk > * { flex: 0 0 auto; }
+#season[data-view="team"] .team-desk .top { padding: clamp(5px, .85vh, 11px) 0; }
+#season[data-view="team"] .team-desk .face { width: clamp(78px, min(14.5vh, 9.5vw), 144px); }
+#season[data-view="team"] .team-desk .numbers { row-gap: clamp(2px, .55vh, 8px); }
+#season[data-view="team"] .team-desk .numbers small { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: clamp(10.5px, .78em, 13.5px); }
+#season[data-view="team"] .team-desk .clinic h5 { font-size: clamp(11px, 1.45vh, 15px); letter-spacing: .06em; }
+#season[data-view="team"] .team-desk .socket { min-height: clamp(42px, 6.8vh, 72px); }
+#season[data-view="team"] .team-desk .socket b { font-size: clamp(14px, 2.1vh, 22px); }
+#season[data-view="team"] .team-desk .socket small { font-size: clamp(10.5px, 1.4vh, 14px); }
+#season[data-view="team"] .team-desk .gear { padding: clamp(4px, .7vh, 8px) 12px; }
+#season[data-view="team"] .team-desk .gear b { font-size: clamp(15px, 2.2vh, 24px); }
+#season[data-view="team"] .team-desk .gear p { font-size: clamp(12px, 1.6vh, 16px); line-height: 1.18; }
+#season[data-view="team"] .player-card-mini { background: var(--rivet) 1px 1px / 9px 9px no-repeat, var(--rivet) calc(100% - 1px) 1px / 9px 9px no-repeat, var(--rivet) 1px calc(100% - 1px) / 9px 9px no-repeat, var(--rivet) calc(100% - 1px) calc(100% - 1px) / 9px 9px no-repeat, var(--brushed), var(--lit, linear-gradient(#2b3039, #1c2026)); padding-inline: 5px clamp(7px, .85vw, 14px); column-gap: clamp(6px, .7vw, 10px); }
+#season[data-view="team"] .player-card-mini .dots { gap: 3px; }
+#season[data-view="team"] .player-card-mini .dots u { width: 8px; height: 8px; }
+#season[data-view="team"] .player-card-mini small { font-size: clamp(11px, min(1.65vh, 1.02vw), 16px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#season[data-view="team"] .player-card-mini.seen { --lit: linear-gradient(#17414d, #14272f); }
+#season[data-view="team"] .player-card-mini[aria-pressed="true"] { --lit: linear-gradient(#5a4208, #2e250f); }
+#season[data-view="team"] .player-card-mini:has(.mini-tag) .dots u:not(.lit) { display: none; }
+#season[data-view="team"] .player-card-mini:has(.mini-tag):not(:has(.dots .lit)) .dots { display: none; }
+#season[data-view="team"] .player-card-mini:has(.mini-tag):not(:has(.dots .lit)) .sub-row { grid-column: 2 / -1; }
+#season-body .player-card-mini .sub-row { display: inline-flex; flex-wrap: nowrap; align-items: center; gap: 4px; min-width: 0; overflow: hidden; }
+#season-body .player-card-mini .sub-row > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#season .mini-tag { flex: none; display: inline-block; padding: 1px 4px; font: 700 9.5px/1.15 var(--plain); font-style: normal; letter-spacing: .03em; text-transform: uppercase; border-radius: 2px; font-variant-numeric: tabular-nums; }
+#season .mini-tag.hurt { color: #ff9d94; background: rgba(215, 52, 42, .24); border: 1px solid rgba(255, 96, 82, .48); }
+#season .mini-tag.bad { color: #ffd4cf; background: rgba(180, 26, 20, .42); border: 1px solid rgba(255, 86, 74, .65); }
+#season .mini-tag.bond { color: #7aeeb9; background: rgba(34, 178, 134, .2); border: 1px solid rgba(73, 214, 165, .45); }
+#season .mini-tag.warn { color: #ffd978; background: rgba(255, 174, 0, .18); border: 1px solid rgba(255, 174, 0, .45); }
+#season .mini-tag.info { color: #c8d0db; background: #141820; border: 1px solid #3c4452; }
+#season .team-desk .bio-line { margin: 0; padding: 6px 10px; font: 600 clamp(12.5px, 1.75vh, 15.5px)/1.3 var(--plain); font-style: italic; color: #c8d0db; background: #12151a; border-left: 3px solid var(--neon-cyan); border-radius: 0 2px 2px 0; }
+#season .team-desk .versus-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 10px; padding: 6px 10px; background: linear-gradient(90deg, rgba(255, 174, 0, .14), #12151a 70%); border: 1px solid rgba(255, 174, 0, .42); border-left: 4px solid var(--neon-amber); border-radius: var(--radius-sharp); }
+#season .team-desk .versus-bar b { font: 400 clamp(16px, 2.3vh, 22px)/1 var(--heavy); color: var(--neon-amber); letter-spacing: .02em; }
+#season .team-desk .versus-bar small { font: 600 13px/1 var(--plain); color: var(--text-soft); }
+#season .team-desk .versus-bar .mini-tag { padding: 3px 8px; font-size: 11.5px; }
+#season .team-desk .numbers.comparing :is(.more, .less) .gauge-bar::after { content: ''; position: absolute; left: var(--was); top: -3px; bottom: -3px; width: 3px; margin-left: -1px; background: var(--neon-amber); box-shadow: 0 0 0 1px #07080a; }
+#season .team-desk .gear .equip { grid-area: 1 / 2 / 5 / 3; align-self: center; min-height: 36px; padding: 4px 14px; font: 400 clamp(16px, 2.2vh, 22px)/1 var(--heavy); color: #7fe9f7; background: var(--brushed), linear-gradient(#17414d, #0f2931); border: 2px solid var(--neon-cyan); border-radius: var(--radius-panel); }
+#season .team-desk .gear .equip:is(:hover, .on, :focus-visible) { color: #fff; background: var(--brushed), linear-gradient(#1d5b6b, #143943); box-shadow: var(--glow-cyan); }
+#season .team-desk .scar { margin: 0; font: 600 13px/1.25 var(--plain); color: #ff9d94; }
+#season .team-desk .scar b { margin-right: 6px; color: #ff6b5e; }
+
+/* HONOURS: season ledger on the left, Hall of Fame and trophy marks on the right. */
+#season[data-view="honours"] #season-body { display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1.18fr) minmax(0, 1fr); gap: clamp(10px, 1.8vw, 28px); max-width: none; padding: clamp(10px, 1.8vh, 20px) var(--r) clamp(10px, 1.8vh, 20px) var(--l); }
+#season[data-view="honours"] .honours, #season[data-view="honours"] .fame, #season[data-view="honours"] .marks { display: flex; flex-direction: column; min-height: 0; margin: 0; }
+#season[data-view="honours"] .marks { --tab: clamp(250px, 36vh, 360px); }
+#season[data-view="honours"] .fame-col { display: grid; grid-template-rows: minmax(0, 1fr) auto; gap: clamp(8px, 1.5vh, 18px); min-height: 0; }
+#season[data-view="honours"] .scroll { flex: 1 1 auto; min-height: 0; overflow: auto; scrollbar-width: thin; scrollbar-color: #4a4f57 transparent; }
+#season[data-view="honours"] .honours table { width: 100%; border-collapse: separate; border-spacing: 0 clamp(3px, .7vh, 8px); padding: 4px clamp(8px, 1vw, 18px) 8px; font-variant-numeric: tabular-nums; }
+#season[data-view="honours"] .honours th { padding: 4px 10px; font: 600 clamp(11px, 1.5vh, 14px)/1.1 var(--plain); letter-spacing: .06em; text-transform: uppercase; text-align: left; color: var(--text-muted); }
+#season[data-view="honours"] .honours th.place { text-align: center; }
+#season[data-view="honours"] .honours td { padding: clamp(6px, 1vh, 11px) 10px; background: var(--plate); border: 0 solid #343b46; border-block-width: 1px; text-align: left; font: 400 clamp(16px, 2.5vh, 24px)/1.1 var(--heavy); color: var(--bone); vertical-align: middle; }
+#season[data-view="honours"] .honours td:first-child { border-left-width: 1px; border-radius: var(--radius-panel) 0 0 var(--radius-panel); color: #c8d0db; width: 3.8em; }
+#season[data-view="honours"] .honours td:last-child { border-right-width: 1px; border-radius: 0 var(--radius-panel) var(--radius-panel) 0; }
+#season[data-view="honours"] .honours td.name { width: auto; color: var(--club); white-space: nowrap; }
+#season[data-view="honours"] .honours td.place { text-align: center; color: #d5dce6; width: 3.4em; }
+#season[data-view="honours"] .honours td.champ { white-space: nowrap; }
+#season[data-view="honours"] .honours .name-tag { color: var(--club); }
+#season[data-view="honours"] .honours .cup-tag { display: inline-block; padding: .16em .52em; font: 400 clamp(12px, 1.7vh, 17px)/1.05 var(--heavy); font-style: normal; letter-spacing: .04em; color: #14161a; background: var(--neon-amber); border-radius: var(--radius-sharp); box-shadow: 0 0 8px rgb(255 174 0 / .32); }
+#season[data-view="honours"] .honours td.note span { display: block; font: 600 clamp(12.5px, 1.7vh, 15px)/1.2 var(--plain); color: #d5dce6; }
+#season[data-view="honours"] .honours td.note small { display: block; font: 600 clamp(11.5px, 1.5vh, 13.5px)/1.2 var(--plain); color: var(--amber); }
+#season[data-view="honours"] .honours tr.cup td { background: linear-gradient(#342a12, #1f1a0f); border-color: rgba(255, 174, 0, .55); }
+#season[data-view="honours"] .honours tr.cup td:first-child { box-shadow: inset 4px 0 0 var(--neon-amber); color: var(--neon-amber); }
+#season[data-view="honours"] .empty-ledger, #season[data-view="honours"] .empty-fame { flex: 1 1 auto; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: clamp(6px, 1.2vh, 12px); padding: clamp(18px, 4vh, 42px) clamp(16px, 3vw, 36px); }
+#season[data-view="honours"] .empty-ledger .logo { width: clamp(64px, 13vh, 128px); aspect-ratio: 1; background: var(--logo) center / contain no-repeat; filter: drop-shadow(0 0 14px color-mix(in srgb, var(--club) 45%, transparent)); }
+#season[data-view="honours"] :is(.empty-ledger, .empty-fame) strong { font: 400 clamp(22px, 3.6vh, 34px)/1.05 var(--heavy); letter-spacing: .02em; color: var(--bone); }
+#season[data-view="honours"] .empty-ledger .sub { font: 600 clamp(13px, 1.9vh, 17px)/1.2 var(--plain); color: var(--neon-cyan); text-transform: uppercase; letter-spacing: .05em; }
+#season[data-view="honours"] :is(.empty-ledger, .empty-fame) .hint { margin: 0; max-width: 44ch; font: 600 clamp(13px, 1.85vh, 16px)/1.4 var(--plain); color: var(--text-soft); text-wrap: balance; }
+#season[data-view="honours"] .legends { flex: 1 1 auto; min-height: 0; overflow: auto; display: grid; align-content: start; gap: 8px; padding: 10px clamp(10px, 1.2vw, 18px); scrollbar-width: thin; scrollbar-color: #4a4f57 transparent; }
+#season[data-view="honours"] .legend { display: grid; grid-template-columns: 58px minmax(0, 1fr); gap: 12px; align-items: center; padding: 8px 12px 8px 8px; background: var(--plate); border: 1px solid #353c47; border-left: 4px solid var(--club); border-radius: var(--radius-panel); }
+#season[data-view="honours"] .legend .face { width: 58px; height: 58px; border-radius: 2px; border: 1px solid #07080a; }
+#season[data-view="honours"] .legend-info { display: grid; gap: 5px; min-width: 0; }
+#season[data-view="honours"] .legend-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 10px; }
+#season[data-view="honours"] .legend-head b { font: 400 clamp(18px, 2.6vh, 24px)/1.05 var(--heavy); text-transform: uppercase; color: #fff; }
+#season[data-view="honours"] .legend-head .who { font: 600 12px/1.15 var(--plain); letter-spacing: .04em; text-transform: uppercase; color: var(--club); }
+#season[data-view="honours"] .legend-stats { display: flex; flex-wrap: wrap; gap: 5px; }
+#season[data-view="honours"] .legend-stats span { padding: 2px 7px; font: 700 11.5px/1.2 var(--plain); font-variant-numeric: tabular-nums; color: #c8d0db; background: #101318; border: 1px solid #2e3540; border-radius: 2px; }
+#season[data-view="honours"] .legend-medals { display: flex; flex-wrap: wrap; gap: 5px; }
+#season[data-view="honours"] .legend-medals em { padding: 2px 7px; font: 700 11px/1.25 var(--plain); font-style: normal; letter-spacing: .04em; text-transform: uppercase; color: #b7c2d0; background: #1a1f27; border: 1px solid #3c4452; border-radius: 2px; }
+#season[data-view="honours"] .legend-medals .sphere-tag { color: #ffd978; background: #2c220c; border-color: var(--neon-amber); }
+#season[data-view="honours"] .trophy-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 10px clamp(10px, 1.1vw, 16px) 8px; }
+#season[data-view="honours"] .trophy { display: grid; gap: 3px; padding: 8px 10px; background: #12151a; border: 1px solid #2d333d; border-left: 3px solid #566070; border-radius: var(--radius-panel); }
+#season[data-view="honours"] .trophy.prime { border-left-color: var(--neon-amber); background: linear-gradient(90deg, rgb(255 174 0 / .09), #12151a 60%); }
+#season[data-view="honours"] .trophy b { font: 400 clamp(14px, 2vh, 18px)/1.05 var(--heavy); letter-spacing: .02em; color: var(--bone); }
+#season[data-view="honours"] .trophy.prime b { color: var(--neon-amber); }
+#season[data-view="honours"] .trophy small { font: 600 clamp(11.5px, 1.55vh, 13px)/1.25 var(--plain); color: var(--text-soft); }
+#season[data-view="honours"] .entry-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 8px clamp(10px, 1.1vw, 16px) 10px; border-top: 1px solid #2b313a; background: rgb(255 255 255 / .02); }
+#season[data-view="honours"] .entry-label { font: 700 11px/1 var(--plain); letter-spacing: .08em; color: var(--text-muted); margin-right: 2px; }
+#season[data-view="honours"] .entry-bar em { padding: 3px 7px; font: 700 11px/1.1 var(--plain); font-style: normal; letter-spacing: .04em; color: #7fe9f7; background: #0d1d23; border: 1px solid color-mix(in srgb, var(--neon-cyan) 42%, #14272f); border-radius: 2px; }
+
+/* DAY REPORT: main match + press verdict on top, events and around-the-league below. */
+#season[data-view="day"] #season-body { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: clamp(10px, 2vh, 22px); max-width: none; padding: clamp(10px, 2vh, 22px) var(--r) clamp(10px, 2vh, 22px) var(--l); }
+#season[data-view="day"] .day-top { display: grid; grid-template-columns: minmax(0, 1fr); gap: clamp(10px, 1.8vw, 26px); align-items: stretch; }
+#season[data-view="day"] .day-top.two { grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr); }
+#season[data-view="day"] :is(.own, .said) { display: flex; flex-direction: column; margin: 0; }
+#season[data-view="day"] .own .score { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(10px, 1.6vw, 20px); padding: clamp(12px, 2vh, 20px) clamp(12px, 1.6vw, 20px) clamp(8px, 1.4vh, 14px); }
+#season[data-view="day"] .own .score > div { padding: clamp(10px, 1.6vh, 16px) clamp(12px, 1.4vw, 18px); background: var(--plate); border: 1px solid #353c47; border-top: 4px solid var(--club); border-radius: var(--radius-panel); }
+#season[data-view="day"] .own .score > .win { border-color: color-mix(in srgb, var(--club) 55%, #353c47); background: linear-gradient(color-mix(in srgb, var(--club) 12%, #1d2129), #161920); }
+#season[data-view="day"] .own .score b { display: inline-flex; align-items: center; white-space: nowrap; font: 400 clamp(18px, 3vh, 30px)/1 var(--heavy); color: var(--club); }
+#season[data-view="day"] .own .score strong { font: 400 clamp(38px, 7vh, 72px)/.95 var(--heavy); color: #fff; font-variant-numeric: tabular-nums; }
+#season[data-view="day"] .own .score small { margin-top: 6px; padding-top: 6px; border-top: 1px solid #2b313a; font: 600 clamp(12.5px, 1.75vh, 15px)/1.25 var(--plain); color: #c8d0db; }
+#season[data-view="day"] .day-hurt { margin: 0 clamp(12px, 1.6vw, 20px) clamp(12px, 1.8vh, 18px); padding: 0; list-style: none; display: grid; gap: 5px; }
+#season[data-view="day"] .day-hurt li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; padding: 6px 10px; background: #12151a; border-left: 3px solid var(--club); border-radius: 2px; font: 600 clamp(12.5px, 1.75vh, 14.5px)/1.25 var(--plain); color: #c8d0db; }
+#season[data-view="day"] .day-hurt strong { color: var(--club); font-weight: 700; }
+#season[data-view="day"] .day-hurt em { margin-left: auto; font-style: normal; font-size: .9em; color: #ff9d94; }
+#season[data-view="day"] .day-hurt .grave em { color: #ff6b5e; font-weight: 700; }
+#season[data-view="day"] .said { --verdict: #ff564a; --tone: var(--neon-cyan); }
+#season[data-view="day"] .said[data-kept="true"] { --verdict: #3ee0a2; }
+#season[data-view="day"] .said[data-kept=""] { --verdict: #9aa6b8; }
+#season[data-view="day"] .said[data-tone="Respectful"] { --tone: var(--neon-cyan); }
+#season[data-view="day"] .said[data-tone="Cocky"] { --tone: var(--neon-amber); }
+#season[data-view="day"] .said[data-tone="Aggressive"] { --tone: #ff4a3a; }
+#season[data-view="day"] .said[data-tone="Deflect"] { --tone: #9aa6b8; }
+#season[data-view="day"] .said-body { flex: 1 1 auto; display: flex; flex-direction: column; gap: clamp(10px, 1.8vh, 16px); padding: clamp(12px, 2vh, 18px) clamp(12px, 1.6vw, 18px); }
+#season[data-view="day"] .said-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; }
+#season[data-view="day"] .said-head .verdict { display: inline-flex; align-items: center; gap: 8px; font: 400 clamp(22px, 3.2vh, 30px)/1 var(--heavy); letter-spacing: .02em; color: var(--verdict); }
+#season[data-view="day"] .said-head .verdict::before { content: ''; width: 9px; height: 9px; border-radius: 2px; background: var(--verdict); box-shadow: 0 0 8px color-mix(in srgb, var(--verdict) 70%, transparent); }
+#season[data-view="day"] .said-head .tone-tag { padding: 4px 10px; font: 700 11.5px/1.1 var(--plain); font-style: normal; letter-spacing: .08em; color: var(--tone); background: color-mix(in srgb, var(--tone) 12%, #12151a); border: 1px solid color-mix(in srgb, var(--tone) 48%, #2c333f); border-radius: var(--radius-sharp); }
+#season[data-view="day"] .wire-card { flex: 1 1 auto; display: flex; flex-direction: column; justify-content: center; gap: clamp(10px, 1.8vh, 16px); padding: clamp(12px, 2vh, 20px) clamp(14px, 1.8vw, 22px); background: var(--rivet) calc(100% - 6px) 6px / 9px 9px no-repeat, var(--rivet) calc(100% - 6px) calc(100% - 6px) / 9px 9px no-repeat, var(--brushed), linear-gradient(155deg, color-mix(in srgb, var(--verdict) 13%, #1f242e), #11141a 74%); border: 1px solid color-mix(in srgb, var(--verdict) 42%, #353c47); border-left: 5px solid var(--verdict); border-radius: var(--radius-panel); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .05), 0 6px 16px rgba(0, 0, 0, .35); }
+#season[data-view="day"] .wire-mast { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; padding-bottom: 8px; border-bottom: 1px solid color-mix(in srgb, var(--verdict) 26%, #2b313a); font: 700 11px/1.1 var(--plain); letter-spacing: .12em; text-transform: uppercase; color: var(--text-muted); }
+#season[data-view="day"] .wire-mast span:first-child { color: color-mix(in srgb, var(--verdict) 68%, #dce3ec); }
+#season[data-view="day"] .said blockquote { max-width: none; margin: 0; padding: 0; border: 0; background: transparent; color: #f4f7fb; font: 400 clamp(22px, 3.8vh, 40px)/1.08 var(--heavy); letter-spacing: .01em; text-shadow: 0 2px 10px rgba(0, 0, 0, .45); text-wrap: balance; }
+#season[data-view="day"] .said-foot { display: grid; gap: 8px; }
+#season[data-view="day"] .said-promise { display: grid; gap: 3px; padding: 8px 12px; background: #12151a; border: 1px solid #2b313a; border-left: 3px solid var(--tone); border-radius: var(--radius-sharp); }
+#season[data-view="day"] .said-promise small { font: 700 10.5px/1 var(--plain); letter-spacing: .09em; color: var(--text-muted); }
+#season[data-view="day"] .said-promise p { margin: 0; font: 600 clamp(13px, 1.85vh, 15.5px)/1.3 var(--plain); font-style: italic; color: #dce3ec; }
+#season[data-view="day"] .said-impact { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
+#season[data-view="day"] .said-impact .chip { padding: 3px 9px; font: 700 12px/1.15 var(--plain); letter-spacing: .04em; border-radius: 2px; font-variant-numeric: tabular-nums; }
+#season[data-view="day"] .said-impact .chip.up { color: #7fe9f7; background: #0d2229; border: 1px solid rgba(0, 229, 255, .45); }
+#season[data-view="day"] .said-impact .chip.cool { color: #69e8b8; background: rgba(34, 178, 134, .18); border: 1px solid rgba(73, 214, 165, .38); }
+#season[data-view="day"] .said-impact .chip.hot { color: #ffbe3b; background: #2b200a; border: 1px solid rgba(255, 174, 0, .45); }
+#season[data-view="day"] .said-impact .chip.bad { color: #ff9d94; background: rgba(255, 74, 58, .18); border: 1px solid rgba(255, 96, 82, .45); }
+#season[data-view="day"] .said-impact small { font: 600 13px/1.2 var(--plain); color: var(--text-soft); }
+#season[data-view="day"] .burned-bar { display: grid; gap: 2px; padding: 8px 12px; background: rgba(180, 32, 24, .2); border: 1px solid rgba(255, 96, 82, .45); border-left: 4px solid #ff564a; border-radius: var(--radius-sharp); }
+#season[data-view="day"] .burned-bar b { font: 400 16px/1.1 var(--heavy); letter-spacing: .03em; color: #ff8a80; }
+#season[data-view="day"] .burned-bar p { margin: 0; font: 600 13px/1.3 var(--plain); color: #ffd9d4; }
+#season[data-view="day"] .day-events { display: grid; gap: 10px; }
+#season[data-view="day"] .hype-banner { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; padding: 9px 14px; background: #0e1d23; border: 1px solid color-mix(in srgb, var(--neon-cyan) 48%, #14272f); border-left: 4px solid var(--neon-cyan); border-radius: var(--radius-panel); }
+#season[data-view="day"] .hype-banner b { font: 400 18px/1 var(--heavy); color: var(--neon-cyan); }
+#season[data-view="day"] .hype-banner span { font: 600 14.5px/1.25 var(--plain); color: #d8ecf2; }
+#season[data-view="day"] .around { display: grid; gap: 8px; }
+#season[data-view="day"] .around h4 { margin: 0; font: 400 clamp(15px, 2.2vh, 20px)/1 var(--heavy); letter-spacing: .05em; color: var(--text-muted); }
+#season[data-view="day"] .other-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(10px, 1.6vw, 22px); }
+#season[data-view="day"] .other { padding: clamp(8px, 1.4vh, 14px) clamp(12px, 1.6vw, 18px); margin: 0; }
+#season[data-view="day"] .other .score { gap: 12px; }
+#season[data-view="day"] .other .score > div { padding: 6px 10px; background: #14171d; border-radius: 3px; border-top: 3px solid var(--club); }
+#season[data-view="day"] .other .score > .win { background: color-mix(in srgb, var(--club) 10%, #161a21); }
+#season[data-view="day"] .other .score b { font-size: clamp(17px, 2.6vh, 24px); color: var(--club); }
+#season[data-view="day"] .other .score strong { font-size: clamp(24px, 3.6vh, 36px); }
+
+/* BILL: match takings ledger on the left, structured purse card on the right. */
+#season[data-view="bill"] #season-body { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); align-content: safe center; align-items: stretch; gap: clamp(12px, 2vw, 32px); max-width: none; padding: clamp(14px, 2.6vh, 28px) var(--r) clamp(14px, 2.6vh, 28px) var(--l); }
+#season[data-view="bill"] :is(.takings, .till) { display: flex; flex-direction: column; margin: 0; }
+#season[data-view="bill"] .takings table { width: calc(100% - 28px); margin: 10px 14px 14px; }
+#season[data-view="bill"] .bill td { padding: clamp(7px, 1.3vh, 12px) 6px; font: 600 clamp(15px, 2.2vh, 19px)/1.2 var(--plain); border-top: 1px solid #2b313a; }
+#season[data-view="bill"] .bill tr:first-child td { border-top: 0; }
+#season[data-view="bill"] .bill .gain td:last-child { color: #7aeeb9; font-variant-numeric: tabular-nums; }
+#season[data-view="bill"] .bill .cost td:last-child { color: #ff857a; font-variant-numeric: tabular-nums; }
+#season[data-view="bill"] .bill .net td { font: 400 clamp(22px, 3.2vh, 30px)/1.15 var(--heavy); color: var(--neon-amber); border-top: 2px solid var(--neon-amber); padding-top: 12px; }
+#season[data-view="bill"] .till { justify-content: space-between; }
+#season[data-view="bill"] .purse-hero { display: grid; justify-items: start; gap: 2px; padding: clamp(16px, 2.8vh, 28px) clamp(16px, 2vw, 26px) 10px; }
+#season[data-view="bill"] .purse-hero .kicker { font: 700 12px/1 var(--plain); letter-spacing: .1em; color: var(--text-muted); }
+#season[data-view="bill"] .purse-hero strong { font: 400 clamp(48px, 10vh, 96px)/.95 var(--heavy); font-variant-numeric: tabular-nums; color: var(--neon-amber); text-shadow: 0 0 24px rgb(255 174 0 / .24); }
+#season[data-view="bill"] .purse-hero em { font: 400 20px/1 var(--heavy); font-style: normal; letter-spacing: .06em; color: #c8d0db; }
+#season[data-view="bill"] .purse-flow { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 8px clamp(16px, 2vw, 26px); }
+#season[data-view="bill"] .purse-flow > div { padding: 8px 10px; background: #12151a; border: 1px solid #2e3540; border-radius: var(--radius-panel); display: grid; gap: 3px; }
+#season[data-view="bill"] .purse-flow dt { font: 700 10.5px/1.1 var(--plain); letter-spacing: .06em; color: var(--text-muted); }
+#season[data-view="bill"] .purse-flow dd { margin: 0; font: 400 clamp(17px, 2.4vh, 22px)/1 var(--heavy); font-variant-numeric: tabular-nums; color: #d5dce6; }
+#season[data-view="bill"] .purse-flow .gain dd { color: #7aeeb9; } #season[data-view="bill"] .purse-flow .cost dd { color: #ff857a; } #season[data-view="bill"] .purse-flow .now dd { color: var(--neon-amber); }
+#season[data-view="bill"] .purse-note { margin: 4px clamp(16px, 2vw, 26px) clamp(14px, 2.2vh, 22px); font: 600 14.5px/1.35 var(--plain); color: var(--text-soft); }
+
+/* STORY / CASE: square player portrait dossier on the left, structured decision cards on the right. */
+#season[data-view="story"] #season-body { display: grid; grid-template-columns: minmax(280px, 1fr) minmax(0, 1.7fr); gap: clamp(14px, 2.2vw, 32px); align-content: safe center; align-items: start; max-width: none; padding: clamp(14px, 2.6vh, 28px) var(--r) clamp(14px, 2.6vh, 28px) var(--l); }
+#season[data-view="story"] .teller { display: grid; align-content: start; gap: 10px; margin: 0; padding-bottom: 14px; }
+#season[data-view="story"] .teller .face { width: calc(100% - 28px); height: auto; max-height: clamp(200px, 34vh, 300px); aspect-ratio: 1; margin: 12px auto 0; background-size: cover; background-position: 50% 14%; border: 2px solid var(--steel-highlight); border-radius: var(--radius-panel); }
+#season[data-view="story"] .teller-id { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 10px; margin: 0 14px; padding-bottom: 8px; border-bottom: 1px solid #2b313a; }
+#season[data-view="story"] .teller-id b { font: 400 clamp(22px, 3.2vh, 30px)/1 var(--heavy); color: #fff; }
+#season[data-view="story"] .teller-id span { font: 700 12px/1.1 var(--plain); letter-spacing: .06em; color: var(--neon-cyan); }
+#season[data-view="story"] .teller p { margin: 0 14px; font: 600 clamp(14px, 2vh, 17px)/1.4 var(--plain); color: #d5dce6; }
+#season[data-view="story"] .pair { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(10px, 1.6vw, 20px); align-items: stretch; }
+#season[data-view="story"] .choice { --accent: var(--neon-amber); display: flex; flex-direction: column; min-height: clamp(190px, 30vh, 270px); padding: clamp(14px, 2.2vh, 22px) clamp(14px, 1.6vw, 22px); border: 2px solid #3c434f; border-top: 4px solid var(--accent); background: var(--brushed), linear-gradient(#242931, #181c22); }
+#season[data-view="story"] .choice.opt-no { --accent: #7f8b9c; }
+#season[data-view="story"] .choice[aria-pressed="true"] { border-color: var(--neon-amber); background: var(--brushed), linear-gradient(#3c2e0e, #1d180d); box-shadow: var(--glow-amber); }
+#season[data-view="story"] .choice .says { flex: 1 1 auto; display: flex; flex-direction: column; gap: 10px; }
+#season[data-view="story"] .choice-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+#season[data-view="story"] .choice-head b { font: 400 clamp(22px, 3.4vh, 32px)/1 var(--heavy); color: #fff; }
+#season[data-view="story"] .picked-tag { display: none; padding: 3px 8px; font: 700 11px/1 var(--plain); font-style: normal; letter-spacing: .07em; color: #14161a; background: var(--neon-amber); border-radius: 2px; }
+#season[data-view="story"] .choice[aria-pressed="true"] .picked-tag { display: inline-block; }
+#season[data-view="story"] .choice .effect { flex: 1 1 auto; font: 600 clamp(14.5px, 2.1vh, 18px)/1.38 var(--plain); color: #e4eaf2; }
+#season[data-view="story"] .choice .cost { margin-top: auto; padding: 8px 10px; font: 600 clamp(13px, 1.85vh, 15.5px)/1.3 var(--plain); font-style: normal; color: #ff9d94; background: rgba(180, 32, 24, .18); border-left: 3px solid #ff564a; border-radius: 2px; }
+#season[data-view="story"] .pair > p.small { grid-column: 1 / -1; text-align: center; margin: 2px 0 0; font: 700 12px/1.2 var(--plain); letter-spacing: .08em; text-transform: uppercase; color: var(--text-muted); }
+
+/* SIGNED, GALA, RELIEF, WINTER: full-width steel framing matching the rest of the season desk. */
+#season[data-view="signed"] #season-body { display: grid; place-content: center; max-width: none; padding: clamp(14px, 2.6vh, 28px) var(--r) clamp(14px, 2.6vh, 28px) var(--l); }
+#season[data-view="signed"] .wire { width: min(760px, 100%); margin: 0; border-top: 4px solid var(--club); }
+#season[data-view="gala"] #season-body { max-width: none; padding: clamp(12px, 2.2vh, 24px) var(--r) clamp(12px, 2.2vh, 24px) var(--l); gap: clamp(12px, 2vw, 28px); }
+#season[data-view="gala"] .sphere { border-top: 4px solid var(--club); grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); padding: 0 14px 14px; }
+#season[data-view="gala"] .sphere > h3 { margin: 0 -14px; }
+#season[data-view="gala"] .sphere > .face { width: 100%; max-width: 210px; justify-self: center; height: auto; aspect-ratio: 1; margin: 0; background-size: cover; background-position: 50% 14%; border: 2px solid var(--steel-highlight); border-radius: var(--radius-panel); }
+#season[data-view="gala"] .chrome { width: min(100%, clamp(110px, 26vh, 210px)); }
+#season[data-view="relief"] #season-body { max-width: none; grid-template-columns: minmax(280px, 1fr) minmax(0, 1.7fr); gap: clamp(14px, 2.2vw, 32px); padding: clamp(14px, 2.6vh, 28px) var(--r) clamp(14px, 2.6vh, 28px) var(--l); }
+#season[data-view="relief"] .farewell .face { width: calc(100% - 28px); height: auto; max-height: clamp(180px, 32vh, 280px); aspect-ratio: 1; margin: 12px auto 0; background-size: cover; background-position: 50% 14%; border-radius: var(--radius-panel); }
+#season[data-view="relief"] .boy { border: 2px solid #3c434f; background: var(--brushed), linear-gradient(#242931, #181c22); }
+#season[data-view="relief"] .boy .face { width: 100%; height: auto; max-height: clamp(160px, 28vh, 260px); aspect-ratio: 1; background-size: cover; background-position: 50% 14%; border-radius: var(--radius-panel); }
+#season[data-view="relief"] .boy[aria-pressed="true"] { border-color: var(--neon-amber); background: var(--brushed), linear-gradient(#3c2e0e, #1d180d); box-shadow: var(--glow-amber); }
+#season[data-view="relief"] .boy .picked-tag { display: none; padding: 3px 8px; font: 700 11px/1 var(--plain); font-style: normal; letter-spacing: .07em; color: #14161a; background: var(--neon-amber); border-radius: 2px; }
+#season[data-view="relief"] .boy[aria-pressed="true"] .picked-tag { display: inline-block; }
+#season[data-view="winter"] #season-body { max-width: none; padding: clamp(12px, 2vh, 22px) var(--r) clamp(12px, 2vh, 22px) var(--l); gap: clamp(10px, 1.6vh, 18px); }
+#season[data-view="winter"] .winter div { padding: 6px 14px; }
+#season[data-view="winter"] .winter div > span:last-child { gap: 5px 8px; }
+#season[data-view="winter"] .winter i { padding: 2px 7px; border-radius: 2px; font-size: 13.5px; background: #12151a; border: 1px solid #2e3540; }
+#season[data-view="winter"] .winter .more { background: rgba(34, 178, 134, .14); border-color: rgba(73, 214, 165, .32); }
+#season[data-view="winter"] .winter .less { background: rgba(255, 74, 58, .13); border-color: rgba(255, 96, 82, .3); }
+
 /* What a button does, drawn at its end. */
 #season :is(.go, .back, .opening > button) { position: relative; } #season .go { padding-right: 2.2em !important; padding-left: 2.2em !important; } #season .back { padding-left: 2em !important; }
 #season :is(.go, .opening > button)::after, #season .back::before { content: ''; position: absolute; right: .7em; top: 50%; translate: 0 -50%; width: .9em; height: .9em; background: currentColor; opacity: .75; mask: var(--sign) center / contain no-repeat; --sign: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='5'%3E%3Cpath d='m7 2 10 10L7 22'/%3E%3C/svg%3E"); } #season .back::before { right: auto; left: .6em; scale: -1 1; } #season .opening > button::after { opacity: 1; --sign: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.500'%3E%3Cpath d='M12 16V3M6 8l6-6 6 6M3 14v7h18v-7'/%3E%3C/svg%3E"); }
@@ -91,7 +310,12 @@
 @media (min-width: 900px) and (max-width: 1100px) and (min-height: 621px) and (min-aspect-ratio: 1/1) { #season .league :is(th, td).more { display: table-cell; } #season .league td { font-size: 24px; } #season .league :is(th, td):not(.name, :first-child) { padding-left: 6px; } #season .league :is(th, td):nth-child(n + 3):not(:last-child) { padding-right: 4px; } #season .league :is(th, td):last-child { padding-right: 28px; } #season .match .faces { display: grid; } #season .faces small { display: none; } }
 @media (max-aspect-ratio: 1/1) {
   #season-line .end { position: static; flex-basis: 100%; gap: 8px; margin-top: 3px; }
-  #season[data-view]:is([data-view="table"], [data-view="calendar"], [data-view="file"]) #season-body:nth-child(n) { grid-template: none / minmax(0, 1fr); grid-auto-rows: max-content; align-content: start; } #season .leaders { grid-template-rows: none; } #season .leaders div { padding-block: 3px; } #season-body .match :is(.duel p, .air small) { font-size: clamp(12px, 1.6vh, 22px); } #season .match .air b, #season .match .alert h4 { font-size: clamp(16px, 2.2vh, 32px); }
+  #season[data-view="team"] #season-body:nth-child(n) { grid-template: repeat(3, max-content) / minmax(0, 1fr); align-content: start; gap: 8px; }
+  #season[data-view="team"] #season-body .team-desk { grid-column: 1; grid-row: 3; overflow: visible; }
+  #season[data-view="team"] #season-body .team-desk > .clinic { margin-top: 4px; }
+  #season[data-view]:is([data-view="table"], [data-view="calendar"], [data-view="file"], [data-view="honours"], [data-view="day"], [data-view="bill"], [data-view="story"]) #season-body:nth-child(n) { grid-template: none / minmax(0, 1fr); grid-auto-rows: max-content; align-content: start; } #season .leaders { grid-template-rows: none; } #season .leaders div { padding-block: 3px; } #season-body .match :is(.duel p, .air small) { font-size: clamp(12px, 1.6vh, 22px); } #season .match .air b, #season .match .alert h4 { font-size: clamp(16px, 2.2vh, 32px); }
+  #season[data-view="day"] .day-top.two, #season[data-view="day"] .other-grid, #season[data-view="bill"] .purse-flow { grid-template-columns: 1fr; }
+  #season[data-view="story"] .teller .face { max-width: 160px; } #season[data-view="story"] .choice { min-height: 0; }
   #season[data-view="file"] #season-body { padding-inline: var(--l) var(--r); } #season .folder { width: clamp(56px, 11vh, 200px); } #season .saving .logo { width: clamp(56px, 11vh, 200px); } #season .saving .who b, #season .opening .what { font-size: clamp(22px, 5.4vw, 60px); } #season :is(.saving, .opening) > button { font-size: clamp(20px, 3vh, 46px); min-height: clamp(48px, 6.4vh, 110px); }
 }
 @media (max-width: 700px) and (max-aspect-ratio: 1/1) {
@@ -101,7 +325,12 @@
   #season[data-view="file"] #season-body { gap: 8px; } #season .saving .who { padding: 6px 10px; } #season .saving .logo { width: 52px; } #season .saving dl { gap: 5px; margin-inline: 10px; } #season .saving dl div { padding: 3px 10px; } #season .saving dd { font-size: 18px; white-space: nowrap; } #season-body .word { margin-inline: 10px; padding: 7px 0; font-size: 14px; line-height: 1.25; } #season .opening .what { margin-top: 8px; font-size: 22px; } #season :is(.saving, .opening) > button { min-height: 46px; margin: 0 10px 9px; font-size: 20px; }
 }
 @media (max-height: 480px) and (min-aspect-ratio: 1/1) {
-  #season-title:has(.pill) { flex-wrap: nowrap; } #season-title .pill, #season-line .end .pill { padding: 2px 7px; font-size: 12px; } #season-line .end { bottom: 5px; gap: 6px; } #season-line .end .plate { padding: 1px 8px; font-size: 15px; } #season[data-view]:is([data-view="table"], [data-view="calendar"], [data-view="file"]) #season-line:has(.end) { color: transparent; padding-right: var(--r); }
+  #season-title:has(.pill) { flex-wrap: nowrap; } #season-title .pill, #season-line .end .pill { padding: 2px 7px; font-size: 12px; } #season-line .end { bottom: 5px; gap: 6px; } #season-line .end .plate { padding: 1px 8px; font-size: 15px; } #season[data-view]:is([data-view="table"], [data-view="calendar"], [data-view="file"], [data-view="honours"], [data-view="day"], [data-view="bill"], [data-view="story"], [data-view="signed"], [data-view="gala"], [data-view="relief"], [data-view="winter"]) #season-line:has(.end) { color: transparent; padding-right: var(--r); }
+  #season[data-view="honours"] .empty-ledger .logo { width: 46px; } #season[data-view="honours"] .trophy-grid { gap: 4px; padding: 6px 8px; } #season[data-view="honours"] .trophy { padding: 4px 7px; } #season[data-view="honours"] .entry-bar { display: none; }
+  #season[data-view="team"] .team-desk > h3, #season[data-view="team"] .team-desk .bio-line { display: none; }
+  #season[data-view="day"] .own .score > div { padding: 6px 10px; } #season[data-view="day"] .own .score strong { font-size: 32px; } #season[data-view="day"] .wire-card { padding: 8px 10px; gap: 6px; } #season[data-view="day"] .said blockquote { font-size: 18px; }
+  #season[data-view="bill"] .purse-hero strong { font-size: 40px; } #season[data-view="bill"] .purse-note { display: none; }
+  #season[data-view="story"] .teller .face { max-width: 96px; } #season[data-view="story"] .choice { min-height: 0; padding: 8px 10px; }
   #season .league { grid-template-rows: minmax(0, 1fr); } #season .league table { border-spacing: 0 2px; padding: 0 5px; } #season .air u, #season .leaders .low { display: none; } #season .air small { white-space: nowrap; } #season .match > :not(h3) { padding: 3px 8px; } #season .duel div { height: 50px; } #season .duel .logo { width: 40px; } #season .duel b { font-size: 16px; } #season .duel em { padding: 3px 6px; font-size: 14px; } #season-body .match :is(.duel p, .alert p, .air small) { font-size: 11.5px; line-height: 1.15; } #season .match .alert { padding: 3px 7px; } #season .match .air :is(b, strong), #season .match .alert h4 { font-size: 14px; }
   #season .days table { padding: 0 5px 3px; } #season .days th { padding-block: 1px; font-size: 11px; } #season .days td { padding-block: 0; font-size: 14px; } #season .days td.venue { font-size: 12px; } #season .status { padding: 0 .5em; font-size: 11px; border-width: 1px; } #season .leaders { gap: 5px; grid-template-rows: none; } #season .leaders div { font-size: 14px; line-height: 17px; } #season .leaders small { font-size: 11px; } #season-body .snapshot p { margin-block: 3px; font-size: 12px; line-height: 1.3; }
   #season[data-view="file"] #season-body { padding-inline: var(--l) var(--r); gap: 10px; } #season .saving .who { padding: 4px 8px; } #season .saving .logo { width: 38px; } #season .saving .who b { max-width: none; font-size: 18px; } #season .saving dl { gap: 4px 6px; margin-inline: 8px; } #season .saving dl div { padding: 2px 8px; } #season .saving dd { font-size: 16px; } #season-body .word { margin-inline: 8px; padding: 5px 0; font-size: 12px; line-height: 1.2; } #season .folder { width: 44px; margin: 4px 0; } #season .opening .what { font-size: 19px; } #season :is(.saving, .opening) > button { min-height: 42px; margin: 0 8px 7px; font-size: 18px; }
