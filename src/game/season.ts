@@ -14,7 +14,7 @@ import { FREE, IMPLANTS, WANTED, fitted, local, total, type Attributes, type Mem
 import { pace } from './simulate';
 import type { Shown } from './card';
 import { ROWS, fuel, large, portrait, small, toll } from './roster';
-import { LINES, STRENGTHS, face, restOf, starOf } from './versus';
+import { LINES, PLAYS, STRENGTHS, face, restOf, starOf } from './versus';
 import { PLOT, charge, ending, memory, page } from './stories';
 import { Stick, actionOf, type Action } from './menu';
 
@@ -105,7 +105,7 @@ export class Table {
     const row = el('div', '', 'clubs'), about = el('section', '', 'panel-steel club-about'), start = this.button('', () => this.on.fresh(this.chosen), 'btn-primary'), l = CLUBS.map((c, i) => {
       const b = tint(this.button('', () => { this.chosen = i as Club; this.regard(); this.mark(start); }, 'club-card'), i as Club), f = el('span', '', 'face'); f.style.backgroundImage = `url("${face(starOf(i).name!)}")`; b.append(f, el('b', c.short), el('small', restOf(i))); b.dataset.key = `c${i}`; return b; });
     this.regard = () => { const c = CLUBS[this.chosen], p = starOf(this.chosen); l.forEach((b, i) => b.setAttribute('aria-pressed', String(i === this.chosen))); tint(about, this.chosen); start.textContent = `START WITH ${c.short}`;
-      const a = el('div'), z = el('div'); a.append(el('h3', c.synergy), el('p', STRENGTHS[c.synergy!])); z.append(el('h3', `${p.name}, ${p.role}`), el('p', LINES[p.name!])); about.replaceChildren(a, z); };
+      const a = el('div'), z = el('div'); a.append(el('h3', c.synergy), el('p', STRENGTHS[c.synergy!]), el('p', PLAYS[c.short])); z.append(el('h3', `${p.name}, ${p.role}`), el('p', LINES[p.name!])); about.replaceChildren(a, z); };
     row.append(...l); $('season-body').append(row, about); this.regard();
     $('season-acts').append(this.button('BACK', () => this.undo()), start);
   }

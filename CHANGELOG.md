@@ -2,9 +2,16 @@
 
 What a player can notice, the newest version first. The game reads this file: WHAT'S NEW on the title screen shows it, and `npm run deploy` refuses a changed game without a new version here.
 
-- Heading: `## number · date · name`. The middle number is the stage of the roadmap (2 The Match, 3 The Season, 4 The Legacy, 5 The Underworld), the last one goes up at each publication.
+- Heading: `## number · date · name`. The middle number is the stage of the roadmap (2 The Match, 3 The Season, 4 The Legacy, 5 The Underworld, 6 The World), the last one goes up at each publication.
 - Five lines at most per version, 110 characters at most per line, so that a version fits on a phone.
 - Versions up to 0.4.5 were numbered afterwards, on 2026-12-23: several publications of the same hours share one.
+
+## 0.6.0 · 2026-12-23 · Six ways to play
+- Each club now has its own way to play: high, deep, wide, packed, strung out, or two men on the ball.
+- It shows where the clubs are chosen, for a match and for a season.
+- WATCH has a BLIND TEST: two clubs in grey, the whole floor in view, and you name them.
+- Matches are more open: about one goal more in each.
+- A season already started goes on.
 
 ## 0.5.1 · 2026-12-23 · Under the lamp
 - After a goal the arena goes down and one lamp finds the scorer, in the colours of the club.

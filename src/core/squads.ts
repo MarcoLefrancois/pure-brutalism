@@ -6,7 +6,13 @@ export interface Attributes { AGR: number; ATT: number; DEF: number; SPD: number
 export interface Member { role: Role; number: number; name?: string; home: [number, number]; attr: Attributes; /** The club's name on the poster. */ star?: boolean; /** Carried off last time, and playing anyway. */ hurt?: boolean; /** What the matches before have left him, 100 when absent. */ energy?: number; /** Paid for in the locker room. His attributes already count it. */ implant?: string; /** That implant runs past what the league allows. */ proto?: true; /** Where he comes from is what his papers say. */ papers?: true; /** Who wore that implant before him, the first of them first. */ legacy?: string[]; /** Those of them who had stayed for a cup, and won it. */ glory?: string[]; /** Where he comes from. */ from?: string }
 /** What a club's Starting Nine has that no other has. */
 export type Synergy = 'Pack Mentality' | 'Heavy Impact' | 'Iron Grip' | 'Overdrive' | 'Glass Cannon' | 'Bunker Down';
-export interface Squad { club: string; short: string; synergy?: Synergy; /** How much of that strength it has, 1 when absent. */ might?: number; /** Whose men count as local. */ land?: string; /** Team Chemistry of the nine who start, 0 to 100. Absent outside a season. */ chemistry?: number; members: Member[]; bench?: Member[] }
+/** How a club plays, whoever wears the shirt. The six were tuned together: over 84 seasons each wins 44 to 58 % of its matches, and where the men stand is enough to name the club. The AI reads it, the rules never do: nobody runs, shoots or hits any better for it. */
+export interface Style {
+  /** Metres the whole team stands further up the floor. */ line?: number; /** How wide it stands, 1 for the plain shape. */ width?: number; /** How far apart the first and the last man stand, 1 for the plain shape. */ stretch?: number;
+  /** Two men go for the carrier, whatever their trade. */ press?: boolean; /** Metres past the middle line, on their side, where the carrier is left alone. */ wait?: number;
+  /** How much more a pass forward is worth. */ long?: number; /** What changes while they are behind. */ trailing?: Omit<Style, 'trailing'>;
+}
+export interface Squad { club: string; short: string; synergy?: Synergy; /** How much of that strength it has, 1 when absent. */ might?: number; /** Whose men count as local. */ land?: string; style?: Style; /** Team Chemistry of the nine who start, 0 to 100. Absent outside a season. */ chemistry?: number; members: Member[]; bench?: Member[] }
 
 const a = (AGR: number, ATT: number, DEF: number, SPD: number, THR: number, POW: number, STA: number, INT: number): Attributes => ({ AGR, ATT, DEF, SPD, THR, POW, STA, INT });
 export const ARCHETYPE: Record<Role, Attributes> = {
@@ -30,36 +36,36 @@ const build = (land: string, roles: Role[], names: string[], star: number, abroa
 const reserve = (land: string, roles: Role[], names: string[], abroad: Record<string, string> = {}): Member[] => roles.map((role, i) => ({ role, number: 10 + i, name: names[i], home: [-5, 0], attr: own(role, names[i]), from: abroad[names[i]] ?? land }));
 
 export const BOILERMEN: Squad = {
-  club: 'New Sheffield Boilermen', short: 'BOILERMEN', synergy: 'Pack Mentality', might: 0.4, land: 'Britain',
+  club: 'New Sheffield Boilermen', short: 'BOILERMEN', synergy: 'Pack Mentality', might: 0.4, land: 'Britain', style: { trailing: { press: true } },
   members: build('Britain', ['Goalkeeper', 'Tank', 'Enforcer', 'Disruptor', 'Playmaker', 'Disruptor', 'Striker', 'Striker', 'Striker'], ['Stannard', 'Garrick', 'Thackray', 'Boothroyd', 'Quill', 'Ludlam', 'Priestley', 'Mercer', 'Ramsden'], 7, { Quill: 'Canada', Ludlam: 'Canada', Priestley: 'USA', Ramsden: 'Australia' }),
   bench: reserve('Britain', ['Striker', 'Disruptor', 'Enforcer'], ['Wragg', 'Oakes', 'Cinder'], { Wragg: 'Canada', Oakes: 'USA', Cinder: 'USA' }),
 };
 export const ANVIL: Squad = {
-  club: 'Krasnometal Anvil', short: 'ANVIL', synergy: 'Heavy Impact', might: 0.2, land: 'Russia',
+  club: 'Krasnometal Anvil', short: 'ANVIL', synergy: 'Heavy Impact', might: 0.2, land: 'Russia', style: { width: 0.7, line: -1, press: true },
   members: build('Russia', ['Goalkeeper', 'Tank', 'Disruptor', 'Enforcer', 'Playmaker', 'Enforcer', 'Striker', 'Tank', 'Striker'], ['Zatvorov', 'Gromov', 'Lisenko', 'Volkov', 'Sorokin', 'Drozdov', 'Kasatkin', 'Morozov', 'Ryabin'], 7),
   bench: reserve('Russia', ['Striker', 'Enforcer', 'Tank'], ['Zimin', 'Kuvaldin', 'Medvedko']),
 };
 /** Shipyard men: a wall in front of a great keeper, and long throws to the few who wait up the floor. */
 export const IRONPORT: Squad = {
-  club: 'Ironport Dreadnoughts', short: 'IRONPORT', synergy: 'Iron Grip', land: 'Britain',
+  club: 'Ironport Dreadnoughts', short: 'IRONPORT', synergy: 'Iron Grip', land: 'Britain', style: { stretch: 1.6, long: 0.4, wait: 18 },
   members: build('Britain', ['Goalkeeper', 'Tank', 'Tank', 'Disruptor', 'Playmaker', 'Disruptor', 'Striker', 'Disruptor', 'Striker'], ['Reid', 'Galbraith', 'Struthers', 'Tulloch', 'Penhallow', 'Haldane', 'Lockhart', 'Rennick', 'Kinnaird'], 0),
   bench: reserve('Britain', ['Striker', 'Disruptor', 'Tank'], ['Muir', 'Dunmore', 'Balfour']),
 };
 /** The Nightshift comes to hurt and to score, in that order. */
 export const VESPERA: Squad = {
-  club: 'Vespera Nightshift', short: 'VESPERA', synergy: 'Overdrive', land: 'USA',
+  club: 'Vespera Nightshift', short: 'VESPERA', synergy: 'Overdrive', land: 'USA', style: { line: 4, stretch: 0.9, press: true },
   members: build('USA', ['Goalkeeper', 'Tank', 'Enforcer', 'Enforcer', 'Playmaker', 'Disruptor', 'Striker', 'Striker', 'Striker'], ['Calloway', 'Broussard', 'Vance', 'Rourke', 'Delacroix', 'Montoya', 'Fontaine', 'Escarra', 'Whitlock'], 2, { Delacroix: 'Canada', Montoya: 'Mexico', Escarra: 'Cuba' }),
   bench: reserve('USA', ['Striker', 'Enforcer', 'Disruptor'], ['Ledoux', 'Barragan', 'Pruitt']),
 };
 /** Four strikers and not one Tank: they run, they shoot, and they break. */
 export const VALKYRION: Squad = {
-  club: 'Valkyrion Icebreakers', short: 'VALKYRION', synergy: 'Glass Cannon', land: 'Scandinavia',
+  club: 'Valkyrion Icebreakers', short: 'VALKYRION', synergy: 'Glass Cannon', land: 'Scandinavia', style: { width: 1.35, line: 2, long: 0.2 },
   members: build('Scandinavia', ['Goalkeeper', 'Enforcer', 'Disruptor', 'Disruptor', 'Playmaker', 'Striker', 'Striker', 'Striker', 'Striker'], ['Halvorsen', 'Brekke', 'Sandvik', 'Kowalczyk', 'Ekstrom', 'Thorsen', 'Dahl', 'Lindqvist', 'Rask'], 7, { Kowalczyk: 'Poland' }),
   bench: reserve('Scandinavia', ['Striker', 'Disruptor', 'Enforcer'], ['Aalto', 'Skov', 'Ravn']),
 };
 /** A low wall that takes everything and waits. */
 export const TARRAGONA: Squad = {
-  club: 'Tarragona Bastion', short: 'TARRAGONA', synergy: 'Bunker Down', land: 'Spain',
+  club: 'Tarragona Bastion', short: 'TARRAGONA', synergy: 'Bunker Down', land: 'Spain', style: { line: -3, width: 0.85, long: 0.3, trailing: { line: 1, press: true } },
   members: build('Spain', ['Goalkeeper', 'Tank', 'Enforcer', 'Disruptor', 'Playmaker', 'Disruptor', 'Striker', 'Enforcer', 'Striker'], ['Ferrer', 'Cruz', 'Bastida', 'Olmos', 'Serrano', 'Vidal', 'Navarro', 'Ibarra', 'Quiroga'], 1, { Quiroga: 'Argentina' }),
   bench: reserve('Spain', ['Striker', 'Disruptor', 'Tank'], ['Prat', 'Soler', 'Carranza'], { Carranza: 'Mexico' }),
 };

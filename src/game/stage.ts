@@ -24,6 +24,10 @@ export const GUESTS = {
   VALKYRION: { main: 0xdfe6ea, dark: 0x111820, trim: 0x39495a, rim: 0xe4f6ff, steel: 0x6a7075 },
   TARRAGONA: { main: 0x5a6b1c, dark: 0x12140d, trim: 0xb3a996, rim: 0xb9ef3a, steel: 0x57584f },
 } as const;
+/** A blind test: the same grey steel on every man, light on one side and dark on the other. */
+export const PLAIN = {
+  PALE: { main: 0xb9bcbe, dark: 0x3a3d41, trim: 0x2a2c2f, rim: 0xffffff, steel: 0x8b8e91 }, DARK: { main: 0x2b2e33, dark: 0x0f1012, trim: 0x9a9da1, rim: 0x6f7780, steel: 0x3c3f44 },
+} as const;
 /** How thick the air is: from the side the stands sink into it; from above everything is far away, the men too, so it has to clear. */
 const HAZE = { low: 0.012, above: 0.0018 };
 export type Quality = 'high' | 'low';
@@ -511,10 +515,10 @@ export class Stage {
     const a = this.camera.aspect, want = a >= across ? fov : Math.min(78, (2 * Math.atan((Math.tan((fov * Math.PI) / 360) * across) / a) * 180) / Math.PI);
     if (Math.abs(this.camera.fov - want) > 0.01) { this.camera.fov = want; this.camera.updateProjectionMatrix(); }
   }
-  /** 0: seen from the side of the pitch. 1: from right above it: no roof, no haze, and the paint turned to be read. */
-  above(k: number): void {
-    const f = this.scene.fog as THREE.FogExp2, high = k > 0.2, map = this.paint[k > 0.5 ? 1 : 0]; f.density = HAZE.low + (HAZE.above - HAZE.low) * k;
-    if (this.ground.map !== map) { this.ground.map = map; this.under.value = this.ruin[k > 0.5 ? 1 : 0]; } if (this.roof[0].visible === high) for (const o of this.roof) o.visible = !high; this.near.visible = k > 0.6;
+  /** 0: seen from the side of the pitch. 1: from right above it: no roof, no haze, and the paint turned to be read, unless the floor lies on its side. */
+  above(k: number, lying = false): void {
+    const f = this.scene.fog as THREE.FogExp2, high = k > 0.2, turned = k > 0.5 && !lying ? 1 : 0, map = this.paint[turned]; f.density = HAZE.low + (HAZE.above - HAZE.low) * k;
+    if (this.ground.map !== map) { this.ground.map = map; this.under.value = this.ruin[turned]; } if (this.roof[0].visible === high) for (const o of this.roof) o.visible = !high; this.near.visible = k > 0.6;
   }
   render(): void { if (this.lost) return; if (this.quality === 'high') this.composer.render(); else this.renderer.render(this.scene, this.camera); }
 }
