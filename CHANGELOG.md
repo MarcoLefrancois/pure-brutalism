@@ -6,6 +6,10 @@ What a player can notice, the newest version first. The game reads this file: WH
 - Five lines at most per version, 110 characters at most per line, so that a version fits on a phone.
 - Versions up to 0.4.5 were numbered afterwards, on 2026-12-23: several publications of the same hours share one.
 
+## 0.6.6 · 2026-12-24 · The walk-in
+- On a Rivalry Night and in the final, both teams walk in, their star at the point of the arrow.
+- The announcer names the nine, and says how it ended last time. Any button skips it.
+
 ## 0.6.5 · 2026-12-24 · Painted steel
 - New logos for the six clubs: on the floor, the banners, the shoulders and every screen.
 - Choosing a club, in KICK OFF and in a season: plates of riveted steel, lit in its colour, its logo in full.

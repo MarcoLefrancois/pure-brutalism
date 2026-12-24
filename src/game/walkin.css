@@ -1,0 +1,11 @@
+/* What the announcer says while the teams walk in (walkin.ts). One plate, low, clear of the men. */
+#walk { position: fixed; left: 50%; bottom: max(22px, env(safe-area-inset-bottom)); transform: translateX(-50%); width: min(1060px, calc(100vw - 24px)); box-sizing: border-box; padding: 14px 26px 16px; text-align: center; pointer-events: none;
+  background: var(--brushed), linear-gradient(#22272e, #111417); border-radius: var(--radius-panel); border-block: 6px solid var(--amber); }
+#walk[data-team="0"] { border-color: var(--side-a); } #walk[data-team="1"] { border-color: var(--side-b); }
+#walk h2 { margin: 0; font: 400 clamp(30px, 5vw, 66px)/1 var(--heavy); color: var(--bone); text-transform: uppercase; }
+#walk p { margin: 6px 0 0; font-size: clamp(15px, 1.7vw, 20px); color: var(--muted); }
+#walk ol { list-style: none; display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 18px; margin: 10px 0 0; padding: 0; font-size: clamp(14px, 1.6vw, 19px); color: var(--bone); }
+#walk li b { color: var(--muted); font-weight: inherit; margin-right: 5px; } #walk li.point { color: var(--amber); } #walk li.point b { color: inherit; }
+#walk:is([data-team="0"], [data-team="1"]) h2 { font-size: clamp(26px, 3.6vw, 46px); }
+body.grand :is(#banner, #rival, #touch) { visibility: hidden; }
+@media (max-height: 480px) { #walk { padding: 6px 18px 8px; bottom: 8px; } #walk ol { margin-top: 4px; } #walk h2 { font-size: 26px !important; } }
