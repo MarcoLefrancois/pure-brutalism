@@ -399,7 +399,7 @@ function draw(dt: number, a: number, pace = 1): void {
   const low = impact.frame(eye, look, impact.on && match.phase !== 'goal' && match.hurt >= 0 ? tagAt.set(match.players[match.hurt].x, 0, match.players[match.hurt].y) : undefined), wide = !!hero || low > 0.3;
   if (low) document.body.classList.add('goal');
   // Close shots stand upright again, whatever the view.
-  const above = tilt * (1 - Math.max(low, hero ? closeUp : 0)); stage.above(above); stage.camera.up.set(above, 1 - above, 0).normalize();
+  const above = tilt * (1 - Math.max(low, hero ? closeUp : 0)); stage.above(above); sparks.above = above; stage.camera.up.set(above, 1 - above, 0).normalize();
   stage.lens(34 + 14 * low - (34 - OVERHEAD.fov) * above, THREE.MathUtils.lerp(1.5, across, above)); stage.camera.position.copy(eye); stage.camera.lookAt(look); stage.camera.updateMatrixWorld();
   marker.visible &&= !wide; aim.visible &&= !wide; holder.visible &&= !wide;
   const tag = $('tag'); tag.hidden = wide || match.active < 0; tagAt.set(me.x + 1.5 * above, 3.75 * (1 - above) + me.y * 0.9, me.z).project(stage.camera);
