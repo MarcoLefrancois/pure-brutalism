@@ -1,4 +1,4 @@
-import { CLUBS, type Attributes, type Member, type Synergy } from '../core/squads';
+import { CLUBS, type Attributes, type Member, type Squad, type Synergy } from '../core/squads';
 import { known } from '../core/purse';
 import type { Club as Index } from '../core/season';
 import { HOUSES, type Club } from './houses';
@@ -45,21 +45,21 @@ export const pictured = (p: Member, club: number): boolean => known(club as Inde
 export const starOf = (club: number) => CLUBS[club].members.find((p) => p.star)!;
 
 const $ = (id: string) => document.getElementById(id)!;
-export interface Asks { tick(): void; press(): void; /** Another club on one side. */ changed(p: Pair): void; /** Its name, after `step` levels up or down. */ level(step: number): string; go(watch: boolean): void; /** Two clubs in yellow and purple, to be named. */ blind(): void; log(): void; leave(): void }
+export interface Asks { tick(): void; press(): void; /** Another club on one side. */ changed(p: Pair): void; /** Its name, after `step` levels up or down. */ level(step: number): string; go(watch: boolean): void; /** Two clubs in yellow and purple, to be named. */ blind(): void; /** Into the locker room of this match, and in a few words what was done there. */ dress(): void; room(): string; /** The two clubs as they will walk out. */ squads(watch: boolean): readonly Squad[]; log(): void; leave(): void }
 
 /** Two clubs face to face, each behind its star. Every row answers to the arrows, a stick or a finger. */
 export class Versus {
   watch = false; private pair: Pair = [0, 1]; private readonly stick = new Stick();
   constructor(private readonly on: Asks) {
     ([0, 1] as const).forEach((side) => { const s = $(`side-${side}`); s.querySelectorAll('button').forEach((b, i) => { b.onclick = () => { this.mark(s); this.other(side, i ? 1 : -1); }; }); s.onfocus = () => this.mark(s); });
-    $('level').onclick = () => { this.mark($('level')); this.harder(1); }; $('kick').onclick = () => { on.press(); on.go(this.watch); }; $('random').onclick = () => this.shuffle(); $('blind').onclick = () => { on.press(); on.blind(); }; $('log-open').onclick = () => { on.press(); on.log(); }; $('back').onclick = () => { on.press(); on.leave(); };
-    for (const id of ['level', 'kick', 'random', 'blind', 'log-open', 'back']) { const b = $(id); b.onfocus = () => this.mark(b); b.onpointermove = (e) => { if (e.pointerType === 'mouse') this.mark(b); }; }
+    $('level').onclick = () => { this.mark($('level')); this.harder(1); }; $('kick').onclick = () => { on.press(); on.go(this.watch); }; $('random').onclick = () => this.shuffle(); $('blind').onclick = () => { on.press(); on.blind(); }; $('dress').onclick = () => { on.press(); on.dress(); }; $('log-open').onclick = () => { on.press(); on.log(); }; $('back').onclick = () => { on.press(); on.leave(); };
+    for (const id of ['level', 'dress', 'kick', 'random', 'blind', 'log-open', 'back']) { const b = $(id); b.onfocus = () => this.mark(b); b.onpointermove = (e) => { if (e.pointerType === 'mouse') this.mark(b); }; }
     for (const c of CLUBS) new Image().src = face(c.members.find((p) => p.star)!.name!); // No blank frame at the first press.
   }
-  private get rows(): HTMLElement[] { return ['side-0', 'side-1', 'level', 'kick', 'random', 'blind', 'log-open', 'back'].map($).filter((e) => !e.hidden); }
+  private get rows(): HTMLElement[] { return ['side-0', 'side-1', 'level', 'dress', 'kick', 'random', 'blind', 'log-open', 'back'].map($).filter((e) => !e.hidden); }
   private get at(): HTMLElement { return this.rows.find((e) => e.classList.contains('on')) ?? $('kick'); }
   show(pair: Pair, watch: boolean): void {
-    this.pair = [...pair]; this.watch = watch; $('level').hidden = watch; $('random').hidden = $('blind').hidden = $('log-open').hidden = !watch; $('kick').textContent = watch ? 'WATCH' : 'KICK OFF'; $('you').textContent = watch ? '' : 'YOU'; this.stick.arm();
+    this.pair = [...pair]; this.watch = watch; $('level').hidden = $('dress').hidden = watch; $('random').hidden = $('blind').hidden = $('log-open').hidden = !watch; $('kick').textContent = watch ? 'WATCH' : 'KICK OFF'; $('you').textContent = watch ? '' : 'YOU'; this.stick.arm();
     $('level').querySelector('span')!.textContent = this.on.level(0); this.draw(); this.mark($('kick')); $('lineup').scrollTop = 0;
   }
   private draw(): void {
@@ -69,14 +69,14 @@ export class Versus {
       put('h3', p.name!); put('.role', `${p.role}, number ${p.number}`); put('.line', LINES[p.name!]); s.querySelector('.plays')!.innerHTML = figure(club) + PLAYS[c.short]; put('.synergy b', c.synergy ?? ''); put('.synergy span', c.synergy ? STRENGTHS[c.synergy] : ''); img.src = face(p.name!); img.alt = p.name!;
     });
     $('hall').textContent = HOUSES[CLUBS[this.pair[0]].short as Club].hall;
-    const mean = (club: number, k: keyof Attributes) => { const l = CLUBS[club].members; return Math.round(l.reduce((n, p) => n + p.attr[k], 0) / l.length); };
-    $('stats').innerHTML = STATS.map(([k, name]) => { const [a, b] = this.pair.map((c) => mean(c, k)), w = (v: number) => `${Math.max(4, (v - 40) * 2)}%`; return `<div class="${a > b ? 'win-a' : a < b ? 'win-b' : ''}"><b>${a}</b><i><u style="width:${w(a)}"></u></i><span>${name}</span><i><u style="width:${w(b)}"></u></i><b>${b}</b></div>`; }).join('');
+    $('dress').querySelector('span')!.textContent = this.on.room(); const squads = this.on.squads(this.watch), mean = (side: number, k: keyof Attributes) => { const l = squads[side].members; return Math.round(l.reduce((n, p) => n + p.attr[k], 0) / l.length); };
+    $('stats').innerHTML = STATS.map(([k, name]) => { const [a, b] = [mean(0, k), mean(1, k)], w = (v: number) => `${Math.max(4, (v - 40) * 2)}%`; return `<div class="${a > b ? 'win-a' : a < b ? 'win-b' : ''}"><b>${a}</b><i><u style="width:${w(a)}"></u></i><span>${name}</span><i><u style="width:${w(b)}"></u></i><b>${b}</b></div>`; }).join('');
   }
   private other(side: 0 | 1, step: number): void {
-    this.pair[side] = turn(this.pair[side], this.pair[1 - side], step); this.on.tick(); this.draw(); this.on.changed([...this.pair]);
+    this.pair[side] = turn(this.pair[side], this.pair[1 - side], step); this.on.tick(); this.on.changed([...this.pair]); this.draw();
     this.arrive(side);
   }
-  private shuffle(): void { this.pair = drawn(this.pair); this.on.press(); this.draw(); this.on.changed([...this.pair]); this.arrive(0); this.arrive(1); }
+  private shuffle(): void { this.pair = drawn(this.pair); this.on.press(); this.on.changed([...this.pair]); this.draw(); this.arrive(0); this.arrive(1); }
   private arrive(side: 0 | 1): void { const s = $(`side-${side}`); s.classList.remove('new'); void s.offsetWidth; s.classList.add('new'); }
   private harder(step: number): void { $('level').querySelector('span')!.textContent = this.on.level(step); this.on.tick(); }
   private mark(e: HTMLElement): void { if (e.classList.contains('on')) return; this.rows.forEach((o) => o.classList.toggle('on', o === e)); if (document.activeElement !== e) e.focus({ preventScroll: true }); e.scrollIntoView({ block: 'nearest' }); }

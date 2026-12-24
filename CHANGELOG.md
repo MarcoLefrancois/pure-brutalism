@@ -13,6 +13,12 @@ What a player can notice, the newest version first. The game reads this file: WH
 - Eight bars that say what each number does, and what he gains or loses against another man.
 - The market is under your men: a man for sale is on the desk before you pay.
 
+## 0.6.9 · 2026-12-24 · Quick locker room
+- KICK OFF has a LOCKER ROOM: pick your nine, look at the cards and swap men before a single match.
+- You have 1,500 credits for that match: implants, or a free agent. The other club spends as much as you do.
+- It stays for a rematch, and is forgotten when you change club or go back to the title screen.
+- Your season is never touched.
+
 ## 0.6.8 · 2026-12-24 · Passing of the Steel
 - When a man leaves his implant to the club, it lies under the lamps, with his name on a brass plate.
 - His career, what the steel gives, and who may wear it: all on one screen, on a phone too.
