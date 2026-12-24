@@ -205,7 +205,8 @@ function squeeze(m: Match, p: Player, v: View): Input | undefined {
   const q = v.mates.find((r) => r !== p && r.mode === 'free' && r.role !== p.role && (r.role === 'Tank' || r.role === 'Enforcer') && len(r.x - o.x, r.y - o.y) < 6);
   if (!q) return undefined;
   const qx = o.x - q.x, qy = o.y - q.y, e = len(qx, qy) || 1;
-  return go(m, p, clamp(o.x + (qx / e) * 3.6 + o.vx * 0.2, -28, 28), clamp(o.y + (qy / e) * 3.6 + o.vy * 0.2, -16, 16), true);
+  // As in support(): a sprint that eats the breath of the move makes him give up and turn back. A club without a style keeps the old way, that of the recorded matches.
+  return go(m, p, clamp(o.x + (qx / e) * 3.6 + o.vx * 0.2, -28, 28), clamp(o.y + (qy / e) * 3.6 + o.vy * 0.2, -16, 16), !m.squads[p.team].style || p.stamina > costOf(m, p.team) + 0.15);
 }
 
 /** No fouls: Enforcers and Tanks also hit people who do not have the ball. */
