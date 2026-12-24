@@ -3,15 +3,14 @@ import { SIDES } from './colours';
 import * as THREE from 'three';
 import { stamp } from './crest';
 import { Falls } from './falls';
+import { Finish, Glow } from './glow';
 import { greyOf, MASONRY, STUFF } from './ground';
 import { raise, type Hall, type Signal } from './halls';
 import { HOUSES, type Club, type Coat, type House } from './houses';
 import { weather, Wear } from './wear';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
-import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { Crowd, type Seat } from './crowd';
 import { enamel, inked, inkedInPlace } from './ink';
 import { ARENA, BREAKERS, BREAKER_HALF, SHUTTER, SHUTTERS, GOAL, PYLON_BROKEN_R, PYLON_R, type Pylon } from '../core/match';
@@ -192,7 +191,7 @@ export class Stage {
   private readonly bulb = new THREE.MeshBasicMaterial(); private readonly beam = { value: new THREE.Color() };
   /** Takes away a share of the light of the whole arena, 0 to 1. Only strengths change: no shader is rebuilt. */
   dim(k: number, again = false): void { if (k === this.dimmed && !again) return; this.dimmed = k; for (const { l, full } of this.lamps) l.intensity = full * (1 - k); this.scene.environmentIntensity = 0.32 * (1 - k); }
-  private readonly composer: EffectComposer; private readonly bloom: UnrealBloomPass;
+  private readonly composer: EffectComposer; private readonly bloom: Glow;
   private readonly steam: { s: THREE.Sprite; x: number; y: number; t: number; v: number }[] = [];
   private readonly fires = [0, 1, 2].map(() => new THREE.MeshBasicMaterial({ color: 0xff8a24 })); private clock = 0;
   private readonly marks: THREE.Mesh[] = []; private nextMark = 0; private readonly puffs: { m: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>; t: number; r: number }[] = []; private nextPuff = 0;
@@ -224,8 +223,8 @@ export class Stage {
     // Light above white for the glow, in half the memory of a half float: nothing here needs an alpha.
     const target = new THREE.WebGLRenderTarget(4, 4, { format: THREE.RGBFormat, type: THREE.UnsignedInt101111Type, samples: 4 });
     this.composer = new EffectComposer(this.renderer, target);
-    this.bloom = new UnrealBloomPass(new THREE.Vector2(4, 4), 0.34, 0.5, 0.95);
-    this.composer.addPass(new RenderPass(s, this.camera)); this.composer.addPass(this.bloom); this.composer.addPass(new OutputPass());
+    this.bloom = new Glow(0.34, 0.5, 0.95);
+    this.composer.addPass(new RenderPass(s, this.camera)); this.composer.addPass(this.bloom); this.composer.addPass(new Finish(this.bloom));
     this.resize(); addEventListener('resize', () => this.resize());
   }
 
