@@ -37,6 +37,14 @@ export function pickClub(season: Season | undefined, previous?: Club, roll: () =
   return pool[Math.floor(roll() * pool.length) % pool.length];
 }
 
+/** Where the apps are downloaded: always the latest release. */
+export const APPS = 'https://github.com/MarcoLefrancois/pure-brutalism/releases/latest';
+
+/** The apps serve this same page: `desktop/main.mjs` from app://game, `GameActivity.java` from Android's asset address. */
+export function inApp(at: { protocol: string; hostname: string }): boolean {
+  return at.protocol === 'app:' || at.hostname === 'appassets.androidplatform.net';
+}
+
 /** Short status tag shown beside SEASON when a saved season is under way. */
 export function seasonTag(season: Season | undefined): string | undefined {
   if (!season) return undefined;

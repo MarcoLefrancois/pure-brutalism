@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DAYS, start } from '../src/core/season';
-import { heroOf, pickClub, pickTheme, seasonTag } from '../src/game/home';
+import { APPS, heroOf, inApp, pickClub, pickTheme, seasonTag } from '../src/game/home';
 
 describe('home screen theme rotation', () => {
   it('picks randomly on first visit, then alternates on every return', () => {
@@ -39,6 +39,18 @@ describe('home screen hero selection', () => {
     }
     expect(seen.size).toBe(6);
   });
+});
+
+describe('the way to the apps', () => {
+  const at = (url: string) => inApp(new URL(url));
+  it('is offered on the site and hidden inside the apps', () => {
+    expect(at('https://marcolefrancois.github.io/pure-brutalism/')).toBe(false);
+    expect(at('http://localhost:5175/')).toBe(false);
+    expect(at('app://game/index.html')).toBe(true);
+    expect(at('https://appassets.androidplatform.net/assets/game/index.html')).toBe(true);
+  });
+
+  it('leads to the latest release, whatever its number', () => { expect(APPS.endsWith('/releases/latest')).toBe(true); });
 });
 
 describe('season tag on the title menu', () => {
