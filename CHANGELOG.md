@@ -6,6 +6,11 @@ What a player can notice, the newest version first. The game reads this file: WH
 - Five lines at most per version, 110 characters at most per line, so that a version fits on a phone.
 - Versions up to 0.4.5 were numbered afterwards, on 2026-12-23: several publications of the same hours share one.
 
+## 0.6.27 · 2026-12-24 · Sharper half-time bench
+- Half Time and Bench show the live score, subs used, starter portraits, HURT tags and +20 rest preview.
+- Reserves compare right away against the most worn starter with colour-coded attribute chips.
+- A compact first-half numbers card sits under the reserves so both columns balance cleanly.
+
 ## 0.6.26 · 2026-12-24 · Six stars, sharp ink
 - Viktor Morozov on the title screen is redrawn in the same crisp comic ink as the other five club stars.
 - Mercer, Vance and Cruz get new title-screen poses to match Reid and Lindqvist across both themes.

@@ -1,29 +1,71 @@
 import { COACH, canLeave, cancel, closest, order } from '../core/coach';
 import { ENERGY, type Match, type Player } from '../core/match';
-import type { Attributes, Member } from '../core/squads';
+import { CLUBS, type Attributes, type Member } from '../core/squads';
+import { rows, type Tally } from '../core/tally';
 import type { Shown } from './card';
 import { Stick, actionOf, type Action } from './menu';
-import { CLUBS } from '../core/squads';
 import { face, pictured } from './versus';
 
 const $ = (id: string) => document.getElementById(id)!;
-const NAMES: Record<keyof Attributes, string> = { AGR: 'aggression', ATT: 'attack', DEF: 'defence', SPD: 'speed', THR: 'throwing', POW: 'power', STA: 'stamina', INT: 'intelligence' };
-/** What the team wins and loses with the change, the two largest of each. */
-function trade(off: Player, on: Member): string {
-  const d = (Object.keys(NAMES) as (keyof Attributes)[]).map((k) => ({ k, v: on.attr[k] - off.attr[k] })).sort((a, b) => b.v - a.v), up = d.filter((q) => q.v > 0).slice(0, 2), down = d.filter((q) => q.v < 0).slice(-2).reverse();
-  return up.length + down.length ? [...up, ...down].map((q) => `${q.v > 0 ? '+' : '−'}${Math.abs(q.v)} ${NAMES[q.k]}`).join(', ') : 'Same profile, fresh legs';
+const el = (tag: string, text = '', cls = '') => { const e = document.createElement(tag); if (text) e.textContent = text; if (cls) e.className = cls; return e; };
+
+export interface Delta { key: keyof Attributes; value: number }
+/** Two largest gains and two largest drops when `on` replaces `off`. */
+export function tradeDiff(off: Pick<Player, 'attr'>, on: Pick<Member, 'attr'>): Delta[] {
+  const keys: (keyof Attributes)[] = ['AGR', 'ATT', 'DEF', 'SPD', 'THR', 'POW', 'STA', 'INT'];
+  const d = keys.map((key) => ({ key, value: on.attr[key] - off.attr[key] })).sort((a, b) => b.value - a.value);
+  return [...d.filter((q) => q.value > 0).slice(0, 2), ...d.filter((q) => q.value < 0).slice(-2).reverse()];
+}
+
+export interface EnergyReadout { now: number; after: number; state: '' | 'tired' | 'low'; text: string }
+/** Current energy and post-rest recovery preview for half time. */
+export function energyReadout(energy: number, half: boolean): EnergyReadout {
+  const now = Math.max(0, Math.min(ENERGY.full, Math.round(energy)));
+  const after = half ? Math.min(ENERGY.full, now + ENERGY.rest) : now;
+  const state: '' | 'tired' | 'low' = now < ENERGY.low ? 'low' : now < ENERGY.tires ? 'tired' : '';
+  return { now, after, state, text: half && after > now ? `${now}→${after}` : String(now) };
+}
+
+const SUMMARY_ROWS: [source: string, label: string][] = [
+  ['Possession', 'Possession'],
+  ['Shots on target', 'Shots'],
+  ['Hits', 'Hits'],
+  ['Men put out', 'Men out'],
+];
+/** Four high-signal match numbers for the compact half-time / bench card. */
+export function halfSummary(t: Tally): { name: string; of: [number, number]; percent?: boolean }[] {
+  const all = rows(t);
+  return SUMMARY_ROWS.map(([src, label]) => {
+    const r = all.find((q) => q.name === src);
+    return { name: label, of: r ? r.of : [0, 0], percent: r?.percent };
+  });
 }
 
 /** The bench: who goes off, then who comes on. The match waits behind it. */
 export class Changes {
-  on = false; private m!: Match; private off = -1; private at = 0; /** The last man looked at. */ private last = 0; private since = 0; private readonly stick = new Stick();
-  constructor(private readonly told: { tick(): void; press(): void; closed(): void; cards(list: Shown[], at: number): void }) { $('change-cards').onclick = () => this.cards(); $('change-cards').onpointermove = (e) => { if (e.pointerType === 'mouse') this.go(this.items.indexOf($('change-cards'))); }; $('change-done').onclick = () => this.close(); $('change-done').onpointermove = () => { if (this.off < 0) this.go(this.items.length - 1); }; }
+  on = false; private m!: Match; private half = false; private tally?: Tally; private off = -1; private at = 0;
+  /** The last starter looked at (defaults to the most worn player on the floor). */
+  private last = 0; private since = 0; private readonly stick = new Stick();
 
-  open(m: Match, half = false): void {
+  constructor(private readonly told: { tick(): void; press(): void; closed(): void; cards(list: Shown[], at: number): void }) {
+    $('change-cards').onclick = () => this.cards();
+    $('change-cards').onpointermove = (e) => { if (e.pointerType === 'mouse') this.go(this.items.indexOf($('change-cards'))); };
+    $('change-done').onclick = () => this.close();
+    $('change-done').onpointermove = () => { if (this.off < 0) this.go(this.items.length - 1); };
+  }
+
+  open(m: Match, half = false, tally?: Tally): void {
     if (this.on || !m.bench[0].length) return;
-    this.on = true; this.m = m; this.off = -1; this.since = performance.now(); this.stick.arm(); $('change').hidden = false; $('change-title').textContent = half ? 'HALF TIME' : 'BENCH';
-    $('change-note').textContent = half ? `The nine get ${ENERGY.rest} energy back. A reserve comes on with ${ENERGY.full}, and stays on.` : `Changes are made at the next stoppage. A reserve comes on with ${ENERGY.full}, and stays on.`;
-    const men = this.men; this.last = men.reduce((b, p, i) => (p.energy < men[b].energy ? i : b), 0); this.at = half ? men.length + 1 : this.last; this.draw();
+    this.on = true; this.m = m; this.half = half; this.tally = tally; this.off = -1; this.since = performance.now(); this.stick.arm();
+    const box = $('change'); box.hidden = false; box.dataset.mode = half ? 'half' : 'bench';
+    $('change-title').textContent = half ? 'HALF TIME' : 'BENCH';
+    $('change-note').textContent = half
+      ? `+${ENERGY.rest} rest for those who stay. A reserve enters at ${ENERGY.full} and stays on.`
+      : `Changes happen at the next stoppage. A reserve enters at ${ENERGY.full} and stays on.`;
+    const men = this.men;
+    this.last = men.reduce((b, p, i) => (p.energy < men[b].energy ? i : b), 0);
+    this.at = half ? men.length + 1 : this.last;
+    this.draw();
   }
   close(): void { if (!this.on) return; this.on = false; $('change').hidden = true; this.told.press(); this.told.closed(); }
 
@@ -33,38 +75,158 @@ export class Changes {
   /** Those on the floor, then the reserves. The man going off is the one the others are measured with. */
   private cards(): void {
     const { m } = this, men = this.men, squad = m.squads[0], club = CLUBS.findIndex((c) => c.club === squad.club), known = [...squad.members, ...(squad.bench ?? [])], at = this.off < 0 ? this.last : men.findIndex((p) => p.id === this.off);
-    this.told.press(); this.told.cards([...men.map((p) => ({ man: { ...known.find((q) => q.number === p.number), role: p.role, number: p.number, name: p.name, home: p.home, attr: p.bare ?? p.attr, implant: p.implant }, club, energy: p.energy, state: p.hurt ? 'Plays hurt' : '', where: 'On the floor', post: 'On the floor' })), ...m.bench[0].map((q) => ({ man: q, club, energy: ENERGY.full, where: 'On the bench', post: 'Bench' }))], Math.max(0, at));
+    this.told.press();
+    this.told.cards([
+      ...men.map((p) => ({ man: { ...known.find((q) => q.number === p.number), role: p.role, number: p.number, name: p.name, home: p.home, attr: p.bare ?? p.attr, implant: p.implant }, club, energy: p.energy, state: p.hurt ? 'Plays hurt' : '', where: 'On the floor', post: 'On the floor' })),
+      ...m.bench[0].map((q) => ({ man: q, club, energy: ENERGY.full, where: 'On the bench', post: 'Bench' })),
+    ], Math.max(0, at));
   }
   private go(i: number): void { if (i === this.at || i < 0) return; this.at = i; if (this.off < 0 && i < this.men.length) this.last = i; this.told.tick(); this.draw(); }
   private pick(p: Player): void {
-    this.told.press(); if (this.m.swaps[0].some((s) => s.out === p.id)) { cancel(this.m, 0, p.id); this.draw(); return; }
-    this.off = p.id; const best = closest(this.m, p); this.at = Math.max(0, this.m.bench[0].findIndex((q) => q === best)); this.draw();
+    this.told.press();
+    if (this.m.swaps[0].some((s) => s.out === p.id)) { cancel(this.m, 0, p.id); this.draw(); return; }
+    this.off = p.id;
+    const best = closest(this.m, p);
+    this.at = Math.max(0, this.m.bench[0].findIndex((q) => q === best));
+    this.draw();
   }
   private send(q: Member): void {
-    if (this.off < 0) return; const ok = order(this.m, 0, { out: this.off, on: q.number }); this.told.press(); if (!ok) return;
+    if (this.off < 0) return;
+    const ok = order(this.m, 0, { out: this.off, on: q.number }); this.told.press();
+    if (!ok) return;
     this.off = -1; this.at = this.men.length + 1; this.draw();
   }
+
   private draw(): void {
-    const { m } = this, men = this.men, seen = this.off >= 0 ? m.players[this.off] : men[this.at];
-    const row = (label: string, note: string, act: () => void, over: () => void) => { const b = document.createElement('button'), n = document.createElement('b'), s = document.createElement('span'); n.textContent = label; s.textContent = note; b.append(n, s); b.onclick = act; b.onpointermove = (e) => { if (e.pointerType === 'mouse') over(); }; return b; };
+    const { m, half } = this, men = this.men, club = CLUBS.findIndex((o) => o.club === m.squads[0].club);
+    const seen = this.off >= 0 ? m.players[this.off] : (this.at < men.length ? men[this.at] : men[this.last]);
+    const swaps = m.swaps[0].length, total = m.bench[0].length;
+
+    $('change-score').replaceChildren(
+      el('span', m.squads[0].short, 'a'),
+      el('strong', String(m.score[0])),
+      el('em', '–'),
+      el('strong', String(m.score[1])),
+      el('span', m.squads[1].short, 'b'),
+    );
+    const subs = $('change-subs');
+    subs.textContent = `${swaps} / ${total} SUBS`;
+    subs.dataset.used = swaps ? 'yes' : '';
+
     $('change-off').replaceChildren(...men.map((p, i) => {
       const s = m.swaps[0].find((q) => q.out === p.id), on = m.bench[0].find((q) => q.number === s?.on);
-      const b = row(`${p.number} ${p.name ?? p.role}`, on ? `${on.number} ${on.name ?? on.role} on` : p.name ? p.role : '', () => { this.off = -1; this.at = this.last = i; this.pick(p); }, () => { if (this.off < 0) this.go(i); });
-      const bar = document.createElement('i'); bar.style.setProperty('--left', String(p.energy / ENERGY.full)); bar.dataset.state = p.energy < ENERGY.low ? 'low' : p.energy < ENERGY.tires ? 'tired' : ''; bar.title = `Energy ${Math.round(p.energy)}`; b.append(bar);
-      b.classList.toggle('asked', !!on); b.classList.toggle('picked', this.off === p.id); return b;
+      const b = document.createElement('button');
+      b.onclick = () => { this.off = -1; this.at = this.last = i; this.pick(p); };
+      b.onpointermove = (e) => { if (e.pointerType === 'mouse' && this.off < 0) this.go(i); };
+
+      const pic = el('i', '', 'mini-face');
+      if (club >= 0 && pictured(p, club)) pic.style.backgroundImage = `url("${face(p.name!, club)}")`;
+      else { pic.classList.add('fallback'); pic.textContent = String(p.number); }
+
+      const who = el('div', '', 'who');
+      const name = el('b'); name.append(el('em', String(p.number), 'num'), document.createTextNode(` ${p.name ?? p.role}`));
+      const meta = el('span', '', 'sub');
+      if (on) meta.append(el('em', `→ #${on.number} ${on.name ?? on.role}`, 'swap-tag'));
+      else {
+        meta.append(document.createTextNode(p.role));
+        if (p.hurt) meta.append(el('mark', 'HURT', 'hurt'));
+      }
+      who.append(name, meta);
+
+      const e = energyReadout(p.energy, half);
+      const nrg = el('div', '', 'nrg');
+      const bar = el('i', '', 'bar');
+      bar.style.setProperty('--left', String(e.now / ENERGY.full));
+      bar.style.setProperty('--after', String(e.after / ENERGY.full));
+      bar.dataset.state = e.state;
+      bar.title = half && e.after > e.now ? `Energy ${e.now} → ${e.after} after rest` : `Energy ${e.now}`;
+      const val = el('small', e.text, 'val');
+      val.dataset.state = e.state;
+      nrg.append(bar, val);
+
+      b.append(pic, who, nrg);
+      b.classList.toggle('asked', !!on);
+      b.classList.toggle('picked', this.off === p.id);
+      return b;
     }));
+
     $('change-on').replaceChildren(...m.bench[0].map((q, i) => {
-      const s = m.swaps[0].find((o) => o.on === q.number), b = row(`${q.number} ${q.name ?? q.role}`, s ? `On for ${m.players[s.out].number}` : seen ? `${q.role}. ${trade(seen, q)}` : q.role, () => this.send(q), () => { if (this.off >= 0) this.go(i); });
-      const c = CLUBS.findIndex((o) => o.club === m.squads[0].club); if (pictured(q, c)) { const f = document.createElement('i'); f.className = 'face'; f.style.backgroundImage = `url("${face(q.name!, c)}")`; b.prepend(f); b.classList.add('faced'); }
-      b.classList.toggle('asked', !!s); (b as HTMLButtonElement).disabled = this.off < 0; return b;
+      const s = m.swaps[0].find((o) => o.on === q.number);
+      const b = document.createElement('button');
+      b.onclick = () => this.send(q);
+      b.onpointermove = (e) => { if (e.pointerType === 'mouse' && this.off >= 0) this.go(i); };
+
+      if (club >= 0 && pictured(q, club)) {
+        const f = el('i', '', 'face');
+        f.style.backgroundImage = `url("${face(q.name!, club)}")`;
+        b.append(f);
+        b.classList.add('faced');
+      }
+      const info = el('div', '', 'info');
+      const top = el('div', '', 'top');
+      const name = el('b'); name.append(el('em', String(q.number), 'num'), document.createTextNode(` ${q.name ?? q.role}`));
+      top.append(name, el('em', q.role, 'role-tag'));
+      info.append(top);
+
+      if (s) {
+        const outP = m.players[s.out];
+        info.append(el('span', `ON FOR #${outP.number} ${outP.name ?? outP.role}`, 'swap-tag'));
+      } else if (seen) {
+        const deltas = tradeDiff(seen, q), row = el('div', '', 'deltas');
+        if (deltas.length) {
+          for (const d of deltas) row.append(el('span', `${d.value > 0 ? '+' : '−'}${Math.abs(d.value)} ${d.key}`, d.value > 0 ? 'up' : 'dn'));
+        } else row.append(el('span', 'Same profile · fresh 100', 'same'));
+        info.append(row);
+      }
+      b.append(info);
+      b.classList.toggle('asked', !!s);
+      b.disabled = this.off < 0;
+      return b;
     }));
-    $('change').dataset.step = this.off < 0 ? 'off' : 'on'; $('change-ask').textContent = this.off < 0 ? 'Who goes off?' : `Who comes on for ${m.players[this.off].name ?? m.players[this.off].number}?`;
-    const l = this.items; $('change-cards').classList.remove('on'); l.forEach((b, i) => b.classList.toggle('on', i === this.at)); $('change-done').classList.toggle('on', this.off < 0 && this.at === l.length - 1); l[this.at]?.focus({ preventScroll: true }); if (this.off >= 0) $('change-on').scrollIntoView({ block: 'nearest' }); l[this.at]?.scrollIntoView({ block: 'nearest' });
+
+    const statsBox = $('change-stats');
+    if (this.tally) {
+      statsBox.hidden = false;
+      const list = el('div', '', 'stat-rows');
+      for (const r of halfSummary(this.tally)) {
+        const [a, b] = r.of, sum = a + b;
+        const row = el('div', '', !sum ? 'none' : a > b ? 'more-a' : b > a ? 'more-b' : '');
+        const show = (n: number) => (r.percent ? `${n}%` : String(n));
+        const bar = el('i'); bar.style.setProperty('--a', String(sum ? a / sum : 0.5));
+        row.append(el('b', show(a)), el('span', r.name), el('b', show(b)), bar);
+        list.append(row);
+      }
+      statsBox.replaceChildren(el('h4', half ? '1ST HALF' : 'MATCH SO FAR'), list);
+    } else statsBox.hidden = true;
+
+    const picking = this.off >= 0, offP = picking ? m.players[this.off] : undefined;
+    $('change').dataset.step = picking ? 'on' : 'off';
+    $('change-ask').textContent = picking ? `OFF · #${offP!.number} ${offP!.name ?? offP!.role}` : 'WHO GOES OFF?';
+    $('change-off-meta').textContent = half ? `+${ENERGY.rest} REST` : 'ENERGY';
+    $('change-bench-title').textContent = picking ? 'PICK REPLACEMENT' : 'RESERVES';
+    $('change-on-meta').textContent = seen ? `VS #${seen.number} ${(seen.name ?? seen.role).toUpperCase()}` : `${ENERGY.full} ENERGY`;
+
+    const doneLabel = half ? '2ND HALF' : 'PLAY ON';
+    $('change-done').textContent = swaps ? `${doneLabel} · ${swaps} ${swaps > 1 ? 'SUBS' : 'SUB'}` : doneLabel;
+
+    const l = this.items;
+    $('change-cards').classList.remove('on');
+    l.forEach((b, i) => b.classList.toggle('on', i === this.at));
+    $('change-done').classList.toggle('on', !picking && this.at === l.length - 1);
+    l[this.at]?.focus({ preventScroll: true });
+    if (picking) $('change-on').scrollIntoView({ block: 'nearest' });
+    l[this.at]?.scrollIntoView({ block: 'nearest' });
   }
+
   act(a: Action): void {
     const n = this.items.length;
     if (a === 'up' || a === 'down') this.go((this.at + (a === 'up' ? n - 1 : 1)) % n);
-    else if (a === 'back' || (a === 'left' && this.off >= 0)) { if (this.off < 0) { this.close(); return; } this.at = Math.max(0, this.men.findIndex((p) => p.id === this.off)); this.off = -1; this.told.tick(); this.draw(); }
+    else if (a === 'right' && this.off < 0 && this.at < this.men.length) this.items[this.at].click();
+    else if (a === 'back' || (a === 'left' && this.off >= 0)) {
+      if (this.off < 0) { this.close(); return; }
+      this.at = Math.max(0, this.men.findIndex((p) => p.id === this.off));
+      this.off = -1; this.told.tick(); this.draw();
+    }
     // A thumb still hammering the shot when the half ends must not wave the bench away.
     else if (a === 'ok' && performance.now() - this.since > 450) this.items[this.at].click();
   }
@@ -74,5 +236,6 @@ export class Changes {
   }
   pad(g: Gamepad | undefined, now: number): void { const a = this.stick.read(g, now); if (a) this.act(a); }
 }
+
 /** Somebody is running on nothing and there is a man to replace him. */
 export const calls = (m: Match) => m.bench[0].length > m.swaps[0].length && m.players.some((p) => p.team === 0 && canLeave(m, p) && p.energy < COACH.spent && !m.swaps[0].some((s) => s.out === p.id));
