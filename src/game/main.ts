@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import './style.css';
 import './rules.css';
 import './clubs.css';
+import './versus.css';
 import './news.css';
 import { News } from './news';
 import { writeRules } from './rules';

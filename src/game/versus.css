@@ -1,0 +1,60 @@
+/* KICK OFF and WATCH: two steel plates face to face, after Marco's drawing of 2026-12-24 (reference/menus/team_selection.jpeg).
+   Small screens first: the logo and the two arrows lie over the portrait. */
+#lineup section { grid-template-columns: minmax(0, 1fr); } #lineup :is(.plate, .tube) { display: none; }
+#lineup :is(.frame, .turn, .logo) { grid-area: 5 / 1; } #lineup small { grid-row: 1; } #lineup h2 { grid-row: 2; } #lineup .from { grid-row: 3; } #lineup .motto { grid-row: 4; display: none; } #lineup h3 { grid-row: 6; } #lineup .role { grid-row: 7; } #lineup .line { grid-row: 8; } #lineup .plays { grid-row: 9; } #lineup .synergy { grid-row: 10; }
+#lineup .logo { z-index: 1; justify-self: start; align-self: start; width: clamp(40px, 26%, 84px); aspect-ratio: 1; margin: 12px 0 0 4px; background: var(--logo) center / contain no-repeat; filter: drop-shadow(0 2px 3px rgb(0 0 0 / .7)); pointer-events: none; }
+#lineup .turn { z-index: 1; justify-self: start; align-self: stretch; width: 46px; min-height: 44px; padding: 0; color: var(--bone); background: none; border: 0; outline: 0; cursor: pointer; } #lineup .turn + .turn { justify-self: end; }
+#lineup .turn::before { content: ''; display: block; width: 15px; height: 32px; margin: auto auto auto 6px; background: currentColor; clip-path: polygon(100% 0, 100% 24%, 42% 50%, 100% 76%, 100% 100%, 0 58%, 0 42%); } #lineup .turn + .turn::before { margin: auto 6px auto auto; transform: scaleX(-1); }
+#lineup section.on .turn, #lineup .turn:hover { color: var(--club); }
+
+@media (max-aspect-ratio: 1/1), (max-height: 480px) { #lineup section { align-self: stretch; align-content: start; } #lineup .frame { border: 2px solid var(--club); border-bottom-width: 6px; box-sizing: border-box; } #lineup .turn { filter: drop-shadow(0 0 2px #000) drop-shadow(0 0 4px #000); } #lineup .plays { font-size: 13px; line-height: 1.2; } #lineup .plays .figure { width: 76px; } }
+
+@media (min-aspect-ratio: 1/1) and (min-height: 481px) {
+  #lineup { grid-template: minmax(0, 1fr) / minmax(0, 1fr) clamp(240px, 21.4vw, 460px) minmax(0, 1fr); gap: clamp(8px, 1vw, 24px); padding: clamp(10px, 4.2vh, 64px) clamp(10px, 3.5vw, 90px) clamp(10px, 3.4vh, 52px); }
+  /* A plate is two thirds as wide as it is high: on a very wide screen it stays next to the figures instead of stretching. */
+  #lineup section, #lineup section.on { container-type: inline-size; position: relative; width: min(100%, 66vh); height: 100%; min-height: 0; justify-self: end; padding: 0; background: none; border: 0; box-shadow: none; }
+  #lineup section.b { justify-self: start; }
+  #lineup section { grid-template: auto auto auto auto minmax(0, 1fr) repeat(5, auto) 3.4vh / 18% minmax(0, 1fr) 18%; }
+  #lineup section > * { grid-column: 2; } #lineup section > :is(.plate, .tube, .logo) { grid-area: auto; }
+
+  /* The steel. One outline, four times: its lit edge, the rim, the lit line inside it, the face with its seams and rivets. */
+  #lineup .plate, #lineup .plate::before, #lineup .plate::after, #lineup .plate b { content: ''; position: absolute; clip-path: polygon(4.3cqw 0, 23cqw 0, 24.4cqw 1.4cqw, calc(100% - 24.4cqw) 1.4cqw, calc(100% - 23cqw) 0, calc(100% - 4.3cqw) 0, 100% 4.3cqw, 100% 26cqw, calc(100% - 1.7cqw) 27.7cqw, calc(100% - 1.7cqw) calc(100% - 28.7cqw), 100% calc(100% - 27cqw), 100% calc(100% - 4.3cqw), calc(100% - 4.3cqw) 100%, calc(100% - 23cqw) 100%, calc(100% - 24.4cqw) calc(100% - 1.4cqw), 24.4cqw calc(100% - 1.4cqw), 23cqw 100%, 4.3cqw 100%, 0 calc(100% - 4.3cqw), 0 calc(100% - 27cqw), 1.7cqw calc(100% - 28.7cqw), 1.7cqw 27.7cqw, 0 26cqw, 0 4.3cqw); }
+  #lineup .plate { display: block; inset: 0; background: linear-gradient(#7a828f, #4a505b 30%, #59606c); } #lineup .plate::before { inset: 2px; background: linear-gradient(#3a3f49, #262a31); }
+  #lineup .plate b { inset: 1.5cqw; background: #59606c; }
+  #lineup .plate::after { inset: calc(1.5cqw + 2px); --seam: linear-gradient(#0c0d10 0 2px, #4b515c 2px 3px, transparent 0); --post: 15.2cqw 3px;
+    background:
+      var(--rivet) 2.6cqw 2.6cqw / 12px 12px no-repeat, var(--rivet) calc(100% - 2.6cqw) 2.6cqw / 12px 12px no-repeat, var(--rivet) 2.6cqw calc(100% - 2.6cqw) / 12px 12px no-repeat, var(--rivet) calc(100% - 2.6cqw) calc(100% - 2.6cqw) / 12px 12px no-repeat,
+      var(--rivet) 4.6cqw 32.4cqw / 12px 12px no-repeat, var(--rivet) 12.4cqw 32.4cqw / 12px 12px no-repeat, var(--rivet) calc(100% - 4.6cqw) 32.4cqw / 12px 12px no-repeat, var(--rivet) calc(100% - 12.4cqw) 32.4cqw / 12px 12px no-repeat,
+      var(--rivet) 4.6cqw calc(100% - 39cqw) / 12px 12px no-repeat, var(--rivet) 12.4cqw calc(100% - 39cqw) / 12px 12px no-repeat, var(--rivet) calc(100% - 4.6cqw) calc(100% - 39cqw) / 12px 12px no-repeat, var(--rivet) calc(100% - 12.4cqw) calc(100% - 39cqw) / 12px 12px no-repeat,
+      var(--seam) 0 29.8cqw / var(--post) no-repeat, var(--seam) 100% 29.8cqw / var(--post) no-repeat, var(--seam) 0 calc(100% - 36.4cqw) / var(--post) no-repeat, var(--seam) 100% calc(100% - 36.4cqw) / var(--post) no-repeat,
+      linear-gradient(90deg, #4b515c 0 1px, #0c0d10 1px 3px, #101217 3px calc(100% - 3px), #0c0d10 calc(100% - 3px) calc(100% - 1px), #4b515c 0) 50% 100% / 66cqw calc(100% - 27cqw) no-repeat,
+      var(--brushed), linear-gradient(160deg, #373b45, #2a2e36 45%, #22252c); }
+
+  /* The light: a tube let into each side, one under the lintel. */
+  #lineup .tube { display: block; position: absolute; left: 2.7cqw; top: 29.6cqw; bottom: 30.6cqw; width: max(5px, 1.1cqw); border-radius: 3px; background: linear-gradient(90deg, var(--club), color-mix(in srgb, var(--club) 55%, #fff) 50%, var(--club)); box-shadow: 0 0 0 2px #0a0b0e, 0 0 1.4cqw var(--club), 0 0 4cqw color-mix(in srgb, var(--club) 45%, transparent); opacity: .82; transition: opacity .15s; }
+  #lineup .tube:not(.top) + .tube { left: auto; right: 2.7cqw; }
+  #lineup .tube.top { inset: 3cqw 27cqw auto; width: auto; height: max(5px, 1cqw); background: linear-gradient(var(--club), color-mix(in srgb, var(--club) 55%, #fff) 50%, var(--club)); }
+  #lineup section.on .tube { opacity: 1; box-shadow: 0 0 0 2px #0a0b0e, 0 0 2cqw var(--club), 0 0 7cqw color-mix(in srgb, var(--club) 75%, transparent); }
+
+  /* The lintel: the logo, then the name on the middle line. */
+  #lineup :is(small, h2, .from, .motto) { position: relative; grid-column: 1 / -1; }
+  #lineup small { min-height: 0; height: 7.8cqw; margin: 0; padding: 0; color: transparent; } #lineup small:not(:empty)::after { content: 'YOU'; position: absolute; left: 50%; top: 3.8cqw; translate: -50%; width: 10.4cqw; font: 400 clamp(13px, 3.3cqw, 30px)/4cqw var(--heavy); color: var(--soot); background: var(--club); clip-path: polygon(0 0, 100% 0, 88% 100%, 12% 100%); }
+  #lineup h2 { font-size: 11.6cqw; line-height: 1.02; color: #fff; } #lineup .from { font-size: clamp(13px, 3cqw, 26px); line-height: 1.2; color: var(--text-soft); }
+  #lineup .motto { display: block; margin: .3cqw 0 1.8cqw; font-size: clamp(13px, 3.1cqw, 28px) !important; }
+  #lineup .logo { position: absolute; left: 5.6cqw; top: 5cqw; width: 17.2cqw; margin: 0; }
+
+  /* The portrait, ringed with light; the arrows stand in the posts. */
+  #lineup .frame { grid-area: 5 / 2; width: 100%; height: 100%; min-height: 0; margin: 0; border: max(3px, .55cqw) solid var(--club); border-bottom-width: max(5px, 1cqw); background: #101217; box-sizing: border-box; overflow: hidden; }
+  #lineup .frame img { display: block; width: 100%; height: 100%; aspect-ratio: auto; object-position: 50% 22%; }
+  #lineup .turn { grid-area: 5 / 1; justify-self: stretch; width: auto; padding-left: 3cqw; color: #aeb4be; } #lineup .turn + .turn { grid-column: 3; justify-self: stretch; padding: 0 3cqw 0 0; } #lineup .turn::before, #lineup .turn + .turn::before { width: 4.4cqw; height: 7.4cqw; margin: auto; }
+
+  #lineup h3 { margin: -3.2cqw 0 .8cqw; padding: .3cqw 2.6cqw; font-size: clamp(18px, 4.9cqw, 44px); }
+  #lineup :is(.role, .line, .plays, .synergy) { position: relative; font-size: clamp(12.5px, 2.95cqw, 26px); line-height: 1.32; max-width: 58cqw; text-wrap: balance; } #lineup .line { color: var(--text-muted); }
+  /* Some styles of play need two lines, so all get two, and the portraits stay level. */
+  #lineup .plays { margin-top: .8cqw; min-height: calc(2lh + 10.5cqw); } #lineup .plays .figure { width: 17.4cqw; margin-bottom: .6cqw; } #lineup .synergy { margin-top: 1.4cqw; } #lineup .synergy b { font-size: clamp(16px, 4.2cqw, 38px); }
+
+  #lineup .mid { align-self: center; gap: clamp(6px, 1.1vh, 14px); } #hall { font-size: clamp(20px, 1.75vw, 38px) !important; }
+  #stats { padding: 1.1vw 1.2vw; gap: clamp(3px, .75vh, 11px); } #stats div { grid-template-columns: 1.5em 1fr 5.8em 1fr 1.5em; font-size: clamp(13px, 1.02vw, 22px); } #stats i { height: clamp(7px, .55vw, 12px); }
+}
+/* Low windows: the portrait keeps its place, the words that can wait give theirs. */
+@media (min-aspect-ratio: 1/1) and (min-height: 481px) and (max-height: 640px) { #lineup :is(.line, .plays .figure) { display: none; } #lineup .plays { min-height: 2lh; } }

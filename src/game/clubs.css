@@ -15,7 +15,7 @@
 #season .days .final > b::before { content: none; }
 :is(#halt-score .b, #board .b)[data-club] span::before { margin: 0; } #halt-score .b[data-club] > span, #board .club.b[data-club] b > span { display: inline-flex; flex-direction: row-reverse; align-items: center; gap: .32em; }
 /* Large, on the corner of the portrait: Marco's painting. */
-:is(#lineup section, #season .club-card) :is(.frame, .face) { position: relative; } #season .club-card .face { display: block; }
-:is(#lineup .frame, #season .club-card .face)::after { content: ''; position: absolute; left: 3%; top: 3%; width: clamp(40px, 30%, 120px); aspect-ratio: 1; background: var(--logo) center / contain no-repeat; filter: drop-shadow(0 2px 3px rgb(0 0 0 / .7)); pointer-events: none; }
-.motto { font: 400 clamp(17px, 2.4vh, 26px)/1.15 var(--heavy) !important; text-transform: uppercase; color: var(--club) !important; } #lineup .motto { font-size: 17px !important; color: var(--bone) !important; } @media (max-height: 880px) { #lineup .motto { display: none; } }
+#season .club-card .face { position: relative; display: block; }
+#season .club-card .face::after { content: ''; position: absolute; left: 3%; top: 3%; width: clamp(40px, 30%, 120px); aspect-ratio: 1; background: var(--logo) center / contain no-repeat; filter: drop-shadow(0 2px 3px rgb(0 0 0 / .7)); pointer-events: none; }
+.motto { font: 400 clamp(17px, 2.4vh, 26px)/1.15 var(--heavy) !important; text-transform: uppercase; color: var(--club) !important; }
 #season-body .club-about .motto { grid-column: 1 / -1; min-height: 0; margin: 0; display: flex; align-items: center; } #season-body .club-about .motto .figure { margin-left: auto; } #season-body .club-about p { min-height: 0; } #season-body .club-about .motto::before { content: ''; display: inline-block; width: 2.4em; height: 2.4em; margin: -.3em .5em -.3em 0; flex: none; background: var(--logo) center / contain no-repeat; }
