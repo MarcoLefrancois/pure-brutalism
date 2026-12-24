@@ -8,6 +8,8 @@ An original arena sport game in the browser: six clubs, nine men a side, two 90-
 
 **Play: https://marcolefrancois.github.io/pure-brutalism/** (keyboard, gamepad, or thumbs on a phone; the controls are in the CONTROLS menu).
 
+**Download: [Windows, Steam Deck and Android](https://github.com/MarcoLefrancois/pure-brutalism/releases/latest)** (no browser, no network; the apps can be a version behind the site).
+
 What changed in each version is in [CHANGELOG.md](CHANGELOG.md), and under WHAT'S NEW on the title screen.
 
 | | |
@@ -48,7 +50,9 @@ Game without a human player: http://localhost:5175/?demo
 ## Play it as an app
 The same game, with no browser and no network. `src/` does not know about it: `desktop/` (Electron) and `android/` (a web view) only open the built page.
 
-| Machine | File in `release/` | How |
+Ready to install: [the latest release](https://github.com/MarcoLefrancois/pure-brutalism/releases/latest). To make them yourself, the files land in `release/`, the Android one where the last command says.
+
+| Machine | File | How |
 | :--- | :--- | :--- |
 | Windows, handheld PC | `…-windows.zip` | Unzip, open `Pure Brutalism.exe`. F11 leaves full screen. |
 | Steam Deck, Linux | `…-linux.tar.gz` | In desktop mode, unpack, then Steam > Add a Non-Steam Game > `pure-brutalism`. |
