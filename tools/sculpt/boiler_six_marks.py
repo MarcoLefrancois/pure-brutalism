@@ -1,10 +1,9 @@
 """Number 6, Ludlam, a Disruptor, from her own three pictures: narrower than number 9, guards on both forearms, a lens on her left eye, a short braid."""
-from marks import lerp, SAME
+from marks import lerp, SAME, LIFT
 import nine_marks as N, numpy as np, cv2, retouch as R
 FILES = dict(front='6-front.jpeg', back='6-back.jpeg', side='6-left.jpeg'); K = N.K; MID = 830; HEADZ = 880
 trunkY = N.trunkY; SHIRT, HOLE = N.SHIRT, N.HOLE; NAMEPLATE = (829, 598, 31, 168)
-# Her legs at the scale of her trunk: they were squeezed by a seventh to fit the first skeleton.
-LEGS = 1.169; legY, legC = lambda y: N.trunkY(y) + .98 * (LEGS - 1), lerp([(1180,950),(1400,978),(1480,990),(1600,1015),(1750,1025),(1850,1048),(1960,1085),(2100,1108)])
+legY, legC = lambda y: N.trunkY(y) + LIFT, lerp([(1180,950),(1400,978),(1480,990),(1600,1015),(1750,1025),(1850,1048),(1960,1085),(2100,1108)])
 armY, armC = lerp([(520,1.796),(690,1.6),(930,1.24),(1140,.93),(1305,.735)]), lerp([(715,1095),(800,1108),(900,1150),(930,1178),(1140,1282),(1250,1290)])
 armX = lambda Y: np.interp(Y, [.93,1.24,1.6], [.505,.455,.343])
 padX = lambda x: (x - 1090) * K * 1.04 + .35; PADY = .005

@@ -7,12 +7,12 @@ import numpy as np, cv2
 HERE = os.path.dirname(os.path.abspath(__file__)); OUT = os.path.join(HERE, '..', '..', 'public', 'sculpt')
 BONES = ['hips','spine','chest','neck','head','clavL','armL','foreL','handL','clavR','armR','foreR','handR','legL','shinL','footL','legR','shinR','footR']
 NAME = sys.argv[1]; W0, H0 = 1659, 2212
-from marks import lerp, SAME
+from marks import lerp, SAME, LEGS, LIFT
 def roll():
     """Who is who, as the game says it: the file of each player, his name, and the man whose body he borrows."""
     import re
     l = re.findall(r"(\w+): '(\w+)(?::(\w+))?'", re.search(r'SCULPTED.*?\{(.*?)\}', open(os.path.join(HERE, '..', '..', 'src', 'game', 'sculpt.ts'), encoding='utf8').read(), re.S)[1]); return {f: (n, b) for n, f, b in l}
-WHO, BODY = roll()[NAME]; WHO = WHO.split('_')[0]; COAT = {}
+WHO, BODY = roll().get(NAME, (NAME, None)); WHO = WHO.split('_')[0]; COAT = {}
 if BODY: import guests; COAT = guests.dress(NAME, sys.argv[2], BODY)
 globals().update({k: v for k, v in vars(importlib.import_module((BODY or NAME) + '_marks')).items() if not k.startswith('__')}); globals().update(COAT)
 IM, MASK = {}, {}
@@ -47,8 +47,6 @@ def shape(p):
     return y, L, R, ax - B, ax - A   # back and front, forward is positive
 
 ROUND = {'leg': .88, 'torso': .82, 'arm': .95, 'pad': .8}; ROUNDS = {'torso': 96, 'leg': 80, 'arm': 56, 'neck': 40, **globals().get('FINE', {})}
-# Legs as long as he was painted: how much longer than the first skeleton had them, and how far that lifts everything above. The game holds the same number (LEGS, sculpt.ts).
-LEGS = globals().get('LEGS', 1); LIFT = .98 * (LEGS - 1)
 def recipe():
     o = ['# Written by sculpt.py: x to his left, z up, one unit = 100 pixels of the paintings']
     for n in P:
@@ -117,7 +115,7 @@ def bake(solids):
         else:
             Y = trunkY(py); X = (px - (MID if n in ('face', 'head') else mid)) * K; w = chain(Y, [('chest', 9), ('spine', 1.33), ('hips', 1.14)], .07) if n == 'torso' else chain(Y, [('head', 9), ('neck', 1.72), ('chest', 1.66)], .03) if n == 'neck' else chain(Y, [('head', 9)])
         slim = globals().get('SLIM', {}).get(n)
-        if slim: mid = armX(Y) if n == 'arm' else .17 if n == 'leg' else padX(1130) if n == 'pad' else 0; wide, deep = (slim, slim) if np.isscalar(slim) else (lerp([(h, r[i]) for h, *r in slim])(Y) for i in (0, 1)); X, z = mid + (X - mid) * wide, z * deep  # one figure, or a figure by height
+        if slim: mid = armX(Y) if n == 'arm' else .17 if n == 'leg' else padX(1130) if n == 'pad' else 0; wide, deep = (slim, slim) if np.isscalar(slim) else (lerp([(h, r[i]) for h, *r in slim])(Y / LEGS if n == 'leg' else Y) for i in (0, 1)); X, z = mid + (X - mid) * wide, z * deep  # one figure, or a figure by height
         Q = np.c_[X, Y, z * K]; N = normals(Q, F); row = np.abs(py[:, None] - y[None]).argmin(1); C = ROUNDS.get(n, 72); col = np.round(th / (2 * math.pi) * C).astype(int) % C; grid = {}
         for view, t in uv.items():
             g = np.full((len(y), C + 1, 2), np.nan); g[row, col] = t; g[:, C] = g[:, 0]; assert not np.isnan(g).any(), n; grid[view] = g

@@ -2,5 +2,5 @@
 from anvil_heavy import *
 import guests as G
 FILES = {**FILES, 'front': 'Callum Reid.jpeg'}; BARS = {**BARS, 'bare': []}; KIT = G.coat('iron')
-P['face']['relief'] = [('front', [(812,360),(846,360),(864,420),(829,434),(794,420)], 9)] + P['face']['relief'][1:3] + [('front', [(780,440),(829,430),(878,440),(896,500),(868,545),(829,556),(790,545),(762,500)], 6)]
+carve(P['face'], HEAVY, eyes=[(789,372),(872,372)], nose=(830,378,830,414,433,27,1.05), mouth=(830,472,40,'shut'), chin=(830,520,9), beard=7, bone=.7, deep=7)
 def RETOUCH(IM, folder): G.star(IM, folder); R.lower(IM)

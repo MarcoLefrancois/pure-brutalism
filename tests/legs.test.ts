@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { BONES, HIP_Y, lengthen } from '../src/game/body';
 import sculpt from '../src/game/sculpt.ts?raw';
-import her from '../tools/sculpt/boiler_six_marks.py?raw';
+import marks from '../tools/sculpt/marks.py?raw';
 
 /** Two points: one that follows the chest, one that follows the shin. */
 function points() {
@@ -16,6 +16,6 @@ describe('Longer legs', () => {
   });
   it('leave everybody else as he was', () => { const p = lengthen(points(), 1).attributes.position; expect([p.getY(0), p.getY(1)]).toEqual([Math.fround(1.34), Math.fround(0.52)]); });
   it('are the same length for the sculptor and for the game', () => {
-    const game = /LEGS: Record<string, number> = \{ Ludlam: ([\d.]+) \}/.exec(sculpt)![1], marks = /^LEGS = ([\d.]+)/m.exec(her)![1]; expect(game).toBe(marks);
+    const said = /^(?:const )?LEGS = ([\d.]+)/m; expect(said.exec(sculpt)![1]).toBe(said.exec(marks)![1]);
   });
 });

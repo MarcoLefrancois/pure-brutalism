@@ -3,7 +3,7 @@ from anvil_heavy import *
 import bench as B, guests as G
 FILES = {**FILES, 'front': '2-front.jpeg'}; BARS = {**BARS, 'bare': []}; KIT = G.coat('forge'); TUBES = []
 P['head']['relief'] = P['head']['relief'][:3]  # the last one is the clamp of the cage
-P['face']['relief'] = [('front', [(812,360),(846,360),(864,420),(829,434),(794,420)], 9)] + P['face']['relief'][1:3] + [('front', [(770,440),(829,428),(888,440),(896,500),(868,545),(829,556),(790,545),(762,500)], 6)]
+carve(P['face'], HEAVY, eyes=[(786,371),(875,371)], nose=(829,376,829,412,431,30,1.05), mouth=(829,465,42,'shut'), chin=(830,516,8), beard=6, bone=.7, deep=7)
 # His back and his side are the goalkeeper's: that skin takes his darker tone.
 def RETOUCH(IM, folder):
     for v in ('back', 'side'): IM[v][:] = G.tan(IM[v], (.80, .85, .90))
