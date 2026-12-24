@@ -1,0 +1,59 @@
+/* Broadcast steel plate for the team walk-in (walkin.ts): matches the riveted steel UI of KICK OFF and SEASON. */
+#walk { --accent: var(--neon-amber); position: fixed; left: 50%; bottom: max(18px, env(safe-area-inset-bottom)); transform: translateX(-50%); width: min(860px, calc(100vw - 24px)); box-sizing: border-box; isolation: isolate; pointer-events: none;
+  display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 0 clamp(12px, 2vw, 22px);
+  padding: 14px 28px 14px 36px; text-align: left; }
+#walk[data-team="0"] { --accent: var(--side-a); }
+#walk[data-team="1"] { --accent: var(--side-b); }
+#walk:not([data-team="0"]):not([data-team="1"]) { grid-template-columns: minmax(0, 1fr); text-align: center; padding-inline: 36px; }
+
+/* Chamfered riveted steel plate with recessed well and a vertical neon tube on the left (both sides for Rivalry Night / Final). */
+#walk::before, #walk::after { content: ''; position: absolute; z-index: -1; clip-path: polygon(12px 0, calc(100% - 12px) 0, 100% 12px, 100% calc(100% - 12px), calc(100% - 12px) 100%, 12px 100%, 0 calc(100% - 12px), 0 12px); }
+#walk::before { inset: 0; background: linear-gradient(#7a828f, #4a505b 32%, #59606c); filter: drop-shadow(0 10px 24px rgba(0, 0, 0, .68)); }
+#walk::after { inset: 2px; background:
+  linear-gradient(90deg, var(--accent), color-mix(in srgb, var(--accent) 55%, #fff) 50%, var(--accent)) 12px 50% / 6px calc(100% - 28px) no-repeat,
+  radial-gradient(closest-side, color-mix(in srgb, var(--accent) 36%, transparent), transparent) -14px 50% / 68px 100% no-repeat,
+  var(--rivet) calc(100% - 6px) 6px / 11px 11px no-repeat,
+  var(--rivet) calc(100% - 6px) calc(100% - 6px) / 11px 11px no-repeat,
+  linear-gradient(#101217, #101217) calc(100% - 22px) 50% / calc(100% - 50px) calc(100% - 12px) no-repeat,
+  var(--brushed), linear-gradient(160deg, #373b45, #2a2e36 45%, #22252c); }
+#walk:not([data-team="0"]):not([data-team="1"])::after { background:
+  linear-gradient(90deg, var(--accent), color-mix(in srgb, var(--accent) 55%, #fff) 50%, var(--accent)) 12px 50% / 6px calc(100% - 28px) no-repeat,
+  linear-gradient(90deg, var(--accent), color-mix(in srgb, var(--accent) 55%, #fff) 50%, var(--accent)) calc(100% - 12px) 50% / 6px calc(100% - 28px) no-repeat,
+  radial-gradient(closest-side, color-mix(in srgb, var(--accent) 32%, transparent), transparent) -14px 50% / 68px 100% no-repeat,
+  radial-gradient(closest-side, color-mix(in srgb, var(--accent) 32%, transparent), transparent) calc(100% + 14px) 50% / 68px 100% no-repeat,
+  linear-gradient(#101217, #101217) 50% 50% / calc(100% - 56px) calc(100% - 12px) no-repeat,
+  var(--brushed), linear-gradient(160deg, #373b45, #2a2e36 45%, #22252c); }
+
+#walk .logo { display: block; width: clamp(58px, 7.4vw, 86px); height: clamp(58px, 7.4vw, 86px); background: var(--logo) center / contain no-repeat; filter: drop-shadow(0 3px 6px rgba(0, 0, 0, .75)); }
+#walk:not([data-club]) .logo { display: none; }
+#walk .copy { min-width: 0; }
+#walk .kicker { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin-bottom: 4px; }
+#walk:not([data-team="0"]):not([data-team="1"]) .kicker { justify-content: center; }
+#walk .pill { display: inline-block; padding: 2px 9px; font: 400 clamp(12px, 1.35vw, 15px)/1.15 var(--heavy); letter-spacing: .04em; text-transform: uppercase; color: var(--soot); background: var(--neon-amber); border-radius: var(--radius-sharp); }
+#walk .pill:empty, #walk .meta:empty, #walk .syn:empty { display: none; }
+#walk .meta { font: 700 clamp(12px, 1.35vw, 15px)/1.1 "Bahnschrift", "DIN Alternate", sans-serif; letter-spacing: .05em; text-transform: uppercase; color: var(--text-soft); font-variant-numeric: tabular-nums; }
+#walk h2 { margin: 0; font: 400 clamp(24px, 4vw, 48px)/.98 var(--heavy); color: var(--bone); text-transform: uppercase; letter-spacing: .01em; }
+#walk:not([data-team="0"]):not([data-team="1"]) h2 { font-size: clamp(32px, 5.2vw, 62px); }
+#walk p { margin: 6px 0 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; font-size: clamp(14px, 1.65vw, 19px); line-height: 1.25; color: var(--text-main); }
+#walk:not([data-team="0"]):not([data-team="1"]) p { justify-content: center; color: var(--text-soft); }
+#walk .lead { font-weight: 700; letter-spacing: .02em; }
+#walk .syn { font: 400 clamp(14px, 1.65vw, 19px)/1.1 var(--heavy); letter-spacing: .03em; text-transform: uppercase; color: var(--accent); }
+#walk .syn::before { content: '·'; margin-right: 10px; color: var(--steel-highlight); }
+
+body.grand :is(#banner, #rival, #touch) { visibility: hidden; }
+/* Nothing to press while they walk in: on a phone held upright the arena goes down to the bottom of the screen. */
+body.full.touch[data-screen="match"] #deck { display: none; }
+@media (max-width: 560px) {
+  #walk { bottom: max(12px, env(safe-area-inset-bottom)); width: calc(100vw - 16px); padding: 11px 16px 12px 26px; gap: 0 11px; }
+  #walk::after { background-position: 8px 50%, -18px 50%, calc(100% - 5px) 5px, calc(100% - 5px) calc(100% - 5px), calc(100% - 14px) 50%, 0 0, 0 0; }
+  #walk .logo { width: 52px; height: 52px; }
+  #walk h2 { font-size: clamp(21px, 6.2vw, 30px); }
+  #walk p { font-size: 14px; gap: 2px 8px; }
+  #walk .syn { font-size: 14px; }
+}
+@media (max-height: 480px) {
+  #walk { padding: 7px 18px 8px 28px; bottom: 8px; }
+  #walk .logo { width: 44px; height: 44px; }
+  #walk h2 { font-size: 24px !important; }
+  #walk p { margin-top: 3px; font-size: 13px; }
+}
