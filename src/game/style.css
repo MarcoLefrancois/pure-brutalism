@@ -101,6 +101,10 @@ body:is(.goal, .arrival) :is(#hint, .stamina, #panel, #power, #feed) { visibilit
 .menu section button { border-radius: var(--radius-sharp); } .menu section button.on { color: #fff; background: linear-gradient(#17414d, #14272f); box-shadow: inset 0 0 0 2px var(--neon-cyan), var(--glow-cyan); }
 .menu table { border-collapse: collapse; font-size: clamp(14px, 2.1vh, 17px); width: 100%; } .menu th, .menu td { text-align: left; padding: .28em 1.1em .28em 0; font-weight: 600; } .menu td { color: #fff; } .menu thead th { color: var(--amber); } .menu tbody th { color: var(--text-soft); }
 .menu section > button { margin-top: 14px; font-size: clamp(24px, 4.2vh, 38px); }
+#controls-list { width: 100%; display: grid; max-height: 53vh; overflow: auto; scrollbar-width: none; } #controls-list b { font-weight: 400; } #controls-list span { color: var(--neon-cyan); text-align: right; }
+.menu #controls-list button { display: flex; justify-content: space-between; gap: 1em; width: 100%; min-height: 0; padding-block: .1em; font-size: clamp(15px, 2.35vh, 26px); line-height: 1.16; text-align: left; } .touch #controls-list { display: none; }
+.menu #controls-list ~ .desk { margin-top: 6px; font-size: clamp(12px, 1.7vh, 16px); } .menu #controls-list ~ .desk :is(th, td) { padding-block: .12em; } .menu section[data-page="controls"] > button { margin-top: 6px; }
+@media (max-height: 480px) { .menu #controls-list ~ .desk { display: none; } #controls-list { max-height: 60vh; } }
 #settings-list { width: 100%; display: grid; } #settings-list button { display: flex; justify-content: space-between; gap: 1em; font-size: clamp(24px, 4.6vh, 42px); } #settings-list b { font-weight: 400; }
 @media (max-aspect-ratio: 6/5) {
   /* Upright: the art takes what the menu leaves, and is measured from that. */
@@ -272,7 +276,7 @@ body:not([data-screen="match"]) #halt { display: none; } body:has(#halt:not([hid
 @media (max-height: 480px) and (min-aspect-ratio: 1/1) { #halt:is([data-page="yellow"], [data-page="purple"]) { grid-template-columns: minmax(0, 1fr); } #halt:is([data-page="yellow"], [data-page="purple"]) #halt-body { display: none; } }
 @media (max-aspect-ratio: 1/1) { #halt-list button:has(small) { flex-direction: column; align-items: flex-start; justify-content: center; gap: 0; } #halt-list small { flex: none; text-align: left; } #halt-list button:has(.figure) { position: relative; padding-right: 108px; } #halt-list .figure { position: absolute; right: 18px; top: 50%; translate: 0 -50%; } }
 @media (max-height: 480px) { #halt-list .figure { width: 54px; } }
-#halt-list b { font-weight: 400; }
+#halt-list b { font-weight: 400; } body:not(.touch) #halt[data-page="controls"] #halt-list { gap: 3px; } body:not(.touch) #halt[data-page="controls"] #halt-list button { min-height: 0; padding-block: .12em; font-size: clamp(16px, 2.6vh, 28px); }
 #halt-body { min-height: 0; overflow: auto; scrollbar-width: none; } #halt .rows { padding: clamp(6px, 1.6vh, 16px) 18px; display: grid; gap: clamp(3px, 1.1vh, 12px); }
 #halt .rows div { display: grid; grid-template-columns: 4.2em 1fr 4.2em; align-items: baseline; font-size: clamp(14px, 2.2vh, 19px); text-align: center; color: #c8d0db; } #halt .rows b { font: 400 clamp(19px, 3.6vh, 32px)/1.1 var(--heavy); color: var(--text-soft); text-align: left; } #halt .rows span + b { text-align: right; }
 #halt .rows i { grid-column: 1 / -1; height: clamp(3px, .8vh, 7px); margin-top: 2px; background: linear-gradient(to right, var(--side-a) calc(var(--a) * 100% - 2px), transparent 0 calc(var(--a) * 100% + 2px), var(--side-b) 0); }

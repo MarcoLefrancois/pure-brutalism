@@ -6,6 +6,13 @@ What a player can notice, the newest version first. The game reads this file: WH
 - Five lines at most per version, 110 characters at most per line, so that a version fits on a phone.
 - Versions up to 0.4.5 were numbered afterwards, on 2026-12-23: several publications of the same hours share one.
 
+## 0.6.3 · 2026-12-24 · Your buttons
+- CONTROLS: play with a gamepad or with the keyboard and mouse only. The other one stays out of the match.
+- Every button can be changed, there and in the pause. The names are those of your gamepad, PS5 included.
+- The stick answers sooner and runs at full speed earlier. Pushed straight, it shoots straight.
+- A quick press on a gamepad is never lost, even in slow motion. The D-pad moves too.
+- The mouse plays: left click to pass and tackle, right click to shoot and slide.
+
 ## 0.6.2 · 2026-12-24 · Six halls
 - Six arenas: a drop hammer, a warship in dry dock, a vault door, a forge under ice, a ladle of steel.
 - Each has its own floor, light and air: rain at Ironport, frost at Valkyrion, sparks at Tarragona.
