@@ -5,6 +5,7 @@ import { chemistry } from '../src/core/bond';
 import { legends } from '../src/core/awards';
 import { gearOf, perks, unclaimed, give } from '../src/core/gear';
 import { buy, crew, refusal } from '../src/core/purse';
+import { harvest } from '../src/core/growth';
 import { choose, leaving, waiting } from '../src/core/relief';
 import { ageOf, winter } from '../src/core/years';
 import { STRONG } from '../src/core/squads';
@@ -59,7 +60,8 @@ describe('mentor and protege', () => {
   it('is asked once the boy is as good, and changes what he learns and how the room feels', () => {
     const s = caught(), t = asking(s)!; expect(t).toMatchObject({ plot: 'heir', name: 'Ramsden', other: 'Wragg' }); whole(s); const list = propose(s, 0), was = chemistry(s, 0, list), head = man(s, t.name).attr.INT, yes = structuredClone(s), no = structuredClone(s); answer(yes, 'yes'); answer(no, 'no');
       expect([taught(yes, t.other!), taught(no, t.other!)]).toEqual([HEIR.learn, HEIR.slow]); expect(sulks(yes, 0)).toBe(HEIR.sulk); expect(chemistry(yes, 0, list)).toBe(was - HEIR.sulk); expect(chemistry(no, 0, list)).toBe(was); expect(man(no, t.name).attr.INT).toBe(head + HEIR.head); expect(man(yes, t.name).attr.INT).toBe(head); whole(yes); whole(no);
-      for (const q of [yes, no]) { while (!over(q)) { day(q, { spent: [{ ...nine, 10: 50 }, nine] }); if (asking(q)) answer(q, 'no'); } expect(q.tales![0].end).toBeDefined(); } const learned = (q: Season) => Object.values(winter(q).drift[t.other!] ?? {}).reduce((a, b) => a + b, 0); expect(learned(yes)).toBeGreaterThan(learned(no));
+      const learned = (z: Season) => { const q = structuredClone(z); enter(q, score(), true); q.mine!.marks = [{ 10: { mark: 6, share: 100, did: {} } }, {}]; close(q, score(), score()); return harvest(q)[t.other!]; }; expect(learned(yes)).toBeGreaterThan(learned(no));
+      for (const q of [yes, no]) { while (!over(q)) { day(q, { spent: [{ ...nine, 10: 50 }, nine] }); if (asking(q)) answer(q, 'no'); } expect(q.tales![0].end).toBeDefined(); }
   });
 });
 describe('the weight of the crown', () => {

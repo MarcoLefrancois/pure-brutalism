@@ -1,11 +1,10 @@
 import type { Season } from './season';
-import { STRONG, type Attributes, type Member, type Role } from './squads';
-import { crew, known } from './purse';
-import { RISE, arrivalOf, isBoy, sound } from './relief';
+import type { Attributes, Member, Role } from './squads';
+import { known } from './purse';
+import { arrivalOf, isBoy, sound } from './relief';
 import { roll } from './story';
-import { LEGACY } from './gear';
 import { SHIELD, awards } from './awards';
-import { STAND, given, staying, taught } from './tales';
+import { STAND, given, staying } from './tales';
 import { endOf, marked, scarsOf } from './scars';
 import { PROTO, tuned } from './underworld';
 
@@ -22,12 +21,10 @@ export const AGES: Record<string, number> = {
   // Without a club, then the boys who come up when a man is sold.
   Corrigan: 31, Adeyemi: 23, Steenkamp: 30, Quarles: 28, Moreau: 32, Takeda: 25, Holloway: 33, Yegorov: 19, Sorley: 18, Beckett: 20, Lund: 18, Ortega: 19,
 };
-/** He learns until the first of these birthdays, and wears from the second. */
+/** He learns fast until the first of these birthdays, and wears from the second. What he learns, he learns from his matches: see growth.ts. */
 export const PRIME = { from: 24, to: 27 };
 export type Stage = 'learning' | 'prime' | 'slowing';
 export const stageOf = (age: number): Stage => (age < PRIME.from ? 'learning' : age < PRIME.to ? 'prime' : 'slowing');
-/** What a season teaches: experience for each match, goal and man sent to the crane. A hundred is worth a point. */
-export const LESSON = { match: 40, goal: 15, blow: 15, point: 100 };
 /** The most a man can ever learn, and how many men in ten have it in them. Nobody is told. */
 export const CEILINGS: readonly [points: number, men: number][] = [[6, 3], [10, 4], [15, 2], [20, 1]];
 /** How hard a trade is on a body, and what goes first. The head and the arm stay. */
@@ -52,8 +49,9 @@ export const greenAge = (name: string): number => 18 + (Math.abs(mark(name)) % 3
 /** Too old by now, wherever he was, or broken in a season before this one. */
 export const retired = (s: Pick<Season, 'year' | 'relief' | 'scars'>, p: Member): boolean => (ageOf(s, p.name) ?? 0) > LAST[p.role] || (endOf(s, p.name)?.year ?? Infinity) < (s.year ?? 0);
 /** The man as he is today, his scars included. Before any of that, exactly as he was written. */
-export function aged(s: Pick<Season, 'year' | 'drift' | 'scars' | 'tales'>, p: Member): Member {
-  const d = s.drift?.[p.name ?? ''] ?? {}, more = Object.entries(given(s, p)), scars = scarsOf(s, p.name).length; if (!scars && !more.length && !s.drift?.[p.name ?? '']) return p; const attr = marked(s, p.attr, p.name);
+/** The points placed in him count like the years do. */
+export function aged(s: Pick<Season, 'year' | 'drift' | 'grown' | 'scars' | 'tales'>, p: Member): Member {
+  const d = s.drift?.[p.name ?? ''] ?? {}, more = [...Object.entries(given(s, p)), ...Object.entries(s.grown?.[p.name ?? ''] ?? {})], scars = scarsOf(s, p.name).length; if (!scars && !more.length && !s.drift?.[p.name ?? '']) return p; const attr = marked(s, p.attr, p.name);
   for (const [k, v] of [...Object.entries(d), ...more] as [keyof Attributes, number][]) attr[k] += v;
   for (const k of Object.keys(attr) as (keyof Attributes)[]) if (attr[k] !== p.attr[k]) attr[k] = Math.max(BOUNDS[0], Math.min(BOUNDS[1], Math.round(attr[k]))); return { ...p, attr };
 }
@@ -73,17 +71,15 @@ export function deeds(s: Season): Past {
   }
   return t;
 }
-/** The winter after a season: the young have learned what they played, the old have paid for it, everybody is a year older. */
+/** The winter after a season: the old have paid for it, and everybody is a year older. It teaches nobody anything: the young learned while they played. */
 export function winter(s: Season): { drift: Drift; past: Past } {
-  const did = deeds(s), drift: Drift = structuredClone(s.drift ?? {}), past: Past = structuredClone(s.past ?? {}), root = s.root ?? s.seed, round = (v: number) => Math.round(v * 10) / 10;
+  const did = deeds(s), drift: Drift = structuredClone(s.drift ?? {}), past: Past = structuredClone(s.past ?? {}), round = (v: number) => Math.round(v * 10) / 10;
   for (const [name, d] of Object.entries(did)) { const q = (past[name] ??= [0, 0, 0]); d.forEach((v, i) => { q[i] += v; }); }
   const men = new Map<string, Member>(); for (const c of [0, 1, 2, 3, 4, 5] as const) for (const p of known(c)) if (ageOf(s, p.name) !== undefined) men.set(p.name!, p);
-  const led = new Set<string>(); for (const c of [0, 1, 2, 3, 4, 5] as const) { const l = crew(s, c), old = l.slice(0, 9).filter((p) => stageOf(ageOf(s, p.name)!) === 'slowing').map((p) => p.role); for (const p of l) if (old.includes(p.role)) led.add(p.name!); }
-  const best = awards(s).find((m) => !m.trophy)?.name, heir = new Set<string>(); for (const c of [0, 1, 2, 3, 4, 5] as const) for (const p of crew(s, c)) if (p.legacy) heir.add(p.name!);
+  const best = awards(s).find((m) => !m.trophy)?.name;
   for (const [name, p] of men) {
-    const age = ageOf(s, name)!, d = drift[name] ?? {}, add = (k: keyof Attributes, v: number) => { if (v) { d[k] = round((d[k] ?? 0) + v); drift[name] = d; } };
-    if (stageOf(age) === 'learning') { const [m, g, b] = did[name] ?? [0, 0, 0], keys = STRONG[p.role], top = arrivalOf(s, name)?.tops[0], room = (top === undefined ? ceiling(root, name) : RISE[top]) - keys.reduce((n, k) => n + (d[k] ?? 0), 0), v = Math.min(Math.max(0, room), ((m * LESSON.match + g * LESSON.goal + b * LESSON.blow) * (led.has(name) ? MENTOR : 1) * (heir.has(name) ? LEGACY.learn : 1) * taught(s, name)) / LESSON.point); for (const k of keys) add(k, round(v / keys.length)); }
-    else { const v = round(wear(p.role, age, aged(s, p).attr.STA) * (name === best ? SHIELD : 1) * (staying(s, name) ? STAND.wear : 1) * (tuned(s, name) ? PROTO.wear : 1)); for (const k of LEGS) add(k, -v); }
+    const d = drift[name] ?? {}, v = round(wear(p.role, ageOf(s, name)!, aged(s, p).attr.STA) * (name === best ? SHIELD : 1) * (staying(s, name) ? STAND.wear : 1) * (tuned(s, name) ? PROTO.wear : 1)); if (!v) continue;
+    for (const k of LEGS) d[k] = round((d[k] ?? 0) - v); drift[name] = d;
   }
   return { drift, past };
 }

@@ -13,7 +13,7 @@ export const USUAL: Record<Role, [worth: number, spread: number]> = { Goalkeeper
 export const SCALE = { usual: 6, step: 1.2, from: 3, to: 10, least: 10 };
 
 /** One man's evening as the season keeps it. `share`: how much of the match he was on the floor, in a hundred. No mark for a man who was hardly there. */
-export interface Mark { mark?: number; share: number; did: Deeds }
+export interface Mark { mark?: number; share: number; did: Deeds; /** What he learned that night, all told. Missing without a mark, and from the oldest ones: see growth.ts. */ xp?: number; /** The part of it that came from a story. */ extra?: number }
 export type Marks = [Record<number, Mark>, Record<number, Mark>];
 interface Line { role: Role; ticks: number; did: Deeds }
 /** What is counted while the match runs, by shirt number. Never saved: it becomes marks when the match is kept. `ball`: the last man to hold it. */
@@ -53,8 +53,11 @@ export function marks(b: Book): Marks | undefined {
   if (!b.ticks) return undefined;
   return b.men.map((side) => Object.fromEntries(Object.entries(side).map(([n, l]) => { const share = Math.round((l.ticks / b.ticks) * 100), mark = rate(l.role, l.did, share); return [n, { ...(mark !== undefined && { mark }), share, did: { ...l.did } }]; }))) as Marks;
 }
+/** More than anybody ever learns in one night: only there to refuse a broken file. */
+const MOST = 300;
 /** A file from the shelf: one side's marks, for men who exist. */
 export const fair = (v: unknown, known: (n: number) => boolean): boolean => !!v && typeof v === 'object' && !Array.isArray(v) && Object.entries(v).every(([n, q]) => {
-  if (!known(+n) || !q || typeof q !== 'object') return false; const { mark, share, did } = q as Mark, whole = (x: unknown) => Number.isInteger(x) && (x as number) >= 0;
-  return whole(share) && share <= 100 && (share < SCALE.least ? mark === undefined : Number.isFinite(mark) && mark! >= SCALE.from && mark! <= SCALE.to && tenth(mark!) === mark) && !!did && typeof did === 'object' && Object.entries(did).every(([k, x]) => Object.hasOwn(WORTH, k) && whole(x));
+  if (!known(+n) || !q || typeof q !== 'object') return false; const { mark, share, did, xp, extra } = q as Mark, whole = (x: unknown) => Number.isInteger(x) && (x as number) >= 0;
+  return whole(share) && share <= 100 && (share < SCALE.least ? mark === undefined : Number.isFinite(mark) && mark! >= SCALE.from && mark! <= SCALE.to && tenth(mark!) === mark) && !!did && typeof did === 'object' && Object.entries(did).every(([k, x]) => Object.hasOwn(WORTH, k) && whole(x))
+    && (xp === undefined ? extra === undefined : mark !== undefined && whole(xp) && xp <= MOST) && (extra === undefined || (whole(extra) && extra > 0 && extra <= xp! && extra % 20 === 0));
 });

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { crew, known } from '../src/core/purse';
 import { ALL, CLUBS, close, enter, isFinal, mine, next, over, revive, sheet, start, today, type Season, type Sheet } from '../src/core/season';
+import { drill, standing } from '../src/core/growth';
 import { isBoy } from '../src/core/relief';
 import { FREE, WANTED } from '../src/core/squads';
 import { AGES, CEILINGS, LEGS, ageOf, aged, ceiling, deeds, stageOf, wear, winter } from '../src/core/years';
@@ -19,8 +20,8 @@ describe('the years', () => {
     const s = year(start(2), 9), n = next(s, 3), was = man(s, 'Boothroyd').attr, is = man(n, 'Boothroyd').attr; expect(ageOf(n, 'Boothroyd')).toBe(32); for (const k of LEGS) expect(is[k]).toBeLessThan(was[k]); for (const k of ['INT', 'THR', 'DEF', 'ATT', 'AGR'] as const) expect(is[k]).toBe(was[k]);
     expect(man(n, 'Mercer').attr).toEqual(man(s, 'Mercer').attr);
   });
-  it('teach the young who play, and nothing to those who sit', () => { const s = year(start(2), 9), n = next(s, 3); expect(man(n, 'Priestley').attr.SPD).toBeGreaterThan(man(s, 'Priestley').attr.SPD); expect(man(n, 'Wragg').attr).toEqual(man(s, 'Wragg').attr); });
-  it('stop at what a man has in him', () => { let s = start(4); for (let i = 0; i < 2; i++) s = next(year(s, 12, { scorers: [{ team: 0, number: 10, goals: 30 }] }), 40 + i); const d = s.drift!.Wragg, top = ceiling(4, 'Wragg'); expect(d.SPD! + d.THR!).toBeGreaterThan(top - 0.2); expect(d.SPD! + d.THR!).toBeLessThan(top + 0.2); });
+  it('leave the young as they were: only those who played have something to place', () => { const s = year(start(2), 9), n = next(s, 3); for (const name of ['Priestley', 'Wragg']) expect(man(n, name).attr).toEqual(man(s, name).attr); expect(standing(n, man(n, 'Priestley')).free).toBeGreaterThan(0); expect(standing(n, man(n, 'Wragg')).free).toBe(0); });
+  it('stop at what a man has in him', () => { let s = start(4); for (let i = 0; i < 2; i++) s = next(year(s, 12), 40 + i); s.lore!.Wragg = [9000, 90, 0]; drill(s, 0); const d = s.grown!.Wragg; expect((d.SPD ?? 0) + (d.THR ?? 0)).toBe(ceiling(4, 'Wragg')); expect(s.drift!.Wragg).toBeUndefined(); });
   it('draw that once for a career, and differently in another', () => { const l = Array.from({ length: 400 }, (_, i) => ceiling(i, 'Aalto')); expect(new Set(l)).toEqual(new Set(CEILINGS.map(([p]) => p))); expect(ceiling(7, 'Aalto')).toBe(ceiling(7, 'Aalto')); });
   it('wear a Tank faster than a playmaker, and the short of breath faster than the others', () => { expect(wear('Tank', 26, 80)).toBe(0); expect(wear('Tank', 32, 80)).toBeGreaterThan(wear('Playmaker', 32, 80)); expect(wear('Tank', 32, 60)).toBeGreaterThan(wear('Tank', 32, 90)); expect([stageOf(23), stageOf(24), stageOf(27)]).toEqual(['learning', 'prime', 'slowing']); });
   it('add up a career, season after season', () => { const s = year(start(5), 9, { scorers: [{ team: 0, number: 8, goals: 2 }] }), m = deeds(s).Mercer[0], n = next(s, 6); expect(n.past!.Mercer).toEqual([m, m * 2, 0]); expect(next(year(n, 9), 7).past!.Mercer[0]).toBeGreaterThan(m); });
