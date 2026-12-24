@@ -1,10 +1,10 @@
 import * as THREE from 'three';
 import { IMPLANTS } from '../core/squads';
-import { ANKLE, AT, BONES, HIP_X, HIP_Y, PARENT, SHIN, THIGH, buildBody, type Bone, type Kit, type Look } from './body';
+import { ANKLE, AT, BONES, HIP_X, HIP_Y, PARENT, SHIN, THIGH, buildBody, lengthen, type Bone, type Kit, type Look } from './body';
 import { STRIKES, celebrate, type Celebration } from './celebrate';
 import { badgeOf } from './crest';
 import { contour, detail, toon } from './look';
-import { arrival, isSculpted } from './sculpt';
+import { arrival, isSculpted, legsOf } from './sculpt';
 
 /** The cuirass, painted: dented steel, a stencilled number in front, the name over it on the back. The left strip stays white for plain paint. */
 function plate(number: number, kit: Kit, name = ''): THREE.CanvasTexture {
@@ -24,6 +24,8 @@ function plate(number: number, kit: Kit, name = ''): THREE.CanvasTexture {
 }
 
 const cache = new Map<string, { geometry: THREE.BufferGeometry; shade: THREE.BufferGeometry; map: THREE.Texture }>();
+/** Top of the helmet on the first skeleton. */
+const TALL = 2.12;
 /** Drawn only into the shadow map. */
 const UNSEEN = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false });
 const light = (look: Look) => { detail.value = 0.45; const g = buildBody(look); detail.value = 1; return g; };
@@ -74,6 +76,9 @@ const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 /** A ball under the arm, from the chest. */
 export const CRADLE = { x: 0.38, y: -0.06, z: 0.2, /** Seen from above, the shoulder would hide it: it rides further out, on the forearm. */ above: { x: 0.45, z: 0.5 } };
 
+/** How high the hand is above the shoulder, from -1 hanging to 1 straight up: the shoulder plate starts to turn in one piece, and does so entirely. No stride lifts a hand that high, not even the arm that holds a man off. */
+const RAISED = [0.06, 0.3], /** Under a raised arm the plate comes in toward the neck, in metres. */ SHRUG = 0.05, AHEAD = new THREE.Vector3(0, 0, 1);
+
 /** Which bones an implant lights, and how much. The same amber for every club. */
 const ZONES: Record<string, Record<string, number>> = {
   [IMPLANTS.Goalkeeper.name]: { arm: 0.5, fore: 1, hand: 1 }, [IMPLANTS.Tank.name]: { spine: 1, hips: 0.8 }, [IMPLANTS.Enforcer.name]: { clav: 1, arm: 1 },
@@ -93,35 +98,42 @@ export class Figure {
   private readonly line: THREE.SkinnedMesh; private readonly skin = new THREE.Group();
   private readonly spring = {} as Record<Bone, Float64Array>;
   private readonly scale: number;
+  /** How much longer his legs are than those of the first skeleton. The gait, the crouches and the falls are written for that one: what hangs from the hip is stretched by this much, and every angle stays. */
+  private readonly legs: number;
   private phase: number; private clock: number; private since = 0; private was: Pose = 'run'; private landed = false; private foot = -1;
   private y = 0; private yv = 0; private lx = 0; private lz = 0; private ax = 0; private az = 0; private planted = 1;
   private readonly feet = [HIP_X, ANKLE, 0, 0, -HIP_X, ANKLE, 0, 0];
 
   constructor(look: Look, bulk = 1, private readonly mass = 1) {
     this.clock = look.seed * 1.7; this.phase = (look.seed * 0.37) % 1;
+    const legs = (this.legs = legsOf(look.paint ?? look.name)), lift = HIP_Y * (legs - 1), rest = (n: Bone) => { const [x, y, z] = AT[n]; return [x, /^(leg|shin|foot)/.test(n) ? y * legs : y + lift, z]; };
     const list = BONES.map((name) => {
-      const b = new THREE.Bone(), p = PARENT[name], at = AT[name], from = p ? AT[p] : [0, 0, 0];
+      const b = new THREE.Bone(), p = PARENT[name], at = rest(name), from = p ? rest(p) : [0, 0, 0];
       b.position.set(at[0] - from[0], at[1] - from[1], at[2] - from[2]);
       if (name.startsWith('leg')) b.rotation.order = 'ZXY';
       if (p) this.bones[p].add(b);
       this.bones[name] = b; this.spring[name] = new Float64Array(6); return b;
     });
-    this.neon = new THREE.Color(look.kit.rim); this.edge = isSculpted(look.paint ?? look.name) ? RIM.painted : RIM.made; this.material = toon({ rim: look.kit.rim, rimPower: this.edge, badge: look.crest ? badgeOf(look.crest) : undefined });
+    this.neon = new THREE.Color(look.kit.rim); this.edge = isSculpted(look.paint ?? look.name) ? RIM.painted : RIM.made; this.material = toon({ lift, rim: look.kit.rim, rimPower: this.edge, badge: look.crest ? badgeOf(look.crest) : undefined });
     const mesh = new THREE.SkinnedMesh(new THREE.BufferGeometry(), this.material);
     mesh.frustumCulled = false; mesh.add(this.bones.hips); mesh.updateMatrixWorld(true);
-    const skeleton = new THREE.Skeleton(list); mesh.bind(skeleton);
+    // Nothing but the shoulder plates hangs on a collarbone: its place in the skin goes to a bone of their own (shoulder(), below).
+    for (const k of ['L', 'R'] as const) { const b = (this.rides[k] = new THREE.Bone()); b.matrixAutoUpdate = false; this.bones[`clav${k}`].add(b); } mesh.updateMatrixWorld(true);
+    const skeleton = new THREE.Skeleton(list.map((b) => (b === this.bones.clavL ? this.rides.L : b === this.bones.clavR ? this.rides.R : b))); mesh.bind(skeleton);
     this.line = new THREE.SkinnedMesh(mesh.geometry, contour(0.014)); this.line.frustumCulled = false; this.line.bind(skeleton, mesh.bindMatrix);
     const shade = new THREE.SkinnedMesh(mesh.geometry, UNSEEN); shade.castShadow = true; shade.frustumCulled = false; shade.bind(skeleton, mesh.bindMatrix);
     mesh.visible = this.line.visible = shade.visible = false;
     const put = (g: THREE.BufferGeometry, rough: THREE.BufferGeometry, map: THREE.Texture) => { this.bare = false; mesh.visible = this.line.visible = shade.visible = true; mesh.geometry = this.line.geometry = g; shade.geometry = rough; this.material.map = map; this.material.needsUpdate = true; };
     this.make = () => {
-      const key = `${look.role}|${look.number}|${look.kit.main}|${look.name ?? ''}`; let c = cache.get(key);
-      if (!c) cache.set(key, (c = { geometry: buildBody(look), shade: light(look), map: plate(look.number, look.kit, look.name) })); put(c.geometry, c.shade, c.map);
+      const key = `${look.role}|${look.number}|${look.kit.main}|${look.name ?? ''}|${legs}`; let c = cache.get(key);
+      if (!c) cache.set(key, (c = { geometry: lengthen(buildBody(look), legs), shade: lengthen(light(look), legs), map: plate(look.number, look.kit, look.name) })); put(c.geometry, c.shade, c.map);
     };
     // The painting already holds its shadows: the lamps only tint it.
     if (!isSculpted(look.paint ?? look.name)) this.make(); else void arrival(look.paint ?? look.name).then((s) => { if (!s) { this.cover(); return; } put(s.geometry, s.shade, s.map); this.material.color.setScalar(0.62); this.material.emissive.setScalar(0.3); this.material.emissiveMap = s.map; });
-    this.skin.add(mesh, this.line, shade); this.root.add(this.skin); this.scale = 1.45 * (1 + (bulk - 1) * 0.6);
-    this.root.scale.set(1.45 * bulk, this.scale, 1.45 * bulk);
+    this.skin.add(mesh, this.line, shade); this.root.add(this.skin);
+    // Longer legs do not make a taller man: he keeps his height, and the rest of him comes down a little.
+    const size = (1.45 * TALL) / (TALL + lift); this.scale = size * (1 + (bulk - 1) * 0.6);
+    this.root.scale.set(size * bulk, this.scale, size * bulk);
   }
   private bare = true; private readonly make: () => void;
   /** Nobody walks out without a body: one made in code stands in for a sculpture still on its way. It takes 80 ms, so only when it is needed. */
@@ -187,8 +199,8 @@ export class Figure {
       set('clavL', 0, 0, -0.3); set('armL', -0.95, 0.2); set('foreL', -2.0, -0.3); set('armR', 0.85, -0.35); set('foreR', -1.1); set('handR', -0.3);
     } else {
       // Gait. One cycle covers a real distance, and a foot on the ground travels back exactly as fast as the body goes forward.
-      const cycle = (2 + sp * 0.33 + (m - 1) * 0.3) / this.scale, duty = 0.62 - 0.33 * go, reach = Math.min(1.08, duty * cycle);
-      this.phase = (this.phase + (sp / this.scale) * dt / cycle) % 1;
+      const cycle = (2 + sp * 0.33 + (m - 1) * 0.3) / (this.scale * this.legs), duty = 0.62 - 0.33 * go, reach = Math.min(1.08, duty * cycle);
+      this.phase = (this.phase + (sp / (this.scale * this.legs)) * dt / cycle) % 1;
       const ux = sp > 0.1 ? vx / sp : 0, uz = sp > 0.1 ? vz / sp : 1, step = (u: number, s: number) => {
         const lift = 0.1 + 0.2 * go; let along: number, y = 0, tip = 0;
         if (u < duty) { const p = u / duty; along = reach * (0.5 - p); tip = 0.75 * smooth(0.62, 1, p) * go; y = tip * 0.13; }
@@ -243,19 +255,40 @@ export class Figure {
       for (let j = 0; j < 3; j++) for (let i = 0; i < n; i++) { s[j + 3] += ((goal[j] - s[j]) * w * w - s[j + 3] * 2 * damp * w) * h; s[j] += s[j + 3] * h; }
       this.bones[name].rotation.set(s[0], s[1], s[2]);
     }
-    const hips = this.bones.hips; hips.position.y = Math.max(0.17, this.y);
+    const hips = this.bones.hips; hips.position.y = Math.max(0.17, this.y) * this.legs;
     this.planted += ((plant ? 1 : 0) - this.planted) * (1 - Math.exp(-dt * 13));
     if (plant) {
       const e = 1 - Math.exp(-dt * swift), f = this.feet, goal = [...fl, hop[0], ...fr, hop[1]];
       for (let i = 0; i < 8; i += 4) { f[i] += (goal[i] - f[i]) * e; f[i + 2] += (goal[i + 1] - f[i + 2]) * e; f[i + 1] += (ANKLE + goal[i + 2] - f[i + 1]) * e; f[i + 3] += (goal[i + 3] - f[i + 3]) * e; }
       hips.updateMatrix(); this.leg('L', HIP_X, 0); this.leg('R', -HIP_X, 4);
     }
+    this.shoulder('L'); this.shoulder('R');
+  }
+
+  private readonly rides = {} as Record<'L' | 'R', THREE.Bone>;
+  private readonly whole = new THREE.Matrix4(); private readonly half = new THREE.Matrix4(); private readonly turn = new THREE.Quaternion(); private readonly aside = new THREE.Quaternion();
+  /**
+   * A shoulder plate is skinned half to the collarbone, half to the arm. The average of two turns is thinner than either: at 160 degrees apart
+   * the plate is a sliver, and the arm floats. Past RAISED it turns in one piece instead, about half as far as the arm. The skin still averages, so its
+   * collarbone gets what makes the average come out right: twice the turn of the plate, less the arm, about the joint of the arm.
+   */
+  private shoulder(k: 'L' | 'R'): void {
+    const arm = this.bones[`arm${k}`], ride = this.rides[k], q = arm.quaternion, up = 2 * (q.x * q.x + q.z * q.z) - 1, e = smooth(RAISED[0], RAISED[1], up), m = ride.matrix.identity().elements;
+    if (e > 0) {
+      // An arm that went up ahead of him would tip the plate over backwards, its dark hollow to the lens: the higher the hand, the more the plate goes up by the side.
+      // Turned like that it is narrower, so it also comes in toward the neck, as a raised shoulder does.
+      const s = k === 'L' ? 1 : -1, high = smooth(0.1, 0.9, up), far = 2 * Math.acos(clamp(q.w, -1, 1)), t = this.turn.set(q.x, q.y, q.z, q.w + 1).normalize().slerp(this.aside.setFromAxisAngle(AHEAD, s * far * 0.6), high);
+      const a = this.whole.makeRotationFromQuaternion(q).elements, h = this.half.makeRotationFromQuaternion(t).elements, { x, y, z } = arm.position;
+      for (const i of [0, 1, 2, 4, 5, 6, 8, 9, 10]) m[i] += e * (2 * h[i] - a[i] - m[i]);
+      m[12] = x - m[0] * x - m[4] * y - m[8] * z - 2 * s * SHRUG * high * e; m[13] = y - m[1] * x - m[5] * y - m[9] * z; m[14] = z - m[2] * x - m[6] * y - m[10] * z;
+    }
+    ride.matrixWorldNeedsUpdate = true;
   }
 
   private readonly target = new THREE.Vector3(); private readonly inverse = new THREE.Matrix4();
   /** Two-bone solve from hip to ankle: knee forward, boot flat unless the gait tips it. */
   private leg(k: 'L' | 'R', x: number, i: number): void {
-    const t = this.target.set(this.feet[i], this.feet[i + 1], this.feet[i + 2]).applyMatrix4(this.inverse.copy(this.bones.hips.matrix).invert()); t.x -= x; t.y += HIP_Y - 0.95;
+    const l = this.legs, t = this.target.set(x + (this.feet[i] - x) * l, this.feet[i + 1] * l, this.feet[i + 2] * l).applyMatrix4(this.inverse.copy(this.bones.hips.matrix).invert()); t.x -= x; t.y += (HIP_Y - 0.95) * l; t.divideScalar(l);
     const d = clamp(t.length(), 0.25, THIGH + SHIN - 0.004), flat = Math.hypot(t.x, t.y), roll = Math.atan2(t.x, -t.y), pitch = -Math.atan2(t.z, flat);
     const bend = Math.PI - Math.acos(clamp((THIGH ** 2 + SHIN ** 2 - d * d) / (2 * THIGH * SHIN), -1, 1)), up = Math.acos(clamp((THIGH ** 2 + d * d - SHIN ** 2) / (2 * THIGH * d), -1, 1));
     const leg = this.bones[`leg${k}`], shin = this.bones[`shin${k}`], foot = this.bones[`foot${k}`], w = this.planted, hx = this.bones.hips.rotation.x, hz = this.bones.hips.rotation.z;

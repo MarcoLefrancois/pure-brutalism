@@ -11,6 +11,7 @@ armX = lambda Y: np.interp(Y, [.93, 1.24, 1.6], [.49, .44, .335]); padX = lambda
 def CLEAN(view, im, folder):
     if view == 'front': R.borrow(im, R.picture(folder, '9-front.jpg'), LOCK)
 # Her back and her side are number 9's: his skin takes her paler tone, and her number is stencilled as on her chest.
+carve(P['face'], RUNNER, eyes=[(782,417),(870,415)], nose=(825,426,825,465,481,22,.72), mouth=(829,506,36,'shut'), chin=(829,533,6), guard=GUARD, bone=.6)
 def RETOUCH(IM, folder):
     for v in ('back', 'side'): IM[v][:] = G.tan(IM[v], (1.27, 1.18, 1.07))
     R.number(IM, 'back', (758, 652, 900, 862), B.figure(8), (829, 757), 192)

@@ -13,19 +13,19 @@ const RIM_EDGE = 0.7;
 const BADGE = { x: 0.42, z: -0.02, r: 0.14 };
 /** Worn by whoever has no logo. */
 const BARE = new THREE.DataTexture(new Uint8Array(4), 1, 1); BARE.needsUpdate = true;
-export interface ToonOptions { /** The logo on his shoulder. */ badge?: THREE.Texture; rim: number; rimPower?: number; crowd?: { value: number }[]; map?: THREE.Texture }
-export function toon({ rim, rimPower = 1, crowd, map, badge }: ToonOptions): THREE.MeshToonMaterial {
+export interface ToonOptions { /** How far longer legs raise the trunk: the logo and the lights are placed on the first skeleton. */ lift?: number; /** The logo on his shoulder. */ badge?: THREE.Texture; rim: number; rimPower?: number; crowd?: { value: number }[]; map?: THREE.Texture }
+export function toon({ lift = 0, rim, rimPower = 1, crowd, map, badge }: ToonOptions): THREE.MeshToonMaterial {
   const m = new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: ramp, map: map ?? null });
   const rimColor = { value: new THREE.Color(rim).multiplyScalar(rimPower) }; m.userData.rim = rimColor;
   // How much each bone is lit by an implant. One list for each man: the body itself may be shared.
   const lit = { value: new Float32Array(LIT) }; m.userData.lit = lit;
   m.onBeforeCompile = (s) => {
-    s.uniforms.rimColor = rimColor; if (!crowd) { s.uniforms.lit = lit; s.uniforms.badge = { value: badge ?? BARE }; }
-    s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nattribute float glow; varying float vGlow; varying vec3 vRest;${crowd ? '\nattribute float seat; uniform float time; uniform float roar;' : `\nvarying float vLit; varying float vTop; uniform float lit[${LIT}];`}`)
+    s.uniforms.rimColor = rimColor; if (!crowd) { s.uniforms.lit = lit; s.uniforms.lift = { value: lift }; s.uniforms.badge = { value: badge ?? BARE }; }
+    s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nattribute float glow; varying float vGlow; varying vec3 vRest;${crowd ? '\nattribute float seat; uniform float time; uniform float roar;' : `\nvarying float vLit; varying float vTop; uniform float lift; uniform float lit[${LIT}];`}`)
       .replace('#include <color_vertex>', crowd
         // Skin keeps its own colour; only the clothes take the colour of the seat.
         ? 'vGlow = 0.0; vColor = vec4(color * mix(vec3(1.0), instanceColor, glow), 1.0);'
-        : '#include <color_vertex>\nvGlow = glow; vRest = position; vTop = normal.y; vLit = 0.0;\n#ifdef USE_SKINNING\nvLit = dot(skinWeight, vec4(lit[int(skinIndex.x)], lit[int(skinIndex.y)], lit[int(skinIndex.z)], lit[int(skinIndex.w)]));\n#endif');
+        : '#include <color_vertex>\nvGlow = glow; vRest = position - vec3(0.0, lift, 0.0); vTop = normal.y; vLit = 0.0;\n#ifdef USE_SKINNING\nvLit = dot(skinWeight, vec4(lit[int(skinIndex.x)], lit[int(skinIndex.y)], lit[int(skinIndex.z)], lit[int(skinIndex.w)]));\n#endif');
     if (crowd) {
       s.uniforms.time = crowd[0] as { value: number }; s.uniforms.roar = crowd[1] as { value: number };
       s.vertexShader = s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>

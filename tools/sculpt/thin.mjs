@@ -11,7 +11,9 @@ await S.ready;
 // The paint must not slide: a drift on the label costs as much as a dent in the shape.
 const attr = new Float32Array(n * 5); for (let i = 0; i < n; i++) { attr.set(nor.subarray(i * 3, i * 3 + 3), i * 5); attr.set(uv.subarray(i * 2, i * 2 + 2), i * 5 + 3); }
 const thin = (from, keep, error) => S.simplifyWithAttributes(from, pos, 3, attr, 5, [0.25, 0.25, 0.25, 2, 2], null, Math.round(t * keep) * 3, error, ['ErrorAbsolute'])[0];
-const body = thin(idx, +share, +slack), shade = thin(body, 0.05, 0.02);
+// Nobody costs more than this to draw, however much he wears.
+const MOST = 22000;
+const body = thin(idx, Math.min(+share, MOST / t), +slack), shade = thin(body, 0.05, 0.02);
 const seen = new Int32Array(n).fill(-1), order = []; for (const i of body) if (seen[i] < 0) { seen[i] = order.length; order.push(i); }
 const v = order.length; if (v > 65535) throw new Error('too many vertices for a 16-bit index');
 const min = [0, 1, 2].map((k) => Math.min(...order.map((i) => pos[i * 3 + k]))), size = [0, 1, 2].map((k) => Math.max(...order.map((i) => pos[i * 3 + k])) - min[k]);

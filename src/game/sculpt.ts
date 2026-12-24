@@ -36,6 +36,9 @@ const SCULPTED: Record<string, string> = { Stannard: 'one', Garrick: 'two', Thac
   Hollis: 'night_twentysix:ten', Marchetti: 'night_twentyseven:anvil_ten', Tate: 'night_twentyeight:five', Beaumont: 'night_twentynine:nine', Maddox: 'night_thirty:three', Kessler: 'night_thirtyone:anvil_four', Lawson: 'night_thirtytwo:four', Ybarra: 'night_thirtythree:anvil_seven', Stroud: 'night_thirtyfour:anvil_six', Hargrove: 'night_thirtyfive:anvil_two',
   Nygaard: 'frost_twentysix:six', Holm: 'frost_twentyseven:anvil_five', Berglund: 'frost_twentyeight:three', Strand: 'frost_twentynine:anvil_six',
   Roig: 'forge_twentysix:seven', Medina: 'forge_twentyseven:anvil_ten', Aguirre: 'forge_twentyeight:three', Salas: 'forge_twentynine:twelve', Llorente: 'forge_thirty:nine', Pons: 'forge_thirtyone:four', Casals: 'forge_thirtytwo:one', Moya: 'forge_thirtythree:anvil_twelve', Valdes: 'forge_thirtyfour:anvil_seven', Rius: 'forge_thirtyfive:anvil_five' };
+/** Legs as long as they were painted, against those of the first skeleton: the same number as LEGS in tools/sculpt/marks.py. A body made in code keeps the first ones. */
+const LEGS = 1.169;
+export const legsOf = (who?: string): number => (isSculpted(who) ? LEGS : 1);
 /** A player is fetched the first time he is built, so only the clubs of the match are. Those who start come first; the bench waits for them. */
 const bench = /_?(ten|eleven|twelve)$/, first: Promise<unknown>[] = [], coming = new Map<string, Promise<Sculpt | undefined>>(), bodies = new Map<string, Promise<Body>>();
 const fetched = async (file: string, whose = file): Promise<Sculpt | undefined> => {
