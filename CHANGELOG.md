@@ -6,6 +6,11 @@ What a player can notice, the newest version first. The game reads this file: WH
 - Five lines at most per version, 110 characters at most per line, so that a version fits on a phone.
 - Versions up to 0.4.5 were numbered afterwards, on 2026-12-23: several publications of the same hours share one.
 
+## 0.6.28 · 2026-12-24 · The jaws close
+- A Tank and an Enforcer closing in on the ball carrier no longer dither and turn back halfway.
+- They keep the breath their joint hit needs, so The Guillotine comes about a quarter more often.
+- Goals per match and the balance between the six clubs stay the same.
+
 ## 0.6.27 · 2026-12-24 · Sharper half-time bench
 - Half Time and Bench show the live score, subs used, starter portraits, HURT tags and +20 rest preview.
 - Reserves compare right away against the most worn starter with colour-coded attribute chips.
