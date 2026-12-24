@@ -48,7 +48,7 @@ const SCOUT = ['A pair of hands, no more.', 'He will hold his place.', 'There is
 
 /** Everything between two matches of a season: the table, the nine, and what the day left behind. */
 export class Table {
-  private s!: Season; private view: View = 'table'; private since = 0; private picked = -1; /** The last man the arrows went over, by number. */ private seen = 0; /** In the locker room: the man from outside I am looking at, by number, and what I am about to pay for. */ private wanted = 0; private asked?: Deal; /** The button pressed once, that wants a second press. */ private sure = ''; private busy = false; private readonly stick = new Stick(); /** Where the locker room was opened from. */ private came: View = 'table'; /** Draws the man looked at again, in YOUR NINE. */ private regard = (): void => {};
+  private s!: Season; private view: View = 'table'; private since = 0; private picked = -1; /** The last man the arrows went over, by number. */ private seen = 0; /** In the locker room: the man from outside I am looking at, by number, and what I am about to pay for. */ private wanted = 0; private asked?: Deal; /** The market lies over my men. */ private stall = false; /** The button pressed once, that wants a second press. */ private sure = ''; private busy = false; private readonly stick = new Stick(); /** Where the locker room was opened from. */ private came: View = 'table'; /** Draws the man looked at again, in YOUR NINE. */ private regard = (): void => {};
   /** CHOOSE YOUR CLUB: the one looked at, and what BACK goes back to. */ private chosen: Club = 0; private before?: View; /** The season that has just ended, while its winter is shown. */ private past?: Season; /** The boy I am about to take, by number. */ private taken = 0;
   /** Where the page of the file was opened from, and what it has to say. */ private from: View = 'table'; private heard = '';
   constructor(private readonly on: Asks) {}
@@ -59,7 +59,7 @@ export class Table {
   private single?: Club;
   dress(s: Season, foe: Club): void { this.show(s, 'team', foe); }
   private home(): void { if (this.single !== undefined) { this.on.dressed(); return; } this.view = 'table'; this.draw(); }
-  show(s: Season, view: View = 'table', single?: Club): void { this.single = single; this.s = s; this.view = view === 'table' || view === 'winter' ? this.due(view) : view; this.taken = 0; this.did = undefined; this.busy = false; this.sure = ''; this.leave(); this.since = performance.now(); this.stick.arm(); this.draw(); $('season').scrollTop = 0; }
+  show(s: Season, view: View = 'table', single?: Club): void { this.single = single; this.stall = false; this.s = s; this.view = view === 'table' || view === 'winter' ? this.due(view) : view; this.taken = 0; this.did = undefined; this.busy = false; this.sure = ''; this.leave(); this.since = performance.now(); this.stick.arm(); this.draw(); $('season').scrollTop = 0; }
   /** What still waits for my word goes first: who takes the place, then who takes the implant. */
   private due(view: View): View { return waiting(this.s) ? 'relief' : unclaimed(this.s) ? 'steel' : view; }
   /** What the winter did to my men, before the first day of the new season. */
@@ -92,8 +92,8 @@ export class Table {
   private mark(b: HTMLElement, sound = true): void {
     if (b.classList.contains('on')) return; this.items.forEach((o) => o.classList.toggle('on', o === b)); if (document.activeElement !== b) b.focus({ preventScroll: true });
     if (this.view === 'choose' && b.dataset.key?.startsWith('c')) { this.chosen = Number(b.dataset.key.slice(1)) as Club; this.regard(); if (sound) { b.scrollIntoView({ block: 'nearest' }); this.on.tick(); } return; }
-    const n = Number((b.dataset.key ?? '').replace(/^t/, '')); if (b.dataset.key === 'free') this.seen = offer(this.s)?.number ?? 0; else if (sound && n) { this.seen = n; if (this.view === 'team') this.regard(); }
-    if (this.view === 'locker' && this.picked < 0 && !this.wanted && (n || b.dataset.key === 'free')) { if (n) this.seen = n; this.regard(); } if (sound) { b.scrollIntoView({ block: 'nearest' }); this.on.tick(); }
+    const n = Number(b.dataset.key); if (sound && n) { this.seen = n; if (this.view === 'team') this.regard(); }
+    if (this.view === 'locker' && this.picked < 0 && !this.wanted && n) { this.seen = n; this.regard(); } if (sound) { b.scrollIntoView({ block: 'nearest' }); this.on.tick(); }
   }
   private title(text: string, line: string): void { $('season-title').textContent = text; $('season-line').textContent = line; }
 
@@ -289,22 +289,19 @@ export class Table {
 
   /** The clinic, the implants and the man without a club. One press shows the bargain, the next one pays. */
   private locker(): void {
-    const s = this.s, all = crew(s, this.me), st = states(s, this.me), free = offer(s), sale = market(s), move = sale.find((q) => q.man.number === this.wanted), on = move?.man ?? (free?.number === this.wanted ? free : undefined), how: Deal = move ? 'transfer' : 'sign', foe = foeOf(s), have = s.purse[this.me], man = all.find((p) => p.number === this.picked), panel = this.plate('THE DESK', 'deal desk'), shop = this.plate('ON THE MARKET', 'outside shop'), body = $('season-body'), acts = $('season-acts');
+    const s = this.s, all = crew(s, this.me), st = states(s, this.me), free = offer(s), sale = market(s), move = sale.find((q) => q.man.number === this.wanted), on = move?.man ?? (free?.number === this.wanted ? free : undefined), how: Deal = move ? 'transfer' : 'sign', foe = foeOf(s), have = s.purse[this.me], man = all.find((p) => p.number === this.picked), panel = this.plate('THE DESK', 'deal desk'), body = $('season-body'), acts = $('season-acts');
     this.title('LOCKER ROOM', ''); $('season-line').append(this.purse(), this.single !== undefined ? this.even() : `Next: ${isFinal(s) ? 'the final' : today(s)[0][0] !== this.me ? 'away' : 'at home'} against ${CLUBS[foe].short}. Wages: ${money(payroll(s, this.me))} a match.`);
-    if (free) {
-      const b = el('button', '', 'free'), more = el('small', `Free agent, ${free.role}. Fresh, and better than most.`); if (!isFinal(s) && this.single === undefined) more.append(el('span', ` Pass, and ${CLUBS[foe].short} may sign him.`, 'aside')); b.append(el('b', `${free.number} ${free.name!.toUpperCase()}`), el('span', money(PRICE.sign), 'price'), more); b.dataset.key = 'free'; b.setAttribute('aria-pressed', String(on === free));
-      b.prepend(portrait(free, this.me)); b.onclick = () => this.look(free.number, 'free'); shop.append(b);
-    } else { const b = s.buys.find((q) => q.deal === 'sign' && q.day === s.day), last = b && FREE.find((p) => p.number === b.number)!; if (b && last) shop.append(el('p', `${last.name} has signed with ${b.club !== this.me ? CLUBS[b.club].short : 'you'}. Nobody else today.`, 'gone')); else if (s.day < WINDOW[0] && this.single === undefined) shop.append(el('p', `The transfer window opens in ${many(WINDOW[0] - s.day, 'day', 'days')}.`, 'gone')); }
-    if (isOpen(s)) {
-      const l = el('section', '', 'market'); l.append(el('h3', `TRANSFER WINDOW${s.day === WINDOW[1] ? ', LAST DAY' : ''}: ${PRICE.transfer} EACH`));
-      for (const q of sale) { const b = tint(el('button'), q.club), role = el('small', q.man.role); role.append(el('span', `, ${CLUBS[q.club].short}`, 'aside')); b.append(el('b', q.man.name!), role); b.dataset.key = `t${q.man.number}`; b.setAttribute('aria-pressed', String(on === q.man)); b.onclick = () => this.look(q.man.number, `t${q.man.number}`); l.append(b); }
-      if (!sale.length) l.append(el('p', 'You have bought them all.')); shop.append(l);
-    }
+    /** A man from outside, on a plate like those of my men. */
+    const ware = (p: Member, club: Club, m?: { energy: number; miss: number }) => { const b = tint(small({ man: p, club, energy: m?.energy ?? 100, word: m?.miss ? `Out, ${many(m.miss, 'match', 'matches')}` : '', role: m ? `${p.role}, ${CLUBS[club].short}` : p.role, seen: false, picked: false, shut: false }), club); b.onclick = () => this.look(p.number); return b; };
+    const goods = [...(free ? [free] : []), ...sale.map((q) => q.man)], shop: HTMLElement[] = [];
+    if (free) shop.push(el('h4', `FREE AGENT: ${money(PRICE.sign)}`), ware(free, this.me), el('p', `Fresh, and better than most.${!isFinal(s) && this.single === undefined ? ` Pass, and ${CLUBS[foe].short} may sign him.` : ''}`, 'gone'));
+    else { const b = s.buys.find((q) => q.deal === 'sign' && q.day === s.day), last = b && FREE.find((p) => p.number === b.number)!; if (b && last) shop.push(el('p', `${last.name} has signed with ${b.club !== this.me ? CLUBS[b.club].short : 'you'}. Nobody else today.`, 'gone')); else if (s.day < WINDOW[0] && this.single === undefined) shop.push(el('p', `The transfer window opens in ${many(WINDOW[0] - s.day, 'day', 'days')}.`, 'gone')); }
+    if (isOpen(s)) shop.push(el('h4', `TRANSFER WINDOW${s.day === WINDOW[1] ? ', LAST DAY' : ''}: ${money(PRICE.transfer)} EACH`), ...(sale.length ? sale.map((q) => ware(fitted(q.man), q.club, s.men[q.club][q.was])) : [el('p', 'You have bought them all.', 'gone')]));
     const word = (n: number) => ({ fit: numb(s, this.me, all.find((p) => p.number === n)!.name) ? 'On Stims' : '', light: 'Light injury', grave: `Out, ${many(s.men[this.me][n].miss, 'match', 'matches')}`, forced: 'Plays hurt', banned: 'Suspended', over: 'Career over' })[st[n]], ask = this.asked, title = panel.firstElementChild!;
     /** A man on the desk, mine or not, and what is being settled about him. */
     const show = (p: Member, head = '', note = '') => {
       const q = sale.find((v) => v.man === p), own = !q && p !== free, m = q ? s.men[q.club][q.was] : own ? s.men[this.me][p.number] : undefined, as = q ? fitted(p) : p, no = own && refusal(s, this.me, 'fit', p.number);
-      panel.replaceChildren(title, ...sheet({ man: as, club: q ? q.club : this.me, energy: m?.energy ?? 100, word: own ? word(p.number) : m?.miss ? `Out, ${many(m.miss, 'match', 'matches')}` : '', age: ageOf(s, p.name), against: own ? undefined : man, head, note, price: own && no !== 'done' ? `${PRICE.fit} CR` : undefined }));
+      panel.replaceChildren(title, ...sheet({ man: as, club: q ? q.club : this.me, energy: m?.energy ?? 100, word: own ? word(p.number) : m?.miss ? `Out, ${many(m.miss, 'match', 'matches')}` : '', age: ageOf(s, p.name), against: own ? undefined : man, head, note, bargain: !own, price: own && no !== 'done' ? `${PRICE.fit} CR` : undefined }));
     };
     /** First press: what it costs and what is left. Second press: paid. */
     const pay = (deal: Deal, text: string, n: number, out?: number, done = '') => {
@@ -322,12 +319,15 @@ export class Table {
       else show(man, '', m.miss ? (m.healed ? 'The clinic has done what it can.' : 'The clinic takes one match off.') : '');
       if (m.miss) pay('heal', 'HEAL', man.number, undefined, 'HEALED'); pay('fit', 'IMPLANT', man.number, undefined, 'FITTED');
     } else {
-      // Nobody chosen yet: the desk follows the arrows, over my men and over those for sale.
-      this.regard = () => { const p = [...all, ...(free ? [free] : []), ...sale.map((q) => q.man)].find((q) => q.number === this.seen); if (!p) return; const m = all.includes(p) && s.men[this.me][p.number]; show(p, '', !m ? 'Press him to take him.' : m.miss && !m.healed ? 'Press him: the clinic takes one match off.' : p.implant ? '' : this.single !== undefined ? 'Press him to fit his implant, for this match.' : 'Press him to fit his implant.'); };
-      if (![...all, ...(free ? [free] : []), ...sale.map((q) => q.man)].some((p) => p.number === this.seen)) this.seen = (all.find((p) => p.star) ?? all[0]).number; this.regard();
+      // Nobody chosen yet: the desk follows the arrows, over my men or over those for sale.
+      this.regard = () => { const p = [...all, ...goods].find((q) => q.number === this.seen); if (!p) return; const m = all.includes(p) && s.men[this.me][p.number]; show(p, '', !m ? 'Press him to take him.' : m.miss && !m.healed ? 'Press him: the clinic takes one match off.' : p.implant ? '' : this.single !== undefined ? 'Press him to fit his implant, for this match.' : 'Press him to fit his implant.'); };
+      const here = this.stall && goods.length ? goods : all; if (!here.some((p) => p.number === this.seen)) this.seen = (here.find((p) => p.star) ?? here[0]).number; this.regard();
     }
-    const box = this.plate('YOUR MEN', 'men twelve'); box.append(...all.map((p, i) => { const b = small({ man: p, club: this.me, energy: s.men[this.me][p.number].energy, word: word(p.number), seen: false, picked: this.picked === p.number, shut: false }); b.onclick = () => { if (this.busy || performance.now() - this.since < 300) return; this.on.press(); this.asked = undefined; this.picked = this.picked === p.number ? -1 : p.number; this.draw(String(p.number)); }; (b as HTMLButtonElement).disabled = !!on && (!i || (!!move && !!p.star)); return b; }));
-    body.append(box, panel); if (shop.childElementCount > 1) body.append(shop); const done = this.button('DONE', () => this.out(), acts.childElementCount ? 'btn-secondary' : 'btn-primary'); acts.prepend(this.cards(all), done);
+    // Two pages on one plate: my men, and whoever is for sale.
+    const box = el('section', '', `panel-steel men twelve${this.stall ? ' stall' : ''}`), tabs = el('div', '', 'tabs'); tabs.setAttribute('role', 'tablist');
+    const tab = (text: string, market: boolean) => { const b = el('button', text), here = this.stall === market; b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', String(here)); b.dataset.key = market ? 'market' : 'men'; b.onclick = () => { if (this.busy || performance.now() - this.since < 300) return; this.on.press(); this.turn(market); }; return b; };
+    tabs.append(tab('YOUR MEN', false)); if (shop.length) { const b = tab('ON THE MARKET', true); if (goods.length) b.append(el('em', String(goods.length))); tabs.append(b); } box.append(tabs); if (this.stall) box.append(...shop); else box.append(...all.map((p, i) => { const b = small({ man: p, club: this.me, energy: s.men[this.me][p.number].energy, word: word(p.number), seen: false, picked: this.picked === p.number, shut: false }); b.onclick = () => { if (this.busy || performance.now() - this.since < 300) return; this.on.press(); this.asked = undefined; this.picked = this.picked === p.number ? -1 : p.number; this.draw(String(p.number)); }; (b as HTMLButtonElement).disabled = !!on && (!i || (!!move && !!p.star)); return b; }));
+    body.append(box, panel); const done = this.button(on ? 'CANCEL' : 'DONE', () => { if (on) this.turn(true, on.number); else this.out(); }, on || acts.childElementCount ? 'btn-secondary' : 'btn-primary'); acts.prepend(this.cards(all), done);
     if (s.under) { const b = this.button('TERMINAL', () => { this.leave(); if (s.under!.fresh) { this.greeted = true; delete s.under!.fresh; this.on.changed(); } else this.greeted = false; this.theirs = false; this.prey = -1; this.view = 'terminal'; this.draw(); }, 'btn-secondary crt'); if (s.under.fresh) b.append(el('small', '1 message')); acts.prepend(b); }
   }
   /** Just let in: their message is still on the screen. */
@@ -378,7 +378,7 @@ export class Table {
     if (abroad !== 'local' && abroad !== 'over') this.deal('papers', 'PAPERS', PAPERS.price, abroad, abroad === 'done' ? 'One set a season' : '', () => smuggle(s, man.number), n, 'btn-secondary'); if (open) this.deal('clock', 'OVERCLOCK', PROTO.price, no, '', () => overclock(s, man.number), n, 'btn-primary');
   }
   /** Back from the locker room, to the same man when it was opened on him. */
-  private out(): void { const n = this.picked; this.leave(); this.view = this.came; if (this.came === 'team' && n >= 0) this.seen = n; this.draw(); }
+  private out(): void { const n = this.picked; this.leave(); this.stall = false; this.view = this.came; if (this.came === 'team' && n >= 0) this.seen = n; this.draw(); }
   /** Opens on the man pressed, or the last one the arrows went over. A man pressed is the one the others are measured with. */
   private cards(men: Member[]): HTMLElement {
     const b = this.button('CARDS', () => {
@@ -387,7 +387,9 @@ export class Table {
       const at = (n: number) => list.findIndex((q) => q.man.number === n), to = [this.wanted, this.picked, this.seen].map(at).find((i) => i >= 0) ?? 0; this.on.cards(list.map((q) => ({ ...q, age: ageOf(s, q.man.name), career: this.career(q.man.name), scars: scarsOf(s, q.man.name), stories: lived(s, q.man.name).map((t) => memory(t, q.man.name!)) })), to, list[at(this.picked)]?.man);
     }, 'btn-secondary cards'); b.prepend(el('span', 'PLAYER ')); return b;
   }
-  private look(n: number, key: string): void { if (this.busy || performance.now() - this.since < 300) return; this.on.press(); const was = this.wanted; this.leave(); this.wanted = was === n ? 0 : n; this.draw(key); }
+  private look(n: number): void { if (this.busy || performance.now() - this.since < 300) return; this.on.press(); this.leave(); this.stall = false; this.wanted = n; this.draw(String(crew(this.s, this.me).find((p, i) => i > 0 && !p.star)!.number)); }
+  /** The other page of the plate. Whatever was being settled is dropped. `n`: the man to stop on. */
+  private turn(market: boolean, n = 0): void { this.leave(); this.stall = market; this.seen = n; this.since = performance.now(); this.draw(); }
   /** The nine by the place they hold, the bench under them, and beside them everything about the man looked at. */
   private team(): void {
     const s = this.s, st = states(s, this.me), nine = s.nine ?? propose(s, this.me), all = crew(s, this.me), others = all.filter((p) => !nine.includes(p.number)), old = this.picked, now = chemistry(s, this.me, nine), man = (n: number) => all.find((p) => p.number === n)!;
@@ -413,7 +415,7 @@ export class Table {
   private even(): string { return `For this match only. What you spend, ${CLUBS[this.single!].short} spend too.`; }
   private swapped(nine: number[], a: number, b: number): number[] { const [off, on] = nine.includes(a) ? [a, b] : [b, a]; return nine.map((q) => (q === off ? on : q)); }
   /** The locker room, open on this man. DONE comes back here. */
-  private clinic(n: number): void { this.leave(); this.picked = n; this.came = 'team'; this.view = 'locker'; this.draw(String(n)); }
+  private clinic(n: number): void { this.leave(); this.stall = false; this.picked = n; this.came = 'team'; this.view = 'locker'; this.draw(String(n)); }
   /** He is the one to change. On to whoever does it best: same trade first, then the freshest. */
   private arm(n: number, nine: number[]): void {
     const s = this.s, all = crew(s, this.me), st = states(s, this.me), role = all.find((p) => p.number === n)!.role; if (st[n] === 'grave' || st[n] === 'banned' || st[n] === 'over') return; this.picked = n;
@@ -460,7 +462,7 @@ export class Table {
   act(a: Action): void {
     if (this.busy) return; const l = this.items, c = l.find((b) => b.classList.contains('on')) ?? l[0]; if (!c) return;
     if (a === 'ok') { c.click(); return; }
-    if (a === 'back') { if (this.sure) { const k = this.sure; this.on.press(); this.sure = ''; this.draw(k); } else if (this.view === 'table' || this.view === 'lost' || this.view === 'relief' || this.view === 'steel' || this.view === 'story' || this.view === 'case') this.on.leave(); else if (this.view === 'gala') { this.on.press(); this.view = 'table'; this.draw(); } else if (this.view === 'winter') { this.on.press(); this.past = undefined; this.view = 'table'; this.draw(); } else if (this.view === 'choose') { this.on.press(); this.undo(); } else if (this.view === 'file') { this.on.press(); this.unfile(); } else if (this.view === 'honours') { this.on.press(); this.view = this.came; this.came = 'table'; this.draw(); } else { this.on.press(); if (this.view === 'locker' && this.came === 'team' && !this.asked && !this.wanted) { this.out(); return; } if (this.view === 'locker' && (this.asked || this.picked >= 0 || this.wanted)) { const k = String(this.picked); if (this.asked) this.asked = undefined; else this.leave(); this.draw(k); return; } if (this.view === 'team' && this.picked >= 0) { this.seen = this.picked; this.picked = -1; this.draw(); return; } if (this.view === 'locker') { this.out(); return; } this.leave(); this.home(); } return; }
+    if (a === 'back') { if (this.sure) { const k = this.sure; this.on.press(); this.sure = ''; this.draw(k); } else if (this.view === 'table' || this.view === 'lost' || this.view === 'relief' || this.view === 'steel' || this.view === 'story' || this.view === 'case') this.on.leave(); else if (this.view === 'gala') { this.on.press(); this.view = 'table'; this.draw(); } else if (this.view === 'winter') { this.on.press(); this.past = undefined; this.view = 'table'; this.draw(); } else if (this.view === 'choose') { this.on.press(); this.undo(); } else if (this.view === 'file') { this.on.press(); this.unfile(); } else if (this.view === 'honours') { this.on.press(); this.view = this.came; this.came = 'table'; this.draw(); } else { this.on.press(); if (this.view === 'locker' && !this.asked && (this.wanted || this.stall)) { this.turn(!!this.wanted, this.wanted); return; } if (this.view === 'locker' && this.came === 'team' && !this.asked) { this.out(); return; } if (this.view === 'locker' && (this.asked || this.picked >= 0)) { const k = String(this.picked); if (this.asked) this.asked = undefined; else this.leave(); this.draw(k); return; } if (this.view === 'team' && this.picked >= 0) { this.seen = this.picked; this.picked = -1; this.draw(); return; } if (this.view === 'locker') { this.out(); return; } this.leave(); this.home(); } return; }
     // The nearest button that way, straight ahead first.
     // Measured from edge to edge: between centres, a wide button is far from the one right beside it. Centres only settle a tie.
     const r = c.getBoundingClientRect(), flat = a === 'left' || a === 'right';

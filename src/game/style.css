@@ -249,7 +249,6 @@ body[data-screen="season"] #season { display: grid; grid-template-rows: auto aut
 #season .purse { color: var(--amber); } #season-acts button small { display: block; font: 600 13px/1.1 Bahnschrift, sans-serif; } #season-acts button.sure { box-shadow: 0 0 0 3px #fff; }
 #season .scout { margin-top: 10px; border-left: 6px solid var(--club); padding-left: 12px; } #season .scout b { display: block; font: 400 20px/1.2 var(--heavy); color: var(--club); } #season-body .scout p { margin-top: 0; }
 #season .bill td { padding: clamp(4px, 1vh, 9px) 0; font: 600 clamp(15px, 2.3vh, 21px)/1.2 Bahnschrift, sans-serif; } #season .bill td:first-child { width: 100%; text-align: left; } #season .bill tr:nth-child(3) td { border-bottom: 0; } #season .bill tr:last-child td { font: 400 28px/1.15 var(--heavy); color: var(--amber); border-top: 3px solid var(--amber); }
-#season-body button .price { color: var(--amber); } #season-body .outside .aside { font: inherit; color: inherit; }
 @media (max-width: 640px), (max-height: 430px) { #season-body .scout p { font-size: 14px; line-height: 1.25; } #season .scout b { font-size: 18px; } #season .scout { margin-top: 6px; } #season-body .news { font-size: 14px; margin-top: 5px; } }
 /* The air of the arena: the two gauges of the press, smaller. */
 #season .air { display: grid; grid-template-columns: 1fr 1fr; align-items: start; gap: 4px 24px; margin-top: 10px; } #season .air div { display: grid; grid-template-columns: 1fr auto; }

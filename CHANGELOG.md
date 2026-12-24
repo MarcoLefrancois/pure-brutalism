@@ -7,11 +7,11 @@ What a player can notice, the newest version first. The game reads this file: WH
 - Versions up to 0.4.5 were numbered afterwards, on 2026-12-23: several publications of the same hours share one.
 
 ## 0.6.10 · 2026-12-24 · The desk
-- LOCKER ROOM: one man on THE DESK, with his numbers, his state and the place for his implant.
-- The arrows go over your men and the desk follows. The man you choose is lit in amber.
+- LOCKER ROOM: one man on THE DESK, with his numbers, his state and the three places for an implant.
+- Only one place is for his trade. The two others stay shut: still one implant for each man.
+- ON THE MARKET has its own tab, with the number of men for sale. CANCEL brings you back to it.
 - PLAYER CARDS: a new card, in the colours of his club, with its logo, its shape and its strength.
 - Eight bars that say what each number does, and what he gains or loses against another man.
-- The market is under your men: a man for sale is on the desk before you pay.
 
 ## 0.6.9 · 2026-12-24 · Passing of the Steel
 - When a man leaves his implant to the club, it lies under the lamps, with his name on a brass plate.
