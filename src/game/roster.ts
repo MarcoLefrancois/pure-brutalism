@@ -51,3 +51,25 @@ export function large(q: Large): HTMLElement[] {
   }
   return [shot, who, ...(rival ? [el('p', `Against ${rival.name}`, 'versus')] : []), energy, stats, slots];
 }
+
+/** The place for the one implant of his trade, and what goes in it. The card of a man and THE DESK show the same two pieces. */
+export function socket(p: Member, price?: string): HTMLElement[] {
+  const { name, says } = IMPLANTS[p.role], { gain, loss } = total(p), on = !!p.implant, hole = el('div', '', `socket ${on ? 'lit' : 'open'}`), gear = el('div', '', `gear ${on ? 'lit' : ''}`.trim()), sum = el('p', '', 'sum');
+  const list = (l: Partial<Attributes>, cls: string) => Object.entries(l).map(([k, v]) => el('span', `${v > 0 ? '+' : '−'}${Math.abs(v)} ${k}`, cls)); sum.append(...list(gain, 'gain'), ...list(loss, 'loss'));
+  hole.append(el('b', `[ ${PLACE[p.role]} ]`), el('small', !on ? 'Empty slot' : p.proto ? 'Overclocked' : p.legacy ? 'Legacy' : 'Fitted')); gear.append(el('b', name), el('p', says), sum); if (price) gear.append(el('em', price));
+  if (on && p.legacy) { const own = el('p', `From ${p.legacy.join(', then ')}: `, 'sum'); own.append(...list(perks(p.legacy, p.role, p.glory), 'gain')); gear.append(own); }
+  return [hole, gear];
+}
+
+export interface Sheet { man: Member; club: number; energy: number; word?: string; age?: number; /** His numbers are set against those of this man, or of his trade. */ against?: Member; /** What is being settled about him. */ head?: string; note?: string; /** What his implant costs, while he has none. */ price?: string }
+/** THE DESK: everything about one man, on the sheet between him and the money. */
+export function sheet(q: Sheet): HTMLElement[] {
+  const { man: p } = q, top = el('div', '', 'top'), who = el('div'), energy = el('div', '', 'energy'), left = gauge(q.energy), stats = el('div', '', 'numbers'), clinic = el('div', '', 'clinic'), { rows, says } = read(p, q.against ?? p);
+  left.dataset.state = fuel(q.energy); energy.append(el('b', 'ENERGY'), el('strong', String(q.energy)), left);
+  who.append(el('h4', `#${p.number} ${p.name}`), el('p', [p.role, p.from, q.age && `Age ${q.age}`].filter(Boolean).join(' • ')), el('b', `[ ${q.word || 'Ready'} ]`, q.word ? 'state bad' : 'state'), energy); top.append(portrait(p, q.club), who);
+  for (const r of rows) {
+    const d = el('div', '', r.gap > 0 ? 'more' : r.gap < 0 ? 'less' : ''); d.append(el('b', r.key), el('small', r.name), el('strong', String(r.value)), el('em', r.gap ? `${r.gap > 0 ? '+' : '−'}${Math.abs(r.gap)}` : ''), gauge(r.value, MOST)); stats.append(d);
+  }
+  const deal = el('div', '', 'note'); if (q.head) deal.append(el('b', q.head)); if (q.note) deal.append(el('p', q.note));
+  clinic.append(el('h5', 'CYBER-CLINIC IMPLANT'), ...socket(p, q.price)); return [top, stats, el('p', says, 'says'), ...(q.head || q.note ? [deal] : []), clinic];
+}

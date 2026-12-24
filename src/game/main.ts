@@ -4,6 +4,8 @@ import './rules.css';
 import './steel.css';
 import './clubs.css';
 import './versus.css';
+import './locker.css';
+import './inspection.css';
 import './news.css';
 import { News } from './news';
 import { writeRules } from './rules';

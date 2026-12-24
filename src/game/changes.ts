@@ -33,7 +33,7 @@ export class Changes {
   /** Those on the floor, then the reserves. The man going off is the one the others are measured with. */
   private cards(): void {
     const { m } = this, men = this.men, squad = m.squads[0], club = CLUBS.findIndex((c) => c.club === squad.club), known = [...squad.members, ...(squad.bench ?? [])], at = this.off < 0 ? this.last : men.findIndex((p) => p.id === this.off);
-    this.told.press(); this.told.cards([...men.map((p) => ({ man: { ...known.find((q) => q.number === p.number), role: p.role, number: p.number, name: p.name, home: p.home, attr: p.bare ?? p.attr, implant: p.implant }, club, energy: p.energy, state: p.hurt ? 'Plays hurt' : '', where: 'On the floor' })), ...m.bench[0].map((q) => ({ man: q, club, energy: ENERGY.full, where: 'On the bench' }))], Math.max(0, at));
+    this.told.press(); this.told.cards([...men.map((p) => ({ man: { ...known.find((q) => q.number === p.number), role: p.role, number: p.number, name: p.name, home: p.home, attr: p.bare ?? p.attr, implant: p.implant }, club, energy: p.energy, state: p.hurt ? 'Plays hurt' : '', where: 'On the floor', post: 'On the floor' })), ...m.bench[0].map((q) => ({ man: q, club, energy: ENERGY.full, where: 'On the bench', post: 'Bench' }))], Math.max(0, at));
   }
   private go(i: number): void { if (i === this.at || i < 0) return; this.at = i; if (this.off < 0 && i < this.men.length) this.last = i; this.told.tick(); this.draw(); }
   private pick(p: Player): void {
