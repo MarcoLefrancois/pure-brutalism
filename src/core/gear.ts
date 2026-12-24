@@ -5,6 +5,7 @@ import { crew } from './purse';
 import { AGES } from './years';
 import { isBoy } from './relief';
 import { STAND, fulfilled } from './tales';
+import { stripped } from './underworld';
 
 /** The implant of a man who leaves goes to a team-mate of his trade, with the names of all who wore it. Rules only: no screen, no sound, no clock. */
 
@@ -38,7 +39,7 @@ export function prune(n: Season): void { if (!n.gear) return; const here = new M
 /** The first piece of my club still waiting for my word. */
 export const unclaimed = (s: Season): Gear | undefined => s.gear?.find((g) => g.open);
 /** Who may have it: the men of that trade who do not already wear somebody's. */
-export function heirs(s: Season, g: Gear): Member[] { const all = crew(s, g.club), role = all.find((p) => p.number === g.number)!.role; return all.filter((p) => p.role === role && (p.number === g.number || !gearOf(s, g.club, p.number))); }
+export function heirs(s: Season, g: Gear): Member[] { const all = crew(s, g.club), role = all.find((p) => p.number === g.number)!.role; return all.filter((p) => p.role === role && (p.number === g.number || (!gearOf(s, g.club, p.number) && !stripped(s, g.club, p.name)))); }
 /** It is his. The implant he had, if any, is scrap. */
 export function give(s: Season, g: Gear, number: number): void {
   if (!g.open || !heirs(s, g).some((p) => p.number === number)) return; g.number = number; delete g.open; s.buys = s.buys.filter((b) => b.deal !== 'fit' || b.club !== g.club || b.number !== number);

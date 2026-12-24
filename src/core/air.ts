@@ -3,7 +3,7 @@ import { LINE, START, TONES, blood, clamp, moodOf, type Gauges, type Tone } from
 import type { Mood } from './match';
 import { returns } from './scars';
 import { swing } from './tales';
-import { PRINTED } from './underworld';
+import { LAW, PRINTED, heel } from './underworld';
 
 /** What is in the air of an arena. Read from the results, like Team Chemistry: nothing more to keep. Rules only: no screen, no sound, no clock. */
 
@@ -16,7 +16,8 @@ const words = (r: Pick<Result, 'said'>, k: 0 | 1, at: 0 | 1): number => (r.said 
 
 /** Heat lies between two clubs: what their last meeting left, blood first, then the words. Older grudges have cooled. */
 export function heatOf(s: Season, a: Club, b: Club, day = s.day): number {
-  const r = s.results.filter((q) => q.day < day && q.clubs.includes(a) && q.clubs.includes(b)).pop(); return r ? clamp(clamp(START.heat + blood(r.hurt.length)) + words(r, 1, 0)) : START.heat;
+  const r = s.results.filter((q) => q.day < day && q.clubs.includes(a) && q.clubs.includes(b)).pop(); const v = r ? clamp(clamp(START.heat + blood(r.hurt.length)) + words(r, 1, 0)) : START.heat;
+  return [a, b].includes(ours(s)) && heel(s, day) ? Math.max(LAW.heat, v) : v;
 }
 /** Crowd Hype of a club on the morning of a day. */
 export function hypeOf(s: Season, c: Club, day = s.day): number {

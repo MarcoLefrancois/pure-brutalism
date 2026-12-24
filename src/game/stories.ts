@@ -1,6 +1,7 @@
 import { BACK, CROWN, HEIR, STAND, type Tale } from '../core/tales';
 import { LEGACY } from '../core/gear';
 import { FOUNDED } from '../core/season';
+import { LAW, type Case } from '../core/underworld';
 
 /** The words of the four stories. What they do is decided in core/tales.ts. */
 export interface Way { head: string; text: string; /** What it costs, or brings. */ cost: string }
@@ -18,6 +19,17 @@ export function page(t: Tale, q: { role: string; age: number; old: boolean; stee
     yes: { head: `${up(o)}, THE BOY`, text: `${o} learns ${pct(HEIR.learn)} faster this season.`, cost: `${n} sulks: Team Chemistry −${HEIR.sulk} until the season ends.` }, no: { head: `${up(n)}, THE OLD MAN`, text: `${n} plays with his head: intelligence +${HEIR.head} this season.`, cost: `${o} learns half as much this season.` } };
   return { title: `THEY BOO ${up(n)}`, line: `${q.role}, ${q.age}, in the steel of a man they loved.`, text: `Not one goal, not one man on the crane. The crowd says the implant is too big for ${n}.`,
     yes: { head: 'STAND BY HIM', text: `He has ${CROWN.tries} matches to score, or send a man to the crane. If he does: Crowd Hype ${sign(CROWN.won)}, and ${sign(CROWN.gain)} for good in both numbers of his trade.`, cost: `Crowd Hype ${sign(CROWN.boo)} now, and ${sign(CROWN.lost)} more if he fails.` }, no: { head: `GIVE IT TO ${up(o)}`, text: `${o} wears the implant from now on. Nobody boos.`, cost: `${n} loses it for good.` } };
+}
+/** What the league has to say, on the morning it comes. `cost`: what The Subpoena asks for. `have`: my credits. */
+export function charge(c: Case, q: { cost: number; have: number; points: number }): { title: string; head: string; line: string; text: string; yes?: Way; no?: Way } {
+  const n = c.name ?? '', num = (v: number) => v.toLocaleString('en-US');
+  if (c.kind === 'subpoena') return { title: 'THE SUBPOENA', head: 'THE LEAGUE OFFICE', line: `They have a file on you. Scrutiny ${c.odds}.`, text: '“You, a chair, and your books open on the table. Or you settle this now, and nobody has to read anything.”',
+    yes: { head: `PAY ${num(q.cost)}`, text: `The file goes back in the drawer. Scrutiny falls to ${LAW.calm}.`, cost: q.have < q.cost ? `You have ${num(q.have)}. They do not take less.` : `It leaves you ${num(q.have - q.cost)}.` },
+    no: { head: 'DENY EVERYTHING', text: `If they believe you, it costs nothing and Scrutiny falls to ${LAW.calm}.`, cost: `${c.odds} times in 100 they do not, and The Raid comes this morning.` } };
+  if (c.kind === 'raid') return { title: 'THE RAID', head: 'BEFORE BREAKFAST', line: `Scrutiny ${c.odds}. They did not knock.`, text: `${c.took ? `They left with ${n}’s ${c.took} in a sealed bag, and no clinic will ever fit him again.` : `They found nothing to put in a bag, so ${n} answers for it.`} He is suspended for ${LAW.out} matches. The league takes ${LAW.points} points: you have ${q.points < 0 ? `−${-q.points}` : q.points}. Scrutiny is down to ${LAW.after}.` };
+  return { title: 'THE SCANDAL', head: 'ON EVERY FRONT PAGE', line: `Scrutiny ${c.odds}. Everybody knows, in six cities.`, text: `Until the winter you are everybody’s enemy: Heat starts at ${LAW.heat} against every club, and a Rivalry Night brings you ${num(LAW.night)} more. Team Chemistry −${LAW.bond}. And ${n} is at your door: “I never signed for this. Let me go.”`,
+    yes: { head: `HOLD ${n.toUpperCase()}`, text: 'He stays, for this season and the next ones.', cost: `The others hear him every day: Team Chemistry −${LAW.hold} more until the winter.` },
+    no: { head: 'LET THEM BUY', text: `${num(LAW.fee)} credits now. He plays for you until the winter.`, cost: 'Then he is gone, and a boy takes his place.' } };
 }
 /** How a story ended, on the evening it did. */
 export function ending(t: Tale): { title: string; text: string } {

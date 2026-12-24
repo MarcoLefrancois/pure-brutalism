@@ -5,6 +5,7 @@ import { AGES, ageOf, deeds } from './years';
 import { boyOf, isBoy, leaving } from './relief';
 import { gearOf, heirs } from './gear';
 import { endOf } from './scars';
+import { sold } from './underworld';
 
 /** What happens to a man of mine becomes a question with two answers, and each of them costs something. Rules only: no screen, no sound, no clock. */
 
@@ -64,7 +65,7 @@ const crowns = (s: Season): number[] => [...(s.cups ?? []), ...(over(s) && champ
 /** An old man of the country leaves, and never won anything with me. */
 function stand(s: Season): Tale | undefined {
   const me = ours(s), did = deeds(s), life = (p: Member) => (s.past?.[p.name!]?.[0] ?? 0) + (did[p.name!]?.[0] ?? 0), came = (p: Member) => s.relief?.find((r) => boyOf(r.club, r.number)?.name === p.name)?.year ?? 0;
-  const p = crew(s, me).filter((q) => leaving(s, q) && !endOf(s, q.name) && local(q, CLUBS[me]) && !q.papers && !s.tales?.some((t) => t.plot === 'stand' && t.name === q.name) && !crowns(s).some((y) => y >= came(q))).sort((a, b) => life(b) - life(a))[0];
+  const p = crew(s, me).filter((q) => leaving(s, q) && !endOf(s, q.name) && !sold(s, q.name) && local(q, CLUBS[me]) && !q.papers && !s.tales?.some((t) => t.plot === 'stand' && t.name === q.name) && !crowns(s).some((y) => y >= came(q))).sort((a, b) => life(b) - life(a))[0];
   return p && { plot: 'stand', year: now(s), day: s.day, name: p.name! };
 }
 /** One of my nine would miss one more match, and it is one that counts: the final, or a day that may still lead there. */
@@ -81,7 +82,7 @@ function crown(s: Season): Tale | undefined {
 /** The boys of this season in somebody else's steel who have done nothing yet, and who else could wear it. */
 function silent(s: Season, all: Member[]): { p: Member; to: Member }[] {
   const me = ours(s); return all.flatMap((p) => {
-    const g = gearOf(s, me, p.number); if (!g || p.role === 'Goalkeeper' || !s.relief?.some((r) => r.club === me && r.year === now(s) && r.number === p.number)) return [];
+    const g = gearOf(s, me, p.number); if (!g || !p.implant || p.role === 'Goalkeeper' || !s.relief?.some((r) => r.club === me && r.year === now(s) && r.number === p.number)) return [];
     const [, goals, blows] = since(s, p.name!, 0), to = heirs(s, g).find((q) => q.number !== p.number && !endOf(s, q.name)); return goals + blows || !to ? [] : [{ p, to }];
   });
 }

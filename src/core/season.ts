@@ -9,7 +9,7 @@ import { forged, type Gear } from './gear';
 import { awards, genuine, hunt, legends, type Legend, type Medal } from './awards';
 import { returning, tell, written, type Tale } from './tales';
 import { endOf, healed, markOn, scarring, type Scar } from './scars';
-import { burned, contract, numb, shady, trap, thaw, watched, type Under } from './underworld';
+import { banned, burned, called, contract, docked, heel, numb, reply, shady, strip, summon, trap, thaw, watched, type Under } from './underworld';
 import { airOf, heatOf, hypeOf, moodIn } from './air';
 import { CLUBS, local, type Attributes, type Member, type Squad } from './squads';
 import { LIGHT, TONES, blank, headline, kept, roll, second, starOf, target, witness, type Man, type Report, type Story, type Tone } from './story';
@@ -52,7 +52,7 @@ export const FOUNDED = 2075;
 export const yearOf = (s: Pick<Season, 'year'>): number => FOUNDED + (s.year ?? 0);
 /** The same club, a year later and a year older: its men but those who were too old, their implants and its credits stay. Everybody is rested and healed, the table is empty, and the quarrels are forgotten. */
 export function next(s: Season, seed: number): Season {
-  const n: Season = { ...blankSeason(seed, ours(s)), year: (s.year ?? 0) + 1, root: s.root ?? s.seed, ...winter(s), relief: structuredClone(s.relief), ...(s.gear && { gear: structuredClone(s.gear) }), medals: [...(s.medals ?? []), ...awards(s)], ...(s.scars && { scars: structuredClone(s.scars) }), ...(s.tales?.some((t) => t.said) && { tales: structuredClone(s.tales.filter((t) => t.said)) }), cups: [...(s.cups ?? []), ...(champion(s) === ours(s) ? [s.year ?? 0] : [])], purse: [...s.purse], buys: stay(s) }; relieve(s, n); thaw(s, n); n.men = ALL.map((c) => Object.fromEntries(crew(n, c).map((p) => [p.number, fresh()])));
+  const n: Season = { ...blankSeason(seed, ours(s)), year: (s.year ?? 0) + 1, root: s.root ?? s.seed, ...winter(s), relief: structuredClone(s.relief), ...(s.gear && { gear: structuredClone(s.gear) }), medals: [...(s.medals ?? []), ...awards(s)], ...(s.scars && { scars: structuredClone(s.scars) }), ...(s.tales?.some((t) => t.said) && { tales: structuredClone(s.tales.filter((t) => t.said)) }), cups: [...(s.cups ?? []), ...(champion(s) === ours(s) ? [s.year ?? 0] : [])], purse: [...s.purse], buys: stay(s) }; strip(s, n); relieve(s, n); thaw(s, n); n.men = ALL.map((c) => Object.fromEntries(crew(n, c).map((p) => [p.number, fresh()])));
   for (const c of rivals(n)) spend(n, c); return n;
 }
 /** One line of the honours: what is remembered of a season once it is over. */
@@ -85,17 +85,17 @@ const rows = (l: Result[]): Row[] => {
 };
 /** Points, then the margin, then points scored, then the matches between the clubs still level, then the luck of the season. */
 export function table(s: Season): Row[] {
-  const league = s.results.filter((r) => r.day < DAYS), t = rows(league), next = roll(s.seed ^ 0x51ed), lot = ALL.map(next);
+  const league = s.results.filter((r) => r.day < DAYS), t = rows(league), next = roll(s.seed ^ 0x51ed), lot = ALL.map(next); t[ours(s)].points -= docked(s);
   const same = (a: Row, b: Row) => a.points === b.points && a.scored - a.against === b.scored - b.against && a.scored === b.scored;
   const duel = (a: Row) => { const level = t.filter((b) => same(a, b)).map((b) => b.club); return rows(league.filter((r) => r.clubs.every((c) => level.includes(c))))[a.club].points; };
   return [...t].sort((a, b) => b.points - a.points || b.scored - b.against - (a.scored - a.against) || b.scored - a.scored || duel(b) - duel(a) || lot[b.club] - lot[a.club]);
 }
 
-/** Why a man is not free: he sits out, he may choose to play hurt, nobody is left to replace him, or he will never play again. */
-export type State = 'fit' | 'light' | 'grave' | 'forced' | 'over';
+/** Why a man is not free: he sits out, he may choose to play hurt, nobody is left to replace him, the league has suspended him, or he will never play again. */
+export type State = 'fit' | 'light' | 'grave' | 'forced' | 'banned' | 'over';
 export function states(s: Season, c: Club): Record<number, State> {
-  const men = s.men[c], all = crew(s, c), over = (p: Member) => Number(!!endOf(s, p.name)), out = all.filter((p) => men[p.number].miss > 0 && (over(p) || !numb(s, c, p.name))).sort((p, q) => over(q) - over(p) || Number(men[q.number].grave) - Number(men[p.number].grave) || men[q.number].miss - men[p.number].miss || p.number - q.number);
-  return Object.fromEntries(all.map((p) => [p.number, over(p) ? 'over' : !out.includes(p) ? 'fit' : out.indexOf(p) >= ABSENT ? 'forced' : men[p.number].grave && !returning(s, c, p.name) ? 'grave' : 'light']));
+  const men = s.men[c], all = crew(s, c), over = (p: Member) => Number(!!endOf(s, p.name)), off = (p: Member) => Number(banned(s, c, p.name)), out = all.filter((p) => off(p) || (men[p.number].miss > 0 && (over(p) || !numb(s, c, p.name)))).sort((p, q) => over(q) - over(p) || off(q) - off(p) || Number(men[q.number].grave) - Number(men[p.number].grave) || men[q.number].miss - men[p.number].miss || p.number - q.number);
+  return Object.fromEntries(all.map((p) => [p.number, over(p) ? 'over' : !out.includes(p) ? 'fit' : out.indexOf(p) >= ABSENT ? 'forced' : off(p) ? 'banned' : men[p.number].grave && !returning(s, c, p.name) ? 'grave' : 'light']));
 }
 const gap = (a: Member, b: Member) => (Object.keys(a.attr) as (keyof Attributes)[]).reduce((n, k) => n + Math.abs(a.attr[k] - b.attr[k]), a.role === b.role ? -1000 : 0);
 /** A reserve of the same trade starts instead of a man this much more tired. */
@@ -122,7 +122,7 @@ export const QUOTA = { twelve: 4, nine: 2 };
 export const needed = (s: Season, c: Club): number => { const st = states(s, c); return Math.min(QUOTA.nine, crew(s, c).filter((p) => local(p, CLUBS[c]) && (st[p.number] === 'fit' || st[p.number] === 'forced')).length); };
 export const locals = (s: Season, c: Club, l?: number[]): number => crew(s, c).filter((p) => local(p, CLUBS[c]) && (!l || l.includes(p.number))).length;
 /** Nine different men, none who has to stay home, and enough of them local. */
-export const allowed = (s: Season, c: Club, nine: number[]): boolean => { const st = states(s, c); return nine.length === 9 && new Set(nine).size === 9 && nine.every((n) => st[n] && st[n] !== 'grave' && st[n] !== 'over') && locals(s, c, nine) >= needed(s, c); };
+export const allowed = (s: Season, c: Club, nine: number[]): boolean => { const st = states(s, c); return nine.length === 9 && new Set(nine).size === 9 && nine.every((n) => st[n] && st[n] !== 'grave' && st[n] !== 'banned' && st[n] !== 'over') && locals(s, c, nine) >= needed(s, c); };
 /** The club as it walks out: these nine in their places, whoever is fit on the bench, everybody with what he has left. */
 export function side(s: Season, c: Club, asked?: number[]): Squad {
   const nine = asked && allowed(s, c, asked) ? asked : propose(s, c), st = states(s, c), club = CLUBS[c], all = crew(s, c);
@@ -184,6 +184,7 @@ const rested = (v: number, more: number) => Math.min(100, v + more);
 export const enter = (s: Season, l: Sheet, played: boolean): void => { s.mine = { ...l, said: said(s, l), day: s.day, clubs: sides(s, today(s)[0]).clubs, played }; };
 /** The day is over: results, then the men. `others`: the matches I was not in, in the order of the day. */
 export function close(s: Season, ...others: Sheet[]): void {
+  if (called(s)) reply(s, 'yes');
   const l: Result[] = [], day = today(s), next = roll(s.seed + s.day * 31 + 5);
   if (s.mine) l.push(s.mine); others.forEach((o, i) => l.push({ ...o, day: s.day, clubs: day[i + (s.mine ? 1 : 0)], played: false }));
   for (const r of l) for (const h of r.hurt) h.grave = next() >= LIGHT || numb(s, r.clubs[h.team], h.man.name);
@@ -199,10 +200,10 @@ export function close(s: Season, ...others: Sheet[]): void {
   // Whoever is finished stays among the twelve until the winter, or until somebody takes his place.
   if (s.scars?.some((q) => q.ended)) for (const c of ALL) for (const p of crew(s, c)) if (endOf(s, p.name)) { const q = s.men[c][p.number]; q.miss = MISS.grave; q.grave = true; delete q.healed; }
   for (const r of l) r.wages = [payroll(s, r.clubs[0]), payroll(s, r.clubs[1])];
-  for (const r of l) for (const at of [0, 1] as const) s.purse[r.clubs[at]] = Math.max(0, s.purse[r.clubs[at]] + paid(bill(r, at, airOf(s, r.clubs, r.day, r.said?.tone))));
+  for (const r of l) for (const at of [0, 1] as const) s.purse[r.clubs[at]] = Math.max(0, s.purse[r.clubs[at]] + paid(bill(r, at, airOf(s, r.clubs, r.day, r.said?.tone), r.clubs[at] === ours(s) && heel(s, r.day))));
   watched(s, l); s.results.push(...l); s.day++; delete s.mine; delete s.nine; delete s.tone;
   if (!over(s)) for (const c of rivals(s)) spend(s, c);
-  tell(s);
+  summon(s); tell(s);
 }
 
 /** Nobody scored in overtime: the leader of the table keeps the cup. */

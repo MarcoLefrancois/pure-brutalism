@@ -6,7 +6,7 @@ import { boyOf, boys } from './relief';
 import { gearOf, inherited } from './gear';
 import { endOf } from './scars';
 import { rushed } from './tales';
-import { overclocked, tuned } from './underworld';
+import { LAW, overclocked, stripped, tuned } from './underworld';
 import { LINE, START, roll, type Gauges } from './story';
 
 /** Money between two matches: what the crowd pays, and what a club does with it. Rules only: no screen, no sound, no clock. */
@@ -28,11 +28,11 @@ export function wage(s: Pick<Season, 'year'>, p: Member, later = 0): number {
 }
 export const payroll = (s: Season, c: Club, later = 0): number => crew(s, c).reduce((n, p) => n + wage(s, p, later), 0);
 
-export type Line = [what: 'door' | 'goal' | 'hurt' | 'late' | 'win' | 'promise' | 'rivalry' | 'coins' | 'wages', count: number, paid: number];
+export type Line = [what: 'door' | 'goal' | 'hurt' | 'late' | 'win' | 'promise' | 'rivalry' | 'heel' | 'coins' | 'wages', count: number, paid: number];
 /** The crowd pays both clubs for the whole show, whoever made it. The men are paid out of that, the same evening. The winner has a little more, and each keeps the coins its men picked up. `air`: what was in the air at kick-off, an ordinary evening unless told. */
-export function bill(r: Sheet & Pick<Result, 'said' | 'wages'>, at: 0 | 1, air: Gauges = START): Line[] {
+export function bill(r: Sheet & Pick<Result, 'said' | 'wages'>, at: 0 | 1, air: Gauges = START, heel = false): Line[] {
   const goals = r.goals[0] + r.goals[1], t = r.turn, l: Line[] = [['door', 1, GATE.door + GATE.seat * (air.hype - START.hype)], ['goal', goals, goals * GATE.goal], ['hurt', r.hurt.length, r.hurt.length * GATE.hurt]];
-  if (air.heat > LINE) l.push(['rivalry', 1, GATE.rivalry]);
+  if (air.heat > LINE) l.push(['rivalry', 1, GATE.rivalry]); if (air.heat > LINE && heel) l.push(['heel', 1, LAW.night]);
   if (t && t.half > 1 && t.left <= GATE.last) l.push(['late', 1, GATE.late]);
   if (r.score[at] > r.score[1 - at]) l.push(['win', 1, GATE.win]);
   // Only my club talks to the press, and it is always written first on its own sheet.
@@ -56,7 +56,7 @@ export function crew(s: Season, c: Club): Member[] {
   for (const b of s.buys) if (b.club === c && b.deal === 'sign') { const i = all.findIndex((p) => p.number === b.out), on = FREE.find((p) => p.number === b.number); if (i >= 0 && on) all[i] = { ...on, home: all[i].home }; }
     else if (b.deal === 'transfer') { const q = WANTED[b.number - 21], [out, on] = c === ours(s) ? [b.out, q.man] : [c === b.number - 20 ? q.was : -1, q.boy], i = all.findIndex((p) => p.number === out); if (i >= 0) all[i] = { ...on, home: all[i].home, star: false }; }
   // The years count first, then the implant: a transfer comes with his.
-  const worn = s.buys.filter((b) => b.club === c && (b.deal === 'fit' || b.deal === 'transfer')).map((b) => b.number); const l = all.map((p) => { const q = aged(s, p), g = gearOf(s, c, p.number), w = g ? inherited(fitted(q), g) : worn.includes(p.number) ? fitted(q) : q; return w.implant && c === ours(s) && tuned(s, p.name) ? overclocked(w) : w; }).map((p) => (c === ours(s) && s.under?.papers && s.under.papers === p.name ? { ...p, from: CLUBS[c].land, papers: true as const } : p));
+  const worn = s.buys.filter((b) => b.club === c && (b.deal === 'fit' || b.deal === 'transfer')).map((b) => b.number); const l = all.map((p) => { const q = aged(s, p); if (stripped(s, c, p.name)) return q; const g = gearOf(s, c, p.number), w = g ? inherited(fitted(q), g) : worn.includes(p.number) ? fitted(q) : q; return w.implant && c === ours(s) && tuned(s, p.name) ? overclocked(w) : w; }).map((p) => (c === ours(s) && s.under?.papers && s.under.papers === p.name ? { ...p, from: CLUBS[c].land, papers: true as const } : p));
   // The name on the poster has left: the best of the nine takes it over.
   if (!l.some((p) => p.star)) { const sum = (p: Member) => Object.values(p.attr).reduce((n, v) => n + v, 0), best = l.slice(0, 9).reduce((a, b) => (sum(b) > sum(a) ? b : a)); l[l.indexOf(best)] = { ...best, star: true }; }
   return l;
@@ -82,7 +82,7 @@ export const WINDOW = [3, 4];
 export const isOpen = (s: Season): boolean => WINDOW.includes(s.day);
 /** The men for sale today, club by club. Each comes with the implant of his trade: without it, 1,500 credits bought nothing that could be measured. */
 export const market = (s: Season): { club: Club; man: Member; was: number }[] => (isOpen(s) ? WANTED.map((w, i) => ({ club: (i + 1) as Club, man: aged(s, w.man), was: w.was })).filter((q) => q.club !== ours(s) && !retired(s, q.man) && !endOf(s, q.man.name) && !s.buys.some((b) => b.deal === 'transfer' && b.number === q.man.number)) : []);
-export type Refusal = 'money' | 'done' | 'needless' | 'keeper' | 'gone' | 'hero' | 'quota' | 'over' | 'late';
+export type Refusal = 'money' | 'done' | 'needless' | 'keeper' | 'gone' | 'hero' | 'quota' | 'over' | 'late' | 'watched';
 /** Why this cannot be bought, or nothing when it can. */
 export function refusal(s: Season, c: Club, deal: Deal, number: number, out?: number): Refusal | undefined {
   const all = crew(s, c), p = all.find((q) => q.number === number), shape = s.men[c][number];
@@ -91,7 +91,7 @@ export function refusal(s: Season, c: Club, deal: Deal, number: number, out?: nu
     const i = all.findIndex((q) => q.number === out); if (out !== undefined && i <= 0) return i ? 'gone' : 'keeper'; if (i > 0 && deal === 'transfer' && all[i].star && !endOf(s, all[i].name)) return 'hero';
     if (i > 0 && all.filter((q) => local(q === all[i] ? on : q, CLUBS[c])).length < QUOTA.twelve) return 'quota';
   }
-  else if (!p) return 'gone'; else if (endOf(s, p.name)) return 'over'; else if (deal === 'heal') { if (!shape.miss) return 'needless'; if (shape.healed) return 'done'; if (rushed(s, c, p.name)) return 'late'; } else if (p.implant) return 'done';
+  else if (!p) return 'gone'; else if (endOf(s, p.name)) return 'over'; else if (deal === 'heal') { if (!shape.miss) return 'needless'; if (shape.healed) return 'done'; if (rushed(s, c, p.name)) return 'late'; } else if (stripped(s, c, p.name)) return 'watched'; else if (p.implant) return 'done';
   return s.purse[c] < PRICE[deal] ? 'money' : undefined;
 }
 /** Paid at once and for good. Nothing happens when it is refused. */

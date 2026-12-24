@@ -3,6 +3,8 @@ import { crew, known } from './purse';
 import { AGES, PRIME, ageOf, deeds, type Past } from './years';
 import { isBoy, leaving } from './relief';
 import { asking, fulfilled } from './tales';
+import { endOf } from './scars';
+import { sold } from './underworld';
 import type { Grudge } from './match';
 import type { Role, Squad } from './squads';
 
@@ -59,7 +61,7 @@ export interface Legend { name: string; club: Club; role: Role; year: number; ma
 export function legends(s: Season): Legend[] {
   if (!over(s)) return []; const now: Past = deeds(s), l: Legend[] = [], fresh = awards(s);
   for (const c of ALL) for (const p of crew(s, c)) {
-    if (!leaving(s, p) || asking(s)?.name === p.name) continue; const name = p.name!, stood = fulfilled(s, name), past = s.past?.[name] ?? [0, 0, 0], [m, g, b] = (now[name] ?? [0, 0, 0]).map((v, i) => v + past[i]), medals = [...(s.medals ?? []), ...fresh].filter((q) => q.name === name);
+    if (!leaving(s, p) || asking(s)?.name === p.name || (sold(s, p.name) && !endOf(s, p.name))) continue; /* Sold is not retired. */ const name = p.name!, stood = fulfilled(s, name), past = s.past?.[name] ?? [0, 0, 0], [m, g, b] = (now[name] ?? [0, 0, 0]).map((v, i) => v + past[i]), medals = [...(s.medals ?? []), ...fresh].filter((q) => q.name === name);
     if (medals.some((q) => !q.trophy) || medals.length >= HALL.others || g >= HALL.goals || b >= HALL.blows || stood) l.push({ name, club: c, role: p.role, year: yearOf(s), matches: m, goals: g, blows: b, medals: medals.map(({ trophy, year }) => ({ trophy, year: year + yearOf(s) - (s.year ?? 0) })), ...(stood && { stood }) });
   }
   return l;

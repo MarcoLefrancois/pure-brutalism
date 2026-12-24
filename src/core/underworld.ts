@@ -1,17 +1,21 @@
-import { ALL, foeOf, ours, over, side, mine, type Club, type Result, type Season } from './season';
+import { ALL, DAYS, foeOf, ours, over, side, mine, type Club, type Result, type Season } from './season';
 import { crew } from './purse';
 import { airOf } from './air';
 import { endOf } from './scars';
 import { LINE, roll, type Tone, type Trap } from './story';
 import { AGES } from './years';
-import { isBoy } from './relief';
+import { isBoy, leaving } from './relief';
 import { CLUBS, effect, local, type Attributes, type Member, type Squad } from './squads';
 import type { Grudge } from './match';
 
 /** What the league forbids, and how closely it looks. Only my club deals with these people. Rules only: no screen, no sound, no clock. */
 
 /** `scrutiny`: 0 to 100. `worn`: my men whose implant runs past what the league allows, by name. `fresh`: nobody has read their message yet. `dealt`: something was bought before the next match. */
-export interface Under { scrutiny: number; worn: string[]; fresh?: true; dealt?: true; /** Who is on Stims for the next match, by name. */ stim?: string; /** The man of the other club somebody is paid to carry off, by name. */ bounty?: string; /** The club whose locker room is in the papers, for the next match. */ leak?: Club; /** A man from abroad the league takes for one of ours, until the winter. */ papers?: string; /** What the league knew when I answered the trap question of the day. */ asked?: number }
+export interface Under { scrutiny: number; worn: string[]; fresh?: true; dealt?: true; /** Who is on Stims for the next match, by name. */ stim?: string; /** The man of the other club somebody is paid to carry off, by name. */ bounty?: string; /** The club whose locker room is in the papers, for the next match. */ leak?: Club; /** A man from abroad the league takes for one of ours, until the winter. */ papers?: string; /** What the league knew when I answered the trap question of the day. */ asked?: number; /** What the league has done about it this season, the first of them first. */ cases?: Case[]; /** Men whose implant was taken from them, by name: no clinic fits them again. */ seized?: string[] }
+/** `day`: the morning it came. `odds`: what they knew that morning. `name`: the man who pays for The Raid, or the one who wants to leave after The Scandal. `took`: what was in the sealed bag. `said`: my answer, or that I have read it. */
+export interface Case { kind: 'subpoena' | 'raid' | 'scandal'; day: number; odds: number; name?: string; took?: string; said?: 'yes' | 'no' }
+/** `pay` and `share`: The Subpoena, at least, and of what I have. `calm`: the gauge once it is settled. `after`: the gauge after the two others. `points`, `out`: off the table, and matches without the man. `heat`: between me and everybody, until the winter. `night`: what a Rivalry Night brings on top. `bond`: Team Chemistry. `hold`: more of it, if I keep a man who wants to leave. `fee`: what he brings if I do not. */
+export const LAW = { pay: 1200, share: 0.5, calm: 40, after: 60, points: 4, out: 2, heat: 90, night: 600, bond: 25, hold: 20, fee: 1500 };
 /** An implant he already wears, doing twice what it did, for better and for worse. `wear`: what the winter takes from him, times this. `scar`: how many times more a grave injury marks him. */
 export const PROTO = { price: 600, wear: 1.25, scar: 2 };
 /** For one match: all his breath, and no pain. But nothing warns him either: `end`, how often the injury he gets that evening is his last, at any age. All of them are grave. */
@@ -24,7 +28,7 @@ export const PAPERS = { price: 400 };
 /** `deal`: when an implant is touched. `match`: for each of them on the floor. `quiet`: given back after a match with neither. `winter`: what is left of it a season later. */
 export const SCRUTINY = { deal: 15, stim: 10, bounty: 12, leak: 8, papers: 15, match: 2, quiet: 5, winter: 0.5, most: 100 };
 /** From these on, the press asks, then the league comes. */
-export const STAGES = { press: 40, league: 75 };
+export const STAGES = { press: 40, league: 75, raid: 85, scandal: 95 };
 export type Stage = 'low' | 'press' | 'league';
 export const stage = (v: number): Stage => (v >= STAGES.league ? 'league' : v >= STAGES.press ? 'press' : 'low');
 
@@ -35,7 +39,7 @@ export function overclocked(p: Member): Member { const attr = { ...p.attr }, { g
 /** Is this man of club `c` on Stims for the match to come? */
 export const numb = (s: Pick<Season, 'under' | 'club'>, c: number, name = ''): boolean => c === ours(s) && !!s.under?.stim && s.under.stim === name;
 
-export type No = 'fresh' | 'money' | 'bare' | 'done' | 'today' | 'over' | 'keeper' | 'nobody' | 'local';
+export type No = 'fresh' | 'money' | 'bare' | 'done' | 'today' | 'over' | 'keeper' | 'nobody' | 'local' | 'banned';
 /** Why they will not touch this man, or nothing when they will. */
 export function barred(s: Season, number: number): No | undefined {
   const me = ours(s), p = crew(s, me).find((q) => q.number === number); if (!s.under || !p?.implant) return 'bare';
@@ -49,7 +53,7 @@ export function overclock(s: Season, number: number): boolean {
 /** Why they have nothing to inject into this man, or nothing when they do. */
 export function clean(s: Season, number: number): No | undefined {
   const me = ours(s), p = crew(s, me).find((q) => q.number === number), m = s.men[me][number]; if (!s.under || !p) return 'bare';
-  return endOf(s, p.name) ? 'over' : numb(s, me, p.name) ? 'done' : s.under.dealt ? 'today' : !m.miss && m.energy >= STIM.energy ? 'fresh' : s.purse[me] < STIM.price ? 'money' : undefined;
+  return endOf(s, p.name) ? 'over' : banned(s, me, p.name) ? 'banned' : numb(s, me, p.name) ? 'done' : s.under.dealt ? 'today' : !m.miss && m.energy >= STIM.energy ? 'fresh' : s.purse[me] < STIM.price ? 'money' : undefined;
 }
 /** Hurt or not, he can play the next match. What he has is still there the day after. */
 export function inject(s: Season, number: number): boolean {
@@ -97,15 +101,58 @@ export function speak(s: Season, t: Tone): void { const q = trap(s); if (t === '
 /** Do they print it? A silence too many, or a lie, drawn from the season's own chance. */
 export const burned = (s: Season): boolean => s.under?.asked !== undefined && (s.tone === 'Deflect' ? silences(s) >= SILENCE.length - 1 : roll(s.seed + s.day * 31 + 17)() * 100 < s.under.asked);
 
+const cases = (s: Pick<Season, 'under'>): Case[] => s.under?.cases ?? [];
+/** What the league wants from me this morning. */
+export const called = (s: Pick<Season, 'under'>): Case | undefined => cases(s).find((c) => !c.said);
+/** Everybody's enemy, from that day to the winter. */
+export const heel = (s: Pick<Season, 'under'>, day: number): boolean => cases(s).some((c) => c.kind === 'scandal' && c.day <= day);
+/** Points the league has taken from me. */
+export const docked = (s: Pick<Season, 'under'>): number => LAW.points * cases(s).filter((c) => c.kind === 'raid').length;
+export const banned = (s: Pick<Season, 'under' | 'club' | 'day'>, c: number, name = ''): boolean => c === ours(s) && cases(s).some((q) => q.kind === 'raid' && q.name === name && s.day >= q.day && s.day < q.day + LAW.out);
+/** He plays until the winter, then he is somebody else's. */
+export const sold = (s: Pick<Season, 'under'>, name = ''): boolean => cases(s).some((c) => c.kind === 'scandal' && c.said === 'no' && c.name === name);
+export const stripped = (s: Pick<Season, 'under' | 'club'>, c: number, name = ''): boolean => c === ours(s) && !!s.under?.seized?.includes(name);
+/** Team Chemistry lost to The Scandal. */
+export const shame = (s: Pick<Season, 'under' | 'club'>, c: number): number => (c === ours(s) ? cases(s).reduce((n, q) => n + (q.kind === 'scandal' ? LAW.bond + (q.said === 'yes' ? LAW.hold : 0) : 0), 0) : 0);
+export const fine = (s: Pick<Season, 'purse' | 'club'>): number => Math.max(LAW.pay, Math.ceil(s.purse[ours(s)] * LAW.share));
+
+const open = (s: Season, c: Omit<Case, 'day' | 'odds'>): void => { const u = s.under!; u.cases = [...(u.cases ?? []), { ...c, day: s.day, odds: u.scrutiny }]; };
+/** The man with something in him that no clinic fits, the name on the poster first. Then the one with false papers. Then whoever is on the poster: somebody has to answer for it. */
+function raid(s: Season): void {
+  const u = s.under!, l = crew(s, ours(s)).filter((p) => !endOf(s, p.name) && !banned(s, ours(s), p.name)), first = [...l].sort((a, b) => Number(a.role === 'Goalkeeper') - Number(b.role === 'Goalkeeper') || Number(!!b.star) - Number(!!a.star)), p = first.find((q) => q.proto) ?? first.find((q) => q.papers) ?? first[0];
+  open(s, { kind: 'raid', name: p.name!, ...(p.proto && { took: p.implant }) }); if (p.proto) { u.worn = u.worn.filter((n) => n !== p.name); u.seized = [...(u.seized ?? []), p.name!]; } u.scrutiny = LAW.after;
+  // Four points may cost the place in the final: whoever wanted to play it hurt has nothing to ask any more.
+  if (s.tales && !mine(s)) { s.tales = s.tales.filter((t) => t.said); if (!s.tales.length) delete s.tales; }
+}
+/** The best man who is not leaving anyway: the name on the poster, or the next one. */
+function wanted(s: Season): Member { const l = crew(s, ours(s)).filter((p) => !leaving(s, p) && p.role !== 'Goalkeeper'), sum = (p: Member) => Object.values(p.attr).reduce((n, v) => n + v, 0); return l.find((p) => p.star) ?? l.reduce((a, b) => (sum(b) > sum(a) ? b : a)); }
+/** The morning after: the league comes, or it does not. The Scandal breaks once a season. */
+export function summon(s: Season): void {
+  const u = s.under; if (!u || over(s) || u.scrutiny < STAGES.league) return;
+  if (u.scrutiny >= STAGES.scandal && !cases(s).some((c) => c.kind === 'scandal')) { open(s, { kind: 'scandal', name: wanted(s).name! }); u.scrutiny = LAW.after; } else if (u.scrutiny >= STAGES.raid) raid(s); else open(s, { kind: 'subpoena' });
+}
+/** The Subpoena: pay, or deny. The Raid: read. The Scandal: hold him, or let him go. */
+export function reply(s: Season, word: 'yes' | 'no'): void {
+  const c = called(s), u = s.under!; if (!c) return; const me = ours(s), cost = fine(s); c.said = c.kind === 'raid' ? 'yes' : c.kind === 'subpoena' && s.purse[me] < cost ? 'no' : word;
+  if (c.kind === 'scandal' && c.said === 'no') s.purse[me] += LAW.fee; if (c.kind !== 'subpoena') return;
+  if (c.said === 'yes') { s.purse[me] -= cost; u.scrutiny = LAW.calm; } else if (roll(s.seed + s.day * 31 + 23)() * 100 < c.odds) raid(s); else u.scrutiny = LAW.calm;
+}
+/** They believed me, this very morning. */
+export const believed = (s: Season): boolean => { const l = cases(s), c = l[l.length - 1]; return !!c && c.kind === 'subpoena' && c.said === 'no' && c.day === s.day; };
+
 /** The evening of a match. They write the first time I lose a man for long, or a Rivalry Night. After that, the league counts what it saw. */
 export function watched(s: Season, l: Result[]): void {
   const me = ours(s), r = l.find((q) => q.clubs.includes(me)), at = r?.clubs.indexOf(me) as 0 | 1 | undefined, u = s.under;
   if (!u) { if (r && (r.hurt.some((h) => h.team === at && h.grave) || (r.score[at!] < r.score[1 - at!] && airOf(s, r.clubs, r.day, r.said?.tone).heat > LINE))) s.under = { scrutiny: 0, worn: [], fresh: true }; return; }
   const on = r ? crew(s, me).filter((p) => p.proto && p.number in r.spent[at!]).length : 0; more(u, on ? on * SCRUTINY.match : u.dealt || !r ? 0 : -SCRUTINY.quiet); if (r?.said?.tone === 'Deflect') more(u, -hush(silences(s))); delete u.asked; delete u.dealt; delete u.stim; delete u.bounty; delete u.leak;
 }
-/** The league forgets half of it over the winter. `n`: the new season, whose men are known. */
-export function thaw(s: Season, n: Season): void { if (s.under) { n.under = { scrutiny: Math.floor(s.under.scrutiny * SCRUTINY.winter), worn: s.under.worn, ...(s.under.fresh && { fresh: true as const }) }; n.under.worn = crew(n, ours(n)).filter((p) => p.proto).map((p) => p.name!); } }
+/** Before anybody leaves or stays: what was taken is not in the new season either. */
+export function strip(s: Season, n: Season): void { if (s.under?.seized) n.under = { scrutiny: 0, worn: [], seized: s.under.seized }; }
+/** The league forgets half of it over the winter, unless it was about to come. `n`: the new season, whose men are known. */
+export function thaw(s: Season, n: Season): void { if (s.under) { n.under = { scrutiny: s.under.scrutiny >= STAGES.league ? s.under.scrutiny : Math.floor(s.under.scrutiny * SCRUTINY.winter), worn: s.under.worn, ...(s.under.seized && { seized: s.under.seized }), ...(s.under.fresh && { fresh: true as const }) }; n.under.worn = crew(n, ours(n)).filter((p) => p.proto).map((p) => p.name!); const here = new Set(crew(n, ours(n)).map((p) => p.name)), kept = n.under.seized?.filter((v) => here.has(v)); if (kept?.length) n.under.seized = kept; else delete n.under.seized; } }
 /** A file from the shelf: a gauge that can be, and men who exist, once each. */
 export function shady(s: Season): boolean {
-  const u = s.under; if (s.tone === 'Deflect' && u?.asked === undefined) return false; if (u === undefined) return true; const real = (v: unknown) => typeof v === 'string' && (Object.hasOwn(AGES, v) || isBoy(v)); return !!u && Number.isInteger(u.scrutiny) && u.scrutiny >= 0 && u.scrutiny <= SCRUTINY.most && Array.isArray(u.worn) && new Set(u.worn).size === u.worn.length && u.worn.every(real) && [u.fresh, u.dealt].every((v) => v === undefined || v === true) && [u.stim, u.bounty].every((v) => v === undefined || (u.dealt === true && real(v))) && (u.leak === undefined || (u.dealt === true && ALL.includes(u.leak) && u.leak !== ours(s))) && (u.papers === undefined || real(u.papers)) && (u.asked === undefined || (Number.isInteger(u.asked) && u.asked >= STAGES.press && u.asked <= SCRUTINY.most && !!s.tone));
+  const u = s.under; if (s.tone === 'Deflect' && u?.asked === undefined) return false; if (u === undefined) return true; const real = (v: unknown) => typeof v === 'string' && (Object.hasOwn(AGES, v) || isBoy(v)); return !!u && Number.isInteger(u.scrutiny) && u.scrutiny >= 0 && u.scrutiny <= SCRUTINY.most && Array.isArray(u.worn) && new Set(u.worn).size === u.worn.length && u.worn.every(real) && [u.fresh, u.dealt].every((v) => v === undefined || v === true) && [u.stim, u.bounty].every((v) => v === undefined || (u.dealt === true && real(v))) && (u.leak === undefined || (u.dealt === true && ALL.includes(u.leak) && u.leak !== ours(s))) && (u.papers === undefined || real(u.papers)) && (u.seized === undefined || (Array.isArray(u.seized) && !!u.seized.length && new Set(u.seized).size === u.seized.length && u.seized.every(real)))
+    && (u.cases === undefined || (Array.isArray(u.cases) && u.cases.filter((c) => c?.kind === 'scandal').length < 2 && u.cases.every((c, i, l) => !!c && ['subpoena', 'raid', 'scandal'].includes(c.kind) && Number.isInteger(c.day) && c.day > 0 && c.day <= Math.min(s.day, DAYS) && (!i || c.day >= l[i - 1].day) && Number.isInteger(c.odds) && c.odds >= STAGES.league && c.odds <= SCRUTINY.most && (c.kind === 'subpoena' ? c.name === undefined : real(c.name)) && (c.took === undefined || (c.kind === 'raid' && typeof c.took === 'string')) && (c.said === 'yes' || c.said === 'no' || (c.said === undefined && i === l.length - 1 && c.day === s.day)))))
+    && (u.asked === undefined || (Number.isInteger(u.asked) && u.asked >= STAGES.press && u.asked <= SCRUTINY.most && !!s.tone));
 }

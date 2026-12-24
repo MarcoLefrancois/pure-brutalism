@@ -1,12 +1,15 @@
-import { hypeOf } from '../src/core/air';
+import { heatOf, hypeOf } from '../src/core/air';
 import { describe, expect, it } from 'vitest';
-import { PRINTED, SILENCE, burned, silences, speak, trap, BOUNTY, LEAK, PAPERS, PROTO, SCRUTINY, STIM, barred, clean, hire, hunter, inject, leak, overclock, quiet, safe, settled, smuggle, stage, type Under } from '../src/core/underworld';
+import { LAW, banned, believed, called, docked, fine, heel, reply, shame, sold, stripped, summon, PRINTED, SILENCE, burned, silences, speak, trap, BOUNTY, LEAK, PAPERS, PROTO, SCRUTINY, STIM, barred, clean, hire, hunter, inject, leak, overclock, quiet, safe, settled, smuggle, stage, type Under } from '../src/core/underworld';
 import { buy, crew, market, offer, refusal } from '../src/core/purse';
 import { winter } from '../src/core/years';
+import { bill } from '../src/core/purse';
+import { chemistry } from '../src/core/bond';
+import { legends } from '../src/core/awards';
 import { choose, waiting } from '../src/core/relief';
 import { effect } from '../src/core/squads';
 import { play } from '../src/core/session';
-import { ALL, QUOTA, RETURN, feud, bout, close, enter, foeOf, kickOff, locals, isFinal, mine, next, over, propose, revive, sheet, side, start, states, today, type Season, type Sheet } from '../src/core/season';
+import { ALL, QUOTA, RETURN, feud, bout, close, enter, foeOf, kickOff, locals, isFinal, mine, next, over, propose, revive, sheet, side, start, states, table, allowed, today, type Season, type Sheet } from '../src/core/season';
 
 const nine = Object.fromEntries(Array.from({ length: 9 }, (_, i) => [i + 1, 50])), score = (o: Partial<Sheet> = {}): Sheet => ({ ...sheet(), score: [10, 0], goals: [1, 0], spent: [nine, nine], ...o });
 const day = (s: Season, o: Partial<Sheet> = {}): Season => { if (mine(s)) { enter(s, score(o), true); close(s, ...(isFinal(s) ? [] : [score(), score()])); } else close(s, score()); return s; };
@@ -31,7 +34,7 @@ describe('the terminal', () => {
 describe('the scrutiny', () => {
   it('rises with every overclocked man on the floor, and falls when there is none', () => {
     const s = open(); overclock(s, 8); day(s); expect(s.under!.scrutiny).toBe(SCRUTINY.deal + SCRUTINY.match); const { 8: _, ...without } = nine; day(s, { spent: [without, nine] }); expect(s.under!.scrutiny).toBe(SCRUTINY.deal + SCRUTINY.match - SCRUTINY.quiet);
-    s.under!.scrutiny = 99; day(s); expect(s.under!.scrutiny).toBe(100); s.under = { scrutiny: 2, worn: [] }; day(s); expect(s.under.scrutiny).toBe(0);
+    s.under!.scrutiny = 99; day(s); expect(called(s)!.odds).toBe(SCRUTINY.most); s.under = { scrutiny: 2, worn: [] }; day(s); expect(s.under.scrutiny).toBe(0);
   });
   it('is halved by the winter, and the implant is still open', () => {
     const s = open(); overclock(s, 8); while (!over(s)) day(s); const v = s.under!.scrutiny, n = next(s, 2); for (let r = waiting(n); r; r = waiting(n)) choose(n, r, r.number); expect(n.under).toEqual({ scrutiny: Math.floor(v / 2), worn: ['Mercer'] }); expect(man(n, 8).proto).toBe(true); same(n);
@@ -96,14 +99,55 @@ describe('a press that knows something', () => {
     const t = morning(50); t.purse[0] = 9000; const man = crew(t, 0).find((p) => p.from !== 'Britain')!; t.day = 7; smuggle(t, man.number); expect(trap(t)!.ask).toContain(man.name!);
   });
   it('lets silence calm the league, less and less, then prints what it has', () => {
-    const s = morning(90), falls: number[] = [], printed: boolean[] = []; for (let i = 0; i < 4; i++) { speak(s, 'Deflect'); same(s); expect(silences(s)).toBe(i); s.under!.dealt = true; const was = s.under!.scrutiny, hype = hypeOf(s, 0); day(s); const r = s.results.filter((q) => q.said).pop()!; falls.push(was - s.under!.scrutiny); printed.push(!!r.said!.burned); expect(r.said!.kept).toBe(false); expect(r.said!.line).toContain('NOT A WORD'); expect(s.under!.asked).toBeUndefined(); same(s); void hype; }
+    const s = morning(74), falls: number[] = [], printed: boolean[] = []; for (let i = 0; i < 4; i++) { speak(s, 'Deflect'); same(s); expect(silences(s)).toBe(i); s.under!.dealt = true; const was = s.under!.scrutiny, hype = hypeOf(s, 0); day(s); const r = s.results.filter((q) => q.said).pop()!; falls.push(was - s.under!.scrutiny); printed.push(!!r.said!.burned); expect(r.said!.kept).toBe(false); expect(r.said!.line).toContain('NOT A WORD'); expect(s.under!.asked).toBeUndefined(); same(s); void hype; }
     expect(falls).toEqual([10, 5, 0, 0]); expect(printed).toEqual([false, false, true, true]);
   });
-  it('starts the count again once I have said something', () => { const s = morning(90); for (const t of ['Deflect', 'Deflect', 'Cocky'] as const) { speak(s, t); day(s); } expect(silences(s)).toBe(0); expect(trap(s)!.fall).toBe(SILENCE[0]); });
+  it('starts the count again once I have said something', () => { const s = morning(74); for (const t of ['Deflect', 'Deflect', 'Cocky'] as const) { speak(s, t); day(s); } expect(silences(s)).toBe(0); expect(trap(s)!.fall).toBe(SILENCE[0]); });
   it('finds a lie out as often as it said, and the crowd pays for it', () => {
     const base = morning(60); let n = 0; for (let seed = 0; seed < 600; seed++) if (burned({ ...base, seed, tone: 'Cocky', under: { scrutiny: 60, worn: [], asked: 60 } } as Season)) n++; expect(n / 600).toBeGreaterThan(0.54); expect(n / 600).toBeLessThan(0.66);
     const s = morning(60); speak(s, 'Respectful'); day(s); const t = structuredClone(s), at = (q: Season) => q.results.filter((r) => r.said).pop()!.said!; at(s).burned = true; delete at(t).burned; expect(hypeOf(t, 0) - hypeOf(s, 0)).toBe(PRINTED); expect(hypeOf(t, 1)).toBe(hypeOf(s, 1)); same(s);
   });
   it('keeps the odds I was shown, whatever I do afterwards', () => { const s = morning(41); speak(s, 'Cocky'); s.purse[0] = 9000; leak(s); expect(s.under!.asked).toBe(41); same(s); });
   it('is not fooled by a file', () => { for (const [tone, asked] of [['Deflect', undefined], ['Deflect', 12], [undefined, 50], ['Cocky', 101]] as const) { const s = morning(50); if (tone) s.tone = tone; if (asked) s.under!.asked = asked; expect(revive(JSON.stringify(s))).toBeUndefined(); } });
+});
+
+/** Mercer wears a prototype, four days are played, and the league knows `v`. */
+const knock = (v: number, seed = 1): Season => { const s = open(seed); overclock(s, 8); for (let i = 0; i < 4; i++) day(s); delete s.tales; s.under!.cases = undefined; delete s.under!.cases; s.under!.scrutiny = v; if (!s.under!.worn.length) s.under!.worn = ['Mercer']; delete s.under!.seized; s.purse[0] = 5000; summon(s); return s; };
+const mineOf = (s: Season) => table(s).find((r) => r.club === 0)!.points;
+describe('the league', () => {
+  it('comes the morning after, for what it knows', () => {
+    expect(called(knock(74))).toBeUndefined(); expect(called(knock(75))).toMatchObject({ kind: 'subpoena', day: 4, odds: 75 }); expect(called(knock(84))!.kind).toBe('subpoena'); expect(called(knock(85))!.kind).toBe('raid'); expect(called(knock(94))!.kind).toBe('raid'); expect(called(knock(95))!.kind).toBe('scandal');
+    const s = open(); s.under!.scrutiny = 90; day(s); expect(called(s)).toMatchObject({ day: 1 }); same(s); for (const v of [75, 85, 95]) same(knock(v)); const clean0 = start(1); day(clean0); expect(called(clean0)).toBeUndefined();
+  });
+  it('takes half of what I have, and never less than its price', () => {
+    const s = knock(80); expect(fine(s)).toBe(2500); reply(s, 'yes'); expect(s.purse[0]).toBe(2500); expect(s.under!.scrutiny).toBe(LAW.calm); expect(called(s)).toBeUndefined(); expect(docked(s)).toBe(0); same(s);
+    const t = knock(80); t.purse[0] = 1500; expect(fine(t)).toBe(LAW.pay); reply(t, 'yes'); expect(t.purse[0]).toBe(300);
+    const u = knock(80); u.purse[0] = LAW.pay - 1; reply(u, 'yes'); expect(u.purse[0]).toBe(LAW.pay - 1); expect(u.under!.cases![0].said).toBe('no');
+  });
+  it('sees through a denial as often as it said', () => {
+    const base = knock(80); let raids = 0; for (let seed = 0; seed < 600; seed++) { const s = structuredClone(base); s.seed = seed; reply(s, 'no'); expect(s.purse[0]).toBe(5000); if (called(s)?.kind === 'raid') { raids++; expect(s.under!.scrutiny).toBe(LAW.after); } else { expect(believed(s)).toBe(true); expect(s.under!.scrutiny).toBe(LAW.calm); } } expect(raids / 600).toBeGreaterThan(0.74); expect(raids / 600).toBeLessThan(0.86);
+  });
+  it('seizes the implant for good, suspends the man for two matches and takes four points', () => {
+    const was = knock(74), s = knock(90), had = mineOf(was); expect(called(s)).toMatchObject({ kind: 'raid', name: 'Mercer', took: man(was, 8).implant }); expect(mineOf(s)).toBe(had - LAW.points); expect(man(s, 8).implant).toBeUndefined(); expect(man(s, 8).proto).toBeUndefined(); expect(refusal(s, 0, 'fit', 8)).toBe('watched'); expect(buy(s, 0, 'fit', 8)).toBe(false);
+    for (let i = 0; i < LAW.out; i++) { expect(banned(s, 0, 'Mercer')).toBe(true); expect(states(s, 0)[8]).toBe('banned'); expect(propose(s, 0)).not.toContain(8); expect(allowed(s, 0, [1, 2, 3, 4, 5, 6, 7, 8, 9])).toBe(false); reply(s, 'yes'); s.under!.scrutiny = 0; day(s); same(s); } expect(banned(s, 0, 'Mercer')).toBe(false); expect(states(s, 0)[8]).not.toBe('banned'); expect(stripped(s, 0, 'Mercer')).toBe(true); expect(docked(s)).toBe(LAW.points);
+  });
+  it('finds somebody to answer for it, even with nothing to seize', () => { const s = start(1); for (let i = 0; i < 4; i++) day(s); delete s.tales; s.under = { scrutiny: 90, worn: [] }; summon(s); const c = called(s)!; expect(c.kind).toBe('raid'); expect(c.took).toBeUndefined(); expect(s.under.seized).toBeUndefined(); expect(banned(s, 0, c.name)).toBe(true); same(s); });
+  it('makes me the enemy of everybody until the winter, once a season', () => {
+    const s = knock(97), c = called(s)!, day0 = s.day; expect(s.under!.scrutiny).toBe(LAW.after); const free = structuredClone(s); delete free.under!.cases; const foe = foeOf(s); expect(heatOf(s, 0, foe, day0)).toBeGreaterThanOrEqual(LAW.heat); expect(heatOf(s, 1, 2, day0)).toBe(heatOf(free, 1, 2, day0)); expect(heel(s, day0 - 1)).toBe(false); expect(shame(s, 0)).toBe(LAW.bond); expect(shame(s, 1)).toBe(0); const on = propose(s, 0); expect(chemistry(s, 0, on)).toBe(Math.max(0, chemistry(free, 0, on) - LAW.bond));
+    reply(s, 'yes'); expect(shame(s, 0)).toBe(LAW.bond + LAW.hold); expect(sold(s, c.name)).toBe(false); same(s); s.under!.scrutiny = 99; summon(s); expect(called(s)!.kind).toBe('raid'); same(s);
+  });
+  it('fills my purse on a Rivalry Night, and nobody else gets a thing', () => {
+    const s = knock(97), purse = s.purse[0]; reply(s, 'no'); expect(s.purse[0]).toBe(purse + LAW.fee); day(s); const r = s.results.filter((q) => q.clubs.includes(0)).pop()!, at = r.clubs[0] === 0 ? 0 : 1; expect(bill(r, at, { hype: 50, heat: 90 }, true).filter(([k]) => k === 'heel')).toEqual([['heel', 1, LAW.night]]); expect(bill(r, at, { hype: 50, heat: 70 }, true).some(([k]) => k === 'heel')).toBe(false); expect(bill(r, at, { hype: 50, heat: 90 }).some(([k]) => k === 'heel')).toBe(false);
+  });
+  it('sends the man I sold away in the winter, and not to the Hall of Fame', () => {
+    const s = knock(97), name = called(s)!.name!; reply(s, 'no'); s.medals = [{ trophy: 0, year: 0, name, club: 0 } as never]; expect(crew(s, 0).some((p) => p.name === name)).toBe(true); while (!over(s)) { day(s); delete s.tales; s.under!.scrutiny = 0; } expect(legends(s).some((l) => l.name === name)).toBe(false); delete s.medals; const n = next(s, 2); expect(n.under!.cases).toBeUndefined(); while (waiting(n)) choose(n, waiting(n)!, waiting(n)!.number); expect(crew(n, 0).some((p) => p.name === name)).toBe(false); same(n);
+  });
+  it('does not close a file it was about to open, and never gives an implant back', () => {
+    const s = knock(90); reply(s, 'yes'); while (!over(s)) { day(s); delete s.tales; s.under!.scrutiny = 0; } const t = structuredClone(s); s.under!.scrutiny = 80; t.under!.scrutiny = 60; const n = next(s, 2); expect(n.under!.scrutiny).toBe(80); expect(next(t, 2).under!.scrutiny).toBe(30); if (crew(n, 0).some((p) => p.name === 'Mercer')) { expect(n.under!.seized).toEqual(['Mercer']); expect(man(n, 8).implant).toBeUndefined(); } same(n);
+  });
+  it('answers for me if I play on without a word', () => { const s = knock(80); day(s); expect(s.under!.cases![0].said).toBe('yes'); expect(called(s)).toBeUndefined(); same(s); });
+  it('is not fooled by a file', () => {
+    const bad = (f: (s: Season) => void, v = 80) => { const s = knock(v); f(s); expect(revive(JSON.stringify(s))).toBeUndefined(); };
+    bad((s) => { s.under!.cases![0].day = 9; }); bad((s) => { s.under!.cases![0].kind = 'fair' as never; }); bad((s) => { s.under!.cases![0].odds = 20; }); bad((s) => { s.under!.cases![0].day = 2; }); bad((s) => { s.under!.cases![0].name = 'Nobody'; }, 97); bad((s) => { s.under!.seized = ['Nobody']; }, 90); bad((s) => { s.under!.seized = []; }); bad((s) => { reply(s, 'yes'); s.under!.cases!.push({ ...s.under!.cases![0] }); }, 97);
+  });
 });
