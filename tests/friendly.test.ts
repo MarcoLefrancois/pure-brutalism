@@ -1,0 +1,26 @@
+import { describe, expect, it } from 'vitest';
+import { changes, dressed, room, spent, STAKE } from '../src/core/friendly';
+import { createMatch } from '../src/core/match';
+import { buy, crew, offer, PRICE, refusal } from '../src/core/purse';
+import { ALL, propose, type Club } from '../src/core/season';
+import { play } from '../src/core/session';
+import { CLUBS } from '../src/core/squads';
+
+const geared = (l: { implant?: string }[]) => l.filter((p) => p.implant).length;
+
+describe('the locker room of a single match', () => {
+  it('changes nothing when nothing was touched: the very clubs of before', () => { for (const me of ALL) for (const foe of ALL) if (me !== foe) { const [a, b] = dressed(room(1, me), foe); expect(a).toBe(CLUBS[me]); expect(b).toBe(CLUBS[foe]); } });
+  it('is not fooled by the usual nine picked by hand', () => { const s = room(2, 0); s.nine = propose(s, 0); expect(changes(s)).toBe(0); expect(dressed(s, 1)[0]).toBe(CLUBS[0]); });
+  it('sends out the nine I picked, and the man left out waits on the bench', () => {
+    const s = room(3, 0), usual = propose(s, 0), sub = crew(s, 0).find((p) => !usual.includes(p.number))!, off = crew(s, 0).find((p) => p.role === sub.role && usual.includes(p.number))!; s.nine = usual.map((n) => (n === off.number ? sub.number : n));
+    const [a, b] = dressed(s, 1); expect(changes(s)).toBe(1); expect(a.members.map((p) => p.number)).toEqual(s.nine); expect(a.bench!.map((p) => p.number)).toContain(off.number); expect(geared(b.members)).toBe(0); expect(spent(s)).toBe(0);
+  });
+  it('gives the other club what I spend, and no more', () => {
+    for (const me of ALL) { const foe = ((me + 1) % 6) as Club, s = room(4, me), [x, y] = crew(s, me).slice(1); expect(buy(s, me, 'fit', x.number)).toBe(true); expect(geared(dressed(s, foe)[1].members)).toBe(1); expect(buy(s, me, 'fit', y.number)).toBe(true); const [a, b] = dressed(s, foe); expect(geared(a.members)).toBe(2); expect(geared(b.members)).toBe(2); expect(refusal(s, me, 'fit', crew(s, me)[3].number)).toBe('money'); expect(spent(s)).toBe(2 * PRICE.fit); }
+  });
+  it('has a man without a club for everybody, and he plays', () => {
+    for (const me of ALL) for (const seed of [5, 6, 7]) { const s = room(seed, me), on = offer(s)!, out = crew(s, me).slice(1, 9).find((p) => !p.star && !refusal(s, me, 'sign', on.number, p.number))!; expect(buy(s, me, 'sign', on.number, out.number)).toBe(true); expect(s.purse[me]).toBe(STAKE - PRICE.sign); const [a] = dressed(s, ((me + 2) % 6) as Club); expect([...a.members, ...a.bench!].map((p) => p.name)).toContain(on.name); expect([...a.members, ...a.bench!].map((p) => p.name)).not.toContain(out.name); }
+  });
+  it('leaves the room as it was, so that the next match starts from the same', () => { const s = room(8, 3); buy(s, 3, 'fit', crew(s, 3)[1].number); const before = JSON.stringify(s); dressed(s, 0); expect(JSON.stringify(s)).toBe(before); expect(dressed(s, 0)).toEqual(dressed(s, 0)); });
+  it('plays to the end', () => { const s = room(9, 0); buy(s, 0, 'fit', 8); const m = createMatch(9, dressed(s, 1)); while (m.phase !== 'over') play(m); expect(m.squads[0].members.find((p) => p.number === 8)!.implant).toBeTruthy(); });
+});
