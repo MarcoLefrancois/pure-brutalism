@@ -447,6 +447,7 @@ function board(): void {
   const right = attackDir(match, 0) === 1;
   put('score-a', String(match.score[0])); put('score-b', String(match.score[1]));
   put('clock', `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`); put('half', ['1st half', '2nd half', 'Overtime'][match.half - 1]);
+  stage.score([$('name-a').textContent!, $('name-b').textContent!], [match.score[0], match.score[1]], shown.clock, shown.half);
   match.breakers.forEach((h, i) => { const el = $(`br${i}`); el.dataset.team = String(h); el.style.setProperty('--left', h < 0 ? '1' : (match.springs[i] / BREAKER.holds).toFixed(2)); });
   // Shown only while one is held. Of three breakers, one club at most holds two.
   const power = $('power'), idle = match.breakers.every((h) => h < 0), lead = ([0, 1] as const).find((t) => heldBy(match, t) > 1); if (power.hidden !== idle) power.hidden = idle;
