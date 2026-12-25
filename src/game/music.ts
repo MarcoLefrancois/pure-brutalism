@@ -4,8 +4,8 @@ export interface Song { file: string; from: number; lasts: number; level: number
 export const SONGS = {
   /** The Cascade: it opens with its voice, then turns without end on 16 bars that have none. */
   title: { file: 'cascade.m4a', from: 1833120 / 48000 + 0.15, lasts: 1554131 / 48000, level: 1, opens: true },
-  /** Gridlock, its base alone: drums and machines, without the guitars or the bass. Well behind the blows: 0.5 was too loud (Marco, 2026-12-25). */
-  match: { file: 'gridlock-base.m4a', from: 0.5, lasts: 1526923 / 48000, level: 0.35 },
+  /** Gridlock, its base alone: drums and machines, without the guitars or the bass. Well behind the blows: 0.5 and 0.35 were too loud (Marco, 2026-12-25). */
+  match: { file: 'gridlock-base.m4a', from: 0.5, lasts: 1526923 / 48000, level: 0.25 },
 } as const satisfies Record<string, Song>;
 export type Tune = keyof typeof SONGS;
 
