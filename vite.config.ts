@@ -8,5 +8,6 @@ const build = `${git('rev-parse', '--short', 'HEAD') || 'unknown'}${git('status'
 export default defineConfig({
   base: './', define: { __BUILD__: JSON.stringify(build) },
   // Some rules are proved on whole matches: on a busy machine they need more than the usual five seconds.
-  test: { testTimeout: 60_000 },
+  // One style sheet is read by a test (tests/compass.test.ts): without this it would come empty.
+  test: { testTimeout: 60_000, css: { include: [/season\.css/] } },
 });
