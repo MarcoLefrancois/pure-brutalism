@@ -1,13 +1,16 @@
 import type { Save } from '../core/match';
 import { cast, hall, TAKES, type Cast } from './foundry';
 import type { Club } from './houses';
-/** All sound is synthesised: no recording, nothing borrowed. Heavy ones are cast in `foundry.ts`, the rest is built live here. Three layers per impact (see the audio sheet). */
+import { LOOPS, STAND_DRUMS, type Loop } from './samples';
+/** Sound is synthesised, except the few files of `samples.ts`, made from the game's own songs. Nothing borrowed. Heavy ones are cast in `foundry.ts`, the rest is built live here. Three layers per impact (see the audio sheet). */
 /** Plate modes: [Hz, level]. Deliberately not multiples of one another, which is what makes them sound like steel. */
 const STEEL = [[187, 0.13], [311, 0.15], [494, 0.12], [743, 0.075], [1097, 0.035]] as const;
 /** What each hall answers to a goal. The first is the boiler's own horn. */
 const HORNS: Record<Club, Cast> = { BOILERMEN: 'goal', ANVIL: 'goalAnvil', IRONPORT: 'goalIronport', VESPERA: 'goalVespera', VALKYRION: 'goalValkyrion', TARRAGONA: 'goalTarragona' };
 /** What a hall never stops doing, under the crowd: rain on plate, a hum in the steel, wind under the ice, metal running. Kept low: one hears it when the stand is quiet. */
 const BEDS: Partial<Record<Club, [BiquadFilterType, hz: number, q: number, level: number]>> = { IRONPORT: ['bandpass', 2700, 0.4, 0.014], VESPERA: ['bandpass', 100, 9, 0.16], VALKYRION: ['bandpass', 430, 4, 0.022], TARRAGONA: ['lowpass', 85, 1, 0.16] };
+/** How loud each loop turns. `lively` goes through the swell of the crowd, `ball` follows the speed of the ball. */
+const LEVELS: Record<Loop, number> = { calm: 0.05, lively: 1.5, foundry: 0.06, ball: 0.27 };
 const SATURATION = Float32Array.from({ length: 1025 }, (_, i) => Math.tanh((i / 512 - 1) * 2.4));
 
 export class Sound {
@@ -33,8 +36,8 @@ export class Sound {
   private club: Club = 'BOILERMEN'; private readonly rooms = new Map<string, AudioBuffer>(); private bed!: GainNode; private under!: BiquadFilterNode;
   /** The match moves to the hall of this club: its echo, its horn, what it hums. */
   place(club: Club): void {
-    if (club === this.club) return; this.club = club; if (!this.ctx) return; this.settle(); const b = BEDS[club], t = this.ctx.currentTime;
-    if (b) { this.under.type = b[0]; this.under.frequency.value = b[1]; this.under.Q.value = b[2]; } this.bed.gain.setTargetAtTime(b?.[3] ?? 0, t, 0.4);
+    if (club === this.club) return; this.club = club; if (!this.ctx) return; this.settle(); const b = this.loops.foundry && club === 'TARRAGONA' ? undefined : BEDS[club], t = this.ctx.currentTime;
+    if (b) { this.under.type = b[0]; this.under.frequency.value = b[1]; this.under.Q.value = b[2]; } this.bed.gain.setTargetAtTime(b?.[3] ?? 0, t, 0.4); this.loops.foundry?.gain.setTargetAtTime(club === 'TARRAGONA' ? LEVELS.foundry : 0, t, 0.4);
   }
   private settle(): void { const r = this.rooms.get(this.club); if (r && this.echo.buffer !== r) this.echo.buffer = r; }
 
@@ -58,10 +61,25 @@ export class Sound {
     const crowd = c.createBufferSource(); crowd.buffer = this.noise; crowd.loop = true;
     const lp = c.createBiquadFilter(); lp.type = 'bandpass'; lp.frequency.value = 380; lp.Q.value = 0.7;
     this.crowd = c.createGain(); this.crowd.gain.value = 0.022; this.stand = c.createBiquadFilter(); this.stand.type = 'lowpass'; this.stand.frequency.value = 18000; this.stand.Q.value = 0.3;
-    crowd.connect(lp).connect(this.crowd).connect(this.stand).connect(this.master); crowd.start();
+    crowd.connect(lp); lp.connect(this.crowd).connect(this.stand).connect(this.master); crowd.start();
     this.under = c.createBiquadFilter(); this.bed = c.createGain(); this.bed.gain.value = 0; crowd.connect(this.under).connect(this.bed).connect(this.stand);
+    this.loaded = this.load(c, lp);
     if (into) this.furnish('BOILERMEN', hall(c.sampleRate));
     else { const w = new Worker(new URL('./foundry.worker.ts', import.meta.url), { type: 'module' }); w.onmessage = (e: MessageEvent<{ key: string; waves: Float32Array[] }>) => { if (e.data.key.startsWith('hall ')) this.furnish(e.data.key.slice(5), e.data.waves); else this.waves.set(e.data.key, e.data.waves); }; w.postMessage(c.sampleRate); }
+  }
+  /** Settles once the files are in, or known to be missing. The game does not wait for it. */
+  loaded: Promise<void> = Promise.resolve();
+  private loops: Partial<Record<Loop, GainNode>> = {};
+  private async load(c: BaseAudioContext, hiss: AudioNode): Promise<void> {
+    const get = async (file: string): Promise<AudioBuffer | undefined> => { try { const r = await fetch(`${import.meta.env.BASE_URL}sounds/${file}`); return r.ok ? await c.decodeAudioData(await r.arrayBuffer()) : undefined; } catch { return undefined; } };
+    const turn = (name: Loop, b: AudioBuffer, level: number, out: AudioNode) => { const s = c.createBufferSource(), g = c.createGain(); s.buffer = b; s.loop = true; g.gain.value = level; s.connect(g).connect(out); s.start(); this.loops[name] = g; };
+    const names = Object.keys(LOOPS) as Loop[], [beds, drums] = await Promise.all([Promise.all(names.map((n) => get(LOOPS[n]))), Promise.all(STAND_DRUMS.map(get))]), of = (n: Loop) => beds[names.indexOf(n)];
+    drums.forEach((b, i) => { if (b) this.buffers.set(`drums${i}`, b); });
+    const calm = of('calm'), lively = of('lively'), foundry = of('foundry'), ball = of('ball');
+    // Voices take the place of the filtered noise, all or nothing.
+    if (calm && lively) { hiss.disconnect(); turn('calm', calm, LEVELS.calm, this.stand); turn('lively', lively, LEVELS.lively, this.crowd); }
+    if (foundry) { const here = this.club === 'TARRAGONA'; turn('foundry', foundry, here ? LEVELS.foundry : 0, this.stand); if (here) this.bed.gain.setTargetAtTime(0, c.currentTime, 0.4); }
+    if (ball) { this.rolling?.disconnect(); turn('ball', ball, 0, this.master); this.rolling = this.loops.ball; }
   }
   /** The shock takes the whole foreground: the stand loses its top end, then it all comes back at once. */
   private rolling?: GainNode;
@@ -209,7 +227,7 @@ export class Sound {
   /** The pack wakes: the drums of the terrace, and the whole stand on the last stroke. */
   /** A full house before the whistle. */
   packed(): void { if (!this.ctx) return; this.hit('roar', 0.45, { crowd: true, wet: 0.4 }); this.cheer(0.2, 3); }
-  rally(): void { if (!this.ctx) return; this.hit('drums', 0.85, { wet: 0.4 }); this.cheer(0.14, 2.4); }
+  rally(): void { if (!this.ctx) return; this.hit('drums', 1.1, { wet: 0.4 }); this.cheer(0.14, 2.4); }
   /** Heavy Impact: something big gives way a moment after the hit. */
   press(near: number): void { if (near >= 0.08) this.hit('quake', 0.95 * near, { at: 0.05, wet: 0.35 }); }
   /** Gloves on a steel ball: a flat slap when held, a hollow punch when beaten away. */
@@ -228,7 +246,7 @@ export class Sound {
       if (level <= 0) return; const s = this.ctx.createBufferSource(), f = this.ctx.createBiquadFilter(); s.buffer = this.noise; s.loop = true; s.playbackRate.value = 0.35; f.type = 'lowpass'; f.frequency.value = 230; f.Q.value = 3;
       this.rolling = this.ctx.createGain(); this.rolling.gain.value = 0; s.connect(f).connect(this.rolling).connect(this.master); s.start();
     }
-    this.rolling.gain.setTargetAtTime(level * 0.5, t, 0.04);
+    this.rolling.gain.setTargetAtTime(level * (this.loops.ball ? LEVELS.ball : 0.5), t, this.loops.ball ? 0.12 : 0.04);
   }
   /** A boot taking the weight of the body above it. */
   step(mass: number, near: number): void { if (near >= 0.12) this.hit('step', near * Math.max(0, mass - 0.55) * 0.34, { rate: 1.42 - 0.3 * mass, wet: 0.12 }); }

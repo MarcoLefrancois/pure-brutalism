@@ -54,7 +54,7 @@ async function measure() {
   const out: { id: string; db: number; small: number; sharp: number }[] = [], real = window.setTimeout, R = 44100;
   const level = (x: Float32Array) => { const w = R / 10; let best = 0; for (let i = 0; i + w < x.length; i += 1102) { let e = 0; for (let k = 0; k < w; k++) e += x[i + k] ** 2; best = Math.max(best, e / w); } return Math.round(100 * Math.log10(best + 1e-12)) / 10; };
   for (const h of HEARD) {
-    const c = new OfflineAudioContext(1, Math.ceil((h.last + 1) * R), R), s = new Sound(), queue: [number, () => void][] = []; s.prepare(c);
+    const c = new OfflineAudioContext(1, Math.ceil((h.last + 1) * R), R), s = new Sound(), queue: [number, () => void][] = []; s.prepare(c); await s.loaded;
     Object.assign(window, { setTimeout: (f: () => void, ms: number) => queue.push([ms / 1000, f]) }); try { h.play(s); } finally { Object.assign(window, { setTimeout: real }); }
     for (const [t, f] of queue) if (t > 0) void c.suspend((Math.ceil((t * R) / 128) * 128) / R).then(() => { f(); void c.resume(); }); else f();
     const all = await c.startRendering();

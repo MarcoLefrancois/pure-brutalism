@@ -4,7 +4,7 @@
 
 *The title screen. Click it to open the game.*
 
-An original arena sport game in the browser: six clubs, nine men a side, two 90-second halves, goals and shoulder charges. TypeScript, Three.js and Vite; the sound is synthesized.
+An original arena sport game in the browser: six clubs, nine men a side, two 90-second halves, goals and shoulder charges. TypeScript, Three.js and Vite; the sound is synthesized, except the crowd, its drums and two quiet loops, made from songs Marco made with Suno or built by `tools/sounds/make.py`.
 
 **Play: https://marcolefrancois.github.io/pure-brutalism/** (keyboard, gamepad, or thumbs on a phone; the controls are in the CONTROLS menu).
 
@@ -34,7 +34,7 @@ npm run deploy   # publishes the game page, from a `main` that is already pushed
 | Folder | Role |
 | :--- | :--- |
 | `src/core` | Match rules, with no display and no browser. 60 steps per second, replays identically. |
-| `src/game` | Three.js, synthesized sound, controls, test bench. |
+| `src/game` | Three.js, sound, controls, test bench. |
 | `src/core/story.ts`, `src/game/tale.ts` | What links two matches against the same club: the injured, the promo, the rival, Crowd Hype and Heat. |
 | `src/core/marks.ts` | The mark of each man after a match, out of ten, against an ordinary evening of his trade. Counted beside the match, never read by it. `src/game/evening.ts` shows it. |
 | `src/core/growth.ts` | What a man learns: experience frozen on the night of the match, the points it makes, and where they may go. The five other clubs place theirs by the same rules. |

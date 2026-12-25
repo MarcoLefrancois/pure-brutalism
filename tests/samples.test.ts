@@ -1,0 +1,19 @@
+import { describe, expect, it } from 'vitest';
+// @ts-expect-error no types for Node
+import { readdirSync, readFileSync } from 'node:fs';
+import { TAKES } from '../src/game/foundry';
+import { LOOPS, STAND_DRUMS } from '../src/game/samples';
+
+const DIR = 'public/sounds/', loops: string[] = Object.values(LOOPS), files = [...loops, ...STAND_DRUMS];
+const wav = (name: string) => { const b = readFileSync(DIR + name), at = b.indexOf('data', 12, 'latin1'), n = b.readUInt32LE(at + 4) / 2; return { rate: b.readUInt32LE(24) as number, channels: b.readUInt16LE(22) as number, x: Float32Array.from({ length: n }, (_, i) => b.readInt16LE(at + 8 + i * 2) / 32768) }; };
+
+describe('sounds made from the songs of the game', () => {
+  it('ships every file it names, and nothing else', () => expect(readdirSync(DIR).sort()).toEqual([...files].sort()));
+  it('weighs less than a megabyte in all', () => expect(files.reduce((n, f) => n + readFileSync(DIR + f).length, 0)).toBeLessThan(1_000_000));
+  it.each(files)('%s says it comes from Suno', (f) => expect(readFileSync(DIR + f).includes('Suno')).toBe(true));
+  it('has one recording for each take of the drums', () => expect(STAND_DRUMS.length).toBe(TAKES.drums));
+  it.each(loops)('%s closes without a click, never clips, and holds its level', (f) => {
+    const { x, channels, rate } = wav(f); let step = 0, top = 0; for (let i = 1; i < x.length; i++) { step = Math.max(step, Math.abs(x[i] - x[i - 1])); top = Math.max(top, Math.abs(x[i])); }
+    expect(channels).toBe(1); expect(rate).toBeGreaterThanOrEqual(8000); expect(top).toBeLessThan(0.95); expect(Math.abs(x[0] - x[x.length - 1])).toBeLessThanOrEqual(step);
+  });
+});
