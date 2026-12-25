@@ -8,6 +8,7 @@ import './locker.css'; import './season.css'; import './evening.css';
 import './inspection.css';
 import './news.css';
 import './walkin.css';
+import { rolling } from './rolling';
 import { WALK, WALK_LASTS, arrow, beatAt, billing, headline, placeOf, recordOf, shotAt, stanceOf, type Words } from './walkin';
 import { News } from './news';
 import { lettered } from './lettering';
@@ -395,7 +396,7 @@ function draw(dt: number, a: number, pace = 1): void {
   carry.off.copy(carry.slack); if (owner) carry.off.addScaledVector(figures[owner.id].cradle(carry.at, under, tilt).sub(truth), carry.hold);
   // The goal is scored: the ball has nothing more to say until the next kickoff.
   const shut = match.phase === 'goal'; ball.visible = !shut; ball.position.copy(truth).add(carry.off); steel.update(!!owner || shut, match.ball.z, fdt);
-  sound.roll(!frozen && !paused && !owner && match.phase === 'play' && match.ball.z < 0.12 ? Math.min(1, Math.hypot(match.ball.vx, match.ball.vy) / 26) * nearby(match.ball.x, match.ball.y) : 0);
+  sound.roll(!frozen && !paused && !owner && match.phase === 'play' ? rolling(Math.hypot(match.ball.vx, match.ball.vy), match.ball.z) * nearby(match.ball.x, match.ball.y) : 0);
   if (!frozen && !shut) { past.unshift(ball.position.clone()); past.length = Math.min(past.length, TRAIL); }
   for (let i = 0; i < TRAIL; i++) {
     const q = past[i]; dummy.position.copy(q ?? ball.position); dummy.scale.setScalar(match.ball.owner < 0 && q ? 1 - i / TRAIL : 0);
