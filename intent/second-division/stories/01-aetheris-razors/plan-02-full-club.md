@@ -1,5 +1,5 @@
 # Plan: Aetheris Razors, the full club (from spec.md)
-Status: accepted by Marco, 2026-12-25 (« Je l'accepte »). Steps 1, 2, 3, 6, 7 and 8 are done on `aetheris-bank-play`, which stays out of `main`.
+Status: accepted by Marco, 2026-12-25 (« Je l'accepte »). Steps 1 to 9 are done on `aetheris-bank-play`, which stays out of `main`.
 
 ## Order of work
 1. **Starting point**: `main` brought into the branch, tests green. (R1.19)
@@ -15,7 +15,7 @@ Status: accepted by Marco, 2026-12-25 (« Je l'accepte »). Steps 1, 2, 3, 6, 7 
 11. **The cost of the club**, its way of playing included. (R1.19)
 
 ## Bodies
-Nobody stands on the body of the man of Shinkuro who wears his number: 1 `one`, 2 `anvil_twelve`, 3 `six`, 4 `eleven`, 6 `anvil_eleven`, 7 `seven`, 8 `anvil_three`, 9 `anvil_nine`, 10 `anvil_ten`, 11 `anvil_five`, 12 `twelve`. Number 5 borrows `five` until his picture comes; his number stands in for his portrait.
+Nobody stands on the body of the man of Shinkuro who wears his number: 1 `one`, 2 `anvil_twelve`, 3 `six`, 4 `eleven`, 6 `anvil_eleven`, 7 `seven`, 8 `anvil_three`, 9 `anvil_nine`, 10 `anvil_ten`, 11 `anvil_five`, 12 `twelve`. Number 5, Takahashi, has his own, `mint_five`: his face from his own picture, in number 9's armour, because he stands otherwise than number 9 on it.
 
 ## Measured, 2026-12-25
 - **Readability**: men, ball and mint stand out from the floor as much as in the seven other arenas, from above and from the side.
