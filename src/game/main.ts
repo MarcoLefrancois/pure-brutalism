@@ -225,7 +225,7 @@ function onEvent(e: GameEvent): void {
       const p = match.players[e.by]; say(`GOAL ${match.squads[e.team].short}`, `${p ? (p.team === e.team ? label(p.id) : 'Own goal') : 'Loose ball'}${p && e.by === firstTime ? ' · One-timer' : ''} · ${e.points} points`, e.team); break;
     }
     case 'save': {
-      const hard = Math.min(1, e.speed / 34); sound.save(e.how, hard); stage.crowd.excite(e.how === 'spilled' ? 1.2 : 0.9); reach[e.by] = e.how === 'beaten' ? 0.3 : 0; trauma = Math.min(1, trauma + 0.35 * hard);
+      const hard = Math.min(1, e.speed / 34); if (e.how !== 'touched') sound.stopped(); sound.save(e.how, hard); stage.crowd.excite(e.how === 'spilled' ? 1.2 : 0.9); reach[e.by] = e.how === 'beaten' ? 0.3 : 0; trauma = Math.min(1, trauma + 0.35 * hard);
       debris.burst(e.x, 1.2, e.y, 16, 7, 0xf0e6d0, 0.1); stage.dust(e.x, e.y, 1.4); break;
     }
     case 'breaker': {

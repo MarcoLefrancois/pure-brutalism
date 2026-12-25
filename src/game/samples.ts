@@ -7,8 +7,8 @@ import type { Club } from './houses';
 /** What turns without end. The crowd is thousands of crumbs of real voices: `calm` is always there, `lively` rises with the play. */
 export const LOOPS = { calm: 'crowd-calm.wav', lively: 'crowd-lively.wav', foundry: 'foundry.wav', ball: 'ball.wav' } as const;
 export type Loop = keyof typeof LOOPS;
-/** What plays once, one file for each take: the drums of the stand, the throws (`throws.py`), the goals and the clock (`goals.py`). */
+/** What plays once, one file for each take: the drums of the stand, the throws (`throws.py`), the goals and the clock (`goals.py`), the saves (`saves.py`). */
 export const ONCE = { drums: ['drums-1.mp3', 'drums-2.mp3'], sweep: ['sweep-1.wav', 'sweep-2.wav', 'sweep-3.wav'], magnet: ['magnet-1.wav', 'magnet-2.wav', 'magnet-3.wav'], launch: ['launch-1.wav'], loft: ['loft-1.wav'],
-  siren: ['siren-boilermen.mp3', 'siren-anvil.mp3', 'siren-ironport.mp3', 'siren-vespera.mp3', 'siren-valkyrion.mp3', 'siren-tarragona.mp3'], second: ['second.mp3'] } satisfies Partial<Record<Cast, string[]>>;
+  siren: ['siren-boilermen.mp3', 'siren-anvil.mp3', 'siren-ironport.mp3', 'siren-vespera.mp3', 'siren-valkyrion.mp3', 'siren-tarragona.mp3'], second: ['second.mp3'], stop: ['stop.mp3'], parry: ['parry.mp3'] } satisfies Partial<Record<Cast, string[]>>;
 /** Whose siren each file is: one song, a voice for each arena. */
 export const SIRENS: readonly Club[] = ['BOILERMEN', 'ANVIL', 'IRONPORT', 'VESPERA', 'VALKYRION', 'TARRAGONA'];

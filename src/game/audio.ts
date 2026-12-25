@@ -108,7 +108,7 @@ export class Sound {
     if (!b) { const d = this.waves.get(key)?.[0] ?? cast(name, take, c.sampleRate); this.waves.delete(key); b = c.createBuffer(1, d.length, c.sampleRate); b.copyToChannel(d as Float32Array<ArrayBuffer>, 0); this.buffers.set(key, b); }
     const s = c.createBufferSource(), g = c.createGain(), w = c.createGain(); s.buffer = b; s.playbackRate.value = (o.rate ?? 1) * (n > 1 ? 0.97 + Math.random() * 0.06 : 1); g.gain.value = level; w.gain.value = o.wet ?? 0.25;
     let from: AudioNode = s; if (o.dull) { const f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = o.dull; f.Q.value = 0.3; s.connect(f); from = f; }
-    from.connect(g); g.connect(o.crowd && this.open && this.crowded ? this.stand : this.front); g.connect(w).connect(this.room); s.start(c.currentTime + (o.at ?? 0));
+    if (name === 'launch' || name === 'loft') this.flying = [g, w]; from.connect(g); g.connect(o.crowd && this.open && this.crowded ? this.stand : this.front); g.connect(w).connect(this.room); s.start(c.currentTime + (o.at ?? 0));
   }
 
   private env(peak: number, dur: number, wet = 1): GainNode {
@@ -244,12 +244,12 @@ export class Sound {
   press(near: number): void { if (near >= 0.08) this.hit('quake', 0.6 * near, { at: 0.05, wet: 0.35 }); }
   /** Gloves on a steel ball: a flat slap when held, a hollow punch when beaten away. */
   save(how: Save, hard: number): void {
-    if (!this.ctx) return; const caught = how === 'held';
+    if (!this.ctx) return; if (how === 'held' || how === 'beaten') { this.hit(how === 'held' ? 'stop' : 'parry', 0.5 + 0.4 * hard, { rate: 1.06 - 0.1 * hard, wet: 0.14 }); this.cheer(0.15, 0.7); return; }
     // Fingertips: a short scrape and a ring, the ball hardly notices. Off the chest: the whole armour answers.
     if (how === 'touched') { this.hiss(2100, 2, 0.4, 0.09, 0.4); this.strike(0.3 * hard, 0.12); this.cheer(0.13, 0.4); return; }
     if (how === 'spilled') { this.strike(0.55 + 0.3 * hard, 0.4); this.gong(0.12, 0.5, 130); this.cheer(0.17, 0.9); }
-    const out = this.stone(caught ? 900 : 620, 0.55 * this.weight, 0.35);
-    this.voice('triangle', caught ? 230 : 170, 70, 0.9 + hard, 0.16, out); this.thud(caught ? 1500 : 800, 1.8 * (0.5 + hard), caught ? 0.06 : 0.1, out); this.strike(0.25 + 0.3 * hard, 0.25); this.cheer(0.15, 0.7);
+    const out = this.stone(620, 0.55 * this.weight, 0.35);
+    this.voice('triangle', 170, 70, 0.9 + hard, 0.16, out); this.thud(800, 1.8 * (0.5 + hard), 0.1, out); this.strike(0.25 + 0.3 * hard, 0.25); this.cheer(0.15, 0.7);
   }
   /** A steel ball on concrete, heard only while it rolls. */
   roll(level: number): void {
@@ -301,6 +301,9 @@ export class Sound {
   }
   wall(speed: number): void { if (speed <= 5) return; const k = Math.min(1, speed / 34); this.hit('wall', 0.14 + 0.72 * k, { rate: 1.16 - 0.18 * k, dull: 900 + 10000 * k * k, wet: 0.35 }); }
   shot(speed = USUAL.shot): void { const f = forceOf('shot', speed); this.hit('launch', 0.62 * f.level, { rate: f.rate * (0.98 + Math.random() * 0.04), wet: 0.14 }); }
+  /** The breath of the last shot or lob stops dead: the ball is in somebody's hands. */
+  private flying: GainNode[] = [];
+  stopped(): void { if (!this.ctx) return; const t = this.ctx.currentTime; for (const g of this.flying) { g.gain.cancelScheduledValues(t); g.gain.setTargetAtTime(0, t, 0.012); } this.flying = []; }
   /** A lob: a pass whose breath climbs with the ball. */
   lob(role: Role, near: number, speed = USUAL.lob): void { const f = forceOf('lob', speed); this.hit('loft', 0.17 * f.level * (0.45 + 0.55 * near), { rate: throwOf(role).rate * f.rate, wet: 0.08 }); }
   /** A pass: the breath of the man who throws. The shot is the same arm, slower and lower. */
