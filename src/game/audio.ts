@@ -123,9 +123,9 @@ export class Sound {
   tackle(heavy: boolean, power: number, near = 1): void {
     if (!this.ctx) return;
     // Hits away from the action stay a short, distant knock: the wobble is kept for the ones that matter.
-    if (near < 0.6) { this.strike((heavy ? 0.42 : 0.26) * near, 0.2); return; }
-    const force = 0.36 + 0.24 * power;
-    if (heavy) { this.hit('slam', 0.62 + 0.38 * power, { rate: 1.1 - 0.14 * power, wet: 0.3, take: +(power > 0.6) }); this.cheer(0.1 + 0.14 * power); } else this.strike(force, 0.32);
+    if (near < 0.6) { this.strike((heavy ? 0.3 : 0.17) * near, 0.2); return; }
+    const force = 0.24 + 0.2 * power;
+    if (heavy) { this.hit('slam', 0.48 + 0.34 * power, { rate: 1.1 - 0.14 * power, wet: 0.3, take: +(power > 0.6) }); this.cheer(0.1 + 0.14 * power); } else this.strike(force, 0.32);
   }
 
   /** The contact itself. The harder the hit, the lower and longer it is. */
@@ -234,7 +234,7 @@ export class Sound {
   packed(): void { if (!this.ctx) return; this.hit('roar', 0.45, { crowd: true, wet: 0.4 }); this.cheer(0.2, 3); }
   rally(): void { if (!this.ctx) return; this.hit('drums', 1.1, { wet: 0.4 }); this.cheer(0.14, 2.4); }
   /** Heavy Impact: something big gives way a moment after the hit. */
-  press(near: number): void { if (near >= 0.08) this.hit('quake', 0.95 * near, { at: 0.05, wet: 0.35 }); }
+  press(near: number): void { if (near >= 0.08) this.hit('quake', 0.6 * near, { at: 0.05, wet: 0.35 }); }
   /** Gloves on a steel ball: a flat slap when held, a hollow punch when beaten away. */
   save(how: Save, hard: number): void {
     if (!this.ctx) return; const caught = how === 'held';
@@ -253,12 +253,10 @@ export class Sound {
     }
     this.rolling.gain.setTargetAtTime(level * (this.loops.ball ? LEVELS.ball : 0.5), t, this.loops.ball ? 0.12 : 0.04);
   }
-  /** A boot taking the weight of the body above it. */
-  step(mass: number, near: number): void { if (near >= 0.12) this.hit('step', near * Math.max(0, mass - 0.55) * 0.34, { rate: 1.42 - 0.3 * mass, wet: 0.12 }); }
   /** A body in armour dropping flat on concrete. */
   land(mass: number, near: number): void { if (near >= 0.1) this.hit('fall', near * (0.34 + 0.32 * mass), { rate: 1.24 - 0.2 * mass, dull: 1200 + 9000 * near, wet: 0.3 }); }
   /** Steel ball into armour. */
-  body(hard: number, near: number): void { if (near > 0.1) this.hit('chest', (0.35 + 0.5 * hard) * near, { rate: 1.12 - 0.14 * hard, dull: 1500 + 9000 * hard }); }
+  body(hard: number, near: number): void { if (near > 0.1) this.hit('chest', (0.2 + 0.36 * hard) * near, { rate: 1.12 - 0.14 * hard, dull: 1100 + 5000 * hard }); }
   /** The frame of the goal: stone thud under a long steel note. */
   post(hard: number): void { if (!this.ctx) return; this.hit('post', 0.4 + 0.45 * hard, { dull: 2200 + 9000 * hard, wet: 0.4 }); this.cheer(0.16, 0.6); }
   /** The ball coming down on the floor. */
@@ -298,7 +296,8 @@ export class Sound {
   shot(lob: boolean): void { this.hit(lob ? 'lob' : 'shot', lob ? 0.6 : 0.66, { wet: 0.18 }); }
   /** A pass: the breath of the man who throws. The cannon of `shot` is kept for the goal. */
   pass(role: Role, near: number): void { const { cast, rate } = throwOf(role); this.hit(cast, 0.38 * (0.45 + 0.55 * near), { rate, wet: 0.08 }); }
-  pickup(hard: number): void { this.hit('catch', 0.22 + 0.42 * hard, { rate: 1.18 - 0.2 * hard, dull: 1100 + 7000 * hard, wet: 0.12 }); }
+  /** Once a second in a match: soft, and softer far away. Only a ball that comes in hard is felt in the hands. */
+  pickup(hard: number, near = 1): void { this.hit('catch', (0.07 + 0.2 * hard * hard) * (0.35 + 0.65 * near), { rate: 1.18 - 0.2 * hard, dull: 700 + 2600 * hard, wet: 0.08 }); }
   lunge(): void { if (this.ctx) this.hiss(700, 0.6, 0.32, 0.18, 0.2); }
   /** The crowd swells and settles; `hold` keeps it up for the big moments. */
   private cheer(peak: number, hold = 0.45): void {

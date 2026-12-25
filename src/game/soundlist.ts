@@ -28,7 +28,6 @@ const ROWS: Row[] = [
   ['ballbody', 'Redone', "Ball into a body", "The plate caves in, the body takes the rest.", (s) => s.body(0.9, 1), 1.2, "not heavy enough"],
   ['post', 'Redone', "Post", "A long steel tube that rings.", (s) => s.post(0.9), 3.6, "not metallic enough"],
   ['pylon', 'Redone', "Pylon hit", "Concrete with a steel bar inside. Three hits in a row.", (s) => { s.pylon(1, false); setTimeout(() => s.pylon(2, false), 420); setTimeout(() => s.pylon(3, false), 840); }, 2.4, "too sharp"],
-  ['step', 'Redone', "Moving through a menu", "One choice to the next. Running men are no longer heard.", (s) => { for (let i = 0; i < 4; i++) setTimeout(() => s.step(1.3, 0.8), i * 300); }, 1.8, "a drum that never stops rolling"],
   ['land', 'Redone', "Falling body", "The torso first, then each plate finds the floor.", (s) => s.land(1.5, 1), 1, "not heavy enough"],
   ['slide', 'Redone', "Sliding tackle", "The hip touches the floor, then the steel scrapes the concrete and slows down.", (s) => s.slide(1), 1.2, "does not say what is happening"],
   ['trip', 'Redone', "Legs swept", "The shins collide, a plate gives way, the body falls.", (s) => s.trip(1, false), 1.6, "does not say what is happening"],
