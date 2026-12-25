@@ -6,6 +6,13 @@ What a player can notice, the newest version first. The game reads this file: WH
 - Five lines at most per version, 110 characters at most per line, so that a version fits on a phone.
 - Versions up to 0.4.5 were numbered afterwards, on 2026-12-23: several publications of the same hours share one.
 
+## 0.6.43 · 2026-12-25 · Aetheris Razors
+- An eighth club, in KICK OFF and WATCH: Aetheris Razors, twelve men led by Ren Takahashi, a playmaker.
+- Perfect Geometry: the first wall their throw meets sends the ball back faster, straight as a mirror.
+- Aim a pass at a wall near a free mate: your aim is put right a little. Their own men play it all match long.
+- They play at The Chrome Spire: polished steel, and a giant needle that opens on a goal, with its own siren.
+- The game opens on Takahashi. The season and the BLIND TEST keep their six clubs.
+
 ## 0.6.42 · 2026-12-25 · Both fists on the phone
 - On a phone held upright, Kaito Sato is a little smaller on the title screen: both his fists show.
 

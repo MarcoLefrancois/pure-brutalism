@@ -18,7 +18,7 @@ describe('choosing the two clubs', () => {
     for (const bad of [undefined, null, 'x', [], [1], [2, 2], [0, 8], [-1, 0], [0.5, 1], ['0', 1], [0, 1, 2]]) expect(honestPair(bad)).toEqual([0, NEWEST]);
   });
   it('opens WATCH on the Boilermen against the newest club, and KICK OFF on my club against it', () => {
-    expect(PLAYABLE[NEWEST].short).toBe('SHINKURO');
+    expect(PLAYABLE[NEWEST].short).toBe('AETHERIS');
     for (const mine of all) {
       expect(opening(mine, true)).toEqual([0, NEWEST]);
       expect(opening(mine, false)).toEqual(mine === NEWEST ? [NEWEST, 0] : [mine, NEWEST]);

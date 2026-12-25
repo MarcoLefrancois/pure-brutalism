@@ -47,5 +47,5 @@ export const AETHERIS: Squad = {
 /** Everybody a single match may be played with: the six of the season first, under the same numbers. */
 export const PLAYABLE: readonly Squad[] = [...CLUBS, SHINKURO, AETHERIS];
 /** The club to show off: the first opponent on offer, and the first star of the title screen. */
-export const NEWEST = PLAYABLE.indexOf(SHINKURO);
+export const NEWEST = PLAYABLE.indexOf(AETHERIS);
 export const invited = (club: number): boolean => club >= CLUBS.length;

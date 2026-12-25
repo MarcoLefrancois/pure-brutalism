@@ -16,7 +16,7 @@ describe('home screen theme rotation', () => {
 describe('home screen hero selection', () => {
   it('opens the game on the star of the newest club, season or not', () => {
     expect(pickClub(undefined)).toBe(NEWEST); expect(pickClub(start(42, 4))).toBe(NEWEST);
-    expect(heroOf(NEWEST).alt).toBe('Kaito Sato, Shinkuro Phantoms');
+    expect(heroOf(NEWEST).alt).toBe('Ren Takahashi, Aetheris Razors');
   });
 
   it('shows the active season club star on every return', () => {
