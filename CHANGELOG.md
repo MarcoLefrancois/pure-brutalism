@@ -6,6 +6,12 @@ What a player can notice, the newest version first. The game reads this file: WH
 - Five lines at most per version, 110 characters at most per line, so that a version fits on a phone.
 - Versions up to 0.4.5 were numbered afterwards, on 2026-12-23: several publications of the same hours share one.
 
+## 0.6.31 · 2026-12-24 · Smooth under the thumb
+- On an Android phone, the picture no longer freezes for an instant each time a thumb lands on a button.
+- Matches there run much closer to 60 images a second: the game was skipping images the phone could draw.
+- With a gamepad on a phone, the cursor reaches every choice of the season and no longer gets lost.
+- On a phone held upright, the decision screen uses its whole width again, one answer under the other.
+
 ## 0.6.30 · 2026-12-24 · Sharper locker room
 - Locker Room tiles keep every man's role beside compact status badges and never clip on narrower screens.
 - Transfers on The Desk show amber comparison ticks, chemistry/quota/wage chips and structured market cards.
