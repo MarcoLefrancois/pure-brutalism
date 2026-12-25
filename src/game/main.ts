@@ -181,8 +181,8 @@ const screens = new Screens(stage, figures, ball), eye = new THREE.Vector3(), lo
 const lootView = new LootView(stage.scene, match.players.length);
 const overloads = new Overloads(stage.scene, stage.shutters[0].slab.material as THREE.MeshStandardMaterial, match.players.length); let sparkIn = 0;
 const linkups = new LinkUps(stage.scene), impact = new ImpactCam($('flash'), (on) => sound.hush(on));
-const card = new Card({ tick: () => {}, press: () => sound.tackle(false, 0.7) });
-const changes = new Changes({ cards: (l, at) => card.open(l, at), tick: () => {}, press: () => sound.tackle(false, 0.7), closed: () => { controls.drop(); if (recall) { recall = false; pause(true); } } });
+const card = new Card({ tick: () => {}, press: () => sound.click() });
+const changes = new Changes({ cards: (l, at) => card.open(l, at), tick: () => {}, press: () => sound.click(), closed: () => { controls.drop(); if (recall) { recall = false; pause(true); } } });
 const past: THREE.Vector3[] = [], dummy = new THREE.Object3D();
 
 interface Snap { p: { x: number; y: number; lift: number }[]; b: THREE.Vector3 }
@@ -673,20 +673,20 @@ const settings: Setting[] = [
 writeRules($('rules'));
 const news = new News($('news'), $('new'), $('older'), $('newer'), () => localStorage);
 /** CONTROLS, on the title screen and in the pause. */
-const keys = new Keys(setup, { pads, keep: () => keep(), paint: () => { menu.paint(); halt.paint(); }, press: () => sound.tackle(false, 0.7), tick: () => {}, touch: () => touch.on });
+const keys = new Keys(setup, { pads, keep: () => keep(), paint: () => { menu.paint(); halt.paint(); }, press: () => sound.click(), tick: () => {}, touch: () => touch.on });
 const lists = { controls: () => keys.rows(), keys: () => { document.querySelectorAll('[data-lag]').forEach((e) => { e.textContent = lag.text + (HAND && lag.told ? ` Picture ${quality === 'high' ? `at ${Math.round(pacer.scale * 100)}%` : 'on low'}.` : ''); }); const d = controls.device; keys.open(d === 'pad' ? 'pad' : 'keys'); } };
-const menu = new Menu(settings, { ...lists, start: () => open('lineup'), season: () => { const s = held ?? shelf.read(); if (s && s !== 'lost') resume(s); else { season = undefined; open('season'); } }, watch: () => open('lineup', true), train: () => { fill(); const next = DRILLS.findIndex((_, i) => !(saved.drills >> i & 1)); open('match', false, next); }, news, tick: () => sound.unlock(), press: () => { sound.unlock(); sound.tackle(false, 0.7); } });
+const menu = new Menu(settings, { ...lists, start: () => open('lineup'), season: () => { const s = held ?? shelf.read(); if (s && s !== 'lost') resume(s); else { season = undefined; open('season'); } }, watch: () => open('lineup', true), train: () => { fill(); const next = DRILLS.findIndex((_, i) => !(saved.drills >> i & 1)); open('match', false, next); }, news, tick: () => sound.unlock(), press: () => { sound.unlock(); sound.click(); } });
 // On the site only: whoever plays the app already has it. A browser that refuses the new tab (a gamepad press) opens it here.
-$('get').hidden = inApp(location); $('get').onclick = () => { sound.unlock(); sound.tackle(false, 0.7); const tab = window.open(APPS, '_blank'); if (tab) tab.opener = null; else location.assign(APPS); };
+$('get').hidden = inApp(location); $('get').onclick = () => { sound.unlock(); sound.click(); const tab = window.open(APPS, '_blank'); if (tab) tab.opener = null; else location.assign(APPS); };
 /** The difficulty is set at the kick-off: it is not offered in the middle of a match. */
 const halt = new Halt(settings.filter((s) => s.name !== 'Difficulty'), {
   ...lists, pauses: (code) => controls.is(code, 'pause'),
-  tick: () => {}, press: () => sound.tackle(false, 0.7), resume: () => pause(false), bench: () => { pause(false); recall = true; changes.open(match, false, told); }, restart: () => { paused = false; again(); }, random: () => { paused = false; if (secret) secret = drawn(secret); else { pair = saved.pair = drawn(pair); keep(); } again(); },
+  tick: () => {}, press: () => sound.click(), resume: () => pause(false), bench: () => { pause(false); recall = true; changes.open(match, false, told); }, restart: () => { paused = false; again(); }, random: () => { paused = false; if (secret) secret = drawn(secret); else { pair = saved.pair = drawn(pair); keep(); } again(); },
   scene: () => scene(), call: (said) => { const two = secret!.map((c, i): Call => [c, said[i]]) as [Call, Call]; saved.named = [...saved.named, ...two].slice(-KEPT); keep(); answer = verdict(two, saved.named); },
   leave: () => open(season ? 'season' : 'title'), onward: () => onward(), title: () => open('title'), update: () => { news.reload(); }, drill: (i) => { paused = false; drill = i; again(); },
 });
-const tale = new Tale({ tick: () => {}, press: () => sound.tackle(false, 0.7), speak: (t) => { speak(season!, t); keepSeason(); go(going); }, leave: () => open('season') });
-const desk = new Table({ cards: (l, at, against) => card.open(l, at, against), tick: () => {}, press: () => sound.tackle(false, 0.7), changed: () => keepSeason(), play: () => go('play'), simulate: () => { if (mine(season!)) go('simulate'); else void simulated(); }, watch: () => { fill(); open('match', true); }, onward: () => go(going), fresh: (club) => { shelf.clear(); resume(start((Math.random() * 1e9) | 0, club)); }, again: () => { const was = season!; resume(next(was, (Math.random() * 1e9) | 0)); desk.winter(was); }, honours: () => shelf.honours(), older: () => !!shelf.older(), resume: () => { const s = shelf.swap(season!); if (s) resume(s); }, unkept: () => unkept,
+const tale = new Tale({ tick: () => {}, press: () => sound.click(), speak: (t) => { speak(season!, t); keepSeason(); go(going); }, leave: () => open('season') });
+const desk = new Table({ cards: (l, at, against) => card.open(l, at, against), tick: () => {}, press: () => sound.click(), changed: () => keepSeason(), play: () => go('play'), simulate: () => { if (mine(season!)) go('simulate'); else void simulated(); }, watch: () => { fill(); open('match', true); }, onward: () => go(going), fresh: (club) => { shelf.clear(); resume(start((Math.random() * 1e9) | 0, club)); }, again: () => { const was = season!; resume(next(was, (Math.random() * 1e9) | 0)); desk.winter(was); }, honours: () => shelf.honours(), older: () => !!shelf.older(), resume: () => { const s = shelf.swap(season!); if (s) resume(s); }, unkept: () => unkept,
   save: () => { const name = fileName(season!); save(name, shelf.pack(season!)); return name; },
   open: (no) => pick((text) => { if (screens.now !== 'season' || !desk.filing) return; const s = shelf.take(text, season); if (typeof s === 'string') no(s); else resume(s); }), anew, dressed: () => open('lineup'), leave: () => open('title') });
 $('foe').parentElement!.addEventListener('pointerdown', stare);
@@ -702,11 +702,11 @@ function menuPad(t: number): void {
 }
 /** The address bar eats a fifth of a phone lying down. Where the browser refuses, nothing changes. */
 const fill = () => { if (touch.on && !document.fullscreenElement) void document.documentElement.requestFullscreen?.({ navigationUI: 'hide' }).catch(() => {}); };
-const book = new Log({ tick: () => {}, press: () => sound.tackle(false, 0.7), leave: () => open('lineup', true) }, __BUILD__);
+const book = new Log({ tick: () => {}, press: () => sound.click(), leave: () => open('lineup', true) }, __BUILD__);
 /** Once a club has stayed on show for a moment, its men and its arena get ready behind the page. */
 let settling = 0;
 const versus = new Versus({
-  tick: () => {}, press: () => sound.tackle(false, 0.7), level, go: (watch) => { fill(); open('match', watch); }, blind: () => { secret = drawn(pair); fill(); open('match', true); }, log: () => open('log'), leave: () => open('title'),
+  tick: () => {}, press: () => sound.click(), level, go: (watch) => { fill(); open('match', watch); }, blind: () => { secret = drawn(pair); fill(); open('match', true); }, log: () => open('log'), leave: () => open('title'),
   dress: () => { if (!mineNow()) { lockerSeed = (Math.random() * 1e9) | 0; anew(); } inside = true; open('season'); },
   room: () => { const l = mineNow(), n = l ? altered(l) : 0; return n ? `${n} ${n > 1 ? 'changes' : 'change'}` : 'The usual nine'; }, squads: (watch) => (watch ? [CLUBS[pair[0]], CLUBS[pair[1]]] : walkOut()),
   changed: (p) => { if (locker && ours(locker) !== p[0]) locker = undefined; pair = saved.pair = p; keep(); paintSides(document.documentElement, CLUBS[p[0]].short, CLUBS[p[1]].short); clearTimeout(settling); settling = window.setTimeout(() => { reset(); figures.forEach((f) => { f.root.visible = false; }); }, 400); },
@@ -778,4 +778,10 @@ buildPanel();
 gantry.update(1, 0, 0, harness.set(0, 1, 0)); stage.updatePylon(0, 3, 0); draw(0, 0); gantry.park(); if (demo) open('match', true); else open('title');
 requestAnimationFrame(frame);
 
+// TRIAL: F9 keeps only the shot, the pass and the tackle, or brings everything back.
+if (import.meta.env.DEV) {
+  const b = document.body.appendChild(document.createElement('button')); let few = false; b.style.cssText = 'position:fixed;left:50%;bottom:10px;transform:translateX(-50%);z-index:9999;padding:9px 16px;background:#ffb000;color:#111;border:2px solid #111;font:700 15px sans-serif;cursor:pointer';
+  const swap = () => { few = !few; sound.only(few); b.textContent = few ? 'TIR + PASSE + PLAQUAGE  (F9)' : 'TOUS LES SONS  (F9)'; b.blur(); }; swap();
+  b.onclick = (e) => { e.stopPropagation(); sound.unlock(); swap(); }; addEventListener('keydown', (e) => { if (e.code === 'F9' && !e.repeat) { e.preventDefault(); swap(); } });
+}
 if (import.meta.env.DEV) Object.assign(window, { __hit: { get match() { return match; }, ball, truth, carry, meter, stage, open, screens, pace, stageTitle, get season() { return season; }, set season(s) { season = s; } } });

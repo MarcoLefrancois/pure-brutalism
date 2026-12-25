@@ -21,3 +21,8 @@ def save(name,y):
 for name,(b,c) in {'sweep':(1,.1),'magnet':(.9,.3)}.items():
     for k in range(3):
         v=rng.uniform(.95,1.05); y=np.tanh((b*whoosh(v)+c*hiss(v))*1.3)*np.clip((L/SR-t)/.03,0,1); save(f'{name}-{k+1}',y*.6/abs(y).max())
+# The shot: the same arm, wide open. It rises faster, sweeps higher, and the low body of the ball leaves with it. One file: the game varies its pitch.
+L=int(.5*SR); t=np.arange(L)/SR
+p=2*np.pi*np.cumsum(np.interp(t,[0,.05,.5],[85,185,48]))/SR
+y=.75*air([(0,190),(.055,820),(.2,330),(.5,120)],2)/2.2*bump(.007,.055,.13)+.75*(np.sin(p)+.4*np.sin(2*p))*bump(.007,.052,.12)+.28*hiss(1.08)
+y=np.tanh(y*2)*np.clip((L/SR-t)/.04,0,1); save('launch-1',y*.8/abs(y).max())

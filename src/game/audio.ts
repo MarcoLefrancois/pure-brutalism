@@ -13,6 +13,7 @@ const HORNS: Record<Club, Cast> = { BOILERMEN: 'goal', ANVIL: 'goalAnvil', IRONP
 const BEDS: Partial<Record<Club, [BiquadFilterType, hz: number, q: number, level: number]>> = { IRONPORT: ['bandpass', 2700, 0.4, 0.014], VESPERA: ['bandpass', 100, 9, 0.16], VALKYRION: ['bandpass', 430, 4, 0.022], TARRAGONA: ['lowpass', 85, 1, 0.16] };
 /** How loud each loop turns. `lively` goes through the swell of the crowd, `ball` follows the speed of the ball. */
 const LEVELS: Record<Loop, number> = { calm: 0.05, lively: 1.5, foundry: 0.06, ball: 0.27 };
+const FEW: Cast[] = ['launch', 'shot', 'lob', 'sweep', 'magnet'];
 const SATURATION = Float32Array.from({ length: 1025 }, (_, i) => Math.tanh((i / 512 - 1) * 2.4));
 
 export class Sound {
@@ -92,11 +93,14 @@ export class Sound {
     if (!this.ctx) return; const f = this.stand.frequency, t = this.ctx.currentTime; f.cancelScheduledValues(t); f.setValueAtTime(f.value, t); f.exponentialRampToValueAtTime(on ? 170 : 18000, t + (on ? 0.05 : 0.45));
     if (on) { const out = this.stone(150, 0.7 * this.weight, 0.7); this.voice('sine', 46, 27, 0.9, 1.1, out, 0.02, 0.1); }
   }
-  setVolume(v: number): void { this.volume = v; if (this.ctx) this.master.gain.value = this.front.gain.value = v; }
+  setVolume(v: number): void { this.volume = v; if (this.ctx) { this.front.gain.value = v; this.master.gain.value = this.few ? 0 : v; } }
+  /** TRIAL: only the shot, the pass and the tackle are heard. They leave by `front`; everything on `master` is shut. */
+  private few = false;
+  only(few: boolean): void { this.few = few; this.setVolume(this.volume); }
 
   private furnish(of: string, ir: Float32Array[]): void { const b = this.ctx!.createBuffer(2, ir[0].length, this.ctx!.sampleRate); ir.forEach((d, i) => b.copyToChannel(d as Float32Array<ArrayBuffer>, i)); this.rooms.set(of, b); this.settle(); }
   /** Plays a cast sound. `rate` under 1 is a bigger object; `dull` closes the top end, for soft or distant blows; never the same casting twice in a row. */
-  private hit(name: Cast, level: number, o: { rate?: number; wet?: number; dull?: number; at?: number; take?: number; crowd?: boolean } = {}): void {
+  private hit(name: Cast, level: number, o: { rate?: number; wet?: number; dull?: number; at?: number; take?: number; crowd?: boolean } = {}): void { if (this.few && !FEW.includes(name)) return;
     if (!this.ctx || !(level > 0.004)) return; const c = this.ctx, n = TAKES[name] ?? 1, take = o.take ?? ((this.last.get(name) ?? -1) + 1 + Math.floor(Math.random() * Math.max(1, n - 1))) % n, key = name + take; this.last.set(name, take);
     let b = this.buffers.get(key);
     if (!b) { const d = this.waves.get(key)?.[0] ?? cast(name, take, c.sampleRate); this.waves.delete(key); b = c.createBuffer(1, d.length, c.sampleRate); b.copyToChannel(d as Float32Array<ArrayBuffer>, 0); this.buffers.set(key, b); }
@@ -121,12 +125,12 @@ export class Sound {
    * `power` (0 to 1) comes from the real closing speed. A standard tackle is one short knock; only a heavy one rocks.
    */
   tackle(heavy: boolean, power: number, near = 1): void {
-    if (!this.ctx) return;
-    // Hits away from the action stay a short, distant knock: the wobble is kept for the ones that matter.
-    if (near < 0.6) { this.strike((heavy ? 0.3 : 0.17) * near, 0.2); return; }
-    const force = 0.24 + 0.2 * power;
-    if (heavy) { this.hit('slam', 0.48 + 0.34 * power, { rate: 1.1 - 0.14 * power, wet: 0.3, take: +(power > 0.6) }); this.cheer(0.1 + 0.14 * power); } else this.strike(force, 0.32);
+    if (!this.ctx || near < 0.05) return;
+    // The cannon that used to be the shot (Marco, 2026-12-25): higher and shorter on a small one, low and in the hall on a big one.
+    this.hit('shot', (heavy ? 0.66 + 0.3 * power : 0.3 + 0.16 * power) * near, heavy ? { rate: 0.96 - 0.14 * power, wet: 0.28 } : { rate: 1.16, dull: 5200, wet: 0.1 }); if (heavy) this.cheer((0.1 + 0.14 * power) * near);
   }
+  /** A choice made in a menu. */
+  click(): void { if (this.ctx) this.strike(0.41, 0.32); }
 
   /** The contact itself. The harder the hit, the lower and longer it is. */
   private strike(force: number, ring: number): void {
@@ -293,9 +297,9 @@ export class Sound {
     for (let n = 0; n < 11; n++) this.thud(180 + Math.random() * 380, 1.5 * 0.86 ** n, 0.09 + Math.random() * 0.12, out, 0.3 + n * 0.075 + Math.random() * 0.05);
   }
   wall(speed: number): void { if (speed <= 5) return; const k = Math.min(1, speed / 34); this.hit('wall', 0.14 + 0.72 * k, { rate: 1.16 - 0.18 * k, dull: 900 + 10000 * k * k, wet: 0.35 }); }
-  shot(lob: boolean): void { this.hit(lob ? 'lob' : 'shot', lob ? 0.6 : 0.66, { wet: 0.18 }); }
-  /** A pass: the breath of the man who throws. The cannon of `shot` is kept for the goal. */
-  pass(role: Role, near: number): void { const { cast, rate } = throwOf(role); this.hit(cast, 0.38 * (0.45 + 0.55 * near), { rate, wet: 0.08 }); }
+  shot(lob: boolean): void { if (lob) this.hit('lob', 0.6, { wet: 0.18 }); else this.hit('launch', 0.62, { rate: 0.96 + Math.random() * 0.08, wet: 0.14 }); }
+  /** A pass: the breath of the man who throws. The shot is the same arm, wide open. */
+  pass(role: Role, near: number): void { const { cast, rate } = throwOf(role); this.hit(cast, 0.17 * (0.45 + 0.55 * near), { rate, wet: 0.08 }); }
   /** Once a second in a match: soft, and softer far away. Only a ball that comes in hard is felt in the hands. */
   pickup(hard: number, near = 1): void { this.hit('catch', (0.07 + 0.2 * hard * hard) * (0.35 + 0.65 * near), { rate: 1.18 - 0.2 * hard, dull: 700 + 2600 * hard, wet: 0.08 }); }
   lunge(): void { if (this.ctx) this.hiss(700, 0.6, 0.32, 0.18, 0.2); }

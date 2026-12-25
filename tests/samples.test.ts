@@ -12,7 +12,7 @@ describe('sounds made from the songs of the game', () => {
   it('weighs less than a megabyte in all', () => expect(files.reduce((n, f) => n + readFileSync(DIR + f).length, 0)).toBeLessThan(1_000_000));
   it.each(songs)('%s says it comes from Suno', (f) => expect(readFileSync(DIR + f).includes('Suno')).toBe(true));
   it('has one recording for each take', () => { for (const [n, l] of Object.entries(ONCE)) expect(l.length, n).toBe(TAKES[n as keyof typeof ONCE]); });
-  it.each([...ONCE.sweep, ...ONCE.magnet])('%s swells: nothing strikes when a ball is thrown', (f) => { const { x, rate } = wav(f), top = (a: number, b: number) => x.subarray(a * rate, b * rate).reduce((m, v) => Math.max(m, Math.abs(v)), 0); expect(top(0, 0.01)).toBeLessThan(0.05 * top(0, 0.4)); });
+  it.each([...ONCE.sweep, ...ONCE.magnet, ...ONCE.launch])('%s swells: nothing strikes when a ball is thrown', (f) => { const { x, rate } = wav(f), top = (a: number, b: number) => x.subarray(a * rate, b * rate).reduce((m, v) => Math.max(m, Math.abs(v)), 0); expect(top(0, 0.01)).toBeLessThan(0.05 * top(0, 0.4)); });
   it.each(loops)('%s closes without a click, never clips, and holds its level', (f) => {
     const { x, channels, rate } = wav(f); let step = 0, top = 0; for (let i = 1; i < x.length; i++) { step = Math.max(step, Math.abs(x[i] - x[i - 1])); top = Math.max(top, Math.abs(x[i])); }
     expect(channels).toBe(1); expect(rate).toBeGreaterThanOrEqual(8000); expect(top).toBeLessThan(0.95); expect(Math.abs(x[0] - x[x.length - 1])).toBeLessThanOrEqual(step);
