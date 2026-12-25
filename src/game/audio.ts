@@ -21,6 +21,9 @@ export class Sound {
   /** What the stand sounds like from the floor: open, or muffled while the Impact Cam runs. */
   private stand!: BiquadFilterNode;
   private noise!: AudioBuffer;
+  /** The stand and what the hall hums: heard during a match, never behind a menu. */
+  private house!: GainNode; private open = true;
+  doors(open: boolean): void { this.open = open; if (this.ctx) this.house.gain.setTargetAtTime(+open, this.ctx.currentTime, open ? 0.25 : 0.12); }
   volume = 0.8;
   /** Cast sounds have their own way out: the old path squeezes the first instant of a blow, which is where its weight is. */
   private front!: GainNode;
@@ -60,8 +63,8 @@ export class Sound {
     const conv = c.createConvolver(); conv.buffer = ir; this.tail = c.createGain(); this.tail.gain.value = 0.32; this.tail.connect(conv).connect(this.master);
     const crowd = c.createBufferSource(); crowd.buffer = this.noise; crowd.loop = true;
     const lp = c.createBiquadFilter(); lp.type = 'bandpass'; lp.frequency.value = 380; lp.Q.value = 0.7;
-    this.crowd = c.createGain(); this.crowd.gain.value = 0.022; this.stand = c.createBiquadFilter(); this.stand.type = 'lowpass'; this.stand.frequency.value = 18000; this.stand.Q.value = 0.3;
-    crowd.connect(lp); lp.connect(this.crowd).connect(this.stand).connect(this.master); crowd.start();
+    this.house = c.createGain(); this.house.gain.value = +this.open; this.crowd = c.createGain(); this.crowd.gain.value = 0.022; this.stand = c.createBiquadFilter(); this.stand.type = 'lowpass'; this.stand.frequency.value = 18000; this.stand.Q.value = 0.3;
+    crowd.connect(lp); lp.connect(this.crowd).connect(this.stand).connect(this.house).connect(this.master); crowd.start();
     this.under = c.createBiquadFilter(); this.bed = c.createGain(); this.bed.gain.value = 0; crowd.connect(this.under).connect(this.bed).connect(this.stand);
     this.loaded = this.load(c, lp);
     if (into) this.furnish('BOILERMEN', hall(c.sampleRate));
