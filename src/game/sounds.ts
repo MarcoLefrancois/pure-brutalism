@@ -1,18 +1,17 @@
 import { Sound } from './audio';
-import { HEARD, type Heard } from './soundlist';
+import { TRYING } from './kept';
+import { HEARD, voicesOf, type Heard } from './soundlist';
 import './sounds.css';
 
-/** Listening page: one row per sound, kept or sent back with a reason. The answers stay in this browser and copy as text. */
-interface Answer { v?: 'keep' | 'redo'; why: string[]; note: string }
-const WHY = ['Too loud', 'Too weak', 'Too sharp', 'Too long', 'Not heavy enough', 'Not metallic enough', 'Does not say what is happening'], KEY = 'pure-brutalism-sounds-3';
+/** Listening page: one row per sound, kept, removed, or sent back with a reason. What is kept is heard at once in a game open in the same browser. The answers stay in this browser and copy as text. */
+interface Answer { v?: 'keep' | 'redo' | 'cut'; why: string[]; note: string }
+const WHY = ['Too loud', 'Too weak', 'Too sharp', 'Too long', 'Not heavy enough', 'Not metallic enough', 'Does not say what is happening'], KEY = 'pure-brutalism-sounds-4';
 let answers: Record<string, Answer> = {}; try { answers = JSON.parse(localStorage.getItem(KEY) ?? '{}'); } catch { /* a fresh start */ }
-/** Reasons saved before this page was in English, in the order of WHY. */
-const BEFORE = ['Trop fort', 'Trop faible', 'Trop aigu', 'Trop long', 'Pas assez lourd', 'Pas assez métal', 'Ne dit pas ce qui se passe']; for (const a of Object.values(answers)) a.why = a.why.map((w) => WHY[BEFORE.indexOf(w)] ?? w);
-const of = (id: string): Answer => (answers[id] ??= { why: [], note: '' }), sound = new Sound(); sound.prepare();
+const of = (id: string): Answer => (answers[id] ??= { why: [], note: '' }), sound = new Sound(); sound.doors(false); sound.prepare();
 const el = <K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', text = ''): HTMLElementTagNameMap[K] => { const e = document.createElement(tag); e.className = cls; e.textContent = text; return e; };
 
 const list = document.body.appendChild(el('main')), head = list.appendChild(el('header'));
-head.append(el('h1', '', 'THE SOUNDS'), el('p', '', 'Listen, then keep it or send it back. On the keyboard: Space to listen again, K to keep, R to redo, arrows to change sound.'));
+head.append(el('h1', '', 'THE SOUNDS'), el('p', '', 'Keep a sound and it is heard in the game at once; the others stay silent. On the keyboard: Space to listen again, K to keep, X to remove, R to redo, arrows to change sound.'));
 const rows = new Map<string, HTMLElement>(); let at = 0, timer = 0;
 
 function play(h: Heard): void {
@@ -20,33 +19,33 @@ function play(h: Heard): void {
   row.classList.add('playing'); clearTimeout(timer); timer = window.setTimeout(() => row.classList.remove('playing'), h.last * 1000);
 }
 function select(i: number): void { at = Math.max(0, Math.min(HEARD.length - 1, i)); HEARD.forEach((h, n) => rows.get(h.id)!.classList.toggle('at', n === at)); }
-function judge(h: Heard, v: 'keep' | 'redo'): void { const a = of(h.id); a.v = a.v === v ? undefined : v; paint(h); }
+function judge(h: Heard, v: 'keep' | 'redo' | 'cut'): void { const a = of(h.id); a.v = a.v === v ? undefined : v; paint(h); }
 function paint(h: Heard): void {
   const a = of(h.id), row = rows.get(h.id)!; row.dataset.v = a.v ?? ''; row.querySelectorAll<HTMLButtonElement>('[data-j]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.j === a.v)));
   row.querySelectorAll<HTMLButtonElement>('[data-why]').forEach((b) => b.setAttribute('aria-pressed', String(a.why.includes(b.dataset.why!)))); row.querySelector<HTMLElement>('.why')!.hidden = a.v !== 'redo';
-  localStorage.setItem(KEY, JSON.stringify(answers)); tally();
+  localStorage.setItem(KEY, JSON.stringify(answers)); localStorage.setItem(TRYING, JSON.stringify([...new Set(HEARD.filter((q) => (of(q.id).v ?? (q.ok ? 'keep' : 'cut')) === 'keep').flatMap(voicesOf))])); tally();
 }
 let group = '';
 for (const h of HEARD) {
   if (h.group !== group) { group = h.group; list.append(el('h2', '', group)); }
   const row = list.appendChild(el('section', 'row')), go = row.appendChild(el('button', 'play', '▶')), what = row.appendChild(el('div', 'what')), pick = row.appendChild(el('div', 'pick')), why = row.appendChild(el('div', 'why')); rows.set(h.id, row);
-  go.setAttribute('aria-label', `Listen: ${h.name}`); go.onclick = () => play(h); what.append(el('b', '', h.name), el('span', '', h.when)); if (h.said) what.append(el('i', '', `You had said: ${h.said}`));
-  for (const [v, t] of [['keep', 'Keep'], ['redo', 'Redo']] as const) { const b = pick.appendChild(el('button', v, t)); b.dataset.j = v; b.onclick = () => { select(HEARD.indexOf(h)); judge(h, v); }; }
+  go.setAttribute('aria-label', `Listen: ${h.name}`); go.onclick = () => play(h); what.append(el('b', '', h.name), el('span', '', h.when)); if (!h.ok) what.append(el('i', h.tip ? 'yes' : '', h.tip ? 'Claude would keep it' : 'Claude would remove it'));
+  for (const [v, t] of [['keep', 'Keep'], ['cut', 'Remove'], ['redo', 'Redo']] as const) { const b = pick.appendChild(el('button', v, t)); b.dataset.j = v; b.onclick = () => { select(HEARD.indexOf(h)); judge(h, v); }; }
   for (const w of WHY) { const b = why.appendChild(el('button', '', w)); b.dataset.why = w; b.onclick = () => { const a = of(h.id); a.why = a.why.includes(w) ? a.why.filter((q) => q !== w) : [...a.why, w]; paint(h); }; }
   const note = why.appendChild(el('input')); note.placeholder = 'In your words: what should it sound like?'; note.setAttribute('aria-label', `Note: ${h.name}`); note.value = of(h.id).note; note.oninput = () => { of(h.id).note = note.value; localStorage.setItem(KEY, JSON.stringify(answers)); };
 }
-const foot = document.body.appendChild(el('footer')), count = foot.appendChild(el('span')), rest = foot.appendChild(el('button', 'keep', 'Keep all the rest')), copy = foot.appendChild(el('button', 'copy', 'Copy my verdict'));
+const foot = document.body.appendChild(el('footer')), count = foot.appendChild(el('span')), rest = foot.appendChild(el('button', 'cut', 'Remove all the rest')), copy = foot.appendChild(el('button', 'copy', 'Copy my verdict'));
 const todo = () => HEARD.filter((h) => !h.ok);
-function tally(): void { const n = todo().filter((h) => of(h.id).v).length, redo = HEARD.filter((h) => of(h.id).v === 'redo').length; count.textContent = `${n} of ${todo().length} judged · ${redo} to redo`; }
-rest.onclick = () => { for (const h of todo()) if (!of(h.id).v) { of(h.id).v = 'keep'; paint(h); } };
-const report = () => { const line = (h: Heard) => { const a = of(h.id), d = [...a.why, a.note.trim()].filter(Boolean).join(', '); return `- ${h.name}${d ? `: ${d}` : ''}`; }, by = (v?: string) => HEARD.filter((h) => of(h.id).v === v && (v || !h.ok)); return `My verdict on the sounds\n\nTo redo:\n${by('redo').map(line).join('\n') || '- none'}\n\nTo keep:\n${by('keep').map(line).join('\n') || '- none'}\n\nNot judged:\n${by(undefined).map(line).join('\n') || '- none'}`; };
+function tally(): void { const n = todo().filter((h) => of(h.id).v).length, kept = todo().filter((h) => of(h.id).v === 'keep').length; count.textContent = `${n} of ${todo().length} judged · ${kept} kept`; }
+rest.onclick = () => { for (const h of todo()) if (!of(h.id).v) { of(h.id).v = 'cut'; paint(h); } };
+const report = () => { const line = (h: Heard) => { const a = of(h.id), d = [...a.why, a.note.trim()].filter(Boolean).join(', '); return `- ${h.name}${d ? `: ${d}` : ''}`; }, by = (v?: string) => HEARD.filter((h) => of(h.id).v === v && (v || !h.ok)); return `My verdict on the sounds\n\nTo redo:\n${by('redo').map(line).join('\n') || '- none'}\n\nTo keep:\n${by('keep').map(line).join('\n') || '- none'}\n\nTo remove:\n${by('cut').map(line).join('\n') || '- none'}\n\nNot judged:\n${by(undefined).map(line).join('\n') || '- none'}`; };
 copy.onclick = async () => { try { await navigator.clipboard.writeText(report()); copy.textContent = 'Copied, paste it into the conversation'; } catch { prompt('Copy this text:', report()); } setTimeout(() => { copy.textContent = 'Copy my verdict'; }, 3500); };
 HEARD.forEach(paint); select(0);
 
 addEventListener('keydown', (e) => {
   if (e.target instanceof HTMLInputElement || e.ctrlKey || e.metaKey) return; const h = HEARD[at], step = e.code === 'ArrowDown' || e.code === 'ArrowRight' ? 1 : e.code === 'ArrowUp' || e.code === 'ArrowLeft' ? -1 : 0;
   if (step) { e.preventDefault(); play(HEARD[Math.max(0, Math.min(HEARD.length - 1, at + step))]); rows.get(HEARD[at].id)!.scrollIntoView({ block: 'center' }); }
-  else if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) play(h); } else if (e.code === 'KeyK') judge(h, 'keep'); else if (e.code === 'KeyR') judge(h, 'redo');
+  else if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) play(h); } else if (e.code === 'KeyK') judge(h, 'keep'); else if (e.code === 'KeyX') judge(h, 'cut'); else if (e.code === 'KeyR') judge(h, 'redo');
 });
 
 /** Loudness of each sound, rendered without speakers: loudest tenth of a second in dB, what a small speaker keeps of it, and its share above 2.5 kHz. */

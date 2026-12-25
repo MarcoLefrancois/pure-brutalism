@@ -3,6 +3,7 @@ import type { Role } from '../core/squads';
 import { forceOf, throwOf, USUAL } from './throwing';
 import { cast, hall, TAKES, type Cast } from './foundry';
 import type { Club } from './houses';
+import { VOICES, voiceOf } from './kept';
 import { LOOPS, ONCE, type Loop } from './samples';
 /** Sound is synthesised, except the few files of `samples.ts`, made from the game's own songs. Nothing borrowed. Heavy ones are cast in `foundry.ts`, the rest is built live here. Three layers per impact (see the audio sheet). */
 /** Plate modes: [Hz, level]. Deliberately not multiples of one another, which is what makes them sound like steel. */
@@ -13,7 +14,6 @@ const HORNS: Record<Club, Cast> = { BOILERMEN: 'goal', ANVIL: 'goalAnvil', IRONP
 const BEDS: Partial<Record<Club, [BiquadFilterType, hz: number, q: number, level: number]>> = { IRONPORT: ['bandpass', 2700, 0.4, 0.014], VESPERA: ['bandpass', 100, 9, 0.16], VALKYRION: ['bandpass', 430, 4, 0.022], TARRAGONA: ['lowpass', 85, 1, 0.16] };
 /** How loud each loop turns. `lively` goes through the swell of the crowd, `ball` follows the speed of the ball. */
 const LEVELS: Record<Loop, number> = { calm: 0.05, lively: 1.5, foundry: 0.06, ball: 0.27 };
-const FEW: Cast[] = ['launch', 'shot', 'loft', 'sweep', 'magnet'];
 const SATURATION = Float32Array.from({ length: 1025 }, (_, i) => Math.tanh((i / 512 - 1) * 2.4));
 
 export class Sound {
@@ -25,8 +25,8 @@ export class Sound {
   private stand!: BiquadFilterNode;
   private noise!: AudioBuffer;
   /** The stand and what the hall hums: heard during a match, never behind a menu. */
-  private house!: GainNode; private open = true;
-  doors(open: boolean): void { this.open = open; if (this.ctx) this.house.gain.setTargetAtTime(+open, this.ctx.currentTime, open ? 0.25 : 0.12); }
+  private house!: GainNode; private open = true; private crowded = true;
+  doors(open: boolean): void { this.open = open; if (this.ctx) this.house.gain.setTargetAtTime(+(open && this.crowded), this.ctx.currentTime, open ? 0.25 : 0.12); }
   volume = 0.8;
   /** Cast sounds have their own way out: the old path squeezes the first instant of a blow, which is where its weight is. */
   private front!: GainNode;
@@ -93,20 +93,23 @@ export class Sound {
     if (!this.ctx) return; const f = this.stand.frequency, t = this.ctx.currentTime; f.cancelScheduledValues(t); f.setValueAtTime(f.value, t); f.exponentialRampToValueAtTime(on ? 170 : 18000, t + (on ? 0.05 : 0.45));
     if (on) { const out = this.stone(150, 0.7 * this.weight, 0.7); this.voice('sine', 46, 27, 0.9, 1.1, out, 0.02, 0.1); }
   }
-  setVolume(v: number): void { this.volume = v; if (this.ctx) { this.front.gain.value = v; this.master.gain.value = this.few ? 0 : v; } }
-  /** TRIAL: only the shot, the pass and the tackle are heard. They leave by `front`; everything on `master` is shut. */
-  private few = false;
-  only(few: boolean): void { this.few = few; this.setVolume(this.volume); }
+  setVolume(v: number): void { this.volume = v; if (this.ctx) { this.front.gain.value = v; this.master.gain.value = v; } }
+  /** Only what is on the list is heard (`kept.ts`): the rest of the game goes on calling, and nothing answers. */
+  keep(list: readonly string[]): void {
+    const real = Sound.prototype as unknown as Record<string, (...a: unknown[]) => void>; if (this.ctx) real.roll.call(this, 0);
+    for (const v of VOICES) Object.assign(this, { [v]: (...a: unknown[]) => { if (list.includes(voiceOf(v, a))) real[v].apply(this, a); } });
+    this.crowded = list.includes('stand'); this.doors(this.open);
+  }
 
   private furnish(of: string, ir: Float32Array[]): void { const b = this.ctx!.createBuffer(2, ir[0].length, this.ctx!.sampleRate); ir.forEach((d, i) => b.copyToChannel(d as Float32Array<ArrayBuffer>, i)); this.rooms.set(of, b); this.settle(); }
   /** Plays a cast sound. `rate` under 1 is a bigger object; `dull` closes the top end, for soft or distant blows; never the same casting twice in a row. */
-  private hit(name: Cast, level: number, o: { rate?: number; wet?: number; dull?: number; at?: number; take?: number; crowd?: boolean } = {}): void { if (this.few && !FEW.includes(name)) return;
+  private hit(name: Cast, level: number, o: { rate?: number; wet?: number; dull?: number; at?: number; take?: number; crowd?: boolean } = {}): void {
     if (!this.ctx || !(level > 0.004)) return; const c = this.ctx, n = TAKES[name] ?? 1, take = o.take ?? ((this.last.get(name) ?? -1) + 1 + Math.floor(Math.random() * Math.max(1, n - 1))) % n, key = name + take; this.last.set(name, take);
     let b = this.buffers.get(key);
     if (!b) { const d = this.waves.get(key)?.[0] ?? cast(name, take, c.sampleRate); this.waves.delete(key); b = c.createBuffer(1, d.length, c.sampleRate); b.copyToChannel(d as Float32Array<ArrayBuffer>, 0); this.buffers.set(key, b); }
     const s = c.createBufferSource(), g = c.createGain(), w = c.createGain(); s.buffer = b; s.playbackRate.value = (o.rate ?? 1) * (n > 1 ? 0.97 + Math.random() * 0.06 : 1); g.gain.value = level; w.gain.value = o.wet ?? 0.25;
     let from: AudioNode = s; if (o.dull) { const f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = o.dull; f.Q.value = 0.3; s.connect(f); from = f; }
-    from.connect(g); g.connect(o.crowd ? this.stand : this.front); g.connect(w).connect(this.room); s.start(c.currentTime + (o.at ?? 0));
+    from.connect(g); g.connect(o.crowd && this.open && this.crowded ? this.stand : this.front); g.connect(w).connect(this.room); s.start(c.currentTime + (o.at ?? 0));
   }
 
   private env(peak: number, dur: number, wet = 1): GainNode {

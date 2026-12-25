@@ -1,0 +1,22 @@
+/**
+ * Which sounds the game plays. Marco, 2026-12-25: only the throws and the tackle for now; every other one comes back only
+ * when he has kept it. A sound left out costs nothing and nothing is lost: its recipe stays in `audio.ts` and `foundry.ts`.
+ */
+export const KEPT: readonly string[] = ['shot', 'pass', 'lob', 'tackle'];
+/** Every method of `Sound` that is heard. `stand` is the crowd and the hum of the hall. */
+export const VOICES = ['shot', 'pass', 'lob', 'tackle', 'pickup', 'bounce', 'roll', 'wall', 'post', 'body', 'land', 'slide', 'trip', 'press', 'lunge', 'spent', 'save', 'goal', 'clock', 'second', 'beat', 'injury', 'rally', 'packed',
+  'breaker', 'spring', 'pylon', 'shutter', 'clang', 'overload', 'shock', 'spark', 'loot', 'link', 'linked', 'hurl', 'snapped', 'hush', 'click'] as const;
+/** One method can make several sounds, kept or not one by one: the buzzer without the restart, one save without the others. */
+export function voiceOf(name: string, a: readonly unknown[]): string {
+  switch (name) {
+    case 'clock': return a[0] ? 'clock end' : 'clock restart';
+    case 'save': case 'linked': return `${name} ${String(a[0])}`;
+    case 'breaker': return Number(a[0]) >= 3 ? 'breaker all' : 'breaker one';
+    case 'pylon': return a[1] ? 'pylon down' : 'pylon hit';
+    case 'overload': return a[1] === 'taken' ? `overload ${String(a[0])}` : 'overload';
+    case 'loot': return a[0] ? 'loot coin' : 'loot kit';
+    default: return name;
+  }
+}
+/** Where the listening page leaves what is kept, for a game open in the same browser. Development only. */
+export const TRYING = 'pure-brutalism-kept';

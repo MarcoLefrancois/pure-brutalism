@@ -9,6 +9,7 @@ import './inspection.css';
 import './news.css';
 import './walkin.css';
 import { rolling } from './rolling';
+import { KEPT as HEARD_NOW, TRYING } from './kept';
 import { atGoal } from './throwing';
 import { WALK, WALK_LASTS, arrow, beatAt, billing, headline, placeOf, recordOf, shotAt, stanceOf, type Words } from './walkin';
 import { News } from './news';
@@ -94,7 +95,7 @@ await lettered();
 const stage = new Stage($<HTMLCanvasElement>('view'), match.pylons);
 stage.setQuality(quality);
 const sound = new Sound(), debris = new Debris(stage.scene), sparks = new Sparks(stage.scene), contact = new Contact(stage.scene, 18), meter = new Meter();
-sound.doors(false); sound.prepare();
+sound.doors(false); sound.prepare(); sound.keep(HEARD_NOW);
 /** What the person plays with, and which button does what. */
 const setup: Setup = { play: 'auto', binds: defaults() };
 $('force').style.setProperty('--notch', `${NOTCH * 100}%`);
@@ -778,10 +779,6 @@ buildPanel();
 gantry.update(1, 0, 0, harness.set(0, 1, 0)); stage.updatePylon(0, 3, 0); draw(0, 0); gantry.park(); if (demo) open('match', true); else open('title');
 requestAnimationFrame(frame);
 
-// TRIAL: F9 keeps only the shot, the pass and the tackle, or brings everything back.
-if (import.meta.env.DEV) {
-  const b = document.body.appendChild(document.createElement('button')); let few = false; b.style.cssText = 'position:fixed;left:50%;bottom:10px;transform:translateX(-50%);z-index:9999;padding:9px 16px;background:#ffb000;color:#111;border:2px solid #111;font:700 15px sans-serif;cursor:pointer';
-  const swap = () => { few = !few; sound.only(few); b.textContent = few ? 'TIR + PASSE + PLAQUAGE  (F9)' : 'TOUS LES SONS  (F9)'; b.blur(); }; swap();
-  b.onclick = (e) => { e.stopPropagation(); sound.unlock(); swap(); }; addEventListener('keydown', (e) => { if (e.code === 'F9' && !e.repeat) { e.preventDefault(); swap(); } });
-}
+// While the sounds are being sorted, a verdict given on the listening page (`sounds.html`) is heard here at once.
+if (import.meta.env.DEV) { const tryOut = () => { const l = localStorage.getItem(TRYING); sound.keep(l ? JSON.parse(l) as string[] : HEARD_NOW); }; addEventListener('storage', (e) => { if (e.key === TRYING) tryOut(); }); tryOut(); }
 if (import.meta.env.DEV) Object.assign(window, { __hit: { get match() { return match; }, ball, truth, carry, meter, stage, open, screens, pace, stageTitle, get season() { return season; }, set season(s) { season = s; } } });
