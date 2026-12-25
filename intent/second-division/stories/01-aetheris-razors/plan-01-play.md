@@ -1,5 +1,5 @@
 # Plan: Aetheris Razors, the play off the walls (from spec.md)
-Status: accepted by Marco, 2026-12-25 (« Code tout le plan »). Steps 1 to 9 are done; the trial is his.
+Status: accepted by Marco, 2026-12-25 (« Code tout le plan »). Done: Marco tried it the same day (« C'est amusant »).
 
 The branch `aetheris-bank-play` stays out of `main` until the club is complete and accepted. The dressing up (R1.12 to R1.19) has its own plan, after Marco's yes to the play.
 
@@ -14,7 +14,7 @@ The branch `aetheris-bank-play` stays out of `main` until the club is complete a
 8. **Choose it and see it**: KICK OFF, WATCH, logo, mint, repainted armour, burst, trail, sound. (R1.1, R1.8)
 9. **Full checks**, then a match at the keyboard and a WATCH in the browser, large and phone-sized.
 10. **A trial app** next to the real one on Marco's phone, nothing published. (R1.11)
-11. **[Marco] The trial**: a few matches, then his impression. Two changes at most. (R1.11)
+11. **[Marco] The trial**: a few matches, then his impression. Two changes at most. None was needed. (R1.11)
 
 ## Measured, 2026-12-25
 2254 matches between machines, Aetheris against the seven others.
