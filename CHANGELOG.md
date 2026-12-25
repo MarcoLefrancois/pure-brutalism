@@ -6,6 +6,12 @@ What a player can notice, the newest version first. The game reads this file: WH
 - Five lines at most per version, 110 characters at most per line, so that a version fits on a phone.
 - Versions up to 0.4.5 were numbered afterwards, on 2026-12-23: several publications of the same hours share one.
 
+## 0.6.36 · 2026-12-25 · Learn the drop
+- TRAINING has a fifth drill, The drop: find the right moment, choose who gets the ball, then win a duel.
+- After each press, it tells you how early or how late you were, in hundredths of a second.
+- Free play now opens every kickoff with the duel, like a match.
+- The drills you have already done stay done.
+
 ## 0.6.35 · 2026-12-25 · Six clubs, one chance
 - The six clubs are closer: over a career, none of them takes a third of the cups any more.
 - Between two matches of a season, men get more of their energy back, and fewer are carried off.

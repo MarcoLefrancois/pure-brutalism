@@ -1,5 +1,5 @@
 # Plan: a drill for the drop
-Status: accepted by Marco, 2026-12-25 ("The three tasks: moment, aim, duel against a Rookie, plus the duel in Free play. Locally").
+Status: accepted by Marco, 2026-12-25 ("The three tasks: moment, aim, duel against a Rookie, plus the duel in Free play. Locally"). Tried and approved by him the same day ("C'est bon"): version 0.6.36.
 
 ## Why
 Every match has opened with a duel since 0.6.34, with one press in under two seconds, and nothing in TRAINING shows it.
