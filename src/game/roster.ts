@@ -118,10 +118,11 @@ function school(q: Grown): HTMLElement {
   const box = el('div', '', 'school'), cell = (text: string, v: string, cls = '') => { const d = el('div', '', cls); d.append(el('span', text), el('strong', v)); return d; };
   box.append(cell('Points to place', String(q.free), q.free ? 'some' : ''), cell('Next point in', shown(q.next)), cell('Experience', shown(q.total))); if (q.full) box.append(el('p', 'As good as he can be before he is 24. His points wait for him.')); else if (q.all) box.append(q.all); return box;
 }
-export interface Sheet { man: Member; club: number; energy: number; word?: string; age?: number; /** His numbers are set against those of this man, or of his trade. */ against?: Member; /** What is being settled about him, or a word of help when there is no `head`. */ head?: string; note?: string; /** One man against another: many words. */ bargain?: boolean; /** What his implant costs, while he has none. */ price?: string; /** What stands between him and the second one. */ later?: Later; grown?: Grown }
+export interface Sheet { man: Member; club: number; energy: number; word?: string; age?: number; /** His numbers are set against those of this man, or of his trade. */ against?: Member; /** What is being settled about him, or a word of help when there is no `head`. */ head?: string; note?: string; /** Compact impact chips shown under a transfer or signing summary. */ chips?: SmallBadge[]; /** One man against another: many words. */ bargain?: boolean; /** What his implant costs, while he has none. */ price?: string; /** What stands between him and the second one. */ later?: Later; grown?: Grown }
 /** THE DESK: everything about one man, on the sheet between him and the money. */
 export function sheet(q: Sheet): HTMLElement[] {
-  const { man: p } = q, top = el('div', '', 'top'), who = el('div'), energy = el('div', '', 'energy'), left = gauge(q.energy), stats = el('div', '', `numbers${q.grown ? ' split' : ''}`), clinic = el('div', '', 'clinic'), { rows, says } = read(p, q.against ?? p), g = q.grown, own = bare(p);
+  const { man: p } = q, rival = q.against && q.against.number !== p.number ? q.against : undefined, g = q.grown, own = bare(p);
+  const top = el('div', '', 'top'), who = el('div'), energy = el('div', '', 'energy'), left = gauge(q.energy), stats = el('div', '', `numbers${rival ? ' comparing' : ''}${g ? ' split' : ''}`), clinic = el('div', '', 'clinic'), { rows, says } = read(p, rival ?? p);
   left.dataset.state = fuel(q.energy); energy.append(el('b', 'ENERGY'), el('strong', String(q.energy)), left);
   who.append(el('h4', `#${p.number} ${p.name}`), el('p', [p.role, p.from, q.age && `Age ${q.age}`].filter(Boolean).join(' • ')), el('b', `[ ${q.word || 'Ready'} ]`, q.word ? 'state bad' : 'state'), energy); top.append(portrait(p, q.club), who);
   if (g && (g.last ?? g.season) !== undefined) who.insertBefore(el('p', [g.last !== undefined && `Last match ${g.last.toFixed(1)}`, g.season !== undefined && `This season ${g.season.toFixed(1)}`].filter(Boolean).join(' • '), 'form'), who.children[2]);
@@ -131,8 +132,21 @@ export function sheet(q: Sheet): HTMLElement[] {
       const b = g.put?.(r.key), d = b ?? el('div'), gear = r.value - own[r.key], i = gauge(r.value, MOST), n = g.placed[r.key], price = costOf(p.role, r.key), more = [gear ? `${own[r.key]} ${gear > 0 ? '+' : '−'} ${Math.abs(gear)}` : '', n ? `${n} placed` : ''].filter(Boolean).join(', ');
       for (const [k, v] of [['--bare', Math.min(own[r.key] - (n ?? 0), r.value)], ['--man', Math.min(own[r.key], r.value)], ['--lost', Math.max(own[r.key], r.value)]] as const) i.style.setProperty(k, `${Math.min(100, (v / MOST) * 100)}%`); d.classList.toggle('trade', STRONG[p.role].includes(r.key)); d.append(el('b', r.key), el('small', r.name), el('em', more, gear < 0 ? 'takes' : gear ? '' : 'placed'), el('strong', String(r.value))); if (b) { d.append(el('u', `${price} ${price === 1 ? 'point' : 'points'}`)); d.setAttribute('aria-label', `${r.name}, ${r.value}${more ? ` (${more})` : ''}: one more for ${price} ${price === 1 ? 'point' : 'points'}`); } d.append(i); stats.append(d); continue;
     }
-    const d = el('div', '', r.gap > 0 ? 'more' : r.gap < 0 ? 'less' : ''); d.append(el('b', r.key), el('small', r.name), el('strong', String(r.value)), el('em', r.gap ? `${r.gap > 0 ? '+' : '−'}${Math.abs(r.gap)}` : ''), gauge(r.value, MOST)); stats.append(d);
+    const d = el('div', '', r.gap > 0 ? 'more' : r.gap < 0 ? 'less' : ''), bar = gauge(r.value, MOST);
+    if (rival && r.gap) bar.style.setProperty('--was', `${Math.min(100, ((r.value - r.gap) / MOST) * 100)}%`);
+    d.append(el('b', r.key), el('small', r.name), el('strong', String(r.value)), el('em', r.gap ? `${r.gap > 0 ? '+' : '−'}${Math.abs(r.gap)}` : ''), bar);
+    stats.append(d);
   }
-  const deal = el('div', '', `note${q.bargain ? ' bargain' : ''}`), rest = el('p', g ? '' : says, 'says'); if (g && (p.implant || p.second || Object.keys(g.placed).length)) rest.append(el('i', 'The man', 'himself'), ...(Object.keys(g.placed).length ? [el('i', 'Points placed', 'put')] : []), ...(p.implant || p.second ? [el('i', p.implant && p.second ? 'Implants give' : 'Implant gives', 'worn'), el('i', p.implant && p.second ? 'Implants take' : 'Implant takes', 'taken')] : [])); if (q.head) deal.append(el('b', q.head), el('p', q.note)); else if (q.note) rest.append(el('span', q.note));
-  clinic.append(el('h5', 'CYBER-CLINIC IMPLANT SLOTS'), ...socket(p, q.price, q.later)); return [top, ...(g && !q.head ? [school(g)] : []), stats, rest, ...(q.head ? [deal] : []), clinic];
+  const deal = el('div', '', `note${q.bargain ? ' bargain' : ''}`), rest = el('p', g ? '' : rival ? `Amber marks show ${rival.name}'s numbers.` : says, 'says');
+  if (g && (p.implant || p.second || Object.keys(g.placed).length)) rest.append(el('i', 'The man', 'himself'), ...(Object.keys(g.placed).length ? [el('i', 'Points placed', 'put')] : []), ...(p.implant || p.second ? [el('i', p.implant && p.second ? 'Implants give' : 'Implant gives', 'worn'), el('i', p.implant && p.second ? 'Implants take' : 'Implant takes', 'taken')] : []));
+  if (q.head) {
+    deal.append(el('b', q.head), el('p', q.note));
+    if (q.chips?.length) {
+      const row = el('div', '', 'deal-chips');
+      q.chips.forEach((c) => row.append(el('em', c.text, `mini-tag ${c.kind}`)));
+      deal.append(row);
+    }
+  } else if (q.note) rest.append(el('span', q.note));
+  clinic.append(el('h5', q.bargain ? (p.implant ? 'IMPLANT INCLUDED' : 'HIS IMPLANT SLOT') : 'CYBER-CLINIC IMPLANT SLOTS'), ...socket(p, q.price, q.later));
+  return [top, ...(g && !q.head ? [school(g)] : []), stats, rest, ...(q.head ? [deal] : []), clinic];
 }
