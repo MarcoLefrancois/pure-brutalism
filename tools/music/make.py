@@ -1,12 +1,24 @@
-"""Makes the song of the title screen: The Cascade, version 1. It opens with its voice, then turns on 16 bars without one.
-The file carries half a second of the loop again at its end, so that the silence a compressor adds falls outside the loop points (`LOOP` in `music.ts`).
+"""Makes the songs of the game from the loops Marco approved. Every file carries a little of its loop again on the far side of each loop point, so that the silence
+a compressor adds falls outside them (`SONGS` in `music.ts`).
 
-    python tools/music/make.py <folder of the approved loops: cascade-title-intro.wav, cascade-title-loop.wav>
+    python tools/music/make.py <folder of the approved loops> [cascade] [gridlock] [meltdown]
+
+- cascade: the title screen, The Cascade, version 1. It opens with its voice, then turns on 16 bars without one. From cascade-title-intro.wav and cascade-title-loop.wav.
+- gridlock: the matches, 16 bars in three layers that turn together: gridlock-base.wav, gridlock-guitar.wav and gridlock-bass.wav, cut at the same points.
+- meltdown: Rivalry Night and the finals, Meltdown Protocol, 8 bars in the same three layers.
 
 Needs numpy, soundfile and ffmpeg.
 """
 import os, subprocess, sys, numpy as np, soundfile as sf
-intro, SR = sf.read(f'{sys.argv[1]}/cascade-title-intro.wav'); loop, _ = sf.read(f'{sys.argv[1]}/cascade-title-loop.wav')
-sf.write('_.wav', np.concatenate([intro, loop, loop[:SR // 2]]), SR, subtype='PCM_24')
-subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', '_.wav', '-c:a', 'aac', '-b:a', '96k', '-movflags', '+faststart', '-metadata', 'title=The Cascade', '-metadata', 'comment=Made by Marco, with Suno', 'public/music/cascade.m4a'], check=True); os.remove('_.wav')
-print('loop from', len(intro) / SR + .15, 'for', len(loop) / SR, 's,', os.path.getsize('public/music/cascade.m4a'), 'bytes')
+src, SR = sys.argv[1], 48000
+read = lambda name: sf.read(f'{src}/{name}.wav')[0]
+def write(parts, title, out):
+    path = f'public/music/{out}.m4a'; sf.write('_.wav', np.concatenate(parts), SR, subtype='PCM_24')
+    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', '_.wav', '-c:a', 'aac', '-b:a', '96k', '-movflags', '+faststart', '-metadata', f'title={title}', '-metadata', 'comment=Made by Marco, with Suno', path], check=True); os.remove('_.wav')
+    print(path, os.path.getsize(path), 'bytes')
+def cascade():
+    intro, loop = read('cascade-title-intro'), read('cascade-title-loop'); write([intro, loop, loop[:SR // 2]], 'The Cascade', 'cascade'); print('loop from', len(intro), 'for', len(loop), 'samples')
+def layers(song, title):
+    for layer in ('base', 'guitar', 'bass'): loop = read(f'{song}-{layer}'); write([loop[-SR // 2:], loop, loop[:SR // 2]], title, f'{song}-{layer}'); print('loop from', SR // 2, 'for', len(loop), 'samples')
+MAKE = {'cascade': cascade, 'gridlock': lambda: layers('gridlock', 'Gridlock'), 'meltdown': lambda: layers('meltdown', 'Meltdown Protocol')}
+for name in sys.argv[2:] or MAKE: MAKE[name]()

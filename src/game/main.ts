@@ -9,7 +9,7 @@ import './inspection.css';
 import './news.css';
 import './walkin.css';
 import { rolling } from './rolling';
-import { flip, Music } from './music';
+import { flip, layersOf, Music, songOf } from './music';
 import { KEPT as HEARD_NOW, TRYING, trying, type Trying } from './kept';
 import { atGoal } from './throwing';
 import { WALK, WALK_LASTS, arrow, beatAt, billing, headline, placeOf, recordOf, shotAt, stanceOf, type Words } from './walkin';
@@ -213,7 +213,7 @@ function onEvent(e: GameEvent): void {
   switch (e.type) {
     case 'tackle': {
       const near = Math.max(0, 1 - Math.hypot(e.x - focus.x, e.y - focus.z) / 34), mine = e.by === match.active || e.victim === match.active;
-      const big = e.frozen || mine; sound.tackle(e.heavy, e.power, big ? 1 : near * 0.55);
+      const big = e.frozen || mine; sound.tackle(e.heavy, e.power, big ? 1 : near * 0.55); if (e.heavy && (big || near > 0.4)) music.duck();
       hurt[e.victim] = e.heavy ? 1 : 0.55; stage.crowd.excite(e.heavy ? 0.55 : 0.2);
       // The great knock-outs: the Guillotine, or a full charge that takes the ball. Only where the person is looking.
       const jaws = match.events.some((q) => q.type === 'link' && q.kind === 1 && q.move === 'made');
@@ -246,7 +246,7 @@ function onEvent(e: GameEvent): void {
     case 'link': {
       const n = nearby(e.x, e.y), mine = e.a === match.active || e.b === match.active, loud = mine ? 1 : n;
       if (e.move === 'start') { sound.link(e.kind, loud); wake[e.a] = wake[e.b] = 0.62; if (mine) controls.rumble(0.1, 0.6, 90); }
-      if (e.move === 'made') { sound.linked(e.kind, loud); stage.crowd.excite([1.2, 1.7, 1.5, 1.4, 2.1][e.kind]); notice(e.team, MOVES[e.kind]);
+      if (e.move === 'made') { sound.linked(e.kind, loud); music.duck(); stage.crowd.excite([1.2, 1.7, 1.5, 1.4, 2.1][e.kind]); notice(e.team, MOVES[e.kind]);
         if (e.kind === SLINGSHOT) { stage.dust(e.x, e.y, 2.6); stage.crack(e.x, e.y, 2.2); debris.burst(e.x, 0.1, e.y, 24, 6, 0x8b8680, 0.14); trauma = Math.min(1, trauma + 0.5 * loud); if (mine) controls.rumble(0.8, 0.3, 240); }
         if (e.kind === TRAP) { stage.dust(e.x, e.y, 2); debris.burst(e.x, 1.2, e.y, 26, 7, SIDES[e.team], 0.1); trauma = Math.min(1, trauma + 0.55 * loud); if (mine) controls.rumble(0.9, 0.5, 260); }
         if (e.kind === SHOWSTOPPER) { blaze = 1; blazeOf = e.team; debris.burst(e.x, 1, e.y, 34, 9, COLORS.amber, 0.11); trauma = Math.min(1, trauma + 0.4 * loud); if (mine) controls.rumble(0.7, 0.7, 220); }
@@ -296,7 +296,7 @@ function onEvent(e: GameEvent): void {
     case 'whistle':
       if (e.phase === 'play') { sound.clock(false); say('', ''); }
       if (e.phase === 'half') { sound.clock(true); if (match.half === 1) say('HALF TIME', 'Teams change sides'); else say('ALL LEVEL', 'Overtime: the next point wins'); }
-      if (e.phase === 'over') { whistled = performance.now(); void news.check(); sound.clock(true); const [a, b] = match.score; say('FULL TIME', `${a === b ? 'Draw' : `${match.squads[a > b ? 0 : 1].club} win`}`, a === b ? undefined : a > b ? 0 : 1); }
+      if (e.phase === 'over') { whistled = performance.now(); void news.check(); sound.clock(true); music.play(undefined, 3); const [a, b] = match.score; say('FULL TIME', `${a === b ? 'Draw' : `${match.squads[a > b ? 0 : 1].club} win`}`, a === b ? undefined : a > b ? 0 : 1); }
       break;
     case 'pylon': {
       const broke = e.hits === 3 && stage.pylons[e.index].whole.visible;
@@ -557,7 +557,7 @@ const BEHIND = 32, listed = () => (screens.staged ? screens.now !== 'rival' : pa
 function frame(t: number): void {
   requestAnimationFrame(frame); pacer.beat(t - shown0); shown0 = t;
   // A list answers at every refresh, image or not: a press between two images would be lost.
-  menuPad(t); if (stage.busy || (listed() && t - last < BEHIND)) return;
+  music.pause(paused); if (screens.now === 'match') { music.mix(layersOf(match, tuning.goalPoints)); music.follow(match.phase); } menuPad(t); if (stage.busy || (listed() && t - last < BEHIND)) return;
   const ms = last ? t - last : 16.7, dt = Math.min(ms / 1000, 0.1); last = t;
   if (meter.frame(t, ms)) $('fps').textContent = `${meter.fps} fps · worst ${meter.worstMs} ms`;
   $('lost').hidden = !stage.lost;
@@ -652,6 +652,8 @@ function stageTitle(forceTheme?: Theme, forceClub?: number): void {
   tag.textContent = label ?? ''; tag.hidden = !label;
   screens.dress(titleTheme, hero.colour);
 }
+/** Every match has its music, played or watched. TRAINING has none: there, one listens. */
+const anthem = () => (drill < 0 ? songOf(match) : undefined);
 function open(to: Screen, watch = false, lessonAt = -1): void {
   drill = to === 'match' ? lessonAt : -1; if (to !== 'match') secret = undefined;
   clearTimeout(settling);
@@ -665,7 +667,7 @@ function open(to: Screen, watch = false, lessonAt = -1): void {
   // The giant board behind him is only written while a match is drawn: it would still name the clubs of the last one.
   if (to === 'rival') { board(); faced = performance.now(); screens.face = match.players.findIndex((p) => p.team === 1 && p.number === match.grudge?.number); sound.land(1.6, 1); }
   if (to === 'match' && match.mood) { const { breath, risk, team = 0 } = match.mood; if (breath > 1) { stage.crowd.excite(2.2); sound.packed(); } if (risk) say('RIVALRY NIGHT', breath > 1 ? `The crowd carries ${match.squads[team].short}` : 'Men break more easily'); else say('FULL HOUSE', `The crowd carries ${match.squads[team].short}`, team); }
-  if (to !== 'match') { unhail(); sparks.clear(); contact.begin(); contact.end(); ball.visible = true; } screens.go(to); sound.doors(to === 'match'); music.title(to === 'title'); document.body.classList.toggle('demo', demo); controls.drop(); seat(); if (to === 'season') { if (inside) desk.dress(locker!, pair[1] as Club); else if (season) desk.show(season); else if (shelf.read()) desk.lost(); else desk.choose(); } if (to === 'tale') tale.show(feud(season!)!); if (to === 'title') { stageTitle(); menu.arm(); void news.check(); } if (to === 'lineup') versus.show(pair, watch); if (to === 'log') book.show();
+  if (to !== 'match') { unhail(); sparks.clear(); contact.begin(); contact.end(); ball.visible = true; } screens.go(to); sound.doors(to === 'match'); music.play(to === 'title' ? 'title' : to === 'match' ? anthem() : undefined); document.body.classList.toggle('demo', demo); controls.drop(); seat(); if (to === 'season') { if (inside) desk.dress(locker!, pair[1] as Club); else if (season) desk.show(season); else if (shelf.read()) desk.lost(); else desk.choose(); } if (to === 'tale') tale.show(feud(season!)!); if (to === 'title') { stageTitle(); menu.arm(); void news.check(); } if (to === 'lineup') versus.show(pair, watch); if (to === 'log') book.show();
 }
 /** How fast the match is fed. The rules see the same ticks at every speed, so nothing in the balance moves; only the time to read and react does. */
 const SPEEDS = [{ name: 'Slow', rate: 0.8 }, { name: 'Medium', rate: 0.9 }, { name: 'Fast', rate: 1 }] as const;
@@ -758,7 +760,7 @@ function swing(): void { if (secret || screens.now !== 'match') return; view = s
 const scene = (): Scene => ({ match, tally: told, season: !!season, watching: demo, blind: secret && { answer }, update: news.out?.id, training: school && { at: drill, drills: DRILLS.map((d, i) => ({ name: d.name, done: !!(saved.drills >> i & 1) })) }, note: watching ? (watching.kept ? 'Written in the match log.' : 'This browser did not keep the match.') : undefined });
 function pause(on: boolean): void { if (on && (screens.now !== 'match' || match.phase === 'over' || changes.on || halt.on)) return; paused = on; if (on) halt.pause(scene()); else halt.close(); controls.drop(); }
 /** The same two clubs, from the kick-off. */
-function again(): void { reset(); closeUp = 0; stage.dry(); sound.kickoff(); controls.drop(); }
+function again(): void { reset(); closeUp = 0; stage.dry(); sound.kickoff(); music.play(anthem()); controls.drop(); }
 /** Straight to the numbers, for whoever has seen enough. */
 function skip(): void { if (!halt.on && performance.now() - whistled > 900) halt.finish(scene()); }
 $('t-pause').onclick = () => { if (match.phase === 'over') skip(); else pause(true); };
