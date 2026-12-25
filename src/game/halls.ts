@@ -3,7 +3,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { Club } from './houses';
 import { enamel, inked } from './ink';
 
-/** The giant of each arena, over the far terrace: a boiler, a drop hammer, a ship, the door of a vault, a forge under ice, a ladle of molten steel.
+/** The giant of each arena, over the far terrace: a boiler, a drop hammer, a ship, the door of a vault, a forge under ice, a ladle of molten steel, a ball bearing.
  *  Seen in the menus, when the teams walk in and behind a scorer. It leaves with the roof when the camera hangs over the pitch. */
 export type Signal = 'goal' | 'injury' | 'beat';
 export interface Hall { group: THREE.Group; move(dt: number, clock: number): void; on(what: Signal): void }
@@ -143,5 +143,27 @@ const foundry: Build = (w) => {
   return w.done((dt, clock) => { much = Math.max(0, much - dt * 0.35); lava.offset.y = (lava.offset.y + dt * 0.85) % 1; const lean = 0.34 + 0.05 * Math.sin(clock * 0.6) + 0.22 * much; ladle.rotation.z = -lean; pour.scale.set(1 + 1.3 * much + 0.08 * Math.sin(clock * 13), 1, 1 + 1.3 * much); melt.color.setScalar(0.92 + 0.08 * Math.sin(clock * 5) + 0.6 * much); }, (what) => { if (what === 'goal') much = 1; });
 };
 
-const RAISED: Record<Club, Build> = { BOILERMEN: boiler, ANVIL: hammer, IRONPORT: ship, VESPERA: vault, VALKYRION: frost, TARRAGONA: foundry };
+/** A ball bearing as tall as the hall, between two sliding doors that stand open. It never stops, and a goal sets it racing. */
+const bearing: Build = (w) => {
+  const steel = 0xa3adb5, race = 0x59646d, dark = 0x222b32, pink = 0xb52a72, cy = 18.4, cz = -30.2, flat: [number, number, number] = [PI / 2, 0, 0];
+  for (const z of [-25, -16, -7]) { w.box(110, 0.8, 0.8, 0, 24.8, z, dark); for (let x = -48; x <= 48; x += 12) w.box(0.3, 2.2, 0.3, x, 23.6, z, race); }
+  // The doors, on their rails, with the light of the circuits down their edges
+  for (const y of [9.6, 27.4]) w.box(64, 0.7, 1.4, 0, y, FAR + 1.6, race);
+  for (const k of [-1, 1]) {
+    w.box(13, 17, 0.9, k * 19.4, 18.4, FAR + 1.6, dark); for (const y of [13, 18.4, 23.8]) w.box(11.6, 0.4, 0.3, k * 19.4, y, FAR + 2.2, race); for (const q of [-2.2, 2.2]) w.box(1.1, 16.2, 0.3, k * 19.4 + q, 18.4, FAR + 2.2, race, 0.42 * k);
+    w.glow(new THREE.PlaneGeometry(0.4, 16.4), w.fire[0], k * 12.7, 18.4, FAR + 2.3);
+    // Two smaller ones, asleep in the wall
+    for (const [x, r] of [[32, 3.6], [41.5, 2.6]]) { w.put(new THREE.TorusGeometry(r, 0.5, 8, 30), race, k * x, 17, FAR + 1.2); w.put(new THREE.TorusGeometry(r * 0.52, 0.42, 8, 24), steel, k * x, 17, FAR + 1.2); for (let i = 0; i < 9; i++) { const a = (i * PI * 2) / 9; w.put(new THREE.SphereGeometry(r * 0.19, 10, 8), steel, k * x + Math.cos(a) * r * 0.76, 17 + Math.sin(a) * r * 0.76, FAR + 1.2); } w.glow(new THREE.CircleGeometry(r * 0.3, 18), w.fire[1], k * x, 17, FAR + 1.3); }
+  }
+  // The outer ring stands still, its groove towards us
+  w.put(new THREE.TorusGeometry(8.7, 0.85, 10, 56), steel, 0, cy, cz); w.put(new THREE.TorusGeometry(7.95, 0.3, 6, 52), race, 0, cy, cz + 0.7); w.bar(8.4, 0.5, dark, 0, cy, cz - 1.3, flat, undefined, 8.4, 44); for (let i = 0; i < 12; i++) { const a = ((i + 0.5) * PI) / 6; w.bar(0.24, 0.4, dark, Math.cos(a) * 8.75, cy + Math.sin(a) * 8.75, cz + 0.85, flat, undefined, 0.24, 8); }
+  // Balls and cage go round, one of them pink, or nobody would see them turn
+  const cage = w.moving(0, cy, cz); cage.name = 'cage'; w.put(new THREE.TorusGeometry(6.15, 0.2, 6, 48), race, 0, 0, 0.3, undefined, cage); for (let i = 0; i < 10; i++) { const a = (i * PI) / 5; w.put(new THREE.SphereGeometry(1.42, 18, 12), i ? 0xc4ccd2 : pink, Math.cos(a) * 6.15, Math.sin(a) * 6.15, 0, undefined, cage); }
+  // The inner ring goes faster than they do, as it should
+  const core = w.moving(0, cy, cz); core.name = 'core'; w.put(new THREE.TorusGeometry(3.95, 0.8, 10, 44), steel, 0, 0, 0, undefined, core); w.bar(3.3, 0.6, dark, 0, 0, -0.5, flat, core, 3.3, 36); for (let i = 0; i < 3; i++) { const a = (i * PI * 2) / 3; w.box(2.7, 0.7, 0.5, Math.cos(a) * 1.7, Math.sin(a) * 1.7, 0.1, race, a, core); } w.bar(0.95, 1.1, steel, 0, 0, 0.1, flat, core, 0.95, 20);
+  let rush = 0;
+  return w.done((dt) => { rush = Math.max(0, rush - dt * 0.3); const v = 0.35 + 4.2 * rush * rush; cage.rotation.z -= dt * v; core.rotation.z -= dt * v * 2.4; }, (what) => { if (what === 'goal') rush = 1; });
+};
+
+const RAISED: Record<Club, Build> = { BOILERMEN: boiler, ANVIL: hammer, IRONPORT: ship, VESPERA: vault, VALKYRION: frost, TARRAGONA: foundry, SHINKURO: bearing };
 export const raise = (club: Club, fire: THREE.MeshBasicMaterial[]): Hall => RAISED[club](new Works(fire));

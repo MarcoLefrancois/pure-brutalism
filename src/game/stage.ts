@@ -29,6 +29,7 @@ export const GUESTS = {
   VESPERA: { main: 0x4a2a80, dark: 0x130f1a, trim: 0xb0a8b4, rim: 0xb388ff, steel: 0x55545c },
   VALKYRION: { main: 0xdfe6ea, dark: 0x111820, trim: 0x39495a, rim: 0xe4f6ff, steel: 0x6a7075 },
   TARRAGONA: { main: 0x5a6b1c, dark: 0x12140d, trim: 0xb3a996, rim: 0xb9ef3a, steel: 0x57584f },
+  SHINKURO: { main: 0xa81f68, dark: 0x170d13, trim: 0xb8a9b2, rim: 0xff3ca5, steel: 0x58545a },
 } as const;
 /** A blind test, Marco's choice of 2026-12-23: yellow against purple. Drawn by lot, so the purple of Vespera says nothing. */
 export const PLAIN = {

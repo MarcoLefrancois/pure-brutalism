@@ -10,6 +10,7 @@ light = lambda f: f @ np.array([.114, .587, .299], np.float32)
 CLUB = {
     'boiler': (None, None, 0, None, (92, 66, 24)), 'anvil': (None, None, 0, None, (26, 24, 88)),
     'iron': ((.24, .93, 1.42), (.36, .46, .52), 150, (.66, .8, .98), (20, 58, 88)), 'night': ((2.0, .5, 1.12), (.62, .38, .52), 130, (1.16, .78, .98), (92, 30, 62)),
+    'neon': ((1.16, .4, 1.82), (.62, .5, .62), 135, (1.0, .74, 1.08), (70, 22, 96)),
     'frost': ((2.7, 2.62, 2.5), (1.1, 1.1, 1.08), 120, (.95, .62, .42), (98, 90, 78)), 'forge': ((.34, 1.16, .92), (.4, .56, .5), 145, (.6, .74, .8), (24, 74, 54)),
 }
 # name, painting, club, centre of the face (fractions of the painting), width of the frame, how far down the frame the face sits
@@ -22,7 +23,7 @@ STARS = [
     ('mercer', 'RightWingFoward.jpeg', 'boiler', .625, .235, .50, .36), ('morozov', None, 'anvil', .5, .36, .53, .44), ('reid', 'Callum Reid.jpeg', 'iron', .5, .225, .53, .36),
     ('stannard', '1-front.jpg', 'boiler', .5, .225, .53, .36), ('garrick', 'defenseman1.jpeg', 'boiler', .507, .205, .53, .36), ('thackray', 'defenseman2.jpeg', 'boiler', .476, .235, .53, .36), ('boothroyd', 'LeftWingMidfield.jpeg', 'boiler', .56, .232, .50, .36),
     ('quill', 'CenterMidfield.jpeg', 'boiler', .493, .175, .47, .34), ('ludlam', '6-front.jpeg', 'boiler', .5, .205, .47, .33), ('priestley', 'RightWingMidFiler.jpeg', 'boiler', .55, .235, .50, .36), ('ramsden', '9-front.jpg', 'boiler', .5, .205, .47, .33),
-    ('vance', 'Dante Vance.jpeg', 'night', .5, .225, .53, .36), ('lindqvist', '8-front.jpeg', 'frost', .5, .205, .47, .33), ('cruz', '2-front.jpeg', 'forge', .5, .225, .53, .36),
+    ('vance', 'Dante Vance.jpeg', 'night', .5, .225, .53, .36), ('lindqvist', '8-front.jpeg', 'frost', .5, .205, .47, .33), ('cruz', '2-front.jpeg', 'forge', .5, .225, .53, .36), ('sato', 'Kaito Sato.jpg', 'neon', .5, .205, .47, .33),
 ]
 def cut(im, fx, fy, name):
     """Who is him and what is behind him: a pale sheet is flooded from its corners, an arena is told apart by its colours."""

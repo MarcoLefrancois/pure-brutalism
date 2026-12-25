@@ -1,6 +1,6 @@
 import { PRICE, buy, type Deal } from './purse';
 import { ours, side, type Club, type Season } from './season';
-import { CLUBS } from './squads';
+import { PLAYABLE } from './invited';
 import { FIRST } from './relief';
 import { gearOf } from './gear';
 import { sulks } from './tales';
@@ -11,7 +11,7 @@ export const BOND = { /** Two men who start together since before the season. */
 /** What two men of a club are to each other: where they come from, plus every match both set foot in. */
 export function tie(s: Season, c: Club, a: number, b: number): number {
   // Whoever was bought in a season before this one has been here for a while: he is nobody's new man any more.
-  const old = (n: number) => s.buys.some((q) => q.day < 0 && q.number === n && (q.deal === 'sign' || q.deal === 'transfer')) || !!s.relief?.some((r) => r.club === c && r.number === n && r.year < (s.year ?? 0)), top = Math.max(0, ...[a, b].filter((n) => !old(n))), from = top >= FIRST ? ([a, b].every((n) => n < FIRST || old(n) || gearOf(s, c, n) || gearOf(s, c, n, true)) ? BOND.bench : BOND.signed) : top > 20 ? BOND.bench : top > 12 ? BOND.signed : top > CLUBS[c].members.length ? BOND.bench : BOND.first;
+  const old = (n: number) => s.buys.some((q) => q.day < 0 && q.number === n && (q.deal === 'sign' || q.deal === 'transfer')) || !!s.relief?.some((r) => r.club === c && r.number === n && r.year < (s.year ?? 0)), top = Math.max(0, ...[a, b].filter((n) => !old(n))), from = top >= FIRST ? ([a, b].every((n) => n < FIRST || old(n) || gearOf(s, c, n) || gearOf(s, c, n, true)) ? BOND.bench : BOND.signed) : top > 20 ? BOND.bench : top > 12 ? BOND.signed : top > PLAYABLE[c].members.length ? BOND.bench : BOND.first;
   const together = s.results.filter((r) => { const at = r.clubs.indexOf(c); return at >= 0 && a in r.spent[at as 0 | 1] && b in r.spent[at as 0 | 1]; }).length;
   return Math.min(BOND.full, from + together);
 }

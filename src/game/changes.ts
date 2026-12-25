@@ -1,6 +1,7 @@
 import { COACH, canLeave, cancel, closest, order } from '../core/coach';
 import { ENERGY, type Match, type Player } from '../core/match';
-import { CLUBS, type Attributes, type Member } from '../core/squads';
+import type { Attributes, Member } from '../core/squads';
+import { PLAYABLE } from '../core/invited';
 import { rows, type Tally } from '../core/tally';
 import type { Shown } from './card';
 import { Stick, actionOf, type Action } from './menu';
@@ -74,7 +75,7 @@ export class Changes {
   private get items(): HTMLElement[] { return [...document.querySelectorAll<HTMLElement>(this.off < 0 ? '#change-off button, #change-cards, #change-done' : '#change-on button, #change-cards')]; }
   /** Those on the floor, then the reserves. The man going off is the one the others are measured with. */
   private cards(): void {
-    const { m } = this, men = this.men, squad = m.squads[0], club = CLUBS.findIndex((c) => c.club === squad.club), known = [...squad.members, ...(squad.bench ?? [])], at = this.off < 0 ? this.last : men.findIndex((p) => p.id === this.off);
+    const { m } = this, men = this.men, squad = m.squads[0], club = PLAYABLE.findIndex((c) => c.club === squad.club), known = [...squad.members, ...(squad.bench ?? [])], at = this.off < 0 ? this.last : men.findIndex((p) => p.id === this.off);
     this.told.press();
     this.told.cards([
       ...men.map((p) => ({ man: { ...known.find((q) => q.number === p.number), role: p.role, number: p.number, name: p.name, home: p.home, attr: p.bare ?? p.attr, implant: p.implant }, club, energy: p.energy, state: p.hurt ? 'Plays hurt' : '', where: 'On the floor', post: 'On the floor' })),
@@ -98,7 +99,7 @@ export class Changes {
   }
 
   private draw(): void {
-    const { m, half } = this, men = this.men, club = CLUBS.findIndex((o) => o.club === m.squads[0].club);
+    const { m, half } = this, men = this.men, club = PLAYABLE.findIndex((o) => o.club === m.squads[0].club);
     const seen = this.off >= 0 ? m.players[this.off] : (this.at < men.length ? men[this.at] : men[this.last]);
     const swaps = m.swaps[0].length, total = m.bench[0].length;
 

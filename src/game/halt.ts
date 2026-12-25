@@ -1,6 +1,7 @@
 import type { Match } from '../core/match';
 import { best, rows, type Line, type Tally } from '../core/tally';
 import { CLUBS } from '../core/squads';
+import { PLAYABLE } from '../core/invited';
 import { PLAYS, figure, mottoOf } from './versus';
 import { badge } from './crest';
 import { Stick, actionOf, moves, type Action, type Setting } from './menu';
@@ -49,7 +50,7 @@ export class Halt {
       : season ? [{ name: 'CONTINUE', act: t.onward }] : [{ name: watching ? 'WATCH ANOTHER' : 'REMATCH', act: t.restart }, ...(watching ? [{ name: 'WATCH RANDOM CLUBS', act: t.random }] : []), { name: 'MAIN MENU', act: t.title }, ...(this.s.update ? [{ name: 'GET NEW VERSION', act: t.update }] : [])];
     $('halt').dataset.page = page;
     $('halt-title').textContent = { root: 'PAUSED', drills: 'DRILLS', settings: 'SETTINGS', controls: 'CONTROLS', restart: 'RESTART?', quit: 'QUIT?', yellow: 'WHO IS YELLOW?', purple: 'WHO IS PURPLE?', final: blind?.answer ? blind.answer.title : a === b ? 'DRAW' : watching ? `${match.squads[a > b ? 0 : 1].short} WIN` : a > b ? 'VICTORY' : 'DEFEAT' }[page];
-    const won = page === 'final' && !blind && a !== b ? CLUBS.findIndex((c) => c.short === match.squads[a > b ? 0 : 1].short) : -1;
+    const won = page === 'final' && !blind && a !== b ? PLAYABLE.findIndex((c) => c.short === match.squads[a > b ? 0 : 1].short) : -1;
     $('halt-note').textContent = page === 'restart' ? 'This match starts again from the kick-off. The score is lost.' : page === 'quit' ? (season && watching ? 'You go back to the season. The final is not lost: it waits for you, from the kick-off.' : season ? 'You go back to the season. This match does not count: it waits for you, from the kick-off.' : 'You go back to the main menu. The score is lost.') : page === 'final' ? [blind?.answer?.note, won >= 0 && mottoOf(won), this.s.note, this.s.update && `Version ${this.s.update} of the game is out${season ? ': it waits for you on the main menu' : ''}.`].filter(Boolean).join(' ') : '';
     $('halt-list').replaceChildren(...this.items.map((i, n) => {
       const b = document.createElement('button'), go = !n && ['root', 'restart', 'quit', 'final'].includes(page); b.className = go ? 'btn-primary' : n && (page === 'restart' || page === 'quit') ? 'btn-danger' : 'btn-secondary'; b.append(el('b', i.name)); if (i.says) { b.append(el('small', i.says)); b.insertAdjacentHTML('beforeend', figure(CLUBS.findIndex((c) => c.short === i.name))); } if (i.setting) b.append(el('span', i.setting.value()));

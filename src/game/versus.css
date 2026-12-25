@@ -9,6 +9,10 @@
 
 @media (max-aspect-ratio: 1/1), (max-height: 480px) { #lineup section { align-self: stretch; align-content: start; } #lineup .frame { border: 2px solid var(--club); border-bottom-width: 6px; box-sizing: border-box; } #lineup .turn { filter: drop-shadow(0 0 2px #000) drop-shadow(0 0 4px #000); } #lineup .plays { font-size: 13px; line-height: 1.2; } #lineup .plays .figure { width: 76px; } }
 
+/* No portrait yet: the logo in its place, whole, and only once on a small screen. */
+#lineup [data-logo="true"] .frame img { object-fit: contain; object-position: 50% 50%; }
+@media (max-aspect-ratio: 1/1), (max-height: 480px) { #lineup [data-logo="true"] .logo { display: none; } }
+
 @media (min-aspect-ratio: 1/1) and (min-height: 481px) {
   #lineup { grid-template: minmax(0, 1fr) / minmax(0, 1fr) clamp(240px, 21.4vw, 460px) minmax(0, 1fr); gap: clamp(8px, 1vw, 24px); padding: clamp(10px, 4.2vh, 64px) clamp(10px, 3.5vw, 90px) clamp(10px, 3.4vh, 52px); }
   /* A plate is two thirds as wide as it is high: on a very wide screen it stays next to the figures instead of stretching. */

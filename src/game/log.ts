@@ -1,5 +1,5 @@
 import { FAULTS, totals, type Entry, type Fault } from '../core/watch-log';
-import { CLUBS } from '../core/squads';
+import { PLAYABLE } from '../core/invited';
 import { actionOf, Stick, type Action } from './menu';
 
 const KEY = 'pure-brutalism-watch-log', MOST = 1000;
@@ -16,7 +16,7 @@ export function write(e: Entry): boolean { try { localStorage.setItem(KEY, JSON.
 const clock = (f: Fault) => `${f.half === 3 ? 'overtime' : f.half === 2 ? '2nd half' : '1st half'} ${Math.floor(f.left / 60)}:${String(f.left % 60).padStart(2, '0')}`;
 const told = (f: Fault) => `${FAULTS[f.kind] ?? f.kind}${f.who ? `, ${f.who}` : ''}, ${clock(f)}${f.note ? `. ${f.note}` : ''}`;
 const cell = (text: string, cls = '') => el('td', text, cls), one = (n: number | undefined) => (n ?? 0).toFixed(1);
-const clubOf = (e: HTMLElement, name: string) => { e.dataset.club = String(CLUBS.findIndex((c) => c.short === name)); return e; };
+const clubOf = (e: HTMLElement, name: string) => { e.dataset.club = String(PLAYABLE.findIndex((c) => c.short === name)); return e; };
 export interface Asks { tick(): void; press(): void; leave(): void }
 
 /** What the matches nobody played add up to, and whatever went wrong in them. */

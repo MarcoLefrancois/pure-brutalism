@@ -3,10 +3,10 @@
  * when he has kept it. A sound left out costs nothing and nothing is lost: its recipe stays in `audio.ts` and `foundry.ts`.
  */
 export const KEPT: readonly string[] = ['stand', 'shot', 'pass', 'lob', 'tackle', 'goal', 'kickoff', 'second', 'clock end', 'save held', 'save beaten', 'post', 'wall',
-  'breaker one', 'breaker all', 'pylon hit', 'pylon down', 'overload', 'overload 0', 'overload 1', 'overload 2'];
+  'breaker one', 'breaker all', 'pylon hit', 'pylon down', 'overload', 'overload 0', 'overload 1', 'overload 2', 'door'];
 /** Every method of `Sound` that is heard. `stand` is the crowd and the hum of the hall. */
 export const VOICES = ['shot', 'pass', 'lob', 'tackle', 'pickup', 'bounce', 'roll', 'wall', 'post', 'body', 'land', 'slide', 'trip', 'press', 'lunge', 'spent', 'save', 'goal', 'kickoff', 'clock', 'second', 'beat', 'injury', 'rally', 'packed',
-  'breaker', 'spring', 'pylon', 'shutter', 'clang', 'overload', 'shock', 'spark', 'loot', 'link', 'linked', 'hurl', 'snapped', 'hush', 'click'] as const;
+  'breaker', 'spring', 'pylon', 'shutter', 'door', 'dash', 'clang', 'overload', 'shock', 'spark', 'loot', 'link', 'linked', 'hurl', 'snapped', 'hush', 'click'] as const;
 /** One method can make several sounds, kept or not one by one: the buzzer without the restart, one save without the others. */
 export function voiceOf(name: string, a: readonly unknown[]): string {
   switch (name) {
