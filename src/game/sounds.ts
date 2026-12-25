@@ -5,7 +5,7 @@ import './sounds.css';
 
 /** Listening page: one row per sound, kept, removed, or sent back with a reason. What is kept is heard at once in a game open in the same browser. The answers stay in this browser and copy as text. */
 interface Answer { v?: 'keep' | 'redo' | 'cut'; why: string[]; note: string }
-const WHY = ['Too loud', 'Too weak', 'Too sharp', 'Too long', 'Not heavy enough', 'Not metallic enough', 'Does not say what is happening'], KEY = 'pure-brutalism-sounds-4';
+const WHY = ['Too loud', 'Too weak', 'Too sharp', 'Too long', 'Not heavy enough', 'Not metallic enough', 'Does not say what is happening'], KEY = 'pure-brutalism-sounds-5';
 let answers: Record<string, Answer> = {}; try { answers = JSON.parse(localStorage.getItem(KEY) ?? '{}'); } catch { /* a fresh start */ }
 const of = (id: string): Answer => (answers[id] ??= { why: [], note: '' }), sound = new Sound(); sound.doors(false); sound.prepare();
 const el = <K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', text = ''): HTMLElementTagNameMap[K] => { const e = document.createElement(tag); e.className = cls; e.textContent = text; return e; };
@@ -47,7 +47,7 @@ const foot = document.body.appendChild(el('footer')), count = foot.appendChild(e
 const todo = () => HEARD.filter((h) => !h.ok);
 function tally(): void { VIEWS.forEach(([v, t], i) => { views.children[i].textContent = `${t} (${HEARD.filter((h) => v === 'all' || active(h) === (v === 'on')).length})`; }); const n = todo().filter((h) => of(h.id).v).length, kept = todo().filter((h) => of(h.id).v === 'keep').length; count.textContent = `${n} of ${todo().length} judged · ${kept} kept`; }
 rest.onclick = () => { for (const h of todo()) if (!of(h.id).v) { of(h.id).v = 'cut'; paint(h); } };
-const report = () => { const line = (h: Heard) => { const a = of(h.id), d = [...a.why, a.note.trim()].filter(Boolean).join(', '); return `- ${h.name}${d ? `: ${d}` : ''}`; }, by = (v?: string) => HEARD.filter((h) => of(h.id).v === v && (v || !h.ok)); return `My verdict on the sounds\n\nTo redo:\n${by('redo').map(line).join('\n') || '- none'}\n\nTo keep:\n${by('keep').map(line).join('\n') || '- none'}\n\nTo remove:\n${by('cut').map(line).join('\n') || '- none'}\n\nNot judged:\n${by(undefined).map(line).join('\n') || '- none'}`; };
+const report = () => { const line = (h: Heard) => { const a = of(h.id), d = [...a.why, a.note.trim()].filter(Boolean).join(', '); return `- ${h.name}${d ? `: ${d}` : ''}`; }, by = (v?: string) => HEARD.filter((h) => (of(h.id).v ?? (h.ok ? 'keep' : undefined)) === v); return `My verdict on the sounds\n\nTo redo:\n${by('redo').map(line).join('\n') || '- none'}\n\nTo keep:\n${by('keep').map(line).join('\n') || '- none'}\n\nTo remove:\n${by('cut').map(line).join('\n') || '- none'}\n\nNot judged:\n${by(undefined).map(line).join('\n') || '- none'}`; };
 copy.onclick = async () => { try { await navigator.clipboard.writeText(report()); copy.textContent = 'Copied, paste it into the conversation'; } catch { prompt('Copy this text:', report()); } setTimeout(() => { copy.textContent = 'Copy my verdict'; }, 3500); };
 HEARD.forEach(paint); show('on');
 

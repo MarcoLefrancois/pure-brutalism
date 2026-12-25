@@ -10,7 +10,7 @@ const wav = (name: string) => { const b = readFileSync(DIR + name), at = b.index
 
 describe('sounds made from the songs of the game', () => {
   it('ships every file it names, and nothing else', () => expect(readdirSync(DIR).sort()).toEqual([...files].sort()));
-  it('weighs little in all', () => expect(files.reduce((n, f) => n + readFileSync(DIR + f).length, 0)).toBeLessThan(1_125_000));
+  it('weighs little in all', () => expect(files.reduce((n, f) => n + readFileSync(DIR + f).length, 0)).toBeLessThan(1_175_000));
   it('gives each arena its own siren', () => { expect([...SIRENS].sort()).toEqual(Object.keys(HOUSES).sort()); expect(ONCE.siren).toEqual(SIRENS.map((c) => `siren-${c.toLowerCase()}.mp3`)); });
   it.each(songs)('%s says it comes from Suno', (f) => expect(readFileSync(DIR + f).includes('Suno')).toBe(true));
   it('has one recording for each take', () => { for (const [n, l] of Object.entries(ONCE)) expect(l.length, n).toBe(TAKES[n as keyof typeof ONCE]); });

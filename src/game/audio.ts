@@ -16,7 +16,8 @@ const LEVELS: Record<Loop, number> = { calm: 0.05, lively: 1.5, foundry: 0.06, b
 const SATURATION = Float32Array.from({ length: 1025 }, (_, i) => Math.tanh((i / 512 - 1) * 2.4));
 
 export class Sound {
-  private ctx?: AudioContext;
+  /** Lent to the music (`music.ts`). */
+  ctx?: AudioContext;
   private master!: GainNode;
   private tail!: GainNode;
   private crowd!: GainNode;
@@ -147,20 +148,6 @@ export class Sound {
     });
   }
 
-  /** The pillar rocks on its base: each swing lands softer and sooner than the last, with stone grinding under it. */
-  private wobble(force: number, swings: number): void {
-    const out = this.stone(430, 0.62 * this.weight, 0.7);
-    let at = 0.24, gap = 0.25 + 0.05 * force, level = 0.62 * force;
-    for (let n = 0; n < swings; n++) {
-      const low = n % 2 ? 78 : 66;
-      this.voice('sine', low, low * 0.72, level, gap * 0.95, out, 0.045, at);
-      this.voice('triangle', low * 2.6, low * 2, level * 0.8, gap * 0.85, out, 0.04, at);
-      this.thud(210, level * 1.5, gap * 0.7, out, at);
-      STEEL.slice(0, 3).forEach(([f, l]) => this.voice('sine', f * 0.87, f * 0.86, l * level * 0.5 * this.metal, gap, out, 0.03, at));
-      at += gap; gap *= 0.86; level *= 0.66;
-    }
-  }
-
   /** Shared path for stone: saturation adds harmonics to the lows, so the mass survives small laptop speakers. */
   private stone(cutoff: number, dry: number, wet: number): AudioNode {
     const c = this.ctx!, body = c.createGain(), drive = c.createWaveShaper(), dull = c.createBiquadFilter();
@@ -179,7 +166,7 @@ export class Sound {
     });
   }
   /** A switch thrown in a stone hall. It counts aloud: one note for one breaker held, two for two, three for the lot. */
-  breaker(held: number, near: number): void { if (!this.ctx) return; const k = 0.45 + 0.55 * near; this.hit(held >= 3 ? 'three' : held === 2 ? 'two' : 'one', (held >= 3 ? 0.8 : 0.62) * k, { wet: 0.35 }); if (held >= 3) this.cheer(0.2, 1.4); else if (held === 2) this.cheer(0.12, 0.6); }
+  breaker(held: number, near: number): void { if (!this.ctx) return; const k = 0.45 + 0.55 * near; if (held >= 3) this.hit('three', 0.95 * k, { wet: 0.2 }); else this.hit(held === 2 ? 'two' : 'one', (held === 2 ? 0.8 : 0.7) * k, { wet: 0.16 }); if (held >= 3) this.cheer(0.2, 1.4); else if (held === 2) this.cheer(0.12, 0.6); }
   /** The switch falls back on its own: the current dies. */
   spring(near: number): void { if (near >= 0.08) this.hit('slack', 0.42 * near); }
   /** An injury: something breaks, the stand groans, and only the crane is left. */
@@ -194,8 +181,8 @@ export class Sound {
   /** The hatch, the four bells of a prize, then each overload in its own matter: gate, current, chain. */
   overload(kind: number, move: 'warn' | 'up' | 'gone' | 'taken' | 'end', near: number): void {
     if (!this.ctx) return; const k = 0.35 + 0.65 * near;
-    if (move === 'warn') this.hit('hatch', 0.4 * k); else if (move === 'up') this.hit('prize', 0.46 * k, { wet: 0.35 }); else if (move !== 'taken') this.hit('slack', 0.26 * k, { dull: 1100 });
-    else { this.cheer(0.12, 0.6); this.hit(kind === 0 ? 'lockdown' : kind === 1 ? 'charge' : 'burden', kind === 1 ? 0.6 : 0.8, { wet: 0.35 }); }
+    // Two moments only: there is something to take, and somebody takes it. Each kind at its own height.
+    if (move === 'up') this.hit('prize', 0.42 * k, { wet: 0.2 }); else if (move === 'taken') { this.cheer(0.12, 0.6); this.hit('claim', 0.75 * k, { rate: [0.94, 1.12, 0.79][kind] ?? 1, wet: 0.2 }); }
   }
   /** Credits ring like a nut dropped on concrete. Armour clamps on, and comes off in pieces. */
   loot(coin: boolean, move: 'up' | 'gone' | 'taken' | 'lost', near: number): void {
@@ -290,14 +277,8 @@ export class Sound {
 
   pylon(chain: number, broke: boolean): void {
     if (!this.ctx) return;
-    this.hit('pylon', broke ? 0.5 : 0.62, { rate: 2 ** (Math.min(chain - 1, 5) / 12) });
-    if (broke) this.collapse();
-  }
-  /** Same stone family, but this one gives way: strike, two swings, then falling blocks. */
-  private collapse(): void {
-    this.strike(1, 1.2); this.wobble(1, 2); this.cheer(0.16);
-    const out = this.stone(560, 0.5 * this.weight, 0.6);
-    for (let n = 0; n < 11; n++) this.thud(180 + Math.random() * 380, 1.5 * 0.86 ** n, 0.09 + Math.random() * 0.12, out, 0.3 + n * 0.075 + Math.random() * 0.05);
+    // Each hit of a chain is a little higher, never enough to lighten the pillar.
+    if (broke) { this.hit('crumble', 1.05, { wet: 0.3 }); this.cheer(0.16); } else this.hit('pylon', 0.85, { rate: 2 ** (Math.min(chain - 1, 5) / 24), wet: 0.28 });
   }
   wall(speed: number, near = 1): void { if (speed <= 5) return; const k = Math.min(1, speed / 34); this.hit('wall', (0.08 + 0.5 * k * k) * (0.35 + 0.65 * near), { rate: (1.12 - 0.14 * k) * (0.97 + Math.random() * 0.06), dull: 900 + 4000 * k, wet: 0.16 }); }
   shot(speed = USUAL.shot): void { const f = forceOf('shot', speed); this.hit('launch', 0.62 * f.level, { rate: f.rate * (0.98 + Math.random() * 0.04), wet: 0.14 }); }
