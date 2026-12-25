@@ -13,7 +13,7 @@ const HORNS: Record<Club, Cast> = { BOILERMEN: 'goal', ANVIL: 'goalAnvil', IRONP
 const BEDS: Partial<Record<Club, [BiquadFilterType, hz: number, q: number, level: number]>> = { IRONPORT: ['bandpass', 2700, 0.4, 0.014], VESPERA: ['bandpass', 100, 9, 0.16], VALKYRION: ['bandpass', 430, 4, 0.022], TARRAGONA: ['lowpass', 85, 1, 0.16] };
 /** How loud each loop turns. `lively` goes through the swell of the crowd, `ball` follows the speed of the ball. */
 const LEVELS: Record<Loop, number> = { calm: 0.05, lively: 1.5, foundry: 0.06, ball: 0.27 };
-const FEW: Cast[] = ['launch', 'shot', 'lob', 'sweep', 'magnet'];
+const FEW: Cast[] = ['launch', 'shot', 'loft', 'sweep', 'magnet'];
 const SATURATION = Float32Array.from({ length: 1025 }, (_, i) => Math.tanh((i / 512 - 1) * 2.4));
 
 export class Sound {
@@ -297,7 +297,9 @@ export class Sound {
     for (let n = 0; n < 11; n++) this.thud(180 + Math.random() * 380, 1.5 * 0.86 ** n, 0.09 + Math.random() * 0.12, out, 0.3 + n * 0.075 + Math.random() * 0.05);
   }
   wall(speed: number): void { if (speed <= 5) return; const k = Math.min(1, speed / 34); this.hit('wall', 0.14 + 0.72 * k, { rate: 1.16 - 0.18 * k, dull: 900 + 10000 * k * k, wet: 0.35 }); }
-  shot(lob: boolean, speed = USUAL.shot): void { const f = forceOf('shot', speed); if (lob) this.hit('lob', 0.6, { wet: 0.18 }); else this.hit('launch', 0.62 * f.level, { rate: f.rate * (0.98 + Math.random() * 0.04), wet: 0.14 }); }
+  shot(speed = USUAL.shot): void { const f = forceOf('shot', speed); this.hit('launch', 0.62 * f.level, { rate: f.rate * (0.98 + Math.random() * 0.04), wet: 0.14 }); }
+  /** A lob: a pass whose breath climbs with the ball. */
+  lob(role: Role, near: number, speed = USUAL.lob): void { const f = forceOf('lob', speed); this.hit('loft', 0.17 * f.level * (0.45 + 0.55 * near), { rate: throwOf(role).rate * f.rate, wet: 0.08 }); }
   /** A pass: the breath of the man who throws. The shot is the same arm, slower and lower. */
   pass(role: Role, near: number, speed = USUAL.pass): void { const { cast, rate } = throwOf(role), f = forceOf('pass', speed); this.hit(cast, 0.17 * f.level * (0.45 + 0.55 * near), { rate: rate * f.rate, wet: 0.08 }); }
   /** Once a second in a match: soft, and softer far away. Only a ball that comes in hard is felt in the hands. */

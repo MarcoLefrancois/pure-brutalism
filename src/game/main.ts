@@ -304,7 +304,7 @@ function onEvent(e: GameEvent): void {
     case 'shot': {
       // Wound up well past a tap: it leaves with a kick.
       firstTime = e.once ? e.by : -1; const hard = match.active === e.by ? THREE.MathUtils.clamp((e.speed / tuning.shotSpeed - 1) / (STRIKE.full - 1), e.once ? 0.45 : 0, 1) : 0; if (hard > 0.3) { trauma = Math.min(1, trauma + 0.3 * hard); controls.rumble(0.7 * hard, 0.5, 110); debris.burst(e.x, 0.8, e.y, Math.round(16 * hard), 6, 0xffe2a0, 0.12); }
-      { const by = match.players[e.by]; if (e.lob || atGoal(match.ball, attackDir(match, by.team)) || (match.active === e.by && match.ball.to === undefined && hard > 0.3)) sound.shot(e.lob, e.speed); else sound.pass(by.role, nearby(e.x, e.y), e.speed); }
+      { const by = match.players[e.by]; const n = nearby(e.x, e.y); if (e.lob) sound.lob(by.role, n, e.speed); else if (atGoal(match.ball, attackDir(match, by.team)) || (match.active === e.by && match.ball.to === undefined && hard > 0.3)) sound.shot(e.speed); else sound.pass(by.role, n, e.speed); }
       if (match.players[e.by].role === 'Goalkeeper') thrown[e.by] = 0.38; break;
     }
     case 'call': if (e.by === match.active) controls.rumble(0.1, 0.4, 60); break;
@@ -313,7 +313,7 @@ function onEvent(e: GameEvent): void {
     case 'drop':
       if (e.move === 'swing') { sound.lunge(); reach[e.by] = 0.3; break; }
       if (match.active >= 0) { word = fate(e, match.drop?.press[0]); wordLeft = 1; }
-      if (e.move === 'won') { const own = e.by === match.active; sound.shot(false); debris.burst(match.ball.x, match.ball.z, match.ball.y, 18, 6, SIDES[e.team], 0.12); trauma = Math.min(1, trauma + 0.2); stage.crowd.excite(0.25); if (own) controls.rumble(0.4, 0.7, 110); }
+      if (e.move === 'won') { const own = e.by === match.active; sound.shot(); debris.burst(match.ball.x, match.ball.z, match.ball.y, 18, 6, SIDES[e.team], 0.12); trauma = Math.min(1, trauma + 0.2); stage.crowd.excite(0.25); if (own) controls.rumble(0.4, 0.7, 110); }
       break;
   }
 }

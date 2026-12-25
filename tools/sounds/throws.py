@@ -25,3 +25,7 @@ for name,(b,c) in {'sweep':(1,.1),'magnet':(.9,.3)}.items():
 OUT=12000; rng=np.random.default_rng(21); L=int(.62*SR); t=np.arange(L)/SR; p=2*np.pi*np.cumsum(np.interp(t,[0,.09,.62],[62,132,40]))/SR
 y=.5*air([(0,110),(.1,360),(.62,95)],2)/2.2*bump(.008,.09,.17)+.8*(np.sin(p)+.45*np.sin(2*p)+.15*np.sin(3*p))*bump(.008,.08,.16)
 y=np.tanh(y*1.6)*np.clip((L/SR-t)/.05,0,1); save('launch-1',y*10**(-9/20)/np.sqrt(np.convolve(y*y,np.ones(2400)/2400,'same').max()))
+# The lob: a pass that goes up. The breath and the tone climb with the ball, and fade at the top (Marco, 2026-12-25).
+OUT=10000; rng=np.random.default_rng(34); L=int(.5*SR); t=np.arange(L)/SR; p=2*np.pi*np.cumsum(np.interp(t,[0,.5],[85,230]))/SR
+y=.6*air([(0,170),(.18,420),(.5,1150)],2.4)/2.2*bump(.008,.15,.17)+.4*(np.sin(p)+.35*np.sin(2*p))*bump(.008,.12,.14)
+y=np.tanh(y*1.3)*np.clip((L/SR-t)/.08,0,1); save('loft-1',y*.6/abs(y).max())

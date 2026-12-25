@@ -7,4 +7,4 @@ import type { Cast } from './foundry';
 export const LOOPS = { calm: 'crowd-calm.wav', lively: 'crowd-lively.wav', foundry: 'foundry.wav', ball: 'ball.wav' } as const;
 export type Loop = keyof typeof LOOPS;
 /** What plays once, one file for each take: the drums of the stand, and the throws (`tools/sounds/throws.py`). */
-export const ONCE = { drums: ['drums-1.mp3', 'drums-2.mp3'], sweep: ['sweep-1.wav', 'sweep-2.wav', 'sweep-3.wav'], magnet: ['magnet-1.wav', 'magnet-2.wav', 'magnet-3.wav'], launch: ['launch-1.wav'] } satisfies Partial<Record<Cast, string[]>>;
+export const ONCE = { drums: ['drums-1.mp3', 'drums-2.mp3'], sweep: ['sweep-1.wav', 'sweep-2.wav', 'sweep-3.wav'], magnet: ['magnet-1.wav', 'magnet-2.wav', 'magnet-3.wav'], launch: ['launch-1.wav'], loft: ['loft-1.wav'] } satisfies Partial<Record<Cast, string[]>>;

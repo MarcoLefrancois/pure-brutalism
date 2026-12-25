@@ -9,8 +9,8 @@ export function atGoal(b: { x: number; y: number; vx: number; vy: number; to?: n
   return Math.abs(b.y + (b.vy / b.vx) * left) < GOAL.half + 0.6;
 }
 /** The speed of an ordinary throw, in m/s: the median of six matches. */
-export const USUAL = { pass: 30, shot: 37 };
+export const USUAL = { pass: 30, lob: 23, shot: 37 };
 /** What strength does to the sound. Harder is louder; a hard pass cuts the air higher, a hard shot is heavier, so lower. */
-export function forceOf(kind: 'pass' | 'shot', speed: number): { level: number; rate: number } {
-  const u = Math.max(-1, Math.min(1, (speed - USUAL[kind]) / 9)); return { level: 10 ** ((u * (u < 0 ? 5 : 3.5)) / 20), rate: 1 + u * (kind === 'pass' ? 0.08 : -0.1) };
+export function forceOf(kind: keyof typeof USUAL, speed: number): { level: number; rate: number } {
+  const u = Math.max(-1, Math.min(1, (speed - USUAL[kind]) / 9)); return { level: 10 ** ((u * (u < 0 ? 5 : 3.5)) / 20), rate: 1 + u * (kind === 'shot' ? -0.1 : 0.08) };
 }
