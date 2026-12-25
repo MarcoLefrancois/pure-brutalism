@@ -24,6 +24,7 @@ const ART: Record<Short, { src: string; alt: string; shape: Shape }> = {
   VALKYRION: { src: './heroes/valkyrion.webp', alt: 'Freya Lindqvist, Valkyrion Icebreakers', shape: 'tall' },
   TARRAGONA: { src: './heroes/tarragona.webp', alt: 'Mateo Cruz, Tarragona Bastion', shape: 'tall' },
   SHINKURO: { src: './heroes/shinkuro.webp', alt: 'Kaito Sato, Shinkuro Phantoms', shape: 'run' },
+  AETHERIS: { src: './heroes/aetheris.webp', alt: 'Ren Takahashi, Aetheris Razors', shape: 'tall' },
 };
 
 /** Random on first visit, then alternates on every return to the title screen. */

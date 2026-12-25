@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createMatch, step } from '../src/core/match';
-import { AETHERIS, NEWEST, PLAYABLE } from '../src/core/invited';
+import { NEWEST, PLAYABLE } from '../src/core/invited';
 import { drawn, honestPair, LINES, opening, restOf, starOf, STRENGTHS, turn } from '../src/game/versus';
 
 const portraits = Object.keys(import.meta.glob('../public/portraits/*.webp'));
@@ -33,7 +33,7 @@ describe('choosing the two clubs', () => {
     expect(drawn([0, 1], () => 0.999999)).toBeDefined();
   });
   it('has a portrait, a line and a strength for every club', () => {
-    for (const c of all) { const name = starOf(c).name!; if (PLAYABLE[c] === AETHERIS) { expect(LINES[name], 'the logo stands in').toBeUndefined(); expect(STRENGTHS['Perfect Geometry']).toBeTruthy(); continue; } expect(portraits).toContain(`../public/portraits/${name.toLowerCase()}.webp`); expect(LINES[name], name).toBeTruthy(); expect(STRENGTHS[PLAYABLE[c].synergy!]).toBeTruthy(); }
+    for (const c of all) { const name = starOf(c).name!; expect(portraits).toContain(`../public/portraits/${name.toLowerCase()}.webp`); expect(LINES[name], name).toBeTruthy(); expect(STRENGTHS[PLAYABLE[c].synergy!]).toBeTruthy(); }
   });
   it('never cuts a name in the middle of a word', () => { expect(all.map(restOf)).toEqual(['New Sheffield', 'Krasnometal', 'Dreadnoughts', 'Nightshift', 'Icebreakers', 'Bastion', 'Phantoms', 'Razors']); });
   it('sends out the two clubs asked for, whichever side they are on', () => {

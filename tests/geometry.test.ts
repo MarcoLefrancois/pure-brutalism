@@ -6,7 +6,7 @@ import { ARENA, BALL_R, GEOMETRY, NO_INPUT, createMatch, faceOff, passOf, shotOf
 import { play } from '../src/core/session';
 import { ARCHETYPE, CLUBS, FREE, VESPERA, type Attributes } from '../src/core/squads';
 import { defaultTuning } from '../src/core/tuning';
-import { drawn } from '../src/game/versus';
+import { drawn, face } from '../src/game/versus';
 
 vi.stubGlobal('matchMedia', () => ({ matches: false }));
 const { bodyOf } = await import('../src/game/sculpt');
@@ -19,10 +19,9 @@ describe('Aetheris Razors', () => {
     const there = Object.keys(import.meta.glob('../public/sculpt/mint_*.webp')); expect(there).toHaveLength(24);
     for (const p of twelve) { expect(wordOn(p.name!), p.name).toBeTruthy(); expect(bodyOf(p.name!), p.name).toBeTruthy(); }
   });
-  it('stands on twelve bodies, none of them that of the rival with the same number, and has a portrait of each but the star', () => {
-    // Takahashi borrows a body and shows no portrait until Marco has drawn him.
-    const l = twelve.map((p) => bodyOf(p.name!)); expect(l.every(Boolean)).toBe(true); expect(new Set(l).size).toBe(12); const theirs = [...SHINKURO.members, ...SHINKURO.bench!]; for (const p of twelve) if (!p.star) expect(bodyOf(p.name!), p.name).not.toBe(bodyOf(theirs.find((q) => q.number === p.number)!.name!));
-    const there = Object.keys(import.meta.glob('../public/portraits/aetheris/*.webp')); for (const p of [...twelve, ...FREE]) if (!p.star) expect(there).toContain(`../public/portraits/aetheris/${p.name!.toLowerCase()}.webp`);
+  it('stands on twelve bodies, none of them that of the rival with the same number, and has a portrait of each', () => {
+    const l = twelve.map((p) => bodyOf(p.name!)); expect(l.every(Boolean)).toBe(true); expect(new Set(l).size).toBe(12); const theirs = [...SHINKURO.members, ...SHINKURO.bench!]; for (const p of twelve) expect(bodyOf(p.name!), p.name).not.toBe(bodyOf(theirs.find((q) => q.number === p.number)!.name!));
+    const there = Object.keys(import.meta.glob('../public/portraits/**/*.webp')); for (const p of [...twelve, ...FREE]) expect(there).toContain(`../public${face(p.name!, AT).slice(1)}`);
   });
   it('is made by the same rules as the others', () => {
     const own = (p: (typeof twelve)[number]) => (Object.keys(p.attr) as (keyof Attributes)[]).map((k) => p.attr[k] - ARCHETYPE[p.role][k]), sum = (p: (typeof twelve)[number]) => own(p).reduce((a, b) => a + b, 0);

@@ -24,7 +24,7 @@ STARS = [
     ('mercer', 'RightWingFoward.jpeg', 'boiler', .625, .235, .50, .36), ('morozov', None, 'anvil', .5, .36, .53, .44), ('reid', 'Callum Reid.jpeg', 'iron', .5, .225, .53, .36),
     ('stannard', '1-front.jpg', 'boiler', .5, .225, .53, .36), ('garrick', 'defenseman1.jpeg', 'boiler', .507, .205, .53, .36), ('thackray', 'defenseman2.jpeg', 'boiler', .476, .235, .53, .36), ('boothroyd', 'LeftWingMidfield.jpeg', 'boiler', .56, .232, .50, .36),
     ('quill', 'CenterMidfield.jpeg', 'boiler', .493, .175, .47, .34), ('ludlam', '6-front.jpeg', 'boiler', .5, .205, .47, .33), ('priestley', 'RightWingMidFiler.jpeg', 'boiler', .55, .235, .50, .36), ('ramsden', '9-front.jpg', 'boiler', .5, .205, .47, .33),
-    ('vance', 'Dante Vance.jpeg', 'night', .5, .225, .53, .36), ('lindqvist', '8-front.jpeg', 'frost', .5, .205, .47, .33), ('cruz', '2-front.jpeg', 'forge', .5, .225, .53, .36), ('sato', 'Kaito Sato.jpg', 'neon', .5, .205, .47, .33),
+    ('vance', 'Dante Vance.jpeg', 'night', .5, .225, .53, .36), ('lindqvist', '8-front.jpeg', 'frost', .5, .205, .47, .33), ('cruz', '2-front.jpeg', 'forge', .5, .225, .53, .36), ('sato', 'Kaito Sato.jpg', 'neon', .5, .205, .47, .33), ('takahashi', 'Ren Takahashi (#5).jpeg', 'mint', .5, .165, .47, .33),
 ]
 def cut(im, fx, fy, name):
     """Who is him and what is behind him: a pale sheet is flooded from its corners, an arena is told apart by its colours."""
@@ -54,6 +54,10 @@ LEFT = {'garrick': [(60, 385), (70, 412), (70, 460), (345, 455), (350, 476)], 't
 def sweep(f, a, name):
     n, l = cv2.connectedComponents(((light(f) > 30) & (a > .5)).astype(np.uint8), connectivity=4); gone = np.isin(l, [l[y * 2, x * 2] for x, y in LEFT.get(name, []) if l[y * 2, x * 2]]).astype(np.uint8)
     return a * (1 - cv2.GaussianBlur(cv2.dilate(gone, np.ones((5, 5), np.uint8)).astype(np.float32), (0, 0), 1))
+def ripe(im):
+    """A painting whose blue is duller than the others' gets theirs, or half of it would be taken for steel."""
+    f = im.astype(np.float32); b, r = f[..., 0], f[..., 2]; t = cv2.GaussianBlur(np.clip(((b - r) / np.maximum(b, 1) - .14) / .08, 0, 1) * np.clip((b - 40) / 30, 0, 1), (0, 0), .8); f[..., 2] = r * (1 - .5 * t); return f.astype(np.uint8)
+DULL = {'takahashi'}
 def dress(im, club, fx, fy):
     """The blue of the armour becomes the club's. The light of the painting stays, so every scratch does. Eyes keep their colour."""
     dye, pale, start, cloth, _ = CLUB[club]
@@ -65,7 +69,7 @@ def dress(im, club, fx, fy):
     dye, pale = np.array(dye, np.float32), np.array(pale, np.float32); shine = np.clip((l - start) / 110, 0, 1)[..., None]; coat = l[..., None] * dye * (1 - shine) + (l[..., None] * dye * .55 + l[..., None] * pale) * shine
     return f * (1 - a) + (coat * blue + l[..., None] * np.array(cloth, np.float32) * (1 - blue)) * a
 def portrait(folder, name, file, club, fx, fy, wide, down):
-    if file: im = cv2.imdecode(np.fromfile(os.path.join(folder, file), np.uint8), 1); alpha = cut(im, fx, fy, name); f = dress(im, club, fx, fy)
+    if file: im = cv2.imdecode(np.fromfile(os.path.join(folder, file), np.uint8), 1); alpha = cut(im, fx, fy, name); f = dress(ripe(im) if name in DULL else im, club, fx, fy)
     else: p = np.array(Image.open(os.path.join(PUBLIC, 'title.webp')).convert('RGBA')); f = p[..., 2::-1].astype(np.float32); alpha = p[..., 3].astype(np.float32) / 255
     H, W = f.shape[:2]; w = wide * W; h = w * SIZE[1] / SIZE[0]; box = np.float32([[SIZE[0] * 2 / w, 0, -(fx * W - w / 2) * SIZE[0] * 2 / w], [0, SIZE[1] * 2 / h, -(fy * H - down * h) * SIZE[1] * 2 / h]])
     S = (SIZE[0] * 2, SIZE[1] * 2); f = cv2.warpAffine(f, box, S, flags=cv2.INTER_AREA, borderMode=cv2.BORDER_REPLICATE); a = cv2.warpAffine(alpha, box, S, flags=cv2.INTER_AREA); a = sweep(f, a, name)[..., None]
