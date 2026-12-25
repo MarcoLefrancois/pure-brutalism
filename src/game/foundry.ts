@@ -196,7 +196,7 @@ const CASTS = {
   /** The lob: a pass that goes up, and the breath climbs with the ball. */
   loft: () => { const d = blank(0.5); drag(d, 0, 0.48, 170, 900, 1.6, 1, (u) => Math.sin(Math.PI * u ** 0.8) ** 2); return push(d, 1); },
   /** The siren of a goal, when its file is missing: a chord that holds. */
-  siren: (n: number) => { const d = blank(1.75); for (const f of [110, 165, 220]) horn(d, 0, 1.7, f * [1, 0.75, 0.6, 0.89, 1.06, 0.84, 1.12][n], 0.7, 1500, 0.35, 0.01, 0.05); return push(d, 1.8); },
+  siren: (n: number) => { const d = blank(1.75); for (const f of [110, 165, 220]) horn(d, 0, 1.7, f * [1, 0.75, 0.6, 0.89, 1.06, 0.84, 1.12, 0.94, 0.94][n], 0.7, 1500, 0.35, 0.01, 0.05); return push(d, 1.8); },
   /** A save that is held: a heavy ball stops against a chest, and that is all. */
   stop: () => { const d = blank(0.4); thump(d, 0, 230, 90, 0.03, 0.07, 1.4); drag(d, 0, 0.12, 700, 260, 1.4, 0.7, (u) => (1 - u) ** 2); return push(d, 1.4); },
   /** A save beaten away: the same blow, and the ball leaves again. */
@@ -211,7 +211,7 @@ const CASTS = {
 export type Cast = keyof typeof CASTS;
 export const CAST_NAMES = Object.keys(CASTS) as Cast[];
 /** Sounds heard often come in several castings, so that no two in a row are the same. */
-export const TAKES: Partial<Record<Cast, number>> = { shot: 3, catch: 3, wall: 1, post: 1, chest: 2, step: 4, fall: 3, slide: 2, trip: 2, slam: 2, buzzer: 2, siren: 7, stop: 1, parry: 1, one: 1, two: 1, three: 1, pylon: 1, crumble: 1, prize: 1, second: 1, bounce: 2, sheet: 2, call: 3, drums: 2, sweep: 3, magnet: 3, launch: 1, loft: 1 };
+export const TAKES: Partial<Record<Cast, number>> = { shot: 3, catch: 3, wall: 1, post: 1, chest: 2, step: 4, fall: 3, slide: 2, trip: 2, slam: 2, buzzer: 2, siren: 9, stop: 1, parry: 1, one: 1, two: 1, three: 1, pylon: 1, crumble: 1, prize: 1, second: 1, bounce: 2, sheet: 2, call: 3, drums: 2, sweep: 3, magnet: 3, launch: 1, loft: 1 };
 /** Rain on glass, five seconds that close on themselves: a soft sheet of water, and drops that tap the panes. Neon Circuit Arena only. */
 export function rain(rate = 48000): Wave {
   R = rate; seed = 90721; const n = 5 * R, over = Math.floor(0.5 * R), long = new Float32Array(n + over), d = new Float32Array(n);
@@ -221,9 +221,17 @@ export function rain(rate = 48000): Wave {
   for (let k = 0; k < 170; k++) { const s = Math.floor(rnd() * n), f = 620 + 1300 * rnd() ** 1.6, tau = 0.006 + 0.016 * rnd(), l = 0.05 + 0.3 * rnd() ** 3, w = (f * TAU) / R; for (let i = 0; i < tau * 7 * R; i++) { const t = i / R; d[(s + i) % n] += Math.sin(i * w) * Math.exp(-t / tau) * l * Math.min(1, t / 0.0008); } }
   let top = 0; for (const v of d) top = Math.max(top, Math.abs(v)); return d.map((v) => (v * 0.9) / top);
 }
+/** The hum of polished steel, eight seconds that close on themselves: a few still notes that swell in turn, and now and then an edge that rings. The Chrome Spire only. */
+export function hum(rate = 48000): Wave {
+  R = rate; seed = 50117; const long = 8, n = long * R, d = new Float32Array(n);
+  // Every note turns a whole number of times in the loop, and so does its swell: the end meets the start by itself.
+  for (const [f, l, turns] of [[147, 0.5, 1], [220, 0.42, 2], [294, 0.36, 1], [440.5, 0.2, 3], [587.5, 0.1, 2]]) for (const by of [-0.125, 0.125]) { const w = (TAU * (f + by)) / R, at = rnd() * TAU, s = rnd() * TAU; for (let i = 0; i < n; i++) d[i] += Math.sin(i * w + at) * l * (0.55 + 0.45 * Math.sin((i / n) * TAU * turns + s)); }
+  for (const [at, f] of [[1.3, 880], [3.9, 1174.5], [6.4, 987.5]]) { const s = Math.floor(at * R), w = (TAU * f) / R; for (let i = 0; i < 1.8 * R; i++) { const t = i / R; d[(s + i) % n] += Math.sin(i * w) * Math.exp(-t / 0.36) * 0.26 * Math.min(1, t / 0.012); } }
+  let top = 0; for (const v of d) top = Math.max(top, Math.abs(v)); return d.map((v) => (v * 0.9) / top);
+}
 export function cast(name: Cast, take = 0, rate = 48000): Wave { R = rate; seed = 7919 * (CAST_NAMES.indexOf(name) + 1) + take * 104729 + 1; return pour(CASTS[name](take)); }
-/** How a room answers: how long it goes on, how bright it starts, how far apart its walls are. The first is brick; then raw concrete, wet plate, a steel box, ice, firebrick. */
-export const ROOMS: Record<string, [tail: number, bright: number, apart: number]> = { BOILERMEN: [0.42, 3600, 0.013], ANVIL: [0.8, 2500, 0.021], IRONPORT: [0.5, 6200, 0.016], VESPERA: [0.24, 5200, 0.007], VALKYRION: [0.66, 6800, 0.018], TARRAGONA: [0.46, 2100, 0.011], SHINKURO: [0.34, 7400, 0.009] };
+/** How a room answers: how long it goes on, how bright it starts, how far apart its walls are. The first is brick; then raw concrete, wet plate, a steel box, ice, firebrick, wet glass, polished alloy. */
+export const ROOMS: Record<string, [tail: number, bright: number, apart: number]> = { BOILERMEN: [0.42, 3600, 0.013], ANVIL: [0.8, 2500, 0.021], IRONPORT: [0.5, 6200, 0.016], VESPERA: [0.24, 5200, 0.007], VALKYRION: [0.66, 6800, 0.018], TARRAGONA: [0.46, 2100, 0.011], SHINKURO: [0.34, 7400, 0.009], AETHERIS: [0.58, 8200, 0.024] };
 /** The hall: a few hard walls, then a tail that loses its top end first, as stone does. */
 export function hall(rate: number, of = 'BOILERMEN'): [Wave, Wave] {
   const [tail, bright, apart] = ROOMS[of]; R = rate; seed = 4242; return [0, 1].map(() => { const d = blank(Math.max(2.4, tail * 4.6)); for (let n = 0; n < 9; n++) { const i = Math.floor((0.011 + n * apart + rnd() * 0.012) * R); d[i] += (rnd() > 0.5 ? 1 : -1) * 0.75 * 0.82 ** n; } let x = 0, y = 0; for (let i = 0; i < d.length; i++) { const t = i / R, a = 1 - Math.exp((-TAU * (350 + bright * Math.exp(-t / 0.35))) / R); x += a * (white() - x); y += a * (x - y); d[i] += y * Math.exp(-t / tail) * 0.55 * Math.min(1, t / 0.03); } return d; }) as [Wave, Wave];

@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { aiInputs } from '../src/core/ai';
 import { HELP, bankTo } from '../src/core/bank';
-import { AETHERIS, PLAYABLE, wordOn } from '../src/core/invited';
+import { AETHERIS, PLAYABLE, SHINKURO, wordOn } from '../src/core/invited';
 import { ARENA, BALL_R, GEOMETRY, NO_INPUT, createMatch, faceOff, passOf, shotOf, step, type Input, type Match } from '../src/core/match';
 import { play } from '../src/core/session';
 import { ARCHETYPE, CLUBS, FREE, VESPERA, type Attributes } from '../src/core/squads';
@@ -18,6 +18,11 @@ describe('Aetheris Razors', () => {
     const all = [...PLAYABLE.flatMap((c) => [...c.members, ...c.bench!]), ...FREE].map((p) => p.name); expect(new Set(all).size).toBe(all.length);
     const there = Object.keys(import.meta.glob('../public/sculpt/mint_*.webp')); expect(there).toHaveLength(24);
     for (const p of twelve) { expect(wordOn(p.name!), p.name).toBeTruthy(); expect(bodyOf(p.name!), p.name).toBeTruthy(); }
+  });
+  it('stands on twelve bodies, none of them that of the rival with the same number, and has a portrait of each but the star', () => {
+    // Takahashi borrows a body and shows no portrait until Marco has drawn him.
+    const l = twelve.map((p) => bodyOf(p.name!)); expect(l.every(Boolean)).toBe(true); expect(new Set(l).size).toBe(12); const theirs = [...SHINKURO.members, ...SHINKURO.bench!]; for (const p of twelve) if (!p.star) expect(bodyOf(p.name!), p.name).not.toBe(bodyOf(theirs.find((q) => q.number === p.number)!.name!));
+    const there = Object.keys(import.meta.glob('../public/portraits/aetheris/*.webp')); for (const p of [...twelve, ...FREE]) if (!p.star) expect(there).toContain(`../public/portraits/aetheris/${p.name!.toLowerCase()}.webp`);
   });
   it('is made by the same rules as the others', () => {
     const own = (p: (typeof twelve)[number]) => (Object.keys(p.attr) as (keyof Attributes)[]).map((k) => p.attr[k] - ARCHETYPE[p.role][k]), sum = (p: (typeof twelve)[number]) => own(p).reduce((a, b) => a + b, 0);

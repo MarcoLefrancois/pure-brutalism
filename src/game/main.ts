@@ -797,4 +797,6 @@ requestAnimationFrame(frame);
 
 // While the sounds are being sorted, a verdict given on the listening page (`sounds.html`) is heard here at once.
 if (import.meta.env.DEV) { const tryOut = () => { const l = localStorage.getItem(TRYING); sound.keep(l ? trying(JSON.parse(l) as Trying) : HEARD_NOW); }; addEventListener('storage', (e) => { if (e.key === TRYING) tryOut(); }); tryOut(); }
-if (import.meta.env.DEV) Object.assign(window, { __hit: { get match() { return match; }, ball, truth, carry, meter, stage, open, screens, pace, stageTitle, get season() { return season; }, set season(s) { season = s; } } });
+/** On trial, in development only: F8 changes the siren of The Chrome Spire, and it is heard at once. */
+if (import.meta.env.DEV) addEventListener('keydown', (e) => { if (e.code !== 'F8' || e.repeat) return; e.preventDefault(); sound.trial.siren = 1 - sound.trial.siren; say(`SIREN ${'AB'[sound.trial.siren]}`, ''); sound.goal(); });
+if (import.meta.env.DEV) Object.assign(window, { sound, __hit: { get match() { return match; }, ball, truth, carry, meter, stage, open, screens, pace, stageTitle, get season() { return season; }, set season(s) { season = s; } } });

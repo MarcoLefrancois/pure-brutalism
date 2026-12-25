@@ -3,7 +3,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { Club } from './houses';
 import { enamel, inked } from './ink';
 
-/** The giant of each arena, over the far terrace: a boiler, a drop hammer, a ship, the door of a vault, a forge under ice, a ladle of molten steel, a ball bearing.
+/** The giant of each arena, over the far terrace: a boiler, a drop hammer, a ship, the door of a vault, a forge under ice, a ladle of molten steel, a ball bearing, a needle of chrome.
  *  Seen in the menus, when the teams walk in and behind a scorer. It leaves with the roof when the camera hangs over the pitch. */
 export type Signal = 'goal' | 'injury' | 'beat';
 export interface Hall { group: THREE.Group; move(dt: number, clock: number): void; on(what: Signal): void }
@@ -165,5 +165,28 @@ const bearing: Build = (w) => {
   return w.done((dt) => { rush = Math.max(0, rush - dt * 0.3); const v = 0.35 + 4.2 * rush * rush; cage.rotation.z -= dt * v; core.rotation.z -= dt * v * 2.4; }, (what) => { if (what === 'goal') rush = 1; });
 };
 
-const RAISED: Record<Club, Build> = { BOILERMEN: boiler, ANVIL: hammer, IRONPORT: ship, VESPERA: vault, VALKYRION: frost, TARRAGONA: foundry, SHINKURO: bearing, /* Until its own is built. */ AETHERIS: boiler };
+/** A needle of chrome, among smaller ones. A line of light runs down it; a goal opens it into two blades of light. */
+const spire: Build = (w) => {
+  const steel = 0x9aa6ac, dark = 0x1f262a, edge = 0x5d686e, foot = 8.6, z = -29.6, tall = 19.6;
+  const chrome = new THREE.MeshStandardMaterial({ color: 0xc6d0d4, roughness: 0.22, metalness: 0.55, flatShading: true }), light = new THREE.MeshBasicMaterial({ color: 0xeefafa, side: THREE.DoubleSide });
+  /** Half of a needle with four faces, one sharp edge towards us. `k` says which half; 0 is the whole of it. */
+  const needle = (r: number, h: number, k: number) => new THREE.CylinderGeometry(0.03, r, h, k ? 2 : 4, 1, false, k < 0 ? PI : 0, k ? PI : PI * 2).translate(0, h / 2, 0).scale(1, 1, 0.6);
+  // The beams of the roof stop short of it, on both sides
+  for (const q of [-25, -16, -7]) for (const k of [-1, 1]) { w.box(48, 0.7, 0.9, k * 33, 25, q, dark); w.box(48, 0.16, 0.3, k * 33, 24.5, q + 0.5, edge); w.box(3.4, 0.5, 0.7, k * 8, 26.2, q, dark, k * -0.75); }
+  // Fins along the wall, on a slant, and the lines of light between them
+  for (let i = -6; i <= 6; i++) { if (Math.abs(i) < 2) continue; w.box(1.1, 19, 0.7, i * 7.4, 17.6, FAR + 1.2, dark, Math.sign(i) * -0.16); w.box(0.22, 19, 0.3, i * 7.4 + 0.6, 17.6, FAR + 1.7, steel, Math.sign(i) * -0.16); }
+  for (const k of [-1, 1]) for (const [x, r, h] of [[8.6, 1.15, 11.4], [14.4, 0.95, 8.8], [24.4, 1.2, 12.4], [35.6, 1, 9.6]]) { w.put(needle(r, h, 0), chrome, k * x, foot, z + 0.4); w.glow(new THREE.PlaneGeometry(r * 2.4, 0.2), w.fire[0], k * x, foot + 0.6, z + 1.4); }
+  // What it stands on: three steps, ground sharp
+  for (const [r, y] of [[6.6, 0], [5.5, 0.55], [4.5, 1.1]]) { w.bar(r, 0.5, dark, 0, foot + y, z, [0, PI / 4, 0], undefined, r - 0.35, 4); w.glow(new THREE.PlaneGeometry(r * 1.36, 0.07), w.fire[1], 0, foot + y + 0.27, z + r * 0.68); }
+  const halves = [-1, 1].map((k) => {
+    const g = w.moving(0, foot + 1.3, z); g.name = k < 0 ? 'left' : 'right'; w.put(needle(3.6, tall, k), chrome, 0, 0, 0, undefined, g);
+    const cut = new THREE.Shape(); cut.moveTo(0, 0); cut.lineTo(-k, 0); cut.lineTo(0, tall); const blade = w.glow(new THREE.ShapeGeometry(cut), light, 0, 0, 2.2, g); blade.name = 'blade'; blade.rotation.x = -Math.atan2(2.16, tall); return { k, g, blade };
+  });
+  let open = 0, goal = 0;
+  const pose = (clock: number) => { const o = open * open * (3 - 2 * open); for (const { k, g, blade } of halves) { g.position.x = k * 1.9 * o; g.rotation.z = -k * 0.13 * o; blade.scale.x = 0.09 + 1.6 * o; } light.color.setRGB(0.86, 0.96, 0.95).multiplyScalar(0.72 + 0.06 * Math.sin(clock * 0.9) + 1.1 * o); };
+  pose(0);
+  return w.done((dt, clock) => { goal = Math.max(0, goal - dt); open += ((goal > 0 ? 1 : 0) - open) * Math.min(1, dt * (goal > 0 ? 7 : 1.6)); if (open < 0.001) open = 0; pose(clock); }, (what) => { if (what === 'goal') goal = 3.2; });
+};
+
+const RAISED: Record<Club, Build> = { BOILERMEN: boiler, ANVIL: hammer, IRONPORT: ship, VESPERA: vault, VALKYRION: frost, TARRAGONA: foundry, SHINKURO: bearing, AETHERIS: spire };
 export const raise = (club: Club, fire: THREE.MeshBasicMaterial[]): Hall => RAISED[club](new Works(fire));

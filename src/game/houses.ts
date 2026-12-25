@@ -2,7 +2,7 @@
 export type Club = 'BOILERMEN' | 'ANVIL' | 'IRONPORT' | 'VESPERA' | 'VALKYRION' | 'TARRAGONA' | 'SHINKURO' | 'AETHERIS';
 type Words = [text: string, ink: string, paper: string];
 /** What the floor and the far wall are made of. */
-export type Matter = 'plate' | 'concrete' | 'hull' | 'vault' | 'ice' | 'brick' | 'glass';
+export type Matter = 'plate' | 'concrete' | 'hull' | 'vault' | 'ice' | 'brick' | 'glass' | 'alloy';
 /** Everything steel that changes colour from one arena to the next, by the name of its material. */
 export type Coat = 'plate' | 'cap' | 'step' | 'rail' | 'iron';
 /** The light of the place and what it falls on. Colours and strengths only: an arena never costs a new shader. */
@@ -22,7 +22,7 @@ export interface House {
   coat: number; share: number; scarf: number; cap: number;
 }
 const BONE = '#a9a493', COAL = '#1a1b1c', GOLD = '#b98a2c', BRASS = '#96702a', SOOT = '#151617';
-const BUILT: Record<Exclude<Club, 'AETHERIS'>, House> = {
+export const HOUSES: Record<Club, House> = {
   BOILERMEN: {
     club: 'BOILERMEN',
     air: { matter: 'plate', dark: 0x07080b, haze: 0x0a090c, sky: [0x9aa9b4, 0x2c2622, 1.1], sun: [0xfff0da, 3.1], rear: [0x79b4c6, 0.7], lamp: 0xeaf6ff, neon: '#ffae3a', fire: [0xc85a1c, 1, 1], gloss: 0.62, coats: {} },
@@ -80,6 +80,13 @@ const BUILT: Record<Exclude<Club, 'AETHERIS'>, House> = {
     banners: [['SHINKURO', '#d8bccb', '#6b1c47'], ['PRECISION', '#8fc4d2', '#141b20'], ['ON TIME', '#8fc4d2', '#141b20'], ['SHINKURO', '#d8bccb', '#6b1c47']],
     wash: '#8f3a68', wheel: '#2b4a59', mark: '#c9b3bf', coat: 0x651a43, share: 0.32, scarf: 0x74204e, cap: 0x561638,
   },
+  /** They grind blades, and polish what they stand on. The light is white: mint belongs to the club and to the ball that leaves a wall. */
+  AETHERIS: {
+    club: 'AETHERIS',
+    air: { matter: 'alloy', dark: 0x07090a, haze: 0x0f1416, sky: [0xb2bec4, 0x23282b, 1.1], sun: [0xf6fafb, 2.8], rear: [0xb8d0d8, 0.8], lamp: 0xfafeff, neon: '#eaf4f4', fire: [0xb4c8cc, 0.85, 0.04], /* Any smoother, and the lamp behind the far wall drowns the men who stand in its reflection. */ gloss: 0.48, coats: { plate: 0xa6b0b4, cap: 0xbcc7ca, step: 0x1e2427, rail: 0x717c81, iron: 0x343b3f } },
+    hall: 'THE CHROME SPIRE', ends: ['AETHERIS', 'CHROME SPIRE'], caps: ['AETHERIS RAZORS', 'MEASURED TWICE.'],
+    boards: [['ANGLE IN, ANGLE OUT', BONE, '#1c2a26'], ['AETHERIS RAZORS', '#6fce9b', COAL], ['CUT ONCE.', COAL, '#93a19c'], ['NO FINGERPRINTS', BONE, '#1f4a38'], ['THE CHROME SPIRE', '#6fce9b', COAL]],
+    banners: [['AETHERIS', '#c4dccf', '#1f5641'], ['TRUE EDGE', '#c9d6d8', '#161b1d'], ['CUT ONCE', '#c9d6d8', '#161b1d'], ['AETHERIS', '#c4dccf', '#1f5641']],
+    wash: '#3f8264', wheel: '#33504a', mark: '#a6c6b5', coat: 0x3c5f52, share: 0.32, scarf: 0x4c7a68, cap: 0x2c4a3f,
+  },
 };
-/** Aetheris has no arena yet: it plays in ours, under its own motto. */
-export const HOUSES: Record<Club, House> = { ...BUILT, AETHERIS: { ...BUILT.BOILERMEN, caps: ['AETHERIS RAZORS', 'MEASURED TWICE.'] } };
