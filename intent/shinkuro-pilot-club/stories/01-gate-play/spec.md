@@ -10,7 +10,7 @@ Format: visual
 - **Delivers**: Shinkuro playable locally in KICK OFF and WATCH, a side that stands high, goes through the shutters all the time, and gets a burst from each crossing.
 - **Sacrifices**: no arena, faces or locker room in this part; nothing online; the AI seldom manages the last-instant crossing itself with the ball.
 - **Key decision**: the identity comes from the places and the runs; the burst is there for the feeling, for it hardly changes who wins.
-- **Status**: accepted by Marco on 2026-12-25 and coded on a branch. R1.12, his trial, is still to come.
+- **Status**: accepted by Marco on 2026-12-25 and coded on a branch. R1.12, his trial, passed the same day (« C'est amusant »).
 
 ```mermaid
 flowchart LR

@@ -8,7 +8,7 @@ Translated from the French notes, where Marco's answers were given. His words ar
 - **Delivers**: a seventh club to play, Shinkuro Phantoms, and the real cost of a club.
 - **Sacrifices**: no career with Shinkuro for now; a first trial in repainted armour, without faces; tuning the play takes longer.
 - **Key decision**: the club is known by the way it plays, going through the shutter just before it closes, and that play is judged before any dressing up.
-- **Status**: accepted by Marco on 2026-12-25. The play is coded on a branch and waits for his trial.
+- **Status**: accepted by Marco on 2026-12-25. The play passed his trial (« C'est amusant »). The dressing up is under way on the same branch.
 
 ```mermaid
 flowchart LR
