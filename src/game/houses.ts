@@ -1,10 +1,8 @@
 /** The club at home dresses the arena: its light, its floor, its emblem, its boards, its banners, its scarves. Plan, walls and rules never change. */
-export type Club = 'BOILERMEN' | 'ANVIL' | 'IRONPORT' | 'VESPERA' | 'VALKYRION' | 'TARRAGONA';
-/** A club that has a logo, and no arena yet. */
-export type Badge = Club | 'SHINKURO';
+export type Club = 'BOILERMEN' | 'ANVIL' | 'IRONPORT' | 'VESPERA' | 'VALKYRION' | 'TARRAGONA' | 'SHINKURO';
 type Words = [text: string, ink: string, paper: string];
 /** What the floor and the far wall are made of. */
-export type Matter = 'plate' | 'concrete' | 'hull' | 'vault' | 'ice' | 'brick';
+export type Matter = 'plate' | 'concrete' | 'hull' | 'vault' | 'ice' | 'brick' | 'glass';
 /** Everything steel that changes colour from one arena to the next, by the name of its material. */
 export type Coat = 'plate' | 'cap' | 'step' | 'rail' | 'iron';
 /** The light of the place and what it falls on. Colours and strengths only: an arena never costs a new shader. */
@@ -72,5 +70,14 @@ export const HOUSES: Record<Club, House> = {
     boards: [['MOLTEN METAL. KEEP BACK', BONE, '#4a1d0b'], ['TARRAGONA BASTION', '#a9b84a', COAL], ['THE WALL WAITS.', COAL, '#808f33'], ['POURED, NOT BUILT', BONE, '#2f3714'], ['LA FUNDICIÓN', '#e0742a', COAL]],
     banners: [['TARRAGONA', '#c9cfa4', '#434f18'], ['BASTION', '#e0742a', '#191a14'], ['HOLD', '#e0742a', '#191a14'], ['TARRAGONA', '#c9cfa4', '#434f18']],
     wash: '#76863a', wheel: '#4c5a1c', mark: '#c67a35', coat: 0x434f18, share: 0.32, scarf: 0x4f5c20, cap: 0x3b4615,
+  },
+  /** Makers of precision bearings. Pink belongs to the club, never to the light: their trail has to show on the floor. */
+  SHINKURO: {
+    club: 'SHINKURO',
+    air: { matter: 'glass', dark: 0x05080c, haze: 0x0a1118, sky: [0x8fb0c4, 0x18222c, 1.1], sun: [0xe8f4ff, 2.8], rear: [0x58c4e4, 0.8], lamp: 0xeafaff, neon: '#ff86c6', fire: [0x3fb4cc, 1, 0.15], gloss: 0.4, falls: 'rain', coats: { plate: 0x93a4b0, cap: 0xa8bac6, step: 0x1c242b, rail: 0x55626c, iron: 0x2b343b } },
+    hall: 'NEON CIRCUIT ARENA', ends: ['SHINKURO', 'NEON CIRCUIT'], caps: ['SHINKURO PHANTOMS', 'THE DOOR WAITS FOR NOBODY.'],
+    boards: [['MIND THE DOOR', BONE, '#1b2a33'], ['SHINKURO PHANTOMS', '#e0569c', COAL], ['THE DOOR WAITS FOR NOBODY.', BONE, '#6b1c47'], ['TRUE TO A THOUSANDTH', COAL, '#8b969c'], ['NEON CIRCUIT ARENA', '#e0569c', COAL]],
+    banners: [['SHINKURO', '#d8bccb', '#6b1c47'], ['PRECISION', '#8fc4d2', '#141b20'], ['ON TIME', '#8fc4d2', '#141b20'], ['SHINKURO', '#d8bccb', '#6b1c47']],
+    wash: '#8f3a68', wheel: '#2b4a59', mark: '#c9b3bf', coat: 0x651a43, share: 0.32, scarf: 0x74204e, cap: 0x561638,
   },
 };

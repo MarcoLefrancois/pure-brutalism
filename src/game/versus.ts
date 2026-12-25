@@ -3,7 +3,7 @@ import { PLAYABLE, invited, wordOn } from '../core/invited';
 import { known } from '../core/purse';
 import type { Club as Index } from '../core/season';
 import { painted } from './crest';
-import { HOUSES, type Badge } from './houses';
+import { HOUSES, type Club } from './houses';
 import { actionOf, Stick, type Action } from './menu';
 
 export type Pair = [mine: number, theirs: number];
@@ -41,10 +41,9 @@ export const STATS: [keyof Attributes, string][] = [['AGR', 'Aggression'], ['ATT
 /** The full name without the short one: New Sheffield for the Boilermen, Nightshift for Vespera. */
 export const restOf = (club: number) => PLAYABLE[club].club.replace(new RegExp(`\\b${PLAYABLE[club].short}\\b`, 'i'), '').trim();
 /** What is written on its wall. */
-export const mottoOf = (club: number): string => houseOf(PLAYABLE[club].short)?.caps[1] ?? MOTTOS[PLAYABLE[club].short];
-/** The arena of a club, once it has one. */
-export const houseOf = (short: string) => (HOUSES as Partial<Record<string, (typeof HOUSES)['BOILERMEN']>>)[short];
-const MOTTOS: Record<string, string> = { SHINKURO: 'THE DOOR WAITS FOR NOBODY.' };
+export const mottoOf = (club: number): string => houseOf(PLAYABLE[club].short).caps[1];
+/** The arena of a club. */
+export const houseOf = (short: string) => HOUSES[short as Club];
 /** His portrait in the colours of this club. The stars and the Boilermen are at the root, the others in a folder of their club. */
 export const face = (name: string, club = 0): string => `./portraits/${club && !(name in LINES) ? `${PLAYABLE[club].short.toLowerCase()}/` : ''}${name.toLowerCase()}.webp`;
 /** Whether there is one: every man who can ever wear them has his, but the sons and nephews who come up after five winters. */
@@ -64,7 +63,7 @@ export class Versus {
     PLAYABLE.forEach((_, i) => { new Image().src = this.poster(i); }); // No blank frame at the first press.
   }
   /** The star of a club, or its logo until he has been painted. */
-  private poster(club: number): string { return invited(club) ? painted(PLAYABLE[club].short as Badge) : face(starOf(club).name!); }
+  private poster(club: number): string { return invited(club) ? painted(PLAYABLE[club].short as Club) : face(starOf(club).name!); }
   private get rows(): HTMLElement[] { return ['side-0', 'side-1', 'level', 'dress', 'kick', 'random', 'blind', 'log-open', 'back'].map($).filter((e) => !e.hidden); }
   private get at(): HTMLElement { return this.rows.find((e) => e.classList.contains('on')) ?? $('kick'); }
   show(pair: Pair, watch: boolean): void {
@@ -79,7 +78,7 @@ export class Versus {
       s.dataset.club = String(club); s.setAttribute('aria-label', c.club); put('h2', c.short); put('.from', restOf(club)); put('.motto', mottoOf(club));
       put('h3', p.name!); put('.role', `${p.role}, number ${p.number}`); put('.line', LINES[p.name!] ?? wordOn(p.name!) ?? ''); s.querySelector('.plays')!.innerHTML = figure(club) + PLAYS[c.short]; put('.synergy b', c.synergy ?? ''); put('.synergy span', c.synergy ? STRENGTHS[c.synergy] : ''); img.src = this.poster(club); img.alt = p.name!; s.dataset.logo = String(invited(club));
     });
-    $('hall').textContent = (houseOf(PLAYABLE[this.pair[0]].short) ?? HOUSES.BOILERMEN).hall;
+    $('hall').textContent = houseOf(PLAYABLE[this.pair[0]].short).hall;
     $('dress').querySelector('span')!.textContent = this.on.room(); const squads = this.on.squads(this.watch), mean = (side: number, k: keyof Attributes) => { const l = squads[side].members; return Math.round(l.reduce((n, p) => n + p.attr[k], 0) / l.length); };
     $('stats').innerHTML = STATS.map(([k, name]) => { const [a, b] = [mean(0, k), mean(1, k)], w = (v: number) => `${Math.max(4, (v - 40) * 2)}%`; return `<div class="${a > b ? 'win-a' : a < b ? 'win-b' : ''}"><b>${a}</b><i><u style="width:${w(a)}"></u></i><span>${name}</span><i><u style="width:${w(b)}"></u></i><b>${b}</b></div>`; }).join('');
   }

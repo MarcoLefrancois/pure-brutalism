@@ -5,7 +5,7 @@ import type { Club } from './houses';
 /** Plate modes: [Hz, level]. Deliberately not multiples of one another, which is what makes them sound like steel. */
 const STEEL = [[187, 0.13], [311, 0.15], [494, 0.12], [743, 0.075], [1097, 0.035]] as const;
 /** What each hall answers to a goal. The first is the boiler's own horn. */
-const HORNS: Record<Club, Cast> = { BOILERMEN: 'goal', ANVIL: 'goalAnvil', IRONPORT: 'goalIronport', VESPERA: 'goalVespera', VALKYRION: 'goalValkyrion', TARRAGONA: 'goalTarragona' };
+const HORNS: Record<Club, Cast> = { BOILERMEN: 'goal', ANVIL: 'goalAnvil', IRONPORT: 'goalIronport', VESPERA: 'goalVespera', VALKYRION: 'goalValkyrion', TARRAGONA: 'goalTarragona', /** Borrowed until its own sounds are made. */ SHINKURO: 'goal' };
 /** What a hall never stops doing, under the crowd: rain on plate, a hum in the steel, wind under the ice, metal running. Kept low: one hears it when the stand is quiet. */
 const BEDS: Partial<Record<Club, [BiquadFilterType, hz: number, q: number, level: number]>> = { IRONPORT: ['bandpass', 2700, 0.4, 0.014], VESPERA: ['bandpass', 100, 9, 0.16], VALKYRION: ['bandpass', 430, 4, 0.022], TARRAGONA: ['lowpass', 85, 1, 0.16] };
 const SATURATION = Float32Array.from({ length: 1025 }, (_, i) => Math.tanh((i / 512 - 1) * 2.4));

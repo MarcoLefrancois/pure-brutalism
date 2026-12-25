@@ -148,7 +148,7 @@ const gather = () => {
 let arrival = 0; /** What the announcer opens with, on an evening that counts: the teams walk in one after the other. */ let grand: Words | undefined;
 /** The hammer of the Anvil Dome falls on every tenth second. */
 const BEAT = 10;
-const host = () => { const [a, b] = drill >= 0 || secret ? ['BOILERMEN' as House] : season && !over(season) ? today(season)[0].map((c) => CLUBS[c].short as House) : [(houseOf(PLAYABLE[pair[0]].short)?.club ?? 'BOILERMEN') as House]; stage.host(a, season && isFinal(season) ? b : undefined); sound.place(a); };
+const host = () => { const [a, b] = drill >= 0 || secret ? ['BOILERMEN' as House] : season && !over(season) ? today(season)[0].map((c) => CLUBS[c].short as House) : [houseOf(PLAYABLE[pair[0]].short).club]; stage.host(a, season && isFinal(season) ? b : undefined); sound.place(a); };
 gather(); match.players.forEach((p) => figures.push(cast.get(keyOf(p))!));
 
 /** Puts the right body in each place after a substitution or a new match. */
