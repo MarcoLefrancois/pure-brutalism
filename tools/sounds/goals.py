@@ -1,7 +1,7 @@
-"""Makes the siren of a goal, which also ends a period, in six voices, one for each arena, and the hit of the last five seconds (Marco, 2026-12-25). Both are cut from
+"""Makes the siren of a goal, which also ends a period, in seven voices, one for each arena, and the hit of the last five seconds (Marco, 2026-12-25). Both are cut from
 Meltdown Protocol, which he made with Suno; the song and the pieces stay out of the repository.
 
-    python tools/sounds/goals.py <folder of the pieces cut from the song>
+    python tools/sounds/goals.py <folder of the pieces cut from the song> [only the names that start with this]
 
 Needs numpy, scipy, soundfile and ffmpeg.
 """
@@ -17,6 +17,12 @@ def row(sec,*parts):
     for at,y in parts: i=int(at*SR); y=y[:len(o)-i]; o[i:i+len(y)]+=y
     return o
 def stroke(sec,st): y=env(bend(sec,(0,st+.8),(.05,st)),.006,.09); return y*(.55+.45*np.exp(-np.arange(len(y))/SR/.16))
+def passing(sec):
+    t=np.arange(int(sec*SR))/SR; y=bend(sec,(0,1),(.75,1),(1.05,-5),(sec,-5.6)); return F(env(y,.03,.7),2600,'low')*np.interp(t,[0,.8,1.0,sec],[.45,1,.95,.3])
+def runs():  # each stroke comes a fifth sooner than the last, and one step higher
+    at,gap,l=0,.3,[]
+    for n in range(6): l.append((at,gap*.95,-7+n)); at+=gap; gap*=.78
+    return l+[(at,2.05-at,0)]
 VOICES={
  'siren-boilermen':S,                                                                                   # as he chose it
  'siren-anvil':row(2.1,*((at,stroke(d,-5)) for at,d in ((0,.5),(.58,.5),(1.16,.9)))),                     # a hammer: three blows, low
@@ -24,10 +30,14 @@ VOICES={
  'siren-vespera':row(2.0,*((k*.4,env(bend(.41,(0,(-2,-5)[k%2])),.012,.02)) for k in range(5))),           # an alarm: two notes that turn
  'siren-valkyrion':env(bend(2.1,(0,-9),(.7,0),(1.5,0),(2.1,1.5)),.05,.3),                                 # a war horn: it climbs, then holds
  'siren-tarragona':row(2.0,*((at,stroke(d,-2)) for at,d in ((0,.17),(.22,.17),(.44,.34),(.88,1.1)))),     # the stand beating time: short, short, long, longer
+ 'siren-shinkuro':passing(2.1),                                                                          # a train that does not stop: it comes, it passes, the chord drops
+ 'siren-shinkuro-b':row(2.1,*((at,stroke(d,st)) for at,d,st in runs())),                                 # the bearing: strokes closer and closer, then it spins and holds
 }
 def save(name,y,low):
     y=F(y,low,'high'); y*=.5/np.sqrt(np.convolve(y*y,np.ones(2400)/2400,'same').max()); y=np.tanh(y/.93)*.93
     P=abs(np.fft.rfft(y))**2; q=np.fft.rfftfreq(len(y),1/SR); b=[round(100*P[(q>=a)&(q<z)].sum()/P.sum()) for a,z in ((0,150),(150,1500),(2500,24000))]
     sf.write('_.wav',y.astype('float32'),SR); subprocess.run(['ffmpeg','-v','error','-y','-i','_.wav','-ac','1','-b:a','56k','-metadata','comment=Made from the songs of Marco, with Suno',f'public/sounds/{name}.mp3'],check=True); os.remove('_.wav'); print(name,round(len(y)/SR,1),'s',b,os.path.getsize(f'public/sounds/{name}.mp3')//1024,'KB')
-for name,y in VOICES.items(): save(name,y,45)
-save('second',hit,40)
+only=sys.argv[2] if len(sys.argv)>2 else ''
+for name,y in VOICES.items():
+    if name.startswith(only): save(name,y,45)
+if 'second'.startswith(only): save('second',hit,40)

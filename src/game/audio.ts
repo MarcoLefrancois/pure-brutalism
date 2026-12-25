@@ -1,18 +1,19 @@
 import type { Save } from '../core/match';
 import type { Role } from '../core/squads';
 import { forceOf, throwOf, USUAL } from './throwing';
-import { cast, hall, TAKES, type Cast } from './foundry';
+import { cast, hall, rain, TAKES, type Cast } from './foundry';
 import type { Club } from './houses';
 import { VOICES, voiceOf } from './kept';
 import { LOOPS, ONCE, SIRENS, type Loop } from './samples';
 /** Sound is synthesised, except the few files of `samples.ts`, made from the game's own songs. Nothing borrowed. Heavy ones are cast in `foundry.ts`, the rest is built live here. Three layers per impact (see the audio sheet). */
 /** Plate modes: [Hz, level]. Deliberately not multiples of one another, which is what makes them sound like steel. */
 const STEEL = [[187, 0.13], [311, 0.15], [494, 0.12], [743, 0.075], [1097, 0.035]] as const;
-/** What each hall answers to a goal. The first is the boiler's own horn. */
 /** What a hall never stops doing, under the crowd: rain on plate, a hum in the steel, wind under the ice, metal running. Kept low: one hears it when the stand is quiet. */
 const BEDS: Partial<Record<Club, [BiquadFilterType, hz: number, q: number, level: number]>> = { IRONPORT: ['bandpass', 2700, 0.4, 0.014], VESPERA: ['bandpass', 100, 9, 0.16], VALKYRION: ['bandpass', 430, 4, 0.022], TARRAGONA: ['lowpass', 85, 1, 0.16] };
 /** How loud each loop turns. `lively` goes through the swell of the crowd, `ball` follows the speed of the ball. */
 const LEVELS: Record<Loop, number> = { calm: 0.05, lively: 1.5, foundry: 0.06, ball: 0.27 };
+/** How loud the rain falls on the glass of Shinkuro, under the crowd. */
+const RAIN = 0.043;
 const SATURATION = Float32Array.from({ length: 1025 }, (_, i) => Math.tanh((i / 512 - 1) * 2.4));
 
 export class Sound {
@@ -41,9 +42,18 @@ export class Sound {
 
   private club: Club = 'BOILERMEN'; private readonly rooms = new Map<string, AudioBuffer>(); private bed!: GainNode; private under!: BiquadFilterNode;
   /** The match moves to the hall of this club: its echo, its horn, what it hums. */
+  /** On trial, until Marco has chosen: which siren and which note of the shutters the Neon Circuit Arena plays, 0 or 1. */
+  readonly trial = { siren: 0, door: 0 };
+  private siren(): number { return SIRENS.indexOf(this.club) + (this.club === 'SHINKURO' ? this.trial.siren : 0); }
+  /** Rain on the glass of the Neon Circuit Arena: it always falls, and is let in there only. */
+  private shower(d: Float32Array): void {
+    const c = this.ctx!, b = c.createBuffer(1, d.length, c.sampleRate), s = c.createBufferSource(); b.copyToChannel(d as Float32Array<ArrayBuffer>, 0); s.buffer = b; s.loop = true;
+    this.glass = c.createGain(); this.glass.gain.value = this.club === 'SHINKURO' ? RAIN : 0; s.connect(this.glass).connect(this.stand); s.start();
+  }
+  private glass?: GainNode;
   place(club: Club): void {
     if (club === this.club) return; this.club = club; if (!this.ctx) return; this.settle(); const b = this.loops.foundry && club === 'TARRAGONA' ? undefined : BEDS[club], t = this.ctx.currentTime;
-    if (b) { this.under.type = b[0]; this.under.frequency.value = b[1]; this.under.Q.value = b[2]; } this.bed.gain.setTargetAtTime(b?.[3] ?? 0, t, 0.4); this.loops.foundry?.gain.setTargetAtTime(club === 'TARRAGONA' ? LEVELS.foundry : 0, t, 0.4);
+    if (b) { this.under.type = b[0]; this.under.frequency.value = b[1]; this.under.Q.value = b[2]; } this.bed.gain.setTargetAtTime(b?.[3] ?? 0, t, 0.4); this.loops.foundry?.gain.setTargetAtTime(club === 'TARRAGONA' ? LEVELS.foundry : 0, t, 0.4); this.glass?.gain.setTargetAtTime(club === 'SHINKURO' ? RAIN : 0, t, 0.4);
   }
   private settle(): void { const r = this.rooms.get(this.club); if (r && this.echo.buffer !== r) this.echo.buffer = r; }
 
@@ -70,8 +80,8 @@ export class Sound {
     crowd.connect(lp); lp.connect(this.crowd).connect(this.stand).connect(this.house).connect(this.master); crowd.start();
     this.under = c.createBiquadFilter(); this.bed = c.createGain(); this.bed.gain.value = 0; crowd.connect(this.under).connect(this.bed).connect(this.stand);
     this.loaded = this.load(c, lp);
-    if (into) this.furnish('BOILERMEN', hall(c.sampleRate));
-    else { const w = new Worker(new URL('./foundry.worker.ts', import.meta.url), { type: 'module' }); w.onmessage = (e: MessageEvent<{ key: string; waves: Float32Array[] }>) => { if (e.data.key.startsWith('hall ')) this.furnish(e.data.key.slice(5), e.data.waves); else this.waves.set(e.data.key, e.data.waves); }; w.postMessage(c.sampleRate); }
+    if (into) { this.furnish('BOILERMEN', hall(c.sampleRate)); this.shower(rain(c.sampleRate)); }
+    else { const w = new Worker(new URL('./foundry.worker.ts', import.meta.url), { type: 'module' }); w.onmessage = (e: MessageEvent<{ key: string; waves: Float32Array[] }>) => { if (e.data.key.startsWith('hall ')) this.furnish(e.data.key.slice(5), e.data.waves); else if (e.data.key === 'rain') this.shower(e.data.waves[0]); else this.waves.set(e.data.key, e.data.waves); }; w.postMessage(c.sampleRate); }
   }
   /** Settles once the files are in, or known to be missing. The game does not wait for it. */
   loaded: Promise<void> = Promise.resolve();
@@ -178,6 +188,8 @@ export class Sound {
   }
   /** Two pips and a motor announce it, then steel meets its frame. */
   shutter(move: 'warn' | 'shut' | 'open', near: number): void { if (near < 0.08) return; if (move === 'warn') this.hit('warning', 0.44 * near); else if (move === 'shut') this.hit('gate', 0.66 * near, { wet: 0.35 }); else this.hit('gate', 0.3 * near, { rate: 1.25, dull: 900 }); }
+  /** Neon Circuit Arena only: a short note, the way is open. It comes back every ten seconds, so it stays small. */
+  door(near: number): void { if (this.club === 'SHINKURO') this.hit('door', 0.08 + 0.055 * near, { take: this.trial.door, wet: 0.3 }); }
   /** The hatch, the four bells of a prize, then each overload in its own matter: gate, current, chain. */
   overload(kind: number, move: 'warn' | 'up' | 'gone' | 'taken' | 'end', near: number): void {
     if (!this.ctx) return; const k = 0.35 + 0.65 * near;
@@ -199,11 +211,11 @@ export class Sound {
   clang(hard: number, near: number): void { if (near > 0.08) this.hit('sheet', (0.3 + 0.45 * hard) * near, { rate: 1.12 - 0.14 * hard, dull: 1400 + 8000 * hard, wet: 0.35 }); }
   /** Four different signals: the arena buzzer opens the match, the siren ends a period, a short one puts the ball back in play, a press counts the last seconds. */
   kickoff(): void { this.hit('buzzer', 0.55, { take: 0, wet: 0.5 }); }
-  clock(long: boolean): void { if (!this.ctx) return; if (long) { this.hit('siren', 0.95, { take: SIRENS.indexOf(this.club), wet: 0.15 }); this.cheer(0.16, 1.4); } else this.hit('restart', 0.6, { wet: 0.4 }); }
+  clock(long: boolean): void { if (!this.ctx) return; if (long) { this.hit('siren', 0.95, { take: this.siren(), wet: 0.15 }); this.cheer(0.16, 1.4); } else this.hit('restart', 0.6, { wet: 0.4 }); }
   /** Every tenth second of play. Only the Anvil Dome keeps time aloud, low enough to play over. */
   beat(): void { if (this.club === 'ANVIL') this.hit('pile', 0.34, { at: 0.12, dull: 1400, wet: 0.7 }); }
   second(left: number): void { const k = 5 - left; this.hit('second', 0.42 * 10 ** (k / 20), { rate: 2 ** (k / 12), wet: 0.12 }); }
-  goal(): void { if (!this.ctx) return; this.hit('siren', 1.2, { take: SIRENS.indexOf(this.club), wet: 0.15 }); if (this.crowded) this.hit('roar', 0.5, { at: 0.25, crowd: true, wet: 0.4 }); this.cheer(0.16, 2.4); }
+  goal(): void { if (!this.ctx) return; this.hit('siren', 1.2, { take: this.siren(), wet: 0.15 }); if (this.crowded) this.hit('roar', 0.5, { at: 0.25, crowd: true, wet: 0.4 }); this.cheer(0.16, 2.4); }
   /** A move is called: a man shouts for it. */
   link(_kind: number, near: number): void { if (near >= 0.08) this.hit('call', 0.5 * near, { wet: 0.3 }); }
   /** It comes off, and says its name: bumpers, blade, skittles, doors, brass. In the order of the moves. */

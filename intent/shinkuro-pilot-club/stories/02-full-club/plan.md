@@ -12,7 +12,7 @@ One branch, `shinkuro-gate-play`, kept out of `main` until Marco accepts the ful
 6. **The portraits**: done for the twelve and for the men without a club. Sato's comes from his picture. (R2.1, R2.3)
 7. **The BLIND TEST**: dropped, it stays at six clubs. (R2.12)
 8. **The locker room**: whatever looks a club up by number reads `PLAYABLE`; whatever goes through the season reads `ALL`, still six. The room of a single match is never saved, so no save changes. Done. (R2.11, R2.13)
-9. **The sounds**, once `sounds-from-songs` is in `main`. The goal is a variant of the shared siren for this arena, without drums. (R2.9)
+9. **The sounds**, once `sounds-from-songs` is in `main`. The goal is a variant of the shared siren for this arena, without drums. Made, with the rain and the note of the shutters: two sirens and two notes are on trial until Marco chooses (F8 and F9 in development, or `/sounds.html`). Then the two left out, the keys and `trial` go. (R2.9)
 10. **Every check**, then a match and a WATCH in the browser, on a large screen and a phone. (R2.8, R2.13, R2.15)
 11. **Reserved to Marco: listening, then playing the full club.** (R2.10, R2.16)
 12. **Reserved to Marco: the word to release.** Only then: version, `CHANGELOG.md`, merge, site and apps. (R2.16)

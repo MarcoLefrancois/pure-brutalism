@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { cast, hall, ROOMS } from '../src/game/foundry';
+import { cast, hall, rain, ROOMS } from '../src/game/foundry';
+import { Sound } from '../src/game/audio';
 import { STUFF } from '../src/game/ground';
 import { raise } from '../src/game/halls';
 import { HOUSES, type Club } from '../src/game/houses';
@@ -8,6 +9,9 @@ const CLUBS = Object.keys(HOUSES) as Club[], GOALS = ['goal', 'goalAnvil', 'goal
 const light = (hex: number) => 0.2126 * (hex >> 16) + 0.7152 * ((hex >> 8) & 255) + 0.0722 * (hex & 255);
 /** Share of the energy above `hz`, with a filter of one pole. */
 function above(d: Float32Array, hz: number): number { const a = 1 - Math.exp((-2 * Math.PI * hz) / RATE); let x = 0, y = 0, high = 0, all = 0; for (const v of d) { x += a * (v - x); y += a * (x - y); high += (v - y) ** 2; all += v * v; } return high / all; }
+
+/** The same with a steep filter, four poles: a clear note of 800 Hz does not leak into it. */
+function sharp(d: Float32Array, hz: number): number { const w = (2 * Math.PI * hz) / RATE, c = Math.cos(w); let y = Float64Array.from(d); for (const q of [0.541, 1.307]) { const al = Math.sin(w) / (2 * q), a0 = 1 + al; let x1 = 0, x2 = 0, y1 = 0, y2 = 0; y = y.map((x) => { const o = (((1 + c) / 2) * (x - 2 * x1 + x2) + 2 * c * y1 - (1 - al) * y2) / a0; x2 = x1; x1 = x; y2 = y1; y1 = o; return o; }); } return y.reduce((n, v) => n + v * v, 0) / d.reduce((n, v) => n + v * v, 0); }
 
 describe('an arena for each club', () => {
   it('is made of something of its own', () => { for (const of of [(c: Club) => HOUSES[c].air.matter, (c: Club) => String(HOUSES[c].air.fire[0]), (c: Club) => HOUSES[c].air.neon, (c: Club) => ROOMS[c].join()]) expect(new Set(CLUBS.map(of)).size).toBe(CLUBS.length); });
@@ -23,6 +27,14 @@ describe('an arena for each club', () => {
   it('answers a goal with a voice of its own, low, and never shrill', () => {
     const l = GOALS.map((n) => cast(n, 0, RATE)); for (const d of [...l, cast('alarm', 0, RATE), cast('pile', 0, RATE)]) { expect(d.every(Number.isFinite)).toBe(true); expect(above(d, 2000)).toBeLessThan(0.12); }
     for (let i = 0; i < l.length; i++) for (let k = i + 1; k < l.length; k++) { let same = 0, a = 0, b = 0; for (let n = 0; n < Math.min(l[i].length, l[k].length); n++) { same += l[i][n] * l[k][n]; a += l[i][n] ** 2; b += l[k][n] ** 2; } expect(Math.abs(same) / Math.sqrt(a * b)).toBeLessThan(0.75); }
+  });
+  it('rains on the glass of Shinkuro: soft, never shrill, and it closes without a click', () => {
+    const d = rain(RATE), top = d.reduce((m, v) => Math.max(m, Math.abs(v)), 0); let step = 0; for (let i = 1; i < d.length; i++) step = Math.max(step, Math.abs(d[i] - d[i - 1]));
+    expect(d.every(Number.isFinite)).toBe(true); expect(top).toBeLessThan(0.95); expect(sharp(d, 2000)).toBeLessThan(0.12); expect(Math.abs(d[0] - d[d.length - 1])).toBeLessThanOrEqual(step);
+  });
+  it('gives the shutters of Shinkuro a short note, heard in its arena only', () => {
+    for (const k of [0, 1]) { const d = cast('door', k, RATE); expect(d.length / RATE).toBeLessThan(1); expect(sharp(d, 2000)).toBeLessThan(0.12); }
+    const s = new Sound(), heard: string[] = []; Object.assign(s, { hit: (n: string) => heard.push(n) }); for (const c of CLUBS) { s.place(c); s.door(1); } expect(heard).toEqual(['door']);
   });
   it('echoes in its own way', () => { const tail = (c: Club) => { const [d] = hall(RATE, c); let e = 0; for (let i = Math.floor(0.4 * RATE); i < d.length; i++) e += d[i] ** 2; return e; }; expect(tail('ANVIL')).toBeGreaterThan(tail('BOILERMEN') * 1.5); expect(tail('VESPERA')).toBeLessThan(tail('BOILERMEN') / 2); });
 });

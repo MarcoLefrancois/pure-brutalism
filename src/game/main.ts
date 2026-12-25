@@ -267,7 +267,7 @@ function onEvent(e: GameEvent): void {
     }
     case 'spent': { const n = nearby(e.x, e.y); sound.spent(n); debris.burst(e.x, 1.5, e.y, 26, 8, COLORS.amber, 0.09); for (let i = 0; i < 4; i++) stage.smoke(e.x + Math.random() - 0.5, 1 + i * 0.3, e.y + Math.random() - 0.5); if (e.victim === match.active) controls.rumble(1, 0.5, 420); break; }
     case 'spring': sound.spring(nearby(e.x, e.y)); debris.burst(e.x, 1.7, e.y * 0.97, 8, 5, 0xe9e2d2, 0.08); break;
-    case 'shutter': { const z = SHUTTERS[e.index].y, n = nearby(0, z); if (e.index === 0) sound.shutter(e.move, Math.max(n, nearby(0, -z))); if (e.move === 'shut') { trauma = Math.max(trauma, 0.3 * n); stage.dust(0, z - 2, 1.6); stage.dust(0, z + 2, 1.6); debris.burst(0, 0.2, z, 14, 4, 0x77736e, 0.12); } break; }
+    case 'shutter': { const z = SHUTTERS[e.index].y, n = nearby(0, z); if (e.index === 0) { const by = Math.max(n, nearby(0, -z)); sound.shutter(e.move, by); if (e.move === 'open' && match.gate > 60) sound.door(by); } if (e.move === 'shut') { trauma = Math.max(trauma, 0.3 * n); stage.dust(0, z - 2, 1.6); stage.dust(0, z + 2, 1.6); debris.burst(0, 0.2, z, 14, 4, 0x77736e, 0.12); } break; }
     case 'clang': { const h = Math.min(1, e.speed / 30), n = nearby(e.x, e.y); sound.clang(h, n); if (Math.abs(e.x) > 20) overloads.ring(e.x, h); else stage.shutters[e.y < 0 ? 0 : 1].shake = 0.4 + 0.6 * h; trauma = Math.min(1, trauma + (e.body ? 0.5 : 0.3) * h * n); debris.burst(e.x, e.z + 0.3, e.y, 16, 7, 0xffe2a0, 0.1); break; }
     case 'loot': {
       const n = nearby(e.x, e.y), own = e.by !== undefined && e.by === match.active, tone = e.kind === COIN ? LOOT_COLORS.coin : LOOT_COLORS.steel; sound.loot(e.kind === COIN, e.move, own ? 1 : n);
@@ -792,4 +792,6 @@ requestAnimationFrame(frame);
 
 // While the sounds are being sorted, a verdict given on the listening page (`sounds.html`) is heard here at once.
 if (import.meta.env.DEV) { const tryOut = () => { const l = localStorage.getItem(TRYING); sound.keep(l ? trying(JSON.parse(l) as Trying) : HEARD_NOW); }; addEventListener('storage', (e) => { if (e.key === TRYING) tryOut(); }); tryOut(); }
-if (import.meta.env.DEV) Object.assign(window, { __hit: { get match() { return match; }, ball, truth, carry, meter, stage, open, screens, pace, stageTitle, get season() { return season; }, set season(s) { season = s; } } });
+/** On trial, in development only: F8 changes the siren of the Neon Circuit Arena, F9 the note of its shutters, and each is heard at once. */
+if (import.meta.env.DEV) addEventListener('keydown', (e) => { const k = e.code === 'F8' ? 'siren' : e.code === 'F9' ? 'door' : undefined; if (!k || e.repeat) return; e.preventDefault(); sound.trial[k] = 1 - sound.trial[k]; say(`${k === 'siren' ? 'SIREN' : 'SHUTTERS'} ${'AB'[sound.trial[k]]}`, ''); if (k === 'siren') sound.goal(); else sound.door(1); });
+if (import.meta.env.DEV) Object.assign(window, { sound, __hit: { get match() { return match; }, ball, truth, carry, meter, stage, open, screens, pace, stageTitle, get season() { return season; }, set season(s) { season = s; } } });
