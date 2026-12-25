@@ -76,7 +76,7 @@ export const HOUSES: Record<Club, House> = {
     club: 'SHINKURO',
     air: { matter: 'glass', dark: 0x05080c, haze: 0x0a1118, sky: [0x8fb0c4, 0x18222c, 1.1], sun: [0xe8f4ff, 2.8], rear: [0x58c4e4, 0.8], lamp: 0xeafaff, neon: '#ff86c6', fire: [0x3fb4cc, 1, 0.15], gloss: 0.4, falls: 'rain', coats: { plate: 0x93a4b0, cap: 0xa8bac6, step: 0x1c242b, rail: 0x55626c, iron: 0x2b343b } },
     hall: 'NEON CIRCUIT ARENA', ends: ['SHINKURO', 'NEON CIRCUIT'], caps: ['SHINKURO PHANTOMS', 'THE DOOR WAITS FOR NOBODY.'],
-    boards: [['MIND THE DOOR', BONE, '#1b2a33'], ['SHINKURO PHANTOMS', '#e0569c', COAL], ['THE DOOR WAITS FOR NOBODY.', BONE, '#6b1c47'], ['TRUE TO A THOUSANDTH', COAL, '#8b969c'], ['NEON CIRCUIT ARENA', '#e0569c', COAL]],
+    boards: [['MIND THE DOOR', BONE, '#1b2a33'], ['SHINKURO PHANTOMS', '#e0569c', COAL], ['NO PLAY IN THE BEARING', BONE, '#6b1c47'], ['TRUE TO A THOUSANDTH', COAL, '#8b969c'], ['NEON CIRCUIT ARENA', '#e0569c', COAL]],
     banners: [['SHINKURO', '#d8bccb', '#6b1c47'], ['PRECISION', '#8fc4d2', '#141b20'], ['ON TIME', '#8fc4d2', '#141b20'], ['SHINKURO', '#d8bccb', '#6b1c47']],
     wash: '#8f3a68', wheel: '#2b4a59', mark: '#c9b3bf', coat: 0x651a43, share: 0.32, scarf: 0x74204e, cap: 0x561638,
   },
