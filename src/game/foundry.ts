@@ -264,7 +264,7 @@ const CASTS = {
 export type Cast = keyof typeof CASTS;
 export const CAST_NAMES = Object.keys(CASTS) as Cast[];
 /** Sounds heard often come in several castings, so that no two in a row are the same. */
-export const TAKES: Partial<Record<Cast, number>> = { shot: 3, catch: 3, wall: 1, post: 1, chest: 2, step: 4, fall: 3, slide: 2, trip: 2, slam: 2, buzzer: 2, siren: 10, stop: 1, parry: 1, one: 1, two: 1, three: 1, pylon: 1, crumble: 1, prize: 1, second: 1, bounce: 2, sheet: 2, call: 3, drums: 2, sweep: 3, magnet: 3, launch: 1, loft: 1 };
+export const TAKES: Partial<Record<Cast, number>> = { shot: 3, catch: 3, wall: 1, post: 1, chest: 2, step: 4, fall: 3, slide: 2, trip: 2, slam: 2, buzzer: 2, siren: 9, stop: 1, parry: 1, one: 1, two: 1, three: 1, pylon: 1, crumble: 1, prize: 1, second: 1, bounce: 2, sheet: 2, call: 3, drums: 2, sweep: 3, magnet: 3, launch: 1, loft: 1 };
 /** One casting only, but played a little higher or lower each time: a man falls eighty times a match. */
 export const LOOSE: ReadonlySet<Cast> = new Set<Cast>(['tumble', 'legs', 'skid', 'leap', 'drained', 'sink', 'deep', 'broken', 'lift', 'lamps']);
 /** Rain on glass, five seconds that close on themselves: a soft sheet of water, and drops that tap the panes. Neon Circuit Arena only. */
