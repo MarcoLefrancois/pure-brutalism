@@ -1,4 +1,4 @@
-import { ARENA, createMatch, type Input, type Match } from './match';
+import { ARENA, createMatch, faceOff, type Input, type Match } from './match';
 import { play } from './session';
 import { CLUBS } from './squads';
 import { count, rows, tally, type Tally } from './tally';
@@ -58,7 +58,7 @@ export class Watcher {
 }
 /** The same match again, up to the same step. Only the build that played it gives it back. */
 export function rerun(e: Entry): Entry {
-  const [a, b] = e.clubs.map((s) => CLUBS.find((c) => c.short === s)!), m = createMatch(e.seed, [a, b]), w = new Watcher(m), t = { ...defaultTuning, ...e.tuning };
+  const [a, b] = e.clubs.map((s) => CLUBS.find((c) => c.short === s)!), m = faceOff(createMatch(e.seed, [a, b])), w = new Watcher(m), t = { ...defaultTuning, ...e.tuning };
   while (w.steps < e.steps) w.see(play(m, undefined, false, t)); return w.entry(e.at, e.build, e.seed, t);
 }
 

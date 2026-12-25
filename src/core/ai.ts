@@ -3,7 +3,7 @@ import { skillOf } from './skill';
 import { GUILLOTINE, LINK, costOf, RELAY, SHOWSTOPPER, SLINGSHOT, TRAP, linkFor, linkOf } from './links';
 import { LOOT, PLACES } from './loot';
 import type { Squad, Style } from './squads';
-import { roomOf, gripOf, cannon, onceFor, SYNERGY, ARENA, KEEPER, SLIDE, BREAKERS, SPOTS, SURGE, LOCKDOWN, charged, sealed, GOAL, SHUTTER, SHUTTERS, shutterAcross, shutterShut, heldBy, NO_INPUT, attackDir, pylonRadius, random, paidMan, rivalOf, startOf, type Grudge, type Input, type Kick, type Match, type Player } from './match';
+import { dueling, momentOf, roomOf, gripOf, cannon, onceFor, SYNERGY, ARENA, KEEPER, SLIDE, BREAKERS, SPOTS, SURGE, LOCKDOWN, charged, sealed, GOAL, SHUTTER, SHUTTERS, shutterAcross, shutterShut, heldBy, NO_INPUT, attackDir, pylonRadius, random, paidMan, rivalOf, startOf, type Grudge, type Input, type Kick, type Match, type Player } from './match';
 
 const len = (x: number, y: number) => Math.sqrt(x * x + y * y);
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
@@ -103,6 +103,7 @@ function think(m: Match, p: Player, v: View): Input {
   }
   if (p.mode !== 'free') { brain.windup = 0; return p.mode === 'tackle' && brain.legs ? { ...NO_INPUT, fire: true, strike: true } : NO_INPUT; }
   brain.legs = false;
+  const d = dueling(m); if (d && d.men[p.team] === p.id) return { ...NO_INPUT, strike: momentOf(d) + 1 === Math.round(d.nerve[p.team] * skillOf(m, p).drop) };
   if (m.phase !== 'play') return go(m, p, Math.min(m.squads[p.team].style?.posts ? startOf(m, p) : p.home[0], -3) * v.dir, p.home[1] * v.dir);
   if (m.ball.owner === p.id) return carry(m, p, v);
   if (m.ball.to === p.id && first(m, p, v)) return { ...NO_INPUT, strike: true };

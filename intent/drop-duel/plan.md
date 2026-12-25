@@ -32,3 +32,20 @@ Not touched: training, the figures of the clubs, `tests/baseline/*`.
 - Tests: equal distance for all the pairs of clubs, closest press wins, too early misses, level is loose, the stick chooses, one press only, same seed same match, baseline identical.
 - Measure on 180 matches or more: each club first on the ball between 40 and 60 %, no pair always for the same side, a drop under 2 seconds, balance of the clubs before and after.
 - Browser: keyboard and phone size. Marco plays it before any merge.
+
+## Measured, 2026-12-24
+Matches between simulated clubs, 1,350 before and 1,260 after.
+
+| Club | First on the ball, before | after | Wins, before | after |
+| :--- | ---: | ---: | ---: | ---: |
+| Boilermen | 74 % | 50 % | 57 % | 60 % |
+| Anvil | 42 % | 51 % | 56 % | 53 % |
+| Ironport | 31 % | 50 % | 37 % | 31 % |
+| Vespera | 50 % | 49 % | 48 % | 43 % |
+| Valkyrion | 84 % | 50 % | 55 % | 62 % |
+| Tarragona | 12 % | 50 % | 39 % | 44 % |
+
+- Pairs of clubs: from 1-100 % before to 47-52 % after. Goals per match unchanged (4.62). 13 % of the drops are loose. When a man wins it, his club has the ball 99 % of the time.
+- The drop is fair, the clubs are not: the gap in wins is wider than before. That belongs to the balance of the clubs, the next piece of work, and is not touched here.
+- Not measured: how often a person wins the drop at each level. `drop` in `skill.ts` is a first guess (24, 15 and 9 ticks at worst), to be set once Marco has played.
+- Set aside: a drill in Training; the version in `CHANGELOG.md`, given at the merge.
