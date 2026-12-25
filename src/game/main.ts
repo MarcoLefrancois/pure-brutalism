@@ -170,6 +170,8 @@ const holder = new THREE.Mesh(new THREE.RingGeometry(0.72, 0.84, 32), new THREE.
 const closing = new THREE.Mesh(new THREE.RingGeometry(0.93, 1, 64), new THREE.MeshBasicMaterial({ color: COLORS.amber })); closing.rotation.x = -Math.PI / 2; closing.visible = false;
 const RING = { mark: 0.84, from: 4.4 }; let word = '', wordLeft = 0;
 const fate = (e: Extract<GameEvent, { type: 'drop' }>, off?: number): string => (e.move === 'loose' ? (off === undefined ? 'Nobody has it' : off < -DROP.early ? 'Too early' : 'Level') : e.move === 'won' && e.team === 0 ? (Math.abs(e.off) <= 2 ? 'Perfect' : 'Yours') : off === undefined ? 'No press' : off < -DROP.early ? 'Too early' : off < 0 ? 'Early' : off > 0 ? 'Late' : 'So close');
+/** In Training the word says by how much. With nobody to beat, winning it is not the point: the moment is. */
+const taught = (said: string, off?: number): string => ((said === 'Perfect' || said === 'Yours') && school?.now.aim && school.sent < 0 ? 'Steer as you press' : off === undefined || said === 'Perfect' ? said : `${said === 'Yours' && school?.now.order ? (off < 0 ? 'Early' : 'Late') : said} · ${(Math.abs(off) / 60).toFixed(2)} s`);
 stage.scene.add(marker, aim, holder, closing);
 const steel = new Ball(stage.scene), ball = steel.mesh, ballMat = steel.mat;
 const TRAIL = 16;
@@ -309,7 +311,7 @@ function onEvent(e: GameEvent): void {
     case 'lunge': sound.lunge(); break;
     case 'drop':
       if (e.move === 'swing') { sound.lunge(); reach[e.by] = 0.3; break; }
-      if (match.active >= 0) { word = fate(e, match.drop?.press[0]); wordLeft = 1; }
+      if (match.active >= 0) { const off = match.drop?.press[0]; word = school ? taught(fate(e, off), off) : fate(e, off); wordLeft = 1; }
       if (e.move === 'won') { const own = e.by === match.active; sound.shot(false); debris.burst(match.ball.x, match.ball.z, match.ball.y, 18, 6, SIDES[e.team], 0.12); trauma = Math.min(1, trauma + 0.2); stage.crowd.excite(0.25); if (own) controls.rumble(0.4, 0.7, 110); }
       break;
   }
@@ -650,7 +652,7 @@ const SPEEDS = [{ name: 'Slow', rate: 0.8 }, { name: 'Medium', rate: 0.9 }, { na
 /** Kept between visits. A blocked or damaged store falls back to the defaults. */
 paintClubs(document.documentElement); paintCrests(document.documentElement);
 const saved = { /** One bit per drill done. */ drills: 0, /** Blind tests: what it was, what was said. Counted afresh since the clubs have figures (it was `calls`). */ named: [] as Call[], pair: [0, 1] as Pair, matches: 0, level: 0, speed: 1, volume: 0.8, shake: 1, view: 'classic' as 'broadcast' | 'classic', quality: 'high' as Quality, slow: !matchMedia('(prefers-reduced-motion: reduce)').matches };
-try { const o = JSON.parse(localStorage.getItem('pure-brutalism') ?? '{}'); if (o.matches > 0) saved.matches = o.matches; if (Number.isInteger(o.drills)) saved.drills = o.drills & 15; saved.named = honestCalls(o.named); if (LEVELS[o.level]) saved.level = o.level; pair = saved.pair = honestPair(o.pair); if (SPEEDS[o.speed]) saved.speed = o.speed; if (o.volume >= 0 && o.volume <= 1) saved.volume = o.volume; if (o.shake >= 0 && o.shake <= 1.5) saved.shake = o.shake; if (o.view === 'classic') saved.view = 'classic'; if (o.quality === 'low') saved.quality = 'low'; if (typeof o.slow === 'boolean') saved.slow = o.slow; setup.play = honestPlay(o.play); setup.binds = honestBinds(o.binds); } catch { /* defaults */ }
+try { const o = JSON.parse(localStorage.getItem('pure-brutalism') ?? '{}'); if (o.matches > 0) saved.matches = o.matches; if (Number.isInteger(o.drills)) saved.drills = o.drills & ((1 << (DRILLS.length - 1)) - 1); saved.named = honestCalls(o.named); if (LEVELS[o.level]) saved.level = o.level; pair = saved.pair = honestPair(o.pair); if (SPEEDS[o.speed]) saved.speed = o.speed; if (o.volume >= 0 && o.volume <= 1) saved.volume = o.volume; if (o.shake >= 0 && o.shake <= 1.5) saved.shake = o.shake; if (o.view === 'classic') saved.view = 'classic'; if (o.quality === 'low') saved.quality = 'low'; if (typeof o.slow === 'boolean') saved.slow = o.slow; setup.play = honestPlay(o.play); setup.binds = honestBinds(o.binds); } catch { /* defaults */ }
 const keep = () => { try { localStorage.setItem('pure-brutalism', JSON.stringify({ ...saved, play: setup.play, binds: JSON.stringify(setup.binds) === JSON.stringify(defaults()) ? undefined : setup.binds })); } catch { /* private window */ } };
 const setQuality = (q: Quality) => { quality = q; stage.setQuality(q); $('quality').textContent = `Quality: ${q === 'high' ? 'high' : 'low'}`; };
 feel.volume = saved.volume; sound.setVolume(saved.volume); feel.shake = saved.shake; view = saved.view; impact.enabled = saved.slow; if (saved.quality !== quality) setQuality(saved.quality);
