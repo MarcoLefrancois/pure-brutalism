@@ -265,7 +265,7 @@ export class Sound {
   /** Steel ball into armour. */
   body(hard: number, near: number): void { if (near > 0.1) this.hit('chest', (0.2 + 0.36 * hard) * near, { rate: 1.12 - 0.14 * hard, dull: 1100 + 5000 * hard }); }
   /** The frame of the goal: stone thud under a long steel note. */
-  post(hard: number): void { if (!this.ctx) return; this.hit('post', 0.4 + 0.45 * hard, { dull: 2200 + 9000 * hard, wet: 0.4 }); this.cheer(0.16, 0.6); }
+  post(hard: number): void { if (!this.ctx) return; this.hit('post', 0.5 + 0.5 * hard, { rate: 1.03 - 0.06 * hard, wet: 0.2 }); this.cheer(0.16, 0.6); }
   /** The ball coming down on the floor. */
   bounce(hard: number, near: number): void { if (near > 0.1) this.hit('bounce', (0.16 + 0.5 * hard) * near, { rate: 1.1 - 0.12 * hard, dull: 900 + 8000 * hard, wet: 0.2 }); }
 
@@ -299,7 +299,7 @@ export class Sound {
     const out = this.stone(560, 0.5 * this.weight, 0.6);
     for (let n = 0; n < 11; n++) this.thud(180 + Math.random() * 380, 1.5 * 0.86 ** n, 0.09 + Math.random() * 0.12, out, 0.3 + n * 0.075 + Math.random() * 0.05);
   }
-  wall(speed: number): void { if (speed <= 5) return; const k = Math.min(1, speed / 34); this.hit('wall', 0.14 + 0.72 * k, { rate: 1.16 - 0.18 * k, dull: 900 + 10000 * k * k, wet: 0.35 }); }
+  wall(speed: number, near = 1): void { if (speed <= 5) return; const k = Math.min(1, speed / 34); this.hit('wall', (0.08 + 0.5 * k * k) * (0.35 + 0.65 * near), { rate: (1.12 - 0.14 * k) * (0.97 + Math.random() * 0.06), dull: 900 + 4000 * k, wet: 0.16 }); }
   shot(speed = USUAL.shot): void { const f = forceOf('shot', speed); this.hit('launch', 0.62 * f.level, { rate: f.rate * (0.98 + Math.random() * 0.04), wet: 0.14 }); }
   /** The breath of the last shot or lob stops dead: the ball is in somebody's hands. */
   private flying: GainNode[] = [];

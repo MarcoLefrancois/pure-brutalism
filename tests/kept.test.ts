@@ -11,10 +11,10 @@ describe('the sounds that are kept', () => {
   it('plays the throws, the tackle, the goals and the clock, and nothing else', () => {
     const s = new Sound(), heard: string[] = [], P = Sound.prototype as unknown as Record<string, unknown>, real = { ...Object.fromEntries(VOICES.map((v) => [v, P[v]])) };
     try { for (const v of VOICES) P[v] = () => heard.push(v); s.keep(KEPT); for (const v of VOICES) (s as unknown as Record<string, (x: number, y: number) => void>)[v](1, 1); } finally { Object.assign(P, real); }
-    expect(heard).toEqual(['shot', 'pass', 'lob', 'tackle', 'goal', 'kickoff', 'clock', 'second']);
+    expect(heard).toEqual(['shot', 'pass', 'lob', 'tackle', 'wall', 'post', 'goal', 'kickoff', 'clock', 'second']);
   });
   it('adds what was kept on the page and drops what was removed, and leaves the rest as the game has it', () => {
-    expect(trying({ keep: [], out: [] })).toEqual([...KEPT]); expect(trying({ keep: ['post'], out: ['goal', 'wall'] })).toEqual([...KEPT.filter((v) => v !== 'goal'), 'post']); expect(trying({ keep: ['tackle'], out: ['tackle', 'press'] })).toContain('tackle');
+    expect(trying({ keep: [], out: [] })).toEqual([...KEPT]); expect(trying({ keep: ['injury'], out: ['goal', 'land'] })).toEqual([...KEPT.filter((v) => v !== 'goal'), 'injury']); expect(trying({ keep: ['tackle'], out: ['tackle', 'press'] })).toContain('tackle');
   });
   it('can keep the final buzzer without the restart', () => expect([voiceOf('clock', [true]), voiceOf('clock', [false])]).toEqual(['clock end', 'clock restart']));
   it('lets each sound be judged on the listening page', () => {
