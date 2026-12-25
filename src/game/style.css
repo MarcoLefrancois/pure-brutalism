@@ -147,6 +147,7 @@ body:is(.goal, .arrival) :is(#hint, .stamina, #panel, #power, #feed) { visibilit
   #name { left: 50%; transform: translateX(-50%); top: max(4cqh, env(safe-area-inset-top)); width: min(90cqw, 67cqh); height: 33cqh; }
   .art .man, .art .man:is([data-shape="tall"], [data-shape="run"]) { left: 50%; top: 38cqh; bottom: auto; height: 74cqh; }
   .art .man[data-shape="wide"] { height: 78cqh; }
+  .art .man[data-shape="run"] { top: auto; bottom: 0; height: min(66cqh, 67cqw); } /* As wide as the phone: both fists stay on it. */
   .menu { position: relative; inset: auto; pointer-events: auto; }
   .menu nav { position: relative; inset: auto; display: grid; }
   .menu .modes { position: static; padding: 14px 5vw 10px; gap: 4px; background: var(--amber); border-top: 6px solid var(--soot); }
