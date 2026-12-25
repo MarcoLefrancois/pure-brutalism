@@ -1,8 +1,8 @@
 /** The club at home dresses the arena: its light, its floor, its emblem, its boards, its banners, its scarves. Plan, walls and rules never change. */
-export type Club = 'BOILERMEN' | 'ANVIL' | 'IRONPORT' | 'VESPERA' | 'VALKYRION' | 'TARRAGONA' | 'SHINKURO';
+export type Club = 'BOILERMEN' | 'ANVIL' | 'IRONPORT' | 'VESPERA' | 'VALKYRION' | 'TARRAGONA' | 'SHINKURO' | 'AETHERIS';
 type Words = [text: string, ink: string, paper: string];
 /** What the floor and the far wall are made of. */
-export type Matter = 'plate' | 'concrete' | 'hull' | 'vault' | 'ice' | 'brick' | 'glass';
+export type Matter = 'plate' | 'concrete' | 'hull' | 'vault' | 'ice' | 'brick' | 'glass' | 'alloy';
 /** Everything steel that changes colour from one arena to the next, by the name of its material. */
 export type Coat = 'plate' | 'cap' | 'step' | 'rail' | 'iron';
 /** The light of the place and what it falls on. Colours and strengths only: an arena never costs a new shader. */
@@ -79,5 +79,14 @@ export const HOUSES: Record<Club, House> = {
     boards: [['MIND THE DOOR', BONE, '#1b2a33'], ['SHINKURO PHANTOMS', '#e0569c', COAL], ['NO PLAY IN THE BEARING', BONE, '#6b1c47'], ['TRUE TO A THOUSANDTH', COAL, '#8b969c'], ['NEON CIRCUIT ARENA', '#e0569c', COAL]],
     banners: [['SHINKURO', '#d8bccb', '#6b1c47'], ['PRECISION', '#8fc4d2', '#141b20'], ['ON TIME', '#8fc4d2', '#141b20'], ['SHINKURO', '#d8bccb', '#6b1c47']],
     wash: '#8f3a68', wheel: '#2b4a59', mark: '#c9b3bf', coat: 0x651a43, share: 0.32, scarf: 0x74204e, cap: 0x561638,
+  },
+  /** They grind blades, and polish what they stand on. The light is white: mint belongs to the club and to the ball that leaves a wall. */
+  AETHERIS: {
+    club: 'AETHERIS',
+    air: { matter: 'alloy', dark: 0x07090a, haze: 0x0f1416, sky: [0xb2bec4, 0x23282b, 1.1], sun: [0xf6fafb, 2.8], rear: [0xb8d0d8, 0.8], lamp: 0xfafeff, neon: '#eaf4f4', fire: [0xb4c8cc, 0.85, 0.04], /* Any smoother, and the lamp behind the far wall drowns the men who stand in its reflection. */ gloss: 0.48, coats: { plate: 0xa6b0b4, cap: 0xbcc7ca, step: 0x1e2427, rail: 0x717c81, iron: 0x343b3f } },
+    hall: 'THE CHROME SPIRE', ends: ['AETHERIS', 'CHROME SPIRE'], caps: ['AETHERIS RAZORS', 'MEASURED TWICE.'],
+    boards: [['ANGLE IN, ANGLE OUT', BONE, '#1c2a26'], ['AETHERIS RAZORS', '#6fce9b', COAL], ['CUT ONCE.', COAL, '#93a19c'], ['NO FINGERPRINTS', BONE, '#1f4a38'], ['THE CHROME SPIRE', '#6fce9b', COAL]],
+    banners: [['AETHERIS', '#c4dccf', '#1f5641'], ['TRUE EDGE', '#c9d6d8', '#161b1d'], ['CUT ONCE', '#c9d6d8', '#161b1d'], ['AETHERIS', '#c4dccf', '#1f5641']],
+    wash: '#3f8264', wheel: '#33504a', mark: '#a6c6b5', coat: 0x3c5f52, share: 0.32, scarf: 0x4c7a68, cap: 0x2c4a3f,
   },
 };

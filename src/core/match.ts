@@ -1,5 +1,6 @@
 import { FULL, skillOf, type Skill } from './skill';
 import { SHOW, SLING, oneTwo, sling, steer, trap } from './combos';
+import { helped } from './bank';
 import { closest, coach, type Swap } from './coach';
 import { GUILLOTINE, LINK, costOf, RELAY, SHOWSTOPPER, SLINGSHOT, TRAP, bend, linkFor, linkOf, runTo, type Kind, type Link } from './links';
 import { ANVIL, BOILERMEN, MASS, type Attributes, type Member, type Role, type Squad, type Synergy } from './squads';
@@ -57,7 +58,7 @@ export interface Input { x: number; y: number; fire: boolean; strike?: boolean; 
 /** A keeper's leap: sideways speed, and the height of the hands. */
 export interface Dive { vy: number; z: number; feet?: boolean }
 /** A deliberate kick from the AI: exact direction, speed in m/s. People go through FIRE and the aim assist instead. */
-export interface Kick { x: number; y: number; speed: number; lob: boolean; /** A held lob: upward speed, and the height it leaves from. */ rise?: number; from?: number; /** The mate a pass is meant for. */ to?: number }
+export interface Kick { x: number; y: number; speed: number; lob: boolean; /** A held lob: upward speed, and the height it leaves from. */ rise?: number; from?: number; /** The mate a pass is meant for. */ to?: number; /** The same, when it goes round by a wall, and where he should meet it. */ bank?: { to: number; x: number; y: number } }
 export const NO_INPUT: Input = { x: 0, y: 0, fire: false, sprint: false, curve: false };
 
 /** Hits wear a player down for the match. It tells below `tires`. `slow`, `weak` and `soft`: what a spent one loses in speed, tackle force and knockback; `breath`: the sprint nobody can take away; `rest`: given back at half time; `low`: where it shows. */
@@ -110,6 +111,8 @@ export type GameEvent =
   | { type: 'shutter'; index: number; move: 'warn' | 'shut' | 'open' }
   /** Phantom Step: through an open shutter, and faster for it. `late`: it was about to close. */
   | { type: 'dash'; by: number; late: boolean; x: number; y: number }
+  /** Perfect Geometry: the first wall of the throw gives back more than it took. */
+  | { type: 'bank'; by: number; x: number; y: number; speed: number }
   | { type: 'clang'; x: number; y: number; z: number; speed: number; body: boolean }
   | { type: 'overload'; move: 'warn' | 'up' | 'gone'; kind: number; spot: number }
   | { type: 'overload'; move: 'taken' | 'end'; kind: number; spot: number; team: 0 | 1; by: number }
@@ -166,6 +169,8 @@ export interface Match {
   burst: [number, number];
   /** Phantom Step: ticks each man still runs faster, how much, and who has already been through each shutter since it opened. Absent when neither club has it. */
   phantom?: { left: number[]; by: number[]; through: number[][] };
+  /** Perfect Geometry: whether the ball in flight has yet to touch a wall, and where the mate it is meant for should meet it. Absent when neither club has it. */
+  geometry?: { fresh: boolean; to?: number; x: number; y: number };
   /** The Link-Up Move each team has under way. */
   links: [Link | undefined, Link | undefined];
   events: GameEvent[];
@@ -211,6 +216,7 @@ export const INJURY_TICKS = 200;
  * Iron Grip: after a clean save, passes leave faster and hands reach further. Overdrive: a pass cut out sends everybody running.
  * Glass Cannon: from half time on, level or behind, they run and shoot faster. Bunker Down: while the ball is in their half, tackles cost them less.
  * Phantom Step: a man who goes through an open shutter runs faster for a while, much faster when it was about to close. Once for each man each time it opens, so going back and forth is worth nothing.
+ * Perfect Geometry: the first wall a throw of theirs meets sends the ball back like a mirror, and faster. After that it belongs to whoever takes it.
  * `might`, in squads.ts, takes some of it from a club: the Boilermen have half of the first. Whole, it was worth 14 wins in a hundred to them.
  * Tuned on 2026-12-25, figures and duel included: 43 to 61 % of single matches for everybody, and 10 to 27 % of the cups over 96 careers of six seasons. Before, 37 to 59 % and 6 to 34 %. intent/club-balance/plan.md.
  */
@@ -218,6 +224,12 @@ export const SYNERGY = { pack: 0.2, impact: 0.1, fade: 1 / 3, throw: 0.35, hands
 /** Phantom Step. `late`: ticks before the shutter goes up that count as the last moment. `by`, `for`: how much faster, and for how many ticks; `lateBy`, `lateFor`: the same at the last moment.
  * Between simulated clubs the strength hardly shows in the results, so it is set for the feel of it. */
 export const PHANTOM = { late: 30, by: 0.1, for: 120, lateBy: 0.4, lateFor: 180 };
+/** Perfect Geometry. `by`: how much faster than it came the ball leaves the wall. `top`: m/s it never goes past, as off a pylon. */
+export const GEOMETRY = { by: 0.15, top: 40 };
+/** How fast a ball of this team leaves its first wall, whatever the angle. Undefined when the wall is only a wall. */
+export function mirror(m: Match, team: 0 | 1, speed: number): number | undefined {
+  const on = m.squads[team].synergy === 'Perfect Geometry' ? synergy(m, team) : 0; return on > 0 ? Math.max(speed, Math.min(GEOMETRY.top, speed * (1 + GEOMETRY.by * on))) : undefined;
+}
 const BURST: Partial<Record<Synergy, number>> = { 'Iron Grip': SYNERGY.grip, Overdrive: SYNERGY.run };
 /** Team Chemistry. `level`: where it changes nothing, the first day of a season. `pull`: what the whole scale is worth to a line synergy; `room`: the share of it that opens or shuts the window of the Link-Up Moves. */
 export const CHEMISTRY = { level: 67, pull: 1.6, room: 0.5 };
@@ -225,7 +237,7 @@ const knit = (m: Match, team: 0 | 1) => { const c = m.squads[team].chemistry; re
 /** How much further apart two men may be and still find each other. Exactly 1 outside a season. */
 export const roomOf = (m: Match, team: 0 | 1): number => (1 + knit(m, team) * CHEMISTRY.room) * (team === (m.mood?.team ?? 0) ? m.mood?.room ?? 1 : 1);
 export function synergy(m: Match, team: 0 | 1): number {
-  const name = m.squads[team].synergy, on = name === 'Heavy Impact' || name === 'Phantom Step' || (name === 'Pack Mentality' && m.score[team] < m.score[1 - team]) || (name === 'Glass Cannon' && m.half > 1 && m.score[team] <= m.score[1 - team]) || (name === 'Bunker Down' && m.ball.x * attackDir(m, team) < 0) || m.burst[team] > 0;
+  const name = m.squads[team].synergy, on = name === 'Heavy Impact' || name === 'Phantom Step' || name === 'Perfect Geometry' || (name === 'Pack Mentality' && m.score[team] < m.score[1 - team]) || (name === 'Glass Cannon' && m.half > 1 && m.score[team] <= m.score[1 - team]) || (name === 'Bunker Down' && m.ball.x * attackDir(m, team) < 0) || m.burst[team] > 0;
   return on ? Math.max(0, 1 - m.lost[team] * SYNERGY.fade) * (1 + knit(m, team)) : 0;
 }
 const might = (m: Match, team: 0 | 1) => m.squads[team].might ?? 1;
@@ -268,6 +280,7 @@ export function createMatch(seed = 2075, squads: [Squad, Squad] = [BOILERMEN, AN
     breakers: [-1, -1, -1], springs: [0, 0, 0], overload: { kind: 0, spot: -1, age: 0, wait: 0 }, power: [[0, 0, 0], [0, 0, 0]], gate: 0, active: -1, activeFor: 0, squads, bench: [[...(squads[0].bench ?? [])], [...(squads[1].bench ?? [])]], hurt: -1, swaps: [[], []], lost: [0, 0], rally: [false, false], burst: [0, 0], links: [undefined, undefined], events: [],
   };
   if (squads.some((s) => s.synergy === 'Phantom Step')) m.phantom = { left: players.map(() => 0), by: players.map(() => 0), through: SHUTTERS.map(() => []) };
+  if (squads.some((s) => s.synergy === 'Perfect Geometry')) m.geometry = { fresh: false, x: 0, y: 0 };
   kickoff(m);
   return m;
 }
@@ -679,6 +692,8 @@ export function passOf(m: Match, p: Player, lob: boolean, t: Tuning, loft = 0): 
     const x = o.x + o.vx * lead - p.x, y = o.y + o.vy * lead - p.y, n = len(x, y), cos = (x * p.fx + y * p.fy) / n, rank = cos - d0 * 0.008;
     if (cos > (o.role === 'Goalkeeper' ? 0.93 : 0.6) && rank > best - 0.2) { best = rank + 0.2; aim = { x: x / n, y: y / n, speed, lob, to: o.id }; }
   }
+  // Perfect Geometry: nobody that way, but the steel may lead to somebody. For the person only, the others work it out themselves.
+  if (aim.to === undefined && m.geometry && m.active === p.id) { const w = helped(m, p, full, t); if (w) return { x: w.dx, y: w.dy, speed: w.speed, lob, bank: { to: w.to, x: w.x, y: w.y } }; }
   return aim;
 }
 
@@ -718,6 +733,7 @@ function kick(m: Match, p: Player, i: number, k: Kick, once = false): void {
   const b = m.ball; b.to = k.to; b.once = undefined; b.curb = false;
   b.owner = -1; b.shooter = i; b.chain = 0; b.aftertouch = AFTERTOUCH;
   b.vx = k.x * k.speed; b.vy = k.y * k.speed; b.vz = k.lob ? k.rise ?? LOB.up : 0; b.z = k.lob ? k.from ?? LOB.hands : 0.6;
+  if (m.geometry) m.geometry = { fresh: true, to: k.bank && k.bank.to, x: k.bank?.x ?? 0, y: k.bank?.y ?? 0 };
   p.fx = k.x; p.fy = k.y; p.noPickup = 15; p.buffer = 0;
   m.events.push({ type: 'shot', x: b.x, y: b.y, lob: k.lob, by: i, speed: k.speed, ...(once && { once: true as const }) });
 }
@@ -1057,7 +1073,7 @@ function moveBall(m: Match, inputs: (Input | undefined)[], t: Tuning): void {
     if (b.vz < -5) { m.events.push({ type: 'bounce', x: b.x, y: b.y, speed: -b.vz }); b.vx *= 0.9; b.vy *= 0.9; }
     b.z = 0; b.vz = b.vz < -3 ? -b.vz * 0.42 : 0;
   }
-  const lx = ARENA.halfX - BALL_R, ly = ARENA.halfY - BALL_R;
+  const lx = ARENA.halfX - BALL_R, ly = ARENA.halfY - BALL_R, cx = b.vx, cy = b.vy;
   if (b.x < -lx || b.x > lx) {
     const shut = m.phase === 'play' && Math.abs(b.y) < GOAL.half && b.z < GOAL.height && sealed(m, b.x);
     if (m.phase === 'play' && !shut && Math.abs(b.y) < GOAL.half && b.z < GOAL.height) {
@@ -1066,18 +1082,26 @@ function moveBall(m: Match, inputs: (Input | undefined)[], t: Tuning): void {
     }
     if (m.phase === 'goal') { b.x = Math.sign(b.x) * lx; b.vx = 0; b.vy = 0; return; }
     const post = (Math.abs(Math.abs(b.y) - GOAL.half) < 0.55 && b.z < GOAL.height + 0.4) || (Math.abs(b.y) < GOAL.half && b.z < GOAL.height + 0.6);
-    if (shut) { m.events.push({ type: 'clang', x: b.x, y: b.y, z: b.z, speed: len(b.vx, b.vy), body: false }); b.aftertouch = 0; }
+    if (shut) { m.events.push({ type: 'clang', x: b.x, y: b.y, z: b.z, speed: len(b.vx, b.vy), body: false }); b.aftertouch = 0; if (m.geometry) m.geometry.fresh = false; }
     else m.events.push({ type: 'wall', x: b.x, y: b.y, z: b.z, speed: len(b.vx, b.vy), post });
-    b.x = Math.max(-lx, Math.min(lx, b.x)); b.vx *= -t.wallBounce;
+    b.x = Math.max(-lx, Math.min(lx, b.x)); b.vx *= -t.wallBounce; bank(m, -cx, cy);
   }
   if (b.y < -ly || b.y > ly) {
     m.events.push({ type: 'wall', x: b.x, y: b.y, z: b.z, speed: len(b.vx, b.vy), post: false });
     flip(m);
-    b.y = Math.max(-ly, Math.min(ly, b.y)); b.vy *= -t.wallBounce;
+    b.y = Math.max(-ly, Math.min(ly, b.y)); b.vy *= -t.wallBounce; bank(m, cx, -cy);
   }
   shutterBall(m);
   m.pylons.forEach((py, index) => bouncePylon(m, py, index, t));
   if (m.phase === 'play') for (const p of turnOrder(m)) if (tryPickup(m, p, inputs[p.id] ?? NO_INPUT, t)) break;
+}
+
+/** The first wall of a throw. `x`, `y`: how the ball would leave a perfect mirror. */
+function bank(m: Match, x: number, y: number): void {
+  const g = m.geometry, b = m.ball; if (!g?.fresh) return; g.fresh = false; if (m.phase !== 'play' || b.shooter < 0) return;
+  const speed = len(x, y), out = mirror(m, m.players[b.shooter].team, speed); if (out === undefined || speed < 1) return;
+  b.vx = (x / speed) * out; b.vy = (y / speed) * out; b.aftertouch = 0; if (g.to !== undefined) b.to = g.to;
+  m.events.push({ type: 'bank', by: b.shooter, x: b.x, y: b.y, speed: out });
 }
 
 function springs(m: Match): void {

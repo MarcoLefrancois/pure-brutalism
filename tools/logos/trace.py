@@ -15,7 +15,7 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 
 SRC, ROOT = Path(sys.argv[1]), Path(__file__).resolve().parents[2]
-CLUBS = {'BOILERMEN': 'boilermen', 'ANVIL': 'anvil', 'IRONPORT': 'Ironport', 'VESPERA': 'vespera', 'VALKYRION': 'valkyrion', 'TARRAGONA': 'tarragona', 'SHINKURO': 'shinkuro'}
+CLUBS = {'BOILERMEN': 'boilermen', 'ANVIL': 'anvil', 'IRONPORT': 'Ironport', 'VESPERA': 'vespera', 'VALKYRION': 'valkyrion', 'TARRAGONA': 'tarragona', 'SHINKURO': 'shinkuro', 'AETHERIS': 'aetheris'}
 N = 512
 # Gaps smaller than this are filled in the plain version. Those of the anvil say nothing at the size of a letter.
 HOLE = {'ANVIL': 3000}

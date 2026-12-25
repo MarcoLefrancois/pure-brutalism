@@ -5,13 +5,14 @@ export type Role = 'Goalkeeper' | 'Tank' | 'Enforcer' | 'Disruptor' | 'Playmaker
 export interface Attributes { AGR: number; ATT: number; DEF: number; SPD: number; THR: number; POW: number; STA: number; INT: number }
 export interface Member { role: Role; number: number; name?: string; home: [number, number]; attr: Attributes; /** The club's name on the poster. */ star?: boolean; /** Carried off last time, and playing anyway. */ hurt?: boolean; /** What the matches before have left him, 100 when absent. */ energy?: number; /** Paid for in the locker room. His attributes already count it. */ implant?: string; /** The one that comes after it, a season later at the soonest. They count it too. */ second?: string; /** That implant runs past what the league allows. */ proto?: true; /** Where he comes from is what his papers say. */ papers?: true; /** Who wore that implant before him, the first of them first. */ legacy?: string[]; /** Those of them who had stayed for a cup, and won it. */ glory?: string[]; /** The same for his second one: who wore it before him, and who of them had won their cup. */ heirloom?: { from: string[]; cups: string[] }; /** Where he comes from. */ from?: string }
 /** What a club's Starting Nine has that no other has. */
-export type Synergy = 'Pack Mentality' | 'Heavy Impact' | 'Iron Grip' | 'Overdrive' | 'Glass Cannon' | 'Bunker Down' | 'Phantom Step';
+export type Synergy = 'Pack Mentality' | 'Heavy Impact' | 'Iron Grip' | 'Overdrive' | 'Glass Cannon' | 'Bunker Down' | 'Phantom Step' | 'Perfect Geometry';
 /** How a club plays, whoever wears the shirt. The AI reads it, the rules never do: nobody runs, shoots or hits any better for it.
  * A figure, not an average: six clubs in the same grid, a few metres apart, were told from each other by a computer and not by Marco (2026-12-23). */
 export interface Style {
   /** Where the eight stand, keeper aside, in the attacking frame and in the order of `members`. Without it, everybody's places are HOME. */ posts?: [number, number][];
   /** How much the figure follows the ball, along the floor and across it. */ pull?: [number, number]; /** They keep the figure instead of each marking a man. */ zone?: boolean;
   /** They live round the shutters: those on the two lanes wait at the door and leave as it closes, the others go through it when it is on their way. */ gates?: boolean;
+  /** They play off the side walls: when the straight line to a mate is closed, the pass goes round by the steel. */ bank?: boolean;
   /** Metres the whole team stands further up the floor. */ line?: number; /** Two men go for the carrier, whatever their trade. */ press?: boolean;
   /** How much more a pass forward is worth. */ long?: number; /** How often a man in range strikes a pass as it comes, 0 to 1. Without it, WILL in ai.ts. */ once?: number; /** What changes while they are behind. */ trailing?: { line?: number; press?: boolean };
 }
