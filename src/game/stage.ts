@@ -588,7 +588,7 @@ export class Stage {
     const f = this.scene.fog as THREE.FogExp2, high = k > 0.2, turned = k > 0.5 && !lying ? 1 : 0, map = this.paint[turned]; f.density = HAZE.low + (HAZE.above - HAZE.low) * k;
     if (this.ground.map !== map) { this.ground.map = map; this.under.value = this.ruin[turned]; } if (this.roof[0].visible === high) for (const o of this.roof) o.visible = !high; this.high = high; this.hall.group.visible = !high; this.near.visible = k > 0.6;
   }
-  private flags: WebGLSync[] = []; private readonly queue = new Queue(); private asking = 0;
+  private flags: WebGLSync[] = []; private readonly queue = new Queue(HAND); private asking = 0;
   /** The chip still has enough to do. One more in the queue would only show the buttons later: see `Queue`. */
   get busy(): boolean {
     if (this.lost) return false;
