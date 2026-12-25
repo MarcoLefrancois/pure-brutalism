@@ -17,6 +17,7 @@ import { ROWS, fuel, large, portrait, sheet, small, toll, type SmallBadge } from
 import { LINES, PLAYS, STRENGTHS, face, figure, mottoOf, restOf, starOf } from './versus';
 import { PLOT, charge, ending, memory, page } from './stories';
 import { HOUSES, type Club as House } from './houses';
+import { below, nearest, type Box } from './compass';
 import { Stick, actionOf, type Action } from './menu';
 
 const $ = (id: string) => document.getElementById(id)!;
@@ -797,20 +798,18 @@ export class Table {
   }
 
   act(a: Action): void {
-    if (this.busy) return; const l = this.items, c = l.find((b) => b.classList.contains('on')) ?? l[0]; if (!c) return;
-    if (a === 'ok') { c.click(); return; }
+    if (this.busy) return; const l = this.items.filter((b) => b.getClientRects().length > 0), c = l.find((b) => b.classList.contains('on')); if (!l.length) return;
+    if (a === 'ok' && c) { c.click(); return; }
     if (a === 'back') { if (this.sure) { const k = this.sure; this.on.press(); this.sure = ''; this.draw(k); } else if (this.told) { this.on.press(); this.told = false; this.draw('details'); } else if (this.view === 'table' || this.view === 'lost' || this.view === 'relief' || this.view === 'steel' || this.view === 'story' || this.view === 'case') this.on.leave(); else if (this.view === 'gala') { this.on.press(); this.view = 'table'; this.draw(); } else if (this.view === 'winter') { this.on.press(); this.past = undefined; this.view = 'table'; this.draw(); } else if (this.view === 'choose') { this.on.press(); this.undo(); } else if (this.view === 'file') { this.on.press(); this.unfile(); } else if (this.view === 'honours') { this.on.press(); this.view = this.came; this.came = 'table'; this.draw(); } else { this.on.press(); if (this.view === 'locker' && !this.asked && (this.wanted || this.stall)) { this.turn(!!this.wanted, this.wanted); return; } if (this.view === 'locker' && this.came === 'team' && !this.asked) { this.out(); return; } if (this.view === 'locker' && (this.asked || this.picked >= 0)) { const k = String(this.picked); if (this.asked) this.asked = undefined; else this.leave(); this.draw(k); return; } if (this.view === 'team' && this.picked >= 0) { this.seen = this.picked; this.picked = -1; this.draw(); return; } if (this.view === 'locker') { this.out(); return; } this.leave(); this.home(); } return; }
-    // The nearest button that way, straight ahead first.
-    // Measured from edge to edge: between centres, a wide button is far from the one right beside it. Centres only settle a tie.
-    const r = c.getBoundingClientRect(), flat = a === 'left' || a === 'right';
+    // A phone that was turned may have left out the button chosen: the first press only lights one that can be seen.
+    if (!c) { this.mark(l.find((b) => b.matches('#season-acts .btn-primary')) ?? l[0]); return; } if (a === 'ok') return;
+    const flat = a === 'left' || a === 'right', bar = $('season-acts'), at = new Map<HTMLElement, Box>(l.map((b) => [b, b.getBoundingClientRect()])), of = (inside: boolean) => l.filter((b) => bar.contains(b) === inside).map((b) => at.get(b)!), by = below(of(false), of(true));
+    for (const [b, { left, right, top, bottom }] of at) if (by && bar.contains(b)) at.set(b, { left, right, top: top + by, bottom: bottom + by });
     // Among the clubs, left and right stay in their row: from START, left is BACK, not a club.
     const club = (b: HTMLElement) => b.classList.contains('club-card'), apart = (b: HTMLElement) => this.view === 'choose' && club(c) !== club(b);
-    const to = l.filter((b) => b !== c && !(flat && apart(b))).map((b) => { const q = b.getBoundingClientRect(), on = { up: r.top - q.bottom, down: q.top - r.bottom, left: r.left - q.right, right: q.left - r.right }[a];
-      const off = Math.max(0, flat ? Math.max(q.top - r.bottom, r.top - q.bottom) : Math.max(q.left - r.right, r.left - q.right)), tie = Math.abs(flat ? q.top + q.height / 2 - r.top - r.height / 2 : q.left + q.width / 2 - r.left - r.width / 2);
-      return { b, on, far: on + off * 2 + tie / 100 }; }).filter((q) => q.on > -4).sort((p, q) => p.far - q.far)[0];
-    if (!to) return;
+    const all = l.filter((b) => b !== c && !(flat && apart(b))), to = all[nearest(at.get(c)!, all.map((b) => at.get(b)!), a)]; if (!to) return;
     // From the clubs to the buttons under them, the choice is kept: down goes to START, never to BACK, and up goes back to the club chosen.
-    this.mark(apart(to.b) ? l.find((b) => (club(c) ? b.matches('#season-acts .btn-primary') : b.dataset.key === `c${this.chosen}`)) ?? to.b : to.b);
+    this.mark(apart(to) ? l.find((b) => (club(c) ? b.matches('#season-acts .btn-primary') : b.dataset.key === `c${this.chosen}`)) ?? to : to);
   }
   key(e: KeyboardEvent): void { const a = actionOf(e); if (a) this.act(a); }
   pad(g: Gamepad | undefined, now: number): void { const a = this.stick.read(g, now); if (a) this.act(a); }
