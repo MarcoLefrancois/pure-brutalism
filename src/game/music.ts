@@ -1,13 +1,26 @@
-/** `from` and `lasts`, in seconds: the loop, a little inside the file, away from the silence a compressor adds at both ends. `level`: against the volume of SETTINGS. */
-export interface Song { file: string; from: number; lasts: number; level: number; /** Played once, before the first turn. */ opens?: true }
+import type { Match } from '../core/match';
+
+/** `files`: one, or several layers that turn together. `from` and `lasts`, in seconds: the loop, a little inside the file, away from the silence a compressor adds at both ends. `level`: against the volume of SETTINGS. */
+export interface Song { files: readonly string[]; from: number; lasts: number; level: number; /** Played once, before the first turn. */ opens?: true }
 /** Made by `tools/music/make.py`, from songs Marco made with Suno. */
 export const SONGS = {
   /** The Cascade: it opens with its voice, then turns without end on 16 bars that have none. */
-  title: { file: 'cascade.m4a', from: 1833120 / 48000 + 0.15, lasts: 1554131 / 48000, level: 1, opens: true },
-  /** Gridlock, its base alone: drums and machines, without the guitars or the bass. Well behind the blows: 0.5, 0.35 and 0.25 were too loud (Marco, 2026-12-25). */
-  match: { file: 'gridlock-base.m4a', from: 0.5, lasts: 1526923 / 48000, level: 0.158 },
+  title: { files: ['cascade.m4a'], from: 1833120 / 48000 + 0.15, lasts: 1554131 / 48000, level: 1, opens: true },
+  /** Gridlock: drums and machines, then the guitars, then the bass (`layersOf`). Well behind the blows: 0.5, 0.35 and 0.25 were too loud (Marco, 2026-12-25). */
+  match: { files: ['gridlock-base.m4a', 'gridlock-guitar.m4a', 'gridlock-bass.m4a'], from: 0.5, lasts: 1526923 / 48000, level: 0.158 },
 } as const satisfies Record<string, Song>;
 export type Tune = keyof typeof SONGS;
+
+/** Seconds on the clock when the bass comes in. */
+export const LAST = 20;
+/** What plays of a match, layer by layer. The base alone until the first point; then the guitars, as long as one goal at most lies between the two. The bass for the last seconds
+ *  of the second half, whatever the score. Everything in overtime, the base alone at half time. */
+export function layersOf(m: Pick<Match, 'phase' | 'half' | 'clock' | 'score'>, goal: number): [boolean, boolean, boolean] {
+  const [a, b] = m.score; if (m.phase === 'half') return [true, false, false]; if (m.half === 3) return [true, true, true];
+  return [true, a + b > 0 && Math.abs(a - b) <= goal, m.half === 2 && m.clock <= LAST * 60];
+}
+/** Seconds for a layer to come in, and to leave. */
+export const FADE = { in: 1, out: 3 };
 
 /** Compression never writes the same bar twice alike: the last 10 ms of the loop melt into what comes just before its start, or the turn would click. */
 export function seam(b: AudioBuffer, song: Song): AudioBuffer {
@@ -22,7 +35,8 @@ export const flip = (now: number, before: number): number => (now > 0 ? 0 : befo
 /** Music has its own way out: through the compressor of the sounds, it would push the blows down. A missing file is a silent game, nothing more. */
 export class Music {
   private volume = 0.6; private wanted?: Tune; private away = false; private held = false; private opened = false; private loading = false;
-  private readonly out: GainNode; private song?: { of: Tune; buffer: AudioBuffer }; private now?: { of: Tune; source: AudioBufferSourceNode; gain: GainNode; since: number };
+  private readonly out: GainNode; private on: readonly boolean[] = [true];
+  private song?: { of: Tune; buffers: (AudioBuffer | undefined)[] }; private now?: { of: Tune; sources: AudioBufferSourceNode[]; layers: (GainNode | undefined)[]; gain: GainNode; since: number };
   constructor(private readonly ctx: BaseAudioContext, /** The sounds come first. */ private readonly after: Promise<unknown>) { this.out = ctx.createGain(); this.out.gain.value = this.volume; this.out.connect(ctx.destination); }
 
   /** The song of the moment, or none. What was playing leaves in `fade` seconds. The browser holds it all until the first key or click. */
@@ -33,25 +47,37 @@ export class Music {
   /** The match is paused: half as loud. Asked at every image. */
   pause(held: boolean): void { if (held !== this.held) { this.held = held; this.level(); } }
 
+  /** The layers that are heard. All of them turn, heard or not, so that none can come in beside the beat. Asked at every image. */
+  mix(on: readonly boolean[]): void {
+    const was = this.on; if (on.length === was.length && on.every((v, i) => v === was[i])) return; this.on = on;
+    // Three time constants: 95 % of the way.
+    this.now?.layers.forEach((g, i) => { if (!!on[i] !== !!was[i]) g?.gain.setTargetAtTime(on[i] ? 1 : 0, this.ctx.currentTime, (on[i] ? FADE.in : FADE.out) / 3); });
+  }
+
   private level(): void { this.out.gain.setTargetAtTime(this.away ? 0 : this.volume * (this.held ? 0.5 : 1), this.ctx.currentTime, 0.05); }
   private settle(fade = 1): void {
     const want = this.volume > 0 ? this.wanted : undefined, n = this.now, t = this.ctx.currentTime;
-    if (n && n.of !== want) { if (n.of === 'title' && t - n.since > 2) this.opened = true; this.now = undefined; n.gain.gain.setTargetAtTime(0, t, fade / 5); n.source.stop(t + fade * 1.2); }
-    // Decoded, a song weighs 12 to 27 MB: one at a time.
+    if (n && n.of !== want) { if (n.of === 'title' && t - n.since > 2) this.opened = true; this.now = undefined; n.gain.gain.setTargetAtTime(0, t, fade / 5); for (const s of n.sources) s.stop(t + fade * 1.2); }
+    // Decoded, a song weighs 27 to 37 MB: one at a time.
     if (this.song && this.song.of !== want) this.song = undefined;
     if (!want) return; if (!this.song) void this.load(want); else if (!this.now) this.start(this.song);
   }
   /** At volume 0 nothing is fetched. */
   private async load(of: Tune): Promise<void> {
-    if (this.loading) return; this.loading = true; let buffer: AudioBuffer | undefined;
-    try { await this.after; const r = await fetch(`${import.meta.env.BASE_URL}music/${SONGS[of].file}`); if (r.ok) buffer = seam(await this.ctx.decodeAudioData(await r.arrayBuffer()), SONGS[of]); } catch { /* no music */ }
-    this.loading = false; if (buffer) this.song = { of, buffer };
+    if (this.loading) return; this.loading = true; const song: Song = SONGS[of];
+    const get = async (file: string): Promise<AudioBuffer | undefined> => { try { const r = await fetch(`${import.meta.env.BASE_URL}music/${file}`); return r.ok ? seam(await this.ctx.decodeAudioData(await r.arrayBuffer()), song) : undefined; } catch { return undefined; } };
+    await this.after.catch(() => {}); const buffers = await Promise.all(song.files.map(get)), first = buffers[0];
+    this.loading = false; if (first) this.song = { of, buffers };
     // The player may have gone elsewhere meanwhile. A file that is missing is not asked for again.
-    if (buffer || this.wanted !== of) this.settle();
+    if (first || this.wanted !== of) this.settle();
   }
   /** The voice opens the game once; coming back from a match finds the loop. */
-  private start({ of, buffer }: { of: Tune; buffer: AudioBuffer }): void {
-    const song: Song = SONGS[of], source = this.ctx.createBufferSource(), gain = this.ctx.createGain(); source.buffer = buffer; source.loop = true; source.loopStart = song.from; source.loopEnd = song.from + song.lasts; gain.gain.value = song.level;
-    source.connect(gain).connect(this.out); source.start(0, song.opens && !this.opened ? 0 : song.from); this.now = { of, source, gain, since: this.ctx.currentTime };
+  private start({ of, buffers }: { of: Tune; buffers: (AudioBuffer | undefined)[] }): void {
+    const song: Song = SONGS[of], gain = this.ctx.createGain(), sources: AudioBufferSourceNode[] = [], at = this.ctx.currentTime + 0.02; gain.gain.value = song.level; gain.connect(this.out);
+    const layers = buffers.map((buffer, i) => {
+      if (!buffer) return undefined; const source = this.ctx.createBufferSource(), layer = this.ctx.createGain(); source.buffer = buffer; source.loop = true; source.loopStart = song.from; source.loopEnd = song.from + song.lasts; layer.gain.value = i === 0 || this.on[i] ? 1 : 0;
+      source.connect(layer).connect(gain); source.start(at, song.opens && !this.opened ? 0 : song.from); sources.push(source); return layer;
+    });
+    this.now = { of, sources, layers, gain, since: at };
   }
 }

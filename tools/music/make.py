@@ -4,7 +4,7 @@ a compressor adds falls outside them (`SONGS` in `music.ts`).
     python tools/music/make.py <folder of the approved loops> [cascade] [gridlock]
 
 - cascade: the title screen, The Cascade, version 1. It opens with its voice, then turns on 16 bars without one. From cascade-title-intro.wav and cascade-title-loop.wav.
-- gridlock: the matches, the base of Gridlock alone, 16 bars. From gridlock-base.wav; the guitars and the bass were cut to the same length.
+- gridlock: the matches, 16 bars in three layers that turn together: gridlock-base.wav, gridlock-guitar.wav and gridlock-bass.wav, cut at the same points.
 
 Needs numpy, soundfile and ffmpeg.
 """
@@ -18,5 +18,5 @@ def write(parts, title, out):
 def cascade():
     intro, loop = read('cascade-title-intro'), read('cascade-title-loop'); write([intro, loop, loop[:SR // 2]], 'The Cascade', 'cascade'); print('loop from', len(intro), 'for', len(loop), 'samples')
 def gridlock():
-    loop = read('gridlock-base'); write([loop[-SR // 2:], loop, loop[:SR // 2]], 'Gridlock', 'gridlock-base'); print('loop from', SR // 2, 'for', len(loop), 'samples')
+    for layer in ('base', 'guitar', 'bass'): loop = read(f'gridlock-{layer}'); write([loop[-SR // 2:], loop, loop[:SR // 2]], 'Gridlock', f'gridlock-{layer}'); print('loop from', SR // 2, 'for', len(loop), 'samples')
 for name in sys.argv[2:] or ['cascade', 'gridlock']: {'cascade': cascade, 'gridlock': gridlock}[name]()
