@@ -98,14 +98,15 @@ export function later(s: Season, c: Club, p: Member): Later | undefined {
 /** The three places of a man, the same on every screen. A price is written on the place it would fill. */
 export function slots(p: Member, next?: Later, price?: string | HTMLElement): { slot: Slot; state: 'lit' | 'open' | 'shut'; word: string }[] {
   const cost = (word: string, v?: string | HTMLElement) => (typeof v === 'string' ? `${word} · ${v}` : word);
-  return SLOTS.map((slot) => slot === PLACE[p.role] ? { slot, state: p.implant ? 'lit' : 'open', word: !p.implant ? cost('Empty', price) : p.proto ? 'Overclocked' : p.legacy ? 'Legacy' : 'Fitted' } : slot === AFTER[p.role] ? { slot, state: p.second ? 'lit' : next?.word === 'Open' ? 'open' : 'shut', word: p.second ? 'Fitted' : next ? cost(next.word, next.price) : 'Not fitted' } : { slot, state: 'shut', word: 'Not his trade' });
+  return SLOTS.map((slot) => slot === PLACE[p.role] ? { slot, state: p.implant ? 'lit' : 'open', word: !p.implant ? cost('Empty', price) : p.proto ? 'Overclocked' : p.legacy ? 'Legacy' : 'Fitted' } : slot === AFTER[p.role] ? { slot, state: p.second ? 'lit' : next?.word === 'Open' ? 'open' : 'shut', word: p.second ? (p.heirloom ? 'Legacy' : 'Fitted') : next ? cost(next.word, next.price) : 'Not fitted' } : { slot, state: 'shut', word: 'Not his trade' });
 }
 /** The three places, a way to pay on the one it opens, then what goes in the first and in the second, each under its own. The second is told only when there is something to say about it. */
 export function socket(p: Member, price?: string | HTMLElement, next?: Later): HTMLElement[] {
   const list = (l: Partial<Attributes>, cls: string) => Object.entries(l).map(([k, v]) => el('span', `${v > 0 ? '+' : '−'}${Math.abs(v)} ${k}`, cls));
   const piece = (name: string, says: string, { gain, loss }: { gain: Partial<Attributes>; loss: Partial<Attributes> }, cls: string) => { const d = el('div', '', `gear ${cls}`.trim()), sum = el('p', '', 'sum'); sum.append(...list(gain, 'gain'), ...list(loss, 'loss')); d.append(el('b', name), el('p', says, 'does'), sum); return d; };
   const first = piece(IMPLANTS[p.role].name, IMPLANTS[p.role].says, total(p), p.implant ? 'lit' : ''), two = SECOND[p.role], second = p.second || next?.shut || next?.price ? piece(two.name, next?.shut ?? two.says, two, p.second ? 'lit' : next?.price ? '' : 'wait') : undefined;
-  if (p.implant && p.legacy) { const own = el('p', `From ${p.legacy.join(', then ')}: `, 'sum'); own.append(...list(perks(p.legacy, p.role, p.glory), 'gain')); first.append(own); }
+  const own = (on: HTMLElement, from: string[], cups?: string[]) => { const line = el('p', `From ${from.join(', then ')}: `, 'sum'); line.append(...list(perks(from, p.role, cups), 'gain')); on.append(line); };
+  if (p.implant && p.legacy) own(first, p.legacy, p.glory); if (second && p.heirloom) own(second, p.heirloom.from, p.heirloom.cups);
   const all = slots(p, next, price), pair = el('div', '', `gears${second ? ' both' : ''}`); for (const v of all) if (v.slot === PLACE[p.role]) pair.append(first); else if (v.slot === AFTER[p.role] && second) pair.append(second);
   return [...all.map((v) => { const d = el('div', '', `socket ${v.state}`); const way = v.slot === PLACE[p.role] ? price : v.slot === AFTER[p.role] ? next?.price : undefined; d.append(el('b', `[ ${v.slot} ]`), way instanceof HTMLElement ? way : el('small', v.word)); return d; }), pair];
 }
