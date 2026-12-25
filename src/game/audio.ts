@@ -238,7 +238,7 @@ export class Sound {
   packed(): void { if (!this.ctx) return; this.hit('roar', 0.45, { crowd: true, wet: 0.4 }); this.cheer(0.2, 3); }
   rally(): void { if (!this.ctx) return; this.hit('drums', 1.1, { wet: 0.4 }); this.cheer(0.14, 2.4); }
   /** Heavy Impact: something big gives way a moment after the hit. */
-  /** Meltdown, on trial with sounds already here: the weight of a press, steam let go, and the drums behind. */
+  /** Meltdown, made of sounds already here: the weight of a press, steam let go, and the drums behind. */
   meltdown(): void { if (!this.ctx) return; this.hit('sink', 0.7, { rate: 0.8, wet: 0.35 }); this.hiss(500, 0.5, 0.5, 0.7, 0.1); this.hit('drums', 0.8, { at: 0.15, wet: 0.4 }); this.cheer(0.1, 2); }
   press(near: number): void { if (near >= 0.08) this.hit('sink', 0.24 * near, { at: 0.05, wet: 0.25 }); }
   /** The boots of a club that walks in. Apart from Heavy Impact, so that one can be kept without the other. */

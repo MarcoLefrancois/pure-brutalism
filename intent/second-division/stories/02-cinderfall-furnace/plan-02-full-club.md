@@ -9,7 +9,7 @@ Status: accepted by Marco, 2026-12-25 (« Je l'accepte »). Steps 1, 2, 3, 6 and
 5. **Jax Kowalski** sculpted, his portrait and his place on the title screen. (R2.15)
 6. **The locker room**, for the club and against it; the motto. (R2.20)
 7. **The sounds**: two sirens, and the furnace under the crowd. (R2.19)
-8. **[Marco] The choice of the sounds**, on `/sounds.html`: siren A or B; the sound of the Meltdown, kept or not. (R2.19) Siren done, 2026-12-25: « Sirène A », a note that climbs in jerks and boils over. The Meltdown is still to be judged.
+8. **[Marco] The choice of the sounds**, on `/sounds.html`: siren A or B; the sound of the Meltdown, kept or not. (R2.19) Siren done, 2026-12-25: « Sirène A », a note that climbs in jerks and boils over. The sound of the Meltdown is kept, the same day: « Je le garde ».
 9. **Full checks and a trial app** on his phone. (R2.18, R2.21)
 10. **[Marco] The word to release**, then version, one squashed merge, site and apps. `NEWEST` moves to Cinderfall then. (R2.21)
 11. **The cost of the club.** (R2.22)
