@@ -13,6 +13,7 @@ import { returning, tell, written, type Tale } from './tales';
 import { endOf, healed, markOn, scarring, type Scar } from './scars';
 import { banned, burned, called, contract, docked, heel, numb, reply, shady, strip, summon, trap, thaw, watched, type Under } from './underworld';
 import { airOf, heatOf, hypeOf, moodIn } from './air';
+import { PLAYABLE } from './invited';
 import { CLUBS, local, type Attributes, type Member, type Squad } from './squads';
 import { LIGHT, TONES, blank, headline, kept, roll, second, starOf, target, witness, type Man, type Report, type Story, type Tone } from './story';
 
@@ -44,7 +45,9 @@ const fresh = (): Shape => ({ energy: 100, miss: 0, grave: false });
 /** My club, and the five others. */
 export const ours = (s: Pick<Season, 'club'>): Club => s.club ?? 0;
 export const rivals = (s: Pick<Season, 'club'>): Club[] => ALL.filter((c) => c !== ours(s));
-export const blankSeason = (seed: number, club: Club = 0): Season => ({ seed: seed | 0, club, day: 0, results: [], purse: ALL.map(() => OPENING), buys: [], men: ALL.map((c) => Object.fromEntries([...CLUBS[c].members, ...CLUBS[c].bench!].map((p) => [p.number, fresh()]))) });
+export const blankSeason = (seed: number, club: Club = 0): Season => ({ seed: seed | 0, club, day: 0, results: [], purse: ALL.map(() => OPENING), buys: [], men: ALL.map(morning) });
+/** The twelve of a club on a first morning, by number: nobody tired, nobody hurt. */
+export const morning = (c: Club): Record<number, Shape> => Object.fromEntries([...PLAYABLE[c].members, ...PLAYABLE[c].bench!].map((p) => [p.number, fresh()]));
 
 /** The five others have opened their purse before the first match. */
 export const start = (seed: number, club: Club = 0): Season => { const s = blankSeason(seed, club); for (const c of rivals(s)) spend(s, c); return s; };
@@ -112,8 +115,8 @@ export function propose(s: Season, c: Club): number[] {
     if (on && men[on.number].energy - men[p.number].energy >= TIRED) { nine[nine.indexOf(p)] = take(on); bench.push(p); }
   });
   // Two men of the country at least: the nearest thing to a local reserve goes in for somebody from abroad.
-  while (nine.filter((p) => local(p, CLUBS[c])).length < needed(s, c)) {
-    const on = bench.filter((p) => local(p, CLUBS[c])), l = nine.slice(1).filter((p) => !local(p, CLUBS[c])).flatMap((p) => on.map((q) => ({ p, q, far: gap(p, q) }))).sort((a, b) => a.far - b.far)[0]; if (!l) break;
+  while (nine.filter((p) => local(p, PLAYABLE[c])).length < needed(s, c)) {
+    const on = bench.filter((p) => local(p, PLAYABLE[c])), l = nine.slice(1).filter((p) => !local(p, PLAYABLE[c])).flatMap((p) => on.map((q) => ({ p, q, far: gap(p, q) }))).sort((a, b) => a.far - b.far)[0]; if (!l) break;
     nine[nine.indexOf(l.p)] = take(l.q); bench.push(l.p);
   }
   return nine.map((p) => p.number);
@@ -121,13 +124,13 @@ export function propose(s: Season, c: Club): number[] {
 /** Local men a club must keep among its twelve, and send out among its nine. */
 export const QUOTA = { twelve: 4, nine: 2 };
 /** The league does not ask for men who cannot stand. */
-export const needed = (s: Season, c: Club): number => { const st = states(s, c); return Math.min(QUOTA.nine, crew(s, c).filter((p) => local(p, CLUBS[c]) && (st[p.number] === 'fit' || st[p.number] === 'forced')).length); };
-export const locals = (s: Season, c: Club, l?: number[]): number => crew(s, c).filter((p) => local(p, CLUBS[c]) && (!l || l.includes(p.number))).length;
+export const needed = (s: Season, c: Club): number => { const st = states(s, c); return Math.min(QUOTA.nine, crew(s, c).filter((p) => local(p, PLAYABLE[c]) && (st[p.number] === 'fit' || st[p.number] === 'forced')).length); };
+export const locals = (s: Season, c: Club, l?: number[]): number => crew(s, c).filter((p) => local(p, PLAYABLE[c]) && (!l || l.includes(p.number))).length;
 /** Nine different men, none who has to stay home, and enough of them local. */
 export const allowed = (s: Season, c: Club, nine: number[]): boolean => { const st = states(s, c); return nine.length === 9 && new Set(nine).size === 9 && nine.every((n) => st[n] && st[n] !== 'grave' && st[n] !== 'banned' && st[n] !== 'over') && locals(s, c, nine) >= needed(s, c); };
 /** The club as it walks out: these nine in their places, whoever is fit on the bench, everybody with what he has left. */
 export function side(s: Season, c: Club, asked?: number[]): Squad {
-  const nine = asked && allowed(s, c, asked) ? asked : propose(s, c), st = states(s, c), club = CLUBS[c], all = crew(s, c);
+  const nine = asked && allowed(s, c, asked) ? asked : propose(s, c), st = states(s, c), club = PLAYABLE[c], all = crew(s, c);
   const worn = (p: Member): Member => ({ ...p, energy: s.men[c][p.number].energy, hurt: st[p.number] !== 'fit' });
   const members = nine.map((n, i): Member => { const p = all.find((q) => q.number === n)!; return worn({ ...p, home: club.members[i].home, role: i ? p.role : 'Goalkeeper' }); });
   if (!members.some((p) => p.star)) { const i = members.findIndex((p) => p.role === 'Striker'); if (i >= 0) members[i] = { ...members[i], star: true }; }

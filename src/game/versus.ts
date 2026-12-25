@@ -47,7 +47,7 @@ export const houseOf = (short: string) => HOUSES[short as Club];
 /** His portrait in the colours of this club. The stars and the Boilermen are at the root, the others in a folder of their club. */
 export const face = (name: string, club = 0): string => `./portraits/${club && !(name in LINES) ? `${PLAYABLE[club].short.toLowerCase()}/` : ''}${name.toLowerCase()}.webp`;
 /** Whether there is one: every man who can ever wear them has his, but the sons and nephews who come up after five winters. */
-export const pictured = (p: Member, club: number): boolean => !invited(club) && known(club as Index).some((q) => q.name === p.name) && !p.name!.includes(' ');
+export const pictured = (p: Member, club: number): boolean => known(club as Index).some((q) => q.name === p.name) && !p.name!.includes(' ');
 export const starOf = (club: number) => PLAYABLE[club].members.find((p) => p.star)!;
 
 const $ = (id: string) => document.getElementById(id)!;
@@ -71,8 +71,7 @@ export class Versus {
     $('level').querySelector('span')!.textContent = this.on.level(0); this.draw(); this.mark($('kick')); $('lineup').scrollTop = 0;
   }
   private draw(): void {
-    // The locker room is one of the season's: a guest has none, on either side.
-    $('dress').hidden = this.watch || this.pair.some(invited);
+    $('dress').hidden = this.watch;
     this.pair.forEach((club, side) => {
       const c = PLAYABLE[club], s = $(`side-${side}`), p = starOf(club), put = (q: string, t: string) => { s.querySelector(q)!.textContent = t; }, img = s.querySelector('img')!;
       s.dataset.club = String(club); s.setAttribute('aria-label', c.club); put('h2', c.short); put('.from', restOf(club)); put('.motto', mottoOf(club));

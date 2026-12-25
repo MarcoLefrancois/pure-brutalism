@@ -1,5 +1,6 @@
 import { ALL, DAYS, QUOTA, ours, type Club, type Result, type Season, type Sheet } from './season';
-import { CLUBS, FREE, WANTED, doubled, fitted, local, type Member } from './squads';
+import { PLAYABLE } from './invited';
+import { FREE, WANTED, doubled, fitted, local, type Member } from './squads';
 import { COIN_WORTH } from './loot';
 import { aged, retired } from './years';
 import { boyOf, boys } from './relief';
@@ -45,10 +46,10 @@ export function bill(r: Sheet & Pick<Result, 'said' | 'wages'>, at: 0 | 1, air: 
 export const paid = (l: Line[]): number => l.reduce((n, q) => n + q[2], 0);
 
 /** Everybody who may be named in the results of a club, whether he is still there or not. `me`: the club that buys; without it, any club may have. */
-export const known = (c: Club, me?: Club): Member[] => [...CLUBS[c].members, ...CLUBS[c].bench!, ...FREE, ...WANTED.flatMap((w, i) => (i + 1 === c ? (c === me ? [] : [w.boy]) : me === undefined || c === me ? [w.man] : [])), ...boys(c)];
+export const known = (c: Club, me?: Club): Member[] => [...PLAYABLE[c].members, ...PLAYABLE[c].bench!, ...FREE, ...WANTED.flatMap((w, i) => (i + 1 === c ? (c === me ? [] : [w.boy]) : me === undefined || c === me ? [w.man] : [])), ...boys(c)];
 /** The twelve places of a club before anything is bought: its own men, then the boys who came up when they left. A man everybody wants who grew old over there leaves his place to the boy who was waiting for it. */
 function roster(s: Season, c: Club): Member[] {
-  const all: Member[] = [...CLUBS[c].members, ...CLUBS[c].bench!], w = WANTED[c - 1]; if (w) all[w.was - 1] = c !== ours(s) && retired(s, w.man) ? { ...w.boy, home: all[w.was - 1].home, star: false } : { ...w.man, number: w.was };
+  const all: Member[] = [...PLAYABLE[c].members, ...PLAYABLE[c].bench!], w = WANTED[c - 1]; if (w) all[w.was - 1] = c !== ours(s) && retired(s, w.man) ? { ...w.boy, home: all[w.was - 1].home, star: false } : { ...w.man, number: w.was };
   for (const r of s.relief ?? []) if (r.club === c) all[r.slot] = { ...boyOf(c, r.number)!, home: all[r.slot].home }; return all;
 }
 /** The twelve of a club today: nine who start, then three on the bench. A man signed takes the place of the one who left. */
@@ -57,7 +58,7 @@ export function crew(s: Season, c: Club): Member[] {
   for (const b of s.buys) if (b.club === c && b.deal === 'sign') { const i = all.findIndex((p) => p.number === b.out), on = FREE.find((p) => p.number === b.number); if (i >= 0 && on) all[i] = { ...on, home: all[i].home }; }
     else if (b.deal === 'transfer') { const q = WANTED[b.number - 21], [out, on] = c === ours(s) ? [b.out, q.man] : [c === b.number - 20 ? q.was : -1, q.boy], i = all.findIndex((p) => p.number === out); if (i >= 0) all[i] = { ...on, home: all[i].home, star: false }; }
   // The years count first, then the implant: a transfer comes with his. The second one goes on last, out of reach of whatever is done to the first.
-  const worn = s.buys.filter((b) => b.club === c && (b.deal === 'fit' || b.deal === 'transfer')).map((b) => b.number), both = s.buys.filter((b) => b.club === c && b.deal === 'second').map((b) => b.number); const l = all.map((p) => { const q = aged(s, p); if (stripped(s, c, p.name)) return q; const g = gearOf(s, c, p.number), w = g ? inherited(fitted(q), g) : worn.includes(p.number) ? fitted(q) : q; return w.implant && c === ours(s) && tuned(s, p.name) ? overclocked(w) : w; }).map((p) => { const g = gearOf(s, c, p.number, true); return g && !g.open ? inherited(doubled(p), g) : both.includes(p.number) ? doubled(p) : p; }).map((p) => (c === ours(s) && s.under?.papers && s.under.papers === p.name ? { ...p, from: CLUBS[c].land, papers: true as const } : p));
+  const worn = s.buys.filter((b) => b.club === c && (b.deal === 'fit' || b.deal === 'transfer')).map((b) => b.number), both = s.buys.filter((b) => b.club === c && b.deal === 'second').map((b) => b.number); const l = all.map((p) => { const q = aged(s, p); if (stripped(s, c, p.name)) return q; const g = gearOf(s, c, p.number), w = g ? inherited(fitted(q), g) : worn.includes(p.number) ? fitted(q) : q; return w.implant && c === ours(s) && tuned(s, p.name) ? overclocked(w) : w; }).map((p) => { const g = gearOf(s, c, p.number, true); return g && !g.open ? inherited(doubled(p), g) : both.includes(p.number) ? doubled(p) : p; }).map((p) => (c === ours(s) && s.under?.papers && s.under.papers === p.name ? { ...p, from: PLAYABLE[c].land, papers: true as const } : p));
   // The name on the poster has left: the best of the nine takes it over.
   if (!l.some((p) => p.star)) { const sum = (p: Member) => Object.values(p.attr).reduce((n, v) => n + v, 0), best = l.slice(0, 9).reduce((a, b) => (sum(b) > sum(a) ? b : a)); l[l.indexOf(best)] = { ...best, star: true }; }
   return l;
@@ -92,7 +93,7 @@ export function refusal(s: Season, c: Club, deal: Deal, number: number, out?: nu
   if (deal === 'sign' || deal === 'transfer') {
     const on = deal === 'sign' ? offer(s) : c !== ours(s) ? undefined : market(s).find((q) => q.man.number === number)?.man; if (on?.number !== number) return 'gone';
     const i = all.findIndex((q) => q.number === out); if (out !== undefined && i <= 0) return i ? 'gone' : 'keeper'; if (i > 0 && deal === 'transfer' && all[i].star && !endOf(s, all[i].name)) return 'hero';
-    if (i > 0 && all.filter((q) => local(q === all[i] ? on : q, CLUBS[c])).length < QUOTA.twelve) return 'quota';
+    if (i > 0 && all.filter((q) => local(q === all[i] ? on : q, PLAYABLE[c])).length < QUOTA.twelve) return 'quota';
   }
   else if (!p) return 'gone'; else if (endOf(s, p.name)) return 'over'; else if (deal === 'heal') { if (!shape.miss) return 'needless'; if (shape.healed) return 'done'; if (rushed(s, c, p.name)) return 'late'; } else if (deal === 'second' && (p.second || p.implant)) { if (p.second) return 'done'; if (!rested(s, c, number)) return 'season'; if (standing(s, p).total < SEASONED) return 'green'; } else if (stripped(s, c, p.name)) return 'watched'; else if (deal === 'second') return 'first'; else if (p.implant) return 'done'; else if (!rested(s, c, number)) return 'season';
   return s.purse[c] < PRICE[deal] ? 'money' : undefined;

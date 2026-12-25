@@ -11,6 +11,7 @@ import { ageOf, deeds, greenAge, stageOf, type Stage } from '../core/years';
 import { drill, form, full, harvest, nightOf, place, ready, standing, stop } from '../core/growth';
 import { LAW, STAGES, sold, banned, believed, called, docked, fine, heel, reply, type Case, BOUNTY, LEAK, PAPERS, PRINTED, PROTO, SCRUTINY, STIM, barred, clean, hire, hunter, hush, inject, leak, numb, overclock, quiet, safe, settled, silences, smuggle, stage, type No } from '../core/underworld';
 import { LINE, TONES } from '../core/story';
+import { PLAYABLE } from '../core/invited';
 import { FREE, IMPLANTS, SECOND, STRONG, WANTED, fitted, local, total, type Attributes, type Member } from '../core/squads';
 import { pace } from './simulate';
 import type { Shown } from './card';
@@ -492,11 +493,11 @@ export class Table {
 
   /** The clinic, the implants and the man without a club. One press shows the bargain, the next one pays. */
   private locker(): void {
-    const s = this.s, all = crew(s, this.me), st = states(s, this.me), got = harvest(s), free = offer(s), sale = market(s), move = sale.find((q) => q.man.number === this.wanted), on = move?.man ?? (free?.number === this.wanted ? free : undefined), how: Deal = move ? 'transfer' : 'sign', foe = foeOf(s), have = s.purse[this.me], man = all.find((p) => p.number === this.picked), panel = this.plate('THE DESK', 'deal desk'), body = $('season-body'), acts = $('season-acts');
-    this.title('LOCKER ROOM', this.single !== undefined ? this.even() : `Next: ${isFinal(s) ? 'the final' : today(s)[0][0] !== this.me ? 'away' : 'at home'} against ${CLUBS[foe].short}. Wages: ${money(payroll(s, this.me))} a match.`);
+    const s = this.s, all = crew(s, this.me), st = states(s, this.me), got = harvest(s), free = offer(s), sale = market(s), move = sale.find((q) => q.man.number === this.wanted), on = move?.man ?? (free?.number === this.wanted ? free : undefined), how: Deal = move ? 'transfer' : 'sign', foe = this.single ?? foeOf(s), have = s.purse[this.me], man = all.find((p) => p.number === this.picked), panel = this.plate('THE DESK', 'deal desk'), body = $('season-body'), acts = $('season-acts');
+    this.title('LOCKER ROOM', this.single !== undefined ? this.even() : `Next: ${isFinal(s) ? 'the final' : today(s)[0][0] !== this.me ? 'away' : 'at home'} against ${PLAYABLE[foe].short}. Wages: ${money(payroll(s, this.me))} a match.`);
     const wait = el('b', '', 'plate due'), due = this.single === undefined ? all.reduce((n, p) => n + ready(s, p, got), 0) : 0; wait.append(many(due, 'POINT', 'POINTS'), el('span', ' TO PLACE')); this.end(this.purse(), ...(due ? [wait] : []), ...(this.single === undefined ? [this.quotaPill(locals(s, this.me), QUOTA.twelve, `Local men among your twelve. The league asks for at least ${QUOTA.twelve}.`)] : []));
     /** A man from outside, on a plate like those of my men. */
-    const ware = (p: Member, club: Club, m?: { energy: number; miss: number }) => { const b = tint(small({ man: p, club, energy: m?.energy ?? 100, role: m ? `${p.role} · ${CLUBS[club].short}` : p.role, badge: m?.miss ? { text: `OUT ${m.miss}`, kind: 'bad' } : undefined, seen: false, picked: false, shut: false }), club); b.onclick = () => this.look(p.number); return b; };
+    const ware = (p: Member, club: Club, m?: { energy: number; miss: number }) => { const b = tint(small({ man: p, club, energy: m?.energy ?? 100, role: m ? `${p.role} · ${PLAYABLE[club].short}` : p.role, badge: m?.miss ? { text: `OUT ${m.miss}`, kind: 'bad' } : undefined, seen: false, picked: false, shut: false }), club); b.onclick = () => this.look(p.number); return b; };
     const marketHead = (label: string, price: number, extra?: string) => {
       const h = el('h4', '', 'market-head');
       h.append(el('span', label), el('em', `${money(price)} CR`, 'price-tag'));
@@ -505,13 +506,13 @@ export class Table {
     };
     const goods = [...(free ? [free] : []), ...sale.map((q) => q.man)], shop: HTMLElement[] = [];
     if (free) {
-      const warn = !isFinal(s) && this.single === undefined ? ` Pass, and ${CLUBS[foe].short} may sign him.` : '';
+      const warn = !isFinal(s) && this.single === undefined ? ` Pass, and ${PLAYABLE[foe].short} may sign him.` : '';
       const note = el('div', '', 'market-note');
       note.append(el('b', 'FREE AGENT ON THE WIRE'), el('p', `Fresh, and better than most.${warn}`));
       shop.push(marketHead('FREE AGENT', PRICE.sign), ware(free, this.me), note);
     } else {
       const b = s.buys.find((q) => q.deal === 'sign' && q.day === s.day), last = b && FREE.find((p) => p.number === b.number)!;
-      if (b && last) shop.push(el('p', `${last.name} has signed with ${b.club !== this.me ? CLUBS[b.club].short : 'you'}. Nobody else today.`, 'gone'));
+      if (b && last) shop.push(el('p', `${last.name} has signed with ${b.club !== this.me ? PLAYABLE[b.club].short : 'you'}. Nobody else today.`, 'gone'));
       else if (s.day < WINDOW[0] && this.single === undefined) shop.push(el('p', `The transfer window opens in ${many(WINDOW[0] - s.day, 'day', 'days')}.`, 'gone'));
     }
     if (isOpen(s)) shop.push(marketHead('TRANSFER WINDOW', PRICE.transfer, s.day === WINDOW[1] ? 'LAST DAY' : undefined), ...(sale.length ? sale.map((q) => ware(fitted(q.man), q.club, s.men[q.club][q.was])) : [el('p', 'You have bought them all.', 'gone')]));
@@ -533,7 +534,7 @@ export class Table {
       b.dataset.key = deal; b.append(el('small', no ? (no === 'done' ? (deal === 'heal' ? 'Once for each injury' : deal === 'second' ? 'Both are in' : 'One for each man') : deal === 'second' && no !== 'season' ? later(s, this.me, man!)!.shut! : NO[no]) : `leaves ${money(have - PRICE[deal] + (deal === 'transfer' ? RESALE : 0))}`)); (b as HTMLButtonElement).disabled = !!no; acts.append(b);
     };
     if (on) {
-      const there = locals(s, this.me) - (man && local(man, CLUBS[this.me]) ? 1 : 0) + (local(on, CLUBS[this.me]) ? 1 : 0);
+      const there = locals(s, this.me) - (man && local(man, PLAYABLE[this.me]) ? 1 : 0) + (local(on, PLAYABLE[this.me]) ? 1 : 0);
       if (!man) show(on, 'WHO LEAVES?', move ? `He comes with his implant. Whoever leaves is sold for ${RESALE}. ${all[0].star ? 'The keeper stays' : `The keeper and ${all.find((p) => p.star)?.name ?? 'the star'} stay`}.` : `${on.name} takes his place. The keeper stays.`);
       else {
         const chemNow = side(s, this.me, s.nine).chemistry ?? 0, chemNext = there < QUOTA.twelve ? chemNow : chemistryAfter(s, this.me, on.number, man.number, how), dChem = chemNext - chemNow;
@@ -686,7 +687,7 @@ export class Table {
     }; this.regard();
     acts.append(swap, this.button('CYBER-CLINIC', () => this.clinic(this.seen), 'btn-secondary'), this.single !== undefined ? this.button('RESET', () => { this.leave(); this.s = this.on.anew(); this.draw(); }, 'btn-secondary') : this.button('PROPOSED NINE', () => { delete s.nine; this.picked = -1; this.on.changed(); this.draw(); }, 'btn-secondary'), this.cards([...nine.map(man), ...others]), this.button('DONE', () => { this.leave(); this.home(); }, 'btn-primary'));
   }
-  private even(): string { return `For this match only. What you spend, ${CLUBS[this.single!].short} spend too.`; }
+  private even(): string { return `For this match only. What you spend, ${PLAYABLE[this.single!].short} spend too.`; }
   private swapped(nine: number[], a: number, b: number): number[] { const [off, on] = nine.includes(a) ? [a, b] : [b, a]; return nine.map((q) => (q === off ? on : q)); }
   /** The locker room, open on this man. DONE comes back here. */
   private clinic(n: number): void { this.leave(); this.stall = false; this.picked = n; this.came = 'team'; this.view = 'locker'; this.draw(String(n)); }
