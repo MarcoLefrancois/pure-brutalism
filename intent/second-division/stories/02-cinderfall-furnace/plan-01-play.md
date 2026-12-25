@@ -1,5 +1,5 @@
 # Plan: Cinderfall Furnace, the play (from spec.md)
-Status: accepted by Marco, 2026-12-25 (« Code tout le plan »). Marco's trial is still to come.
+Status: accepted by Marco, 2026-12-25 (« Code tout le plan »). Marco's trial, the same day: « C'est amusant ».
 
 The branch `cinderfall-meltdown` stays out of `main` until the club is complete and accepted.
 

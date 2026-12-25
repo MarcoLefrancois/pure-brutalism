@@ -17,7 +17,7 @@ A ninth club, a guest. Every man of theirs put on the floor raises the pressure;
 - **R2.11** Between machines: two to six a match, and at least 60 % of the men floored during one do not have the ball.
 - **R2.12** 40 to 60 % of single matches won between machines, over at least 600.
 - **R2.13** The 200 reference matches are untouched.
-- **R2.14** Marco plays with it and against it before any dressing up. Two changes at most.
+- **R2.14** Marco plays with it and against it before any dressing up. Two changes at most. Answered 2026-12-25: « C'est amusant », no change asked for.
 
 ## Requirements, the dressing up
-R2.15 to R2.22: Jax Kowalski from a picture by Marco and eleven repainted men, The Smelter Pit and its ladle, legibility, the siren, the locker room, the full trial, the costs. They get their own plan after Marco's yes to the play.
+R2.15 to R2.22: Jax Kowalski from a picture by Marco and eleven repainted men, The Smelter Pit and its blast furnace behind glass, which runs over on a goal (La Fundición already has a giant ladle), legibility, the siren, the locker room, the full trial, the costs. Their plan: `plan-02-full-club.md`.

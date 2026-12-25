@@ -1,5 +1,5 @@
 import type { Attributes, Member, Squad, Synergy } from '../core/squads';
-import { CINDERFALL, NEWEST, PLAYABLE, wordOn } from '../core/invited';
+import { NEWEST, PLAYABLE, wordOn } from '../core/invited';
 import { known } from '../core/purse';
 import type { Club as Index } from '../core/season';
 import { painted } from './crest';
@@ -51,7 +51,7 @@ export const houseOf = (short: string) => HOUSES[short as Club];
 /** His portrait in the colours of this club. The stars and the Boilermen are at the root, the others in a folder of their club. */
 export const face = (name: string, club = 0): string => `./portraits/${club && !(name in LINES) ? `${PLAYABLE[club].short.toLowerCase()}/` : ''}${name.toLowerCase()}.webp`;
 /** Whether there is one: every man who can ever wear them has his, but the sons and nephews who come up after five winters. */
-export const pictured = (p: Member, club: number): boolean => /* Nobody has painted them yet. */ PLAYABLE[club] !== CINDERFALL && known(club as Index).some((q) => q.name === p.name) && !p.name!.includes(' ');
+export const pictured = (p: Member, club: number): boolean => /* Nobody has painted him yet. */ p.name !== 'Kowalski' && known(club as Index).some((q) => q.name === p.name) && !p.name!.includes(' ');
 export const starOf = (club: number) => PLAYABLE[club].members.find((p) => p.star)!;
 
 const $ = (id: string) => document.getElementById(id)!;

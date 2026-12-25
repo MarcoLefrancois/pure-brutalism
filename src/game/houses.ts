@@ -2,7 +2,7 @@
 export type Club = 'BOILERMEN' | 'ANVIL' | 'IRONPORT' | 'VESPERA' | 'VALKYRION' | 'TARRAGONA' | 'SHINKURO' | 'AETHERIS' | 'CINDERFALL';
 type Words = [text: string, ink: string, paper: string];
 /** What the floor and the far wall are made of. */
-export type Matter = 'plate' | 'concrete' | 'hull' | 'vault' | 'ice' | 'brick' | 'glass' | 'alloy';
+export type Matter = 'plate' | 'concrete' | 'hull' | 'vault' | 'ice' | 'brick' | 'glass' | 'alloy' | 'sand';
 /** Everything steel that changes colour from one arena to the next, by the name of its material. */
 export type Coat = 'plate' | 'cap' | 'step' | 'rail' | 'iron';
 /** The light of the place and what it falls on. Colours and strengths only: an arena never costs a new shader. */
@@ -22,7 +22,7 @@ export interface House {
   coat: number; share: number; scarf: number; cap: number;
 }
 const BONE = '#a9a493', COAL = '#1a1b1c', GOLD = '#b98a2c', BRASS = '#96702a', SOOT = '#151617';
-const BUILT: Record<Exclude<Club, 'CINDERFALL'>, House> = {
+export const HOUSES: Record<Club, House> = {
   BOILERMEN: {
     club: 'BOILERMEN',
     air: { matter: 'plate', dark: 0x07080b, haze: 0x0a090c, sky: [0x9aa9b4, 0x2c2622, 1.1], sun: [0xfff0da, 3.1], rear: [0x79b4c6, 0.7], lamp: 0xeaf6ff, neon: '#ffae3a', fire: [0xc85a1c, 1, 1], gloss: 0.62, coats: {} },
@@ -89,6 +89,13 @@ const BUILT: Record<Exclude<Club, 'CINDERFALL'>, House> = {
     banners: [['AETHERIS', '#c4dccf', '#1f5641'], ['TRUE EDGE', '#c9d6d8', '#161b1d'], ['CUT ONCE', '#c9d6d8', '#161b1d'], ['AETHERIS', '#c4dccf', '#1f5641']],
     wash: '#3f8264', wheel: '#33504a', mark: '#a6c6b5', coat: 0x3c5f52, share: 0.32, scarf: 0x4c7a68, cap: 0x2c4a3f,
   },
+  /** Smelter crews, and the furnace they look after badly. La Fundición is orange brick; this is black sand under a white lamp, and the red stays behind the glass. Coral belongs to the club, never to the light. */
+  CINDERFALL: {
+    club: 'CINDERFALL',
+    air: { matter: 'sand', dark: 0x090607, haze: 0x130b0b, sky: [0xbab4ae, 0x342826, 1.2], sun: [0xfff3e2, 3.2], rear: [0xe8a890, 0.85], lamp: 0xfff6ea, neon: '#ffe0a8', fire: [0xc42c14, 1.25, 0.6], gloss: 0.84, falls: 'dust', coats: { plate: 0x9c928c, cap: 0xb4a8a0, step: 0x241e1d, rail: 0x4c4240, iron: 0x322c2b } },
+    hall: 'THE SMELTER PIT', ends: ['CINDERFALL', 'SMELTER PIT'], caps: ['CINDERFALL FURNACE', 'TOO HOT TO HOLD.'],
+    boards: [['DO NOT LEAN ON THE GLASS', BONE, '#3a1716'], ['CINDERFALL FURNACE', '#d4727c', COAL], ['TOO HOT TO HOLD.', COAL, '#99938c'], ['IT ALWAYS BOILS OVER', BONE, '#5e2329'], ['THE SMELTER PIT', '#d4727c', COAL]],
+    banners: [['CINDERFALL', '#dcc2bf', '#6a2a31'], ['SLAG', '#c9a79c', '#1b1615'], ['RUNNING HOT', '#c9a79c', '#1b1615'], ['CINDERFALL', '#dcc2bf', '#6a2a31']],
+    wash: '#8e444c', wheel: '#4f2a2e', mark: '#cba39f', coat: 0x6a2a31, share: 0.32, scarf: 0x7c333b, cap: 0x572229,
+  },
 };
-/** Cinderfall has no arena yet: it plays in that of Tarragona, under its own motto. */
-export const HOUSES: Record<Club, House> = { ...BUILT, CINDERFALL: { ...BUILT.TARRAGONA, caps: ['CINDERFALL FURNACE', 'TOO HOT TO HOLD.'] } };
