@@ -1,5 +1,6 @@
 import { ALL, ours, table, type Club, type Season } from './season';
-import { CLUBS, better, type Member, type Role } from './squads';
+import { PLAYABLE, invited } from './invited';
+import { better, type Member, type Role } from './squads';
 import { crew } from './purse';
 import { LAST, ageOf, mark } from './years';
 import { roll } from './story';
@@ -35,7 +36,9 @@ export const BLUR = 0.25;
 const made = new Map<Club, Member[]>();
 /** Everybody who may ever come up in a club. */
 export function boys(c: Club): Member[] {
-  let l = made.get(c); if (l) return l; const club = CLUBS[c], boy = (name: string, role: Role, number: number): Member => ({ role, number, name, home: [-5, 0], attr: better(role, -GREEN), from: club.land });
+  let l = made.get(c); if (l) return l; const club = PLAYABLE[c], boy = (name: string, role: Role, number: number): Member => ({ role, number, name, home: [-5, 0], attr: better(role, -GREEN), from: club.land });
+  // A guest is in no season: nobody grows old there, and nobody comes up.
+  if (invited(c)) { made.set(c, (l = [])); return l; }
   l = BOYS[c].flatMap(([a, b, role], i) => [boy(a, role, FIRST + i * 2), boy(b, role, FIRST + i * 2 + 1)]); LINEAGE.forEach((n, g) => [...club.members, ...club.bench!].forEach((p, i) => l!.push(boy(`${p.name} ${n}`, p.role, KIN + g * 12 + i)))); made.set(c, l); return l;
 }
 export const boyOf = (c: Club, number: number): Member | undefined => boys(c).find((p) => p.number === number);

@@ -17,7 +17,7 @@ import { News } from './news';
 import { lettered } from './lettering';
 import { APPS, heroOf, inApp, pickClub, pickTheme, seasonTag, type Theme } from './home';
 import { writeRules } from './rules';
-import { ARENA, shotOf, bending, onceFor, powerOf, STRIKE, NO_INPUT, synergy, INJURY_TICKS, BREAKER, ENERGY, breathOf, KINDS, OVERLOAD, SPOTS, charged, SHUTTERS, heldBy, multiplier, shutterLift, shutterWarns, BALL_R, TICK, attackDir, createMatch, faceOff, dueling, momentOf, DROP, type GameEvent, type Match, GOAL_TICKS, rivalOf } from '../core/match';
+import { dashOf, ARENA, shotOf, bending, onceFor, powerOf, STRIKE, NO_INPUT, synergy, INJURY_TICKS, BREAKER, ENERGY, breathOf, KINDS, OVERLOAD, SPOTS, charged, SHUTTERS, heldBy, multiplier, shutterLift, shutterWarns, BALL_R, TICK, attackDir, createMatch, faceOff, dueling, momentOf, DROP, type GameEvent, type Match, GOAL_TICKS, rivalOf } from '../core/match';
 import { play } from '../core/session';
 import { CELEBRATIONS, acclaimed, type Celebration } from './celebrate';
 import { Contact } from './contact';
@@ -68,11 +68,13 @@ import { count, tally } from '../core/tally';
 import type { Club as House } from './houses';
 import { SIDES, paintClubs, paintSides } from './colours';
 import { badge, paintCrests } from './crest';
-import { Versus, drawn, honestPair, type Pair } from './versus';
+import { Versus, drawn, honestPair, houseOf, opening, type Pair } from './versus';
 import { Log, write } from './log';
 import { DRILLS, Training } from '../core/training';
 import { Lesson } from './lesson';
 import { Watcher } from '../core/watch-log';
+import { NEWEST, PLAYABLE } from '../core/invited';
+import { Dash } from './dash';
 import { COLORS, GUESTS, HAND, KITS, PLAIN, Stage, type Quality } from './stage';
 import { KEPT, honestCalls, hooded, verdict, type Call, type Hood } from './blind';
 
@@ -134,7 +136,7 @@ function join(who: Who): void {
 }
 /** The bodies of both clubs are there before anybody walks out. */
 /** The two clubs of a quick match, mine first. */
-let pair: Pair = [0, 1];
+let pair: Pair = [0, NEWEST];
 /** The two clubs of a blind test, until it is left. Never written down: the next screen would tell. */
 let secret: Pair | undefined, answer: ReturnType<typeof verdict> | undefined;
 /** A blind test shows the whole floor at once, for a club is told by where its men stand. On a wide screen it lies on its side. */
@@ -151,7 +153,7 @@ const gather = () => {
 let arrival = 0; /** What the announcer opens with, on an evening that counts: the teams walk in one after the other. */ let grand: Words | undefined;
 /** The hammer of the Anvil Dome falls on every tenth second. */
 const BEAT = 10;
-const host = () => { const [a, b] = drill >= 0 || secret ? ['BOILERMEN' as House] : season && !over(season) ? today(season)[0].map((c) => CLUBS[c].short as House) : [CLUBS[pair[0]].short as House]; stage.host(a, season && isFinal(season) ? b : undefined); sound.place(a); };
+const host = () => { const [a, b] = drill >= 0 || secret ? ['BOILERMEN' as House] : season && !over(season) ? today(season)[0].map((c) => CLUBS[c].short as House) : [houseOf(PLAYABLE[pair[0]].short).club]; stage.host(a, season && isFinal(season) ? b : undefined); sound.place(a); };
 gather(); match.players.forEach((p) => figures.push(cast.get(keyOf(p))!));
 
 /** Puts the right body in each place after a substitution or a new match. */
@@ -180,6 +182,8 @@ const taught = (said: string, off?: number): string => ((said === 'Perfect' || s
 stage.scene.add(marker, aim, holder, closing);
 const steel = new Ball(stage.scene), ball = steel.mesh, ballMat = steel.mat;
 const TRAIL = 16;
+/** Perfect Geometry: seconds the trail of the ball still wears the colour of the team that played the wall. */
+let mirrored = 0, mirrorOf: 0 | 1 = 0;
 const trail = new THREE.InstancedMesh(new THREE.SphereGeometry(BALL_R, 8, 6), new THREE.MeshBasicMaterial({ color: COLORS.amber, transparent: true, opacity: 0.32, depthWrite: false }), TRAIL);
 trail.frustumCulled = false; stage.scene.add(trail);
 const screens = new Screens(stage, figures, ball), eye = new THREE.Vector3(), look = new THREE.Vector3(), tagAt = new THREE.Vector3();
@@ -197,6 +201,8 @@ let prev = snap(), now = snap();
 const hurled = new Float32Array(18), reach = new Float32Array(18), thrown = new Float32Array(18); let blaze = 0, blazeOf = 0;
 const hurt = new Float32Array(18), smoulder = new Float32Array(18);
 const wake = match.players.map(() => 0);
+/** What each man leaves behind him after a shutter: 1 a short trail, 2 a long one. */
+const dashing = new Uint8Array(18), trails = new Dash(stage.scene, 18);
 const label = (id: number) => { const p = match.players[id]; if (secret) return `Number ${p.number}`; return `${p.number} ${p.name ? `${p.name} · ` : ''}${p.role}`; };
 function say(big: string, small: string, team?: 0 | 1): void {
   $('banner').hidden = !big; $('banner-big').textContent = big; $('banner-small').textContent = small;
@@ -253,6 +259,7 @@ function onEvent(e: GameEvent): void {
       const n = nearby(e.x, e.y), mine = e.by === match.active || e.victim === match.active; sound.trip(mine ? 1 : n * 0.6, e.clean); hurt[e.victim] = 0.6; stage.crowd.excite(e.stripped ? 0.5 : 0.2); stage.dust(e.x, e.y, 1.7);
       debris.burst(e.x, 0.3, e.y, 22, 7, COLORS.amber, 0.09, e.dx * 7, e.dy * 7); if (mine) { trauma = Math.min(1, trauma + 0.35); controls.rumble(0.6, 0.5, 170); } break;
     }
+    case 'dash': { const own = e.by === match.active, n = nearby(e.x, e.y); dashing[e.by] = e.late ? 2 : 1; if (e.late) { sound.dash(own ? 1 : n * 0.6); stage.dust(e.x, e.y, 1.4); } if (own) controls.rumble(e.late ? 0.4 : 0.1, e.late ? 0.8 : 0.35, e.late ? 260 : 110); break; }
     case 'hurl': { const n = nearby(e.x, e.y); hurled[e.by] = 0.4; sound.hurl(Math.max(n, +(e.id === match.active || e.by === match.active))); stage.dust(e.x, e.y, 2); trauma = Math.min(1, trauma + 0.3 * n); break; }
     case 'rally': { sound.rally(); stage.crowd.excite(1.1); match.players.forEach((p) => { if (p.team === e.team && !p.out) { wake[p.id] = 1; stage.dust(p.x, p.y, 1); } }); if (e.team === 0) controls.rumble(0.5, 0.2, 380); break; }
     case 'injury': {
@@ -262,7 +269,7 @@ function onEvent(e: GameEvent): void {
     }
     case 'spent': { const n = nearby(e.x, e.y); sound.spent(n); debris.burst(e.x, 1.5, e.y, 26, 8, COLORS.amber, 0.09); for (let i = 0; i < 4; i++) stage.smoke(e.x + Math.random() - 0.5, 1 + i * 0.3, e.y + Math.random() - 0.5); if (e.victim === match.active) controls.rumble(1, 0.5, 420); break; }
     case 'spring': sound.spring(nearby(e.x, e.y)); debris.burst(e.x, 1.7, e.y * 0.97, 8, 5, 0xe9e2d2, 0.08); break;
-    case 'shutter': { const z = SHUTTERS[e.index].y, n = nearby(0, z); if (e.index === 0) sound.shutter(e.move, Math.max(n, nearby(0, -z))); if (e.move === 'shut') { trauma = Math.max(trauma, 0.3 * n); stage.dust(0, z - 2, 1.6); stage.dust(0, z + 2, 1.6); debris.burst(0, 0.2, z, 14, 4, 0x77736e, 0.12); } break; }
+    case 'shutter': { const z = SHUTTERS[e.index].y, n = nearby(0, z); if (e.index === 0) { const by = Math.max(n, nearby(0, -z)); sound.shutter(e.move, by); if (e.move === 'open' && match.gate > 60) sound.door(by); } if (e.move === 'shut') { trauma = Math.max(trauma, 0.3 * n); stage.dust(0, z - 2, 1.6); stage.dust(0, z + 2, 1.6); debris.burst(0, 0.2, z, 14, 4, 0x77736e, 0.12); } break; }
     case 'clang': { const h = Math.min(1, e.speed / 30), n = nearby(e.x, e.y); sound.clang(h, n); if (Math.abs(e.x) > 20) overloads.ring(e.x, h); else stage.shutters[e.y < 0 ? 0 : 1].shake = 0.4 + 0.6 * h; trauma = Math.min(1, trauma + (e.body ? 0.5 : 0.3) * h * n); debris.burst(e.x, e.z + 0.3, e.y, 16, 7, 0xffe2a0, 0.1); break; }
     case 'loot': {
       const n = nearby(e.x, e.y), own = e.by !== undefined && e.by === match.active, tone = e.kind === COIN ? LOOT_COLORS.coin : LOOT_COLORS.steel; sound.loot(e.kind === COIN, e.move, own ? 1 : n);
@@ -298,10 +305,11 @@ function onEvent(e: GameEvent): void {
       controls.rumble(broke ? 0.8 : 0, 0.9, broke ? 200 : 60); break;
     }
     case 'wall': {
-      const hard = Math.min(1, e.speed / 34); if (e.post) sound.post(hard); else sound.wall(e.speed, nearby(e.x, e.y));
+      const hard = Math.min(1, e.speed / 34); if (e.post) sound.post(hard); else sound.wall(e.speed, nearby(e.x, e.y), /* Perfect Geometry: the same steel, struck higher. */ match.events.some((q) => q.type === 'bank') ? 1.5 : 1);
       if (e.speed > 10) { trauma = Math.min(1, trauma + (e.post ? 0.5 : 0.28) * hard); debris.burst(e.x, e.z + 0.4, e.y, Math.round(26 * hard), 8, e.post ? 0xffe2a0 : 0xa6abb3, 0.14, -Math.sign(e.x) * 3 * +(Math.abs(e.x) > 29), -Math.sign(e.y) * 3 * +(Math.abs(e.y) > 16)); if (!e.post) stage.scar(e.x, Math.min(2, e.z + 0.35), e.y, 0.5 + hard); }
       break;
     }
+    case 'bank': mirrored = 0.45; mirrorOf = match.players[e.by].team; debris.burst(e.x, 0.9, e.y, 34, 10, SIDES[mirrorOf], 0.16, -Math.sign(e.x) * 4 * +(Math.abs(e.x) > 29), -Math.sign(e.y) * 4 * +(Math.abs(e.y) > 16)); if (e.by === match.active) controls.rumble(0.2, 0.6, 90); break;
     case 'swap': {
       const all = match.events.filter((q) => q.type === 'swap' && q.team === e.team); if (all[0] !== e) break;
       notice(e.team, all.length > 1 ? `${all.length} changes` : `${e.on.number} ${e.on.name ?? e.on.role} on`); sound.land(1.2, 0.6); break;
@@ -381,6 +389,7 @@ function draw(dt: number, a: number, pace = 1): void {
     f.update(fdt, { pose, vx: still ? 0 : p.vx, vz: still ? 0 : p.vy, carrying: match.ball.owner === i, tuck, above: tilt, fend: carry.fend, left: smother ? 30 : p.timer, side: smother ? 1 : p.side * (Math.sin(f.root.rotation.y) > 0 ? -1 : 1), reach: smother ? 0 : p.reach, hug: p.role === 'Goalkeeper', set: goalie ? THREE.MathUtils.clamp((17 - Math.hypot(match.ball.x - p.x, match.ball.y - p.y)) / 8, 0, 1) : 0, act, tired: match.phase === 'over' ? 0 : match.phase === 'goal' && p.team === beaten ? 0.85 : THREE.MathUtils.clamp(1.3 - p.energy / ENERGY.low, 0, 1) * +(p.energy < ENERGY.low), gaze: goalie ? Math.atan2(Math.sin(bear), Math.cos(bear)) : undefined });
     if (gone) { f.root.updateMatrixWorld(true); f.bones.chest.getWorldPosition(harness); if (since < GRAB) harness.y = 0.9; else harness.y += 0.35; gantry.update(since, r.x, r.y, harness); }
     if (p.energy < ENERGY.low && (smoulder[i] -= fdt) <= 0) { smoulder[i] = 0.07 + 0.16 * (p.energy / ENERGY.low) + Math.random() * 0.04; stage.smoke(f.root.position.x + (Math.random() - 0.5) * 0.25, f.root.position.y + (p.mode === 'down' && !gone ? 0.6 : 1.8), f.root.position.z + (Math.random() - 0.5) * 0.25); }
+    trails.follow(i, f.root.position.x, f.root.position.z, match.phase === 'play' && p.mode === 'free' && dashOf(match, p) > 1 ? dashing[i] : 0, SIDES[p.team], fdt);
     // The pack lights up in its colour, twice, in time with the stand.
     hurt[i] = Math.max(0, hurt[i] - (pace < 1 ? dt : fdt) * 7); wake[i] = Math.max(0, wake[i] - fdt / 1.7); const beat = wake[i] * Math.abs(Math.cos((1 - wake[i]) * Math.PI * 2)) * 0.36;
     if (hurt[i] >= beat) f.material.emissive.setRGB(1, 0.85, 0.6); else f.material.emissive.setHex(SIDES[p.team]); f.material.emissiveIntensity = Math.max(hurt[i], beat);
@@ -410,7 +419,7 @@ function draw(dt: number, a: number, pace = 1): void {
     dummy.updateMatrix(); trail.setMatrixAt(i, dummy.matrix);
   }
   trail.instanceMatrix.needsUpdate = true;
-  const live = charged(match) >= 0, lit = match.links.findIndex((l) => l && ((!l.kind && l.bounced) || (l.kind === SHOWSTOPPER && l.step === 1))), relayed = lit < 0 && blaze > 0 ? blazeOf : lit; blaze = match.phase === 'play' && match.ball.owner < 0 ? Math.max(0, blaze - fdt) : 0; ballMat.emissive.setHex(live ? OVERLOAD_COLORS[1] : 0x4a3200); ballMat.emissiveIntensity = live ? 1.6 : 1; (trail.material as THREE.MeshBasicMaterial).color.setHex(live ? OVERLOAD_COLORS[1] : relayed >= 0 ? SIDES[relayed] : COLORS.amber); (holder.material as THREE.MeshBasicMaterial).color.setHex(live ? OVERLOAD_COLORS[1] : COLORS.amber);
+  const live = charged(match) >= 0, lit = match.links.findIndex((l) => l && ((!l.kind && l.bounced) || (l.kind === SHOWSTOPPER && l.step === 1))), relayed = lit < 0 && blaze > 0 ? blazeOf : lit; blaze = match.phase === 'play' && match.ball.owner < 0 ? Math.max(0, blaze - fdt) : 0; ballMat.emissive.setHex(live ? OVERLOAD_COLORS[1] : 0x4a3200); ballMat.emissiveIntensity = live ? 1.6 : 1; mirrored = match.phase === 'play' && match.ball.owner < 0 ? Math.max(0, mirrored - fdt) : 0; (trail.material as THREE.MeshBasicMaterial).opacity = mirrored > 0 ? 0.6 : 0.32; (trail.material as THREE.MeshBasicMaterial).color.setHex(live ? OVERLOAD_COLORS[1] : relayed >= 0 ? SIDES[relayed] : mirrored > 0 ? SIDES[mirrorOf] : COLORS.amber); (holder.material as THREE.MeshBasicMaterial).color.setHex(live ? OVERLOAD_COLORS[1] : COLORS.amber);
   if (live && (sparkIn -= fdt) <= 0) { sparkIn = 0.05 + Math.random() * 0.09; sound.spark(nearby(ball.position.x, ball.position.z)); }
   const offer = linkups.update(match, (id) => figures[id].root.position, fdt);
   overloads.update(match, (id) => figures[id].root.position, ball.position, fdt); lootView.update(match, (id) => figures[id].root.position, fdt, stage.camera.up.x > 0.5);
@@ -593,8 +602,8 @@ function record(): void { if (!watching || watching.kept !== undefined || (match
 addEventListener('error', (e) => watching?.by.error(e.message)); addEventListener('pagehide', record);
 /** The locker room of the next single match, forgotten with the club or on the title screen. `inside`: I am in it. */
 let locker: Season | undefined, inside = false, lockerSeed = 0;
-const anew = (): Season => (locker = room(lockerSeed, pair[0] as Club)), /** Drawn at random after a match, my club may be another one. */ mineNow = () => (locker && ours(locker) === pair[0] ? locker : undefined), walkOut = () => (mineNow() ? dressed(locker!, pair[1] as Club) : [CLUBS[pair[0]], CLUBS[pair[1]]] as [Squad, Squad]);
-function reset(): void { arrival = 0; grand = undefined; announce(''); stage.prematch(0); document.body.classList.remove('arrival', 'grand', 'full'); seat(); record(); watching = answer = undefined; told = tally(); halt.close(); recall = false; host(); stage.wear.reset(); hurled.fill(0); beaten = -1; blaze = 0; changes.close(); impact.stop(); { const seed = (Math.random() * 1e9) | 0; school = drill < 0 ? undefined : new Training(drill, seed, tuning); match = school ? school.match : season && demo ? kickOff(bout(season, 0)) : season && !over(season) && mine(season) ? kickOff(bout(season, 0), seed) : faceOff(createMatch(seed, secret ? [hooded(secret[0], 0), hooded(secret[1], 1)] : demo ? [CLUBS[pair[0]], CLUBS[pair[1]]] : walkOut())); if (demo && !season && !secret) watching = { by: new Watcher(match), seed }; } if (!school && !(season && demo)) match.skill = LEVELS[saved.level].skill; log = sheet(); feed.clear(); paintSides(document.documentElement, match.squads[0].short, match.squads[1].short); marker.material.color.setHex(SIDES[0]); put('name-a', match.squads[0].short); put('name-b', match.squads[1].short); badge($('name-a').closest<HTMLElement>('.club')!, match.squads[0].short); badge($('name-b').closest<HTMLElement>('.club')!, match.squads[1].short); prev = now = snap(); past.length = 0; hurt.fill(0); wake.fill(0); say('', ''); scorer = -1; bank = 0; stage.clean(); sparks.clear(); unhail(); gantry.park(); field(); }
+const anew = (): Season => (locker = room(lockerSeed, pair[0] as Club)), /** Drawn at random after a match, my club may be another one. */ mineNow = () => (locker && ours(locker) === pair[0] ? locker : undefined), walkOut = () => (mineNow() ? dressed(locker!, pair[1] as Club) : [PLAYABLE[pair[0]], PLAYABLE[pair[1]]] as [Squad, Squad]);
+function reset(): void { arrival = 0; grand = undefined; announce(''); stage.prematch(0); document.body.classList.remove('arrival', 'grand', 'full'); seat(); record(); watching = answer = undefined; told = tally(); halt.close(); recall = false; host(); stage.wear.reset(); hurled.fill(0); beaten = -1; blaze = 0; changes.close(); impact.stop(); { const seed = (Math.random() * 1e9) | 0; school = drill < 0 ? undefined : new Training(drill, seed, tuning); match = school ? school.match : season && demo ? kickOff(bout(season, 0)) : season && !over(season) && mine(season) ? kickOff(bout(season, 0), seed) : faceOff(createMatch(seed, secret ? [hooded(secret[0], 0), hooded(secret[1], 1)] : demo ? [PLAYABLE[pair[0]], PLAYABLE[pair[1]]] : walkOut())); if (demo && !season && !secret) watching = { by: new Watcher(match), seed }; } if (!school && !(season && demo)) match.skill = LEVELS[saved.level].skill; log = sheet(); feed.clear(); paintSides(document.documentElement, match.squads[0].short, match.squads[1].short); marker.material.color.setHex(SIDES[0]); put('name-a', match.squads[0].short); put('name-b', match.squads[1].short); badge($('name-a').closest<HTMLElement>('.club')!, match.squads[0].short); badge($('name-b').closest<HTMLElement>('.club')!, match.squads[1].short); prev = now = snap(); past.length = 0; hurt.fill(0); wake.fill(0); say('', ''); scorer = -1; bank = 0; stage.clean(); sparks.clear(); unhail(); gantry.park(); field(); }
 /** Into the match, past the face of the man who waits for us in it. */
 function face(): void { const f = season && feud(season), r = f && rival(f); if (!r) { open('match'); return; } $('foe-name').textContent = r.man.name.toUpperCase(); $('foe-role').textContent = `${r.man.role}, number ${r.man.number}, ${f.squads[1].club}`; $('foe-why').textContent = why(r); open('rival'); }
 let faced = 0;
@@ -624,9 +633,11 @@ function onward(): void {
   // The final from the stand: the very match SEE THE RESULT would have told, so leaving it early changes nothing.
   close(season, log); keepSeason(); open('season'); desk.show(season, 'day');
 }
-let titleTheme: Theme | undefined, titleClub: Club | undefined;
+/** From the menu to the page of the two clubs. */
+const choose = (watch: boolean) => { pair = opening(saved.pair[0], watch); open('lineup', watch); };
+let titleTheme: Theme | undefined, titleClub: number | undefined;
 /** Applies the chosen title look, season status badge and club hero art. */
-function stageTitle(forceTheme?: Theme, forceClub?: Club): void {
+function stageTitle(forceTheme?: Theme, forceClub?: number): void {
   const savedSeason = held ?? (() => { const s = shelf.read(); return s && s !== 'lost' ? s : undefined; })();
   titleTheme = forceTheme ?? pickTheme(titleTheme);
   titleClub = forceClub ?? pickClub(savedSeason, titleClub);
@@ -657,8 +668,8 @@ function open(to: Screen, watch = false, lessonAt = -1): void {
 const SPEEDS = [{ name: 'Slow', rate: 0.8 }, { name: 'Medium', rate: 0.9 }, { name: 'Fast', rate: 1 }] as const;
 /** Kept between visits. A blocked or damaged store falls back to the defaults. */
 paintClubs(document.documentElement); paintCrests(document.documentElement);
-const saved = { /** One bit per drill done. */ drills: 0, /** Blind tests: what it was, what was said. Counted afresh since the clubs have figures (it was `calls`). */ named: [] as Call[], pair: [0, 1] as Pair, matches: 0, level: 0, speed: 1, volume: 0.8, music: 0.6, /** The last level that was not silence. */ loud: 0.6, shake: 1, view: 'classic' as 'broadcast' | 'classic', quality: 'high' as Quality, slow: !matchMedia('(prefers-reduced-motion: reduce)').matches };
-try { const o = JSON.parse(localStorage.getItem('pure-brutalism') ?? '{}'); if (o.matches > 0) saved.matches = o.matches; if (Number.isInteger(o.drills)) saved.drills = o.drills & ((1 << (DRILLS.length - 1)) - 1); saved.named = honestCalls(o.named); if (LEVELS[o.level]) saved.level = o.level; pair = saved.pair = honestPair(o.pair); if (SPEEDS[o.speed]) saved.speed = o.speed; if (o.volume >= 0 && o.volume <= 1) saved.volume = o.volume; if (o.music >= 0 && o.music <= 1) saved.music = o.music; if (o.loud > 0 && o.loud <= 1) saved.loud = o.loud; if (o.shake >= 0 && o.shake <= 1.5) saved.shake = o.shake; if (o.view === 'classic') saved.view = 'classic'; if (o.quality === 'low') saved.quality = 'low'; if (typeof o.slow === 'boolean') saved.slow = o.slow; setup.play = honestPlay(o.play); setup.binds = honestBinds(o.binds); } catch { /* defaults */ }
+const saved = { /** One bit per drill done. */ drills: 0, /** Blind tests: what it was, what was said. Counted afresh since the clubs have figures (it was `calls`). */ named: [] as Call[], /** The clubs of KICK OFF: what is looked at in WATCH is not kept. */ pair: [0, NEWEST] as Pair, matches: 0, level: 0, speed: 1, volume: 0.8, music: 0.6, /** The last level that was not silence. */ loud: 0.6, shake: 1, view: 'classic' as 'broadcast' | 'classic', quality: 'high' as Quality, slow: !matchMedia('(prefers-reduced-motion: reduce)').matches };
+try { const o = JSON.parse(localStorage.getItem('pure-brutalism') ?? '{}'); if (o.matches > 0) saved.matches = o.matches; if (Number.isInteger(o.drills)) saved.drills = o.drills & ((1 << (DRILLS.length - 1)) - 1); saved.named = honestCalls(o.named); if (LEVELS[o.level]) saved.level = o.level; saved.pair = honestPair(o.pair); pair = opening(saved.pair[0], false); if (SPEEDS[o.speed]) saved.speed = o.speed; if (o.volume >= 0 && o.volume <= 1) saved.volume = o.volume; if (o.music >= 0 && o.music <= 1) saved.music = o.music; if (o.loud > 0 && o.loud <= 1) saved.loud = o.loud; if (o.shake >= 0 && o.shake <= 1.5) saved.shake = o.shake; if (o.view === 'classic') saved.view = 'classic'; if (o.quality === 'low') saved.quality = 'low'; if (typeof o.slow === 'boolean') saved.slow = o.slow; setup.play = honestPlay(o.play); setup.binds = honestBinds(o.binds); } catch { /* defaults */ }
 const keep = () => { try { localStorage.setItem('pure-brutalism', JSON.stringify({ ...saved, play: setup.play, binds: JSON.stringify(setup.binds) === JSON.stringify(defaults()) ? undefined : setup.binds })); } catch { /* private window */ } };
 const setQuality = (q: Quality) => { quality = q; stage.setQuality(q); $('quality').textContent = `Quality: ${q === 'high' ? 'high' : 'low'}`; };
 feel.volume = saved.volume; sound.setVolume(saved.volume); music.setVolume(saved.music); feel.shake = saved.shake; view = saved.view; impact.enabled = saved.slow; if (saved.quality !== quality) setQuality(saved.quality);
@@ -684,13 +695,13 @@ const news = new News($('news'), $('new'), $('older'), $('newer'), () => localSt
 /** CONTROLS, on the title screen and in the pause. */
 const keys = new Keys(setup, { pads, keep: () => keep(), paint: () => { menu.paint(); halt.paint(); }, press: () => sound.click(), tick: () => sound.move(), touch: () => touch.on });
 const lists = { controls: () => keys.rows(), keys: () => { document.querySelectorAll('[data-lag]').forEach((e) => { e.textContent = lag.text + (HAND && lag.told ? ` Picture ${quality === 'high' ? `at ${Math.round(pacer.scale * 100)}%` : 'on low'}.` : ''); }); const d = controls.device; keys.open(d === 'pad' ? 'pad' : 'keys'); } };
-const menu = new Menu(settings, { ...lists, start: () => open('lineup'), season: () => { const s = held ?? shelf.read(); if (s && s !== 'lost') resume(s); else { season = undefined; open('season'); } }, watch: () => open('lineup', true), train: () => { fill(); const next = DRILLS.findIndex((_, i) => !(saved.drills >> i & 1)); open('match', false, next); }, news, tick: () => { sound.unlock(); sound.move(); }, press: () => { sound.unlock(); sound.click(); } });
+const menu = new Menu(settings, { ...lists, start: () => choose(false), season: () => { const s = held ?? shelf.read(); if (s && s !== 'lost') resume(s); else { season = undefined; open('season'); } }, watch: () => choose(true), train: () => { fill(); const next = DRILLS.findIndex((_, i) => !(saved.drills >> i & 1)); open('match', false, next); }, news, tick: () => { sound.unlock(); sound.move(); }, press: () => { sound.unlock(); sound.click(); } });
 // On the site only: whoever plays the app already has it. A browser that refuses the new tab (a gamepad press) opens it here.
 $('get').hidden = inApp(location); $('get').onclick = () => { sound.unlock(); sound.click(); const tab = window.open(APPS, '_blank'); if (tab) tab.opener = null; else location.assign(APPS); };
 /** The difficulty is set at the kick-off: it is not offered in the middle of a match. */
 const halt = new Halt(settings.filter((s) => s.name !== 'Difficulty'), {
   ...lists, pauses: (code) => controls.is(code, 'pause'),
-  tick: () => sound.move(), press: () => sound.click(), resume: () => pause(false), bench: () => { pause(false); recall = true; changes.open(match, false, told); }, restart: () => { paused = false; again(); }, random: () => { paused = false; if (secret) secret = drawn(secret); else { pair = saved.pair = drawn(pair); keep(); } again(); },
+  tick: () => sound.move(), press: () => sound.click(), resume: () => pause(false), bench: () => { pause(false); recall = true; changes.open(match, false, told); }, restart: () => { paused = false; again(); }, random: () => { paused = false; if (secret) secret = drawn(secret, Math.random, CLUBS.length); else pair = drawn(pair); again(); },
   scene: () => scene(), call: (said) => { const two = secret!.map((c, i): Call => [c, said[i]]) as [Call, Call]; saved.named = [...saved.named, ...two].slice(-KEPT); keep(); answer = verdict(two, saved.named); },
   leave: () => open(season ? 'season' : 'title'), onward: () => onward(), title: () => open('title'), update: () => { news.reload(); }, drill: (i) => { paused = false; drill = i; again(); },
 });
@@ -715,10 +726,10 @@ const book = new Log({ tick: () => sound.move(), press: () => sound.click(), lea
 /** Once a club has stayed on show for a moment, its men and its arena get ready behind the page. */
 let settling = 0;
 const versus = new Versus({
-  tick: () => sound.move(), press: () => sound.click(), level, go: (watch) => { fill(); open('match', watch); }, blind: () => { secret = drawn(pair); fill(); open('match', true); }, log: () => open('log'), leave: () => open('title'),
+  tick: () => sound.move(), press: () => sound.click(), level, go: (watch) => { fill(); open('match', watch); }, blind: () => { secret = drawn(pair, Math.random, CLUBS.length); fill(); open('match', true); }, log: () => open('log'), leave: () => open('title'),
   dress: () => { if (!mineNow()) { lockerSeed = (Math.random() * 1e9) | 0; anew(); } inside = true; open('season'); },
-  room: () => { const l = mineNow(), n = l ? altered(l) : 0; return n ? `${n} ${n > 1 ? 'changes' : 'change'}` : 'The usual nine'; }, squads: (watch) => (watch ? [CLUBS[pair[0]], CLUBS[pair[1]]] : walkOut()),
-  changed: (p) => { if (locker && ours(locker) !== p[0]) locker = undefined; pair = saved.pair = p; keep(); paintSides(document.documentElement, CLUBS[p[0]].short, CLUBS[p[1]].short); clearTimeout(settling); settling = window.setTimeout(() => { reset(); figures.forEach((f) => { f.root.visible = false; }); }, 400); },
+  room: () => { const l = mineNow(), n = l ? altered(l) : 0; return n ? `${n} ${n > 1 ? 'changes' : 'change'}` : 'The usual nine'; }, squads: (watch) => (watch ? [PLAYABLE[pair[0]], PLAYABLE[pair[1]]] : walkOut()),
+  changed: (p) => { if (locker && ours(locker) !== p[0]) locker = undefined; pair = p; if (!versus.watch) { saved.pair = p; keep(); } paintSides(document.documentElement, PLAYABLE[p[0]].short, PLAYABLE[p[1]].short); clearTimeout(settling); settling = window.setTimeout(() => { reset(); figures.forEach((f) => { f.root.visible = false; }); }, 400); },
 });
 addEventListener('keydown', (e) => {
   if (card.on) { card.key(e); return; }
@@ -789,4 +800,4 @@ requestAnimationFrame(frame);
 
 // While the sounds are being sorted, a verdict given on the listening page (`sounds.html`) is heard here at once.
 if (import.meta.env.DEV) { const tryOut = () => { const l = localStorage.getItem(TRYING); sound.keep(l ? trying(JSON.parse(l) as Trying) : HEARD_NOW); }; addEventListener('storage', (e) => { if (e.key === TRYING) tryOut(); }); tryOut(); }
-if (import.meta.env.DEV) Object.assign(window, { __hit: { get match() { return match; }, ball, truth, carry, meter, stage, open, screens, pace, stageTitle, get season() { return season; }, set season(s) { season = s; } } });
+if (import.meta.env.DEV) Object.assign(window, { sound, __hit: { get match() { return match; }, ball, truth, carry, meter, stage, open, screens, pace, stageTitle, get season() { return season; }, set season(s) { season = s; } } });

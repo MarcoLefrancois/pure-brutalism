@@ -1,18 +1,19 @@
 import type { Save } from '../core/match';
 import type { Role } from '../core/squads';
 import { forceOf, throwOf, USUAL } from './throwing';
-import { cast, hall, LOOSE, TAKES, type Cast } from './foundry';
+import { cast, hall, hum, rain, LOOSE, TAKES, type Cast } from './foundry';
 import type { Club } from './houses';
 import { VOICES, voiceOf } from './kept';
 import { LOOPS, ONCE, SIRENS, type Loop } from './samples';
 /** Sound is synthesised, except the few files of `samples.ts`, made from the game's own songs. Nothing borrowed. Heavy ones are cast in `foundry.ts`, the rest is built live here. Three layers per impact (see the audio sheet). */
 /** Plate modes: [Hz, level]. Deliberately not multiples of one another, which is what makes them sound like steel. */
 const STEEL = [[187, 0.13], [311, 0.15], [494, 0.12], [743, 0.075], [1097, 0.035]] as const;
-/** What each hall answers to a goal. The first is the boiler's own horn. */
 /** What a hall never stops doing, under the crowd: rain on plate, a hum in the steel, wind under the ice, metal running. Kept low: one hears it when the stand is quiet. */
 const BEDS: Partial<Record<Club, [BiquadFilterType, hz: number, q: number, level: number]>> = { IRONPORT: ['bandpass', 2700, 0.4, 0.014], VESPERA: ['bandpass', 100, 9, 0.16], VALKYRION: ['bandpass', 430, 4, 0.022], TARRAGONA: ['lowpass', 85, 1, 0.16] };
 /** How loud each loop turns. `lively` goes through the swell of the crowd, `ball` follows the speed of the ball. */
 const LEVELS: Record<Loop, number> = { calm: 0.05, lively: 1.5, foundry: 0.06, ball: 0.27 };
+/** What two arenas let in under the crowd, and how loud: the rain on the glass of Shinkuro, the hum of the steel of Aetheris. */
+const AIRS: Partial<Record<Club, number>> = { SHINKURO: 0.043, AETHERIS: 0.03 };
 const SATURATION = Float32Array.from({ length: 1025 }, (_, i) => Math.tanh((i / 512 - 1) * 2.4));
 
 export class Sound {
@@ -41,9 +42,15 @@ export class Sound {
 
   private club: Club = 'BOILERMEN'; private readonly rooms = new Map<string, AudioBuffer>(); private bed!: GainNode; private under!: BiquadFilterNode;
   /** The match moves to the hall of this club: its echo, its horn, what it hums. */
+  /** The rain of the Neon Circuit Arena, the hum of The Chrome Spire: they never stop, and each is let in at home only. */
+  private shower(of: Club, d: Float32Array): void {
+    const c = this.ctx!, b = c.createBuffer(1, d.length, c.sampleRate), s = c.createBufferSource(); b.copyToChannel(d as Float32Array<ArrayBuffer>, 0); s.buffer = b; s.loop = true;
+    const g = c.createGain(); g.gain.value = this.club === of ? AIRS[of]! : 0; this.airs.set(of, g); s.connect(g).connect(this.stand); s.start();
+  }
+  private readonly airs = new Map<Club, GainNode>();
   place(club: Club): void {
     if (club === this.club) return; this.club = club; if (!this.ctx) return; this.settle(); const b = this.loops.foundry && club === 'TARRAGONA' ? undefined : BEDS[club], t = this.ctx.currentTime;
-    if (b) { this.under.type = b[0]; this.under.frequency.value = b[1]; this.under.Q.value = b[2]; } this.bed.gain.setTargetAtTime(b?.[3] ?? 0, t, 0.4); this.loops.foundry?.gain.setTargetAtTime(club === 'TARRAGONA' ? LEVELS.foundry : 0, t, 0.4);
+    if (b) { this.under.type = b[0]; this.under.frequency.value = b[1]; this.under.Q.value = b[2]; } this.bed.gain.setTargetAtTime(b?.[3] ?? 0, t, 0.4); this.loops.foundry?.gain.setTargetAtTime(club === 'TARRAGONA' ? LEVELS.foundry : 0, t, 0.4); for (const [of, g] of this.airs) g.gain.setTargetAtTime(club === of ? AIRS[of]! : 0, t, 0.4);
   }
   private settle(): void { const r = this.rooms.get(this.club); if (r && this.echo.buffer !== r) this.echo.buffer = r; }
 
@@ -70,8 +77,8 @@ export class Sound {
     crowd.connect(lp); lp.connect(this.crowd).connect(this.stand).connect(this.house).connect(this.master); crowd.start();
     this.under = c.createBiquadFilter(); this.bed = c.createGain(); this.bed.gain.value = 0; crowd.connect(this.under).connect(this.bed).connect(this.stand);
     this.loaded = this.load(c, lp);
-    if (into) this.furnish('BOILERMEN', hall(c.sampleRate));
-    else { const w = new Worker(new URL('./foundry.worker.ts', import.meta.url), { type: 'module' }); w.onmessage = (e: MessageEvent<{ key: string; waves: Float32Array[] }>) => { if (e.data.key.startsWith('hall ')) this.furnish(e.data.key.slice(5), e.data.waves); else this.waves.set(e.data.key, e.data.waves); }; w.postMessage(c.sampleRate); }
+    if (into) { this.furnish('BOILERMEN', hall(c.sampleRate)); this.shower('SHINKURO', rain(c.sampleRate)); this.shower('AETHERIS', hum(c.sampleRate)); }
+    else { const w = new Worker(new URL('./foundry.worker.ts', import.meta.url), { type: 'module' }); w.onmessage = (e: MessageEvent<{ key: string; waves: Float32Array[] }>) => { if (e.data.key.startsWith('hall ')) this.furnish(e.data.key.slice(5), e.data.waves); else if (e.data.key === 'rain') this.shower('SHINKURO', e.data.waves[0]); else if (e.data.key === 'hum') this.shower('AETHERIS', e.data.waves[0]); else this.waves.set(e.data.key, e.data.waves); }; w.postMessage(c.sampleRate); }
   }
   /** Settles once the files are in, or known to be missing. The game does not wait for it. */
   loaded: Promise<void> = Promise.resolve();
@@ -177,6 +184,8 @@ export class Sound {
   spent(near: number): void { if (!this.ctx || near < 0.08) return; this.hit('drained', 0.55 * near, { wet: 0.2 }); this.cheer(0.14 * near, 0.9); }
   /** It announces itself for a little over a second, then steel meets its frame. */
   shutter(move: 'warn' | 'shut' | 'open', near: number): void { if (near < 0.08) return; if (move === 'warn') this.hit('alert', 0.34 * near, { wet: 0.15 }); else if (move === 'shut') this.hit('shut', 0.6 * near, { wet: 0.3 }); else this.hit('unshut', 0.26 * near, { wet: 0.2 }); }
+  /** Neon Circuit Arena only: a short note, the way is open. It comes back every ten seconds, so it stays small. */
+  door(near: number): void { if (this.club === 'SHINKURO') this.hit('door', 0.08 + 0.055 * near, { wet: 0.3 }); }
   /** The hatch, the four bells of a prize, then each overload in its own matter: gate, current, chain. */
   overload(kind: number, move: 'warn' | 'up' | 'gone' | 'taken' | 'end', near: number): void {
     if (!this.ctx) return; const k = 0.35 + 0.65 * near;
@@ -217,6 +226,8 @@ export class Sound {
   /** The throw: a cable let go, and a body cutting the air. */
   hurl(near: number): void { if (!this.ctx || near < 0.08) return; this.hit('sling', 0.66 * near); this.cheer(0.13 * near, 0.7); }
   /** Broken Link: a chain parts, and the air goes out of the stand. */
+  /** Through a shutter as it closes: the sling, short and high. */
+  dash(near: number): void { if (near >= 0.08) this.hit('sling', 0.5 * near, { rate: 1.45, take: 0 }); }
   snapped(near: number): void {
     if (!this.ctx || near < 0.08) return; const out = this.stone(760, 0.6 * this.weight, 0.5);
     this.thud(2000, 1.1 * near, 0.03, out); for (const [i, at] of [0.05, 0.11, 0.2].entries()) this.voice('triangle', 250 - i * 45, 120, 0.4 * near, 0.08, out, 0.002, at);
@@ -281,7 +292,7 @@ export class Sound {
     // Each hit of a chain is a little higher, never enough to lighten the pillar.
     if (broke) { this.hit('crumble', 1.05, { wet: 0.3 }); this.cheer(0.16); } else this.hit('pylon', 0.85, { rate: 2 ** (Math.min(chain - 1, 5) / 24), wet: 0.28 });
   }
-  wall(speed: number, near = 1): void { if (speed <= 5) return; const k = Math.min(1, speed / 34); this.hit('wall', (0.08 + 0.5 * k * k) * (0.35 + 0.65 * near), { rate: (1.12 - 0.14 * k) * (0.97 + Math.random() * 0.06), dull: 900 + 4000 * k, wet: 0.16 }); }
+  wall(speed: number, near = 1, lift = 1): void { if (speed <= 5) return; const k = Math.min(1, speed / 34); this.hit('wall', (0.08 + 0.5 * k * k) * (0.35 + 0.65 * near), { rate: lift * (1.12 - 0.14 * k) * (0.97 + Math.random() * 0.06), dull: 900 + 4000 * k, wet: 0.16 }); }
   shot(speed = USUAL.shot): void { const f = forceOf('shot', speed); this.hit('launch', 0.62 * f.level, { rate: f.rate * (0.98 + Math.random() * 0.04), wet: 0.14 }); }
   /** The breath of the last shot or lob stops dead: the ball is in somebody's hands. */
   private flying: GainNode[] = [];

@@ -1,13 +1,14 @@
-import { CLUBS, isFinal, ours, over, type Club, type Season } from '../core/season';
+import { CLUBS, isFinal, ours, over, type Season } from '../core/season';
+import { NEWEST, PLAYABLE } from '../core/invited';
 import { CLUB_COLOURS, type Short } from './colours';
 
 /** The two looks of the title screen: the concrete-and-amber poster, and riveted dark steel over the arena. */
 export type Theme = 'poster' | 'steel';
-/** Wide half-body busts stand close and broad; upright stances stand slightly taller and centred in the right stage. */
-export type Shape = 'wide' | 'tall';
+/** Wide half-body busts stand close and broad; upright stances stand slightly taller and centred in the right stage. A man at a run is smaller and further left, both fists on the screen. */
+export type Shape = 'wide' | 'tall' | 'run';
 
 export interface Hero {
-  club: Club;
+  club: number;
   short: Short;
   src: string;
   alt: string;
@@ -22,6 +23,8 @@ const ART: Record<Short, { src: string; alt: string; shape: Shape }> = {
   VESPERA: { src: './heroes/vespera.webp', alt: 'Dante Vance, Vespera Nightshift', shape: 'tall' },
   VALKYRION: { src: './heroes/valkyrion.webp', alt: 'Freya Lindqvist, Valkyrion Icebreakers', shape: 'tall' },
   TARRAGONA: { src: './heroes/tarragona.webp', alt: 'Mateo Cruz, Tarragona Bastion', shape: 'tall' },
+  SHINKURO: { src: './heroes/shinkuro.webp', alt: 'Kaito Sato, Shinkuro Phantoms', shape: 'run' },
+  AETHERIS: { src: './heroes/aetheris.webp', alt: 'Ren Takahashi, Aetheris Razors', shape: 'tall' },
 };
 
 /** Random on first visit, then alternates on every return to the title screen. */
@@ -30,10 +33,11 @@ export function pickTheme(previous?: Theme, roll: () => number = Math.random): T
   return roll() < 0.5 ? 'poster' : 'steel';
 }
 
-/** The active season's club star when a career is under way; otherwise a random club, never the same twice in a row. */
-export function pickClub(season: Season | undefined, previous?: Club, roll: () => number = Math.random): Club {
+/** The star of the newest club when the game opens. After that, the star of the season under way, or any club but the last one shown. A star nobody has painted yet waits. */
+export function pickClub(season: Season | undefined, previous?: number, roll: () => number = Math.random): number {
+  if (previous === undefined) return NEWEST;
   if (season) return ours(season);
-  const pool = CLUBS.map((_, i) => i as Club).filter((c) => c !== previous);
+  const pool = PLAYABLE.map((_, i) => i).filter((c) => c !== previous && PLAYABLE[c].short in ART);
   return pool[Math.floor(roll() * pool.length) % pool.length];
 }
 
@@ -54,7 +58,7 @@ export function seasonTag(season: Season | undefined): string | undefined {
   return `DAY ${season.day + 1} · ${short}`;
 }
 
-export function heroOf(club: Club): Hero {
-  const short = CLUBS[club].short as Short;
+export function heroOf(club: number): Hero {
+  const short = PLAYABLE[club].short as Short;
   return { club, short, ...ART[short], colour: CLUB_COLOURS[short] };
 }

@@ -2,10 +2,13 @@ import { describe, expect, it } from 'vitest';
 import { changes, dressed, room, spent, STAKE } from '../src/core/friendly';
 import { createMatch } from '../src/core/match';
 import { buy, crew, offer, PRICE, refusal } from '../src/core/purse';
-import { ALL, propose, type Club } from '../src/core/season';
+import { ALL as SIX, blankSeason, propose, type Club } from '../src/core/season';
+import { boys } from '../src/core/relief';
 import { play } from '../src/core/session';
-import { CLUBS } from '../src/core/squads';
+import { PLAYABLE as CLUBS } from '../src/core/invited';
 
+/** The six, then the guests: a single match is for everybody. */
+const ALL = CLUBS.map((_, i) => i as Club), GUEST = SIX.length as Club;
 const geared = (l: { implant?: string }[]) => l.filter((p) => p.implant).length;
 
 describe('the locker room of a single match', () => {
@@ -16,11 +19,17 @@ describe('the locker room of a single match', () => {
     const [a, b] = dressed(s, 1); expect(changes(s)).toBe(1); expect(a.members.map((p) => p.number)).toEqual(s.nine); expect(a.bench!.map((p) => p.number)).toContain(off.number); expect(geared(b.members)).toBe(0); expect(spent(s)).toBe(0);
   });
   it('gives the other club what I spend, and no more', () => {
-    for (const me of ALL) { const foe = ((me + 1) % 6) as Club, s = room(4, me), [x, y] = crew(s, me).slice(1); expect(buy(s, me, 'fit', x.number)).toBe(true); expect(geared(dressed(s, foe)[1].members)).toBe(1); expect(buy(s, me, 'fit', y.number)).toBe(true); const [a, b] = dressed(s, foe); expect(geared(a.members)).toBe(2); expect(geared(b.members)).toBe(2); expect(refusal(s, me, 'fit', crew(s, me)[3].number)).toBe('money'); expect(spent(s)).toBe(2 * PRICE.fit); }
+    for (const me of ALL) { const foe = ((me + 1) % ALL.length) as Club, s = room(4, me), [x, y] = crew(s, me).slice(1); expect(buy(s, me, 'fit', x.number)).toBe(true); expect(geared(dressed(s, foe)[1].members)).toBe(1); expect(buy(s, me, 'fit', y.number)).toBe(true); const [a, b] = dressed(s, foe); expect(geared(a.members)).toBe(2); expect(geared(b.members)).toBe(2); expect(refusal(s, me, 'fit', crew(s, me)[3].number)).toBe('money'); expect(spent(s)).toBe(2 * PRICE.fit); }
   });
   it('has a man without a club for everybody, and he plays', () => {
-    for (const me of ALL) for (const seed of [5, 6, 7]) { const s = room(seed, me), on = offer(s)!, out = crew(s, me).slice(1, 9).find((p) => !p.star && !refusal(s, me, 'sign', on.number, p.number))!; expect(buy(s, me, 'sign', on.number, out.number)).toBe(true); expect(s.purse[me]).toBe(STAKE - PRICE.sign); const [a] = dressed(s, ((me + 2) % 6) as Club); expect([...a.members, ...a.bench!].map((p) => p.name)).toContain(on.name); expect([...a.members, ...a.bench!].map((p) => p.name)).not.toContain(out.name); }
+    for (const me of ALL) for (const seed of [5, 6, 7]) { const s = room(seed, me), on = offer(s)!, out = crew(s, me).slice(1, 9).find((p) => !p.star && !refusal(s, me, 'sign', on.number, p.number))!; expect(buy(s, me, 'sign', on.number, out.number)).toBe(true); expect(s.purse[me]).toBe(STAKE - PRICE.sign); const [a] = dressed(s, ((me + 2) % ALL.length) as Club); expect([...a.members, ...a.bench!].map((p) => p.name)).toContain(on.name); expect([...a.members, ...a.bench!].map((p) => p.name)).not.toContain(out.name); }
   });
   it('leaves the room as it was, so that the next match starts from the same', () => { const s = room(8, 3); buy(s, 3, 'fit', crew(s, 3)[1].number); const before = JSON.stringify(s); dressed(s, 0); expect(JSON.stringify(s)).toBe(before); expect(dressed(s, 0)).toEqual(dressed(s, 0)); });
+  it('has the twelve of Shinkuro in it, and a season has none of them', () => { expect(crew(room(1, GUEST), GUEST).map((p) => p.name)).toEqual([...CLUBS[GUEST].members, ...CLUBS[GUEST].bench!].map((p) => p.name)); const s = blankSeason(1, 0); expect([s.men.length, s.purse.length]).toEqual([6, 6]); expect(boys(GUEST)).toEqual([]); });
+  it('plays to the end with a guest, on either side', () => { for (const [me, foe] of [[GUEST, 3], [3, GUEST]] as [Club, Club][]) { const s = room(9, me); buy(s, me, 'fit', 8); const [a, b] = dressed(s, foe); expect(a.club).toBe(CLUBS[me].club); expect(b.club).toBe(CLUBS[foe].club); expect(geared(b.members)).toBe(1); expect((me === GUEST ? a : b).style!.gates).toBe(true); const m = createMatch(9, [a, b]); while (m.phase !== 'over') play(m); expect(m.squads[me === GUEST ? 0 : 1].synergy).toBe('Phantom Step'); } });
+  it('opens to Aetheris too, against each of the others and for each of them', () => {
+    const at = (ALL.length - 1) as Club; expect(CLUBS[at].short).toBe('AETHERIS');
+    for (const foe of ALL) if (foe !== at) for (const [me, you] of [[at, foe], [foe, at]] as [Club, Club][]) { const s = room(11, me); expect(buy(s, me, 'fit', 8)).toBe(true); const l = dressed(s, you); expect(l.map((q) => q.club)).toEqual([CLUBS[me].club, CLUBS[you].club]); const m = createMatch(11, l); expect(m.squads[me === at ? 0 : 1].synergy).toBe('Perfect Geometry'); expect(m.geometry).toBeTruthy(); }
+  });
   it('plays to the end', () => { const s = room(9, 0); buy(s, 0, 'fit', 8); const m = createMatch(9, dressed(s, 1)); while (m.phase !== 'over') play(m); expect(m.squads[0].members.find((p) => p.number === 8)!.implant).toBeTruthy(); });
 });

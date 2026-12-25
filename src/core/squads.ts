@@ -5,12 +5,14 @@ export type Role = 'Goalkeeper' | 'Tank' | 'Enforcer' | 'Disruptor' | 'Playmaker
 export interface Attributes { AGR: number; ATT: number; DEF: number; SPD: number; THR: number; POW: number; STA: number; INT: number }
 export interface Member { role: Role; number: number; name?: string; home: [number, number]; attr: Attributes; /** The club's name on the poster. */ star?: boolean; /** Carried off last time, and playing anyway. */ hurt?: boolean; /** What the matches before have left him, 100 when absent. */ energy?: number; /** Paid for in the locker room. His attributes already count it. */ implant?: string; /** The one that comes after it, a season later at the soonest. They count it too. */ second?: string; /** That implant runs past what the league allows. */ proto?: true; /** Where he comes from is what his papers say. */ papers?: true; /** Who wore that implant before him, the first of them first. */ legacy?: string[]; /** Those of them who had stayed for a cup, and won it. */ glory?: string[]; /** The same for his second one: who wore it before him, and who of them had won their cup. */ heirloom?: { from: string[]; cups: string[] }; /** Where he comes from. */ from?: string }
 /** What a club's Starting Nine has that no other has. */
-export type Synergy = 'Pack Mentality' | 'Heavy Impact' | 'Iron Grip' | 'Overdrive' | 'Glass Cannon' | 'Bunker Down';
+export type Synergy = 'Pack Mentality' | 'Heavy Impact' | 'Iron Grip' | 'Overdrive' | 'Glass Cannon' | 'Bunker Down' | 'Phantom Step' | 'Perfect Geometry';
 /** How a club plays, whoever wears the shirt. The AI reads it, the rules never do: nobody runs, shoots or hits any better for it.
  * A figure, not an average: six clubs in the same grid, a few metres apart, were told from each other by a computer and not by Marco (2026-12-23). */
 export interface Style {
   /** Where the eight stand, keeper aside, in the attacking frame and in the order of `members`. Without it, everybody's places are HOME. */ posts?: [number, number][];
   /** How much the figure follows the ball, along the floor and across it. */ pull?: [number, number]; /** They keep the figure instead of each marking a man. */ zone?: boolean;
+  /** They live round the shutters: those on the two lanes wait at the door and leave as it closes, the others go through it when it is on their way. */ gates?: boolean;
+  /** They play off the side walls: when the straight line to a mate is closed, the pass goes round by the steel. */ bank?: boolean;
   /** Metres the whole team stands further up the floor. */ line?: number; /** Two men go for the carrier, whatever their trade. */ press?: boolean;
   /** How much more a pass forward is worth. */ long?: number; /** How often a man in range strikes a pass as it comes, 0 to 1. Without it, WILL in ai.ts. */ once?: number; /** What changes while they are behind. */ trailing?: { line?: number; press?: boolean };
 }
@@ -28,14 +30,14 @@ export const ARCHETYPE: Record<Role, Attributes> = {
 /** 1 = an ordinary athlete in armour. Mass drives launch, braking, shoves and knockback. */
 export const MASS: Record<Role, number> = { Goalkeeper: 1.1, Tank: 1.6, Enforcer: 1.3, Disruptor: 1, Playmaker: 0.85, Striker: 0.85 };
 /** The numbers of his trade, then what is his alone. */
-function own(role: Role, name: string): Attributes { const attr = { ...ARCHETYPE[role] }; for (const [k, v] of Object.entries(RATINGS[name][0])) attr[k as keyof Attributes] += v; return attr; }
+function own(role: Role, name: string, apart = RATINGS): Attributes { const attr = { ...ARCHETYPE[role] }; for (const [k, v] of Object.entries(apart[name][0])) attr[k as keyof Attributes] += v; return attr; }
 /** Positions in the attacking frame: own goal at x = -30, opposing goal at x = +30. */
 const HOME: [number, number][] = [[-28.3, 0], [-17, -6], [-17, 6], [-5, -10.5], [-7, 0], [-5, 10.5], [11, -9.5], [13, 0], [11, 9.5]];
 /** `abroad`: those of the club who come from somewhere else, and where. */
-const build = (land: string, roles: Role[], names: string[], star: number, abroad: Record<string, string> = {}): Member[] =>
-  roles.map((role, i) => ({ role, number: i + 1, name: names[i], home: HOME[i], attr: own(role, names[i]), star: i === star, from: abroad[names[i]] ?? land }));
+export const build = (land: string, roles: Role[], names: string[], star: number, abroad: Record<string, string> = {}, apart = RATINGS): Member[] =>
+  roles.map((role, i) => ({ role, number: i + 1, name: names[i], home: HOME[i], attr: own(role, names[i], apart), star: i === star, from: abroad[names[i]] ?? land }));
 /** Three on the bench. They take the place, and the ground, of the man they replace. */
-const reserve = (land: string, roles: Role[], names: string[], abroad: Record<string, string> = {}): Member[] => roles.map((role, i) => ({ role, number: 10 + i, name: names[i], home: [-5, 0], attr: own(role, names[i]), from: abroad[names[i]] ?? land }));
+export const reserve = (land: string, roles: Role[], names: string[], abroad: Record<string, string> = {}, apart = RATINGS): Member[] => roles.map((role, i) => ({ role, number: 10 + i, name: names[i], home: [-5, 0], attr: own(role, names[i], apart), from: abroad[names[i]] ?? land }));
 
 export const BOILERMEN: Squad = {
   club: 'New Sheffield Boilermen', short: 'BOILERMEN', synergy: 'Pack Mentality', might: 0.5, land: 'Britain',

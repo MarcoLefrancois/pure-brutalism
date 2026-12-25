@@ -1,16 +1,18 @@
+import { bankTo, type Bank } from './bank';
 import { SHOW, SLING } from './combos';
 import { skillOf } from './skill';
 import { GUILLOTINE, LINK, costOf, RELAY, SHOWSTOPPER, SLINGSHOT, TRAP, linkFor, linkOf } from './links';
 import { LOOT, PLACES } from './loot';
 import type { Squad, Style } from './squads';
-import { dueling, momentOf, roomOf, gripOf, cannon, onceFor, SYNERGY, ARENA, KEEPER, SLIDE, BREAKERS, SPOTS, SURGE, LOCKDOWN, charged, sealed, GOAL, SHUTTER, SHUTTERS, shutterAcross, shutterShut, heldBy, NO_INPUT, attackDir, pylonRadius, random, paidMan, rivalOf, startOf, type Grudge, type Input, type Kick, type Match, type Player } from './match';
+import { defaultTuning } from './tuning';
+import { dueling, momentOf, roomOf, gripOf, cannon, onceFor, SYNERGY, ARENA, KEEPER, SLIDE, BREAKERS, SPOTS, SURGE, LOCKDOWN, charged, sealed, GOAL, SHUTTER, SHUTTERS, shutterAcross, shutterIn, shutterShut, heldBy, NO_INPUT, attackDir, pylonRadius, random, paidMan, rivalOf, startOf, type Grudge, type Input, type Kick, type Match, type Player } from './match';
 
 const len = (x: number, y: number) => Math.sqrt(x * x + y * y);
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 
 type Plan = Required<Omit<Style, 'trailing' | 'posts'>>;
 /** No style at all: every number leaves the shape exactly where it was. */
-const PLAIN: Plan = { pull: [0.55, 0.22], zone: false, line: 0, press: false, long: 0, once: 0 };
+const PLAIN: Plan = { pull: [0.55, 0.22], zone: false, gates: false, bank: false, line: 0, press: false, long: 0, once: 0 };
 /** One-timers: how often a club with a style goes for one when it is on, and the ticks its man takes to see the pass. */
 const WILL = 0.25, SEES = 6;
 const plans = new WeakMap<Squad, [level: Plan, behind: Plan]>();
@@ -107,6 +109,7 @@ function think(m: Match, p: Player, v: View): Input {
   if (m.phase !== 'play') return go(m, p, Math.min(m.squads[p.team].style?.posts ? startOf(m, p) : p.home[0], -3) * v.dir, p.home[1] * v.dir);
   if (m.ball.owner === p.id) return carry(m, p, v);
   if (m.ball.to === p.id && first(m, p, v)) return { ...NO_INPUT, strike: true };
+  if (m.geometry?.to === p.id) { const at = gather(m, p); if (at) return at; }
   if (p.role === 'Goalkeeper') return keep(m, p, v);
   if (m.bounty && paidMan(m, p)) { const at = stalk(m, p, v, m.bounty); if (at) return at; }
   if (m.grudge && rivalOf(m) === p) { const at = stalk(m, p, v, m.grudge); if (at) return at; }
@@ -128,6 +131,14 @@ function think(m: Match, p: Player, v: View): Input {
   }
   else { const near = support(m, p, v); if (near) return near; }
   return shape(m, p, v);
+}
+
+/** The pass comes to him round by a wall: he goes where it will be, never where it is. Once it has turned, he steps into its path. */
+function gather(m: Match, p: Player): Input | undefined {
+  const g = m.geometry!, b = m.ball, v = len(b.vx, b.vy); if (b.owner >= 0 || b.shooter < 0 || m.players[b.shooter].team !== p.team || v < 4) return undefined;
+  if (g.fresh) return go(m, p, g.x, g.y, len(g.x - p.x, g.y - p.y) > 2);
+  const ux = b.vx / v, uy = b.vy / v, along = (p.x - b.x) * ux + (p.y - b.y) * uy; if (along < -1) return undefined;
+  return go(m, p, clamp(b.x + ux * along, -28, 28), clamp(b.y + uy * along, -15.8, 15.8), true);
 }
 
 /** The pass is for him, near their goal: does he strike it as it comes? One look at each pass, once he has seen it leave. My team-mates wait for my word. */
@@ -219,8 +230,26 @@ function bully(m: Match, p: Player, v: View): Input | undefined {
   return { ...go(m, p, o.x, o.y), strike: true };
 }
 
+/** A club that lives round the shutters. `go`: ticks before one closes when those who wait at it leave; `wait`: how long before that they come. `reach`: metres to the halfway line from which a man on his way anywhere goes through one, `carry` the same with the ball, and `lean` how strongly. `far`: past this, their goal comes first. */
+export const GATE = { go: 42, wait: 200, reach: 12, carry: 14, lean: 1.2, far: 8 };
+/** The nearest shutter he can still make before it closes, going this way. */
+function gateFor(m: Match, p: Player, way: number, reach: number): { y: number } | undefined {
+  const x = p.x * way; if (x > -0.2 || x < -reach) return undefined; let best: { y: number } | undefined, near = reach + 2;
+  SHUTTERS.forEach((s, i) => { const y = clamp(p.y, s.y - SHUTTER.half + 0.9, s.y + SHUTTER.half - 0.9), d = len(x, y - p.y); if (d < near && shutterIn(m, i) >= 6 + d * 7.5) { near = d; best = { y }; } });
+  return best;
+}
+/** Our ball, and he is one of the four on the two lanes: he waits at the door, and leaves as it closes. */
+function door(m: Match, p: Player, v: View): Input | undefined {
+  const i = SHUTTERS.findIndex((s) => Math.abs(p.home[1] * v.dir - s.y) < 1); if (i < 0 || v.carrier!.x * v.dir > GATE.far) return undefined;
+  const { y } = SHUTTERS[i], t = shutterIn(m, i), x = p.x * v.dir, off = Math.abs(p.y - y);
+  if (t > 0 && t <= GATE.go && x < 0.6 && x > -5 && off < SHUTTER.half) return go(m, p, v.dir * 9, clamp(p.y, y - 2, y + 2), true);
+  if (t > GATE.go && t < GATE.wait && x < 3 && x > -14) return go(m, p, -2.6 * v.dir, y + (p.home[0] > 0 ? 1.2 : -1.2), Math.abs(x + 2.6) > 5 || off > 5);
+  return undefined;
+}
+
 /** Formation, stretched toward the ball. Each role bends it in its own way. */
 function shape(m: Match, p: Player, v: View): Input {
+  if (v.plan.gates && v.ours) { const at = door(m, p, v); if (at) return at; }
   const b = m.ball, bx = b.x * v.dir, [hx, hy] = p.home, brain = m.brains[p.id];
   let x = hx * 0.8 + bx * v.plan.pull[0] + (v.ours ? 5 : -5) + v.plan.line, y = hy * v.dir * (v.ours ? 1.1 : 0.8) + b.y * v.plan.pull[1];
   if (v.ours && (p.role === 'Striker' || p.role === 'Playmaker')) {
@@ -246,6 +275,7 @@ function shape(m: Match, p: Player, v: View): Input {
   }
   x = clamp(x, -25, 25); y = clamp(y, -15.5, 15.5);
   const far = len(x * v.dir - p.x, y - p.y);
+  if (v.plan.gates && far > 4 && x * v.dir * p.x < 0) { const way = p.x < 0 ? 1 : -1, g = gateFor(m, p, way, GATE.reach); if (g) return go(m, p, way * 2, g.y, far > 6); }
   return go(m, p, x * v.dir, y, far > 8);
 }
 
@@ -360,9 +390,11 @@ function carry(m: Match, p: Player, v: View): Input {
       const q = breakerFor(m, p, foes >= 2 || mine === 1 ? 21 : 16);
       if (q && lane(v.foes, p.x, p.y, q.x, q.y) > 0.9 && random(m) < will) return aimed(m, p, q.x, q.y, 32, false, true);
     }
-    const pass = bestPass(m, p, v);
+    const pass = bestPass(m, p, v), round = v.plan.bank && !keeper ? bestBank(m, p, v) : undefined;
     // From the corner every pass goes backward and rates too low: any of them beats standing there.
     const need = keeper || brain.cornered > TRAPPED ? -99 : hot && brain.alert ? 0 : press < 3 ? 1 : p.role === 'Playmaker' ? 5.5 : 7.5;
+    if (v.plan.bank && !keeper && !shut && gd < BANK.shot && press < 5) { const at = bankShot(m, p, v, gx); if (at) return at; }
+    if (round && round.value > need + BANK.need && (!pass || pass.lob || round.value > pass.value + BANK.over)) return banked(m, p, round);
     if (pass && pass.value > need) return aimed(m, p, pass.x, pass.y, pass.lob ? 23 : Math.min(34, 21 + pass.d * 0.6), pass.lob, true, v.plan.once ? pass.to : undefined);
     if (keeper && brain.held > 90) return aimed(m, p, p.x + v.dir * 20, p.y > 0 ? 12 : -12, 23, true);
   }
@@ -371,6 +403,7 @@ function carry(m: Match, p: Player, v: View): Input {
   let x = gx * (shut ? 0.55 : 1) - p.x, y = -p.y * 0.7; const n = len(x, y) || 1; x /= n; y /= n;
   const got = heldBy(m, p.team), want = gd > (got ? 13 : 18) && (p.role === 'Playmaker' || got || heldBy(m, p.team ? 0 : 1) >= 2) ? breakerFor(m, p, got === 2 ? CROWN : 20) : undefined;
   if (want) { const d = len(want.x - p.x, want.y - p.y); x = x * 0.7 + ((want.x - p.x) / d) * 0.4; y = y * 0.7 + ((want.y - p.y) / d) * 0.4; }
+  if (v.plan.gates) { const g = gateFor(m, p, v.dir, GATE.carry); if (g) { const qx = v.dir * 2 - p.x, qy = g.y - p.y, d = len(qx, qy) || 1; x = (qx / d) * GATE.lean; y = (qy / d) * GATE.lean; } }
   // An overload within a few strides is picked up on the way.
   const o = m.overload; if (o.spot >= 0 && o.age > -25 && gd > 14) { const qx = -p.x, qy = SPOTS[o.spot].y - p.y, d = len(qx, qy); if (d < 7 && d > 0) { x += (qx / d) * 1.3; y += (qy / d) * 1.3; } }
   const fear = p.role === 'Tank' ? 0.5 : p.role === 'Striker' ? 2 : 1.4;
@@ -380,6 +413,33 @@ function carry(m: Match, p: Player, v: View): Input {
     x += (dx / d) * (fear / (d + 0.6)) * 0.6; y += ((dy === 0 ? 1 : dy) / d) * (fear / (d + 0.6)) * 1.5;
   }
   return go(m, p, clamp(p.x + x * 6, -EDGE.x, EDGE.x), clamp(p.y + y * 6, -EDGE.y, EDGE.y), press > 2.5 || gd < 12);
+}
+
+/** Clubs that play off the walls. `speed`: m/s of the throw. `shot`: metres from goal within which he tries one round by a wall. `clear`: metres an opponent has to be from its path. `shut`: under this, the straight line to a mate counts as closed. `need`, `over`: how much better than nothing, and than the straight pass, it has to be. */
+export const BANK = { speed: 33, shot: 20, clear: 1.2, shut: 2.6, need: -4, over: -2.5 };
+/** Close enough, and the straight way to goal is closed: round by the steel, into the side the keeper leaves. */
+function bankShot(m: Match, p: Player, v: View, gx: number): Input | undefined {
+  const keeper = v.foes.find((o) => o.role === 'Goalkeeper')!, rest = v.foes.filter((o) => o !== keeper); if (lane(rest, p.x, p.y, gx, 0) > 0.8) return undefined;
+  const speed = paceOf(p, 34), way = bankTo(m, p.team, rest, gx, (keeper.y > 0 ? -1 : 1) * 1.9, 0, 0, speed, defaultTuning);
+  return way && way.clear > 0.9 && random(m) < 0.6 ? thrown(m, p, way, speed) : undefined;
+}
+/** The mate best reached round by a wall, among those the straight line does not reach. */
+function bestBank(m: Match, p: Player, v: View): (Bank & { value: number; to: number }) | undefined {
+  let best: ReturnType<typeof bestBank>; const speed = paceOf(p, BANK.speed);
+  for (const o of v.mates) {
+    if (o === p || o.mode !== 'free' || o.role === 'Goalkeeper') continue;
+    const d = len(o.x - p.x, o.y - p.y); if (d < 6 || d > 30 || (lane(v.foes, p.x, p.y, o.x, o.y) >= BANK.shut && shutterAcross(m, p.x, p.y, o.x, o.y, 30) < 0)) continue;
+    const way = bankTo(m, p.team, v.foes, o.x + v.dir * 1.5, o.y, o.vx * 0.6, o.vy * 0.6, speed, defaultTuning); if (!way || way.clear < BANK.clear) continue;
+    const value = (way.x - p.x) * v.dir * 0.35 + Math.min(6, nearest(v.foes, way.x, way.y)) * 0.9 + Math.min(way.clear, 3) * 0.6 + (o.role === 'Striker' ? 1 : 0) - 3;
+    if (!best || value > best.value) best = { ...way, value, to: o.id };
+  }
+  return best;
+}
+const paceOf = (p: Player, speed: number) => speed * (1 + (p.attr.THR - 70) * 0.005);
+const banked = (m: Match, p: Player, w: Bank & { to: number }): Input => thrown(m, p, w, paceOf(p, BANK.speed), w.to);
+function thrown(m: Match, p: Player, w: Bank, speed: number, to?: number): Input {
+  const e = (random(m) + random(m) - 1) * (100 - p.attr.THR) * 0.002, x = w.dx - w.dy * e, y = w.dy + w.dx * e, n = len(x, y);
+  return { ...NO_INPUT, kick: { x: x / n, y: y / n, speed, lob: false, ...(to !== undefined && { bank: { to, x: w.x, y: w.y } }) } };
 }
 
 function bestPass(m: Match, p: Player, v: View): { x: number; y: number; d: number; lob: boolean; value: number; to: number } | undefined {

@@ -6,6 +6,32 @@ What a player can notice, the newest version first. The game reads this file: WH
 - Five lines at most per version, 110 characters at most per line, so that a version fits on a phone.
 - Versions up to 0.4.5 were numbered afterwards, on 2026-12-23: several publications of the same hours share one.
 
+## 0.6.43 · 2026-12-25 · Aetheris Razors
+- An eighth club, in KICK OFF and WATCH: Aetheris Razors, twelve men led by Ren Takahashi, a playmaker.
+- Perfect Geometry: the first wall their throw meets sends the ball back faster, straight as a mirror.
+- Aim a pass at a wall near a free mate: your aim is put right a little. Their own men play it all match long.
+- They play at The Chrome Spire: polished steel, and a giant needle that opens on a goal, with its own siren.
+- The game opens on Takahashi. The season and the BLIND TEST keep their six clubs.
+
+## 0.6.42 · 2026-12-25 · Both fists on the phone
+- On a phone held upright, Kaito Sato is a little smaller on the title screen: both his fists show.
+
+## 0.6.41 · 2026-12-25 · Sato at full sprint
+- Kaito Sato has a new picture on the title screen: at full sprint, one shoulder first.
+
+## 0.6.40 · 2026-12-25 · Kaito Sato on the poster
+- The game opens on Kaito Sato, the star of Shinkuro Phantoms. The star of your season is back right after.
+- WATCH starts with the Boilermen against Shinkuro Phantoms.
+- KICK OFF remembers your club, and always offers Shinkuro Phantoms as the first opponent.
+- The clubs you look at in WATCH no longer change your own club in KICK OFF.
+
+## 0.6.39 · 2026-12-25 · Shinkuro Phantoms
+- A seventh club, in KICK OFF and WATCH: Shinkuro Phantoms, twelve men led by Kaito Sato, a very fast striker.
+- Phantom Step: a man who runs through an open shutter speeds up. Just before it closes, far more.
+- They play at the Neon Circuit Arena: rain on glass, a giant bearing that races on a goal, its own siren.
+- A small bell rings there each time the shutters open. LOCKER ROOM works with them, and against them.
+- The season and the BLIND TEST keep their six clubs. Seasons under way do not change.
+
 ## 0.6.38 · 2026-12-25 · One locker room
 - PICK THE NINE is gone: LOCKER ROOM does it all. Your nine, the bench, the clinic, implants and points.
 - Press a man to choose him, then SWAP, HEAL or IMPLANT. A second press lets him go.
