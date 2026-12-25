@@ -10,6 +10,7 @@ light = lambda f: f @ np.array([.114, .587, .299], np.float32)
 CLUB = {
     'boiler': (None, None, 0, None, (92, 66, 24)), 'anvil': (None, None, 0, None, (26, 24, 88)),
     'iron': ((.24, .93, 1.42), (.36, .46, .52), 150, (.66, .8, .98), (20, 58, 88)), 'night': ((2.0, .5, 1.12), (.62, .38, .52), 130, (1.16, .78, .98), (92, 30, 62)),
+    'neon': ((1.16, .4, 1.82), (.62, .5, .62), 135, (1.0, .74, 1.08), (70, 22, 96)),
     'frost': ((2.7, 2.62, 2.5), (1.1, 1.1, 1.08), 120, (.95, .62, .42), (98, 90, 78)), 'forge': ((.34, 1.16, .92), (.4, .56, .5), 145, (.6, .74, .8), (24, 74, 54)),
 }
 # name, painting, club, centre of the face (fractions of the painting), width of the frame, how far down the frame the face sits

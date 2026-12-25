@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { GATE, aiInputs } from '../src/core/ai';
 import { PLAYABLE, SHINKURO, invited, wordOn } from '../src/core/invited';
 import { NO_INPUT, PHANTOM, SHUTTER, SHUTTERS, createMatch, dashOf, faceOff, shutterIn, step, synergy, type Input, type Match } from '../src/core/match';
@@ -6,6 +6,9 @@ import { play } from '../src/core/session';
 import { ARCHETYPE, CLUBS, FREE, VESPERA, type Attributes } from '../src/core/squads';
 import { ALL } from '../src/core/season';
 import { drawn } from '../src/game/versus';
+
+vi.stubGlobal('matchMedia', () => ({ matches: false }));
+const { bodyOf } = await import('../src/game/sculpt');
 
 const twelve = [...SHINKURO.members, ...SHINKURO.bench!];
 describe('Shinkuro Phantoms', () => {
@@ -19,6 +22,11 @@ describe('Shinkuro Phantoms', () => {
     for (const p of twelve) { expect(Math.max(...own(p)), p.name).toBeLessThanOrEqual(10); expect(Math.min(...own(p)), p.name).toBeLessThan(0); }
     for (const p of SHINKURO.members) if (p.star) expect(sum(p)).toBeGreaterThanOrEqual(10); else expect(Math.abs(sum(p)), p.name).toBeLessThanOrEqual(4); for (const p of SHINKURO.bench!) expect(sum(p), p.name).toBe(-4);
     expect(new Set(twelve.map((p) => JSON.stringify(p.attr))).size).toBe(12);
+  });
+  it('stands on twelve bodies, none of them that of the Vesperan with the same number, and has a portrait of each', () => {
+    const l = twelve.map((p) => bodyOf(p.name!)); expect(l.every(Boolean)).toBe(true); expect(new Set(l.filter((_, i) => twelve[i].name !== 'Sato')).size).toBe(11);
+    const theirs = [...VESPERA.members, ...VESPERA.bench!]; for (const p of twelve) if (!p.star) expect(bodyOf(p.name!), p.name).not.toBe(bodyOf(theirs.find((q) => q.number === p.number)!.name!));
+    const there = Object.keys(import.meta.glob('../public/portraits/shinkuro/*.webp')); for (const p of [...twelve, ...FREE]) expect(there).toContain(`../public/portraits/shinkuro/${p.name!.toLowerCase()}.webp`);
   });
   it('stays out of the season and of the blind test', () => {
     expect(CLUBS).toHaveLength(6); expect(CLUBS as readonly unknown[]).not.toContain(SHINKURO); expect(PLAYABLE.map((_, i) => invited(i))).toEqual([false, false, false, false, false, false, true]);

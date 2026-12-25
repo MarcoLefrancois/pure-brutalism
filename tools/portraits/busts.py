@@ -1,7 +1,8 @@
 """Portraits of the men nobody has painted, taken from their sculpted figures, in the colours of every club they may play for.
 
-uv run --with pillow --with numpy --with opencv-python-headless python tools/portraits/busts.py <folder> [contact sheet]
+uv run --with pillow --with numpy --with opencv-python-headless python tools/portraits/busts.py <folder> [contact sheet or -] [clubs to write, the six when absent]
 then open sheet.html?a=busts&club=<0 to 5>&to=http://127.0.0.1:5299 on the dev server, six times, in a tab 1100 by 1100. It stops by itself after the sixth club. A folder that already holds the pictures is used as it is.
+For one club only, name it, and open the page twice: club=0, whose pictures dye the men without a club, then his own (Shinkuro is club=6).
 Add &boys=1 to the address for the boys who come up when a man grows too old, in a folder of their own: nobody else is touched.
 The Boilermen's portraits are in public/portraits, the others' in a folder of their club. A man with no paint of his own in a club is our portrait of him, dyed with the formulas of portraits.py."""
 import os, re, sys, cv2, numpy as np
@@ -10,7 +11,7 @@ from PIL import Image
 import portraits as P
 OUT = os.path.join(P.PUBLIC, 'portraits'); SIZE = P.SIZE
 # Their paint in portraits.py. Red is that of tools/sculpt/anvil.py: the only portrait of an Anvil painted by hand was red already.
-PAINT = {'boilermen': 'boiler', 'anvil': 'anvil', 'ironport': 'iron', 'vespera': 'night', 'valkyrion': 'frost', 'tarragona': 'forge'}
+PAINT = {'boilermen': 'boiler', 'anvil': 'anvil', 'ironport': 'iron', 'vespera': 'night', 'valkyrion': 'frost', 'tarragona': 'forge', 'shinkuro': 'neon'}
 P.CLUB['anvil'] = ((.42, .38, 1.36), (.40, .42, .52), 135, (.62, .78, 1.06), P.CLUB['anvil'][4])
 STARS = {'mercer', 'morozov', 'reid', 'vance', 'lindqvist', 'cruz'}
 # Without a club, then the man each of the five others may sell.
@@ -36,13 +37,13 @@ def bust(club, name, own=True):
     y, x = np.mgrid[0:SIZE[1], 0:SIZE[0]] / np.array(SIZE[::-1], np.float32)[:, None, None]; glow = np.clip(1 - 1.35 * np.hypot((x - .5) * 1.1, y - .36), 0, 1)[..., None] ** 1.3
     return Image.fromarray((f + (np.array([24, 21, 19]) + np.array(P.CLUB[PAINT[club]][4]) * glow) * (1 - a)).clip(0, 255).astype(np.uint8)[..., ::-1])
 if __name__ == '__main__':
-    os.makedirs(sys.argv[1], exist_ok=True)
+    os.makedirs(sys.argv[1], exist_ok=True); ONLY = sys.argv[3:] or [c for c in PAINT if c != 'shinkuro']
     if not os.listdir(sys.argv[1]):
         s = HTTPServer(('127.0.0.1', 5299), Take); s.clubs = 0; s.timeout = 120
-        while s.clubs < 6: s.handle_request()
-    seen = sorted({tuple(f.split('-')[:2]) for f in os.listdir(sys.argv[1])}); young = not any(n in FREE for _, n in seen); done = [(c, n, bust(c, n)) for c, n in seen if young or (n not in STARS and c != 'boilermen')]
-    done += [(c, n, bust(c, n, False)) for c in PAINT if not young and c != 'boilermen' for n in FREE + list(SOLD) if (c, n) not in seen]; done.sort(key=lambda q: list(PAINT).index(q[0]))
+        while s.clubs < (len({'boilermen', *ONLY})): s.handle_request()
+    seen = sorted({tuple(f.split('-')[:2]) for f in os.listdir(sys.argv[1])}); young = not any(n in FREE for _, n in seen); done = [(c, n, bust(c, n)) for c, n in seen if c in ONLY and (young or (n not in STARS and c != 'boilermen'))]
+    done += [(c, n, bust(c, n, False)) for c in ONLY if not young and c != 'boilermen' for n in FREE + list(SOLD) if (c, n) not in seen]; done.sort(key=lambda q: list(PAINT).index(q[0]))
     for c, n, p in done: to = OUT if c == 'boilermen' else os.path.join(OUT, c); os.makedirs(to, exist_ok=True); p.save(os.path.join(to, n + '.webp'), quality=82, method=6)
     print({c: sum(q[0] == c for q in done) for c in PAINT})
-    if len(sys.argv) > 2:
+    if len(sys.argv) > 2 and sys.argv[2] != '-':
         k = 12; sheet = Image.new('RGB', (205 * k, 245 * -(-len(done) // k))); [sheet.paste(p.resize((200, 240)), (205 * (i % k), 245 * (i // k))) for i, (*_, p) in enumerate(done)]; sheet.save(sys.argv[2], quality=88)
