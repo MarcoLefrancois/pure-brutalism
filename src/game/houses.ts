@@ -1,5 +1,7 @@
 /** The club at home dresses the arena: its light, its floor, its emblem, its boards, its banners, its scarves. Plan, walls and rules never change. */
 export type Club = 'BOILERMEN' | 'ANVIL' | 'IRONPORT' | 'VESPERA' | 'VALKYRION' | 'TARRAGONA';
+/** A club that has a logo, and no arena yet. */
+export type Badge = Club | 'SHINKURO';
 type Words = [text: string, ink: string, paper: string];
 /** What the floor and the far wall are made of. */
 export type Matter = 'plate' | 'concrete' | 'hull' | 'vault' | 'ice' | 'brick';

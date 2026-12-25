@@ -12,13 +12,15 @@ from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
 import numpy as np
-from PIL import Image, ImageFilter
+from PIL import Image, ImageDraw, ImageFilter
 
 SRC, ROOT = Path(sys.argv[1]), Path(__file__).resolve().parents[2]
-CLUBS = {'BOILERMEN': 'boilermen', 'ANVIL': 'anvil', 'IRONPORT': 'Ironport', 'VESPERA': 'vespera', 'VALKYRION': 'valkyrion', 'TARRAGONA': 'tarragona'}
+CLUBS = {'BOILERMEN': 'boilermen', 'ANVIL': 'anvil', 'IRONPORT': 'Ironport', 'VESPERA': 'vespera', 'VALKYRION': 'valkyrion', 'TARRAGONA': 'tarragona', 'SHINKURO': 'shinkuro'}
 N = 512
 # Gaps smaller than this are filled in the plain version. Those of the anvil say nothing at the size of a letter.
 HOLE = {'ANVIL': 3000}
+# The bolt of Shinkuro has three teeth, a blur at the size of a letter. The plain drawing has this one, with a single tooth: x y in the picture, out of 1000.
+BOLT = [(545, 110), (370, 530), (488, 508), (455, 890), (632, 446), (515, 468)]
 
 
 def grow(m: np.ndarray, r: float) -> np.ndarray:
@@ -99,6 +101,11 @@ def club_of(pair: tuple[str, str]) -> str:
     grey = np.asarray(Image.open(SRC / f'{name}_mono.jpeg').convert('L').resize((N, N), Image.LANCZOS)); ink = clean(grey < 128, 14, 60)
     ys, xs = np.nonzero(ink); box = ((xs.min() + xs.max() + 1) / 2, (ys.min() + ys.max() + 1) / 2, 1000 / max(np.ptp(xs) + 1, np.ptp(ys) + 1))
     r = 5.5; plain = clean(~grow(~grow(np.pad(ink, 12), r), r)[12:-12, 12:-12], HOLE.get(club, 420), 300)
+    if club == 'SHINKURO':
+        halves = ink.copy()
+        for px, _ in spots(ink):
+            if abs(px[:, 1].mean() / N - 0.5) < 0.1: halves[px[:, 0], px[:, 1]] = False
+        bolt = Image.new('1', (N, N)); ImageDraw.Draw(bolt).polygon([(x * N / 1000, y * N / 1000) for x, y in BOLT], fill=1); plain = halves | np.asarray(bolt)
     fine, small = write(ink, 0.55, box), write(plain, 1.1, box); line = (f"  {club}: {{\n    fine: '{fine}',\n    plain: '{small}',\n  }},")
 
     # The painting: everything the drawing encloses, and its black line, in front of nothing.
@@ -117,4 +124,4 @@ def club_of(pair: tuple[str, str]) -> str:
 if __name__ == '__main__':
     with ProcessPoolExecutor(6) as pool: lines = list(pool.map(club_of, CLUBS.items()))
     (ROOT / 'public/logos').mkdir(exist_ok=True)
-    (ROOT / 'src/game/emblems.ts').write_text("import type { Club } from './houses';\n/** Marco's logos as outlines, traced by tools/logos/trace.py: do not edit by hand. Lines are parted by `|`, points run x y x y, a logo is 1000 wide or tall round its middle. */\nexport interface Emblem { /** Every rivet: the floor, the boards. */ fine: string; /** For the size of a letter: the shape and its wide gaps only. */ plain: string }\nexport const EMBLEMS: Record<Club, Emblem> = {\n" + '\n'.join(lines) + '\n};\n', encoding='utf8', newline='\n')
+    (ROOT / 'src/game/emblems.ts').write_text("import type { Badge } from './houses';\n/** Marco's logos as outlines, traced by tools/logos/trace.py: do not edit by hand. Lines are parted by `|`, points run x y x y, a logo is 1000 wide or tall round its middle. */\nexport interface Emblem { /** Every rivet: the floor, the boards. */ fine: string; /** For the size of a letter: the shape and its wide gaps only. */ plain: string }\nexport const EMBLEMS: Record<Badge, Emblem> = {\n" + '\n'.join(lines) + '\n};\n', encoding='utf8', newline='\n')

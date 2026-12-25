@@ -19,6 +19,7 @@ const ROWS: Row[] = [
   ['tick', 'Redone', "Last five seconds", "New: a press slams down every second, from 5 to 1, then the buzzer.", (s) => { for (let i = 0; i < 5; i++) setTimeout(() => s.second(5 - i), i * 1000); setTimeout(() => s.clock(true), 5000); }, 7, "redo"],
   ['injury', 'Redone', "Injury", "Something breaks, the crowd groans, and only the crane is left.", (s) => { s.place('BOILERMEN'); s.injury(); }, 4.6, "it's bad"],
   ['rally', 'Redone', "Pack Mentality", "The drums in the stands, then an “oh” from the whole crowd.", (s) => s.rally(), 3.6, "I want a real drum sound"],
+  ['dash', 'Shinkuro', "Phantom Step", "A man goes through a shutter just before it closes.", (s) => s.dash(1), 1.2],
   ['shot', 'Redone', "Shot or pass", "A piston spits out a cannonball: the click, the air, the mass leaving, its wake.", (s) => s.shot(false), 0.8, "does not say what is happening, not right"],
   ['lob', 'Redone', "Lob", "A softer push, then a breath that rises with the ball.", (s) => s.shot(true), 1.2, "does not say what is happening"],
   ['pickup', 'Redone', "Catch", "Steel stopped dead by a glove, then the fingers closing.", (s) => s.pickup(0.8), 0.6, "not heavy enough"],

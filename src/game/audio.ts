@@ -201,6 +201,8 @@ export class Sound {
   /** The throw: a cable let go, and a body cutting the air. */
   hurl(near: number): void { if (!this.ctx || near < 0.08) return; this.hit('sling', 0.66 * near); this.cheer(0.13 * near, 0.7); }
   /** Broken Link: a chain parts, and the air goes out of the stand. */
+  /** Through a shutter as it closes: the sling, short and high. */
+  dash(near: number): void { if (near >= 0.08) this.hit('sling', 0.5 * near, { rate: 1.45, take: 0 }); }
   snapped(near: number): void {
     if (!this.ctx || near < 0.08) return; const out = this.stone(760, 0.6 * this.weight, 0.5);
     this.thud(2000, 1.1 * near, 0.03, out); for (const [i, at] of [0.05, 0.11, 0.2].entries()) this.voice('triangle', 250 - i * 45, 120, 0.4 * near, 0.08, out, 0.002, at);

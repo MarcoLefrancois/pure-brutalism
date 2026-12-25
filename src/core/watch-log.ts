@@ -1,6 +1,6 @@
 import { ARENA, createMatch, faceOff, type Input, type Match } from './match';
 import { play } from './session';
-import { CLUBS } from './squads';
+import { PLAYABLE } from './invited';
 import { count, rows, tally, type Tally } from './tally';
 import { defaultTuning, type Tuning } from './tuning';
 
@@ -58,7 +58,7 @@ export class Watcher {
 }
 /** The same match again, up to the same step. Only the build that played it gives it back. */
 export function rerun(e: Entry): Entry {
-  const [a, b] = e.clubs.map((s) => CLUBS.find((c) => c.short === s)!), m = faceOff(createMatch(e.seed, [a, b])), w = new Watcher(m), t = { ...defaultTuning, ...e.tuning };
+  const [a, b] = e.clubs.map((s) => PLAYABLE.find((c) => c.short === s)!), m = faceOff(createMatch(e.seed, [a, b])), w = new Watcher(m), t = { ...defaultTuning, ...e.tuning };
   while (w.steps < e.steps) w.see(play(m, undefined, false, t)); return w.entry(e.at, e.build, e.seed, t);
 }
 
@@ -66,7 +66,7 @@ export interface Sum { played: number; won: number; drawn: number; lost: number;
 export interface Fixture { clubs: [string, string]; played: number; won: [number, number]; drawn: number; points: [number, number] }
 /** Averages per match, for every club, and each pair of clubs whichever stood first. Matches left before the end do not count. */
 export function totals(log: readonly Entry[]): { clubs: [string, Sum][]; fixtures: Fixture[] } {
-  const clubs = new Map<string, Sum>(), fixtures = new Map<string, Fixture>(), order = CLUBS.map((c) => c.short as string);
+  const clubs = new Map<string, Sum>(), fixtures = new Map<string, Fixture>(), order = PLAYABLE.map((c) => c.short as string);
   for (const e of log) {
     if (!e.over) continue;
     e.clubs.forEach((name, i) => {
