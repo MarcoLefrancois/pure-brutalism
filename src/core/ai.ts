@@ -5,7 +5,7 @@ import { GUILLOTINE, LINK, costOf, RELAY, SHOWSTOPPER, SLINGSHOT, TRAP, linkFor,
 import { LOOT, PLACES } from './loot';
 import type { Squad, Style } from './squads';
 import { defaultTuning } from './tuning';
-import { dueling, momentOf, roomOf, gripOf, cannon, onceFor, SYNERGY, ARENA, KEEPER, SLIDE, BREAKERS, SPOTS, SURGE, LOCKDOWN, charged, sealed, GOAL, SHUTTER, SHUTTERS, shutterAcross, shutterIn, shutterShut, heldBy, NO_INPUT, attackDir, pylonRadius, random, paidMan, rivalOf, startOf, type Grudge, type Input, type Kick, type Match, type Player } from './match';
+import { raging, dueling, momentOf, roomOf, gripOf, cannon, onceFor, SYNERGY, ARENA, KEEPER, SLIDE, BREAKERS, SPOTS, SURGE, LOCKDOWN, charged, sealed, GOAL, SHUTTER, SHUTTERS, shutterAcross, shutterIn, shutterShut, heldBy, NO_INPUT, attackDir, pylonRadius, random, paidMan, rivalOf, startOf, type Grudge, type Input, type Kick, type Match, type Player } from './match';
 
 const len = (x: number, y: number) => Math.sqrt(x * x + y * y);
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
@@ -28,7 +28,7 @@ interface View { dir: 1 | -1; plan: Plan; mates: Player[]; foes: Player[]; carri
   /** Close to our goal, one more player stands in the line of the shot. */
   guard: number; gx: number; gy: number;
   /** Who goes for the overload on the floor. */
-  fetch: number; /** Who goes for the coin, and for the armour. */ grab: { id: number; x: number; y: number }[] }
+  fetch: number; /** While they rage: whose man is whose, two on one at the most. */ hunts?: Map<number, Player>; /** Who goes for the coin, and for the armour. */ grab: { id: number; x: number; y: number }[] }
 
 function look(m: Match, team: 0 | 1): View {
   const mates = m.players.filter((p) => p.team === team), foes = m.players.filter((p) => p.team !== team);
@@ -59,7 +59,8 @@ function look(m: Match, team: 0 | 1): View {
     for (const p of mates) { const d = len(p.x - x, p.y - y) - (p.role === 'Playmaker' ? 4 : 0) - (i && p.role === 'Tank' ? 2 : 0); if (p.role !== 'Goalkeeper' && p.mode === 'free' && (!i || p.piece === undefined) && p !== carrier && p.id !== first && p.id !== second && p.id !== guard && p.id !== fetch && d < near) { near = d; id = p.id; } }
     if (id >= 0) grab.push({ id, x, y });
   });
-  return { dir, plan: planOf(m, team), mates, foes, carrier, ours, first, second, bx, by, guard, gx, gy, fetch, grab };
+  const hunts = raging(m, team) ? share(m, mates, foes, carrier) : undefined;
+  return { hunts, dir, plan: planOf(m, team), mates, foes, carrier, ours, first, second, bx, by, guard, gx, gy, fetch, grab };
 }
 
 /** Inputs for every simulated player. The human's slot is filled by the caller. */
@@ -111,6 +112,7 @@ function think(m: Match, p: Player, v: View): Input {
   if (m.ball.to === p.id && first(m, p, v)) return { ...NO_INPUT, strike: true };
   if (m.geometry?.to === p.id) { const at = gather(m, p); if (at) return at; }
   if (p.role === 'Goalkeeper') return keep(m, p, v);
+  if (v.hunts) { const at = rage(m, p, v); if (at) return at; }
   if (m.bounty && paidMan(m, p)) { const at = stalk(m, p, v, m.bounty); if (at) return at; }
   if (m.grudge && rivalOf(m) === p) { const at = stalk(m, p, v, m.grudge); if (at) return at; }
   if (p.id === v.fetch) return go(m, p, 0, SPOTS[m.overload.spot].y, true);
@@ -180,6 +182,24 @@ function stalk(m: Match, p: Player, v: View, g: Grudge): Input | undefined {
   }
   // The carrier keeps his moment to look up, whoever is coming.
   if (d < 3.4 && p.strikeHeld === 0 && (m.ball.owner !== o.id || m.brains[o.id].held > 20 + skill.grace)) brain.windup = 13 + skill.tell;
+  return run;
+}
+/** A whole club in a rage. `grab`: metres from which a man still picks up a ball that is nobody's. `rest`: ticks between two lunges, so one blow each in a rage.
+ * Measured on 2026-12-25: with a lunge every 70 ticks they won 99 matches in a hundred and had nine men carried off in each. */
+export const RAGE = { grab: 2, rest: 480 };
+/** To each the nearest man on his feet, two on one at the most. Not the keeper, neither theirs nor ours, nor the one the person controls. */
+function share(m: Match, mates: Player[], foes: Player[], carrier?: Player): Map<number, Player> {
+  const on = new Map<number, Player>(), taken = new Map<number, number>(), up = foes.filter((q) => q.role !== 'Goalkeeper' && !q.out && q.mode !== 'down' && q.mode !== 'air');
+  const pairs = mates.filter((p) => p.role !== 'Goalkeeper' && !p.out && p.mode === 'free' && p !== carrier && p.id !== m.active).flatMap((p) => up.map((q) => ({ p, q, d: len(q.x - p.x, q.y - p.y) }))).sort((a, b) => a.d - b.d || a.p.id - b.p.id || a.q.id - b.q.id);
+  for (const { p, q } of pairs) if (!on.has(p.id) && (taken.get(q.id) ?? 0) < 2) { on.set(p.id, q); taken.set(q.id, (taken.get(q.id) ?? 0) + 1); }
+  return on;
+}
+/** He runs at his man, ball or no ball, and gives the same warning as anybody before the blow. */
+function rage(m: Match, p: Player, v: View): Input | undefined {
+  const o = v.hunts!.get(p.id), brain = m.brains[p.id]; if (!v.carrier && len(m.ball.x - p.x, m.ball.y - p.y) < RAGE.grab) return go(m, p, v.bx, v.by, true); if (!o) return undefined;
+  const d = len(o.x - p.x, o.y - p.y), lead = Math.min(0.35, d / 30), run = go(m, p, o.x + o.vx * lead, o.y + o.vy * lead, true), skill = skillOf(m, p);
+  if (brain.windup > 0) { if (--brain.windup === 0) { brain.cooldown = RAGE.rest; return { ...run, strike: true }; } return m.active === o.id ? { ...run, x: run.x * 0.5, y: run.y * 0.5, sprint: false } : run; }
+  if (d < 3.4 && brain.cooldown === 0 && p.strikeHeld === 0 && (m.ball.owner !== o.id || m.brains[o.id].held > 20 + skill.grace)) brain.windup = (m.active === o.id ? 13 : 9) + skill.tell;
   return run;
 }
 const nearestMan = (l: Player[], p: Player) => l.filter((q) => q.role !== 'Goalkeeper' && !q.out && q.mode === 'free').reduce<Player | undefined>((b, q) => (b && len(b.x - p.x, b.y - p.y) <= len(q.x - p.x, q.y - p.y) ? b : q), undefined);

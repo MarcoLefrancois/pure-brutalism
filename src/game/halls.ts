@@ -188,5 +188,5 @@ const spire: Build = (w) => {
   return w.done((dt, clock) => { goal = Math.max(0, goal - dt); open += ((goal > 0 ? 1 : 0) - open) * Math.min(1, dt * (goal > 0 ? 7 : 1.6)); if (open < 0.001) open = 0; pose(clock); }, (what) => { if (what === 'goal') goal = 3.2; });
 };
 
-const RAISED: Record<Club, Build> = { BOILERMEN: boiler, ANVIL: hammer, IRONPORT: ship, VESPERA: vault, VALKYRION: frost, TARRAGONA: foundry, SHINKURO: bearing, AETHERIS: spire };
+const RAISED: Record<Club, Build> = { BOILERMEN: boiler, ANVIL: hammer, IRONPORT: ship, VESPERA: vault, VALKYRION: frost, TARRAGONA: foundry, SHINKURO: bearing, AETHERIS: spire, /* Until its own is built. */ CINDERFALL: foundry };
 export const raise = (club: Club, fire: THREE.MeshBasicMaterial[]): Hall => RAISED[club](new Works(fire));

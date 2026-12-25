@@ -29,7 +29,7 @@ describe('Shinkuro Phantoms', () => {
     const there = Object.keys(import.meta.glob('../public/portraits/**/*.webp')); for (const p of [...twelve, ...FREE]) expect(there).toContain(`../public${face(p.name!, 6).slice(1)}`);
   });
   it('stays out of the season and of the blind test', () => {
-    expect(CLUBS).toHaveLength(6); expect(CLUBS as readonly unknown[]).not.toContain(SHINKURO); expect(PLAYABLE.map((_, i) => invited(i))).toEqual([false, false, false, false, false, false, true, true]);
+    expect(CLUBS).toHaveLength(6); expect(CLUBS as readonly unknown[]).not.toContain(SHINKURO); expect(PLAYABLE.map((_, i) => invited(i))).toEqual([false, false, false, false, false, false, true, true, true]);
     expect(ALL).toEqual([0, 1, 2, 3, 4, 5]);
     for (let i = 0; i < 200; i++) for (const c of drawn([0, 1], () => i / 200, CLUBS.length)) expect(c).toBeLessThan(6);
     expect(Array.from({ length: 200 }, (_, i) => drawn([0, 1], () => i / 200)).some((p) => p.includes(6))).toBe(true);

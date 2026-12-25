@@ -64,6 +64,7 @@ const ROWS: Row[] = [
   ['faceoff', 'Goals and clock', "Restart", "Play! A short buzzer, the latch opens, the ball is out.", (s) => s.clock(false), 1.4],
   ['rally', 'The crowd', "Pack Mentality", "The drums in the stands, then an “oh” from the whole crowd.", (s) => s.rally(), 3.6],
   ['packed', 'The crowd', "The stand rises", "On a great night, the whole stand roars.", (s) => s.packed(), 3.6],
+  ['meltdown', 'In the game', "Meltdown", "Cinderfall boils over: a heavy press, steam, and the drums behind.", (s) => s.meltdown(), 2.6],
   ['dash', 'The arena', "Phantom Step", "A man goes through a shutter just before it closes.", (s) => s.dash(1), 1.2, true],
   ['shock', 'Overloads and prizes', "The arc of Surge", "The charged ball tears through an opponent.", (s) => s.shock(1), 1.6],
   ['sparks', 'Overloads and prizes', "Sparks", "The charged ball crackles, again and again.", (s) => { for (let i = 0; i < 8; i++) setTimeout(() => s.spark(1), i * 90); }, 1],
