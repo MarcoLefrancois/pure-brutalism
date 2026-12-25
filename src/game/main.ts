@@ -213,7 +213,7 @@ function onEvent(e: GameEvent): void {
   switch (e.type) {
     case 'tackle': {
       const near = Math.max(0, 1 - Math.hypot(e.x - focus.x, e.y - focus.z) / 34), mine = e.by === match.active || e.victim === match.active;
-      const big = e.frozen || mine; sound.tackle(e.heavy, e.power, big ? 1 : near * 0.55);
+      const big = e.frozen || mine; sound.tackle(e.heavy, e.power, big ? 1 : near * 0.55); if (e.heavy && (big || near > 0.4)) music.duck();
       hurt[e.victim] = e.heavy ? 1 : 0.55; stage.crowd.excite(e.heavy ? 0.55 : 0.2);
       // The great knock-outs: the Guillotine, or a full charge that takes the ball. Only where the person is looking.
       const jaws = match.events.some((q) => q.type === 'link' && q.kind === 1 && q.move === 'made');
@@ -246,7 +246,7 @@ function onEvent(e: GameEvent): void {
     case 'link': {
       const n = nearby(e.x, e.y), mine = e.a === match.active || e.b === match.active, loud = mine ? 1 : n;
       if (e.move === 'start') { sound.link(e.kind, loud); wake[e.a] = wake[e.b] = 0.62; if (mine) controls.rumble(0.1, 0.6, 90); }
-      if (e.move === 'made') { sound.linked(e.kind, loud); stage.crowd.excite([1.2, 1.7, 1.5, 1.4, 2.1][e.kind]); notice(e.team, MOVES[e.kind]);
+      if (e.move === 'made') { sound.linked(e.kind, loud); music.duck(); stage.crowd.excite([1.2, 1.7, 1.5, 1.4, 2.1][e.kind]); notice(e.team, MOVES[e.kind]);
         if (e.kind === SLINGSHOT) { stage.dust(e.x, e.y, 2.6); stage.crack(e.x, e.y, 2.2); debris.burst(e.x, 0.1, e.y, 24, 6, 0x8b8680, 0.14); trauma = Math.min(1, trauma + 0.5 * loud); if (mine) controls.rumble(0.8, 0.3, 240); }
         if (e.kind === TRAP) { stage.dust(e.x, e.y, 2); debris.burst(e.x, 1.2, e.y, 26, 7, SIDES[e.team], 0.1); trauma = Math.min(1, trauma + 0.55 * loud); if (mine) controls.rumble(0.9, 0.5, 260); }
         if (e.kind === SHOWSTOPPER) { blaze = 1; blazeOf = e.team; debris.burst(e.x, 1, e.y, 34, 9, COLORS.amber, 0.11); trauma = Math.min(1, trauma + 0.4 * loud); if (mine) controls.rumble(0.7, 0.7, 220); }
@@ -554,7 +554,7 @@ const BEHIND = 32, listed = () => (screens.staged ? screens.now !== 'rival' : pa
 function frame(t: number): void {
   requestAnimationFrame(frame); pacer.beat(t - shown0); shown0 = t;
   // A list answers at every refresh, image or not: a press between two images would be lost.
-  music.pause(paused); if (screens.now === 'match') music.mix(layersOf(match, tuning.goalPoints)); menuPad(t); if (stage.busy || (listed() && t - last < BEHIND)) return;
+  music.pause(paused); if (screens.now === 'match') { music.mix(layersOf(match, tuning.goalPoints)); music.follow(match.phase); } menuPad(t); if (stage.busy || (listed() && t - last < BEHIND)) return;
   const ms = last ? t - last : 16.7, dt = Math.min(ms / 1000, 0.1); last = t;
   if (meter.frame(t, ms)) $('fps').textContent = `${meter.fps} fps · worst ${meter.worstMs} ms`;
   $('lost').hidden = !stage.lost;

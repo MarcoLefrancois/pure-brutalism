@@ -1,4 +1,4 @@
-import type { Match } from '../core/match';
+import type { Match, Phase } from '../core/match';
 
 /** `files`: one, or several layers that turn together. `from` and `lasts`, in seconds: the loop, a little inside the file, away from the silence a compressor adds at both ends. `level`: against the volume of SETTINGS. */
 export interface Song { files: readonly string[]; from: number; lasts: number; level: number; /** Played once, before the first turn. */ opens?: true }
@@ -19,6 +19,10 @@ export function layersOf(m: Pick<Match, 'phase' | 'half' | 'clock' | 'score'>, g
   const [a, b] = m.score; if (m.phase === 'half') return [true, false, false]; if (m.half === 3) return [true, true, true];
   return [true, a + b > 0 && Math.abs(a - b) <= goal, m.half === 2 && m.clock <= LAST * 60];
 }
+/** An injury silences the music until the ball is back in play: the walk back to the kick-off is still part of it. */
+export const stillOf = (was: boolean, phase: Phase): boolean => phase === 'injury' || (was && phase === 'kickoff');
+/** Under a big blow the music drops by 6 dB at once, and is back in a third of a second. */
+export const DIP = { to: 0.5, down: 0.01, back: 1 / 3 };
 /** Seconds for a layer to come in, and to leave. */
 export const FADE = { in: 1, out: 3 };
 
@@ -34,18 +38,23 @@ export const flip = (now: number, before: number): number => (now > 0 ? 0 : befo
 
 /** Music has its own way out: through the compressor of the sounds, it would push the blows down. A missing file is a silent game, nothing more. */
 export class Music {
-  private volume = 0.6; private wanted?: Tune; private away = false; private held = false; private opened = false; private loading = false;
-  private readonly out: GainNode; private on: readonly boolean[] = [true];
+  private volume = 0.6; private wanted?: Tune; private away = false; private held = false; private still = false; private opened = false; private loading = false;
+  private readonly out: GainNode; /** Between the songs and the way out: it dips under a blow, whatever the level. */ private readonly dip: GainNode; private on: readonly boolean[] = [true];
   private song?: { of: Tune; buffers: (AudioBuffer | undefined)[] }; private now?: { of: Tune; sources: AudioBufferSourceNode[]; layers: (GainNode | undefined)[]; gain: GainNode; since: number };
-  constructor(private readonly ctx: BaseAudioContext, /** The sounds come first. */ private readonly after: Promise<unknown>) { this.out = ctx.createGain(); this.out.gain.value = this.volume; this.out.connect(ctx.destination); }
+  constructor(private readonly ctx: BaseAudioContext, /** The sounds come first. */ private readonly after: Promise<unknown>) { this.out = ctx.createGain(); this.out.gain.value = this.volume; this.out.connect(ctx.destination); this.dip = ctx.createGain(); this.dip.connect(this.out); }
 
   /** The song of the moment, or none. What was playing leaves in `fade` seconds. The browser holds it all until the first key or click. */
-  play(tune: Tune | undefined, fade = 1): void { this.wanted = tune; this.settle(fade); }
+  play(tune: Tune | undefined, fade = 1): void { this.wanted = tune; if (this.still) { this.still = false; this.level(); } this.settle(fade); }
   setVolume(v: number): void { this.volume = v; this.level(); this.settle(); }
   /** The window is behind another one. */
   hide(away: boolean): void { this.away = away; this.level(); }
   /** The match is paused: half as loud. Asked at every image. */
   pause(held: boolean): void { if (held !== this.held) { this.held = held; this.level(); } }
+
+  /** What the match goes through. Asked at every image. */
+  follow(phase: Phase): void { const s = stillOf(this.still, phase); if (s !== this.still) { this.still = s; this.level(); } }
+  /** A big tackle, or a Link-Up Move that comes off. */
+  duck(): void { const g = this.dip.gain, t = this.ctx.currentTime, now = g.value; g.cancelScheduledValues(t); g.setValueAtTime(now, t); g.linearRampToValueAtTime(DIP.to, t + DIP.down); g.linearRampToValueAtTime(1, t + DIP.down + DIP.back); }
 
   /** The layers that are heard. All of them turn, heard or not, so that none can come in beside the beat. Asked at every image. */
   mix(on: readonly boolean[]): void {
@@ -54,7 +63,7 @@ export class Music {
     this.now?.layers.forEach((g, i) => { if (!!on[i] !== !!was[i]) g?.gain.setTargetAtTime(on[i] ? 1 : 0, this.ctx.currentTime, (on[i] ? FADE.in : FADE.out) / 3); });
   }
 
-  private level(): void { this.out.gain.setTargetAtTime(this.away ? 0 : this.volume * (this.held ? 0.5 : 1), this.ctx.currentTime, 0.05); }
+  private level(): void { this.out.gain.setTargetAtTime(this.away || this.still ? 0 : this.volume * (this.held ? 0.5 : 1), this.ctx.currentTime, 0.05); }
   private settle(fade = 1): void {
     const want = this.volume > 0 ? this.wanted : undefined, n = this.now, t = this.ctx.currentTime;
     if (n && n.of !== want) { if (n.of === 'title' && t - n.since > 2) this.opened = true; this.now = undefined; n.gain.gain.setTargetAtTime(0, t, fade / 5); for (const s of n.sources) s.stop(t + fade * 1.2); }
@@ -73,7 +82,7 @@ export class Music {
   }
   /** The voice opens the game once; coming back from a match finds the loop. */
   private start({ of, buffers }: { of: Tune; buffers: (AudioBuffer | undefined)[] }): void {
-    const song: Song = SONGS[of], gain = this.ctx.createGain(), sources: AudioBufferSourceNode[] = [], at = this.ctx.currentTime + 0.02; gain.gain.value = song.level; gain.connect(this.out);
+    const song: Song = SONGS[of], gain = this.ctx.createGain(), sources: AudioBufferSourceNode[] = [], at = this.ctx.currentTime + 0.02; gain.gain.value = song.level; gain.connect(this.dip);
     const layers = buffers.map((buffer, i) => {
       if (!buffer) return undefined; const source = this.ctx.createBufferSource(), layer = this.ctx.createGain(); source.buffer = buffer; source.loop = true; source.loopStart = song.from; source.loopEnd = song.from + song.lasts; layer.gain.value = i === 0 || this.on[i] ? 1 : 0;
       source.connect(layer).connect(gain); source.start(at, song.opens && !this.opened ? 0 : song.from); sources.push(source); return layer;
