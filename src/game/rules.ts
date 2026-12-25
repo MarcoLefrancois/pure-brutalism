@@ -16,6 +16,7 @@ export function rules(t: Tuning = defaultTuning): Rules {
       { worth: t.pylonPoints, name: 'Pylon', how: 'Hit one with the ball, until it breaks' },
     ],
     more: [
+      { name: 'The drop', says: 'Every kickoff is a duel. Press SHOOT when the ring closes on the ball. The closest to the moment sends it where he steers.' },
       { name: 'Breakers', says: `Three on the walls. Hit them with the ball: with two lit all your points count ×${MULTIPLIER[2]}, with three ×${MULTIPLIER[3]}. They go out after ${secs(BREAKER.holds)} seconds.` },
       { name: 'Shutters', says: 'Steel walls rise on the halfway line when their lamps flash. Go around, or hold PASS until the ball goes over.' },
       { name: 'Overloads', says: `Step on the lit hatch at halfway for ${secs(OVERLOAD.lasts)} seconds of power. ${lock} shuts your goal. ${surge} makes the ball stun an opponent. ${weight} slows them all.` },

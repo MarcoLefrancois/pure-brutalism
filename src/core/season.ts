@@ -1,4 +1,4 @@
-import { createMatch, type Grudge, type Match, type Mood } from './match';
+import { createMatch, faceOff, type Grudge, type Match, type Mood } from './match';
 import { play } from './session';
 import { OPENING, bill, crew, honest, known, opened, paid, payroll, spend, stay, type Buy } from './purse';
 import { chemistry } from './bond';
@@ -159,7 +159,7 @@ export function follow(l: Sheet, m: Match): void {
 }
 export interface Bout { seed: number; squads: [Squad, Squad]; mood?: Mood; grudge?: Grudge; /** Paid for by my club. */ bounty?: Grudge; golden?: boolean; /** Armour on the floor, and coins when true. Nothing at all when absent. */ coins?: boolean }
 /** Another seed for a match somebody plays: only a simulated one has to come out the same twice. */
-export function kickOff(b: Bout, seed = b.seed): Match { const m = createMatch(seed, b.squads); m.mood = b.mood; m.grudge = b.grudge && { ...b.grudge }; if (b.bounty) m.bounty = { ...b.bounty }; m.golden = b.golden; if (b.coins !== undefined) m.loot = stock(b.coins); return m; }
+export function kickOff(b: Bout, seed = b.seed): Match { const m = faceOff(createMatch(seed, b.squads)); m.mood = b.mood; m.grudge = b.grudge && { ...b.grudge }; if (b.bounty) m.bounty = { ...b.bounty }; m.golden = b.golden; if (b.coins !== undefined) m.loot = stock(b.coins); return m; }
 /** A whole match nobody plays, with the engine of all the others. */
 export function simulate(b: Bout): Sheet { const m = kickOff(b), l = sheet(); while (m.phase !== 'over') { play(m); follow(l, m); } return l; }
 export function bout(s: Season, n: number): Bout {

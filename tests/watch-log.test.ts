@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { createMatch, NO_INPUT, type Match } from '../src/core/match';
+import { createMatch, faceOff, NO_INPUT, type Match } from '../src/core/match';
 import { play } from '../src/core/session';
 import { CLUBS } from '../src/core/squads';
 import { defaultTuning } from '../src/core/tuning';
 import { LIMITS, rerun, totals, Watcher, type Entry } from '../src/core/watch-log';
 
 const AT = '2026-12-23T12:00:00.000Z';
-const watch = (seed: number, a = 0, b = 1, t = defaultTuning) => { const m = createMatch(seed, [CLUBS[a], CLUBS[b]]), w = new Watcher(m); while (m.phase !== 'over') w.see(play(m, undefined, false, t)); return w.entry(AT, 'abc', seed, t); };
+const watch = (seed: number, a = 0, b = 1, t = defaultTuning) => { const m = faceOff(createMatch(seed, [CLUBS[a], CLUBS[b]])), w = new Watcher(m); while (m.phase !== 'over') w.see(play(m, undefined, false, t)); return w.entry(AT, 'abc', seed, t); };
 /** A match frozen in play, where only what `each` does happens. */
 const broken = (ticks: number, each: (m: Match) => void, push = false) => {
   const m = createMatch(3); m.phase = 'play'; const w = new Watcher(m); let i = 0;

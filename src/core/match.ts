@@ -125,6 +125,10 @@ export type GameEvent =
   | { type: 'shot'; x: number; y: number; lob: boolean; by: number; speed: number; /** Struck as it came. */ once?: true }
   /** He is told to strike the pass as it comes. */
   | { type: 'call'; by: number }
+  /** The duel at the drop. `swing`: he has used his press, `off` ticks from the right moment, `miss` when far too early. `won`: `by` strikes it. `loose`: nobody has it. */
+  | { type: 'drop'; move: 'swing'; team: 0 | 1; by: number; off: number; miss: boolean }
+  | { type: 'drop'; move: 'won'; team: 0 | 1; by: number; off: number }
+  | { type: 'drop'; move: 'loose' }
   | { type: 'pickup'; by: number; speed: number }
   | { type: 'slide'; by: number; x: number; y: number }
   | { type: 'trip'; by: number; victim: number; x: number; y: number; dx: number; dy: number; stripped: boolean; clean: boolean; frozen: boolean }
@@ -169,7 +173,11 @@ export interface Match {
   mood?: Mood;
   /** Credits and armour on the floor. Absent in an ordinary match. */
   loot?: Loot;
+  /** The duel for the ball, at every kickoff. Absent, the ball just hops and the figures decide who is near it. */
+  drop?: Drop;
 }
+/** `men`: who faces off, by team. `at`: ticks since they lined up. `press`: how far from the right moment each one struck, once he has. `held`: his button is still down. `nerve`: how a simulated man will do this time, -1 far too early to 1 far too late. */
+export interface Drop { men: [number, number]; at: number; press: [number | undefined, number | undefined]; held: [boolean, boolean]; nerve: [number, number] }
 /** `breath` and `link`: how fast the side of the crowd gets its breath back, and what a Link-Up costs it. `team`: that side, 0 unless told. `risk`: added to every injury roll, both clubs. */
 export interface Mood { breath: number; link: number; risk: number; team?: 0 | 1; /** How much farther its Link-Ups reach. */ room?: number }
 
@@ -260,8 +268,63 @@ function kickoff(m: Match, keep = false): void {
   }
   m.ball = { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, owner: -1, shooter: -1, aftertouch: 0, chain: 0 };
   if (!keep) { m.breakers = [-1, -1, -1]; m.springs = [0, 0, 0]; m.gate = 0; m.overload = { kind: 0, spot: -1, age: 0, wait: OVERLOAD.first }; m.power = [[0, 0, 0], [0, 0, 0]]; }
-  m.phase = 'kickoff'; m.timer = 75;
+  m.phase = 'kickoff'; m.timer = 75; if (m.drop) lineUp(m);
 }
+
+/**
+ * The duel at the drop. `gap`: metres from the ball, the same for both. `wait`: ticks before it goes up. `up`: ticks it takes
+ * to come back down to the hands, `hand` metres high: that is the right moment. `top`: the highest it goes. `early`: a press
+ * sooner than that misses. `late`: ticks after which nobody has it. `beaten`: ticks before the loser may touch it. `cos`: how
+ * close to the stick a mate has to stand. `near`, `far`: how far the ball looks for one. `speed`: with nobody there.
+ */
+export const DROP = { gap: 1.25, wait: 40, up: 56, hand: 1.4, top: 3.6, early: 16, late: 14, beaten: 26, cos: 0.8, near: 3, far: 26, speed: 20 };
+/** Height of the ball `u` of the way to the hands: up from the floor, over the top, and down. */
+const FALL = (() => { const b = 8 * DROP.top - 4 * DROP.hand; return (b + Math.sqrt(b * b - 16 * DROP.hand ** 2)) / 2; })();
+const heightOf = (u: number) => Math.max(0, (FALL / 2 + DROP.hand) * u - (FALL / 2) * u * u);
+/** From this match on, every kickoff is a duel. Said before the first tick. */
+export function faceOff(m: Match): Match { m.drop = { men: [-1, -1], at: 0, press: [undefined, undefined], held: [true, true], nerve: [0, 0] }; lineUp(m); return m; }
+/** Is there a duel on, right now? */
+export const dueling = (m: Match): Drop | undefined => (m.phase === 'kickoff' && m.drop && m.drop.men[0] >= 0 ? m.drop : undefined);
+/** Ticks from the right moment: below 0 it is still to come. */
+export const momentOf = (d: Drop): number => d.at - DROP.wait - DROP.up;
+/** The front man of each figure steps up to the ball, both as close. */
+function lineUp(m: Match): void {
+  const d = m.drop!, men = ([0, 1] as const).map((team) => m.players.filter((p) => p.team === team && !p.out && p.role !== 'Goalkeeper').sort((p, q) => len(p.x, p.y) - len(q.x, q.y) || p.id - q.id)[0]);
+  Object.assign(d, { men: [-1, -1], at: 0, press: [undefined, undefined], held: [true, true] }); if (!men[0] || !men[1]) return;
+  d.men = [men[0].id, men[1].id]; d.nerve = [random(m) + random(m) - 1, random(m) + random(m) - 1];
+  for (const p of men) { p.x = -attackDir(m, p.team) * DROP.gap; p.y = 0; }
+  m.timer = DROP.wait + DROP.up + DROP.late;
+}
+/** One press each, and the closest to the right moment has the ball. It waits until the other can no longer do better. */
+function duel(m: Match, d: Drop, inputs: (Input | undefined)[], t: Tuning): void {
+  d.at++; const e = momentOf(d), off = [Infinity, Infinity]; m.ball.z = heightOf((d.at - DROP.wait) / DROP.up);
+  for (const team of [0, 1] as const) {
+    const by = d.men[team], i = inputs[by], down = !!i && (i.fire || !!i.strike);
+    if (down && !d.held[team] && d.press[team] === undefined && d.at > DROP.wait) { d.press[team] = e; m.events.push({ type: 'drop', move: 'swing', team, by, off: e, miss: e < -DROP.early }); }
+    d.held[team] = down; const v = d.press[team]; if (v !== undefined && v >= -DROP.early) off[team] = Math.abs(v);
+  }
+  const best = Math.min(off[0], off[1]), done = d.press[0] !== undefined && d.press[1] !== undefined;
+  if (e < 0 || (!done && e <= best && e < DROP.late - 1)) return;
+  // The button that won it is still down: it must not slide or shoot on the next tick.
+  d.men.forEach((id, team) => { if (d.held[team]) m.players[id].fireHeld = m.players[id].strikeHeld = SPENT; });
+  if (off[0] === off[1]) { m.events.push({ type: 'drop', move: 'loose' }); hop(m); }
+  else { const team = off[0] < off[1] ? 0 : 1, p = m.players[d.men[team]]; m.events.push({ type: 'drop', move: 'won', team, by: p.id, off: d.press[team]! }); send(m, p, inputs[p.id] ?? NO_INPUT, t); m.players[d.men[1 - team]].noPickup = DROP.beaten; }
+  setPhase(m, 'play', 0);
+}
+/** Where the winner strikes it: the mate the stick points at, or straight that way. Without the stick, a mate with room around him. */
+function send(m: Match, p: Player, input: Input, t: Tuning): void {
+  const b = m.ball, n = len(input.x, input.y), aimed = n > 0.3; let best = aimed ? DROP.cos : -Infinity, x = aimed ? input.x / n : attackDir(m, p.team), y = aimed ? input.y / n : 0, speed = DROP.speed, to: number | undefined;
+  for (const q of m.players) {
+    if (q.team !== p.team || q === p || q.out || q.role === 'Goalkeeper') continue; const dx = q.x - b.x, dy = q.y - b.y, d = len(dx, dy); if (d < DROP.near || d > DROP.far) continue;
+    const room = Math.min(...m.players.filter((o) => o.team !== p.team && !o.out).map((o) => len(o.x - q.x, o.y - q.y)));
+    const worth = aimed ? (dx * x + dy * y) / d : Math.min(room, 9) - d * 0.2 + random(m) * 4;
+    if (worth > best) { best = worth; to = q.id; }
+  }
+  if (to !== undefined) { const q = m.players[to], d = len(q.x - b.x, q.y - b.y); x = (q.x - b.x) / d; y = (q.y - b.y) / d; speed = Math.min(t.shotSpeed, 17 + d * 0.8); }
+  Object.assign(b, { vx: x * speed, vy: y * speed, vz: 0, shooter: p.id, to, aftertouch: 0 }); p.fx = x; p.fy = y; p.noPickup = 15;
+}
+/** A drop ball that slips to one side: the opening duel is never the same twice. */
+function hop(m: Match): void { m.ball.vy = (random(m) - 0.5) * 16; m.ball.vz = 5; }
 
 /** Seeded generator (mulberry32), so a match replays identically. */
 export function random(m: Match): number {
@@ -368,7 +431,7 @@ export function step(m: Match, inputs: (Input | undefined)[], t: Tuning = defaul
   for (const p of m.players) if (p.role === 'Goalkeeper' && p.mode === 'free' && m.ball.owner !== p.id) { const dx = m.ball.x - p.x, dy = m.ball.y - p.y, d = len(dx, dy); if (d > 1) { p.fx = dx / d; p.fy = dy / d; } }
   separate(m.players);
   turnOrder(m).forEach((p) => resolveTackle(m, p.id, t, read(p.id)));
-  if (m.phase === 'kickoff') return;
+  if (m.phase === 'kickoff') { const d = dueling(m); if (d) duel(m, d, inputs, t); return; }
   moveBall(m, inputs, t);
   if (live && m.phase === 'play') { if (settled(m)) setPhase(m, 'over', 200); else if (--m.clock <= 0) setPhase(m, m.half === 1 || (m.half === 2 && m.golden && m.score[0] === m.score[1]) ? 'half' : 'over', 200); }
 }
@@ -384,9 +447,7 @@ function setPhase(m: Match, phase: Phase, timer: number): void {
 
 function nextPhase(m: Match, t: Tuning): void {
   if (m.phase === 'kickoff') {
-    // A drop ball that slips to one side: the opening duel is never the same twice.
-    m.ball.vy = (random(m) - 0.5) * 16; m.ball.vz = 5;
-    setPhase(m, 'play', 0); return;
+    hop(m); setPhase(m, 'play', 0); return;
   }
   if (settled(m)) return setPhase(m, 'over', 200);
   if (m.phase === 'injury') {
