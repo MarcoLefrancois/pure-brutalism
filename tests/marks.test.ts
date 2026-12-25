@@ -21,13 +21,13 @@ describe('the mark of a man', () => {
   it('is what the table of the specification says, worked out by hand', () => {
     // Worth, less the usual, over the spread: 6 + 1.2 of that.
     const l: [Role, Deeds, number, number][] = [
-      ['Striker', { goals: 2, passes: 5, hits: 5, lost: 3 }, 100, 7.0], //      8 + 2 + 1 - 1.5 = 9.5; 4.0 / 4.6
-      ['Goalkeeper', { saves: 4, letin: 3 }, 100, 5.8], //                      6 - 4.5 = 1.5; -0.6 / 3.5
-      ['Tank', { broke: 1, won: 3, hits: 5 }, 100, 7.3], //                     3 + 3 + 1 = 7; 3.4 / 3.1
-      ['Enforcer', { won: 9, hits: 10, broke: 2 }, 100, 7.9], //                9 + 2 + 6 = 17; 7.9 / 4.9
-      ['Disruptor', { won: 2, lost: 4 }, 100, 3.9], //                          2 - 2 = 0; -6.5 / 3.8
-      ['Playmaker', { moves: 3, breakers: 2, passes: 10 }, 100, 6.9], //        3 + 2 + 4 = 9; 2.6 / 3.5
-      ['Striker', { goals: 1 }, 25, 7.4], //                                    4 - 1.375 = 2.625; over 4.6 x 0.5
+      ['Striker', { goals: 2, passes: 5, hits: 5, lost: 3 }, 100, 7.1], //      8 + 2 + 1 - 1.5 = 9.5; 4.2 / 4.7
+      ['Goalkeeper', { saves: 4, letin: 3 }, 100, 5.7], //                      6 - 4.5 = 1.5; -0.7 / 3.3
+      ['Tank', { broke: 1, won: 3, hits: 5 }, 100, 6.8], //                     3 + 3 + 1 = 7; 2.5 / 4.0
+      ['Enforcer', { won: 9, hits: 10, broke: 2 }, 100, 7.4], //                9 + 2 + 6 = 17; 6.6 / 5.8
+      ['Disruptor', { won: 2, lost: 4 }, 100, 4.0], //                          2 - 2 = 0; -7.2 / 4.4
+      ['Playmaker', { moves: 3, breakers: 2, passes: 10 }, 100, 6.8], //        3 + 2 + 4 = 9; 2.4 / 3.7
+      ['Striker', { goals: 1 }, 25, 7.4], //                                    4 - 1.325 = 2.675; over 4.7 x 0.5
     ];
     for (const [role, did, share, mark] of l) expect([role, rate(role, did, share)]).toEqual([role, mark]);
   });

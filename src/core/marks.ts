@@ -7,8 +7,8 @@ import type { Role } from './squads';
 export const WORTH = { goals: 4, broke: 3, saves: 1.5, won: 1, moves: 1, breakers: 1, passes: 0.4, hits: 0.2, lost: -0.5, letin: -1.5 };
 export type Deed = keyof typeof WORTH;
 export type Deeds = Partial<Record<Deed, number>>;
-/** What a trade is worth over a whole match, and how far one evening strays from it. Measured on 1,500 simulated matches of 0.6.28; a change in the way matches are played asks for new ones. */
-export const USUAL: Record<Role, [worth: number, spread: number]> = { Goalkeeper: [2.1, 3.5], Tank: [3.6, 3.1], Enforcer: [9.1, 4.9], Disruptor: [6.5, 3.8], Playmaker: [6.4, 3.5], Striker: [5.5, 4.6] };
+/** What a trade is worth over a whole match, and how far one evening strays from it. Measured over 12 whole careers and tried on 12 others, with the matches of 0.6.28; a change in the way they are played asks for new ones. */
+export const USUAL: Record<Role, [worth: number, spread: number]> = { Goalkeeper: [2.2, 3.3], Tank: [4.5, 4], Enforcer: [10.4, 5.8], Disruptor: [7.2, 4.4], Playmaker: [6.6, 3.7], Striker: [5.3, 4.7] };
 /** 6 is an ordinary evening. `least`: the part of the match, in a hundred, below which nobody is judged. */
 export const SCALE = { usual: 6, step: 1.2, from: 3, to: 10, least: 10 };
 
