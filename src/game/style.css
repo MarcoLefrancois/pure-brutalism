@@ -94,6 +94,7 @@ body:is(.goal, .arrival) :is(#hint, .stamina, #panel, #power, #feed) { visibilit
 /* The hero anchors flush to the top of the bottom steel sill, never overlapping the left menu. */
 .art .man { position: absolute; left: max(71.5vw, calc(3.3vw + 24vh + 72 * var(--u))); bottom: var(--sill-h); height: calc(88.5 * var(--u)); width: auto; max-width: none; transform: translateX(-50%); }
 .art .man[data-shape="tall"] { left: max(73vw, calc(3.3vw + 24vh + 56 * var(--u))); height: calc(88 * var(--u)); }
+.art .man[data-shape="run"] { left: max(66.5vw, calc(3.3vw + 24vh + 59 * var(--u))); height: calc(80 * var(--u)); }
 #title[data-theme="steel"] .art .man { filter: drop-shadow(0 0 2.6vh rgba(0, 0, 0, .65)); }
 
 .menu { position: absolute; inset: 0; pointer-events: none; }
@@ -144,7 +145,7 @@ body:is(.goal, .arrival) :is(#hint, .stamina, #panel, #power, #feed) { visibilit
   body[data-screen="title"] #title { display: grid; grid-template-rows: minmax(0, 1fr) auto; }
   .art { position: relative; inset: auto; container-type: size; }
   #name { left: 50%; transform: translateX(-50%); top: max(4cqh, env(safe-area-inset-top)); width: min(90cqw, 67cqh); height: 33cqh; }
-  .art .man, .art .man[data-shape="tall"] { left: 50%; top: 38cqh; bottom: auto; height: 74cqh; }
+  .art .man, .art .man:is([data-shape="tall"], [data-shape="run"]) { left: 50%; top: 38cqh; bottom: auto; height: 74cqh; }
   .art .man[data-shape="wide"] { height: 78cqh; }
   .menu { position: relative; inset: auto; pointer-events: auto; }
   .menu nav { position: relative; inset: auto; display: grid; }

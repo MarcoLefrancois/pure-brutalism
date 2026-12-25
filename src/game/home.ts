@@ -4,8 +4,8 @@ import { CLUB_COLOURS, type Short } from './colours';
 
 /** The two looks of the title screen: the concrete-and-amber poster, and riveted dark steel over the arena. */
 export type Theme = 'poster' | 'steel';
-/** Wide half-body busts stand close and broad; upright stances stand slightly taller and centred in the right stage. */
-export type Shape = 'wide' | 'tall';
+/** Wide half-body busts stand close and broad; upright stances stand slightly taller and centred in the right stage. A man at a run is smaller and further left, both fists on the screen. */
+export type Shape = 'wide' | 'tall' | 'run';
 
 export interface Hero {
   club: number;
@@ -23,7 +23,7 @@ const ART: Record<Short, { src: string; alt: string; shape: Shape }> = {
   VESPERA: { src: './heroes/vespera.webp', alt: 'Dante Vance, Vespera Nightshift', shape: 'tall' },
   VALKYRION: { src: './heroes/valkyrion.webp', alt: 'Freya Lindqvist, Valkyrion Icebreakers', shape: 'tall' },
   TARRAGONA: { src: './heroes/tarragona.webp', alt: 'Mateo Cruz, Tarragona Bastion', shape: 'tall' },
-  SHINKURO: { src: './heroes/shinkuro.webp', alt: 'Kaito Sato, Shinkuro Phantoms', shape: 'tall' },
+  SHINKURO: { src: './heroes/shinkuro.webp', alt: 'Kaito Sato, Shinkuro Phantoms', shape: 'run' },
 };
 
 /** Random on first visit, then alternates on every return to the title screen. */

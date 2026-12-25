@@ -6,6 +6,9 @@ What a player can notice, the newest version first. The game reads this file: WH
 - Five lines at most per version, 110 characters at most per line, so that a version fits on a phone.
 - Versions up to 0.4.5 were numbered afterwards, on 2026-12-23: several publications of the same hours share one.
 
+## 0.6.41 · 2026-12-25 · Sato at full sprint
+- Kaito Sato has a new picture on the title screen: at full sprint, one shoulder first.
+
 ## 0.6.40 · 2026-12-25 · Kaito Sato on the poster
 - The game opens on Kaito Sato, the star of Shinkuro Phantoms. The star of your season is back right after.
 - WATCH starts with the Boilermen against Shinkuro Phantoms.
