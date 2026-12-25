@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="spec-sha256" content="0a7447e8df35a2740c808a4998ee7ac235453bad3744d70f83238b430dab7cac">
+<meta name="generator" content="intent-sdlc render_canvas.py">
+<title>the music of the game</title>
+<style>
+:root{--bg:#faf9f5;--card:#efe9de;--ink:#141413;--muted:#5e5d59;--accent:#b5603f;--ok:#2f8f7d;--line:#d8d2c4}
+@media (prefers-color-scheme: dark){:root{--bg:#1f1e1d;--card:#2b2a27;--ink:#f0eee6;--muted:#b7b5ab;--accent:#e0906f;--ok:#6cc5b2;--line:#45433e}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 system-ui,"Segoe UI",sans-serif;padding:24px 16px}
+.wrap{max-width:1100px;margin:0 auto}
+.kicker{color:var(--accent);font-weight:600;letter-spacing:.04em;font-size:12px;text-transform:uppercase}
+h1{font-size:26px;line-height:1.25;margin:4px 0 4px}
+.sub{color:var(--muted);margin:0 0 14px}
+.status{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+.pill{border:1px solid var(--line);border-radius:999px;padding:2px 10px;font-size:13px}
+.pill.ok{border-color:var(--ok)}.pill.warn{border-color:var(--accent)}
+.summary{background:var(--card);border-left:4px solid var(--accent);padding:12px 16px;margin-bottom:18px}
+.summary p{margin:2px 0}.summary strong.k{color:var(--accent)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.card{background:var(--card);border-radius:10px;padding:14px 16px;min-width:0}
+.card h2{font-size:15px;margin:0 0 6px}
+.card ul{margin:0;padding-left:18px}.card li{margin:2px 0}
+.wide{grid-column:1/-1}
+.diagram{overflow-x:auto;margin:4px 0 10px}.diagram svg{max-width:100%;height:auto}
+.diagram-note{color:var(--muted);font-size:12px;margin:0 0 6px}
+pre.mermaid-source{background:var(--bg);border:1px dashed var(--line);border-radius:8px;padding:10px 12px;margin:0 0 10px;overflow-x:auto;font:13px/1.45 ui-monospace,Consolas,monospace}
+code{font:13px ui-monospace,Consolas,monospace;background:var(--bg);padding:0 4px;border-radius:4px}
+.src{color:var(--muted);font-size:12px;margin-top:16px}
+.full{margin:0 0 18px}
+.full summary{cursor:pointer;color:var(--accent);font-weight:600}
+.full .open{color:var(--muted);font-size:13px;margin:8px 0 6px}
+.full .open a{color:var(--accent)}
+pre.markdown{background:var(--card);border-radius:8px;padding:12px 14px;margin:0;overflow-x:auto;white-space:pre-wrap;font:13px/1.5 ui-monospace,Consolas,monospace}
+@media (max-width:720px){.grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="kicker">Spec · game-music</div>
+<h1>the music of the game</h1>
+<p class="sub"><em>The Cascade</em> on the title screen, <em>Gridlock</em> or <em>Meltdown Protocol</em> in a match, three layers that come in and leave, a "Music" setting of its own.</p>
+<div class="status"><span class="pill ok">accepted by Marco on 2026-12-25; plan accepted the same day, code waiting for Marco's "let's code". Whatever is not in the intent is <em>proposed</em>.</span><span class="pill warn">4 reports ou risques</span><span class="pill">From: intent.md (Marco, accepted 2026-12-25). Status: accepted by Marco, 2026-12-25 ("I accept").</span><span class="pill">Rules applied: <code>AGENTS.md</code> of the game's repository (a core without display, English in the repository, version in <code>CHANGELOG.md</code>), <code>design/14-audio-direction.md</code> of the project folder (sections 4 and 5).</span></div>
+<details class="full"><summary>Version complète (markdown)</summary><p class="open">Le texte intégral de <code>spec.md</code>, détail et sources compris, tel qu'accepté. <a href="spec.md">Ouvrir spec.md</a> (depuis le dossier du chantier) ; on corrige toujours <code>spec.md</code>, puis on régénère ce canevas.</p><pre class="markdown"># Spec: the music of the game
+From: intent.md (Marco, accepted 2026-12-25). Status: accepted by Marco, 2026-12-25 ("I accept").
+Rules applied: `AGENTS.md` of the game's repository (a core without display, English in the repository, version in `CHANGELOG.md`), `design/14-audio-direction.md` of the project folder (sections 4 and 5).
+Format: visual
+
+## At a glance
+- **Delivers**: *The Cascade* on the title screen, *Gridlock* or *Meltdown Protocol* in a match, three layers that come in and leave, a "Music" setting of its own.
+- **Sacrifices**: the music drops at the moment of the blow, not just before it as in the notebook; *Meltdown Protocol* comes round every 16 seconds.
+- **Key decision**: the three layers of a song always turn together; the game changes only their volume. Nothing can drift apart.
+- **Status**: accepted by Marco on 2026-12-25; plan accepted the same day, code waiting for Marco's "let's code". Whatever is not in the intent is *proposed*.
+
+```mermaid
+flowchart LR
+  E[Title screen] --&gt; T[The Cascade]
+  M[Match: score, clock, Hype] --&gt; R[Rule of the steps]
+  R --&gt; L[Base, guitars, bass]
+  K[Big blow or injury] --&gt; D[Drop or silence]
+  T --&gt; V[Music volume]
+  L --&gt; D --&gt; V
+  V --&gt; H[Speaker]
+```
+
+| Deferred or risk | Owner |
+| :---- | :---- |
+| Listen again to the pending sounds before coding | Marco |
+| Cole and Amber: voices from Suno (Marco's answer, 2026-12-25) | Settled |
+| Turn of the loops and memory on the iPhone 11 and the Pixel 10 | Claude measures, Marco tries |
+| *Meltdown Protocol* may become tiresome | Marco, by playing |
+
+## Requirements
+- **R1**: on the title screen, *The Cascade* version 1 starts at the player's first gesture, voice included, then turns without end on 16 bars without a voice (from 38.2 to 70.6 s).
+- **R2**: a match plays *Meltdown Protocol* if Heat is above 75 or if it is the final; all the others play *Gridlock*, KICK OFF and WATCH included. Training has no music.
+- **R3**: the base plays alone until the first point. After that, the guitars play as long as the gap is one goal or less.
+- **R4**: when the house is at 75 of Crowd Hype or more, the guitars play from start to end.
+- **R5**: the bass comes in for the last 20 seconds of the second half, whatever the score, and stays for the whole of overtime.
+- **R6**: a layer comes in over 1 second and leaves over 3 seconds. The layers of a song never drift apart.
+- **R7**: the music drops by 6 dB on a big tackle and on a Link-Up Move that comes off, and is back in a third of a second. On an injury, it is silent until the ball is back in play.
+- **R8**: CONTROLS has a "Music" setting, from 0 to 10, separate from "Volume", at 6 to begin with and kept from one visit to the next. At 0, no music file is downloaded.
+- **R9**: at half time, the base plays alone. In a pause, the music is halved. At the end of the match, it fades out in 3 seconds. Window in the background: silence.
+- **R10**: the music downloads after the game, without delaying the title screen or the kick-off. A file that is missing or unreadable gives a match without music, with no message and no failure.
+- **R11**: nothing changes under `src/core`; a match played again gives exactly the same result, with or without music.
+- **R12**: the present sounds keep their level and their colour.
+- **R13**: all the music files together weigh 3 MB at most. Only one song at a time stays in memory.
+- **R14**: the README says that the music is made by Marco with Suno, and the mention of Suno stays in the files. Nothing from the `promo/` folder enters the repository.
+
+## Design
+- **A module of its own**, `src/game/music.ts`, beside `audio.ts`. The rule of the steps is a small function without sound: score, clock, half and Hype go in, three volumes come out. It is tested without a speaker.
+- **Its own way out**: the music does not go through the compressor of the sounds, otherwise a guitar would push the impacts down.
+- **The turn of the loop**: each file carries a little music before and after the loop, and the game turns between two marks. The silence added by the compression falls outside the marks.
+- **The events already exist**: big tackle, Link-Up Move, injury, restart, half time and end of the match all reach `src/game/main.ts`.
+- **The title screen starts from the full song**, not from the stems: the voice stops there by itself. The separate stems are kept for later. Preview to listen to, in the project folder: `music-check/cascade-title-preview.mp3`.
+- **Estimated weight** at 96 kbit/s: *The Cascade* 0.8 MB (71 s), *Gridlock* 1.1 MB, *Meltdown Protocol* 0.6 MB. Total: 2.5 MB. In memory, *Gridlock* takes about 37 MB, the heaviest.
+
+## How each constraint in the intent is met
+| Constraint | Met by |
+| :---- | :---- |
+| **The rules of the match do not change**: the music listens to the match, it never acts on it. | R11 |
+| **Behind the impacts**: the music drops at every big tackle and falls silent on an injury; the approved sounds do not change. | R7, R12 |
+| **The game first**: the music loads afterwards; the wait before playing gets no longer. | R10, R13 |
+| **First version**: the title screen and the matches, nothing else. WATCH has the music, training does not. | R1, R2 |
+| **Rule of the steps**: base until the first point; guitars when the gap is one goal or less; bass in the last 20 seconds. | R3, R5, R6 |
+| **In a season**: at 75 of Crowd Hype and more, the guitars play from start to end; Heat above 75 chooses *Meltdown Protocol*, it no longer adds the bass. | R2, R4 |
+| **No siren**: the low siren waits for later. | Absent from the requirements |
+| **Separate volume**: turning the music off does not turn the impacts off. | R8 |
+| **Songs chosen**: *The Cascade* version 1 on the title screen, *Gridlock* in an ordinary match, *Meltdown Protocol* on Rivalry Night and in the final. | R1, R2 |
+| **The original The Cascade** never enters the game. | R14 |
+| **The sounds first**: the roadmap asks that Marco listen again to the pending sounds before this code[^2]. | First point of Areas of concern |
+| **Out of scope**: the code, as long as the plan is not accepted. | No code written |
+
+## Open questions from the intent
+- "What does the music do in a pause, at half time, in overtime and when the window goes to the background?" *Proposed*: R9, and R5 for overtime.
+- "Does the bass of the last 20 seconds also play when the match is already won, and at the end of the first half?" *Proposed*: yes when the match is won, no in the first half (R5).
+- "Is the music on by default, and at what volume?" *Proposed*: yes, at 6 out of 10 (R8).
+- "What happens if a music file does not load?" *Proposed*: the match is played without music (R10).
+- "Is the level "behind the impacts" the right one? To be judged by ear in the game (Marco's confidence: 3 out of 5)." Put off, because only playing can settle it: concern 3.
+
+## Areas of concern
+1. **The sounds first.** Line 8 of the roadmap waits for Marco's ear. Owner: Marco. *Proposed*: do not start the code before.
+2. **The voice of The Cascade.** If Cole and Amber are real people, their consent is needed before publication. Owner: Marco. *Proposed*: the answer blocks the publication, not the code. **Answered by Marco on 2026-12-25: "Voices from Suno".** This point no longer blocks the publication.
+3. **The level.** The 6 dB and the 6 out of 10 are starting points. Owner: Marco. *Proposed*: three levels to compare in a real match before the publication.
+4. **Dropping before the blow.** The notebook wants a drop 50 to 100 ms before contact; the game only knows of the blow when it lands. Owner: Claude. *Proposed*: drop at contact, which asks for no change in the core of the match.
+5. **Phones.** The turn of the loop and the memory are not measured. Owner: Claude, with Marco's trials. *Proposed*: a trial on the iPhone 11 and the Pixel 10 from the first slice.
+6. **The 16-second loop.** *Meltdown Protocol* comes round at least six times a half. Owner: Marco. *Proposed*: if it becomes tiresome, cut a second passage and alternate.
+
+[^2]: `project:analyse/roadmap.md:104`
+</pre></details>
+<div class="summary"><p><strong class="k">Delivers</strong> : <em>The Cascade</em> on the title screen, <em>Gridlock</em> or <em>Meltdown Protocol</em> in a match, three layers that come in and leave, a "Music" setting of its own.</p><p><strong class="k">Sacrifices</strong> : the music drops at the moment of the blow, not just before it as in the notebook; <em>Meltdown Protocol</em> comes round every 16 seconds.</p><p><strong class="k">Key decision</strong> : the three layers of a song always turn together; the game changes only their volume. Nothing can drift apart.</p></div>
+<div class="grid">
+<section class="card wide"><h2>1 · Design</h2><div class="diagram" id="diagram"></div><pre class="mermaid-source" aria-label="Code Mermaid du schéma">flowchart LR
+  E[Title screen] --&gt; T[The Cascade]
+  M[Match: score, clock, Hype] --&gt; R[Rule of the steps]
+  R --&gt; L[Base, guitars, bass]
+  K[Big blow or injury] --&gt; D[Drop or silence]
+  T --&gt; V[Music volume]
+  L --&gt; D --&gt; V
+  V --&gt; H[Speaker]</pre><p>—</p></section>
+<section class="card wide"><h2>2 · Requirements</h2><ul><li><strong>R1</strong>: on the title screen, <em>The Cascade</em> version 1 starts at the player's first gesture, voice included, then turns without end on 16 bars without a voice (from 38.2 to 70.6 s).</li><li><strong>R2</strong>: a match plays <em>Meltdown Protocol</em> if Heat is above 75 or if it is the final; all the others play <em>Gridlock</em>, KICK OFF and WATCH included. Training has no music.</li><li><strong>R3</strong>: the base plays alone until the first point. After that, the guitars play as long as the gap is one goal or less.</li><li><strong>R4</strong>: when the house is at 75 of Crowd Hype or more, the guitars play from start to end.</li><li><strong>R5</strong>: the bass comes in for the last 20 seconds of the second half, whatever the score, and stays for the whole of overtime.</li><li><strong>R6</strong>: a layer comes in over 1 second and leaves over 3 seconds. The layers of a song never drift apart.</li><li><strong>R7</strong>: the music drops by 6 dB on a big tackle and on a Link-Up Move that comes off, and is back in a third of a second. On an injury, it is silent until the ball is back in play.</li><li><strong>R8</strong>: CONTROLS has a "Music" setting, from 0 to 10, separate from "Volume", at 6 to begin with and kept from one visit to the next. At 0, no music file is downloaded.</li><li><strong>R9</strong>: at half time, the base plays alone. In a pause, the music is halved. At the end of the match, it fades out in 3 seconds. Window in the background: silence.</li><li><strong>R10</strong>: the music downloads after the game, without delaying the title screen or the kick-off. A file that is missing or unreadable gives a match without music, with no message and no failure.</li><li><strong>R11</strong>: nothing changes under <code>src/core</code>; a match played again gives exactly the same result, with or without music.</li><li><strong>R12</strong>: the present sounds keep their level and their colour.</li><li><strong>R13</strong>: all the music files together weigh 3 MB at most. Only one song at a time stays in memory.</li><li><strong>R14</strong>: the README says that the music is made by Marco with Suno, and the mention of Suno stays in the files. Nothing from the <code>promo/</code> folder enters the repository.</li></ul></section>
+<section class="card"><h2>3 · Deferred or risk</h2><ul><li><strong>Listen again to the pending sounds before coding</strong> : Marco</li><li><strong>Cole and Amber: voices from Suno (Marco's answer, 2026-12-25)</strong> : Settled</li><li><strong>Turn of the loops and memory on the iPhone 11 and the Pixel 10</strong> : Claude measures, Marco tries</li><li><strong><em>Meltdown Protocol</em> may become tiresome</strong> : Marco, by playing</li></ul></section>
+<section class="card"><h2>4 · How each constraint in the intent is met</h2><ul><li><strong><em>*The rules of the match do not change</strong>: the music listens to the match, it never acts on it.*</em> : R11</li><li><strong><em>*Behind the impacts</strong>: the music drops at every big tackle and falls silent on an injury; the approved sounds do not change.*</em> : R7, R12</li><li><strong><em>*The game first</strong>: the music loads afterwards; the wait before playing gets no longer.*</em> : R10, R13</li><li><strong><em>*First version</strong>: the title screen and the matches, nothing else. WATCH has the music, training does not.*</em> : R1, R2</li><li><strong><em>*Rule of the steps</strong>: base until the first point; guitars when the gap is one goal or less; bass in the last 20 seconds.*</em> : R3, R5, R6</li><li><strong><em>*In a season</strong>: at 75 of Crowd Hype and more, the guitars play from start to end; Heat above 75 chooses *Meltdown Protocol</em>, it no longer adds the bass.** : R2, R4</li><li><strong><em>*No siren</strong>: the low siren waits for later.*</em> : Absent from the requirements</li><li><strong><em>*Separate volume</strong>: turning the music off does not turn the impacts off.*</em> : R8</li><li><strong><em>*Songs chosen</strong>: *The Cascade</em> version 1 on the title screen, <em>Gridlock</em> in an ordinary match, <em>Meltdown Protocol</em> on Rivalry Night and in the final.** : R1, R2</li><li><strong><em>*The original The Cascade</strong> never enters the game.*</em> : R14</li><li><strong><em>*The sounds first</strong>: the roadmap asks that Marco listen again to the pending sounds before this code.*</em> : First point of Areas of concern</li><li><strong><em>*Out of scope</strong>: the code, as long as the plan is not accepted.*</em> : No code written</li></ul></section>
+</div>
+<p class="src">Tiré de <code>spec.md</code> (empreinte <code>0a7447e8df35</code>), la source acceptée : les sources (notes de bas de page) et le détail y restent. Généré par <code>render_canvas.py</code> ; ne pas modifier à la main.</p>
+</div>
+<script type="module">
+const source = document.querySelector("pre.mermaid-source");
+const target = document.getElementById("diagram");
+if (source && target) {
+  try {
+    const { default: mermaid } = await import("https://cdn.jsdelivr.net/npm/mermaid@11.4.1/dist/mermaid.esm.min.mjs");
+    const dark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+    mermaid.initialize({ startOnLoad: false, securityLevel: "strict", theme: dark ? "dark" : "neutral" });
+    const { svg } = await mermaid.render("diagram-svg", source.textContent);
+    target.innerHTML = svg;
+    source.hidden = true;
+  } catch (error) {
+    target.innerHTML = '<p class="diagram-note">Schéma non dessiné (Mermaid indisponible) : son code ci-dessous en tient lieu.</p>';
+  }
+}
+</script>
+</body>
+</html>
