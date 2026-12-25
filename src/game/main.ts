@@ -8,6 +8,10 @@ import './locker.css'; import './season.css'; import './evening.css';
 import './inspection.css';
 import './news.css';
 import './walkin.css';
+import { rolling } from './rolling';
+import { Music } from './music';
+import { KEPT as HEARD_NOW, TRYING, trying, type Trying } from './kept';
+import { atGoal } from './throwing';
 import { WALK, WALK_LASTS, arrow, beatAt, billing, headline, placeOf, recordOf, shotAt, stanceOf, type Words } from './walkin';
 import { News } from './news';
 import { lettered } from './lettering';
@@ -92,7 +96,8 @@ await lettered();
 const stage = new Stage($<HTMLCanvasElement>('view'), match.pylons);
 stage.setQuality(quality);
 const sound = new Sound(), debris = new Debris(stage.scene), sparks = new Sparks(stage.scene), contact = new Contact(stage.scene, 18), meter = new Meter();
-sound.prepare();
+sound.doors(false); sound.prepare(); sound.keep(HEARD_NOW);
+const music = new Music(sound.ctx!, sound.loaded);
 /** What the person plays with, and which button does what. */
 const setup: Setup = { play: 'auto', binds: defaults() };
 $('force').style.setProperty('--notch', `${NOTCH * 100}%`);
@@ -119,7 +124,7 @@ const struck = new THREE.Vector3();
 const nearby = (x: number, z: number) => Math.max(0, 1 - Math.hypot(x - focus.x, z - focus.z) / 26);
 function join(who: Who): void {
   const f = build(who, cast.size); cast.set(keyOf(who), f); f.root.visible = false; stage.scene.add(f.root); stage.bring(null, () => f.cover()); const mass = MASS[who.role], at = f.root.position;
-  f.onStep = (v) => { const n = nearby(at.x, at.z); if (mass > 1.2 || f === figures[match.active]) sound.step(mass, n * Math.min(1, v / 9)); if (mass > 1.5) trauma = Math.max(trauma, 0.17 * n); if (v > 7) debris.burst(at.x, 0.05, at.z, mass > 1.2 ? 4 : 1, 1.6, 0x6d6a66, 0.07 * mass); };
+  f.onStep = (v) => { const n = nearby(at.x, at.z); /* Seen, not heard: one boot is fine, five men running are an endless drum roll. */ if (mass > 1.5) trauma = Math.max(trauma, 0.17 * n); if (v > 7) debris.burst(at.x, 0.05, at.z, mass > 1.2 ? 4 : 1, 1.6, 0x6d6a66, 0.07 * mass); };
   f.onStrike = (floor, by) => {
     if (screens.staged) return;
     if (!floor) { sound.land(mass * 0.7, 0.8); trauma = Math.max(trauma, 0.22); return; }
@@ -181,8 +186,8 @@ const screens = new Screens(stage, figures, ball), eye = new THREE.Vector3(), lo
 const lootView = new LootView(stage.scene, match.players.length);
 const overloads = new Overloads(stage.scene, stage.shutters[0].slab.material as THREE.MeshStandardMaterial, match.players.length); let sparkIn = 0;
 const linkups = new LinkUps(stage.scene), impact = new ImpactCam($('flash'), (on) => sound.hush(on));
-const card = new Card({ tick: () => sound.step(1.3, 0.8), press: () => sound.tackle(false, 0.7) });
-const changes = new Changes({ cards: (l, at) => card.open(l, at), tick: () => sound.step(1.3, 0.8), press: () => sound.tackle(false, 0.7), closed: () => { controls.drop(); if (recall) { recall = false; pause(true); } } });
+const card = new Card({ tick: () => {}, press: () => sound.click() });
+const changes = new Changes({ cards: (l, at) => card.open(l, at), tick: () => {}, press: () => sound.click(), closed: () => { controls.drop(); if (recall) { recall = false; pause(true); } } });
 const past: THREE.Vector3[] = [], dummy = new THREE.Object3D();
 
 interface Snap { p: { x: number; y: number; lift: number }[]; b: THREE.Vector3 }
@@ -224,7 +229,7 @@ function onEvent(e: GameEvent): void {
       const p = match.players[e.by]; say(`GOAL ${match.squads[e.team].short}`, `${p ? (p.team === e.team ? label(p.id) : 'Own goal') : 'Loose ball'}${p && e.by === firstTime ? ' · One-timer' : ''} · ${e.points} points`, e.team); break;
     }
     case 'save': {
-      const hard = Math.min(1, e.speed / 34); sound.save(e.how, hard); stage.crowd.excite(e.how === 'spilled' ? 1.2 : 0.9); reach[e.by] = e.how === 'beaten' ? 0.3 : 0; trauma = Math.min(1, trauma + 0.35 * hard);
+      const hard = Math.min(1, e.speed / 34); if (e.how !== 'touched') sound.stopped(); sound.save(e.how, hard); stage.crowd.excite(e.how === 'spilled' ? 1.2 : 0.9); reach[e.by] = e.how === 'beaten' ? 0.3 : 0; trauma = Math.min(1, trauma + 0.35 * hard);
       debris.burst(e.x, 1.2, e.y, 16, 7, 0xf0e6d0, 0.1); stage.dust(e.x, e.y, 1.4); break;
     }
     case 'breaker': {
@@ -293,7 +298,7 @@ function onEvent(e: GameEvent): void {
       controls.rumble(broke ? 0.8 : 0, 0.9, broke ? 200 : 60); break;
     }
     case 'wall': {
-      const hard = Math.min(1, e.speed / 34); if (e.post) sound.post(hard); else sound.wall(e.speed);
+      const hard = Math.min(1, e.speed / 34); if (e.post) sound.post(hard); else sound.wall(e.speed, nearby(e.x, e.y));
       if (e.speed > 10) { trauma = Math.min(1, trauma + (e.post ? 0.5 : 0.28) * hard); debris.burst(e.x, e.z + 0.4, e.y, Math.round(26 * hard), 8, e.post ? 0xffe2a0 : 0xa6abb3, 0.14, -Math.sign(e.x) * 3 * +(Math.abs(e.x) > 29), -Math.sign(e.y) * 3 * +(Math.abs(e.y) > 16)); if (!e.post) stage.scar(e.x, Math.min(2, e.z + 0.35), e.y, 0.5 + hard); }
       break;
     }
@@ -304,15 +309,16 @@ function onEvent(e: GameEvent): void {
     case 'shot': {
       // Wound up well past a tap: it leaves with a kick.
       firstTime = e.once ? e.by : -1; const hard = match.active === e.by ? THREE.MathUtils.clamp((e.speed / tuning.shotSpeed - 1) / (STRIKE.full - 1), e.once ? 0.45 : 0, 1) : 0; if (hard > 0.3) { trauma = Math.min(1, trauma + 0.3 * hard); controls.rumble(0.7 * hard, 0.5, 110); debris.burst(e.x, 0.8, e.y, Math.round(16 * hard), 6, 0xffe2a0, 0.12); }
-      sound.shot(e.lob); if (match.players[e.by].role === 'Goalkeeper') thrown[e.by] = 0.38; break;
+      { const by = match.players[e.by]; const n = nearby(e.x, e.y); if (e.lob) sound.lob(by.role, n, e.speed); else if (atGoal(match.ball, attackDir(match, by.team)) || (match.active === e.by && match.ball.to === undefined && hard > 0.3)) sound.shot(e.speed); else sound.pass(by.role, n, e.speed); }
+      if (match.players[e.by].role === 'Goalkeeper') thrown[e.by] = 0.38; break;
     }
     case 'call': if (e.by === match.active) controls.rumble(0.1, 0.4, 60); break;
-    case 'pickup': firstTime = -1; sound.pickup(Math.min(1, e.speed / 34)); break;
+    case 'pickup': firstTime = -1; sound.pickup(Math.min(1, e.speed / 34), nearby(match.ball.x, match.ball.y)); break;
     case 'lunge': sound.lunge(); break;
     case 'drop':
       if (e.move === 'swing') { sound.lunge(); reach[e.by] = 0.3; break; }
       if (match.active >= 0) { const off = match.drop?.press[0]; word = school ? taught(fate(e, off), off) : fate(e, off); wordLeft = 1; }
-      if (e.move === 'won') { const own = e.by === match.active; sound.shot(false); debris.burst(match.ball.x, match.ball.z, match.ball.y, 18, 6, SIDES[e.team], 0.12); trauma = Math.min(1, trauma + 0.2); stage.crowd.excite(0.25); if (own) controls.rumble(0.4, 0.7, 110); }
+      if (e.move === 'won') { const own = e.by === match.active; sound.shot(); debris.burst(match.ball.x, match.ball.z, match.ball.y, 18, 6, SIDES[e.team], 0.12); trauma = Math.min(1, trauma + 0.2); stage.crowd.excite(0.25); if (own) controls.rumble(0.4, 0.7, 110); }
       break;
   }
 }
@@ -397,7 +403,7 @@ function draw(dt: number, a: number, pace = 1): void {
   carry.off.copy(carry.slack); if (owner) carry.off.addScaledVector(figures[owner.id].cradle(carry.at, under, tilt).sub(truth), carry.hold);
   // The goal is scored: the ball has nothing more to say until the next kickoff.
   const shut = match.phase === 'goal'; ball.visible = !shut; ball.position.copy(truth).add(carry.off); steel.update(!!owner || shut, match.ball.z, fdt);
-  sound.roll(!frozen && !paused && !owner && match.phase === 'play' && match.ball.z < 0.12 ? Math.min(1, Math.hypot(match.ball.vx, match.ball.vy) / 26) * nearby(match.ball.x, match.ball.y) : 0);
+  sound.roll(!frozen && !paused && !owner && match.phase === 'play' ? rolling(Math.hypot(match.ball.vx, match.ball.vy), match.ball.z) * nearby(match.ball.x, match.ball.y) : 0);
   if (!frozen && !shut) { past.unshift(ball.position.clone()); past.length = Math.min(past.length, TRAIL); }
   for (let i = 0; i < TRAIL; i++) {
     const q = past[i]; dummy.position.copy(q ?? ball.position); dummy.scale.setScalar(match.ball.owner < 0 && q ? 1 - i / TRAIL : 0);
@@ -638,24 +644,24 @@ function open(to: Screen, watch = false, lessonAt = -1): void {
   if (to !== 'season') inside = false;
   if (to === 'title') { locker = undefined; if (season) held = unkept ? season : undefined; season = undefined; }
   paused = false; halt.close(); if (to !== 'title') sound.unlock();
-  if (to === 'match') { demo = watch; hintLeft = !watch && drill < 0 && !touch.on && saved.matches < HINT.matches ? HINT.lasts : 0; if (!watch) lag.clear(); if (pacer.retry()) { stage.scale = pacer.scale; stage.resize(); } if (hintLeft) { saved.matches++; keep(); } hint(); reset(); stage.dry(); stage.crowd.excite(1); sound.clock(true); if (drill < 0 && !secret && !matchMedia('(prefers-reduced-motion: reduce)').matches) { grand = season && headline(season, !!match.mood?.risk); arrival = grand ? WALK_LASTS : ARRIVAL.lasts; document.body.classList.add('arrival'); if (grand) { document.body.classList.add('grand', 'full'); figures.forEach((f) => f.cover()); } } figures.forEach((f, i) => { f.root.rotation.y = Math.atan2(match.players[i].fx, match.players[i].fy); }); }
+  if (to === 'match') { demo = watch; hintLeft = !watch && drill < 0 && !touch.on && saved.matches < HINT.matches ? HINT.lasts : 0; if (!watch) lag.clear(); if (pacer.retry()) { stage.scale = pacer.scale; stage.resize(); } if (hintLeft) { saved.matches++; keep(); } hint(); reset(); stage.dry(); stage.crowd.excite(1); sound.kickoff(); if (drill < 0 && !secret && !matchMedia('(prefers-reduced-motion: reduce)').matches) { grand = season && headline(season, !!match.mood?.risk); arrival = grand ? WALK_LASTS : ARRIVAL.lasts; document.body.classList.add('arrival'); if (grand) { document.body.classList.add('grand', 'full'); figures.forEach((f) => f.cover()); } } figures.forEach((f, i) => { f.root.rotation.y = Math.atan2(match.players[i].fx, match.players[i].fy); }); }
   closing.visible = false; marker.visible = aim.visible = holder.visible = trail.visible = to === 'match'; $('tag').hidden = true;
   if (to !== 'match') { record(); demo = false; overloads.clear(); lootView.clear(); gantry.park(); reset(); stage.wear.reset(0.5); figures.forEach((f) => { f.root.position.y = 0; }); }
   if (to === 'rival') figures.forEach((f) => f.cover());
   // The giant board behind him is only written while a match is drawn: it would still name the clubs of the last one.
   if (to === 'rival') { board(); faced = performance.now(); screens.face = match.players.findIndex((p) => p.team === 1 && p.number === match.grudge?.number); sound.land(1.6, 1); }
   if (to === 'match' && match.mood) { const { breath, risk, team = 0 } = match.mood; if (breath > 1) { stage.crowd.excite(2.2); sound.packed(); } if (risk) say('RIVALRY NIGHT', breath > 1 ? `The crowd carries ${match.squads[team].short}` : 'Men break more easily'); else say('FULL HOUSE', `The crowd carries ${match.squads[team].short}`, team); }
-  if (to !== 'match') { unhail(); sparks.clear(); contact.begin(); contact.end(); ball.visible = true; } screens.go(to); document.body.classList.toggle('demo', demo); controls.drop(); seat(); if (to === 'season') { if (inside) desk.dress(locker!, pair[1] as Club); else if (season) desk.show(season); else if (shelf.read()) desk.lost(); else desk.choose(); } if (to === 'tale') tale.show(feud(season!)!); if (to === 'title') { stageTitle(); menu.arm(); void news.check(); } if (to === 'lineup') versus.show(pair, watch); if (to === 'log') book.show();
+  if (to !== 'match') { unhail(); sparks.clear(); contact.begin(); contact.end(); ball.visible = true; } screens.go(to); sound.doors(to === 'match'); music.title(to === 'title'); document.body.classList.toggle('demo', demo); controls.drop(); seat(); if (to === 'season') { if (inside) desk.dress(locker!, pair[1] as Club); else if (season) desk.show(season); else if (shelf.read()) desk.lost(); else desk.choose(); } if (to === 'tale') tale.show(feud(season!)!); if (to === 'title') { stageTitle(); menu.arm(); void news.check(); } if (to === 'lineup') versus.show(pair, watch); if (to === 'log') book.show();
 }
 /** How fast the match is fed. The rules see the same ticks at every speed, so nothing in the balance moves; only the time to read and react does. */
 const SPEEDS = [{ name: 'Slow', rate: 0.8 }, { name: 'Medium', rate: 0.9 }, { name: 'Fast', rate: 1 }] as const;
 /** Kept between visits. A blocked or damaged store falls back to the defaults. */
 paintClubs(document.documentElement); paintCrests(document.documentElement);
-const saved = { /** One bit per drill done. */ drills: 0, /** Blind tests: what it was, what was said. Counted afresh since the clubs have figures (it was `calls`). */ named: [] as Call[], pair: [0, 1] as Pair, matches: 0, level: 0, speed: 1, volume: 0.8, shake: 1, view: 'classic' as 'broadcast' | 'classic', quality: 'high' as Quality, slow: !matchMedia('(prefers-reduced-motion: reduce)').matches };
-try { const o = JSON.parse(localStorage.getItem('pure-brutalism') ?? '{}'); if (o.matches > 0) saved.matches = o.matches; if (Number.isInteger(o.drills)) saved.drills = o.drills & ((1 << (DRILLS.length - 1)) - 1); saved.named = honestCalls(o.named); if (LEVELS[o.level]) saved.level = o.level; pair = saved.pair = honestPair(o.pair); if (SPEEDS[o.speed]) saved.speed = o.speed; if (o.volume >= 0 && o.volume <= 1) saved.volume = o.volume; if (o.shake >= 0 && o.shake <= 1.5) saved.shake = o.shake; if (o.view === 'classic') saved.view = 'classic'; if (o.quality === 'low') saved.quality = 'low'; if (typeof o.slow === 'boolean') saved.slow = o.slow; setup.play = honestPlay(o.play); setup.binds = honestBinds(o.binds); } catch { /* defaults */ }
+const saved = { /** One bit per drill done. */ drills: 0, /** Blind tests: what it was, what was said. Counted afresh since the clubs have figures (it was `calls`). */ named: [] as Call[], pair: [0, 1] as Pair, matches: 0, level: 0, speed: 1, volume: 0.8, music: 0.6, shake: 1, view: 'classic' as 'broadcast' | 'classic', quality: 'high' as Quality, slow: !matchMedia('(prefers-reduced-motion: reduce)').matches };
+try { const o = JSON.parse(localStorage.getItem('pure-brutalism') ?? '{}'); if (o.matches > 0) saved.matches = o.matches; if (Number.isInteger(o.drills)) saved.drills = o.drills & ((1 << (DRILLS.length - 1)) - 1); saved.named = honestCalls(o.named); if (LEVELS[o.level]) saved.level = o.level; pair = saved.pair = honestPair(o.pair); if (SPEEDS[o.speed]) saved.speed = o.speed; if (o.volume >= 0 && o.volume <= 1) saved.volume = o.volume; if (o.music >= 0 && o.music <= 1) saved.music = o.music; if (o.shake >= 0 && o.shake <= 1.5) saved.shake = o.shake; if (o.view === 'classic') saved.view = 'classic'; if (o.quality === 'low') saved.quality = 'low'; if (typeof o.slow === 'boolean') saved.slow = o.slow; setup.play = honestPlay(o.play); setup.binds = honestBinds(o.binds); } catch { /* defaults */ }
 const keep = () => { try { localStorage.setItem('pure-brutalism', JSON.stringify({ ...saved, play: setup.play, binds: JSON.stringify(setup.binds) === JSON.stringify(defaults()) ? undefined : setup.binds })); } catch { /* private window */ } };
 const setQuality = (q: Quality) => { quality = q; stage.setQuality(q); $('quality').textContent = `Quality: ${q === 'high' ? 'high' : 'low'}`; };
-feel.volume = saved.volume; sound.setVolume(saved.volume); feel.shake = saved.shake; view = saved.view; impact.enabled = saved.slow; if (saved.quality !== quality) setQuality(saved.quality);
+feel.volume = saved.volume; sound.setVolume(saved.volume); music.setVolume(saved.music); feel.shake = saved.shake; view = saved.view; impact.enabled = saved.slow; if (saved.quality !== quality) setQuality(saved.quality);
 const cycle = (v: number, step: number, max: number) => (v + step + max + 1) % (max + 1);
 /** Up or down the levels, for the settings and for the screen before a match. */
 const level = (d: number): string => { if (d) { saved.level = cycle(saved.level, d, LEVELS.length - 1); keep(); } return LEVELS[saved.level].name; };
@@ -664,6 +670,7 @@ const settings: Setting[] = [
   { name: 'Difficulty', value: () => LEVELS[saved.level].name, change: (d) => { level(d); } },
   { name: 'Game speed', value: () => SPEEDS[saved.speed].name, change: (d) => { saved.speed = cycle(saved.speed, d, SPEEDS.length - 1); keep(); } },
   { name: 'Volume', value: () => `${Math.round(saved.volume * 10)} / 10`, change: (d) => { saved.volume = cycle(Math.round(saved.volume * 10), d, 10) / 10; feel.volume = saved.volume; sound.setVolume(saved.volume); keep(); } },
+  { name: 'Music', value: () => `${Math.round(saved.music * 10)} / 10`, change: (d) => { saved.music = cycle(Math.round(saved.music * 10), d, 10) / 10; music.setVolume(saved.music); keep(); } },
   { name: 'Screen shake', value: () => SHAKES.find(([v]) => v === saved.shake)?.[1] ?? 'Full', change: (d) => { saved.shake = SHAKES[cycle(Math.max(0, SHAKES.findIndex(([v]) => v === saved.shake)), d, 3)][0]; feel.shake = saved.shake; keep(); } },
   { name: 'Camera', value: () => (saved.view === 'classic' ? 'Classic' : 'Broadcast'), change: () => { view = saved.view = saved.view === 'classic' ? 'broadcast' : 'classic'; keep(); } },
   { name: 'Impact Cam', value: () => (saved.slow ? 'On' : 'Off'), change: () => { impact.enabled = saved.slow = !saved.slow; keep(); } },
@@ -672,20 +679,20 @@ const settings: Setting[] = [
 writeRules($('rules'));
 const news = new News($('news'), $('new'), $('older'), $('newer'), () => localStorage);
 /** CONTROLS, on the title screen and in the pause. */
-const keys = new Keys(setup, { pads, keep: () => keep(), paint: () => { menu.paint(); halt.paint(); }, press: () => sound.tackle(false, 0.7), tick: () => sound.step(1.3, 0.8), touch: () => touch.on });
+const keys = new Keys(setup, { pads, keep: () => keep(), paint: () => { menu.paint(); halt.paint(); }, press: () => sound.click(), tick: () => {}, touch: () => touch.on });
 const lists = { controls: () => keys.rows(), keys: () => { document.querySelectorAll('[data-lag]').forEach((e) => { e.textContent = lag.text + (HAND && lag.told ? ` Picture ${quality === 'high' ? `at ${Math.round(pacer.scale * 100)}%` : 'on low'}.` : ''); }); const d = controls.device; keys.open(d === 'pad' ? 'pad' : 'keys'); } };
-const menu = new Menu(settings, { ...lists, start: () => open('lineup'), season: () => { const s = held ?? shelf.read(); if (s && s !== 'lost') resume(s); else { season = undefined; open('season'); } }, watch: () => open('lineup', true), train: () => { fill(); const next = DRILLS.findIndex((_, i) => !(saved.drills >> i & 1)); open('match', false, next); }, news, tick: () => { sound.unlock(); sound.step(1.3, 0.8); }, press: () => { sound.unlock(); sound.tackle(false, 0.7); } });
+const menu = new Menu(settings, { ...lists, start: () => open('lineup'), season: () => { const s = held ?? shelf.read(); if (s && s !== 'lost') resume(s); else { season = undefined; open('season'); } }, watch: () => open('lineup', true), train: () => { fill(); const next = DRILLS.findIndex((_, i) => !(saved.drills >> i & 1)); open('match', false, next); }, news, tick: () => sound.unlock(), press: () => { sound.unlock(); sound.click(); } });
 // On the site only: whoever plays the app already has it. A browser that refuses the new tab (a gamepad press) opens it here.
-$('get').hidden = inApp(location); $('get').onclick = () => { sound.unlock(); sound.tackle(false, 0.7); const tab = window.open(APPS, '_blank'); if (tab) tab.opener = null; else location.assign(APPS); };
+$('get').hidden = inApp(location); $('get').onclick = () => { sound.unlock(); sound.click(); const tab = window.open(APPS, '_blank'); if (tab) tab.opener = null; else location.assign(APPS); };
 /** The difficulty is set at the kick-off: it is not offered in the middle of a match. */
 const halt = new Halt(settings.filter((s) => s.name !== 'Difficulty'), {
   ...lists, pauses: (code) => controls.is(code, 'pause'),
-  tick: () => sound.step(1.3, 0.8), press: () => sound.tackle(false, 0.7), resume: () => pause(false), bench: () => { pause(false); recall = true; changes.open(match, false, told); }, restart: () => { paused = false; again(); }, random: () => { paused = false; if (secret) secret = drawn(secret); else { pair = saved.pair = drawn(pair); keep(); } again(); },
+  tick: () => {}, press: () => sound.click(), resume: () => pause(false), bench: () => { pause(false); recall = true; changes.open(match, false, told); }, restart: () => { paused = false; again(); }, random: () => { paused = false; if (secret) secret = drawn(secret); else { pair = saved.pair = drawn(pair); keep(); } again(); },
   scene: () => scene(), call: (said) => { const two = secret!.map((c, i): Call => [c, said[i]]) as [Call, Call]; saved.named = [...saved.named, ...two].slice(-KEPT); keep(); answer = verdict(two, saved.named); },
   leave: () => open(season ? 'season' : 'title'), onward: () => onward(), title: () => open('title'), update: () => { news.reload(); }, drill: (i) => { paused = false; drill = i; again(); },
 });
-const tale = new Tale({ tick: () => sound.step(1.3, 0.8), press: () => sound.tackle(false, 0.7), speak: (t) => { speak(season!, t); keepSeason(); go(going); }, leave: () => open('season') });
-const desk = new Table({ cards: (l, at, against) => card.open(l, at, against), tick: () => sound.step(1.3, 0.8), press: () => sound.tackle(false, 0.7), changed: () => keepSeason(), play: () => go('play'), simulate: () => { if (mine(season!)) go('simulate'); else void simulated(); }, watch: () => { fill(); open('match', true); }, onward: () => go(going), fresh: (club) => { shelf.clear(); resume(start((Math.random() * 1e9) | 0, club)); }, again: () => { const was = season!; resume(next(was, (Math.random() * 1e9) | 0)); desk.winter(was); }, honours: () => shelf.honours(), older: () => !!shelf.older(), resume: () => { const s = shelf.swap(season!); if (s) resume(s); }, unkept: () => unkept,
+const tale = new Tale({ tick: () => {}, press: () => sound.click(), speak: (t) => { speak(season!, t); keepSeason(); go(going); }, leave: () => open('season') });
+const desk = new Table({ cards: (l, at, against) => card.open(l, at, against), tick: () => {}, press: () => sound.click(), changed: () => keepSeason(), play: () => go('play'), simulate: () => { if (mine(season!)) go('simulate'); else void simulated(); }, watch: () => { fill(); open('match', true); }, onward: () => go(going), fresh: (club) => { shelf.clear(); resume(start((Math.random() * 1e9) | 0, club)); }, again: () => { const was = season!; resume(next(was, (Math.random() * 1e9) | 0)); desk.winter(was); }, honours: () => shelf.honours(), older: () => !!shelf.older(), resume: () => { const s = shelf.swap(season!); if (s) resume(s); }, unkept: () => unkept,
   save: () => { const name = fileName(season!); save(name, shelf.pack(season!)); return name; },
   open: (no) => pick((text) => { if (screens.now !== 'season' || !desk.filing) return; const s = shelf.take(text, season); if (typeof s === 'string') no(s); else resume(s); }), anew, dressed: () => open('lineup'), leave: () => open('title') });
 $('foe').parentElement!.addEventListener('pointerdown', stare);
@@ -701,11 +708,11 @@ function menuPad(t: number): void {
 }
 /** The address bar eats a fifth of a phone lying down. Where the browser refuses, nothing changes. */
 const fill = () => { if (touch.on && !document.fullscreenElement) void document.documentElement.requestFullscreen?.({ navigationUI: 'hide' }).catch(() => {}); };
-const book = new Log({ tick: () => sound.step(1.3, 0.8), press: () => sound.tackle(false, 0.7), leave: () => open('lineup', true) }, __BUILD__);
+const book = new Log({ tick: () => {}, press: () => sound.click(), leave: () => open('lineup', true) }, __BUILD__);
 /** Once a club has stayed on show for a moment, its men and its arena get ready behind the page. */
 let settling = 0;
 const versus = new Versus({
-  tick: () => sound.step(1.3, 0.8), press: () => sound.tackle(false, 0.7), level, go: (watch) => { fill(); open('match', watch); }, blind: () => { secret = drawn(pair); fill(); open('match', true); }, log: () => open('log'), leave: () => open('title'),
+  tick: () => {}, press: () => sound.click(), level, go: (watch) => { fill(); open('match', watch); }, blind: () => { secret = drawn(pair); fill(); open('match', true); }, log: () => open('log'), leave: () => open('title'),
   dress: () => { if (!mineNow()) { lockerSeed = (Math.random() * 1e9) | 0; anew(); } inside = true; open('season'); },
   room: () => { const l = mineNow(), n = l ? altered(l) : 0; return n ? `${n} ${n > 1 ? 'changes' : 'change'}` : 'The usual nine'; }, squads: (watch) => (watch ? [CLUBS[pair[0]], CLUBS[pair[1]]] : walkOut()),
   changed: (p) => { if (locker && ours(locker) !== p[0]) locker = undefined; pair = saved.pair = p; keep(); paintSides(document.documentElement, CLUBS[p[0]].short, CLUBS[p[1]].short); clearTimeout(settling); settling = window.setTimeout(() => { reset(); figures.forEach((f) => { f.root.visible = false; }); }, 400); },
@@ -734,7 +741,7 @@ function swing(): void { if (secret || screens.now !== 'match') return; view = s
 const scene = (): Scene => ({ match, tally: told, season: !!season, watching: demo, blind: secret && { answer }, update: news.out?.id, training: school && { at: drill, drills: DRILLS.map((d, i) => ({ name: d.name, done: !!(saved.drills >> i & 1) })) }, note: watching ? (watching.kept ? 'Written in the match log.' : 'This browser did not keep the match.') : undefined });
 function pause(on: boolean): void { if (on && (screens.now !== 'match' || match.phase === 'over' || changes.on || halt.on)) return; paused = on; if (on) halt.pause(scene()); else halt.close(); controls.drop(); }
 /** The same two clubs, from the kick-off. */
-function again(): void { reset(); closeUp = 0; stage.dry(); sound.clock(true); controls.drop(); }
+function again(): void { reset(); closeUp = 0; stage.dry(); sound.kickoff(); controls.drop(); }
 /** Straight to the numbers, for whoever has seen enough. */
 function skip(): void { if (!halt.on && performance.now() - whistled > 900) halt.finish(scene()); }
 $('t-pause').onclick = () => { if (match.phase === 'over') skip(); else pause(true); };
@@ -744,7 +751,7 @@ document.addEventListener('pointerup', (e) => { if (!touch.on || (e.target as HT
 // A call, a message, another app: the match waits.
 // Another window in front: the gamepad is not ours any more, and nobody plays on without it.
 addEventListener('blur', () => { if (!demo && controls.device === 'pad') pause(true); });
-document.addEventListener('visibilitychange', () => { if (document.hidden) pause(true); else if (screens.now === 'title') void news.check(); });
+document.addEventListener('visibilitychange', () => { music.hide(document.hidden); if (document.hidden) pause(true); else if (screens.now === 'title') void news.check(); });
 addEventListener('gamepaddisconnected', () => { if (holding === 'pad') pause(true); });
 
 type Row = [string, keyof Tuning, number, number, number];
@@ -777,4 +784,6 @@ buildPanel();
 gantry.update(1, 0, 0, harness.set(0, 1, 0)); stage.updatePylon(0, 3, 0); draw(0, 0); gantry.park(); if (demo) open('match', true); else open('title');
 requestAnimationFrame(frame);
 
+// While the sounds are being sorted, a verdict given on the listening page (`sounds.html`) is heard here at once.
+if (import.meta.env.DEV) { const tryOut = () => { const l = localStorage.getItem(TRYING); sound.keep(l ? trying(JSON.parse(l) as Trying) : HEARD_NOW); }; addEventListener('storage', (e) => { if (e.key === TRYING) tryOut(); }); tryOut(); }
 if (import.meta.env.DEV) Object.assign(window, { __hit: { get match() { return match; }, ball, truth, carry, meter, stage, open, screens, pace, stageTitle, get season() { return season; }, set season(s) { season = s; } } });

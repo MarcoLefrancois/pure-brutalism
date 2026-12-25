@@ -187,11 +187,29 @@ const CASTS = {
   doors: () => { const d = blank(1.7); gate(d, 0, 118, 1.2); gate(d, 0.17, 97, 1.5); grit(d, 0.17, 60, 500, 0.1, 1); bolt(d, 0.5, 1); return push(d, 2.3); },
   /** Showstopper Finish: the blow, then the brass stands up. */
   fanfare: () => { const d = blank(2.7), h = blank(2.7); for (const [at, sec, notes] of [[0.16, 0.15, [175, 220, 262]], [0.36, 0.15, [175, 220, 262]], [0.56, 1.5, [233, 294, 349, 117]]] as const) for (const f of notes) for (const k of [1, 1.006]) horn(h, at, sec, f * k, 0.6, 1500, 0.3, 0.025, sec > 1 ? 0.7 : 0.05); push(h, 1.7); thump(d, 0, 120, 30, 0.06, 0.36, 2); grit(d, 0, 80, 1600, 0.05, 1.4); ring(d, 0, steel(112, 0.4), 0.9); drum(d, 0.56, 55, 1.2); push(d, 2.3); for (let i = 0; i < d.length; i++) d[i] = d[i] * 0.85 + h[i] * 0.7; return d; },
+  /** A heavy man throws: air pushed, and no blow. Kept last, so that the casting of the others does not move. */
+  sweep: () => { const d = blank(0.42); drag(d, 0, 0.38, 170, 330, 1.6, 1, (u) => Math.sin(Math.PI * u ** 0.6) ** 2); return push(d, 1); },
+  /** A quick one: the same, higher, with the coil that lets go. */
+  magnet: () => { const d = blank(0.42); drag(d, 0, 0.36, 210, 420, 1.6, 1, (u) => Math.sin(Math.PI * u ** 0.6) ** 2); glide(d, 0.05, 0.12, (u) => 3600 - 900 * u, 0.12, 5000, (u) => Math.sin(Math.PI * u)); return push(d, 1); },
+  /** The shot at goal: a pass, slower and lower, a great mass set in motion. */
+  launch: () => { const d = blank(0.5); drag(d, 0, 0.46, 110, 360, 1.4, 1, (u) => Math.sin(Math.PI * u ** 0.45) ** 2); glide(d, 0, 0.4, (u) => 130 - 80 * u, 1, 700, (u) => Math.sin(Math.PI * u ** 0.45) ** 2); return push(d, 1.5); },
+  /** The lob: a pass that goes up, and the breath climbs with the ball. */
+  loft: () => { const d = blank(0.5); drag(d, 0, 0.48, 170, 900, 1.6, 1, (u) => Math.sin(Math.PI * u ** 0.8) ** 2); return push(d, 1); },
+  /** The siren of a goal, when its file is missing: a chord that holds. */
+  siren: (n: number) => { const d = blank(1.75); for (const f of [110, 165, 220]) horn(d, 0, 1.7, f * [1, 0.75, 0.6, 0.89, 1.06, 0.84][n], 0.7, 1500, 0.35, 0.01, 0.05); return push(d, 1.8); },
+  /** A save that is held: a heavy ball stops against a chest, and that is all. */
+  stop: () => { const d = blank(0.4); thump(d, 0, 230, 90, 0.03, 0.07, 1.4); drag(d, 0, 0.12, 700, 260, 1.4, 0.7, (u) => (1 - u) ** 2); return push(d, 1.4); },
+  /** A save beaten away: the same blow, and the ball leaves again. */
+  parry: () => { const d = blank(0.6); thump(d, 0, 260, 105, 0.03, 0.07, 1.4); drag(d, 0.04, 0.5, 300, 900, 1.6, 0.5, (u) => Math.sin(Math.PI * u ** 0.5) ** 2); return push(d, 1.4); },
+  /** The third hit on a pylon: it gives way, and the pieces come down. */
+  crumble: () => { const d = blank(1.7); thump(d, 0, 130, 45, 0.05, 0.3, 1.6); for (let n = 0; n < 8; n++) thump(d, 0.28 + 0.12 * n, 220, 90, 0.03, 0.05, 0.8 * 0.82 ** n); return push(d, 1.5); },
+  /** Somebody takes an overload. */
+  claim: () => { const d = blank(1); thump(d, 0, 200, 70, 0.04, 0.12, 1.4); for (const f of [98, 196]) horn(d, 0.05, 0.8, f, 0.5, 900, 0.3, 0.02, 0.5); return push(d, 1.4); },
 } satisfies Record<string, (n: number) => Wave>;
 export type Cast = keyof typeof CASTS;
 export const CAST_NAMES = Object.keys(CASTS) as Cast[];
 /** Sounds heard often come in several castings, so that no two in a row are the same. */
-export const TAKES: Partial<Record<Cast, number>> = { shot: 3, catch: 3, wall: 3, chest: 2, step: 4, fall: 3, slide: 2, trip: 2, slam: 2, buzzer: 2, bounce: 2, sheet: 2, call: 3 };
+export const TAKES: Partial<Record<Cast, number>> = { shot: 3, catch: 3, wall: 1, post: 1, chest: 2, step: 4, fall: 3, slide: 2, trip: 2, slam: 2, buzzer: 2, siren: 6, stop: 1, parry: 1, one: 1, two: 1, three: 1, pylon: 1, crumble: 1, prize: 1, second: 1, bounce: 2, sheet: 2, call: 3, drums: 2, sweep: 3, magnet: 3, launch: 1, loft: 1 };
 export function cast(name: Cast, take = 0, rate = 48000): Wave { R = rate; seed = 7919 * (CAST_NAMES.indexOf(name) + 1) + take * 104729 + 1; return pour(CASTS[name](take)); }
 /** How a room answers: how long it goes on, how bright it starts, how far apart its walls are. The first is brick; then raw concrete, wet plate, a steel box, ice, firebrick. */
 export const ROOMS: Record<string, [tail: number, bright: number, apart: number]> = { BOILERMEN: [0.42, 3600, 0.013], ANVIL: [0.8, 2500, 0.021], IRONPORT: [0.5, 6200, 0.016], VESPERA: [0.24, 5200, 0.007], VALKYRION: [0.66, 6800, 0.018], TARRAGONA: [0.46, 2100, 0.011] };
