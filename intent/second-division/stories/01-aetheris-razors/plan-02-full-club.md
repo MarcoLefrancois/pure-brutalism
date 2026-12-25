@@ -1,5 +1,5 @@
 # Plan: Aetheris Razors, the full club (from spec.md)
-Status: accepted by Marco, 2026-12-25 (« Je l'accepte »). Steps 1, 2, 3, 6 and 7 are done on `aetheris-bank-play`, which stays out of `main`.
+Status: accepted by Marco, 2026-12-25 (« Je l'accepte »). Steps 1, 2, 3, 6, 7 and 8 are done on `aetheris-bank-play`, which stays out of `main`.
 
 ## Order of work
 1. **Starting point**: `main` brought into the branch, tests green. (R1.19)
@@ -9,7 +9,7 @@ Status: accepted by Marco, 2026-12-25 (« Je l'accepte »). Steps 1, 2, 3, 6 and
 5. **Ren Takahashi** sculpted, his portrait and his place on the title screen. (R1.12)
 6. **The locker room**, for the club and against it; the motto. (R1.17)
 7. **The sounds**: two versions of the siren, and the hum. (R1.16)
-8. **[Marco] The choice of the siren**, on `/sounds.html`. (R1.16)
+8. **[Marco] The choice of the siren**, on `/sounds.html`. (R1.16) Done, 2026-12-25: « Sirène A », one voice that splits in two.
 9. **Full checks and a trial app** on his phone. (R1.15, R1.18)
 10. **[Marco] The word to release**, then version, one squashed merge, site and apps. `NEWEST` moves to Aetheris then. (R1.18)
 11. **The cost of the club**, its way of playing included. (R1.19)

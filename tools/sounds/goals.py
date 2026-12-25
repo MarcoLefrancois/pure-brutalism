@@ -29,7 +29,6 @@ VOICES={
  'siren-valkyrion':env(bend(2.1,(0,-9),(.7,0),(1.5,0),(2.1,1.5)),.05,.3),                                 # a war horn: it climbs, then holds
  'siren-tarragona':row(2.0,*((at,stroke(d,-2)) for at,d in ((0,.17),(.22,.17),(.44,.34),(.88,1.1)))),     # the stand beating time: short, short, long, longer
  'siren-aetheris':split(2.1),                                                                            # the needle opens: one voice becomes two
- 'siren-aetheris-b':row(2.1,(0,stroke(.42,-5)),(.5,stroke(.42,-5)),(.92,env(bend(1.15,(0,3),(.06,2),(1.15,2)),.006,.3))), # measured twice, then it comes back higher off the wall
  'siren-shinkuro':passing(2.1),                                                                          # a train that does not stop: it comes, it passes, the chord drops
 }
 def save(name,y,low):
