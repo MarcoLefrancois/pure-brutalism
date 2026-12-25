@@ -1,7 +1,7 @@
 import type { Save } from '../core/match';
 import type { Role } from '../core/squads';
 import { forceOf, throwOf, USUAL } from './throwing';
-import { cast, hall, TAKES, type Cast } from './foundry';
+import { cast, hall, LOOSE, TAKES, type Cast } from './foundry';
 import type { Club } from './houses';
 import { VOICES, voiceOf } from './kept';
 import { LOOPS, ONCE, SIRENS, type Loop } from './samples';
@@ -91,7 +91,7 @@ export class Sound {
   private rolling?: GainNode;
   hush(on: boolean): void {
     if (!this.ctx) return; const f = this.stand.frequency, t = this.ctx.currentTime; f.cancelScheduledValues(t); f.setValueAtTime(f.value, t); f.exponentialRampToValueAtTime(on ? 170 : 18000, t + (on ? 0.05 : 0.45));
-    if (on) { const out = this.stone(150, 0.7 * this.weight, 0.7); this.voice('sine', 46, 27, 0.9, 1.1, out, 0.02, 0.1); }
+    if (on) this.hit('deep', 0.4, { at: 0.1, wet: 0.2 });
   }
   setVolume(v: number): void { this.volume = v; if (this.ctx) { this.front.gain.value = v; this.master.gain.value = v; } }
   /** Only what is on the list is heard (`kept.ts`): the rest of the game goes on calling, and nothing answers. */
@@ -107,7 +107,7 @@ export class Sound {
     if (!this.ctx || !(level > 0.004)) return; const c = this.ctx, n = TAKES[name] ?? 1, take = o.take ?? ((this.last.get(name) ?? -1) + 1 + Math.floor(Math.random() * Math.max(1, n - 1))) % n, key = name + take; this.last.set(name, take);
     let b = this.buffers.get(key);
     if (!b) { const d = this.waves.get(key)?.[0] ?? cast(name, take, c.sampleRate); this.waves.delete(key); b = c.createBuffer(1, d.length, c.sampleRate); b.copyToChannel(d as Float32Array<ArrayBuffer>, 0); this.buffers.set(key, b); }
-    const s = c.createBufferSource(), g = c.createGain(), w = c.createGain(); s.buffer = b; s.playbackRate.value = (o.rate ?? 1) * (n > 1 ? 0.97 + Math.random() * 0.06 : 1); g.gain.value = level; w.gain.value = o.wet ?? 0.25;
+    const s = c.createBufferSource(), g = c.createGain(), w = c.createGain(); s.buffer = b; s.playbackRate.value = (o.rate ?? 1) * (n > 1 || LOOSE.has(name) ? 0.97 + Math.random() * 0.06 : 1); g.gain.value = level; w.gain.value = o.wet ?? 0.25;
     let from: AudioNode = s; if (o.dull) { const f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = o.dull; f.Q.value = 0.3; s.connect(f); from = f; }
     if (name === 'launch' || name === 'loft') this.flying = [g, w]; from.connect(g); g.connect(o.crowd && this.open && this.crowded ? this.stand : this.front); g.connect(w).connect(this.room); s.start(c.currentTime + (o.at ?? 0));
   }
@@ -132,8 +132,10 @@ export class Sound {
     // The cannon that used to be the shot (Marco, 2026-12-25): higher and shorter on a small one, low and in the hall on a big one.
     this.hit('shot', (heavy ? 0.66 + 0.3 * power : 0.3 + 0.16 * power) * near, heavy ? { rate: 0.96 - 0.14 * power, wet: 0.28 } : { rate: 1.16, dull: 5200, wet: 0.1 }); if (heavy) this.cheer((0.1 + 0.14 * power) * near);
   }
+  /** From one line of a menu to the next. Nothing before the browser lets sound out: held back, every step would come at once. */
+  move(): void { if (this.ctx?.state === 'running') this.hit('move', 0.2, { wet: 0.05 }); }
   /** A choice made in a menu. */
-  click(): void { if (this.ctx) this.strike(0.41, 0.32); }
+  click(): void { this.hit('press', 0.42, { wet: 0.12 }); }
 
   /** The contact itself. The harder the hit, the lower and longer it is. */
   private strike(force: number, ring: number): void {
@@ -168,16 +170,13 @@ export class Sound {
   /** A switch thrown in a stone hall. It counts aloud: one note for one breaker held, two for two, three for the lot. */
   breaker(held: number, near: number): void { if (!this.ctx) return; const k = 0.45 + 0.55 * near; if (held >= 3) this.hit('three', 0.95 * k, { wet: 0.2 }); else this.hit(held === 2 ? 'two' : 'one', (held === 2 ? 0.8 : 0.7) * k, { wet: 0.16 }); if (held >= 3) this.cheer(0.2, 1.4); else if (held === 2) this.cheer(0.12, 0.6); }
   /** The switch falls back on its own: the current dies. */
-  spring(near: number): void { if (near >= 0.08) this.hit('slack', 0.42 * near); }
+  spring(near: number): void { if (near >= 0.08) this.hit('unplug', 0.5 * near, { wet: 0.2 }); }
   /** An injury: something breaks, the stand groans, and only the crane is left. */
-  injury(): void { if (this.club === 'VESPERA') this.hit('alarm', 0.5, { at: 0.55, wet: 0.5 }); this.hit('snap', 1, { wet: 0.35 }); this.hit('groan', 0.42, { at: 0.35, crowd: true, wet: 0.5 }); this.hit('crane', 0.62, { at: 0.75, wet: 0.45 }); }
-  /** The last of a man's strength: a dull crack, then the air going out of him. */
-  spent(near: number): void {
-    if (!this.ctx || near < 0.08) return; const out = this.stone(480, 0.6 * this.weight, 0.5);
-    this.strike(0.4 * near, 0.25); this.voice('sine', 92, 38, 0.8 * near, 0.7, out, 0.01, 0.05); this.thud(520, 1.2 * near, 0.55, out, 0.12); this.cheer(0.14 * near, 0.9);
-  }
-  /** Two pips and a motor announce it, then steel meets its frame. */
-  shutter(move: 'warn' | 'shut' | 'open', near: number): void { if (near < 0.08) return; if (move === 'warn') this.hit('warning', 0.44 * near); else if (move === 'shut') this.hit('gate', 0.66 * near, { wet: 0.35 }); else this.hit('gate', 0.3 * near, { rate: 1.25, dull: 900 }); }
+  injury(): void { if (this.club === 'VESPERA') this.hit('lamps', 0.32, { at: 0.55, wet: 0.4 }); this.hit('broken', 0.8, { wet: 0.3 }); this.hit('groan', 0.3, { at: 0.35, crowd: true, wet: 0.5 }); this.hit('lift', 0.4, { at: 0.75, wet: 0.35 }); }
+  /** The last of a man's strength. */
+  spent(near: number): void { if (!this.ctx || near < 0.08) return; this.hit('drained', 0.55 * near, { wet: 0.2 }); this.cheer(0.14 * near, 0.9); }
+  /** It announces itself for a little over a second, then steel meets its frame. */
+  shutter(move: 'warn' | 'shut' | 'open', near: number): void { if (near < 0.08) return; if (move === 'warn') this.hit('alert', 0.34 * near, { wet: 0.15 }); else if (move === 'shut') this.hit('shut', 0.6 * near, { wet: 0.3 }); else this.hit('unshut', 0.26 * near, { wet: 0.2 }); }
   /** The hatch, the four bells of a prize, then each overload in its own matter: gate, current, chain. */
   overload(kind: number, move: 'warn' | 'up' | 'gone' | 'taken' | 'end', near: number): void {
     if (!this.ctx) return; const k = 0.35 + 0.65 * near;
@@ -196,12 +195,12 @@ export class Sound {
   spark(near: number): void { if (this.ctx && near > 0.1) this.hiss(1500 + Math.random() * 1500, 2.5, 0.16 * near, 0.03 + Math.random() * 0.03, 0.4); }
   /** The whole charge at once, through a man. */
   shock(near: number): void { if (!this.ctx) return; this.hit('zap', 0.78 * (0.4 + 0.6 * near), { wet: 0.3 }); this.cheer(0.18, 0.8); }
-  clang(hard: number, near: number): void { if (near > 0.08) this.hit('sheet', (0.3 + 0.45 * hard) * near, { rate: 1.12 - 0.14 * hard, dull: 1400 + 8000 * hard, wet: 0.35 }); }
+  clang(hard: number, near: number): void { if (near > 0.08) this.hit('plate', (0.2 + 0.32 * hard) * near, { rate: 1.12 - 0.14 * hard, dull: 1400 + 6000 * hard, wet: 0.3 }); }
   /** Four different signals: the arena buzzer opens the match, the siren ends a period, a short one puts the ball back in play, a press counts the last seconds. */
   kickoff(): void { this.hit('buzzer', 0.55, { take: 0, wet: 0.5 }); }
   clock(long: boolean): void { if (!this.ctx) return; if (long) { this.hit('siren', 0.95, { take: SIRENS.indexOf(this.club), wet: 0.15 }); this.cheer(0.16, 1.4); } else this.hit('restart', 0.6, { wet: 0.4 }); }
   /** Every tenth second of play. Only the Anvil Dome keeps time aloud, low enough to play over. */
-  beat(): void { if (this.club === 'ANVIL') this.hit('pile', 0.34, { at: 0.12, dull: 1400, wet: 0.7 }); }
+  beat(): void { if (this.club === 'ANVIL') this.hit('hammer', 0.34, { at: 0.12, dull: 1400, wet: 0.7 }); }
   second(left: number): void { const k = 5 - left; this.hit('second', 0.42 * 10 ** (k / 20), { rate: 2 ** (k / 12), wet: 0.12 }); }
   goal(): void { if (!this.ctx) return; this.hit('siren', 1.2, { take: SIRENS.indexOf(this.club), wet: 0.15 }); if (this.crowded) this.hit('roar', 0.5, { at: 0.25, crowd: true, wet: 0.4 }); this.cheer(0.16, 2.4); }
   /** A move is called: a man shouts for it. */
@@ -211,10 +210,10 @@ export class Sound {
     if (!this.ctx || near < 0.08) return; this.hit((['bumpers', 'blade', 'strike', 'doors', 'fanfare'] as const)[kind], [0.66, 0.92, 0.88, 0.88, 0.9][kind] * near, { wet: 0.38 });
     if (kind === 4) this.hit('roar', 0.4 * near, { at: 0.4, crowd: true, wet: 0.4 }); this.cheer([0.12, 0.2, 0.19, 0.16, 0.22][kind], [0.8, 1.4, 1.3, 1, 1.8][kind]);
   }
-  /** Steel on concrete, long and low, with a short breath of the pistons. */
-  slide(near: number): void { if (near >= 0.08) this.hit('slide', 0.62 * near, { wet: 0.18 }); }
+  /** Steel on concrete, long and low. */
+  slide(near: number): void { if (near >= 0.08) this.hit('skid', 0.42 * near, { wet: 0.12 }); }
   /** Legs taken: a dry knock of shin plates, then the fall. */
-  trip(near: number, clean: boolean): void { if (!this.ctx || near < 0.08) return; this.hit('trip', 0.72 * near, { rate: clean ? 0.94 : 1.04 }); this.hit('fall', 0.6 * near, { at: 0.26, rate: 1.06 }); this.cheer(0.1 * near, 0.5); }
+  trip(near: number, clean: boolean): void { if (!this.ctx || near < 0.08) return; this.hit('legs', 0.5 * near, { rate: clean ? 0.94 : 1.04 }); this.hit('tumble', 0.4 * near, { at: 0.26, rate: 1.06 }); this.cheer(0.1 * near, 0.5); }
   /** The throw: a cable let go, and a body cutting the air. */
   hurl(near: number): void { if (!this.ctx || near < 0.08) return; this.hit('sling', 0.66 * near); this.cheer(0.13 * near, 0.7); }
   /** Broken Link: a chain parts, and the air goes out of the stand. */
@@ -228,7 +227,9 @@ export class Sound {
   packed(): void { if (!this.ctx) return; this.hit('roar', 0.45, { crowd: true, wet: 0.4 }); this.cheer(0.2, 3); }
   rally(): void { if (!this.ctx) return; this.hit('drums', 1.1, { wet: 0.4 }); this.cheer(0.14, 2.4); }
   /** Heavy Impact: something big gives way a moment after the hit. */
-  press(near: number): void { if (near >= 0.08) this.hit('quake', 0.6 * near, { at: 0.05, wet: 0.35 }); }
+  press(near: number): void { if (near >= 0.08) this.hit('sink', 0.24 * near, { at: 0.05, wet: 0.25 }); }
+  /** The boots of a club that walks in. Apart from Heavy Impact, so that one can be kept without the other. */
+  march(): void { this.hit('quake', 0.18, { at: 0.05, wet: 0.35 }); }
   /** Gloves on a steel ball: a flat slap when held, a hollow punch when beaten away. */
   save(how: Save, hard: number): void {
     if (!this.ctx) return; if (how === 'held' || how === 'beaten') { this.hit(how === 'held' ? 'stop' : 'parry', 0.5 + 0.4 * hard, { rate: 1.06 - 0.1 * hard, wet: 0.14 }); this.cheer(0.15, 0.7); return; }
@@ -247,8 +248,8 @@ export class Sound {
     }
     this.rolling.gain.setTargetAtTime(level * (this.loops.ball ? LEVELS.ball : 0.5), t, this.loops.ball ? 0.12 : 0.04);
   }
-  /** A body in armour dropping flat on concrete. */
-  land(mass: number, near: number): void { if (near >= 0.1) this.hit('fall', near * (0.34 + 0.32 * mass), { rate: 1.24 - 0.2 * mass, dull: 1200 + 9000 * near, wet: 0.3 }); }
+  /** A body in armour dropping flat on concrete. Eighty times a match, nearly always right after a tackle that already carries the weight: it stays well under it. */
+  land(mass: number, near: number): void { if (near >= 0.1) this.hit('tumble', near * (0.07 + 0.11 * mass), { rate: 1.24 - 0.2 * mass, dull: 900 + 4000 * near, wet: 0.2 }); }
   /** Steel ball into armour. */
   body(hard: number, near: number): void { if (near > 0.1) this.hit('chest', (0.2 + 0.36 * hard) * near, { rate: 1.12 - 0.14 * hard, dull: 1100 + 5000 * hard }); }
   /** The frame of the goal: stone thud under a long steel note. */
@@ -291,6 +292,9 @@ export class Sound {
   pass(role: Role, near: number, speed = USUAL.pass): void { const { cast, rate } = throwOf(role), f = forceOf('pass', speed); this.hit(cast, 0.17 * f.level * (0.45 + 0.55 * near), { rate: rate * f.rate, wet: 0.08 }); }
   /** Once a second in a match: soft, and softer far away. Only a ball that comes in hard is felt in the hands. */
   pickup(hard: number, near = 1): void { this.hit('catch', (0.07 + 0.2 * hard * hard) * (0.35 + 0.65 * near), { rate: 1.18 - 0.2 * hard, dull: 700 + 2600 * hard, wet: 0.08 }); }
+  /** The goalkeeper dives, five times a match. */
+  dive(near: number): void { if (near >= 0.08) this.hit('leap', 0.24 * near, { wet: 0.08 }); }
+  /** Every man who goes for a tackle, touching or not: 125 times a match (measured on 60), wherever he is. */
   lunge(): void { if (this.ctx) this.hiss(700, 0.6, 0.32, 0.18, 0.2); }
   /** The crowd swells and settles; `hold` keeps it up for the big moments. */
   private cheer(peak: number, hold = 0.45): void {

@@ -5,7 +5,7 @@ import './sounds.css';
 
 /** Listening page: one row per sound, kept, removed, or sent back with a reason. What is kept is heard at once in a game open in the same browser. The answers stay in this browser and copy as text. */
 interface Answer { v?: 'keep' | 'redo' | 'cut'; why: string[]; note: string }
-const WHY = ['Too loud', 'Too weak', 'Too sharp', 'Too long', 'Not heavy enough', 'Not metallic enough', 'Does not say what is happening'], KEY = 'pure-brutalism-sounds-5';
+const WHY = ['Too loud', 'Too weak', 'Too sharp', 'Too long', 'Not heavy enough', 'Not metallic enough', 'Does not say what is happening'], KEY = 'pure-brutalism-sounds-7';
 let answers: Record<string, Answer> = {}; try { answers = JSON.parse(localStorage.getItem(KEY) ?? '{}'); } catch { /* a fresh start */ }
 const of = (id: string): Answer => (answers[id] ??= { why: [], note: '' }), sound = new Sound(); sound.doors(false); sound.prepare();
 const el = <K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', text = ''): HTMLElementTagNameMap[K] => { const e = document.createElement(tag); e.className = cls; e.textContent = text; return e; };
