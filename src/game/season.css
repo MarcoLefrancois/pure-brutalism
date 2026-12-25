@@ -316,6 +316,7 @@
   #season[data-view]:is([data-view="table"], [data-view="calendar"], [data-view="file"], [data-view="honours"], [data-view="day"], [data-view="bill"], [data-view="story"]) #season-body:nth-child(n) { grid-template: none / minmax(0, 1fr); grid-auto-rows: max-content; align-content: start; } #season .leaders { grid-template-rows: none; } #season .leaders div { padding-block: 3px; } #season-body .match :is(.duel p, .air small) { font-size: clamp(12px, 1.6vh, 22px); } #season .match .air b, #season .match .alert h4 { font-size: clamp(16px, 2.2vh, 32px); }
   #season[data-view="day"] .day-top.two, #season[data-view="day"] .other-grid, #season[data-view="bill"] .purse-flow { grid-template-columns: 1fr; }
   #season[data-view="story"] .teller .face { max-width: 160px; } #season[data-view="story"] .choice { min-height: 0; }
+  #season[data-view="story"] .pair { grid-template-columns: minmax(0, 1fr); } #season[data-view="story"] .teller p { grid-column: 1 / -1; }
   #season[data-view="file"] #season-body { padding-inline: var(--l) var(--r); } #season .folder { width: clamp(56px, 11vh, 200px); } #season .saving .logo { width: clamp(56px, 11vh, 200px); } #season .saving .who b, #season .opening .what { font-size: clamp(22px, 5.4vw, 60px); } #season :is(.saving, .opening) > button { font-size: clamp(20px, 3vh, 46px); min-height: clamp(48px, 6.4vh, 110px); }
 }
 @media (max-width: 700px) and (max-aspect-ratio: 1/1) {
