@@ -6,6 +6,13 @@ What a player can notice, the newest version first. The game reads this file: WH
 - Five lines at most per version, 110 characters at most per line, so that a version fits on a phone.
 - Versions up to 0.4.5 were numbered afterwards, on 2026-12-23: several publications of the same hours share one.
 
+## 0.6.35 · 2026-12-25 · Six clubs, one chance
+- The six clubs are closer: over a career, none of them takes a third of the cups any more.
+- Between two matches of a season, men get more of their energy back, and fewer are carried off.
+- Valkyrion sends one man on the carrier, not two. Ironport stands higher, Tarragona follows the ball more.
+- Trailing lifts the Boilermen half as much; Vespera runs faster after cutting out a pass.
+- The season you are playing goes on, with the new rest from its next match.
+
 ## 0.6.34 · 2026-12-25 · The drop
 - Every kickoff is now a duel: one man from each club, at the same distance from the ball.
 - Press Shoot when the ring closes on its mark: the closest man wins the ball and sends it where he aims.

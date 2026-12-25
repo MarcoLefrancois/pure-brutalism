@@ -46,6 +46,6 @@ Matches between simulated clubs, 1,350 before and 1,260 after.
 | Tarragona | 12 % | 50 % | 39 % | 44 % |
 
 - Pairs of clubs: from 1-100 % before to 47-52 % after. Goals per match unchanged (4.62). 13 % of the drops are loose. When a man wins it, his club has the ball 99 % of the time.
-- The drop is fair, the clubs are not: the gap in wins is wider than before. That belongs to the balance of the clubs, the next piece of work, and is not touched here.
+- The drop is fair, the clubs are not. Corrected on 2026-12-25: the duel did not widen the gap, these samples were too small to tell (`intent/club-balance/plan.md`).
 - Not measured: how often a person wins the drop at each level. `drop` in `skill.ts` stays at its first guess (24, 15 and 9 ticks at worst): Marco asked for no change.
 - Set aside: a drill in Training; the balance of the clubs. The version is 0.6.34, because 0.6.33 went online from another branch first.

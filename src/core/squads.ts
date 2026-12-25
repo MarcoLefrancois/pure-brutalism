@@ -38,7 +38,7 @@ const build = (land: string, roles: Role[], names: string[], star: number, abroa
 const reserve = (land: string, roles: Role[], names: string[], abroad: Record<string, string> = {}): Member[] => roles.map((role, i) => ({ role, number: 10 + i, name: names[i], home: [-5, 0], attr: own(role, names[i]), from: abroad[names[i]] ?? land }));
 
 export const BOILERMEN: Squad = {
-  club: 'New Sheffield Boilermen', short: 'BOILERMEN', synergy: 'Pack Mentality', land: 'Britain',
+  club: 'New Sheffield Boilermen', short: 'BOILERMEN', synergy: 'Pack Mentality', might: 0.5, land: 'Britain',
   style: { posts: [[-17, -5], [-17, 5], [-3, -10], [-9, 0], [-3, 10], [5, -5], [13, 0], [5, 5]], pull: [0.5, 0.1], zone: true, trailing: { line: 2, press: true } },
   members: build('Britain', ['Goalkeeper', 'Tank', 'Enforcer', 'Disruptor', 'Playmaker', 'Disruptor', 'Striker', 'Striker', 'Striker'], ['Stannard', 'Garrick', 'Thackray', 'Boothroyd', 'Quill', 'Ludlam', 'Priestley', 'Mercer', 'Ramsden'], 7, { Quill: 'Canada', Ludlam: 'Canada', Priestley: 'USA', Ramsden: 'Australia' }),
   bench: reserve('Britain', ['Striker', 'Disruptor', 'Enforcer'], ['Wragg', 'Oakes', 'Cinder'], { Wragg: 'Canada', Oakes: 'USA', Cinder: 'USA' }),
@@ -52,7 +52,7 @@ export const ANVIL: Squad = {
 /** Shipyard men: a wall in front of a great keeper, and long throws to the few who wait up the floor. */
 export const IRONPORT: Squad = {
   club: 'Ironport Dreadnoughts', short: 'IRONPORT', synergy: 'Iron Grip', land: 'Britain',
-  style: { posts: [[-19, -4], [-19, 4], [-18, -12], [12, -4], [-18, 12], [14, -12], [12, 4], [14, 12]], pull: [0.45, 0.15], long: 0.1, line: -1, trailing: { press: true } },
+  style: { posts: [[-19, -4], [-19, 4], [-18, -12], [12, -4], [-18, 12], [14, -12], [12, 4], [14, 12]], pull: [0.45, 0.15], long: 0.1, trailing: { press: true } },
   members: build('Britain', ['Goalkeeper', 'Tank', 'Tank', 'Disruptor', 'Playmaker', 'Disruptor', 'Striker', 'Disruptor', 'Striker'], ['Reid', 'Galbraith', 'Struthers', 'Tulloch', 'Penhallow', 'Haldane', 'Lockhart', 'Rennick', 'Kinnaird'], 0),
   bench: reserve('Britain', ['Striker', 'Disruptor', 'Tank'], ['Muir', 'Dunmore', 'Balfour']),
 };
@@ -66,14 +66,14 @@ export const VESPERA: Squad = {
 /** Four strikers and not one Tank: they run, they shoot, and they break. */
 export const VALKYRION: Squad = {
   club: 'Valkyrion Icebreakers', short: 'VALKYRION', synergy: 'Glass Cannon', land: 'Scandinavia',
-  style: { posts: [[-17, -11], [-17, 11], [-5, -13], [-12, 0], [-5, 13], [8, -13], [11, 0], [8, 13]], pull: [0.6, 0.1], long: 0.2, press: true, line: 1, trailing: { line: 3 } },
+  style: { posts: [[-17, -11], [-17, 11], [-5, -13], [-12, 0], [-5, 13], [8, -13], [11, 0], [8, 13]], pull: [0.6, 0.1], long: 0.2, line: 1, trailing: { line: 3 } },
   members: build('Scandinavia', ['Goalkeeper', 'Enforcer', 'Disruptor', 'Disruptor', 'Playmaker', 'Striker', 'Striker', 'Striker', 'Striker'], ['Halvorsen', 'Brekke', 'Sandvik', 'Kowalczyk', 'Ekstrom', 'Thorsen', 'Dahl', 'Lindqvist', 'Rask'], 7, { Kowalczyk: 'Poland' }),
   bench: reserve('Scandinavia', ['Striker', 'Disruptor', 'Enforcer'], ['Aalto', 'Skov', 'Ravn']),
 };
 /** A low wall that takes everything and waits. */
 export const TARRAGONA: Squad = {
   club: 'Tarragona Bastion', short: 'TARRAGONA', synergy: 'Bunker Down', land: 'Spain',
-  style: { posts: [[-17, -4], [-17, 4], [-17, -12], [-4, 0], [-17, 12], [10, -7], [-17, 0], [10, 7]], pull: [0.3, 0.1], zone: true, trailing: { line: 5 } },
+  style: { posts: [[-17, -4], [-17, 4], [-17, -12], [-4, 0], [-17, 12], [10, -7], [-17, 0], [10, 7]], pull: [0.4, 0.15], zone: true, trailing: { line: 5 } },
   members: build('Spain', ['Goalkeeper', 'Tank', 'Enforcer', 'Disruptor', 'Playmaker', 'Disruptor', 'Striker', 'Enforcer', 'Striker'], ['Ferrer', 'Cruz', 'Bastida', 'Olmos', 'Serrano', 'Vidal', 'Navarro', 'Ibarra', 'Quiroga'], 1, { Quiroga: 'Argentina' }),
   bench: reserve('Spain', ['Striker', 'Disruptor', 'Tank'], ['Prat', 'Soler', 'Carranza'], { Carranza: 'Mexico' }),
 };
