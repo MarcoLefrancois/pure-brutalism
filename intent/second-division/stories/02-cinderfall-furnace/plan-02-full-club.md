@@ -1,5 +1,5 @@
 # Plan: Cinderfall Furnace, the full club (from spec.md)
-Status: accepted by Marco, 2026-12-25 (« Je l'accepte »). Steps 1 to 8 done on the branch; the trial app and his word to release remain.
+Status: accepted by Marco, 2026-12-25 (« Je l'accepte »). Done: released as 0.6.45 on Marco's word the same day (« Mettre en ligne »).
 
 ## Order of work
 1. **Starting point**: `main` had nothing newer, tests green. (R2.22)
