@@ -95,6 +95,10 @@ export function drill(s: Season, c: Club, number?: number): number {
   }
   return n;
 }
+/** His mark in the last match of his club, when he has one, and his average this season. */
+export function form(s: Season, c: Club, number: number): { last?: number; season?: number } {
+  const l = s.results.filter((r) => r.clubs.includes(c)).map((r) => r.marks?.[r.clubs[0] === c ? 0 : 1][number]?.mark), all = l.filter((v) => v !== undefined); return { last: l[l.length - 1], season: all.length ? Math.round((all.reduce((a, b) => a + b, 0) / all.length) * 10) / 10 : undefined };
+}
 /** Points this man could place this very moment. */
 export function ready(s: Season, p: Member, got = harvest(s)): number {
   const { free } = standing(s, p, got); if (free < 1 || endOf(s, p.name) || full(s, p)) return 0; const own = bare(p); return (Object.keys(own) as (keyof Attributes)[]).some((k) => own[k] < BOUNDS[1] && costOf(p.role, k) <= free) ? free : 0;

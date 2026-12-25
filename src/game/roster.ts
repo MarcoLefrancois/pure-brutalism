@@ -1,6 +1,7 @@
-import { IMPLANTS, total, type Attributes, type Member, type Role } from '../core/squads';
+import { IMPLANTS, STRONG, total, type Attributes, type Member, type Role } from '../core/squads';
 import { RATINGS } from '../core/ratings';
-import { perks } from '../core/gear';
+import { bare, perks } from '../core/gear';
+import { costOf, type Standing } from '../core/growth';
 import { PLACES, SCAR, type Scar } from '../core/scars';
 import { CLUBS } from '../core/season';
 import { MOST, read } from './card';
@@ -24,11 +25,12 @@ export const toll = (q: Scar): string => `${PLACES[q.place]} −${SCAR.loss}, AG
 /** Every scar he carries: where, who, when. */
 export function carved(l: Scar[]): HTMLElement[] { return l.map((q) => { const d = el('p', '', 'scar'); d.append(el('b', `BAD ${q.place.toUpperCase()}`), el('span', `${q.by}, ${CLUBS[q.foe].short}, ${2075 + q.year}. ${toll(q)}`)); return d; }); }
 
-export interface Small { man: Member; /** Whose colours he wears. */ club: number; energy: number; /** What is wrong with him, if anything. */ word?: string; /** Under his name, instead of his trade alone. */ role?: string; /** What a change would do, while one is being made. */ note?: string; seen: boolean; picked: boolean; /** Cannot take part in the change being made. */ shut: boolean }
+export interface Small { man: Member; /** Whose colours he wears. */ club: number; energy: number; /** What is wrong with him, if anything. */ word?: string; /** Under his name, instead of his trade alone. */ role?: string; /** What a change would do, while one is being made. */ note?: string; seen: boolean; picked: boolean; /** Cannot take part in the change being made. */ shut: boolean; /** Points he has not placed. */ points?: number }
 export function small(q: Small): HTMLElement {
   const { man: p } = q, b = el('button', '', 'player-card-mini'), left = gauge(q.energy), dots = el('span', '', 'dots'); left.dataset.state = fuel(q.energy);
   for (const s of SLOTS) dots.append(el('u', '', p.implant && PLACE[p.role] === s ? (p.proto ? 'lit proto' : 'lit') : '')); if (p.implant) { dots.setAttribute('role', 'img'); dots.setAttribute('aria-label', p.implant); } else dots.setAttribute('aria-hidden', 'true');
   const says = q.note || q.word || q.role || p.role; b.append(portrait(p, q.club), el('b', `${p.number} ${p.name}`), el('strong', String(q.energy)), el('small', says, q.note ? 'bond' : q.word ? 'hurt' : ''), left, dots);
+  if (q.points) { const n = el('i', String(q.points), 'points'); n.setAttribute('role', 'img'); n.setAttribute('aria-label', `${q.points} ${q.points === 1 ? 'point' : 'points'} to place`); b.append(n); }
   b.classList.toggle('seen', q.seen); b.classList.toggle('shut', q.shut); b.dataset.key = String(p.number); b.setAttribute('aria-pressed', String(q.picked)); return b;
 }
 
@@ -61,15 +63,29 @@ export function socket(p: Member, price?: string, all = false): HTMLElement[] {
   return [...SLOTS.filter((v) => all || v === PLACE[p.role]).map((v) => { if (v === PLACE[p.role]) return hole; const d = el('div', '', 'socket shut'); d.append(el('b', `[ ${v} ]`), el('small', 'Not his trade')); return d; }), gear];
 }
 
-export interface Sheet { man: Member; club: number; energy: number; word?: string; age?: number; /** His numbers are set against those of this man, or of his trade. */ against?: Member; /** What is being settled about him, or a word of help when there is no `head`. */ head?: string; note?: string; /** One man against another: many words. */ bargain?: boolean; /** What his implant costs, while he has none. */ price?: string }
+const shown = (n: number) => n.toLocaleString('en-US');
+/** What he has learned, on the desk. Only for a man of mine, in a season. */
+export interface Grown extends Standing { last?: number; season?: number; /** He is as good as he can be before he is 24. */ full: boolean; /** What was placed in each number. */ placed: Partial<Attributes>; /** The button of a number a point can go to, still empty. */ put?: (k: keyof Attributes) => HTMLElement | undefined; /** All of them at once. */ all?: HTMLElement }
+/** The points of a man: how many wait, how far the next one is. */
+function school(q: Grown): HTMLElement {
+  const box = el('div', '', 'school'), cell = (text: string, v: string, cls = '') => { const d = el('div', '', cls); d.append(el('span', text), el('strong', v)); return d; };
+  box.append(cell('Points to place', String(q.free), q.free ? 'some' : ''), cell('Next point in', shown(q.next)), cell('Experience', shown(q.xp))); if (q.full) box.append(el('p', 'As good as he can be before he is 24. His points wait for him.')); else if (q.all) box.append(q.all); return box;
+}
+export interface Sheet { man: Member; club: number; energy: number; word?: string; age?: number; /** His numbers are set against those of this man, or of his trade. */ against?: Member; /** What is being settled about him, or a word of help when there is no `head`. */ head?: string; note?: string; /** One man against another: many words. */ bargain?: boolean; /** What his implant costs, while he has none. */ price?: string; grown?: Grown }
 /** THE DESK: everything about one man, on the sheet between him and the money. */
 export function sheet(q: Sheet): HTMLElement[] {
-  const { man: p } = q, top = el('div', '', 'top'), who = el('div'), energy = el('div', '', 'energy'), left = gauge(q.energy), stats = el('div', '', 'numbers'), clinic = el('div', '', 'clinic'), { rows, says } = read(p, q.against ?? p);
+  const { man: p } = q, top = el('div', '', 'top'), who = el('div'), energy = el('div', '', 'energy'), left = gauge(q.energy), stats = el('div', '', `numbers${q.grown ? ' split' : ''}`), clinic = el('div', '', 'clinic'), { rows, says } = read(p, q.against ?? p), g = q.grown, own = bare(p);
   left.dataset.state = fuel(q.energy); energy.append(el('b', 'ENERGY'), el('strong', String(q.energy)), left);
   who.append(el('h4', `#${p.number} ${p.name}`), el('p', [p.role, p.from, q.age && `Age ${q.age}`].filter(Boolean).join(' • ')), el('b', `[ ${q.word || 'Ready'} ]`, q.word ? 'state bad' : 'state'), energy); top.append(portrait(p, q.club), who);
+  if (g && (g.last ?? g.season) !== undefined) who.insertBefore(el('p', [g.last !== undefined && `Last match ${g.last.toFixed(1)}`, g.season !== undefined && `This season ${g.season.toFixed(1)}`].filter(Boolean).join(' • '), 'form'), who.children[2]);
   for (const r of rows) {
+    if (g) {
+      // The man in grey, his implants in blue, and the points somebody put there. The whole line is the button.
+      const b = g.put?.(r.key), d = b ?? el('div'), gear = r.value - own[r.key], i = gauge(r.value, MOST), n = g.placed[r.key], price = costOf(p.role, r.key), more = [gear ? `${own[r.key]} ${gear > 0 ? '+' : '−'} ${Math.abs(gear)}` : '', n ? `${n} placed` : ''].filter(Boolean).join(', ');
+      i.style.setProperty('--man', `${Math.min(100, (Math.min(own[r.key], r.value) / MOST) * 100)}%`); d.classList.toggle('trade', STRONG[p.role].includes(r.key)); d.append(el('b', r.key), el('small', r.name), el('em', more, gear ? '' : 'placed'), el('strong', String(r.value))); if (b) { d.append(el('u', `${price} ${price === 1 ? 'point' : 'points'}`)); d.setAttribute('aria-label', `${r.name}, ${r.value}${more ? ` (${more})` : ''}: one more for ${price} ${price === 1 ? 'point' : 'points'}`); } d.append(i); stats.append(d); continue;
+    }
     const d = el('div', '', r.gap > 0 ? 'more' : r.gap < 0 ? 'less' : ''); d.append(el('b', r.key), el('small', r.name), el('strong', String(r.value)), el('em', r.gap ? `${r.gap > 0 ? '+' : '−'}${Math.abs(r.gap)}` : ''), gauge(r.value, MOST)); stats.append(d);
   }
-  const deal = el('div', '', `note${q.bargain ? ' bargain' : ''}`), rest = el('p', says, 'says'); if (q.head) deal.append(el('b', q.head), el('p', q.note)); else if (q.note) rest.append(el('span', q.note));
-  clinic.append(el('h5', 'CYBER-CLINIC IMPLANT SLOTS'), ...socket(p, q.price, true)); return [top, stats, rest, ...(q.head ? [deal] : []), clinic];
+  const deal = el('div', '', `note${q.bargain ? ' bargain' : ''}`), rest = el('p', g ? '' : says, 'says'); if (g && p.implant) rest.append(el('i', 'The man', 'himself'), el('i', 'His implant', 'worn')); if (q.head) deal.append(el('b', q.head), el('p', q.note)); else if (q.note) rest.append(el('span', q.note));
+  clinic.append(el('h5', 'CYBER-CLINIC IMPLANT SLOTS'), ...socket(p, q.price, true)); return [top, ...(g && !q.head ? [school(g)] : []), stats, rest, ...(q.head ? [deal] : []), clinic];
 }

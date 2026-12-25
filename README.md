@@ -37,6 +37,7 @@ npm run deploy   # publishes the game page, from a `main` that is already pushed
 | `src/game` | Three.js, synthesized sound, controls, test bench. |
 | `src/core/story.ts`, `src/game/tale.ts` | What links two matches against the same club: the injured, the promo, the rival, Crowd Hype and Heat. |
 | `src/core/marks.ts` | The mark of each man after a match, out of ten, against an ordinary evening of his trade. Counted beside the match, never read by it. `src/game/evening.ts` shows it. |
+| `src/core/growth.ts` | What a man learns: experience frozen on the night of the match, the points it makes, and where they may go. The five other clubs place theirs by the same rules. |
 | `src/core/bond.ts`, `src/core/air.ts` | Team Chemistry, then Crowd Hype and Heat in the season. Everything is read back from the results: nothing more is saved. |
 | `src/game/shelf.ts`, `src/game/season-file.ts` | Where a season is kept: in the browser, and in a file the player saves. A file is read by `revive`, like the browser's own copy: what does not hold is refused, and nothing is touched. |
 | `src/core/loot.ts`, `src/game/loot.ts` | Credits and armour on the floor, in the season only: rules, then display. |
