@@ -13,6 +13,15 @@ const el = <K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', text = ''):
 const list = document.body.appendChild(el('main')), head = list.appendChild(el('header'));
 head.append(el('h1', '', 'THE SOUNDS'), el('p', '', 'Keep a sound and it is heard in the game at once; the others stay silent. On the keyboard: Space to listen again, K to keep, X to remove, R to redo, arrows to change sound.'));
 const rows = new Map<string, HTMLElement>(); let at = 0, timer = 0;
+/** The page opens on what the game plays now. A sound judged stays in sight until the view is chosen again. */
+type View = 'on' | 'off' | 'all'; const VIEWS: [View, string][] = [['on', 'In the game'], ['off', 'Silent'], ['all', 'All']];
+const active = (h: Heard): boolean => { const v = of(h.id).v; return v ? v === 'keep' : h.ok; }, seen = (): Heard[] => HEARD.filter((h) => !rows.get(h.id)!.hidden);
+const views = head.appendChild(el('nav', 'views')); views.setAttribute('aria-label', 'Which sounds to show'); for (const [v] of VIEWS) { const b = views.appendChild(el('button')); b.dataset.view = v; b.onclick = () => show(v); }
+function show(v: View): void {
+  for (const h of HEARD) rows.get(h.id)!.hidden = v !== 'all' && active(h) !== (v === 'on');
+  list.querySelectorAll('h2').forEach((t) => { t.hidden = !seen().some((h) => h.group === t.textContent); }); rest.hidden = v === 'on';
+  views.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.view === v))); const first = seen()[0]; if (first) select(HEARD.indexOf(first)); scrollTo(0, 0);
+}
 
 function play(h: Heard): void {
   select(HEARD.indexOf(h)); sound.unlock(); h.play(sound); const row = rows.get(h.id)!; list.querySelector('.playing')?.classList.remove('playing');
@@ -36,15 +45,15 @@ for (const h of HEARD) {
 }
 const foot = document.body.appendChild(el('footer')), count = foot.appendChild(el('span')), rest = foot.appendChild(el('button', 'cut', 'Remove all the rest')), copy = foot.appendChild(el('button', 'copy', 'Copy my verdict'));
 const todo = () => HEARD.filter((h) => !h.ok);
-function tally(): void { const n = todo().filter((h) => of(h.id).v).length, kept = todo().filter((h) => of(h.id).v === 'keep').length; count.textContent = `${n} of ${todo().length} judged · ${kept} kept`; }
+function tally(): void { VIEWS.forEach(([v, t], i) => { views.children[i].textContent = `${t} (${HEARD.filter((h) => v === 'all' || active(h) === (v === 'on')).length})`; }); const n = todo().filter((h) => of(h.id).v).length, kept = todo().filter((h) => of(h.id).v === 'keep').length; count.textContent = `${n} of ${todo().length} judged · ${kept} kept`; }
 rest.onclick = () => { for (const h of todo()) if (!of(h.id).v) { of(h.id).v = 'cut'; paint(h); } };
 const report = () => { const line = (h: Heard) => { const a = of(h.id), d = [...a.why, a.note.trim()].filter(Boolean).join(', '); return `- ${h.name}${d ? `: ${d}` : ''}`; }, by = (v?: string) => HEARD.filter((h) => of(h.id).v === v && (v || !h.ok)); return `My verdict on the sounds\n\nTo redo:\n${by('redo').map(line).join('\n') || '- none'}\n\nTo keep:\n${by('keep').map(line).join('\n') || '- none'}\n\nTo remove:\n${by('cut').map(line).join('\n') || '- none'}\n\nNot judged:\n${by(undefined).map(line).join('\n') || '- none'}`; };
 copy.onclick = async () => { try { await navigator.clipboard.writeText(report()); copy.textContent = 'Copied, paste it into the conversation'; } catch { prompt('Copy this text:', report()); } setTimeout(() => { copy.textContent = 'Copy my verdict'; }, 3500); };
-HEARD.forEach(paint); select(0);
+HEARD.forEach(paint); show('on');
 
 addEventListener('keydown', (e) => {
   if (e.target instanceof HTMLInputElement || e.ctrlKey || e.metaKey) return; const h = HEARD[at], step = e.code === 'ArrowDown' || e.code === 'ArrowRight' ? 1 : e.code === 'ArrowUp' || e.code === 'ArrowLeft' ? -1 : 0;
-  if (step) { e.preventDefault(); play(HEARD[Math.max(0, Math.min(HEARD.length - 1, at + step))]); rows.get(HEARD[at].id)!.scrollIntoView({ block: 'center' }); }
+  if (step) { e.preventDefault(); const l = seen(), i = l.indexOf(h); play(l[Math.max(0, Math.min(l.length - 1, i + step))]); rows.get(HEARD[at].id)!.scrollIntoView({ block: 'center' }); }
   else if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) play(h); } else if (e.code === 'KeyK') judge(h, 'keep'); else if (e.code === 'KeyX') judge(h, 'cut'); else if (e.code === 'KeyR') judge(h, 'redo');
 });
 
