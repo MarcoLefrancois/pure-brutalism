@@ -109,7 +109,7 @@
 #season[data-view="team"] .player-card-mini:has(.mini-tag):not(:has(.dots .lit)) .dots { display: none; }
 #season[data-view="team"] .player-card-mini:has(.mini-tag):not(:has(.dots .lit)) .sub-row { grid-column: 2 / -1; }
 #season-body .player-card-mini .sub-row { display: inline-flex; flex-wrap: nowrap; align-items: center; gap: 4px; min-width: 0; overflow: hidden; }
-#season-body .player-card-mini .sub-row > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#season-body .player-card-mini .sub-row > span { font: inherit; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #season .mini-tag { flex: none; display: inline-block; padding: 1px 4px; font: 700 9.5px/1.15 var(--plain); font-style: normal; letter-spacing: .03em; text-transform: uppercase; border-radius: 2px; font-variant-numeric: tabular-nums; }
 #season .mini-tag.hurt { color: #ff9d94; background: rgba(215, 52, 42, .24); border: 1px solid rgba(255, 96, 82, .48); }
 #season .mini-tag.bad { color: #ffd4cf; background: rgba(180, 26, 20, .42); border: 1px solid rgba(255, 86, 74, .65); }
@@ -345,3 +345,16 @@
 }
 @media (min-aspect-ratio: 1/1) and (max-height: 860px) { #season-body:has(> .unkept) .match .faces { display: none; } #season-body:has(> .unkept) .days :is(td, th) { padding-block: 0; line-height: 1.1; } #season-body:has(> .unkept) .days .status { padding-block: 0; line-height: 1.25; } }
 @media (min-aspect-ratio: 1/1) and (max-height: 480px) { #season-body:is(#season-body) > .unkept { flex-wrap: nowrap; padding: 1px 10px; font-size: 13px; } #season-body:has(> .unkept) .match .air { display: none; } #season-body > .unkept button { white-space: nowrap; } }
+/* A man who is hurt: his trade and his badge have a line to themselves. On anything smaller than a big screen, his implants and his points go beside the gauge. */
+@media (min-aspect-ratio: 1/1) { #season #season-body .player-card-mini:has(.mini-tag):not(:has(.dots .lit)) .sub-row { grid-column: 2 / -1; } }
+@media (max-width: 1500px) and (min-aspect-ratio: 1/1) {
+  #season #season-body .player-card-mini .sub-row { grid-column: 2 / -1; }
+  #season #season-body .player-card-mini:has(.mini-tag):has(.dots .lit) .gauge-bar { grid-area: 3 / 2; } #season #season-body .player-card-mini:has(.mini-tag) .dots { grid-area: 3 / 3; align-self: center; }
+}
+@media (max-height: 480px) and (min-aspect-ratio: 1/1), (max-width: 700px) and (max-aspect-ratio: 1/1) { #season #season-body .player-card-mini .sub-row { gap: 3px; } #season #season-body .player-card-mini .sub-row > span { letter-spacing: -.03em; } #season #season-body .sub-row .mini-tag { padding-inline: 2px; letter-spacing: 0; } }
+@media (max-width: 700px) and (max-aspect-ratio: 1/1) {
+  #season #season-body .player-card-mini:has(.mini-tag) .sub-row:nth-child(n) { grid-area: 2 / 1 / auto / -1; }
+  #season #season-body .player-card-mini:has(.mini-tag):has(.points) .gauge-bar { grid-area: 3 / 1; } #season #season-body .player-card-mini:has(.mini-tag) .points { grid-area: 3 / 2; align-self: center; line-height: 1; padding-block: 0; }
+  #season #season-body .player-card-mini:has(.mini-tag):has(.dots .lit) .gauge-bar { margin-right: 11px; } #season #season-body .player-card-mini:has(.mini-tag):has(.dots .lit)::after { top: auto; bottom: 6px; right: 7px; } #season #season-body .player-card-mini:has(.mini-tag):has(.points):has(.dots .lit)::after { right: 25px; }
+  #season #season-body .player-card-mini:has(.mini-tag):has(.dots .lit ~ .lit) .gauge-bar { margin-right: 20px; } #season #season-body .player-card-mini:has(.mini-tag):has(.dots .lit ~ .lit)::after { width: 16px; height: 7px; background: radial-gradient(circle at 3.5px 50%, var(--neon-amber) 3px, transparent 3.6px), radial-gradient(circle at 12.5px 50%, var(--neon-amber) 3px, transparent 3.6px); }
+}
