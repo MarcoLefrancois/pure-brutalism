@@ -23,7 +23,7 @@ export function drawn(now: Pair, roll: () => number = Math.random, among = PLAYA
 /** What the star is known for, one short line each. The portrait is public/portraits/<name>.webp. */
 export const LINES: Record<string, string> = {
   Mercer: 'Learned to shoot between the pipes.', Morozov: 'Doors open for him, or they come off.', Reid: 'Nothing gets into the yard after dark.',
-  Vance: 'The smile is the only warning.', Lindqvist: 'Gone before the ice cracks.', Cruz: 'Hit him. He has been waiting for it.', Sato: 'The door closes behind him.', Takahashi: 'Sees the arena twice: once in the steel.',
+  Vance: 'The smile is the only warning.', Lindqvist: 'Gone before the ice cracks.', Cruz: 'Hit him. He has been waiting for it.', Sato: 'The door closes behind him.', Takahashi: 'Sees the arena twice: once in the steel.', Kowalski: 'Drop him, and nobody goes home early.',
 };
 export const STRENGTHS: Record<Synergy, string> = {
   'Pack Mentality': 'When they trail, they run longer, hit harder and take more.', 'Heavy Impact': 'Every tackle wears you down faster, and breaks more of you.',
@@ -51,7 +51,7 @@ export const houseOf = (short: string) => HOUSES[short as Club];
 /** His portrait in the colours of this club. The stars and the Boilermen are at the root, the others in a folder of their club. */
 export const face = (name: string, club = 0): string => `./portraits/${club && !(name in LINES) ? `${PLAYABLE[club].short.toLowerCase()}/` : ''}${name.toLowerCase()}.webp`;
 /** Whether there is one: every man who can ever wear them has his, but the sons and nephews who come up after five winters. */
-export const pictured = (p: Member, club: number): boolean => /* Nobody has painted him yet. */ p.name !== 'Kowalski' && known(club as Index).some((q) => q.name === p.name) && !p.name!.includes(' ');
+export const pictured = (p: Member, club: number): boolean => known(club as Index).some((q) => q.name === p.name) && !p.name!.includes(' ');
 export const starOf = (club: number) => PLAYABLE[club].members.find((p) => p.star)!;
 
 const $ = (id: string) => document.getElementById(id)!;

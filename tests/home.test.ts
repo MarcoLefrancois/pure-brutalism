@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CINDERFALL, NEWEST, PLAYABLE } from '../src/core/invited';
+import { NEWEST, PLAYABLE } from '../src/core/invited';
 import { DAYS, start } from '../src/core/season';
 import { APPS, heroOf, inApp, pickClub, pickTheme, seasonTag } from '../src/game/home';
 
@@ -39,8 +39,7 @@ describe('home screen hero selection', () => {
 
   it('maps every club to a hero image', () => {
     const seen = new Set<string>();
-    // Cinderfall is on trial: its star has not been painted yet, and never comes to the title.
-    const painted = PLAYABLE.map((_, i) => i).filter((c) => PLAYABLE[c] !== CINDERFALL); for (let i = 0; i < 50; i++) expect(painted).toContain(pickClub(undefined, 0, () => i / 50));
+    const painted = PLAYABLE.map((_, i) => i); for (let i = 0; i < 50; i++) expect(painted).toContain(pickClub(undefined, 0, () => i / 50));
     for (const c of painted) {
       const h = heroOf(c);
       expect(images).toContain(`../public/${h.src.slice(2)}`);

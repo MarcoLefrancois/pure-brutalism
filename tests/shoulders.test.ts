@@ -19,5 +19,5 @@ const bodies: { file: string; in: number }[] = (readdirSync('public/sculpt') as 
 
 describe('A raised arm', () => {
   it('comes in toward the neck on every narrow body, by 8 to 10 cm', () => { const narrow = bodies.filter((b) => b.in > 0); expect(narrow).toHaveLength(17); for (const b of narrow) { expect(b.in, b.file).toBeGreaterThan(0.08); expect(b.in, b.file).toBeLessThanOrEqual(0.1); } });
-  it('stays where it was on a heavy man: his helmet is in the way', () => { for (const f of ['one', 'two', 'three', 'twelve', 'anvil_one', 'anvil_eight', 'forge_two']) expect(bodies.find((b) => b.file === `${f}.bin`)!.in, f).toBe(0); expect(bodies.filter((b) => b.in === 0)).toHaveLength(14); });
+  it('stays where it was on a heavy man: his helmet is in the way', () => { for (const f of ['one', 'two', 'three', 'twelve', 'anvil_one', 'anvil_eight', 'forge_two']) expect(bodies.find((b) => b.file === `${f}.bin`)!.in, f).toBe(0); expect(bodies.filter((b) => b.in === 0)).toHaveLength(15); });
 });

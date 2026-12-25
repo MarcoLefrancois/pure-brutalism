@@ -9,7 +9,7 @@ PUBLIC = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'p
 # file to write, painting, bottom of the frame (fraction of the painting): above the line that closes the drawing
 HEROES = [('shinkuro', 'Shinkuro-8-KaitoSato.jpeg', .943)]
 # file to write, painting, paint of the club, middle of his face, bottom of the frame: for a man who has no painting in action yet
-STANDING = [('aetheris', 'Ren Takahashi (#5).jpeg', 'mint', .5, .165, .492)]
+STANDING = [('aetheris', 'Ren Takahashi (#5).jpeg', 'mint', .5, .165, .492), ('cinderfall', 'Jax Kowalski.jpg', 'coral', .5, .18, .5)]
 def framed(f, a):
     """Him alone, 1164 pixels high. Blue, green, red, and how much of him there is."""
     ys, xs = np.where(a > .5); box = np.s_[ys.min() - 4:, xs.min() - 12:xs.max() + 12]; f, a = f[box], a[box]; size = (round(a.shape[1] * HIGH / len(a)), HIGH)
