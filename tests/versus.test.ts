@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createMatch, step } from '../src/core/match';
-import { PLAYABLE } from '../src/core/invited';
-import { drawn, honestPair, LINES, restOf, starOf, STRENGTHS, turn } from '../src/game/versus';
+import { NEWEST, PLAYABLE } from '../src/core/invited';
+import { drawn, honestPair, LINES, opening, restOf, starOf, STRENGTHS, turn } from '../src/game/versus';
 
 const portraits = Object.keys(import.meta.glob('../public/portraits/*.webp'));
 const all = PLAYABLE.map((_, i) => i);
@@ -15,7 +15,14 @@ describe('choosing the two clubs', () => {
   });
   it('keeps a good pair and refuses the rest of what a store may hold', () => {
     expect(honestPair([4, 2])).toEqual([4, 2]);
-    for (const bad of [undefined, null, 'x', [], [1], [2, 2], [0, 7], [-1, 0], [0.5, 1], ['0', 1], [0, 1, 2]]) expect(honestPair(bad)).toEqual([0, 1]);
+    for (const bad of [undefined, null, 'x', [], [1], [2, 2], [0, 7], [-1, 0], [0.5, 1], ['0', 1], [0, 1, 2]]) expect(honestPair(bad)).toEqual([0, NEWEST]);
+  });
+  it('opens WATCH on the Boilermen against the newest club, and KICK OFF on my club against it', () => {
+    expect(PLAYABLE[NEWEST].short).toBe('SHINKURO');
+    for (const mine of all) {
+      expect(opening(mine, true)).toEqual([0, NEWEST]);
+      expect(opening(mine, false)).toEqual(mine === NEWEST ? [NEWEST, 0] : [mine, NEWEST]);
+    }
   });
   it('draws any two clubs but the two that have just met', () => {
     for (const a of all) for (const b of all) if (a !== b) {

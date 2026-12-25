@@ -6,6 +6,12 @@ What a player can notice, the newest version first. The game reads this file: WH
 - Five lines at most per version, 110 characters at most per line, so that a version fits on a phone.
 - Versions up to 0.4.5 were numbered afterwards, on 2026-12-23: several publications of the same hours share one.
 
+## 0.6.40 · 2026-12-25 · Kaito Sato on the poster
+- The game opens on Kaito Sato, the star of Shinkuro Phantoms. The star of your season is back right after.
+- WATCH starts with the Boilermen against Shinkuro Phantoms.
+- KICK OFF remembers your club, and always offers Shinkuro Phantoms as the first opponent.
+- The clubs you look at in WATCH no longer change your own club in KICK OFF.
+
 ## 0.6.39 · 2026-12-25 · Shinkuro Phantoms
 - A seventh club, in KICK OFF and WATCH: Shinkuro Phantoms, twelve men led by Kaito Sato, a very fast striker.
 - Phantom Step: a man who runs through an open shutter speeds up. Just before it closes, far more.

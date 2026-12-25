@@ -68,12 +68,12 @@ import { count, tally } from '../core/tally';
 import type { Club as House } from './houses';
 import { SIDES, paintClubs, paintSides } from './colours';
 import { badge, paintCrests } from './crest';
-import { Versus, drawn, honestPair, houseOf, type Pair } from './versus';
+import { Versus, drawn, honestPair, houseOf, opening, type Pair } from './versus';
 import { Log, write } from './log';
 import { DRILLS, Training } from '../core/training';
 import { Lesson } from './lesson';
 import { Watcher } from '../core/watch-log';
-import { PLAYABLE } from '../core/invited';
+import { NEWEST, PLAYABLE } from '../core/invited';
 import { Dash } from './dash';
 import { COLORS, GUESTS, HAND, KITS, PLAIN, Stage, type Quality } from './stage';
 import { KEPT, honestCalls, hooded, verdict, type Call, type Hood } from './blind';
@@ -136,7 +136,7 @@ function join(who: Who): void {
 }
 /** The bodies of both clubs are there before anybody walks out. */
 /** The two clubs of a quick match, mine first. */
-let pair: Pair = [0, 1];
+let pair: Pair = [0, NEWEST];
 /** The two clubs of a blind test, until it is left. Never written down: the next screen would tell. */
 let secret: Pair | undefined, answer: ReturnType<typeof verdict> | undefined;
 /** A blind test shows the whole floor at once, for a club is told by where its men stand. On a wide screen it lies on its side. */
@@ -630,9 +630,11 @@ function onward(): void {
   // The final from the stand: the very match SEE THE RESULT would have told, so leaving it early changes nothing.
   close(season, log); keepSeason(); open('season'); desk.show(season, 'day');
 }
-let titleTheme: Theme | undefined, titleClub: Club | undefined;
+/** From the menu to the page of the two clubs. */
+const choose = (watch: boolean) => { pair = opening(saved.pair[0], watch); open('lineup', watch); };
+let titleTheme: Theme | undefined, titleClub: number | undefined;
 /** Applies the chosen title look, season status badge and club hero art. */
-function stageTitle(forceTheme?: Theme, forceClub?: Club): void {
+function stageTitle(forceTheme?: Theme, forceClub?: number): void {
   const savedSeason = held ?? (() => { const s = shelf.read(); return s && s !== 'lost' ? s : undefined; })();
   titleTheme = forceTheme ?? pickTheme(titleTheme);
   titleClub = forceClub ?? pickClub(savedSeason, titleClub);
@@ -663,8 +665,8 @@ function open(to: Screen, watch = false, lessonAt = -1): void {
 const SPEEDS = [{ name: 'Slow', rate: 0.8 }, { name: 'Medium', rate: 0.9 }, { name: 'Fast', rate: 1 }] as const;
 /** Kept between visits. A blocked or damaged store falls back to the defaults. */
 paintClubs(document.documentElement); paintCrests(document.documentElement);
-const saved = { /** One bit per drill done. */ drills: 0, /** Blind tests: what it was, what was said. Counted afresh since the clubs have figures (it was `calls`). */ named: [] as Call[], pair: [0, 1] as Pair, matches: 0, level: 0, speed: 1, volume: 0.8, music: 0.6, shake: 1, view: 'classic' as 'broadcast' | 'classic', quality: 'high' as Quality, slow: !matchMedia('(prefers-reduced-motion: reduce)').matches };
-try { const o = JSON.parse(localStorage.getItem('pure-brutalism') ?? '{}'); if (o.matches > 0) saved.matches = o.matches; if (Number.isInteger(o.drills)) saved.drills = o.drills & ((1 << (DRILLS.length - 1)) - 1); saved.named = honestCalls(o.named); if (LEVELS[o.level]) saved.level = o.level; pair = saved.pair = honestPair(o.pair); if (SPEEDS[o.speed]) saved.speed = o.speed; if (o.volume >= 0 && o.volume <= 1) saved.volume = o.volume; if (o.music >= 0 && o.music <= 1) saved.music = o.music; if (o.shake >= 0 && o.shake <= 1.5) saved.shake = o.shake; if (o.view === 'classic') saved.view = 'classic'; if (o.quality === 'low') saved.quality = 'low'; if (typeof o.slow === 'boolean') saved.slow = o.slow; setup.play = honestPlay(o.play); setup.binds = honestBinds(o.binds); } catch { /* defaults */ }
+const saved = { /** One bit per drill done. */ drills: 0, /** Blind tests: what it was, what was said. Counted afresh since the clubs have figures (it was `calls`). */ named: [] as Call[], /** The clubs of KICK OFF: what is looked at in WATCH is not kept. */ pair: [0, NEWEST] as Pair, matches: 0, level: 0, speed: 1, volume: 0.8, music: 0.6, shake: 1, view: 'classic' as 'broadcast' | 'classic', quality: 'high' as Quality, slow: !matchMedia('(prefers-reduced-motion: reduce)').matches };
+try { const o = JSON.parse(localStorage.getItem('pure-brutalism') ?? '{}'); if (o.matches > 0) saved.matches = o.matches; if (Number.isInteger(o.drills)) saved.drills = o.drills & ((1 << (DRILLS.length - 1)) - 1); saved.named = honestCalls(o.named); if (LEVELS[o.level]) saved.level = o.level; saved.pair = honestPair(o.pair); pair = opening(saved.pair[0], false); if (SPEEDS[o.speed]) saved.speed = o.speed; if (o.volume >= 0 && o.volume <= 1) saved.volume = o.volume; if (o.music >= 0 && o.music <= 1) saved.music = o.music; if (o.shake >= 0 && o.shake <= 1.5) saved.shake = o.shake; if (o.view === 'classic') saved.view = 'classic'; if (o.quality === 'low') saved.quality = 'low'; if (typeof o.slow === 'boolean') saved.slow = o.slow; setup.play = honestPlay(o.play); setup.binds = honestBinds(o.binds); } catch { /* defaults */ }
 const keep = () => { try { localStorage.setItem('pure-brutalism', JSON.stringify({ ...saved, play: setup.play, binds: JSON.stringify(setup.binds) === JSON.stringify(defaults()) ? undefined : setup.binds })); } catch { /* private window */ } };
 const setQuality = (q: Quality) => { quality = q; stage.setQuality(q); $('quality').textContent = `Quality: ${q === 'high' ? 'high' : 'low'}`; };
 feel.volume = saved.volume; sound.setVolume(saved.volume); music.setVolume(saved.music); feel.shake = saved.shake; view = saved.view; impact.enabled = saved.slow; if (saved.quality !== quality) setQuality(saved.quality);
@@ -687,13 +689,13 @@ const news = new News($('news'), $('new'), $('older'), $('newer'), () => localSt
 /** CONTROLS, on the title screen and in the pause. */
 const keys = new Keys(setup, { pads, keep: () => keep(), paint: () => { menu.paint(); halt.paint(); }, press: () => sound.click(), tick: () => {}, touch: () => touch.on });
 const lists = { controls: () => keys.rows(), keys: () => { document.querySelectorAll('[data-lag]').forEach((e) => { e.textContent = lag.text + (HAND && lag.told ? ` Picture ${quality === 'high' ? `at ${Math.round(pacer.scale * 100)}%` : 'on low'}.` : ''); }); const d = controls.device; keys.open(d === 'pad' ? 'pad' : 'keys'); } };
-const menu = new Menu(settings, { ...lists, start: () => open('lineup'), season: () => { const s = held ?? shelf.read(); if (s && s !== 'lost') resume(s); else { season = undefined; open('season'); } }, watch: () => open('lineup', true), train: () => { fill(); const next = DRILLS.findIndex((_, i) => !(saved.drills >> i & 1)); open('match', false, next); }, news, tick: () => sound.unlock(), press: () => { sound.unlock(); sound.click(); } });
+const menu = new Menu(settings, { ...lists, start: () => choose(false), season: () => { const s = held ?? shelf.read(); if (s && s !== 'lost') resume(s); else { season = undefined; open('season'); } }, watch: () => choose(true), train: () => { fill(); const next = DRILLS.findIndex((_, i) => !(saved.drills >> i & 1)); open('match', false, next); }, news, tick: () => sound.unlock(), press: () => { sound.unlock(); sound.click(); } });
 // On the site only: whoever plays the app already has it. A browser that refuses the new tab (a gamepad press) opens it here.
 $('get').hidden = inApp(location); $('get').onclick = () => { sound.unlock(); sound.click(); const tab = window.open(APPS, '_blank'); if (tab) tab.opener = null; else location.assign(APPS); };
 /** The difficulty is set at the kick-off: it is not offered in the middle of a match. */
 const halt = new Halt(settings.filter((s) => s.name !== 'Difficulty'), {
   ...lists, pauses: (code) => controls.is(code, 'pause'),
-  tick: () => {}, press: () => sound.click(), resume: () => pause(false), bench: () => { pause(false); recall = true; changes.open(match, false, told); }, restart: () => { paused = false; again(); }, random: () => { paused = false; if (secret) secret = drawn(secret, Math.random, CLUBS.length); else { pair = saved.pair = drawn(pair); keep(); } again(); },
+  tick: () => {}, press: () => sound.click(), resume: () => pause(false), bench: () => { pause(false); recall = true; changes.open(match, false, told); }, restart: () => { paused = false; again(); }, random: () => { paused = false; if (secret) secret = drawn(secret, Math.random, CLUBS.length); else pair = drawn(pair); again(); },
   scene: () => scene(), call: (said) => { const two = secret!.map((c, i): Call => [c, said[i]]) as [Call, Call]; saved.named = [...saved.named, ...two].slice(-KEPT); keep(); answer = verdict(two, saved.named); },
   leave: () => open(season ? 'season' : 'title'), onward: () => onward(), title: () => open('title'), update: () => { news.reload(); }, drill: (i) => { paused = false; drill = i; again(); },
 });
@@ -721,7 +723,7 @@ const versus = new Versus({
   tick: () => {}, press: () => sound.click(), level, go: (watch) => { fill(); open('match', watch); }, blind: () => { secret = drawn(pair, Math.random, CLUBS.length); fill(); open('match', true); }, log: () => open('log'), leave: () => open('title'),
   dress: () => { if (!mineNow()) { lockerSeed = (Math.random() * 1e9) | 0; anew(); } inside = true; open('season'); },
   room: () => { const l = mineNow(), n = l ? altered(l) : 0; return n ? `${n} ${n > 1 ? 'changes' : 'change'}` : 'The usual nine'; }, squads: (watch) => (watch ? [PLAYABLE[pair[0]], PLAYABLE[pair[1]]] : walkOut()),
-  changed: (p) => { if (locker && ours(locker) !== p[0]) locker = undefined; pair = saved.pair = p; keep(); paintSides(document.documentElement, PLAYABLE[p[0]].short, PLAYABLE[p[1]].short); clearTimeout(settling); settling = window.setTimeout(() => { reset(); figures.forEach((f) => { f.root.visible = false; }); }, 400); },
+  changed: (p) => { if (locker && ours(locker) !== p[0]) locker = undefined; pair = p; if (!versus.watch) { saved.pair = p; keep(); } paintSides(document.documentElement, PLAYABLE[p[0]].short, PLAYABLE[p[1]].short); clearTimeout(settling); settling = window.setTimeout(() => { reset(); figures.forEach((f) => { f.root.visible = false; }); }, 400); },
 });
 addEventListener('keydown', (e) => {
   if (card.on) { card.key(e); return; }

@@ -1,5 +1,5 @@
 import type { Attributes, Member, Squad, Synergy } from '../core/squads';
-import { PLAYABLE, wordOn } from '../core/invited';
+import { NEWEST, PLAYABLE, wordOn } from '../core/invited';
 import { known } from '../core/purse';
 import type { Club as Index } from '../core/season';
 import { painted } from './crest';
@@ -10,7 +10,9 @@ export type Pair = [mine: number, theirs: number];
 /** One club further, stepping over the one across the floor: nobody plays against himself. */
 export function turn(now: number, other: number, step: number): number { const n = PLAYABLE.length, to = (now + step + n) % n; return to === other ? (to + step + n) % n : to; }
 /** Two different clubs that exist, or the match everybody starts with. */
-export const honestPair = (v: unknown): Pair => (Array.isArray(v) && v.length === 2 && v.every((c) => Number.isInteger(c) && c >= 0 && c < PLAYABLE.length) && v[0] !== v[1] ? [v[0], v[1]] : [0, 1]);
+export const honestPair = (v: unknown): Pair => (Array.isArray(v) && v.length === 2 && v.every((c) => Number.isInteger(c) && c >= 0 && c < PLAYABLE.length) && v[0] !== v[1] ? [v[0], v[1]] : [0, NEWEST]);
+/** Who is on offer when the page opens from the menu: the newest club across the floor, always. WATCH starts with the Boilermen, KICK OFF with the club played last. */
+export const opening = (mine: number, watch: boolean): Pair => (watch ? [0, NEWEST] : [mine, mine === NEWEST ? 0 : NEWEST]);
 
 /** Two clubs out of the hat, never the two that have just met, whichever side they were on. `among`: the first so many clubs, for a hat without the guests. */
 export function drawn(now: Pair, roll: () => number = Math.random, among = PLAYABLE.length): Pair {
@@ -55,7 +57,7 @@ export interface Asks { tick(): void; press(): void; /** Another club on one sid
 
 /** Two clubs face to face, each behind its star. Every row answers to the arrows, a stick or a finger. */
 export class Versus {
-  watch = false; private pair: Pair = [0, 1]; private readonly stick = new Stick();
+  watch = false; private pair: Pair = [0, NEWEST]; private readonly stick = new Stick();
   constructor(private readonly on: Asks) {
     ([0, 1] as const).forEach((side) => { const s = $(`side-${side}`); s.querySelectorAll('button').forEach((b, i) => { b.onclick = () => { this.mark(s); this.other(side, i ? 1 : -1); }; }); s.onfocus = () => this.mark(s); });
     $('level').onclick = () => { this.mark($('level')); this.harder(1); }; $('kick').onclick = () => { on.press(); on.go(this.watch); }; $('random').onclick = () => this.shuffle(); $('blind').onclick = () => { on.press(); on.blind(); }; $('dress').onclick = () => { on.press(); on.dress(); }; $('log-open').onclick = () => { on.press(); on.log(); }; $('back').onclick = () => { on.press(); on.leave(); };
