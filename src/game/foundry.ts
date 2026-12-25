@@ -195,11 +195,15 @@ const CASTS = {
   launch: () => { const d = blank(0.5); drag(d, 0, 0.46, 110, 360, 1.4, 1, (u) => Math.sin(Math.PI * u ** 0.45) ** 2); glide(d, 0, 0.4, (u) => 130 - 80 * u, 1, 700, (u) => Math.sin(Math.PI * u ** 0.45) ** 2); return push(d, 1.5); },
   /** The lob: a pass that goes up, and the breath climbs with the ball. */
   loft: () => { const d = blank(0.5); drag(d, 0, 0.48, 170, 900, 1.6, 1, (u) => Math.sin(Math.PI * u ** 0.8) ** 2); return push(d, 1); },
+  /** A goal for us, when the file is missing: the blow, then an open chord that holds. */
+  goalOurs: () => { const d = blank(2.6); thump(d, 0, 120, 36, 0.05, 0.3, 1.6); for (const f of [110, 165, 220]) horn(d, 0.2, 1.8, f, 0.7, 1500, 0.35, 0.03, 0.5); return push(d, 1.8); },
+  /** A goal against us: the blow, then a low ship's horn. */
+  goalTheirs: () => { const d = blank(2.7); thump(d, 0, 110, 32, 0.05, 0.34, 1.8); for (const f of [73.4, 110, 146.8]) horn(d, 0.17, 2.2, f, 0.7, 1100, 0.3, 0.05, 0.8); return push(d, 1.8); },
 } satisfies Record<string, (n: number) => Wave>;
 export type Cast = keyof typeof CASTS;
 export const CAST_NAMES = Object.keys(CASTS) as Cast[];
 /** Sounds heard often come in several castings, so that no two in a row are the same. */
-export const TAKES: Partial<Record<Cast, number>> = { shot: 3, catch: 3, wall: 3, chest: 2, step: 4, fall: 3, slide: 2, trip: 2, slam: 2, buzzer: 2, bounce: 2, sheet: 2, call: 3, drums: 2, sweep: 3, magnet: 3, launch: 1, loft: 1 };
+export const TAKES: Partial<Record<Cast, number>> = { shot: 3, catch: 3, wall: 3, chest: 2, step: 4, fall: 3, slide: 2, trip: 2, slam: 2, buzzer: 1, goalOurs: 1, goalTheirs: 1, second: 1, bounce: 2, sheet: 2, call: 3, drums: 2, sweep: 3, magnet: 3, launch: 1, loft: 1 };
 export function cast(name: Cast, take = 0, rate = 48000): Wave { R = rate; seed = 7919 * (CAST_NAMES.indexOf(name) + 1) + take * 104729 + 1; return pour(CASTS[name](take)); }
 /** How a room answers: how long it goes on, how bright it starts, how far apart its walls are. The first is brick; then raw concrete, wet plate, a steel box, ice, firebrick. */
 export const ROOMS: Record<string, [tail: number, bright: number, apart: number]> = { BOILERMEN: [0.42, 3600, 0.013], ANVIL: [0.8, 2500, 0.021], IRONPORT: [0.5, 6200, 0.016], VESPERA: [0.24, 5200, 0.007], VALKYRION: [0.66, 6800, 0.018], TARRAGONA: [0.46, 2100, 0.011] };

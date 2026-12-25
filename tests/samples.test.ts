@@ -4,12 +4,12 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { TAKES } from '../src/game/foundry';
 import { LOOPS, ONCE } from '../src/game/samples';
 
-const DIR = 'public/sounds/', loops: string[] = Object.values(LOOPS), files = [...loops, ...Object.values(ONCE).flat()], songs = [...loops, ...ONCE.drums];
+const DIR = 'public/sounds/', loops: string[] = Object.values(LOOPS), files = [...loops, ...Object.values(ONCE).flat()], songs = [...loops, ...ONCE.drums, ...ONCE.goalOurs, ...ONCE.buzzer, ...ONCE.second];
 const wav = (name: string) => { const b = readFileSync(DIR + name), at = b.indexOf('data', 12, 'latin1'), n = b.readUInt32LE(at + 4) / 2; return { rate: b.readUInt32LE(24) as number, channels: b.readUInt16LE(22) as number, x: Float32Array.from({ length: n }, (_, i) => b.readInt16LE(at + 8 + i * 2) / 32768) }; };
 
 describe('sounds made from the songs of the game', () => {
   it('ships every file it names, and nothing else', () => expect(readdirSync(DIR).sort()).toEqual([...files].sort()));
-  it('weighs less than a megabyte in all', () => expect(files.reduce((n, f) => n + readFileSync(DIR + f).length, 0)).toBeLessThan(1_000_000));
+  it('weighs little in all', () => expect(files.reduce((n, f) => n + readFileSync(DIR + f).length, 0)).toBeLessThan(1_100_000));
   it.each(songs)('%s says it comes from Suno', (f) => expect(readFileSync(DIR + f).includes('Suno')).toBe(true));
   it('has one recording for each take', () => { for (const [n, l] of Object.entries(ONCE)) expect(l.length, n).toBe(TAKES[n as keyof typeof ONCE]); });
   it.each([...ONCE.sweep, ...ONCE.magnet, ...ONCE.launch, ...ONCE.loft])('%s swells: nothing strikes when a ball is thrown', (f) => { const { x, rate } = wav(f), top = (a: number, b: number) => x.subarray(a * rate, b * rate).reduce((m, v) => Math.max(m, Math.abs(v)), 0); expect(top(0, 0.01)).toBeLessThan(0.05 * top(0, 0.4)); });

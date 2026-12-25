@@ -9,7 +9,6 @@ import { LOOPS, ONCE, type Loop } from './samples';
 /** Plate modes: [Hz, level]. Deliberately not multiples of one another, which is what makes them sound like steel. */
 const STEEL = [[187, 0.13], [311, 0.15], [494, 0.12], [743, 0.075], [1097, 0.035]] as const;
 /** What each hall answers to a goal. The first is the boiler's own horn. */
-const HORNS: Record<Club, Cast> = { BOILERMEN: 'goal', ANVIL: 'goalAnvil', IRONPORT: 'goalIronport', VESPERA: 'goalVespera', VALKYRION: 'goalValkyrion', TARRAGONA: 'goalTarragona' };
 /** What a hall never stops doing, under the crowd: rain on plate, a hum in the steel, wind under the ice, metal running. Kept low: one hears it when the stand is quiet. */
 const BEDS: Partial<Record<Club, [BiquadFilterType, hz: number, q: number, level: number]>> = { IRONPORT: ['bandpass', 2700, 0.4, 0.014], VESPERA: ['bandpass', 100, 9, 0.16], VALKYRION: ['bandpass', 430, 4, 0.022], TARRAGONA: ['lowpass', 85, 1, 0.16] };
 /** How loud each loop turns. `lively` goes through the swell of the crowd, `ball` follows the speed of the ball. */
@@ -212,11 +211,11 @@ export class Sound {
   shock(near: number): void { if (!this.ctx) return; this.hit('zap', 0.78 * (0.4 + 0.6 * near), { wet: 0.3 }); this.cheer(0.18, 0.8); }
   clang(hard: number, near: number): void { if (near > 0.08) this.hit('sheet', (0.3 + 0.45 * hard) * near, { rate: 1.12 - 0.14 * hard, dull: 1400 + 8000 * hard, wet: 0.35 }); }
   /** Three different signals: the buzzer ends a period, a short one puts the ball back in play, a press counts the last seconds. */
-  clock(long: boolean): void { if (!this.ctx) return; if (long) { this.hit('buzzer', 0.88, { take: 0, wet: 0.5 }); this.cheer(0.16, 1.4); } else this.hit('restart', 0.6, { wet: 0.4 }); }
+  clock(long: boolean): void { if (!this.ctx) return; if (long) { this.hit('buzzer', 0.95, { wet: 0.15 }); this.cheer(0.16, 1.4); } else this.hit('restart', 0.6, { wet: 0.4 }); }
   /** Every tenth second of play. Only the Anvil Dome keeps time aloud, low enough to play over. */
   beat(): void { if (this.club === 'ANVIL') this.hit('pile', 0.34, { at: 0.12, dull: 1400, wet: 0.7 }); }
-  second(left: number): void { this.hit('second', 0.42 + 0.07 * (5 - left), { rate: 1 + 0.035 * (5 - left), wet: 0.3 }); }
-  goal(): void { if (!this.ctx) return; this.hit(HORNS[this.club], 1, { wet: 0.4 }); this.hit('roar', 0.5, { at: 0.25, crowd: true, wet: 0.4 }); this.cheer(0.16, 2.4); }
+  second(left: number): void { const k = 5 - left; this.hit('second', 0.42 * 10 ** (k / 20), { rate: 2 ** (k / 12), wet: 0.12 }); }
+  goal(ours = true): void { if (!this.ctx) return; this.hit(ours ? 'goalOurs' : 'goalTheirs', 1.2, { wet: 0.15 }); if (this.crowded) this.hit('roar', 0.5, { at: 0.25, crowd: true, wet: 0.4 }); this.cheer(0.16, 2.4); }
   /** A move is called: a man shouts for it. */
   link(_kind: number, near: number): void { if (near >= 0.08) this.hit('call', 0.5 * near, { wet: 0.3 }); }
   /** It comes off, and says its name: bumpers, blade, skittles, doors, brass. In the order of the moves. */

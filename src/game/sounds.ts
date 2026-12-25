@@ -1,5 +1,5 @@
 import { Sound } from './audio';
-import { TRYING } from './kept';
+import { TRYING, type Trying } from './kept';
 import { HEARD, voicesOf, type Heard } from './soundlist';
 import './sounds.css';
 
@@ -23,7 +23,7 @@ function judge(h: Heard, v: 'keep' | 'redo' | 'cut'): void { const a = of(h.id);
 function paint(h: Heard): void {
   const a = of(h.id), row = rows.get(h.id)!; row.dataset.v = a.v ?? ''; row.querySelectorAll<HTMLButtonElement>('[data-j]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.j === a.v)));
   row.querySelectorAll<HTMLButtonElement>('[data-why]').forEach((b) => b.setAttribute('aria-pressed', String(a.why.includes(b.dataset.why!)))); row.querySelector<HTMLElement>('.why')!.hidden = a.v !== 'redo';
-  localStorage.setItem(KEY, JSON.stringify(answers)); localStorage.setItem(TRYING, JSON.stringify([...new Set(HEARD.filter((q) => (of(q.id).v ?? (q.ok ? 'keep' : 'cut')) === 'keep').flatMap(voicesOf))])); tally();
+  localStorage.setItem(KEY, JSON.stringify(answers)); const voices = (f: (v?: string) => boolean) => HEARD.filter((q) => f(of(q.id).v)).flatMap(voicesOf), t: Trying = { keep: voices((v) => v === 'keep'), out: voices((v) => v === 'cut' || v === 'redo') }; localStorage.setItem(TRYING, JSON.stringify(t)); tally();
 }
 let group = '';
 for (const h of HEARD) {

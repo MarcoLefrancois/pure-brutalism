@@ -1,8 +1,8 @@
 /**
- * Which sounds the game plays. Marco, 2026-12-25: only the throws and the tackle for now; every other one comes back only
+ * Which sounds the game plays. Marco, 2026-12-25: the throws, the tackle, the goals and the clock for now; every other one comes back only
  * when he has kept it. A sound left out costs nothing and nothing is lost: its recipe stays in `audio.ts` and `foundry.ts`.
  */
-export const KEPT: readonly string[] = ['shot', 'pass', 'lob', 'tackle'];
+export const KEPT: readonly string[] = ['shot', 'pass', 'lob', 'tackle', 'goal', 'second', 'clock end'];
 /** Every method of `Sound` that is heard. `stand` is the crowd and the hum of the hall. */
 export const VOICES = ['shot', 'pass', 'lob', 'tackle', 'pickup', 'bounce', 'roll', 'wall', 'post', 'body', 'land', 'slide', 'trip', 'press', 'lunge', 'spent', 'save', 'goal', 'clock', 'second', 'beat', 'injury', 'rally', 'packed',
   'breaker', 'spring', 'pylon', 'shutter', 'clang', 'overload', 'shock', 'spark', 'loot', 'link', 'linked', 'hurl', 'snapped', 'hush', 'click'] as const;
@@ -18,5 +18,8 @@ export function voiceOf(name: string, a: readonly unknown[]): string {
     default: return name;
   }
 }
-/** Where the listening page leaves what is kept, for a game open in the same browser. Development only. */
-export const TRYING = 'pure-brutalism-kept';
+/** Where the listening page leaves the verdicts, for a game open in the same browser. Development only. */
+export const TRYING = 'pure-brutalism-trying';
+/** Only what was judged, so that a sound added to `KEPT` later is heard by somebody who has judged others. */
+export interface Trying { keep: string[]; out: string[] }
+export const trying = (t: Trying): string[] => [...new Set([...KEPT.filter((v) => !t.out.includes(v)), ...t.keep])];
