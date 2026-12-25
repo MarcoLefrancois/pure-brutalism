@@ -17,7 +17,7 @@ import { News } from './news';
 import { lettered } from './lettering';
 import { APPS, heroOf, inApp, pickClub, pickTheme, seasonTag, type Theme } from './home';
 import { writeRules } from './rules';
-import { dashOf, ARENA, shotOf, bending, onceFor, powerOf, STRIKE, NO_INPUT, synergy, INJURY_TICKS, BREAKER, ENERGY, breathOf, KINDS, OVERLOAD, SPOTS, charged, SHUTTERS, heldBy, multiplier, shutterLift, shutterWarns, BALL_R, TICK, attackDir, createMatch, faceOff, dueling, momentOf, DROP, type GameEvent, type Match, GOAL_TICKS, rivalOf } from '../core/match';
+import { raging, pressure, dashOf, ARENA, shotOf, bending, onceFor, powerOf, STRIKE, NO_INPUT, synergy, INJURY_TICKS, BREAKER, ENERGY, breathOf, KINDS, OVERLOAD, SPOTS, charged, SHUTTERS, heldBy, multiplier, shutterLift, shutterWarns, BALL_R, TICK, attackDir, createMatch, faceOff, dueling, momentOf, DROP, type GameEvent, type Match, GOAL_TICKS, rivalOf } from '../core/match';
 import { play } from '../core/session';
 import { CELEBRATIONS, acclaimed, type Celebration } from './celebrate';
 import { Contact } from './contact';
@@ -262,6 +262,7 @@ function onEvent(e: GameEvent): void {
     case 'dash': { const own = e.by === match.active, n = nearby(e.x, e.y); dashing[e.by] = e.late ? 2 : 1; if (e.late) { sound.dash(own ? 1 : n * 0.6); stage.dust(e.x, e.y, 1.4); } if (own) controls.rumble(e.late ? 0.4 : 0.1, e.late ? 0.8 : 0.35, e.late ? 260 : 110); break; }
     case 'hurl': { const n = nearby(e.x, e.y); hurled[e.by] = 0.4; sound.hurl(Math.max(n, +(e.id === match.active || e.by === match.active))); stage.dust(e.x, e.y, 2); trauma = Math.min(1, trauma + 0.3 * n); break; }
     case 'rally': { sound.rally(); stage.crowd.excite(1.1); match.players.forEach((p) => { if (p.team === e.team && !p.out) { wake[p.id] = 1; stage.dust(p.x, p.y, 1); } }); if (e.team === 0) controls.rumble(0.5, 0.2, 380); break; }
+    case 'meltdown': if (e.move === 'end') break; sound.meltdown(); stage.crowd.excite(1.6); trauma = Math.min(1, trauma + 0.35); match.players.forEach((p) => { if (p.team === e.team && !p.out) { wake[p.id] = 1; stage.dust(p.x, p.y, 1.4); debris.burst(p.x, 1.4, p.y, 14, 7, SIDES[e.team], 0.1); } }); controls.rumble(0.8, 0.4, 420); break;
     case 'injury': {
       { const by = match.players[e.by], n = Math.hypot(e.x - by.x, e.y - by.y) || 1; impact.start('injury', match, e.x, e.y, (e.x - by.x) / n, (e.y - by.y) / n, [e.by, e.victim]); }
       sound.injury(); stage.signal('injury'); trauma = 1; spot = undefined; stage.crowd.excite(2.2); hurt[e.victim] = 1; sparks.burst(e.x, 1.2, e.y, 44, 10); controls.rumble(1, 1, 700);
@@ -495,11 +496,13 @@ function board(): void {
   const power = $('power'), idle = match.breakers.every((h) => h < 0), lead = ([0, 1] as const).find((t) => heldBy(match, t) > 1); if (power.hidden !== idle) power.hidden = idle;
   power.dataset.lead = String(lead ?? ''); put('mult', lead === undefined ? 'Breakers' : `Goals ×${multiplier(match, lead)}`);
   const now = performance.now(), effects = match.power.flatMap((left, team) => left.flatMap((n, kind): Item[] => (n > 0 ? [{ key: `${team}${kind}`, team: team as 0 | 1, text: KINDS[kind], sort: 'effect', left: n / OVERLOAD.lasts, tint: `#${OVERLOAD_COLORS[kind].toString(16)}` }] : [])));
+  for (const team of [0, 1] as const) if (raging(match, team)) effects.push({ key: `melt${team}`, team, text: 'MELTDOWN', sort: 'effect', left: pressure(match, team), tint: `#${SIDES[team].toString(16).padStart(6, '0')}` });
   (['bench-a', 'bench-b'] as const).forEach((id, team) => { const n = String(match.bench[team].length); if ($(id).dataset.n !== n) $(id).dataset.n = n; });
   const asked = String(match.swaps[0].length), call = String(!demo && calls(match)); if ($('bench-a').dataset.asked !== asked) $('bench-a').dataset.asked = asked; if (document.body.dataset.call !== call) document.body.dataset.call = call;
   feed.bench(call === 'true' && !touch.on, `${written('bench')} · Bench`, now); feedView.draw(feed.show(effects, now));
   // The club's own strength: lit while it works, fewer letters with every starter carried off.
-  (['syn-a', 'syn-b'] as const).forEach((id, team) => { put(id, match.squads[team].synergy ?? ''); const lit = `${Math.round(Math.max(0, Math.min(1, synergy(match, team as 0 | 1))) * 100)}%`, el = $(id); if (el.dataset.lit !== lit) { el.dataset.lit = lit; el.style.setProperty('--lit', lit); } });
+  (['syn-a', 'syn-b'] as const).forEach((id, team) => { const hot = match.squads[team].synergy === 'Meltdown', on = raging(match, team as 0 | 1), name = $(team ? 'name-b' : 'name-a'), melt = hot ? (on ? 'on' : 'up') : undefined, at = hot ? `${Math.round(pressure(match, team as 0 | 1) * 100)}%` : ''; if (name.dataset.melt !== melt) { if (melt) name.dataset.melt = melt; else delete name.dataset.melt; } if (hot && name.dataset.at !== at) { name.dataset.at = at; name.style.setProperty('--melt', at); }
+    put(id, hot && !on ? 'Pressure' : match.squads[team].synergy ?? ''); const lit = `${Math.round(Math.max(0, Math.min(1, synergy(match, team as 0 | 1))) * 100)}%`, el = $(id); if (el.dataset.lit !== lit) { el.dataset.lit = lit; el.style.setProperty('--lit', lit); } });
   const [to, from] = (secret ? !lying() : view === 'classic') ? ['▲', '▼'] : ['▶', '◀']; put('arrow-a', right ? to : from); put('arrow-b', right ? from : to); document.body.classList.toggle('classic', view === 'classic');
   stage.goals.forEach((g, i) => g.emissive.setHex(SIDES[(i === 1) === right ? 0 : 1]));
 }

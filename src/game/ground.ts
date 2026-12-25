@@ -21,7 +21,7 @@ function creep(g: G, W: number, H: number, S: number, rnd: Dice, c: string, n: n
 }
 /** How far the lanes of the shutters are from the middle, in metres. */
 const LANE = Math.abs(SHUTTERS[0].y);
-const CONCRETE: Stuff['tone'] = [1.02, 1.03, 1.07], HULL: Stuff['tone'] = [0.72, 0.95, 0.95], VAULT: Stuff['tone'] = [0.74, 0.71, 0.88], ICE: Stuff['tone'] = [0.68, 0.9, 1.12], BRICKS: Stuff['tone'] = [0.98, 0.83, 0.76], GLASS: Stuff['tone'] = [0.76, 0.88, 0.98], ALLOY: Stuff['tone'] = [0.92, 0.99, 1.02];
+const CONCRETE: Stuff['tone'] = [1.02, 1.03, 1.07], HULL: Stuff['tone'] = [0.72, 0.95, 0.95], VAULT: Stuff['tone'] = [0.74, 0.71, 0.88], ICE: Stuff['tone'] = [0.68, 0.9, 1.12], BRICKS: Stuff['tone'] = [0.98, 0.83, 0.76], GLASS: Stuff['tone'] = [0.76, 0.88, 0.98], ALLOY: Stuff['tone'] = [0.92, 0.99, 1.02], SAND: Stuff['tone'] = [1.02, 0.97, 0.93];
 
 export const STUFF: Record<Exclude<Matter, 'plate'>, Stuff> = {
   /** Poured in long lifts, the grain of the boards still in it, frost along the walls. */
@@ -128,6 +128,28 @@ export const STUFF: Record<Exclude<Matter, 'plate'>, Stuff> = {
       }
     },
   },
+  /** The floor of a cast house: black sand, raked, and the runners cut in it. One spine from cage to cage, ribs that leave it on a slant. The iron in them is cold: nothing glows but the foot of the walls. */
+  sand: {
+    tone: SAND, hollow: '#302d2b', seams: false,
+    lay: (g, W, H, S, rnd) => {
+      g.fillStyle = tint(SAND, 50); g.fillRect(0, 0, W, H); for (let i = 0; i < 260; i++) blot(g, rnd() * W, rnd() * H, S * (0.8 + rnd() * 3.4), rnd() < 0.6 ? '16,14,13' : '128,120,112', 0.06 + rnd() * 0.11);
+      for (let i = 0; i < 9000; i++) { g.fillStyle = rnd() < 0.55 ? 'rgba(12,10,9,.34)' : 'rgba(178,168,158,.16)'; const q = 1 + rnd() * 2.4; g.fillRect(rnd() * W, rnd() * H, q, q); }
+    },
+    finish: (g, W, H, S, rnd) => {
+      const M = H / 2, hub = 8.4 * S, gap = W / 16, lean = M * 0.62;
+      /** A runner: the bank of sand, the trench, the iron that set in it, and the light on one edge. */
+      const run = (x: number, y: number, u: number, v: number, w: number) => { for (const [o, k, c] of [[0, 2.1, 'rgba(10,9,8,.6)'], [0, 1.1, 'rgb(96,97,99)'], [-0.26, 0.24, 'rgba(206,208,210,.5)'], [0.3, 0.2, 'rgba(24,23,23,.55)']] as const) { g.strokeStyle = c; g.lineWidth = k * w * S; g.beginPath(); g.moveTo(x, y + o * w * S); g.lineTo(u, v + o * w * S); g.stroke(); } };
+      g.lineCap = 'butt';
+      // The ribs first, so that the spine closes them. They all lean away from the middle, and stop short of the walls.
+      for (const k of [-1, 1]) for (let i = 1; i < 9; i++) { const x = W / 2 + k * i * gap; if (Math.abs(x - W / 2) < hub * 0.72) continue; for (const e of [-1, 1]) run(x, M, x + k * lean * 0.86, M + e * M * 0.86, 0.3); }
+      for (const k of [-1, 1]) run(W / 2 + k * hub, M, k < 0 ? 0 : W, M, 0.62);
+      // Raked between two casts: thin lines along the runners, and slag where a ladle was knocked
+      for (let i = 0; i < 520; i++) { const x = rnd() * W, y = rnd() * H, k = x < W / 2 ? -1 : 1, e = y < M ? -1 : 1, l = S * (0.5 + rnd() * 1.9), a = Math.atan2(e * M, k * lean); g.strokeStyle = rnd() < 0.5 ? 'rgba(8,7,6,.3)' : 'rgba(186,176,166,.1)'; g.lineWidth = 1.4; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); g.stroke(); }
+      for (let i = 0; i < 70; i++) { const x = rnd() * W, y = rnd() * H, r = S * (0.06 + rnd() * 0.16); g.fillStyle = 'rgba(9,8,8,.75)'; g.beginPath(); g.ellipse(x + r * 0.3, y + r * 0.4, r * 1.2, r, 0, 0, 7); g.fill(); g.fillStyle = 'rgba(112,110,108,.7)'; g.beginPath(); g.ellipse(x, y, r, r * 0.8, 0, 0, 7); g.fill(); }
+      creep(g, W, H, S, rnd, '170,162,154', 260, 2.4, 0.1);
+    },
+    glow: (g, W, H, S, rnd) => creep(g, W, H, S, rnd, '196,38,18', 420, 1.5, 0.13),
+  },
 };
 /** A grey of the paint, as this floor turns it. */
 export const greyOf = (m: Matter) => (v: number, a: number) => (m === 'plate' ? `rgba(${v},${v},${v - 2},${a})` : tint(STUFF[m].tone, v, a));
@@ -144,5 +166,7 @@ export const MASONRY: Record<Exclude<Matter, 'plate'>, { tiles: [number, number]
   /** Racks behind glass: every drawer holds bearings, and says so with a small light. */
   /** Tall panels, polished like the floor: each takes the light on one edge. */
   alloy: { tiles: [8, 2], draw: (g, rnd) => { for (let x = 0; x < 512; x += 128) { const v = 34 + rnd() * 9, d = g.createLinearGradient(x, 0, x + 128, 0); d.addColorStop(0, `rgb(${v + 44},${v + 50},${v + 53})`); d.addColorStop(0.16, `rgb(${v + 6},${v + 10},${v + 12})`); d.addColorStop(0.7, `rgb(${v - 10},${v - 7},${v - 5})`); d.addColorStop(1, `rgb(${v + 10},${v + 14},${v + 16})`); g.fillStyle = d; g.fillRect(x, 0, 128, 512); g.fillStyle = '#06080a'; g.fillRect(x, 0, 6, 512); } g.fillStyle = '#06080a'; g.fillRect(0, 0, 512, 5); } },
+  /** Panes from floor to roof, and the furnaces behind them: a dull red that rises from below. */
+  sand: { tiles: [9, 1], draw: (g, rnd) => { const d = g.createLinearGradient(0, 512, 0, 40); d.addColorStop(0, '#8a2412'); d.addColorStop(0.35, '#4a140d'); d.addColorStop(1, '#140a0a'); g.fillStyle = d; g.fillRect(0, 0, 512, 512); for (let i = 0; i < 5; i++) { const x = i * 110 + rnd() * 40, w = 46 + rnd() * 34, y = 120 + rnd() * 150; g.fillStyle = 'rgba(10,7,7,.72)'; g.fillRect(x, y, w, 512 - y); g.fillRect(x + w * 0.3, y - 60, w * 0.4, 70); } for (let i = 0; i < 9; i++) { const x = rnd() * 512; g.fillStyle = 'rgba(226,206,196,.05)'; g.beginPath(); g.moveTo(x, 0); g.lineTo(x + 34, 0); g.lineTo(x - 90, 512); g.lineTo(x - 124, 512); g.fill(); } g.fillStyle = '#0c0a0a'; for (let x = 0; x < 512; x += 128) g.fillRect(x, 0, 11, 512); for (let y = 0; y < 512; y += 102) g.fillRect(0, y, 512, 9); g.fillStyle = 'rgba(214,190,176,.22)'; for (let x = 0; x < 512; x += 128) g.fillRect(x + 11, 0, 2, 512); } },
   glass: { tiles: [10, 3], draw: (g, rnd) => { g.fillStyle = '#070b0e'; g.fillRect(0, 0, 512, 512); for (let x = 0; x < 512; x += 256) { for (let y = 0; y < 512; y += 64) { const v = 30 + rnd() * 12; g.fillStyle = `rgb(${v},${v + 7},${v + 12})`; g.fillRect(x + 14, y + 5, 228, 54); g.strokeStyle = 'rgba(150,190,204,.3)'; g.lineWidth = 3; for (let n = 0; n < 4; n++) { g.beginPath(); g.arc(x + 48 + n * 46, y + 32, 14, 0, 7); g.stroke(); g.beginPath(); g.arc(x + 48 + n * 46, y + 32, 6, 0, 7); g.stroke(); } g.fillStyle = rnd() < 0.8 ? 'rgba(120,214,232,.8)' : 'rgba(255,134,198,.8)'; g.fillRect(x + 226, y + 26, 6, 12); } g.fillStyle = 'rgba(120,214,232,.22)'; g.fillRect(x + 3, 0, 5, 512); } } },
 };

@@ -264,7 +264,7 @@ const CASTS = {
 export type Cast = keyof typeof CASTS;
 export const CAST_NAMES = Object.keys(CASTS) as Cast[];
 /** Sounds heard often come in several castings, so that no two in a row are the same. */
-export const TAKES: Partial<Record<Cast, number>> = { shot: 3, catch: 3, wall: 1, post: 1, chest: 2, step: 4, fall: 3, slide: 2, trip: 2, slam: 2, buzzer: 2, siren: 8, stop: 1, parry: 1, one: 1, two: 1, three: 1, pylon: 1, crumble: 1, prize: 1, second: 1, bounce: 2, sheet: 2, call: 3, drums: 2, sweep: 3, magnet: 3, launch: 1, loft: 1 };
+export const TAKES: Partial<Record<Cast, number>> = { shot: 3, catch: 3, wall: 1, post: 1, chest: 2, step: 4, fall: 3, slide: 2, trip: 2, slam: 2, buzzer: 2, siren: 9, stop: 1, parry: 1, one: 1, two: 1, three: 1, pylon: 1, crumble: 1, prize: 1, second: 1, bounce: 2, sheet: 2, call: 3, drums: 2, sweep: 3, magnet: 3, launch: 1, loft: 1 };
 /** One casting only, but played a little higher or lower each time: a man falls eighty times a match. */
 export const LOOSE: ReadonlySet<Cast> = new Set<Cast>(['tumble', 'legs', 'skid', 'leap', 'drained', 'sink', 'deep', 'broken', 'lift', 'lamps']);
 /** Rain on glass, five seconds that close on themselves: a soft sheet of water, and drops that tap the panes. Neon Circuit Arena only. */
@@ -284,11 +284,21 @@ export function hum(rate = 48000): Wave {
   for (const [at, f] of [[1.3, 880], [3.9, 1174.5], [6.4, 987.5]]) { const s = Math.floor(at * R), w = (TAU * f) / R; for (let i = 0; i < 1.8 * R; i++) { const t = i / R; d[(s + i) % n] += Math.sin(i * w) * Math.exp(-t / 0.36) * 0.26 * Math.min(1, t / 0.012); } }
   let top = 0; for (const v of d) top = Math.max(top, Math.abs(v)); return d.map((v) => (v * 0.9) / top);
 }
+/** A furnace behind glass, seven seconds that close on themselves: air blown through coke, in slow gusts, and metal that turns over. Higher than the pour of La Fundición, which is felt more than heard. The Smelter Pit only. */
+export function blast(rate = 48000): Wave {
+  R = rate; seed = 60413; const n = 7 * R, over = Math.floor(0.6 * R), long = new Float32Array(n + over), d = new Float32Array(n);
+  let x = 0, y = 0, z = 0; const a = 1 - Math.exp((-TAU * 430) / R), b = 1 - Math.exp((-TAU * 120) / R); for (let i = 0; i < long.length; i++) { x += a * (white() - x); y += a * (x - y); z += b * (y - z); long[i] = y - z; }
+  // The gusts turn a whole number of times in the loop, so that the seam is not heard in them either.
+  for (let i = 0; i < n; i++) { const u = i / over, v = u < 1 ? long[i] * Math.sqrt(u) + long[n + i] * Math.sqrt(1 - u) : long[i], t = (i / n) * TAU; d[i] = v * (0.72 + 0.17 * Math.sin(2 * t + 0.6) + 0.11 * Math.sin(5 * t + 2.1)); }
+  let loud = 0; for (const v of d) loud += v * v; const k = 0.2 / Math.sqrt(loud / n); for (let i = 0; i < n; i++) d[i] *= k;
+  for (let q = 0; q < 16; q++) { const s = Math.floor(rnd() * n), f = 96 + 70 * rnd(), l = 0.1 + 0.16 * rnd(), tau = 0.05 + 0.05 * rnd(); let at = 0; for (let i = 0; i < tau * 7 * R; i++) { const t = i / R; at += (TAU * f * (1 + 0.9 * Math.min(1, t / 0.12))) / R; d[(s + i) % n] += Math.sin(at) * Math.exp(-t / tau) * l * Math.min(1, t / 0.012); } }
+  let top = 0; for (const v of d) top = Math.max(top, Math.abs(v)); return d.map((v) => (v * 0.9) / top);
+}
 /** What is random in a cast comes from its place in the list. The bell was cast on another branch, in the place `move` has here: it keeps the draw Marco heard. */
 const PLACE: Partial<Record<Cast, number>> = { door: CAST_NAMES.indexOf('move') };
 export function cast(name: Cast, take = 0, rate = 48000): Wave { R = rate; seed = 7919 * ((PLACE[name] ?? CAST_NAMES.indexOf(name)) + 1) + take * 104729 + 1; return pour(CASTS[name](take)); }
-/** How a room answers: how long it goes on, how bright it starts, how far apart its walls are. The first is brick; then raw concrete, wet plate, a steel box, ice, firebrick, wet glass, polished alloy. */
-export const ROOMS: Record<string, [tail: number, bright: number, apart: number]> = { BOILERMEN: [0.42, 3600, 0.013], ANVIL: [0.8, 2500, 0.021], IRONPORT: [0.5, 6200, 0.016], VESPERA: [0.24, 5200, 0.007], VALKYRION: [0.66, 6800, 0.018], TARRAGONA: [0.46, 2100, 0.011], SHINKURO: [0.34, 7400, 0.009], AETHERIS: [0.58, 8200, 0.024] };
+/** How a room answers: how long it goes on, how bright it starts, how far apart its walls are. The first is brick; then raw concrete, wet plate, a steel box, ice, firebrick, wet glass, polished alloy, and sand that swallows half of it. */
+export const ROOMS: Record<string, [tail: number, bright: number, apart: number]> = { BOILERMEN: [0.42, 3600, 0.013], ANVIL: [0.8, 2500, 0.021], IRONPORT: [0.5, 6200, 0.016], VESPERA: [0.24, 5200, 0.007], VALKYRION: [0.66, 6800, 0.018], TARRAGONA: [0.46, 2100, 0.011], SHINKURO: [0.34, 7400, 0.009], AETHERIS: [0.58, 8200, 0.024], CINDERFALL: [0.38, 2900, 0.014] };
 /** The hall: a few hard walls, then a tail that loses its top end first, as stone does. */
 export function hall(rate: number, of = 'BOILERMEN'): [Wave, Wave] {
   const [tail, bright, apart] = ROOMS[of]; R = rate; seed = 4242; return [0, 1].map(() => { const d = blank(Math.max(2.4, tail * 4.6)); for (let n = 0; n < 9; n++) { const i = Math.floor((0.011 + n * apart + rnd() * 0.012) * R); d[i] += (rnd() > 0.5 ? 1 : -1) * 0.75 * 0.82 ** n; } let x = 0, y = 0; for (let i = 0; i < d.length; i++) { const t = i / R, a = 1 - Math.exp((-TAU * (350 + bright * Math.exp(-t / 0.35))) / R); x += a * (white() - x); y += a * (x - y); d[i] += y * Math.exp(-t / tail) * 0.55 * Math.min(1, t / 0.03); } return d; }) as [Wave, Wave];

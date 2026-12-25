@@ -6,6 +6,13 @@ What a player can notice, the newest version first. The game reads this file: WH
 - Five lines at most per version, 110 characters at most per line, so that a version fits on a phone.
 - Versions up to 0.4.5 were numbered afterwards, on 2026-12-23: several publications of the same hours share one.
 
+## 0.6.45 · 2026-12-25 · Cinderfall Furnace
+- A ninth club, in KICK OFF and WATCH: Cinderfall Furnace, twelve hot heads led by Jax Kowalski, an enforcer.
+- Meltdown: put enough of them on the floor and they boil over. They all go for the men, and leave their goal.
+- Watch the pressure climb under their name. One of them carried off fills it at once.
+- They play at The Smelter Pit: black sand, and a glass furnace that runs over on a goal, with its own siren.
+- The game opens on Kowalski. The season and the BLIND TEST keep their six clubs.
+
 ## 0.6.44 · 2026-12-25 · Steel and diesel
 - MUSIC ON/OFF at the bottom of the title screen. It remembers your choice and your level.
 - Menus have their own sounds: a small latch to move, a bolt to confirm.

@@ -16,7 +16,7 @@ describe('home screen theme rotation', () => {
 describe('home screen hero selection', () => {
   it('opens the game on the star of the newest club, season or not', () => {
     expect(pickClub(undefined)).toBe(NEWEST); expect(pickClub(start(42, 4))).toBe(NEWEST);
-    expect(heroOf(NEWEST).alt).toBe('Ren Takahashi, Aetheris Razors');
+    expect(heroOf(NEWEST).alt).toBe('Jax Kowalski, Cinderfall Furnace');
   });
 
   it('shows the active season club star on every return', () => {
@@ -39,7 +39,7 @@ describe('home screen hero selection', () => {
 
   it('maps every club to a hero image', () => {
     const seen = new Set<string>();
-    const painted = PLAYABLE.map((_, i) => i);
+    const painted = PLAYABLE.map((_, i) => i); for (let i = 0; i < 50; i++) expect(painted).toContain(pickClub(undefined, 0, () => i / 50));
     for (const c of painted) {
       const h = heroOf(c);
       expect(images).toContain(`../public/${h.src.slice(2)}`);
