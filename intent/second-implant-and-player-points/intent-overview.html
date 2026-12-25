@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="intent-sha256" content="37799f6d6c11b53a734e7e287046dc1d3a2890849ab88f10768c31f6d5e416e5">
+<meta name="generator" content="intent-sdlc render_canvas.py">
+<title>second implant and player points</title>
+<style>
+:root{--bg:#faf9f5;--card:#efe9de;--ink:#141413;--muted:#5e5d59;--accent:#b5603f;--ok:#2f8f7d;--line:#d8d2c4}
+@media (prefers-color-scheme: dark){:root{--bg:#1f1e1d;--card:#2b2a27;--ink:#f0eee6;--muted:#b7b5ab;--accent:#e0906f;--ok:#6cc5b2;--line:#45433e}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 system-ui,"Segoe UI",sans-serif;padding:24px 16px}
+.wrap{max-width:1100px;margin:0 auto}
+.kicker{color:var(--accent);font-weight:600;letter-spacing:.04em;font-size:12px;text-transform:uppercase}
+h1{font-size:26px;line-height:1.25;margin:4px 0 4px}
+.sub{color:var(--muted);margin:0 0 14px}
+.status{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+.pill{border:1px solid var(--line);border-radius:999px;padding:2px 10px;font-size:13px}
+.pill.ok{border-color:var(--ok)}.pill.warn{border-color:var(--accent)}
+.summary{background:var(--card);border-left:4px solid var(--accent);padding:12px 16px;margin-bottom:18px}
+.summary p{margin:2px 0}.summary strong.k{color:var(--accent)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.card{background:var(--card);border-radius:10px;padding:14px 16px;min-width:0}
+.card h2{font-size:15px;margin:0 0 6px}
+.card ul{margin:0;padding-left:18px}.card li{margin:2px 0}
+.wide{grid-column:1/-1}
+.diagram{overflow-x:auto;margin:4px 0 10px}.diagram svg{max-width:100%;height:auto}
+.diagram-note{color:var(--muted);font-size:12px;margin:0 0 6px}
+pre.mermaid-source{background:var(--bg);border:1px dashed var(--line);border-radius:8px;padding:10px 12px;margin:0 0 10px;overflow-x:auto;font:13px/1.45 ui-monospace,Consolas,monospace}
+code{font:13px ui-monospace,Consolas,monospace;background:var(--bg);padding:0 4px;border-radius:4px}
+.src{color:var(--muted);font-size:12px;margin-top:16px}
+.full{margin:0 0 18px}
+.full summary{cursor:pointer;color:var(--accent);font-weight:600}
+.full .open{color:var(--muted);font-size:13px;margin:8px 0 6px}
+.full .open a{color:var(--accent)}
+pre.markdown{background:var(--card);border-radius:8px;padding:12px 14px;margin:0;overflow-x:auto;white-space:pre-wrap;font:13px/1.5 ui-monospace,Consolas,monospace}
+@media (max-width:720px){.grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="kicker">Intention · second-implant-and-player-points</div>
+<h1>second implant and player points</h1>
+<p class="sub">a mark for each man after each match, points that Marco places himself, and a second implant for men with experience.</p>
+<div class="status"><span class="pill ok">accepted by Marco on 2026-12-24; no code. Next step: the specification.</span><span class="pill warn">5 questions ouvertes</span><span class="pill">Author: Marco ("Frame both", 2026-12-24). Status: accepted by Marco, 2026-12-24 ("I confirm").</span><span class="pill">Translated on 2026-12-24 from the French working copy in <code>C:\git\projects\SpeedBall\analyse\second-implant-and-player-points</code>. <strong>No code before the end of the freeze.</strong></span></div>
+<details class="full"><summary>Version complète (markdown)</summary><p class="open">Le texte intégral de <code>intent.md</code>, détail et sources compris, tel qu'accepté. <a href="intent.md">Ouvrir intent.md</a> (depuis le dossier du chantier) ; on corrige toujours <code>intent.md</code>, puis on régénère ce canevas.</p><pre class="markdown"># Intent: second implant and player points
+Author: Marco ("Frame both", 2026-12-24). Status: accepted by Marco, 2026-12-24 ("I confirm").
+Format: visual
+
+Translated on 2026-12-24 from the French working copy in `C:\git\projects\SpeedBall\analyse\second-implant-and-player-points`. **No code before the end of the freeze.**
+
+## At a glance
+- **Delivers**: a mark for each man after each match, points that Marco places himself, and a second implant for men with experience.
+- **Sacrifices**: no second implant before the second season; the third slot stays shut; the balance of the six clubs has to be measured again.
+- **Key decision**: each man gets a mark after the match; it gives experience, and experience gives points and opens the second implant.
+- **Status**: accepted by Marco on 2026-12-24; no code. Next step: the specification.
+
+```mermaid
+flowchart LR
+  M[Match played or simulated] --&gt; K[Mark of each man]
+  K --&gt; X[Experience]
+  M --&gt; C[Credits]
+  X --&gt; P[Marco places the points]
+  X --&gt; J[Second implant]
+  C --&gt; J
+  P --&gt; N[Next match]
+  J --&gt; N
+  N --&gt; M
+```
+
+## Problem
+- **Marco's words**: "Locker Room, the handling of the CYBER-CLINIC IMPLANT SLOTS and the giving of points to players, all of that seems incomplete".
+- **Shut slots**: the Locker Room shows three, only one opens, the one of the trade[^1].
+- **No implant left to buy**: the nine starters all wear one by the end of the second season; my club then has 4,400 credits left and the others 6,400[^2].
+- **No point to place**: those under 24 progress on their own in winter, in the two ratings set by their trade[^3].
+- **Nine men out of twelve never progress**: a club has on average two to three and a half young men[^2].
+
+## Proposed outcome
+- **Mark**: after a match, each man who played gets a mark out of 10, as in soccer, compared with the men of his trade; it decides his experience. (Marco's idea, Q7)
+- **Story bonus**: a Rivalry Night won, a promise kept or a final won adds experience to those who played, and more to the man at the heart of the story; an ordinary win adds nothing. (Marco's comment on Q7, Q9)
+- **Points**: everybody earns some, at half rate from 24. (Q2)
+- **When**: Marco places them at any time, in the Locker Room; they wait without getting lost, and a button shares them out for Marco. (Q3)
+- **Where**: in the eight ratings; a point costs double outside the two ratings of the trade. (Q4)
+- **Second implant**: bought, dearer than the first, for a man with enough experience, and only one fitting per man and per season. (Q1, Q5)
+- **Ceiling of the young**: it stays hidden, and the player card reveals it when it is reached; at 24, it no longer counts. (Q11)
+- **Veterans**: they arrive with the experience of their age. (Q6)
+- **Farewell**: when a man leaves with two implants, only one stays at the club, Marco's choice. (Q8)
+- **Overclock**: it touches only the first implant. (Q10)
+- **Career already started**: matches already played count towards the experience threshold, and those of the current season also bring points, as ordinary matches. (Q12)
+- **Readable**: the Locker Room and the player card say the same thing, and separate what comes from the man from what comes from his implants.
+
+## Affected users and systems
+- **Players**: those of the public site and of the apps, the current season included.
+- **Game**: season rules, ageing, black market, gear passed on, save, Locker Room, player card, YOUR NINE.
+
+## Constraints
+- **Freeze**: no code before Marco's answer on The Underworld[^4].
+- **Same engine**: implants and points go through the eight attributes; a simulated match follows the rules of a played match.
+- **Same rules for all six clubs**.
+- **Current season**: a season saved before this change opens and can be finished.
+- **Management does not crush the match**: the critical review aims at a single strong decision a week[^5].
+- **Reference matches**: the 200 matches are never recorded again.
+- **Nothing borrowed**: the training room of the 1990 game serves neither as a name, nor as a screen, nor as text.
+- **Out of scope**: third slot, ranks I and II, Breakout Moments, painted images of the new implants.
+
+## Open questions
+- What exact amounts: price of the second implant, experience threshold, experience per mark, story bonus? To be written in the specification, then tuned by simulation.
+- What advantage and what drawback does each second implant carry? To be written in the specification, then measured.
+- Which actions should be added to the count to judge a Playmaker, such as passes and lost balls? To be written in the specification.
+- Where is the mark read? To be settled on a mockup, during the specification.
+- By what sign will we know it succeeded? To be proposed in the specification, with a measurable balance goal.
+
+## Detail
+Round 1, Marco's answers on 2026-12-24 (confidence 5 out of 5):
+- Q1: "A — Bought, dearer than the first". Comment: "proposal: must have gained a certain level of experience".
+- Q2: "A — Everybody, at half rate from 24". Comment: "suggestion: could we set up player ratings like in soccer (football) to give players Experience after a match?". Understood as marks, one score per player.
+- Q3: "A — Whenever I want, in the Locker Room".
+- Q4: "A — All eight, two points outside the trade".
+
+Round 2, Marco's answers on 2026-12-24 (confidence 5 out of 5):
+- Q5: "No, both rules": experience, and only one fitting per man and per season.
+- Q6: "A — Veterans arrive with their own".
+- Q7: "A — Compared with his trade". Comment: "suggestion: the club's result can give bonuses, not always, it depends on the storyline".
+- Q8: "A — Only one is passed on, I choose which".
+
+Consequence of Q5 and Q6 together: nobody has a second implant before the second season, since the first fitting takes the one of the first season. The form of round 2 wrongly said "from the first season" for five Boilermen. The Locker Room of KICK OFF, a season of a single morning, therefore keeps one implant per man, and has no points.
+
+Story bonus: the notebook already plans a big Match XP bonus for a successful hit on the target of a Blood Feud[^11]. Measurement of 2026-12-24, 36 simulated first seasons, 368 matches of my club, one press tone per career[^12]: per season, 4.1 wins; 3.1 Rivalry Nights, of which 0.9 won; 0.9 promises kept; 1.5 matches with at least one of these successes or a final won.
+
+Round 3, Marco's answers on 2026-12-24 (confidence 3 out of 5, so to be judged again by playing):
+- Q9: "A — Only on story nights".
+- Q10: "A — The first only".
+- Q11: "A — Kept, revealed when it is reached".
+- Q12: "A — The threshold, and the points of the current season".
+
+Control review, 2026-12-24:
+
+| Point | State | By what |
+| :--- | :--- | :--- |
+| Environments | Covered | Public site and apps, current season included |
+| Blast radius and data | Covered | Q12, and the "Current season" constraint |
+| Order and concurrency | Covered | Match, mark, bonus, experience, then points and purchases; no code before the end of the freeze |
+| Real proof | For the spec | Simulation of the six clubs, then Marco's trial |
+| Omitted operations | For the spec | The five other clubs place their points on their own; a placed point is final; experience follows a transferred man (*proposed*) |
+| Error handling | Covered | A damaged save is treated as today |
+| Data transformations | Covered | Q12: old matches counted as ordinary |
+| Exact values | For the spec | Price, threshold, experience per mark, bonus, advantages and drawbacks of the implants |
+| Prohibitions | Covered | Constraints section |
+| Happy path | Covered | Play, read the mark, place the points, buy |
+| Exceptions and rejections | For the spec | A shut slot says why: experience, season or credits |
+| Degraded mode | Not applicable | Game without a server, local save |
+| Interface states | For the spec | Mockup of the Locker Room, the player card and the mark |
+| Marco's additions | Covered | Post-match marks, experience threshold, storyline bonus, limit per season |
+
+Throwaway trial of the mark, 2026-12-24, 372 simulated matches between clubs, 6,696 appearances of starters[^9]. The game already counts per man goals, saves, hits, balls won, men put out and Link-Ups, to name the "Man of the match"[^10]. Trial formula: 6 on average, out of 10, with this same scale.
+
+| Trade | Man of the match | 8 or more, common mark | 8 or more, mark compared with the trade |
+| :--- | ---: | ---: | ---: |
+| Goalkeeper | 2.0% | 3% | 7% |
+| Tank | 1.0% | 2% | 8% |
+| Enforcer | 16.1% | 23% | 7% |
+| Disruptor | 6.5% | 8% | 7% |
+| Playmaker | 2.3% | 4% | 8% |
+| Striker | 3.4% | 5% | 8% |
+
+Limit: the count sees neither passes, nor lost balls, nor Breakers. A Playmaker is therefore judged mostly on his hits and the balls he wins. To be completed in the specification.
+
+Reversed decision: "only one implant per player" was decided twice, on 2026-12-22 (Q7 of the intent on credits, when each season started again from zero) and on 2026-12-24 (steel Locker Room)[^6]. Marco reopens it on 2026-12-24 by choosing "Frame both: I write the rules for the 2nd implant and the points; no code before the end of the freeze".
+
+Q5, asked by Marco on 2026-12-24: "do we set implant rules per season per player? or not". The agent's recommendation, *proposed* before Marco's comment on Q1: only one implant fitting per man and per season; no limit on points, because the matches played already set it.
+
+Implants already written in the notebook[^7], a second one per trade without inventing anything:
+
+| Trade | Worn today | Possible second |
+| :--- | :--- | :--- |
+| Goalkeeper | Hydraulic Reach Arms (Limbs) | Impact Visor (Neural) or Titanium Core (Core) |
+| Tank | Titanium Core (Core) | Shock Gauntlets (Limbs) |
+| Enforcer | Kinetic Pauldrons (Core) | Shock Gauntlets (Limbs) |
+| Disruptor | Servo-Knee Slides (Limbs) | Neural Predictor (Neural) |
+| Playmaker | Neural Predictor (Neural) | Mag-Grip Gloves, Pulse Dampeners or Reflex Boosters (Limbs) |
+| Striker | Reflex Boosters (Limbs) | Curve Stabilizers (Neural) |
+
+Measurement of 2026-12-24, 0.6.26, 36 careers of three seasons, simulated matches, with no recruit and no transfer, all clubs buying by the AI's rule[^2]:
+
+| End of season | Implants per club | Credits, my club (median) | Credits, other clubs (median) | Points to be earned, under 24 | Points to be earned, 24 and over |
+| :--- | ---: | ---: | ---: | ---: | ---: |
+| 1 | 6 | 2,400 | 3,800 | 8 | 38 |
+| 2 | 9 | 4,400 | 6,400 | 11 | 36 |
+| 3 | 9 | 4,100 | 8,400 | 13 | 34 |
+
+- "Points to be earned": for the twelve men together, at today's rate for the young (40 per match, 15 per goal, 15 per man sent to the crane, 100 for a point), before the hidden ceiling and the bonuses. Today, the last column is lost.
+- For comparison, wear takes away about 37 points a season from the twelve Boilermen of 2075 (sum of the "Wear" column of `player-ages.md`, times three ratings).
+- Doubling the effects of an implant: +3 wins out of 100 for one man, +9 for three[^8].
+
+[^1]: `src/game/roster.ts:14`
+[^2]: `SpeedBall:analyse/measure-points.ts:1`
+[^3]: `src/core/squads.ts:99`
+[^4]: `SpeedBall:analyse/roadmap.md:39`
+[^5]: `SpeedBall:analyse/critical-review.md:22`
+[^6]: `SpeedBall:analyse/action-plan.md:152`
+[^7]: `SpeedBall:design/06-cyber-implants-gear.md:13`
+[^8]: `SpeedBall:analyse/underworld-plan.md:33`
+[^9]: `SpeedBall:analyse/measure-match-notes.ts:1`
+[^10]: `src/core/tally.ts:5`
+[^11]: `SpeedBall:design/15-storylines.md:24`
+[^12]: `SpeedBall:analyse/measure-story-nights.ts:1`
+</pre></details>
+<div class="summary"><p><strong class="k">Delivers</strong> : a mark for each man after each match, points that Marco places himself, and a second implant for men with experience.</p><p><strong class="k">Sacrifices</strong> : no second implant before the second season; the third slot stays shut; the balance of the six clubs has to be measured again.</p><p><strong class="k">Key decision</strong> : each man gets a mark after the match; it gives experience, and experience gives points and opens the second implant.</p></div>
+<div class="grid">
+<section class="card"><h2>1 · Problem</h2><ul><li><strong>Marco's words</strong>: "Locker Room, the handling of the CYBER-CLINIC IMPLANT SLOTS and the giving of points to players, all of that seems incomplete".</li><li><strong>Shut slots</strong>: the Locker Room shows three, only one opens, the one of the trade.</li><li><strong>No implant left to buy</strong>: the nine starters all wear one by the end of the second season; my club then has 4,400 credits left and the others 6,400.</li><li><strong>No point to place</strong>: those under 24 progress on their own in winter, in the two ratings set by their trade.</li><li><strong>Nine men out of twelve never progress</strong>: a club has on average two to three and a half young men.</li></ul></section>
+<section class="card"><h2>2 · Proposed outcome</h2><ul><li><strong>Mark</strong>: after a match, each man who played gets a mark out of 10, as in soccer, compared with the men of his trade; it decides his experience. (Marco's idea, Q7)</li><li><strong>Story bonus</strong>: a Rivalry Night won, a promise kept or a final won adds experience to those who played, and more to the man at the heart of the story; an ordinary win adds nothing. (Marco's comment on Q7, Q9)</li><li><strong>Points</strong>: everybody earns some, at half rate from 24. (Q2)</li><li><strong>When</strong>: Marco places them at any time, in the Locker Room; they wait without getting lost, and a button shares them out for Marco. (Q3)</li><li><strong>Where</strong>: in the eight ratings; a point costs double outside the two ratings of the trade. (Q4)</li><li><strong>Second implant</strong>: bought, dearer than the first, for a man with enough experience, and only one fitting per man and per season. (Q1, Q5)</li><li><strong>Ceiling of the young</strong>: it stays hidden, and the player card reveals it when it is reached; at 24, it no longer counts. (Q11)</li><li><strong>Veterans</strong>: they arrive with the experience of their age. (Q6)</li><li><strong>Farewell</strong>: when a man leaves with two implants, only one stays at the club, Marco's choice. (Q8)</li><li><strong>Overclock</strong>: it touches only the first implant. (Q10)</li><li><strong>Career already started</strong>: matches already played count towards the experience threshold, and those of the current season also bring points, as ordinary matches. (Q12)</li><li><strong>Readable</strong>: the Locker Room and the player card say the same thing, and separate what comes from the man from what comes from his implants.</li></ul></section>
+<section class="card wide"><h2>3 · Affected users and systems</h2><div class="diagram" id="diagram"></div><pre class="mermaid-source" aria-label="Code Mermaid du schéma">flowchart LR
+  M[Match played or simulated] --&gt; K[Mark of each man]
+  K --&gt; X[Experience]
+  M --&gt; C[Credits]
+  X --&gt; P[Marco places the points]
+  X --&gt; J[Second implant]
+  C --&gt; J
+  P --&gt; N[Next match]
+  J --&gt; N
+  N --&gt; M</pre><ul><li><strong>Players</strong>: those of the public site and of the apps, the current season included.</li><li><strong>Game</strong>: season rules, ageing, black market, gear passed on, save, Locker Room, player card, YOUR NINE.</li></ul></section>
+<section class="card"><h2>4 · Constraints</h2><ul><li><strong>Freeze</strong>: no code before Marco's answer on The Underworld.</li><li><strong>Same engine</strong>: implants and points go through the eight attributes; a simulated match follows the rules of a played match.</li><li><strong>Same rules for all six clubs</strong>.</li><li><strong>Current season</strong>: a season saved before this change opens and can be finished.</li><li><strong>Management does not crush the match</strong>: the critical review aims at a single strong decision a week.</li><li><strong>Reference matches</strong>: the 200 matches are never recorded again.</li><li><strong>Nothing borrowed</strong>: the training room of the 1990 game serves neither as a name, nor as a screen, nor as text.</li><li><strong>Out of scope</strong>: third slot, ranks I and II, Breakout Moments, painted images of the new implants.</li></ul></section>
+<section class="card"><h2>5 · Open questions</h2><ul><li>What exact amounts: price of the second implant, experience threshold, experience per mark, story bonus? To be written in the specification, then tuned by simulation.</li><li>What advantage and what drawback does each second implant carry? To be written in the specification, then measured.</li><li>Which actions should be added to the count to judge a Playmaker, such as passes and lost balls? To be written in the specification.</li><li>Where is the mark read? To be settled on a mockup, during the specification.</li><li>By what sign will we know it succeeded? To be proposed in the specification, with a measurable balance goal.</li></ul></section>
+</div>
+<p class="src">Tiré de <code>intent.md</code> (empreinte <code>37799f6d6c11</code>), la source acceptée : les sources (notes de bas de page) et le détail y restent. Généré par <code>render_canvas.py</code> ; ne pas modifier à la main.</p>
+</div>
+<script type="module">
+const source = document.querySelector("pre.mermaid-source");
+const target = document.getElementById("diagram");
+if (source && target) {
+  try {
+    const { default: mermaid } = await import("https://cdn.jsdelivr.net/npm/mermaid@11.4.1/dist/mermaid.esm.min.mjs");
+    const dark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+    mermaid.initialize({ startOnLoad: false, securityLevel: "strict", theme: dark ? "dark" : "neutral" });
+    const { svg } = await mermaid.render("diagram-svg", source.textContent);
+    target.innerHTML = svg;
+    source.hidden = true;
+  } catch (error) {
+    target.innerHTML = '<p class="diagram-note">Schéma non dessiné (Mermaid indisponible) : son code ci-dessous en tient lieu.</p>';
+  }
+}
+</script>
+</body>
+</html>

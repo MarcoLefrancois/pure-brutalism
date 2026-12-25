@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { buy, crew, known, offer } from '../src/core/purse';
 import { ALL, CLUBS, close, enter, isFinal, locals, mine, next, over, revive, sheet, start, table, type Club, type Season, type Sheet } from '../src/core/season';
-import { FREE, WANTED } from '../src/core/squads';
+import { FREE, STRONG, WANTED } from '../src/core/squads';
 import { AGES, LAST, ageOf, aged } from '../src/core/years';
 import { FIRST, GREEN, KIN, LUCK, RISE, boyOf, boys, choose, hint, leaving, waiting } from '../src/core/relief';
+import { drill } from '../src/core/growth';
 import { tie } from '../src/core/bond';
 
 const nine = Object.fromEntries(Array.from({ length: 9 }, (_, i) => [i + 1, 50])), score = (o: Partial<Sheet> = {}): Sheet => ({ ...sheet(), score: [10, 0], ...o });
@@ -42,7 +43,7 @@ describe('a last season', () => {
 });
 describe('a boy', () => {
   it('is nobody to the others at first, and one of them a year later', () => { const n = settle(next(year(start(1)), 2)); expect(tie(n, 0, 1, FIRST)).toBe(0); const z = settle(next(year(n), 3)); expect(tie(z, 0, 1, FIRST)).toBe(8); });
-  it('is as good as his trade after two seasons of play', () => { let n = settle(next(year(start(1)), 2)); const was = crew(n, 0)[1].attr.POW; while (!over(n)) { const all = Object.fromEntries(crew(n, 0).slice(0, 9).map((p) => [p.number, 50])); if (mine(n)) { enter(n, score({ spent: [all, {}] }), true); close(n, ...(isFinal(n) ? [] : [score(), score()])); } else close(n, score()); } n = settle(next(n, 3)); expect(crew(n, 0)[1].attr.POW).toBeGreaterThanOrEqual(was + 2); expect(ageOf(n, crew(n, 0)[1].name)).toBeLessThan(22); });
+  it('is as good as his trade after two seasons of play', () => { let n = settle(next(year(start(1)), 2)); const both = (q: Season) => STRONG.Tank.reduce((t, k) => t + crew(q, 0)[1].attr[k], 0), was = both(n); while (!over(n)) { const all = Object.fromEntries(crew(n, 0).slice(0, 9).map((p) => [p.number, 50])); if (mine(n)) { enter(n, score({ spent: [all, {}] }), true); close(n, ...(isFinal(n) ? [] : [score(), score()])); } else close(n, score()); } drill(n, 0); n = settle(next(n, 3)); expect(both(n)).toBeGreaterThanOrEqual(was + 4); expect(ageOf(n, crew(n, 0)[1].name)).toBeLessThan(22); });
   it('is told true three times in four, and never twice differently', () => { let right = 0, all = 0; for (let i = 0; i < 400; i++) { const s = { seed: i, root: i }, r = { year: 1, club: 0 as Club, slot: 1, out: 'Garrick', number: 26, other: 27, tops: [i % 4, (i + 1) % 4] as [number, number] }; for (const n of [26, 27]) { const h = hint(s, r, n); all++; if (h === r.tops[n - 26]) right++; expect(h).toBe(hint(s, r, n)); expect(h).toBeGreaterThanOrEqual(0); expect(h).toBeLessThan(4); } } expect(right / all).toBeGreaterThan(0.68); expect(right / all).toBeLessThan(0.82); });
   it('has more in him when he comes up at the bottom of the table', () => { const sum = { top: [0, 0], low: [0, 0] }; for (let i = 0; i < 60; i++) { const s = year(start(i)), rank = table(s).map((r) => r.club); for (const r of next(s, i).relief!) { const at = rank.indexOf(r.club), q = at < 2 ? sum.top : at > 3 ? sum.low : undefined; if (q) { q[0] += r.tops[0] + r.tops[1]; q[1] += 2; } } } expect(sum.low[0] / sum.low[1]).toBeGreaterThan(sum.top[0] / sum.top[1] + 0.3); });
 });

@@ -115,7 +115,7 @@ describe('money on file', () => {
     }
     return s;
   };
-  it('sees every kind of purchase in these seasons', () => { const n = { heal: 0, fit: 0, sign: 0, transfer: 0 }; for (let k = 0; k < 120; k++) for (const b of wild(k, (s) => { s.purse[0] += 40; }).buys) n[b.deal]++; expect(Math.min(...Object.values(n))).toBeGreaterThan(15); });
+  it('sees every kind of purchase in these seasons', () => { const n: Record<string, number> = { heal: 0, fit: 0, sign: 0, transfer: 0 }; for (let k = 0; k < 120; k++) for (const b of wild(k, (s) => { s.purse[0] += 40; }).buys) n[b.deal]++; expect(Math.min(...Object.values(n))).toBeGreaterThan(15); });
   it('opens at 600, is never below zero over 200 seasons, and starts again from nothing', () => {
     expect(blankSeason(1).purse).toEqual(ALL.map(() => OPENING)); let n = 0; for (let k = 0; k < 200; k++) { const s = wild(k, (q) => { n++; expect(Math.min(...q.purse)).toBeGreaterThanOrEqual(0); ALL.forEach((c) => { expect(crew(q, c)).toHaveLength(12); expect(new Set(crew(q, c).map((p) => p.number)).size).toBe(12); }); }); expect(s.day).toBe(DAYS + 1); } expect(n).toBeGreaterThan(5000); expect(start(4)).toEqual(start(4)); expect(start(4).purse[0]).toBe(OPENING);
   });

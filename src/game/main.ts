@@ -4,7 +4,7 @@ import './rules.css';
 import './steel.css';
 import './clubs.css'; import './ceremony.css';
 import './versus.css';
-import './locker.css'; import './season.css';
+import './locker.css'; import './season.css'; import './evening.css';
 import './inspection.css';
 import './news.css';
 import './walkin.css';

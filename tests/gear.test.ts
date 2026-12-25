@@ -3,6 +3,7 @@ import { buy, crew, refusal } from '../src/core/purse';
 import { ALL, close, enter, isFinal, mine, next, over, revive, sheet, start, type Club, type Season, type Sheet } from '../src/core/season';
 import { IMPLANTS, STRONG } from '../src/core/squads';
 import { LEGACY, gearOf, give, heirs, markOf, perks, unclaimed } from '../src/core/gear';
+import { harvest } from '../src/core/growth';
 import { FIRST, choose, waiting } from '../src/core/relief';
 import { tie } from '../src/core/bond';
 
@@ -28,7 +29,7 @@ describe('the implant of a man who leaves', () => {
   });
   it('remembers the last three men, and no more', () => { expect(perks(['Garrick', 'Struthers', 'Garrick'], 'Tank')).toEqual({ STA: 6, DEF: 3 }); expect(markOf({ name: 'Garrick II', role: 'Tank' })).toBe(STRONG.Tank[0]); });
   it('makes a boy one of them sooner', () => { const n = picked(gone()); expect(tie(n, 0, 1, FIRST)).toBe(5); expect(tie({ ...n, gear: undefined }, 0, 1, FIRST)).toBe(0); });
-  it('makes a boy learn faster', () => { const n = picked(gone()), up = (s: Season) => Object.values(next(year(structuredClone(s)), 9).drift?.Hartley ?? {}).reduce((a, b) => a + b!, 0); const a = up({ ...n, gear: undefined }), b = up(n); expect(b).toBeGreaterThan(a); expect(b / a).toBeCloseTo(LEGACY.learn, 0); });
+  it('makes a boy learn faster', () => { const n = picked(gone()), up = (s: Season) => { const q = structuredClone(s); enter(q, score(), true); q.mine!.marks = [{ [FIRST]: { mark: 6, share: 100, did: {} } }, {}]; close(q, score(), score()); return harvest(q).Hartley; }; const a = up({ ...n, gear: undefined }), b = up(n); expect(b).toBeGreaterThan(a); expect(b / a).toBeCloseTo(LEGACY.learn, 1); });
   it('holds for sixteen years, in every club', () => {
     for (const c of ALL) { let s = start(3, c), most = 0; for (let i = 0; i < 16; i++) { s.purse[c] = 9999; for (const p of crew(s, c)) buy(s, c, 'fit', p.number); s = picked(next(year(s), i)); expect(revive(JSON.stringify(s)), `${c}/${i}`).toEqual(s); for (let g = unclaimed(s); g; g = unclaimed(s)) { const l = heirs(s, g); give(s, g, l[i % l.length].number); } const back = revive(JSON.stringify(s)); expect(back, `${c}/${i}`).toEqual(s); for (const g of s.gear ?? []) { most = Math.max(most, g.from.length); expect(gearOf(s, g.club, g.number)).toBe(g); expect(g.from.length).toBeLessThanOrEqual(LEGACY.names); } } expect(most).toBeGreaterThan(0); }
   });

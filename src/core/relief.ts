@@ -55,14 +55,14 @@ export function relieve(s: Season, n: Season): void {
     leave(n, c, p, a.number); n.buys = n.buys.filter((q) => q.club !== c || q.number !== p.number);
     n.relief = [...(n.relief ?? []), { year: n.year!, club: c, slot, out: p.name!, number: a.number, other: b.number, tops: [draw(), draw()], ...(c === me && { open: true as const }) }];
   }
-  prune(n); for (const c of ALL) { const here = new Set(crew(n, c).map((p) => p.number)); n.buys = n.buys.filter((q) => q.club !== c || q.deal !== 'fit' || here.has(q.number)); }
+  prune(n); for (const c of ALL) { const here = new Set(crew(n, c).map((p) => p.number)); n.buys = n.buys.filter((q) => q.club !== c || (q.deal !== 'fit' && q.deal !== 'second') || here.has(q.number)); }
 }
 /** The first place of my club still waiting for my word. */
 export const waiting = (s: Season): Relief | undefined => s.relief?.find((r) => r.open);
 /** I take one of the two. The other is never seen again. */
 export function choose(s: Season, r: Relief, number: number): void {
   if (!r.open || (number !== r.number && number !== r.other)) return; delete r.open; if (number === r.number) return;
-  const g = gearOf(s, r.club, r.number); if (g) g.number = number; const men = s.men[r.club]; men[number] = men[r.number]; delete men[r.number]; r.other = r.number; r.number = number; r.tops.reverse();
+  for (const g of [gearOf(s, r.club, r.number), gearOf(s, r.club, r.number, true)]) if (g) g.number = number; const men = s.men[r.club]; men[number] = men[r.number]; delete men[r.number]; r.other = r.number; r.number = number; r.tops.reverse();
 }
 /** What the scout believes of a boy, from 0 to 3. The same answer every time he is asked. */
 export function hint(s: Pick<Season, 'root' | 'seed'>, r: Relief, number: number): number {
