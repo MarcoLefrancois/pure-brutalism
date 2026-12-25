@@ -187,11 +187,15 @@ const CASTS = {
   doors: () => { const d = blank(1.7); gate(d, 0, 118, 1.2); gate(d, 0.17, 97, 1.5); grit(d, 0.17, 60, 500, 0.1, 1); bolt(d, 0.5, 1); return push(d, 2.3); },
   /** Showstopper Finish: the blow, then the brass stands up. */
   fanfare: () => { const d = blank(2.7), h = blank(2.7); for (const [at, sec, notes] of [[0.16, 0.15, [175, 220, 262]], [0.36, 0.15, [175, 220, 262]], [0.56, 1.5, [233, 294, 349, 117]]] as const) for (const f of notes) for (const k of [1, 1.006]) horn(h, at, sec, f * k, 0.6, 1500, 0.3, 0.025, sec > 1 ? 0.7 : 0.05); push(h, 1.7); thump(d, 0, 120, 30, 0.06, 0.36, 2); grit(d, 0, 80, 1600, 0.05, 1.4); ring(d, 0, steel(112, 0.4), 0.9); drum(d, 0.56, 55, 1.2); push(d, 2.3); for (let i = 0; i < d.length; i++) d[i] = d[i] * 0.85 + h[i] * 0.7; return d; },
+  /** A heavy man throws: air pushed, and no blow. Kept last, so that the casting of the others does not move. */
+  sweep: () => { const d = blank(0.42); drag(d, 0, 0.38, 170, 330, 1.6, 1, (u) => Math.sin(Math.PI * u ** 0.6) ** 2); return push(d, 1); },
+  /** A quick one: the same, higher, with the coil that lets go. */
+  magnet: () => { const d = blank(0.42); drag(d, 0, 0.36, 210, 420, 1.6, 1, (u) => Math.sin(Math.PI * u ** 0.6) ** 2); glide(d, 0.05, 0.12, (u) => 3600 - 900 * u, 0.12, 5000, (u) => Math.sin(Math.PI * u)); return push(d, 1); },
 } satisfies Record<string, (n: number) => Wave>;
 export type Cast = keyof typeof CASTS;
 export const CAST_NAMES = Object.keys(CASTS) as Cast[];
 /** Sounds heard often come in several castings, so that no two in a row are the same. */
-export const TAKES: Partial<Record<Cast, number>> = { shot: 3, catch: 3, wall: 3, chest: 2, step: 4, fall: 3, slide: 2, trip: 2, slam: 2, buzzer: 2, bounce: 2, sheet: 2, call: 3, drums: 2 };
+export const TAKES: Partial<Record<Cast, number>> = { shot: 3, catch: 3, wall: 3, chest: 2, step: 4, fall: 3, slide: 2, trip: 2, slam: 2, buzzer: 2, bounce: 2, sheet: 2, call: 3, drums: 2, sweep: 3, magnet: 3 };
 export function cast(name: Cast, take = 0, rate = 48000): Wave { R = rate; seed = 7919 * (CAST_NAMES.indexOf(name) + 1) + take * 104729 + 1; return pour(CASTS[name](take)); }
 /** How a room answers: how long it goes on, how bright it starts, how far apart its walls are. The first is brick; then raw concrete, wet plate, a steel box, ice, firebrick. */
 export const ROOMS: Record<string, [tail: number, bright: number, apart: number]> = { BOILERMEN: [0.42, 3600, 0.013], ANVIL: [0.8, 2500, 0.021], IRONPORT: [0.5, 6200, 0.016], VESPERA: [0.24, 5200, 0.007], VALKYRION: [0.66, 6800, 0.018], TARRAGONA: [0.46, 2100, 0.011] };

@@ -9,6 +9,7 @@ import './inspection.css';
 import './news.css';
 import './walkin.css';
 import { rolling } from './rolling';
+import { atGoal } from './throwing';
 import { WALK, WALK_LASTS, arrow, beatAt, billing, headline, placeOf, recordOf, shotAt, stanceOf, type Words } from './walkin';
 import { News } from './news';
 import { lettered } from './lettering';
@@ -303,7 +304,8 @@ function onEvent(e: GameEvent): void {
     case 'shot': {
       // Wound up well past a tap: it leaves with a kick.
       firstTime = e.once ? e.by : -1; const hard = match.active === e.by ? THREE.MathUtils.clamp((e.speed / tuning.shotSpeed - 1) / (STRIKE.full - 1), e.once ? 0.45 : 0, 1) : 0; if (hard > 0.3) { trauma = Math.min(1, trauma + 0.3 * hard); controls.rumble(0.7 * hard, 0.5, 110); debris.burst(e.x, 0.8, e.y, Math.round(16 * hard), 6, 0xffe2a0, 0.12); }
-      sound.shot(e.lob); if (match.players[e.by].role === 'Goalkeeper') thrown[e.by] = 0.38; break;
+      { const by = match.players[e.by]; if (e.lob || atGoal(match.ball, attackDir(match, by.team)) || (match.active === e.by && match.ball.to === undefined && hard > 0.3)) sound.shot(e.lob); else sound.pass(by.role, nearby(e.x, e.y)); }
+      if (match.players[e.by].role === 'Goalkeeper') thrown[e.by] = 0.38; break;
     }
     case 'call': if (e.by === match.active) controls.rumble(0.1, 0.4, 60); break;
     case 'pickup': firstTime = -1; sound.pickup(Math.min(1, e.speed / 34)); break;

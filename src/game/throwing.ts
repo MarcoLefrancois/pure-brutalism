@@ -1,0 +1,10 @@
+import { ARENA, GOAL } from '../core/match';
+import { MASS, type Role } from '../core/squads';
+
+/** How each man throws: the heavy ones push a low breath of air, the quick ones let go of a magnet. The heavier, the lower. */
+export const throwOf = (role: Role): { cast: 'sweep' | 'magnet'; rate: number } => ({ cast: role === 'Goalkeeper' || role === 'Tank' || role === 'Enforcer' ? 'sweep' : 'magnet', rate: 1.24 - 0.2 * MASS[role] });
+/** A ball that has just left a hand is a shot when it flies into the goal its club attacks (`dir`), from within range. Meant for a mate, it is a pass. */
+export function atGoal(b: { x: number; y: number; vx: number; vy: number; to?: number }, dir: 1 | -1): boolean {
+  const left = dir * ARENA.halfX - b.x; if (b.to !== undefined || b.vx * dir <= 0 || Math.abs(left) > 27) return false;
+  return Math.abs(b.y + (b.vy / b.vx) * left) < GOAL.half + 0.6;
+}

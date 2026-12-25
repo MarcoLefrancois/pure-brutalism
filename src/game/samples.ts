@@ -1,9 +1,10 @@
+import type { Cast } from './foundry';
 /**
- * The few sounds that are files: made by `tools/sounds/make.py`, most of them from the songs Marco made with Suno.
+ * The few sounds that are files: made by `tools/sounds`, most of them from the songs Marco made with Suno.
  * They take over once loaded. Without a file the synthesised sound it replaces keeps playing.
  */
 /** What turns without end. The crowd is thousands of crumbs of real voices: `calm` is always there, `lively` rises with the play. */
 export const LOOPS = { calm: 'crowd-calm.wav', lively: 'crowd-lively.wav', foundry: 'foundry.wav', ball: 'ball.wav' } as const;
 export type Loop = keyof typeof LOOPS;
-/** The drums of the stand, one after the other. */
-export const STAND_DRUMS = ['drums-1.mp3', 'drums-2.mp3'];
+/** What plays once, one file for each take: the drums of the stand, and the throws (`tools/sounds/throws.py`). */
+export const ONCE = { drums: ['drums-1.mp3', 'drums-2.mp3'], sweep: ['sweep-1.wav', 'sweep-2.wav', 'sweep-3.wav'], magnet: ['magnet-1.wav', 'magnet-2.wav', 'magnet-3.wav'] } satisfies Partial<Record<Cast, string[]>>;

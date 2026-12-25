@@ -4,7 +4,7 @@
 
 *The title screen. Click it to open the game.*
 
-An original arena sport game in the browser: six clubs, nine men a side, two 90-second halves, goals and shoulder charges. TypeScript, Three.js and Vite; the sound is synthesized, except the crowd, its drums and two quiet loops, made from songs Marco made with Suno or built by `tools/sounds/make.py`.
+An original arena sport game in the browser: six clubs, nine men a side, two 90-second halves, goals and shoulder charges. TypeScript, Three.js and Vite; the sound is synthesized, except the crowd, its drums, the passes and two quiet loops, made from songs Marco made with Suno or built by `tools/sounds`.
 
 **Play: https://marcolefrancois.github.io/pure-brutalism/** (keyboard, gamepad, or thumbs on a phone; the controls are in the CONTROLS menu).
 

@@ -1,7 +1,9 @@
 import type { Save } from '../core/match';
+import type { Role } from '../core/squads';
+import { throwOf } from './throwing';
 import { cast, hall, TAKES, type Cast } from './foundry';
 import type { Club } from './houses';
-import { LOOPS, STAND_DRUMS, type Loop } from './samples';
+import { LOOPS, ONCE, type Loop } from './samples';
 /** Sound is synthesised, except the few files of `samples.ts`, made from the game's own songs. Nothing borrowed. Heavy ones are cast in `foundry.ts`, the rest is built live here. Three layers per impact (see the audio sheet). */
 /** Plate modes: [Hz, level]. Deliberately not multiples of one another, which is what makes them sound like steel. */
 const STEEL = [[187, 0.13], [311, 0.15], [494, 0.12], [743, 0.075], [1097, 0.035]] as const;
@@ -76,8 +78,8 @@ export class Sound {
   private async load(c: BaseAudioContext, hiss: AudioNode): Promise<void> {
     const get = async (file: string): Promise<AudioBuffer | undefined> => { try { const r = await fetch(`${import.meta.env.BASE_URL}sounds/${file}`); return r.ok ? await c.decodeAudioData(await r.arrayBuffer()) : undefined; } catch { return undefined; } };
     const turn = (name: Loop, b: AudioBuffer, level: number, out: AudioNode) => { const s = c.createBufferSource(), g = c.createGain(); s.buffer = b; s.loop = true; g.gain.value = level; s.connect(g).connect(out); s.start(); this.loops[name] = g; };
-    const names = Object.keys(LOOPS) as Loop[], [beds, drums] = await Promise.all([Promise.all(names.map((n) => get(LOOPS[n]))), Promise.all(STAND_DRUMS.map(get))]), of = (n: Loop) => beds[names.indexOf(n)];
-    drums.forEach((b, i) => { if (b) this.buffers.set(`drums${i}`, b); });
+    const names = Object.keys(LOOPS) as Loop[], once = Object.entries(ONCE).flatMap(([n, l]) => l.map((file, i) => ({ key: `${n}${i}`, file }))), [beds, takes] = await Promise.all([Promise.all(names.map((n) => get(LOOPS[n]))), Promise.all(once.map((o) => get(o.file)))]), of = (n: Loop) => beds[names.indexOf(n)];
+    takes.forEach((b, i) => { if (b) this.buffers.set(once[i].key, b); });
     const calm = of('calm'), lively = of('lively'), foundry = of('foundry'), ball = of('ball');
     // Voices take the place of the filtered noise, all or nothing.
     if (calm && lively) { hiss.disconnect(); turn('calm', calm, LEVELS.calm, this.stand); turn('lively', lively, LEVELS.lively, this.crowd); }
@@ -294,6 +296,8 @@ export class Sound {
   }
   wall(speed: number): void { if (speed <= 5) return; const k = Math.min(1, speed / 34); this.hit('wall', 0.14 + 0.72 * k, { rate: 1.16 - 0.18 * k, dull: 900 + 10000 * k * k, wet: 0.35 }); }
   shot(lob: boolean): void { this.hit(lob ? 'lob' : 'shot', lob ? 0.6 : 0.66, { wet: 0.18 }); }
+  /** A pass: the breath of the man who throws. The cannon of `shot` is kept for the goal. */
+  pass(role: Role, near: number): void { const { cast, rate } = throwOf(role); this.hit(cast, 0.6 * (0.45 + 0.55 * near), { rate, wet: 0.08 }); }
   pickup(hard: number): void { this.hit('catch', 0.22 + 0.42 * hard, { rate: 1.18 - 0.2 * hard, dull: 1100 + 7000 * hard, wet: 0.12 }); }
   lunge(): void { if (this.ctx) this.hiss(700, 0.6, 0.32, 0.18, 0.2); }
   /** The crowd swells and settles; `hold` keeps it up for the big moments. */
