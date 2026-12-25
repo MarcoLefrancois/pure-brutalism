@@ -6,6 +6,10 @@ What a player can notice, the newest version first. The game reads this file: WH
 - Five lines at most per version, 110 characters at most per line, so that a version fits on a phone.
 - Versions up to 0.4.5 were numbered afterwards, on 2026-12-23: several publications of the same hours share one.
 
+## 0.6.33 · 2026-12-24 · Hurt men, whole trades
+- The trade of a man who is hurt reads whole beside his badge, in the Locker Room and in Your Nine.
+- On phones and laptops, the implants of a man who is hurt stand beside his energy gauge.
+
 ## 0.6.32 · 2026-12-24 · Marks, points, second implants
 - After a match, YOUR MEN gives each man a mark out of ten: 6 is an ordinary evening for his trade.
 - Marks bring experience, and experience brings points that you place yourself in the Locker Room.
