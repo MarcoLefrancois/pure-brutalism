@@ -75,7 +75,21 @@
 </main>
 <main id="log"><h2>MATCH LOG</h2><p id="log-line"></p><div id="log-body"></div><div id="log-acts"></div></main>
 <main id="tale">
-  <h2 id="tale-title"></h2><div id="tale-news"></div><div id="tale-gauges"></div><h3 id="tale-ask"></h3><div id="tale-acts"></div>
+  <header class="tale-head">
+    <div class="tale-lead"><h2 id="tale-title"></h2><p id="tale-sub"></p></div>
+    <div id="tale-pills" class="tale-pills"></div>
+  </header>
+  <div class="tale-body">
+    <div class="tale-top">
+      <section id="tale-news" class="panel-steel"></section>
+      <section class="panel-steel tale-meter"><h3>ATMOSPHERE</h3><div id="tale-gauges"></div></section>
+    </div>
+    <section class="tale-desk">
+      <div class="tale-prompt"><h3 id="tale-ask"></h3><span id="tale-hint"></span></div>
+      <div id="tale-acts"></div>
+    </section>
+  </div>
+  <footer class="tale-foot"><button id="tale-back" class="btn-secondary back">BACK</button><span class="tale-key-hint">SELECT A RESPONSE TO ADDRESS THE PRESS</span></footer>
 </main>
 <main id="season"><h2 id="season-title"></h2><p id="season-line"></p><div id="season-body"></div><div id="season-acts"></div></main>
 <section id="foe"><h2 id="foe-name"></h2><p id="foe-role"></p><p id="foe-why"></p></section>
