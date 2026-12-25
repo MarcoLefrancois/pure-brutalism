@@ -2,12 +2,12 @@ import { ARCHETYPE, CLUBS, type Attributes, type Member } from '../core/squads';
 import { RATINGS } from '../core/ratings';
 import { bare } from '../core/gear';
 import type { Scar } from '../core/scars';
-import { carved, socket } from './roster';
+import { carved, socket, type Later } from './roster';
 import { Stick, actionOf, type Action } from './menu';
 import { LINES, STATS, face, figure, mottoOf, pictured, restOf } from './versus';
 
 /** A man as a screen knows him: `club` paints the card, `state` is a word on his health, `where` what he is doing here. */
-export interface Shown { man: Member; club: number; energy: number; state?: string; where: string; /** The same in a word, for the plate beside his name. */ post: string; /** Only a season has birthdays. */ age?: number; /** What he has done since the career began. */ career?: string; scars?: Scar[]; /** What he lived through with my club, a line each. */ stories?: string[]; /** What he has learned, and the points that wait. */ grown?: string }
+export interface Shown { man: Member; club: number; energy: number; state?: string; where: string; /** The same in a word, for the plate beside his name. */ post: string; /** Only a season has birthdays. */ age?: number; /** What he has done since the career began. */ career?: string; scars?: Scar[]; /** What he lived through with my club, a line each. */ stories?: string[]; /** What he has learned, and the points that wait. */ grown?: string; /** What stands between him and a second implant. Only for my men, in a season. */ later?: Later }
 /** What each number does on the floor, as the rules read it and nothing more. */
 export const DOES: Record<keyof Attributes, string> = {
   AGR: 'Hits harder, slides longer', ATT: 'Holds hard passes, slides longer', DEF: 'Loses less when he is hit', SPD: 'Runs faster', THR: 'Throws faster and further', POW: 'Hurts more when he hits', STA: 'Sprints for longer', INT: 'Reads the ball sooner',
@@ -21,8 +21,8 @@ export function read(p: Member, first: Member): { rows: Row[]; says: string } {
   return { rows, says: self ? (even ? `The usual numbers for his trade.` : `Against an ordinary ${p.role}.`) : even ? `Same numbers as ${first.name}.` : `Against ${first.name}, ${first.role}.` };
 }
 
-/** The man without his implant, in the numbers it changes. */
-export function bareOf(p: Member): string { const own = bare(p), l = STATS.filter(([k]) => own[k] !== p.attr[k]); return l.length ? ` Without his implant: ${l.map(([k]) => `${k} ${own[k]}`).join(', ')}.` : ''; }
+/** The man without what he wears, in the numbers it changes. */
+export function bareOf(p: Member): string { const own = bare(p), l = STATS.filter(([k]) => own[k] !== p.attr[k]); return l.length ? ` Without his ${p.implant && p.second ? 'implants' : 'implant'}: ${l.map(([k]) => `${k} ${own[k]}`).join(', ')}.` : ''; }
 
 const $ = (id: string) => document.getElementById(id)!;
 const el = (tag: string, text = '', cls = '') => { const e = document.createElement(tag); e.textContent = text; if (cls) e.className = cls; return e; };
@@ -36,13 +36,13 @@ export class Card {
   close(): void { if (!this.on || performance.now() - this.since < 200) return; this.on = false; this.held = true; $('card').hidden = true; this.told.press(); this.from?.focus({ preventScroll: true }); }
   private turn(step: number): void { this.at = (this.at + step + this.list.length) % this.list.length; this.told.tick(); this.draw(); }
   private draw(): void {
-    const { man: p, club, energy, state, where, post, age, career, scars, stories, grown } = this.list[this.at], { rows, says } = read(p, this.first), box = $('card'), img = $('card-face') as HTMLImageElement, seen = pictured(p, club), home = CLUBS[club], put = (id: string, text = '') => { $(id).textContent = text; };
+    const { man: p, club, energy, state, where, post, age, career, scars, stories, grown, later } = this.list[this.at], { rows, says } = read(p, this.first), box = $('card'), img = $('card-face') as HTMLImageElement, seen = pictured(p, club), home = CLUBS[club], put = (id: string, text = '') => { $(id).textContent = text; };
     box.dataset.club = String(club); box.dataset.face = String(seen); if (seen) img.src = face(p.name!, club); img.alt = seen ? p.name! : '';
     put('card-club', home && `${home.short}\n${restOf(club)}`); put('card-team', home?.short); put('card-motto', home && `${restOf(club)} • ${mottoOf(club)}`); $('card-play').innerHTML = home ? figure(club) : ''; if (home?.synergy) $('card-play').append(el('small', home.synergy));
     put('card-number', String(p.number)); put('card-name', p.name ?? `Number ${p.number}`); put('card-role', `#${p.number} • ${p.role}`); put('card-from', [p.from, age && `Age ${age}`].filter(Boolean).join(' • ')); put('card-line', LINES[p.name ?? ''] ?? RATINGS[p.name ?? '']?.[1]); put('card-where', where && `${where}.`); put('card-career', career); put('card-grown', grown);
     put('card-post', `${post} • ${state || 'Ready'}`); $('card-post').dataset.well = String(!state);
     const bar = $('card-energy'); bar.style.setProperty('--left', `${energy}%`); bar.dataset.state = energy < 40 ? 'low' : energy < 70 ? 'tired' : 'fresh'; $('card-left').replaceChildren('Energy ', el('span', `${Math.round(energy)} / 100`)); put('card-state', state && `[ ${state} ]`);
-    $('card-implant').replaceChildren(...socket(p), ...carved(scars ?? []), ...(stories ?? []).map((t) => el('p', t, 'scar tale')));
+    $('card-implant').replaceChildren(...socket(p, undefined, later), ...carved(scars ?? []), ...(stories ?? []).map((t) => el('p', t, 'scar tale')));
     $('card-stats').replaceChildren(...rows.map((r) => {
       const d = el('div', '', r.gap > 0 ? 'more' : r.gap < 0 ? 'less' : ''), i = el('i'), at = (v: number) => `${Math.min(100, (v / MOST) * 100)}%`; d.style.setProperty('--now', at(r.value)); d.style.setProperty('--was', at(r.value - r.gap));
       const well = el('span'); well.append(i, el('small', p.role === 'Goalkeeper' && r.key === 'DEF' ? 'Stops more shots' : DOES[r.key])); d.append(el('b', r.name), well, el('strong', String(r.value)), el('em', r.gap ? `${r.gap > 0 ? '+' : '−'}${Math.abs(r.gap)}` : '')); return d;
