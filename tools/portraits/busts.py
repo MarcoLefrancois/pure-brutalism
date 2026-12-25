@@ -13,7 +13,7 @@ OUT = os.path.join(P.PUBLIC, 'portraits'); SIZE = P.SIZE
 # Their paint in portraits.py. Red is that of tools/sculpt/anvil.py: the only portrait of an Anvil painted by hand was red already.
 PAINT = {'boilermen': 'boiler', 'anvil': 'anvil', 'ironport': 'iron', 'vespera': 'night', 'valkyrion': 'frost', 'tarragona': 'forge', 'shinkuro': 'neon'}
 P.CLUB['anvil'] = ((.42, .38, 1.36), (.40, .42, .52), 135, (.62, .78, 1.06), P.CLUB['anvil'][4])
-STARS = {'mercer', 'morozov', 'reid', 'vance', 'lindqvist', 'cruz'}
+STARS = {'mercer', 'morozov', 'reid', 'vance', 'lindqvist', 'cruz', 'sato'}
 # Without a club, then the man each of the five others may sell.
 FREE = ['corrigan', 'adeyemi', 'steenkamp', 'quarles', 'moreau', 'takeda', 'holloway']; SOLD = {'gromov': 'anvil', 'lockhart': 'ironport', 'delacroix': 'vespera', 'dahl': 'valkyrion', 'olmos': 'tarragona'}
 class Take(BaseHTTPRequestHandler):

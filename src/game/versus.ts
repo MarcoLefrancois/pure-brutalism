@@ -1,5 +1,5 @@
 import type { Attributes, Member, Squad, Synergy } from '../core/squads';
-import { PLAYABLE, invited, wordOn } from '../core/invited';
+import { PLAYABLE, wordOn } from '../core/invited';
 import { known } from '../core/purse';
 import type { Club as Index } from '../core/season';
 import { painted } from './crest';
@@ -21,7 +21,7 @@ export function drawn(now: Pair, roll: () => number = Math.random, among = PLAYA
 /** What the star is known for, one short line each. The portrait is public/portraits/<name>.webp. */
 export const LINES: Record<string, string> = {
   Mercer: 'Learned to shoot between the pipes.', Morozov: 'Doors open for him, or they come off.', Reid: 'Nothing gets into the yard after dark.',
-  Vance: 'The smile is the only warning.', Lindqvist: 'Gone before the ice cracks.', Cruz: 'Hit him. He has been waiting for it.',
+  Vance: 'The smile is the only warning.', Lindqvist: 'Gone before the ice cracks.', Cruz: 'Hit him. He has been waiting for it.', Sato: 'The door closes behind him.',
 };
 export const STRENGTHS: Record<Synergy, string> = {
   'Pack Mentality': 'When they trail, they run longer, hit harder and take more.', 'Heavy Impact': 'Every tackle wears you down faster, and breaks more of you.',
@@ -63,7 +63,7 @@ export class Versus {
     PLAYABLE.forEach((_, i) => { new Image().src = this.poster(i); }); // No blank frame at the first press.
   }
   /** The star of a club, or its logo until he has been painted. */
-  private poster(club: number): string { return invited(club) ? painted(PLAYABLE[club].short as Club) : face(starOf(club).name!); }
+  private poster(club: number): string { const { name } = starOf(club); return name! in LINES ? face(name!) : painted(PLAYABLE[club].short as Club); }
   private get rows(): HTMLElement[] { return ['side-0', 'side-1', 'level', 'dress', 'kick', 'random', 'blind', 'log-open', 'back'].map($).filter((e) => !e.hidden); }
   private get at(): HTMLElement { return this.rows.find((e) => e.classList.contains('on')) ?? $('kick'); }
   show(pair: Pair, watch: boolean): void {
@@ -75,7 +75,7 @@ export class Versus {
     this.pair.forEach((club, side) => {
       const c = PLAYABLE[club], s = $(`side-${side}`), p = starOf(club), put = (q: string, t: string) => { s.querySelector(q)!.textContent = t; }, img = s.querySelector('img')!;
       s.dataset.club = String(club); s.setAttribute('aria-label', c.club); put('h2', c.short); put('.from', restOf(club)); put('.motto', mottoOf(club));
-      put('h3', p.name!); put('.role', `${p.role}, number ${p.number}`); put('.line', LINES[p.name!] ?? wordOn(p.name!) ?? ''); s.querySelector('.plays')!.innerHTML = figure(club) + PLAYS[c.short]; put('.synergy b', c.synergy ?? ''); put('.synergy span', c.synergy ? STRENGTHS[c.synergy] : ''); img.src = this.poster(club); img.alt = p.name!; s.dataset.logo = String(invited(club));
+      put('h3', p.name!); put('.role', `${p.role}, number ${p.number}`); put('.line', LINES[p.name!] ?? wordOn(p.name!) ?? ''); s.querySelector('.plays')!.innerHTML = figure(club) + PLAYS[c.short]; put('.synergy b', c.synergy ?? ''); put('.synergy span', c.synergy ? STRENGTHS[c.synergy] : ''); img.src = this.poster(club); img.alt = p.name!; s.dataset.logo = String(!(p.name! in LINES));
     });
     $('hall').textContent = houseOf(PLAYABLE[this.pair[0]].short).hall;
     $('dress').querySelector('span')!.textContent = this.on.room(); const squads = this.on.squads(this.watch), mean = (side: number, k: keyof Attributes) => { const l = squads[side].members; return Math.round(l.reduce((n, p) => n + p.attr[k], 0) / l.length); };

@@ -8,7 +8,7 @@ Depends on: 01-gate-play
 - **Delivers**: Shinkuro on a level with the six clubs in KICK OFF and WATCH: its men, Kaito Sato, its arena, its sounds, then the release and the measured cost of the club.
 - **Sacrifices**: one new face only, Sato's; no kanji in the arena, unlike the notebook; still no season with Shinkuro.
 - **Key decision**: the arena starts from the trade of the town, the precision bearing, and not from "neon Japan".
-- **Status**: the arena, the eleven men, the portraits and the locker room are coded on a branch. Sato and the sounds are still to come.
+- **Status**: the arena, the twelve men with Sato, the portraits and the locker room are coded on a branch. The sounds are still to come.
 
 ## Requirements
 **The men**
