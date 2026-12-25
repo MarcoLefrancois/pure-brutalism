@@ -3,14 +3,14 @@ import { skillOf } from './skill';
 import { GUILLOTINE, LINK, costOf, RELAY, SHOWSTOPPER, SLINGSHOT, TRAP, linkFor, linkOf } from './links';
 import { LOOT, PLACES } from './loot';
 import type { Squad, Style } from './squads';
-import { dueling, momentOf, roomOf, gripOf, cannon, onceFor, SYNERGY, ARENA, KEEPER, SLIDE, BREAKERS, SPOTS, SURGE, LOCKDOWN, charged, sealed, GOAL, SHUTTER, SHUTTERS, shutterAcross, shutterShut, heldBy, NO_INPUT, attackDir, pylonRadius, random, paidMan, rivalOf, startOf, type Grudge, type Input, type Kick, type Match, type Player } from './match';
+import { dueling, momentOf, roomOf, gripOf, cannon, onceFor, SYNERGY, ARENA, KEEPER, SLIDE, BREAKERS, SPOTS, SURGE, LOCKDOWN, charged, sealed, GOAL, SHUTTER, SHUTTERS, shutterAcross, shutterIn, shutterShut, heldBy, NO_INPUT, attackDir, pylonRadius, random, paidMan, rivalOf, startOf, type Grudge, type Input, type Kick, type Match, type Player } from './match';
 
 const len = (x: number, y: number) => Math.sqrt(x * x + y * y);
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 
 type Plan = Required<Omit<Style, 'trailing' | 'posts'>>;
 /** No style at all: every number leaves the shape exactly where it was. */
-const PLAIN: Plan = { pull: [0.55, 0.22], zone: false, line: 0, press: false, long: 0, once: 0 };
+const PLAIN: Plan = { pull: [0.55, 0.22], zone: false, gates: false, line: 0, press: false, long: 0, once: 0 };
 /** One-timers: how often a club with a style goes for one when it is on, and the ticks its man takes to see the pass. */
 const WILL = 0.25, SEES = 6;
 const plans = new WeakMap<Squad, [level: Plan, behind: Plan]>();
@@ -219,8 +219,26 @@ function bully(m: Match, p: Player, v: View): Input | undefined {
   return { ...go(m, p, o.x, o.y), strike: true };
 }
 
+/** A club that lives round the shutters. `go`: ticks before one closes when those who wait at it leave; `wait`: how long before that they come. `reach`: metres to the halfway line from which a man on his way anywhere goes through one, `carry` the same with the ball, and `lean` how strongly. `far`: past this, their goal comes first. */
+export const GATE = { go: 42, wait: 200, reach: 12, carry: 14, lean: 1.2, far: 8 };
+/** The nearest shutter he can still make before it closes, going this way. */
+function gateFor(m: Match, p: Player, way: number, reach: number): { y: number } | undefined {
+  const x = p.x * way; if (x > -0.2 || x < -reach) return undefined; let best: { y: number } | undefined, near = reach + 2;
+  SHUTTERS.forEach((s, i) => { const y = clamp(p.y, s.y - SHUTTER.half + 0.9, s.y + SHUTTER.half - 0.9), d = len(x, y - p.y); if (d < near && shutterIn(m, i) >= 6 + d * 7.5) { near = d; best = { y }; } });
+  return best;
+}
+/** Our ball, and he is one of the four on the two lanes: he waits at the door, and leaves as it closes. */
+function door(m: Match, p: Player, v: View): Input | undefined {
+  const i = SHUTTERS.findIndex((s) => Math.abs(p.home[1] * v.dir - s.y) < 1); if (i < 0 || v.carrier!.x * v.dir > GATE.far) return undefined;
+  const { y } = SHUTTERS[i], t = shutterIn(m, i), x = p.x * v.dir, off = Math.abs(p.y - y);
+  if (t > 0 && t <= GATE.go && x < 0.6 && x > -5 && off < SHUTTER.half) return go(m, p, v.dir * 9, clamp(p.y, y - 2, y + 2), true);
+  if (t > GATE.go && t < GATE.wait && x < 3 && x > -14) return go(m, p, -2.6 * v.dir, y + (p.home[0] > 0 ? 1.2 : -1.2), Math.abs(x + 2.6) > 5 || off > 5);
+  return undefined;
+}
+
 /** Formation, stretched toward the ball. Each role bends it in its own way. */
 function shape(m: Match, p: Player, v: View): Input {
+  if (v.plan.gates && v.ours) { const at = door(m, p, v); if (at) return at; }
   const b = m.ball, bx = b.x * v.dir, [hx, hy] = p.home, brain = m.brains[p.id];
   let x = hx * 0.8 + bx * v.plan.pull[0] + (v.ours ? 5 : -5) + v.plan.line, y = hy * v.dir * (v.ours ? 1.1 : 0.8) + b.y * v.plan.pull[1];
   if (v.ours && (p.role === 'Striker' || p.role === 'Playmaker')) {
@@ -246,6 +264,7 @@ function shape(m: Match, p: Player, v: View): Input {
   }
   x = clamp(x, -25, 25); y = clamp(y, -15.5, 15.5);
   const far = len(x * v.dir - p.x, y - p.y);
+  if (v.plan.gates && far > 4 && x * v.dir * p.x < 0) { const way = p.x < 0 ? 1 : -1, g = gateFor(m, p, way, GATE.reach); if (g) return go(m, p, way * 2, g.y, far > 6); }
   return go(m, p, x * v.dir, y, far > 8);
 }
 
@@ -371,6 +390,7 @@ function carry(m: Match, p: Player, v: View): Input {
   let x = gx * (shut ? 0.55 : 1) - p.x, y = -p.y * 0.7; const n = len(x, y) || 1; x /= n; y /= n;
   const got = heldBy(m, p.team), want = gd > (got ? 13 : 18) && (p.role === 'Playmaker' || got || heldBy(m, p.team ? 0 : 1) >= 2) ? breakerFor(m, p, got === 2 ? CROWN : 20) : undefined;
   if (want) { const d = len(want.x - p.x, want.y - p.y); x = x * 0.7 + ((want.x - p.x) / d) * 0.4; y = y * 0.7 + ((want.y - p.y) / d) * 0.4; }
+  if (v.plan.gates) { const g = gateFor(m, p, v.dir, GATE.carry); if (g) { const qx = v.dir * 2 - p.x, qy = g.y - p.y, d = len(qx, qy) || 1; x = (qx / d) * GATE.lean; y = (qy / d) * GATE.lean; } }
   // An overload within a few strides is picked up on the way.
   const o = m.overload; if (o.spot >= 0 && o.age > -25 && gd > 14) { const qx = -p.x, qy = SPOTS[o.spot].y - p.y, d = len(qx, qy); if (d < 7 && d > 0) { x += (qx / d) * 1.3; y += (qy / d) * 1.3; } }
   const fear = p.role === 'Tank' ? 0.5 : p.role === 'Striker' ? 2 : 1.4;
