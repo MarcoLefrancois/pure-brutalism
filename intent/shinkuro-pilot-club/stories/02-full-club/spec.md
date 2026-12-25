@@ -24,7 +24,7 @@ Depends on: 01-gate-play
 - **R2.8** Men, ball and pink trail read as well as in the darkest arena, and a picture takes no longer than in the heaviest of the six.
 
 **The sounds**
-- **R2.9** Rain on glass, a goal answered by fast electronic drums, and a short note when the shutters open. The warning before they close does not change. Nothing shrill.
+- **R2.9** Rain on glass, its own variant of the shared siren for a goal and the end of a period, without drums (Marco, 2026-12-25; it replaces the fast electronic drums), and a short note when the shutters open. The warning before they close does not change. Nothing shrill.
 - **R2.10** Marco listens on `/sounds.html` before the release.
 
 **The screens**
