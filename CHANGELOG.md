@@ -6,6 +6,13 @@ What a player can notice, the newest version first. The game reads this file: WH
 - Five lines at most per version, 110 characters at most per line, so that a version fits on a phone.
 - Versions up to 0.4.5 were numbered afterwards, on 2026-12-23: several publications of the same hours share one.
 
+## 0.6.39 · 2026-12-25 · Shinkuro Phantoms
+- A seventh club, in KICK OFF and WATCH: Shinkuro Phantoms, twelve men led by Kaito Sato, a very fast striker.
+- Phantom Step: a man who runs through an open shutter speeds up. Just before it closes, far more.
+- They play at the Neon Circuit Arena: rain on glass, a giant bearing that races on a goal, its own siren.
+- A small bell rings there each time the shutters open. LOCKER ROOM works with them, and against them.
+- The season and the BLIND TEST keep their six clubs. Seasons under way do not change.
+
 ## 0.6.38 · 2026-12-25 · One locker room
 - PICK THE NINE is gone: LOCKER ROOM does it all. Your nine, the bench, the clinic, implants and points.
 - Press a man to choose him, then SWAP, HEAL or IMPLANT. A second press lets him go.

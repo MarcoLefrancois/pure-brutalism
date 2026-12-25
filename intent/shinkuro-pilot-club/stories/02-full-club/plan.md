@@ -15,7 +15,7 @@ One branch, `shinkuro-gate-play`, kept out of `main` until Marco accepts the ful
 9. **The sounds**, once `sounds-from-songs` is in `main`. The goal is a variant of the shared siren for this arena, without drums. Made, with the rain and the note of the shutters: a train that does not stop, and one small bell of glass, each chosen by Marco out of two on 2026-12-25. (R2.9)
 10. **Every check**, then a match and a WATCH in the browser, on a large screen and a phone. (R2.8, R2.13, R2.15)
 11. **Reserved to Marco: listening, then playing the full club.** (R2.10, R2.16)
-12. **Reserved to Marco: the word to release.** Only then: version, `CHANGELOG.md`, merge, site and apps. (R2.16)
+12. **Reserved to Marco: the word to release.** Given on 2026-12-25, after a trial app on his Pixel 10 ("Release it"), for 0.6.39. Only then: version, `CHANGELOG.md`, merge, site and apps. (R2.16)
 13. **The cost.** (R2.17)
 
 ## Proof
