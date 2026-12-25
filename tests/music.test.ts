@@ -1,7 +1,7 @@
 // @ts-expect-error no types for Node
 import { readdirSync, readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { CASCADE, LOOP, Music, seam } from '../src/game/music';
+import { CASCADE, flip, LOOP, Music, seam } from '../src/game/music';
 
 const DIR = 'public/music/', gain = () => { const g = { gain: { value: 1, setTargetAtTime: vi.fn() }, connect: vi.fn((n: unknown) => n) }; return g; };
 const room = () => { const sources: { start: ReturnType<typeof vi.fn>; stop: ReturnType<typeof vi.fn>; loopStart: number; loopEnd: number }[] = []; const ctx = { currentTime: 0, destination: {}, createGain: gain, decodeAudioData: async () => ({ sampleRate: 48000, numberOfChannels: 0 }), createBufferSource: () => { const s = { start: vi.fn(), stop: vi.fn(), connect: (n: unknown) => n, loopStart: 0, loopEnd: 0 }; sources.push(s); return s; } }; return { ctx, sources }; };
@@ -9,6 +9,7 @@ const tick = () => new Promise((r) => setTimeout(r, 0));
 afterEach(() => { vi.unstubAllGlobals(); });
 
 describe('the music of the game', () => {
+  it('goes silent at one press, and comes back at the level it had', () => { expect(flip(0.3, 0.6)).toBe(0); expect(flip(0, 0.3)).toBe(0.3); expect(flip(0, 0)).toBe(0.6); });
   it('ships the song of the title screen, light, and says it comes from Suno', () => {
     expect(readdirSync(DIR)).toEqual([CASCADE]); const b = readFileSync(DIR + CASCADE); expect(b.length).toBeLessThan(1_000_000); expect(b.includes('Suno')).toBe(true);
   });

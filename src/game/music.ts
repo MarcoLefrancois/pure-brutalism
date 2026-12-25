@@ -10,6 +10,9 @@ export function seam(b: AudioBuffer): AudioBuffer {
   return b;
 }
 
+/** One press on MUSIC: silence, or the level it had before. Somebody who never had one gets the usual. */
+export const flip = (now: number, before: number): number => (now > 0 ? 0 : before > 0 && before <= 1 ? before : 0.6);
+
 /** Music has its own way out: through the compressor of the sounds, it would push the blows down. A missing file is a silent title screen, nothing more. */
 export class Music {
   private volume = 0.6; private wanted = false; private away = false; private opened = false; private loading = false;

@@ -1,12 +1,12 @@
 /**
- * Which sounds the game plays. Marco, 2026-12-25: the throws, the tackles, the goals, the clock, the arena and the crowd for now; every other one comes back only
+ * Which sounds the game plays. Marco, 2026-12-25: the throws, the tackles, the goals, the clock, the arena and the crowd for now, then the menus, the alerts of the arena and the bodies; every other one comes back only
  * when he has kept it. A sound left out costs nothing and nothing is lost: its recipe stays in `audio.ts` and `foundry.ts`.
  */
 export const KEPT: readonly string[] = ['stand', 'shot', 'pass', 'lob', 'tackle', 'goal', 'kickoff', 'second', 'clock end', 'save held', 'save beaten', 'post', 'wall',
-  'breaker one', 'breaker all', 'pylon hit', 'pylon down', 'overload', 'overload 0', 'overload 1', 'overload 2', 'door'];
+  'breaker one', 'breaker all', 'pylon hit', 'pylon down', 'overload', 'overload 0', 'overload 1', 'overload 2', 'door', 'shutter', 'spring', 'clang', 'beat', 'land', 'slide', 'trip', 'press', 'dive', 'spent', 'hush', 'injury', 'move', 'click'];
 /** Every method of `Sound` that is heard. `stand` is the crowd and the hum of the hall. */
-export const VOICES = ['shot', 'pass', 'lob', 'tackle', 'pickup', 'bounce', 'roll', 'wall', 'post', 'body', 'land', 'slide', 'trip', 'press', 'lunge', 'spent', 'save', 'goal', 'kickoff', 'clock', 'second', 'beat', 'injury', 'rally', 'packed',
-  'breaker', 'spring', 'pylon', 'shutter', 'door', 'dash', 'clang', 'overload', 'shock', 'spark', 'loot', 'link', 'linked', 'hurl', 'snapped', 'hush', 'click'] as const;
+export const VOICES = ['shot', 'pass', 'lob', 'tackle', 'pickup', 'bounce', 'roll', 'wall', 'post', 'body', 'land', 'slide', 'trip', 'press', 'march', 'dive', 'lunge', 'spent', 'save', 'goal', 'kickoff', 'clock', 'second', 'beat', 'injury', 'rally', 'packed',
+  'breaker', 'spring', 'pylon', 'shutter', 'door', 'dash', 'clang', 'overload', 'shock', 'spark', 'loot', 'link', 'linked', 'hurl', 'snapped', 'hush', 'move', 'click'] as const;
 /** One method can make several sounds, kept or not one by one: the buzzer without the restart, one save without the others. */
 export function voiceOf(name: string, a: readonly unknown[]): string {
   switch (name) {
@@ -20,7 +20,7 @@ export function voiceOf(name: string, a: readonly unknown[]): string {
   }
 }
 /** Where the listening page leaves the verdicts, for a game open in the same browser. Development only. */
-export const TRYING = 'pure-brutalism-trying-2';
+export const TRYING = 'pure-brutalism-trying-4';
 /** Only what was judged, so that a sound added to `KEPT` later is heard by somebody who has judged others. */
 export interface Trying { keep: string[]; out: string[] }
 export const trying = (t: Trying): string[] => [...new Set([...KEPT.filter((v) => !t.out.includes(v)), ...t.keep])];

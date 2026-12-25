@@ -158,7 +158,7 @@ body:is(.goal, .arrival) :is(#hint, .stamina, #panel, #power, #feed) { visibilit
   #about { white-space: normal; font-size: clamp(13px, 1.8vh, 17px); min-height: 2.5em; color: #c8d0db; }
   #title .util { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
   #title .util button { min-height: 42px; padding: 4px 4px; font-size: clamp(11px, 3vw, 15px); text-align: center; justify-content: center; letter-spacing: .02em; }
-  #title .util #get { grid-column: 1 / -1; }
+  #title .util :is(#tune, #get) { grid-column: span 2; } #title .util #tune:has(+ #get[hidden]) { grid-column: 1 / -1; }
   #title[data-theme="poster"] .util button + button::before { display: none; }
   #title[data-theme="poster"] .util button { background: #1a1e24; border-color: var(--steel-border); }
   .menu nav[hidden] { display: grid !important; visibility: hidden; }

@@ -32,7 +32,7 @@ export class Menu {
     for (const [page, id] of Object.entries(DOOR) as [keyof typeof DOOR, string][]) $(id).onclick = () => { on.press(); if (page !== 'news' || !on.news.reload()) this.open(page); };
     $('older').onclick = () => this.turn(1); $('newer').onclick = () => this.turn(-1);
     document.querySelectorAll<HTMLElement>('#title [data-back]').forEach((b) => { b.onclick = () => this.back(); });
-    document.querySelectorAll<HTMLElement>('#title button').forEach((b) => { b.onpointermove = () => this.focus(b, false); b.onfocus = () => this.focus(b, false); });
+    document.querySelectorAll<HTMLElement>('#title button').forEach((b) => { b.onpointermove = (e) => this.hover(b, e); b.onfocus = () => this.focus(b, false); });
     // Menu handles Enter/Space on keydown; prevent a follow-up native button click on whichever button just received focus.
     $('title').addEventListener('keypress', (e) => { if (e.code === 'Enter' || e.code === 'NumpadEnter') e.preventDefault(); });
     $('title').addEventListener('keyup', (e) => { if (e.code === 'Space') e.preventDefault(); });
@@ -41,7 +41,7 @@ export class Menu {
   private lay(id: string, l: Setting[]): void {
     $(id).replaceChildren(...l.map((s, i) => {
       const b = document.createElement('button'), n = document.createElement('b'), v = document.createElement('span'); n.textContent = s.name; v.textContent = s.value(); b.append(n, v); b.dataset.setting = String(i);
-      b.onclick = () => { if (s.ok) s.ok(); else this.change(b, 1); }; b.onpointermove = b.onfocus = () => this.focus(b, false); return b;
+      b.onclick = () => { if (s.ok) s.ok(); else this.change(b, 1); }; b.onpointermove = (e) => this.hover(b, e); b.onfocus = () => this.focus(b, false); return b;
     }));
   }
   /** The list of CONTROLS changed under the hand: the same line stays chosen. */
@@ -56,6 +56,8 @@ export class Menu {
     this.items.forEach((o) => o.classList.toggle('on', o === b)); if (document.activeElement !== b) b.focus({ preventScroll: true }); if (sound) b.scrollIntoView({ block: 'nearest' });
     if (this.page === 'root') $('about').textContent = b.dataset.about ?? ''; if (sound) this.on.tick();
   }
+  /** A mouse is heard going down the list, as the arrows are. A finger is already pressing. */
+  private hover(b: HTMLElement, e: PointerEvent): void { if (e.pointerType === 'mouse' && !b.classList.contains('on')) this.on.tick(); this.focus(b, false); }
   open(page: Page, from?: string): void {
     this.refresh(); // The pause may have changed them.
     if (page === 'news') this.on.news.open(); if (page === 'controls') { this.on.keys(); this.lay('controls-list', this.on.controls()); }

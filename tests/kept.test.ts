@@ -11,11 +11,12 @@ describe('the sounds that are kept', () => {
   it('plays the throws, the tackle, the goals and the clock, and nothing else', () => {
     const s = new Sound(), heard: string[] = [], P = Sound.prototype as unknown as Record<string, unknown>, real = { ...Object.fromEntries(VOICES.map((v) => [v, P[v]])) };
     try { for (const v of VOICES) P[v] = () => heard.push(v); s.keep(KEPT); for (const v of VOICES) (s as unknown as Record<string, (x: number, y: number) => void>)[v](1, 1); } finally { Object.assign(P, real); }
-    expect(heard).toEqual(['shot', 'pass', 'lob', 'tackle', 'wall', 'post', 'goal', 'kickoff', 'clock', 'second', 'breaker', 'pylon', 'door', 'overload']);
+    expect(heard).toEqual(['shot', 'pass', 'lob', 'tackle', 'wall', 'post', 'land', 'slide', 'trip', 'press', 'dive', 'spent', 'goal', 'kickoff', 'clock', 'second', 'beat', 'injury', 'breaker', 'spring', 'pylon', 'shutter', 'door', 'clang', 'overload', 'hush', 'move', 'click']);
   });
   it('adds what was kept on the page and drops what was removed, and leaves the rest as the game has it', () => {
-    expect(trying({ keep: [], out: [] })).toEqual([...KEPT]); expect(trying({ keep: ['injury'], out: ['goal', 'land'] })).toEqual([...KEPT.filter((v) => v !== 'goal'), 'injury']); expect(trying({ keep: ['tackle'], out: ['tackle', 'press'] })).toContain('tackle');
+    expect(trying({ keep: [], out: [] })).toEqual([...KEPT]); expect(trying({ keep: ['packed'], out: ['goal', 'roll'] })).toEqual([...KEPT.filter((v) => v !== 'goal'), 'packed']); expect(trying({ keep: ['tackle'], out: ['tackle', 'press'] })).toContain('tackle');
   });
+  it('plays neither the walk-in nor every attempt at a tackle', () => { expect(KEPT).not.toContain('march'); expect(KEPT).not.toContain('lunge'); });
   it('can keep the final buzzer without the restart', () => expect([voiceOf('clock', [true]), voiceOf('clock', [false])]).toEqual(['clock end', 'clock restart']));
   it('lets each sound be judged on the listening page', () => {
     const shown = new Set(HEARD.flatMap(voicesOf)); for (const v of VOICES) expect([...shown].some((k) => k === v || k.startsWith(`${v} `)), v).toBe(true); expect(shown.has('stand')).toBe(true);

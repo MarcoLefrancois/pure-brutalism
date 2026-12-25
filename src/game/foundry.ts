@@ -205,6 +205,59 @@ const CASTS = {
   crumble: () => { const d = blank(1.7); thump(d, 0, 130, 45, 0.05, 0.3, 1.6); for (let n = 0; n < 8; n++) thump(d, 0.28 + 0.12 * n, 220, 90, 0.03, 0.05, 0.8 * 0.82 ** n); return push(d, 1.5); },
   /** Somebody takes an overload. */
   claim: () => { const d = blank(1); thump(d, 0, 200, 70, 0.04, 0.12, 1.4); for (const f of [98, 196]) horn(d, 0.05, 0.8, f, 0.5, 900, 0.3, 0.02, 0.5); return push(d, 1.4); },
+  /** The hand goes from one line of a menu to the next: a small latch (Marco, 2026-12-25). */
+  move: () => { const d = blank(0.12); grit(d, 0, 300, 2600, 0.006, 0.8); ring(d, 0, steel(287, 0.03), 0.7); thump(d, 0, 150, 80, 0.02, 0.025, 0.7); return push(d, 1.3); },
+  /** The choice itself: the bolt goes home. */
+  press: () => { const d = blank(0.36); bolt(d, 0, 1); ring(d, 0.07, steel(196, 0.08), 0.5); return push(d, 1.7); },
+  /** The alerts of the arena, all diesel, as the breaker that is won (Marco, 2026-12-25). A shutter is about to rise: 70 ticks, and the blow lands. It never
+   *  climbs, because a breaker that is won does; and it comes back every ten seconds, so it stays low. */
+  alert: () => { const d = blank(1.16); for (const at of [0, 0.27]) { thump(d, at, 130, 70, 0.02, 0.04, 0.6); glide(d, at, 0.17, () => 74, 1, 620, (u) => Math.sin(Math.PI * u) ** 0.6); } glide(d, 0.52, 0.62, () => 92, 1, 620, (u) => Math.min(1, u * 8) * Math.min(1, (1 - u) * 8) * (0.6 + 0.4 * Math.cos(TAU * 9 * u))); return push(d, 1.4); },
+  /** The wall is up, and the motor stops. */
+  shut: () => { const d = blank(1.3); gate(d, 0, 104, 1.1); glide(d, 0, 0.5, (u) => 92 * 0.35 ** u, 0.7, 520, (u) => (1 - u) ** 1.2); return push(d, 2); },
+  /** The way is open again: the motor lets go, much softer. */
+  unshut: () => { const d = blank(0.6); thump(d, 0, 130, 70, 0.02, 0.05, 0.8); glide(d, 0.02, 0.5, (u) => 88 * 0.6 ** u, 0.9, 480, (u) => (1 - u) ** 1.2); return push(d, 1.2); },
+  /** A man or the ball against the wall that is up. */
+  plate: () => { const d = blank(1.2); thump(d, 0, 130, 52, 0.03, 0.12, 1.3); grit(d, 0, 150, 1900, 0.014, 1); ring(d, 0, [[88, 0.8, 0.4], [139, 0.7, 0.34], [201, 0.6, 0.28], [317, 0.45, 0.2], [452, 0.25, 0.14]], 1.3); return push(d, 1.8); },
+  /** A breaker lost: the motor dies, and the arm drops. */
+  unplug: () => { const d = blank(1); glide(d, 0, 0.72, (u) => 118 * 0.26 ** u, 1.2, 620, (u) => (1 - u) ** 0.6 * (0.65 + 0.35 * Math.cos(TAU * 8 * u * (1 - 0.35 * u)))); thump(d, 0.7, 130, 55, 0.03, 0.08, 1.2); grit(d, 0.7, 150, 1500, 0.012, 0.7); return push(d, 1.5); },
+  /** The Anvil Dome keeps time, far away: ten tons let go. */
+  hammer: () => { const d = blank(1.5); pile(d, 0, 1); return push(d, 1.8); },
+  /** The bodies, all armour: plates of steel (Marco, 2026-12-25). Never a dying motor: that is a breaker lost.
+   *  A man goes down. */
+  tumble: () => {
+    const d = blank(0.9); thump(d, 0, 106, 36, 0.045, 0.14, 1.7); grit(d, 0, 70, 700, 0.05, 1.1); ring(d, 0, steel(131, 0.09), 0.6);
+    for (let i = 0; i < 5; i++) { const at = 0.07 + i * 0.05 + rnd() * 0.02, k = 0.7 ** i; ring(d, at, steel(190 + rnd() * 120, 0.035), 0.5 * k); grit(d, at, 250, 1700, 0.007, 0.5 * k); }
+    return push(d, 2);
+  },
+  /** Legs taken: the knock only, he falls after. */
+  legs: () => { const d = blank(0.7); grit(d, 0, 400, 3000, 0.006, 1); ring(d, 0, steel(233, 0.07), 0.9); thump(d, 0, 170, 62, 0.02, 0.08, 1.2); ring(d, 0.035, steel(311, 0.045), 0.5); grit(d, 0.035, 500, 2600, 0.006, 0.6); return push(d, 1.8); },
+  /** A sliding tackle: down, then along the ground, and it stops. Short: nothing here may roll. */
+  skid: () => { const d = blank(0.95); thump(d, 0, 115, 46, 0.03, 0.08, 1.1); grit(d, 0, 90, 900, 0.025, 0.8); drag(d, 0.03, 0.6, 1050, 460, 2.6, 0.9, (u) => (1 - u) ** 0.9); drag(d, 0.03, 0.6, 520, 250, 2.6, 1.1, (u) => (1 - u) ** 0.9); return push(d, 1.6); },
+  /** A goalkeeper throws himself: air, and hardly anything else. */
+  leap: () => { const d = blank(0.45); drag(d, 0, 0.4, 260, 560, 1.5, 1, (u) => Math.sin(Math.PI * u ** 0.6) ** 2); ring(d, 0.02, steel(262, 0.03), 0.25); return push(d, 1.1); },
+  /** Nothing left in him: his armour gives, plate after plate, then a knee on the ground. */
+  drained: () => { const d = blank(1.4); ring(d, 0, steel(92, 0.32), 1); for (let i = 0; i < 4; i++) ring(d, 0.12 + i * 0.13, steel(150 - i * 14, 0.07), 0.45); thump(d, 0.72, 110, 42, 0.04, 0.12, 1.4); ring(d, 0.72, steel(117, 0.1), 0.5); return push(d, 1.5); },
+  /** Heavy Impact: under the tackle, the floor gives. It is added to a sound that is not to be touched, so it lives below it. */
+  sink: () => { const d = blank(1.25); thump(d, 0, 84, 28, 0.09, 0.32, 1.7); ring(d, 0, steel(73, 0.3), 0.7); grit(d, 0, 40, 300, 0.12, 0.8); return push(d, 1.8); },
+  /** The great blow, while time crawls: one very low plate. */
+  deep: () => { const d = blank(1.6); thump(d, 0, 66, 33, 0.3, 0.5, 1.5); ring(d, 0, steel(55, 0.6), 0.8); return push(d, 1.6); },
+  /** An injury, first instant: three cracks of steel. */
+  broken: () => {
+    const d = blank(1.05); thump(d, 0.04, 105, 34, 0.05, 0.2, 1.6);
+    for (const [at, k] of [[0, 1], [0.03, 0.7], [0.052, 1.1]] as const) { grit(d, at, 350, 3000, 0.008, 1.5 * k); ring(d, at, steel(330 + rnd() * 80, 0.03), 0.8 * k); }
+    ring(d, 0.052, steel(139, 0.22), 0.8); return push(d, 2);
+  },
+  /** Then only the crane that carries him off. */
+  lift: () => {
+    const d = blank(3.2); horn(d, 0, 0.9, 49, 0.6, 260, 0.4, 0.2, 0.15); thump(d, 1.05, 130, 48, 0.03, 0.12, 1.4); ring(d, 1.05, steel(147, 0.2), 0.9); horn(d, 1.3, 1.7, 43, 0.6, 300, 0.4, 0.3, 0.5);
+    for (let i = 0; i < 6; i++) { grit(d, 1.4 + i * 0.24, 200, 1300, 0.007, 0.4); ring(d, 1.4 + i * 0.24, steel(196, 0.04), 0.3); } return push(d, 1.5);
+  },
+  /** The red lamps of The Vault turn over an injury: two low notes. Never a shrill siren. */
+  lamps: () => {
+    const d = blank(3.4);
+    for (let i = 0; i < 4; i++) { const at = i * 0.82, f = i % 2 ? 77.8 : 92.5, k = 1 - i * 0.18; horn(d, at, 0.74, f, k, 520, 0.36, 0.09, 0.2); horn(d, at, 0.74, f * 1.006, k * 0.6, 520, 0.36, 0.09, 0.2); }
+    return push(d, 1.5);
+  },
   /** Neon Circuit Arena: a shutter goes down, the way is open. One small bell of glass (Marco, 2026-12-25, out of two). */
   door: () => { const d = blank(0.9); ring(d, 0, [[587, 1, 0.22], [1174, 0.16, 0.1], [294, 0.5, 0.16]], 1); return push(d, 0.9); },
 } satisfies Record<string, (n: number) => Wave>;
@@ -212,6 +265,8 @@ export type Cast = keyof typeof CASTS;
 export const CAST_NAMES = Object.keys(CASTS) as Cast[];
 /** Sounds heard often come in several castings, so that no two in a row are the same. */
 export const TAKES: Partial<Record<Cast, number>> = { shot: 3, catch: 3, wall: 1, post: 1, chest: 2, step: 4, fall: 3, slide: 2, trip: 2, slam: 2, buzzer: 2, siren: 8, stop: 1, parry: 1, one: 1, two: 1, three: 1, pylon: 1, crumble: 1, prize: 1, second: 1, bounce: 2, sheet: 2, call: 3, drums: 2, sweep: 3, magnet: 3, launch: 1, loft: 1 };
+/** One casting only, but played a little higher or lower each time: a man falls eighty times a match. */
+export const LOOSE: ReadonlySet<Cast> = new Set<Cast>(['tumble', 'legs', 'skid', 'leap', 'drained', 'sink', 'deep', 'broken', 'lift', 'lamps']);
 /** Rain on glass, five seconds that close on themselves: a soft sheet of water, and drops that tap the panes. Neon Circuit Arena only. */
 export function rain(rate = 48000): Wave {
   R = rate; seed = 90721; const n = 5 * R, over = Math.floor(0.5 * R), long = new Float32Array(n + over), d = new Float32Array(n);
@@ -229,7 +284,9 @@ export function hum(rate = 48000): Wave {
   for (const [at, f] of [[1.3, 880], [3.9, 1174.5], [6.4, 987.5]]) { const s = Math.floor(at * R), w = (TAU * f) / R; for (let i = 0; i < 1.8 * R; i++) { const t = i / R; d[(s + i) % n] += Math.sin(i * w) * Math.exp(-t / 0.36) * 0.26 * Math.min(1, t / 0.012); } }
   let top = 0; for (const v of d) top = Math.max(top, Math.abs(v)); return d.map((v) => (v * 0.9) / top);
 }
-export function cast(name: Cast, take = 0, rate = 48000): Wave { R = rate; seed = 7919 * (CAST_NAMES.indexOf(name) + 1) + take * 104729 + 1; return pour(CASTS[name](take)); }
+/** What is random in a cast comes from its place in the list. The bell was cast on another branch, in the place `move` has here: it keeps the draw Marco heard. */
+const PLACE: Partial<Record<Cast, number>> = { door: CAST_NAMES.indexOf('move') };
+export function cast(name: Cast, take = 0, rate = 48000): Wave { R = rate; seed = 7919 * ((PLACE[name] ?? CAST_NAMES.indexOf(name)) + 1) + take * 104729 + 1; return pour(CASTS[name](take)); }
 /** How a room answers: how long it goes on, how bright it starts, how far apart its walls are. The first is brick; then raw concrete, wet plate, a steel box, ice, firebrick, wet glass, polished alloy. */
 export const ROOMS: Record<string, [tail: number, bright: number, apart: number]> = { BOILERMEN: [0.42, 3600, 0.013], ANVIL: [0.8, 2500, 0.021], IRONPORT: [0.5, 6200, 0.016], VESPERA: [0.24, 5200, 0.007], VALKYRION: [0.66, 6800, 0.018], TARRAGONA: [0.46, 2100, 0.011], SHINKURO: [0.34, 7400, 0.009], AETHERIS: [0.58, 8200, 0.024] };
 /** The hall: a few hard walls, then a tail that loses its top end first, as stone does. */
