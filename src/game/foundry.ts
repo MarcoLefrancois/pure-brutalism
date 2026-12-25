@@ -191,8 +191,8 @@ const CASTS = {
   sweep: () => { const d = blank(0.42); drag(d, 0, 0.38, 170, 330, 1.6, 1, (u) => Math.sin(Math.PI * u ** 0.6) ** 2); return push(d, 1); },
   /** A quick one: the same, higher, with the coil that lets go. */
   magnet: () => { const d = blank(0.42); drag(d, 0, 0.36, 210, 420, 1.6, 1, (u) => Math.sin(Math.PI * u ** 0.6) ** 2); glide(d, 0.05, 0.12, (u) => 3600 - 900 * u, 0.12, 5000, (u) => Math.sin(Math.PI * u)); return push(d, 1); },
-  /** The shot at goal: the breath of a pass, wide open. */
-  launch: () => { const d = blank(0.5); drag(d, 0, 0.46, 190, 620, 1.4, 1, (u) => Math.sin(Math.PI * u ** 0.45) ** 2); glide(d, 0, 0.4, (u) => 170 - 110 * u, 0.7, 900, (u) => Math.sin(Math.PI * u ** 0.45) ** 2); return push(d, 1.5); },
+  /** The shot at goal: a pass, slower and lower, a great mass set in motion. */
+  launch: () => { const d = blank(0.5); drag(d, 0, 0.46, 110, 360, 1.4, 1, (u) => Math.sin(Math.PI * u ** 0.45) ** 2); glide(d, 0, 0.4, (u) => 130 - 80 * u, 1, 700, (u) => Math.sin(Math.PI * u ** 0.45) ** 2); return push(d, 1.5); },
 } satisfies Record<string, (n: number) => Wave>;
 export type Cast = keyof typeof CASTS;
 export const CAST_NAMES = Object.keys(CASTS) as Cast[];

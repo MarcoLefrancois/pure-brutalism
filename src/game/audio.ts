@@ -298,7 +298,7 @@ export class Sound {
   }
   wall(speed: number): void { if (speed <= 5) return; const k = Math.min(1, speed / 34); this.hit('wall', 0.14 + 0.72 * k, { rate: 1.16 - 0.18 * k, dull: 900 + 10000 * k * k, wet: 0.35 }); }
   shot(lob: boolean): void { if (lob) this.hit('lob', 0.6, { wet: 0.18 }); else this.hit('launch', 0.62, { rate: 0.96 + Math.random() * 0.08, wet: 0.14 }); }
-  /** A pass: the breath of the man who throws. The shot is the same arm, wide open. */
+  /** A pass: the breath of the man who throws. The shot is the same arm, slower and lower. */
   pass(role: Role, near: number): void { const { cast, rate } = throwOf(role); this.hit(cast, 0.17 * (0.45 + 0.55 * near), { rate, wet: 0.08 }); }
   /** Once a second in a match: soft, and softer far away. Only a ball that comes in hard is felt in the hands. */
   pickup(hard: number, near = 1): void { this.hit('catch', (0.07 + 0.2 * hard * hard) * (0.35 + 0.65 * near), { rate: 1.18 - 0.2 * hard, dull: 700 + 2600 * hard, wet: 0.08 }); }
