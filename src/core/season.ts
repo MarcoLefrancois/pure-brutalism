@@ -20,8 +20,8 @@ import { LIGHT, TONES, blank, headline, kept, roll, second, starOf, target, witn
 export { CLUBS };
 export type Club = 0 | 1 | 2 | 3 | 4 | 5;
 export const ALL: Club[] = [0, 1, 2, 3, 4, 5], DAYS = 10;
-/** Energy a man gets back before the next match, whether he set foot on the floor or not. */
-export const REST = { played: 40, spared: 70 };
+/** Energy a man gets back before the next match, whether he set foot on the floor or not. At 40 and 70 a club that is hardly ever hit, Ironport, came fresh against tired men: 57 % of its first season, 42 % with everybody rested. */
+export const REST = { played: 55, spared: 75 };
 /** Matches missed, by injury. A light one may also play, worn. */
 export const MISS = { light: 1, grave: 2 };
 /** No club is ever short of more than this: beyond it, the least hurt play all the same. */

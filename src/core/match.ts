@@ -206,10 +206,10 @@ export const INJURY_TICKS = 200;
  * Heavy Impact: tackles cost more energy, and so injure more. Each starter carried off takes a third of it away.
  * Iron Grip: after a clean save, passes leave faster and hands reach further. Overdrive: a pass cut out sends everybody running.
  * Glass Cannon: from half time on, level or behind, they run and shoot faster. Bunker Down: while the ball is in their half, tackles cost them less.
- * The first two are whole again since the clubs have figures (2026-12-23); `might`, in squads.ts, can still take some of it from a club. They were down to 8 % and 2 %, for with the old grid the Boilermen won 66 matches in a hundred.
- * Measured with the figures, 36 careers of six seasons: 44 to 54 % of the first season for everybody, then Ironport wins about 60 % and 34 % of all the cups, and Vespera 5 % of them. Still to be tuned, once Marco knows the clubs by sight.
+ * `might`, in squads.ts, takes some of it from a club: the Boilermen have half of the first. Whole, it was worth 14 wins in a hundred to them.
+ * Tuned on 2026-12-25, figures and duel included: 43 to 61 % of single matches for everybody, and 10 to 27 % of the cups over 96 careers of six seasons. Before, 37 to 59 % and 6 to 34 %. intent/club-balance/plan.md.
  */
-export const SYNERGY = { pack: 0.2, impact: 0.1, fade: 1 / 3, throw: 0.35, hands: 0.4, grip: 360, drive: 0.17, run: 240, dash: 0.06, shot: 0.12, wall: 0.05 };
+export const SYNERGY = { pack: 0.2, impact: 0.1, fade: 1 / 3, throw: 0.35, hands: 0.4, grip: 360, drive: 0.25, run: 240, dash: 0.06, shot: 0.12, wall: 0.05 };
 const BURST: Partial<Record<Synergy, number>> = { 'Iron Grip': SYNERGY.grip, Overdrive: SYNERGY.run };
 /** Team Chemistry. `level`: where it changes nothing, the first day of a season. `pull`: what the whole scale is worth to a line synergy; `room`: the share of it that opens or shuts the window of the Link-Up Moves. */
 export const CHEMISTRY = { level: 67, pull: 1.6, room: 0.5 };
