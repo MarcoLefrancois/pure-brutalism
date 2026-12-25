@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { NEWEST, PLAYABLE } from '../src/core/invited';
+import { AETHERIS, NEWEST, PLAYABLE } from '../src/core/invited';
 import { DAYS, start } from '../src/core/season';
 import { APPS, heroOf, inApp, pickClub, pickTheme, seasonTag } from '../src/game/home';
 
@@ -37,14 +37,16 @@ describe('home screen hero selection', () => {
     }
   });
 
+  // Aetheris is on trial: its star has not been painted yet, and never comes to the title.
   it('maps every club to a hero image', () => {
     const seen = new Set<string>();
-    for (let c = 0; c < PLAYABLE.length; c++) {
+    const painted = PLAYABLE.map((_, i) => i).filter((c) => PLAYABLE[c] !== AETHERIS); for (let i = 0; i < 50; i++) expect(painted).toContain(pickClub(undefined, 0, () => i / 50));
+    for (const c of painted) {
       const h = heroOf(c);
       expect(images).toContain(`../public/${h.src.slice(2)}`);
       seen.add(h.src);
     }
-    expect(seen.size).toBe(PLAYABLE.length);
+    expect(seen.size).toBe(painted.length);
   });
 });
 

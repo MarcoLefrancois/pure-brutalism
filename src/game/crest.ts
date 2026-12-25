@@ -17,7 +17,7 @@ export function stamp(g: Paper, club: Club, x: number, y: number, size: number, 
 export const painted = (club: Club): string => `./logos/${club.toLowerCase()}.webp`;
 const square = (n: number, draw: (g: Paper) => void): HTMLCanvasElement => { const c = document.createElement('canvas'); c.width = c.height = n; draw(c.getContext('2d')!); return c; };
 
-/** For clubs.css, in the order of PLAYABLE: --crest-0 to --crest-6 are masks, the page gives them their colour; --logo-0 to --logo-6 are the paintings. */
+/** For clubs.css, in the order of PLAYABLE: --crest-0 to --crest-7 are masks, the page gives them their colour; --logo-0 to --logo-7 are the paintings. */
 export function paintCrests(root: HTMLElement): void { PLAYABLE.forEach((c, i) => { const club = c.short as Club; root.style.setProperty(`--crest-${i}`, `url(${square(96, (g) => stamp(g, club, 48, 48, 94, '#fff')).toDataURL()})`); root.style.setProperty(`--logo-${i}`, `url(${new URL(painted(club), document.baseURI).href})`); }); }
 
 /** This element speaks of that club: its colour and its logo follow. Two clubs in a blind test are nobody. */

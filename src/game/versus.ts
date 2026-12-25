@@ -1,5 +1,5 @@
 import type { Attributes, Member, Squad, Synergy } from '../core/squads';
-import { NEWEST, PLAYABLE, wordOn } from '../core/invited';
+import { AETHERIS, NEWEST, PLAYABLE, wordOn } from '../core/invited';
 import { known } from '../core/purse';
 import type { Club as Index } from '../core/season';
 import { painted } from './crest';
@@ -30,12 +30,13 @@ export const STRENGTHS: Record<Synergy, string> = {
   'Iron Grip': 'When their keeper holds a shot, they catch and throw further.', Overdrive: 'A stolen ball, and the whole team speeds up.',
   'Glass Cannon': 'After half time, level or behind, they run and shoot harder.', 'Bunker Down': 'With the ball in their half, tackles cost them less.',
   'Phantom Step': 'Through a shutter, they speed up. Just before it closes, far more.',
+  'Perfect Geometry': 'The first wall their throw meets sends it back faster.',
 };
 /** How they play, whoever wears the shirt: `style` in squads.ts, in words. */
 export const PLAYS: Record<string, string> = {
   BOILERMEN: 'An arrowhead, pointed at the other goal.', ANVIL: 'A pack. All eight move with the ball.', IRONPORT: 'Two blocks, four back and four up, nobody between.',
   VESPERA: 'One line across the floor, high up.', VALKYRION: 'Two wings along the walls, the middle left open.', TARRAGONA: 'A wall of five in front of their goal.',
-  SHINKURO: 'High up, on the two lanes of the shutters.',
+  SHINKURO: 'High up, on the two lanes of the shutters.', AETHERIS: 'Two blades set on a slant, and the walls between them.',
 };
 /** The same, drawn: eight dots, attacking to the right. */
 export const figure = (club: number): string => `<svg class="figure" viewBox="-30 -17 60 34" aria-hidden="true"><path d="M0-17V17M-30-3.5h3v7h-3M30-3.5h-3v7h3"/>${PLAYABLE[club].style!.posts!.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="2"/>`).join('')}</svg>`;
@@ -49,7 +50,7 @@ export const houseOf = (short: string) => HOUSES[short as Club];
 /** His portrait in the colours of this club. The stars and the Boilermen are at the root, the others in a folder of their club. */
 export const face = (name: string, club = 0): string => `./portraits/${club && !(name in LINES) ? `${PLAYABLE[club].short.toLowerCase()}/` : ''}${name.toLowerCase()}.webp`;
 /** Whether there is one: every man who can ever wear them has his, but the sons and nephews who come up after five winters. */
-export const pictured = (p: Member, club: number): boolean => known(club as Index).some((q) => q.name === p.name) && !p.name!.includes(' ');
+export const pictured = (p: Member, club: number): boolean => /* Nobody has painted them yet. */ PLAYABLE[club] !== AETHERIS && known(club as Index).some((q) => q.name === p.name) && !p.name!.includes(' ');
 export const starOf = (club: number) => PLAYABLE[club].members.find((p) => p.star)!;
 
 const $ = (id: string) => document.getElementById(id)!;

@@ -291,7 +291,7 @@ export class Sound {
     // Each hit of a chain is a little higher, never enough to lighten the pillar.
     if (broke) { this.hit('crumble', 1.05, { wet: 0.3 }); this.cheer(0.16); } else this.hit('pylon', 0.85, { rate: 2 ** (Math.min(chain - 1, 5) / 24), wet: 0.28 });
   }
-  wall(speed: number, near = 1): void { if (speed <= 5) return; const k = Math.min(1, speed / 34); this.hit('wall', (0.08 + 0.5 * k * k) * (0.35 + 0.65 * near), { rate: (1.12 - 0.14 * k) * (0.97 + Math.random() * 0.06), dull: 900 + 4000 * k, wet: 0.16 }); }
+  wall(speed: number, near = 1, lift = 1): void { if (speed <= 5) return; const k = Math.min(1, speed / 34); this.hit('wall', (0.08 + 0.5 * k * k) * (0.35 + 0.65 * near), { rate: lift * (1.12 - 0.14 * k) * (0.97 + Math.random() * 0.06), dull: 900 + 4000 * k, wet: 0.16 }); }
   shot(speed = USUAL.shot): void { const f = forceOf('shot', speed); this.hit('launch', 0.62 * f.level, { rate: f.rate * (0.98 + Math.random() * 0.04), wet: 0.14 }); }
   /** The breath of the last shot or lob stops dead: the ball is in somebody's hands. */
   private flying: GainNode[] = [];

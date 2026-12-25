@@ -182,6 +182,8 @@ const taught = (said: string, off?: number): string => ((said === 'Perfect' || s
 stage.scene.add(marker, aim, holder, closing);
 const steel = new Ball(stage.scene), ball = steel.mesh, ballMat = steel.mat;
 const TRAIL = 16;
+/** Perfect Geometry: seconds the trail of the ball still wears the colour of the team that played the wall. */
+let mirrored = 0, mirrorOf: 0 | 1 = 0;
 const trail = new THREE.InstancedMesh(new THREE.SphereGeometry(BALL_R, 8, 6), new THREE.MeshBasicMaterial({ color: COLORS.amber, transparent: true, opacity: 0.32, depthWrite: false }), TRAIL);
 trail.frustumCulled = false; stage.scene.add(trail);
 const screens = new Screens(stage, figures, ball), eye = new THREE.Vector3(), look = new THREE.Vector3(), tagAt = new THREE.Vector3();
@@ -303,10 +305,11 @@ function onEvent(e: GameEvent): void {
       controls.rumble(broke ? 0.8 : 0, 0.9, broke ? 200 : 60); break;
     }
     case 'wall': {
-      const hard = Math.min(1, e.speed / 34); if (e.post) sound.post(hard); else sound.wall(e.speed, nearby(e.x, e.y));
+      const hard = Math.min(1, e.speed / 34); if (e.post) sound.post(hard); else sound.wall(e.speed, nearby(e.x, e.y), /* Perfect Geometry: the same steel, struck higher. */ match.events.some((q) => q.type === 'bank') ? 1.5 : 1);
       if (e.speed > 10) { trauma = Math.min(1, trauma + (e.post ? 0.5 : 0.28) * hard); debris.burst(e.x, e.z + 0.4, e.y, Math.round(26 * hard), 8, e.post ? 0xffe2a0 : 0xa6abb3, 0.14, -Math.sign(e.x) * 3 * +(Math.abs(e.x) > 29), -Math.sign(e.y) * 3 * +(Math.abs(e.y) > 16)); if (!e.post) stage.scar(e.x, Math.min(2, e.z + 0.35), e.y, 0.5 + hard); }
       break;
     }
+    case 'bank': mirrored = 0.45; mirrorOf = match.players[e.by].team; debris.burst(e.x, 0.9, e.y, 34, 10, SIDES[mirrorOf], 0.16, -Math.sign(e.x) * 4 * +(Math.abs(e.x) > 29), -Math.sign(e.y) * 4 * +(Math.abs(e.y) > 16)); if (e.by === match.active) controls.rumble(0.2, 0.6, 90); break;
     case 'swap': {
       const all = match.events.filter((q) => q.type === 'swap' && q.team === e.team); if (all[0] !== e) break;
       notice(e.team, all.length > 1 ? `${all.length} changes` : `${e.on.number} ${e.on.name ?? e.on.role} on`); sound.land(1.2, 0.6); break;
@@ -416,7 +419,7 @@ function draw(dt: number, a: number, pace = 1): void {
     dummy.updateMatrix(); trail.setMatrixAt(i, dummy.matrix);
   }
   trail.instanceMatrix.needsUpdate = true;
-  const live = charged(match) >= 0, lit = match.links.findIndex((l) => l && ((!l.kind && l.bounced) || (l.kind === SHOWSTOPPER && l.step === 1))), relayed = lit < 0 && blaze > 0 ? blazeOf : lit; blaze = match.phase === 'play' && match.ball.owner < 0 ? Math.max(0, blaze - fdt) : 0; ballMat.emissive.setHex(live ? OVERLOAD_COLORS[1] : 0x4a3200); ballMat.emissiveIntensity = live ? 1.6 : 1; (trail.material as THREE.MeshBasicMaterial).color.setHex(live ? OVERLOAD_COLORS[1] : relayed >= 0 ? SIDES[relayed] : COLORS.amber); (holder.material as THREE.MeshBasicMaterial).color.setHex(live ? OVERLOAD_COLORS[1] : COLORS.amber);
+  const live = charged(match) >= 0, lit = match.links.findIndex((l) => l && ((!l.kind && l.bounced) || (l.kind === SHOWSTOPPER && l.step === 1))), relayed = lit < 0 && blaze > 0 ? blazeOf : lit; blaze = match.phase === 'play' && match.ball.owner < 0 ? Math.max(0, blaze - fdt) : 0; ballMat.emissive.setHex(live ? OVERLOAD_COLORS[1] : 0x4a3200); ballMat.emissiveIntensity = live ? 1.6 : 1; mirrored = match.phase === 'play' && match.ball.owner < 0 ? Math.max(0, mirrored - fdt) : 0; (trail.material as THREE.MeshBasicMaterial).opacity = mirrored > 0 ? 0.6 : 0.32; (trail.material as THREE.MeshBasicMaterial).color.setHex(live ? OVERLOAD_COLORS[1] : relayed >= 0 ? SIDES[relayed] : mirrored > 0 ? SIDES[mirrorOf] : COLORS.amber); (holder.material as THREE.MeshBasicMaterial).color.setHex(live ? OVERLOAD_COLORS[1] : COLORS.amber);
   if (live && (sparkIn -= fdt) <= 0) { sparkIn = 0.05 + Math.random() * 0.09; sound.spark(nearby(ball.position.x, ball.position.z)); }
   const offer = linkups.update(match, (id) => figures[id].root.position, fdt);
   overloads.update(match, (id) => figures[id].root.position, ball.position, fdt); lootView.update(match, (id) => figures[id].root.position, fdt, stage.camera.up.x > 0.5);

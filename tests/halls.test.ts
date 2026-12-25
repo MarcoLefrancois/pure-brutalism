@@ -5,7 +5,7 @@ import { STUFF } from '../src/game/ground';
 import { raise } from '../src/game/halls';
 import { HOUSES, type Club } from '../src/game/houses';
 
-const CLUBS = Object.keys(HOUSES) as Club[], GOALS = ['goal', 'goalAnvil', 'goalIronport', 'goalVespera', 'goalValkyrion', 'goalTarragona'] as const, RATE = 24000;
+const CLUBS = (Object.keys(HOUSES) as Club[]).filter((c) => HOUSES[c].club === c), GOALS = ['goal', 'goalAnvil', 'goalIronport', 'goalVespera', 'goalValkyrion', 'goalTarragona'] as const, RATE = 24000;
 const light = (hex: number) => 0.2126 * (hex >> 16) + 0.7152 * ((hex >> 8) & 255) + 0.0722 * (hex & 255);
 /** Share of the energy above `hz`, with a filter of one pole. */
 function above(d: Float32Array, hz: number): number { const a = 1 - Math.exp((-2 * Math.PI * hz) / RATE); let x = 0, y = 0, high = 0, all = 0; for (const v of d) { x += a * (v - x); y += a * (x - y); high += (v - y) ** 2; all += v * v; } return high / all; }

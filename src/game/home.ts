@@ -32,11 +32,11 @@ export function pickTheme(previous?: Theme, roll: () => number = Math.random): T
   return roll() < 0.5 ? 'poster' : 'steel';
 }
 
-/** The star of the newest club when the game opens. After that, the star of the season under way, or any club but the last one shown. */
+/** The star of the newest club when the game opens. After that, the star of the season under way, or any club but the last one shown. A star nobody has painted yet waits. */
 export function pickClub(season: Season | undefined, previous?: number, roll: () => number = Math.random): number {
   if (previous === undefined) return NEWEST;
   if (season) return ours(season);
-  const pool = PLAYABLE.map((_, i) => i).filter((c) => c !== previous);
+  const pool = PLAYABLE.map((_, i) => i).filter((c) => c !== previous && PLAYABLE[c].short in ART);
   return pool[Math.floor(roll() * pool.length) % pool.length];
 }
 

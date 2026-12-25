@@ -165,5 +165,5 @@ const bearing: Build = (w) => {
   return w.done((dt) => { rush = Math.max(0, rush - dt * 0.3); const v = 0.35 + 4.2 * rush * rush; cage.rotation.z -= dt * v; core.rotation.z -= dt * v * 2.4; }, (what) => { if (what === 'goal') rush = 1; });
 };
 
-const RAISED: Record<Club, Build> = { BOILERMEN: boiler, ANVIL: hammer, IRONPORT: ship, VESPERA: vault, VALKYRION: frost, TARRAGONA: foundry, SHINKURO: bearing };
+const RAISED: Record<Club, Build> = { BOILERMEN: boiler, ANVIL: hammer, IRONPORT: ship, VESPERA: vault, VALKYRION: frost, TARRAGONA: foundry, SHINKURO: bearing, /* Until its own is built. */ AETHERIS: boiler };
 export const raise = (club: Club, fire: THREE.MeshBasicMaterial[]): Hall => RAISED[club](new Works(fire));

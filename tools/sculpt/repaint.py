@@ -1,4 +1,4 @@
-"""Shinkuro on trial: twelve men of Vespera with their violet turned to pink and their names rubbed out. They go when the club has its own paintings.
+"""Aetheris on trial: the men of Shinkuro with their pink turned to mint and their names rubbed out. They go when the club has its own paintings.
 
   python tools/sculpt/repaint.py
 """
@@ -9,14 +9,12 @@ import numpy as np
 from PIL import Image
 
 DIR = Path(__file__).resolve().parents[2] / 'public/sculpt'
-# Whose painting each one wears: the man of the same number, for it is painted on. Number 3 is the star of Vespera, so number 6 stands in for him with another figure.
-FROM = {n: n for n in 'one two four five six seven eight nine ten eleven twelve'.split()} | {'three': 'six'}
-# Black letters across the plate of the heavy ones, pale ones on the collar of the others, there and once more on the neck: x, y, x, y on a sheet 2048 wide.
-HEAVY, BLACK, PALE = ('one', 'two', 'four', 'eleven'), [(655, 86, 885, 128)], [(655, 12, 850, 74), (1908, 750, 2048, 818)]
-# The 6 on the back and on the chest, and the first 3 of the 33 in the same two places.
-DIGITS = [((738, 118, 802, 242), (716, 118, 767, 240)), ((238, 98, 298, 222), (216, 100, 264, 222))]
-# Hues out of 255: everything from blue violet to purple becomes the pink of the club. Skin, steel and rust are elsewhere on the wheel.
-LOW, HIGH, PINK = 165, 215, 232
+# Whose painting each one wears: the man of the same number, for it is painted on. Number 8 of Shinkuro is its star, with a face of his own: the one of Vespera stands in.
+FROM = {n: f'neon_{n}' for n in 'one two three four five six seven nine ten eleven twelve'.split()} | {'eight': 'night_eight'}
+# Black letters across the plate of the heavy ones, pale ones on the collar of the others, there and once more on the neck: x, y, x, y on a sheet 2048 wide. The neck of number 5 is higher up.
+HEAVY, BLACK, COLLAR, NECK = ('one', 'two'), [(655, 86, 885, 128)], (645, 12, 866, 74), {'five': (1900, 592, 2048, 645)}
+# Hues out of 255: the pink of one club and the violet of the other become mint. Skin, steel and rust are elsewhere on the wheel.
+HUES, MINT = {'neon': (205, 248), 'night': (165, 215)}, 104
 
 
 def spread(m: np.ndarray, times: int) -> np.ndarray:
@@ -40,29 +38,19 @@ def rub(a: np.ndarray, box, k: float, dark: bool) -> None:
     a[y:v, x:u] = heal(part, spread(m, round(4 * k)))
 
 
-def third(a: np.ndarray, k: float, size: str) -> None:
-    """A 3 where the 6 was, out of the 33 of a boy."""
-    boy = np.asarray(Image.open(DIR / f'night_thirtythree{size}.webp').convert('RGB'))
-    for six, three in DIGITS:
-        x, y, u, v = (round(c * k) for c in six); part = a[y:v, x:u]; a[y:v, x:u] = heal(part, spread(written(part, 140), round(4 * k)))
-        p, q, r, t = (round(c * k) for c in three); digit = boy[q:t, p:r]; ys, xs = np.nonzero(written(digit, 150)); dx = (x + u) // 2 - (p + r) // 2
-        a[ys + q, xs + p + dx] = digit[ys, xs]
-
-
 def repaint(pair: tuple[str, str]) -> None:
-    to, was = pair
+    to, was = pair; low, high = HUES[was.split('_')[0]]
     for size in ('', '.s'):
-        a = np.asarray(Image.open(DIR / f'night_{was}{size}.webp').convert('RGB')).copy(); k = a.shape[1] / 2048
-        for box in BLACK if was in HEAVY else PALE: rub(a, box, k, was in HEAVY)
-        if to == 'three': third(a, k, size)
+        a = np.asarray(Image.open(DIR / f'{was}{size}.webp').convert('RGB')).copy(); k = a.shape[1] / 2048
+        for box in BLACK if to in HEAVY else [COLLAR, NECK.get(to, (1900, 750, 2048, 818))]: rub(a, box, k, to in HEAVY)
         img = Image.fromarray(a)
         h, s, v = (np.asarray(c).astype(float) for c in img.convert('HSV').split())
         # Grey steel has a hue too, and must stay grey.
-        on = ((h > LOW) & (h < HIGH)) * np.clip((s - 28) / 40, 0, 1)
+        on = ((h > low) & (h < high)) * np.clip((s - 28) / 40, 0, 1)
         rgb = np.asarray(img).astype(float)
-        pink = np.asarray(Image.merge('HSV', [Image.fromarray(np.clip(c, 0, 255).astype('uint8')) for c in (np.full_like(h, PINK), s * 1.05 + 6, v * 1.12)]).convert('RGB')).astype(float)
-        out = Image.fromarray((rgb + (pink - rgb) * on[..., None]).astype('uint8'))
-        out.save(DIR / f'neon_{to}{size}.webp', quality=86, method=6)
+        mint = np.asarray(Image.merge('HSV', [Image.fromarray(np.clip(c, 0, 255).astype('uint8')) for c in (np.full_like(h, MINT), s * 0.62, v * 1.1)]).convert('RGB')).astype(float)
+        out = Image.fromarray((rgb + (mint - rgb) * on[..., None]).astype('uint8'))
+        out.save(DIR / f'mint_{to}{size}.webp', quality=86, method=6)
 
 
 if __name__ == '__main__':
