@@ -1,0 +1,33 @@
+"""Makes the siren of a goal, which also ends a period, in six voices, one for each arena, and the hit of the last five seconds (Marco, 2026-12-25). Both are cut from
+Meltdown Protocol, which he made with Suno; the song and the pieces stay out of the repository.
+
+    python tools/sounds/goals.py <folder of the pieces cut from the song>
+
+Needs numpy, scipy, soundfile and ffmpeg.
+"""
+import os, subprocess, sys, numpy as np, soundfile as sf
+from scipy.signal import butter, sosfilt
+SR=48000; F=lambda x,hz,k: sosfilt(butter(2,hz,k,fs=SR,output='sos'),x)
+S=sf.read(f'{sys.argv[1]}/buzzer-2-meltdown.wav')[0].mean(1); hit=sf.read(f'{sys.argv[1]}/frappe-2-meltdown.wav')[0].mean(1); S/=abs(S).max()
+def bend(sec,*pts):  # the chord read at a speed that moves: (second, semitones)
+    t=np.arange(int(sec*SR))/SR; at=np.cumsum(2**(np.interp(t,[p[0] for p in pts],[p[1] for p in pts])/12)); n=len(S)-1; at=n-abs(at%(2*n)-n); return np.interp(at,np.arange(len(S)),S)
+def env(y,a,r): t=np.arange(len(y))/SR; return y*np.clip(t/a,0,1)*np.clip((t[-1]-t)/r,0,1)
+def row(sec,*parts):
+    o=np.zeros(int(sec*SR))
+    for at,y in parts: i=int(at*SR); y=y[:len(o)-i]; o[i:i+len(y)]+=y
+    return o
+def stroke(sec,st): y=env(bend(sec,(0,st+.8),(.05,st)),.006,.09); return y*(.55+.45*np.exp(-np.arange(len(y))/SR/.16))
+VOICES={
+ 'siren-boilermen':S,                                                                                   # as he chose it
+ 'siren-anvil':row(2.1,*((at,stroke(d,-5)) for at,d in ((0,.5),(.58,.5),(1.16,.9)))),                     # a hammer: three blows, low
+ 'siren-ironport':F(env(bend(2.3,(0,-10),(.25,-9),(1.7,-9),(2.3,-11)),.12,.45),1300,'low'),              # a foghorn: long, dark, it sinks at the end
+ 'siren-vespera':row(2.0,*((k*.4,env(bend(.41,(0,(-2,-5)[k%2])),.012,.02)) for k in range(5))),           # an alarm: two notes that turn
+ 'siren-valkyrion':env(bend(2.1,(0,-9),(.7,0),(1.5,0),(2.1,1.5)),.05,.3),                                 # a war horn: it climbs, then holds
+ 'siren-tarragona':row(2.0,*((at,stroke(d,-2)) for at,d in ((0,.17),(.22,.17),(.44,.34),(.88,1.1)))),     # the stand beating time: short, short, long, longer
+}
+def save(name,y,low):
+    y=F(y,low,'high'); y*=.5/np.sqrt(np.convolve(y*y,np.ones(2400)/2400,'same').max()); y=np.tanh(y/.93)*.93
+    P=abs(np.fft.rfft(y))**2; q=np.fft.rfftfreq(len(y),1/SR); b=[round(100*P[(q>=a)&(q<z)].sum()/P.sum()) for a,z in ((0,150),(150,1500),(2500,24000))]
+    sf.write('_.wav',y.astype('float32'),SR); subprocess.run(['ffmpeg','-v','error','-y','-i','_.wav','-ac','1','-b:a','56k','-metadata','comment=Made from the songs of Marco, with Suno',f'public/sounds/{name}.mp3'],check=True); os.remove('_.wav'); print(name,round(len(y)/SR,1),'s',b,os.path.getsize(f'public/sounds/{name}.mp3')//1024,'KB')
+for name,y in VOICES.items(): save(name,y,45)
+save('second',hit,40)

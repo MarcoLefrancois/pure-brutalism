@@ -1,6 +1,7 @@
 # PURE BRUTALISM: code
 
-- Read `README.md`, then `C:\git\projects\SpeedBall\analyse\roadmap.md`: a system outside the current stage does not get coded.
+- Before coding, read `README.md`, then search `C:\git\projects\SpeedBall\analyse\roadmap.md` for the line of the work at hand; do not read the whole file. A system outside the current stage does not get coded.
+- For a question of status, `handoff latest` in `C:\git\projects\SpeedBall`, then `git log` and `git status` of the branch, are enough. Do not run the tests again.
 - `src/core` stays free of display and replays identically (rules at the bottom of the README).
 - Before handing over: `npm run check`, then play in the browser.
 - What a player can notice gets a version at the top of `CHANGELOG.md`, in the player's words, before `npm run deploy`. The title screen shows it, and the deploy stops without it.

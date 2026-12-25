@@ -15,3 +15,5 @@ button { font: inherit; color: var(--text); background: transparent; border: 1px
 footer { position: fixed; inset: auto 0 0; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px 14px; padding: 10px 20px; background: #0a0c0e; border-top: 1px solid var(--line); } .copy { background: var(--amber); border-color: var(--amber); color: #14100a; }
 @media (max-width: 620px) { .row { grid-template-columns: 52px 1fr; } .pick, .why { grid-column: 1 / -1; } .pick button { flex: 1; } }
 .what i { display: block; font-style: normal; font-size: 13px; color: var(--amber); }
+.what i.yes { color: var(--cyan); } .cut[aria-pressed="true"] { background: #4a5260; border-color: var(--text); } .row[data-v="cut"] .what { opacity: 0.45; }
+[hidden] { display: none !important; } .views { display: flex; flex-wrap: wrap; gap: 6px; } .views button[aria-pressed="true"] { background: var(--amber); border-color: var(--amber); color: #14100a; }
