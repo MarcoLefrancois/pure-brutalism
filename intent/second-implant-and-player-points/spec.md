@@ -50,10 +50,10 @@ flowchart LR
 - R12. **Effects**: Each trade has a single second implant, taken from the notebook, with the effects of the "Second implants" table.
 - R13. **Shut slot**: A shut slot gives a single reason, in this order: first implant missing, season, experience missing, credits missing.
 - R14. **Purchases of the other clubs**: Another club buys a second implant only if its nine starters wear the first; it follows today's buying pace, 3 implants a season and 1 more every three days.
-- R15. **Departure and transfer**: When a man leaves with two implants, Marco chooses which one stays; the other clubs keep the first. The heir receives it with no experience condition, and it counts as his fitting of the season. A man bought from another club arrives with his first implant only. (Q8)
+- R15. **Departure and transfer**: When a man leaves with two implants, Marco chooses which one stays; the other clubs keep the first. The heir receives it with no experience condition, and it counts as his fitting of the season. A man bought from another club arrives with his first implant only. (Q8) *Clarification of 2026-12-24, after acceptance* (Marco: "a young man without a first implant can receive the second"): the boy who takes the empty place can receive the second and wears it alone; his first can be bought from the next season on. Any other man still needs his first.
 - R16. **Overclock**: The Overclock and The Raid touch only the first implant; the second stays in place. (Q10)
 - R17. **Career already started**: A career started before this change opens and can be finished. Each match without a mark counts as a mark of 6: those of past seasons towards the threshold only, those of the current season towards the threshold and the points. (Q12)
-- R18. **Save**: Marks, points earned, points placed and second implants survive closing the game; an impossible save (one point too many, a second implant without a first) is refused as today.
+- R18. **Save**: Marks, points earned, points placed and second implants survive closing the game; an impossible save (one point too many, a second implant without a first) is refused as today. The only second accepted alone is the one handed to the boy with the place (R15).
 - R19. **Screens**: After the match, a YOUR MEN tab shows for each man his actions, his mark and his experience. The Locker Room and the player card show the same three slots, the points to place, and separate the man from his implants. Layout: `mockup.html`.
 - R20. **KICK OFF**: KICK OFF keeps one implant per man and no points.
 - R21. **Reference matches**: The 200 reference matches give the same result, without being recorded again.
@@ -71,16 +71,16 @@ flowchart LR
 
 | Action | Weight | | Trade | Usual (u) | Spread (e) | Marks of 8 and over |
 | :--- | ---: | :--- | :--- | ---: | ---: | ---: |
-| Goal | 4 | | Goalkeeper | 2.1 | 3.5 | 6% |
-| Man put out | 3 | | Tank | 3.6 | 3.1 | 7% |
-| Save | 1.5 | | Enforcer | 9.1 | 4.9 | 7% |
-| Ball won, Link-Up, Breaker | 1 | | Disruptor | 6.5 | 3.8 | 7% |
-| Pass made | 0.4 | | Playmaker | 6.4 | 3.5 | 6% |
-| Hit landed | 0.2 | | Striker | 5.5 | 4.6 | 7% |
+| Goal | 4 | | Goalkeeper | 2.2 | 3.3 | 6.7% |
+| Man put out | 3 | | Tank | 4.5 | 4.0 | 7.2% |
+| Save | 1.5 | | Enforcer | 10.4 | 5.8 | 6.6% |
+| Ball won, Link-Up, Breaker | 1 | | Disruptor | 7.2 | 4.4 | 6.5% |
+| Pass made | 0.4 | | Playmaker | 6.6 | 3.7 | 6.2% |
+| Hit landed | 0.2 | | Striker | 5.3 | 4.7 | 6.6% |
 | Ball lost | −0.5 | | | | | |
 | Goal let in (goalkeeper) | −1.5 | | | | | |
 
-Measured over 1,500 simulated matches, 20,666 almost complete appearances[^5]. The mark follows winning very little (link from −0.01 to 0.23 depending on the trade): it judges the man, not the club.
+*Values corrected on 2026-12-24, after acceptance* (Marco: "I adjust the marks"): usual and spread come from 12 careers of four seasons, tried on 12 others; the shares are those of 48 careers played with them, 118,682 marks. The first values came from 1,500 single matches, 20,666 almost complete appearances[^5]; in careers they gave up to 14% of marks of 8 and over. The mark follows winning very little (link from −0.01 to 0.23 depending on the trade): it judges the man, not the club.
 
 ### Second implants
 
