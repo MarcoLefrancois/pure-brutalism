@@ -1,16 +1,16 @@
 import { ALL, ours, type Club, type Season } from './season';
 import { SECOND, STRONG, total, type Attributes, type Member } from './squads';
 import { RATINGS } from './ratings';
-import { crew } from './purse';
+import { crew, rested } from './purse';
 import { AGES } from './years';
 import { isBoy } from './relief';
 import { STAND, fulfilled } from './tales';
 import { stripped } from './underworld';
 
-/** The implant of a man who leaves goes to a team-mate of his trade, with the names of all who wore it. Rules only: no screen, no sound, no clock. */
+/** The implant of a man who leaves goes to a team-mate of his trade, with the names of all who wore it. Of two, one stays: mine to say which, and the first in the other clubs. Rules only: no screen, no sound, no clock. */
 
 /** `number`: who wears it now. `from`: who wore it before, the first of them first. */
-export interface Gear { club: Club; number: number; from: Worn[]; /** I have not said who gets it: the boy who came up holds it. */ open?: true }
+export interface Gear { club: Club; number: number; from: Worn[]; /** I have not said who gets it: the boy who came up holds it. */ open?: true; /** It was his second one. Until I have spoken it lies beside his first, and nobody wears it. */ second?: true }
 /** `year`: the last season he played. */
 export interface Worn { name: string; year: number; /** He had stayed for a cup, and won it. */ cup?: true }
 /** `perk`: points each of the last `names` wearers leaves behind. `learn`: how much faster a boy learns in it. */
@@ -25,35 +25,44 @@ export function markOf(p: Pick<Member, 'name' | 'role'>): keyof Attributes {
 export function perks(names: string[], role: Member['role'], cups: string[] = []): Partial<Attributes> {
   const t: Partial<Attributes> = {}; for (const name of names) { const k = markOf({ name, role }); t[k] = (t[k] ?? 0) + (cups.includes(name) ? STAND.perk : LEGACY.perk); } return t;
 }
-export const gearOf = (s: Pick<Season, 'gear'>, c: Club, number: number): Gear | undefined => s.gear?.find((g) => g.club === c && g.number === number);
+/** What was handed to him: his first implant, or his second. */
+export const gearOf = (s: Pick<Season, 'gear'>, c: Club, number: number, second = false): Gear | undefined => s.gear?.find((g) => g.club === c && g.number === number && !!g.second === second);
+/** What the others left in a piece that is on him already, added to his numbers. */
+const steeped = (p: Member, g: Gear): { attr: Attributes; names: string[]; cups: string[] } => { const attr = { ...p.attr }, names = g.from.map((w) => w.name), cups = g.from.filter((w) => w.cup).map((w) => w.name); for (const [k, v] of Object.entries(perks(names, p.role, cups)) as [keyof Attributes, number][]) attr[k] += v; return { attr, names, cups }; };
 /** The man with what the others left in his implant, which must be on him already. */
-export function inherited(p: Member, g: Gear): Member { const attr = { ...p.attr }, legacy = g.from.map((w) => w.name), glory = g.from.filter((w) => w.cup).map((w) => w.name); for (const [k, v] of Object.entries(perks(legacy, p.role, glory)) as [keyof Attributes, number][]) attr[k] += v; return { ...p, attr, legacy, ...(glory.length && { glory }) }; }
+export function inherited(p: Member, g: Gear): Member { const { attr, names, cups } = steeped(p, g); return g.second ? { ...p, attr, heirloom: { from: names, cups } } : { ...p, attr, legacy: names, ...(cups.length && { glory: cups }) }; }
 
 /** His eight numbers without what he wears. */
-export function bare(p: Member): Attributes { const attr = { ...p.attr }, worn = (l: { gain: Partial<Attributes>; loss: Partial<Attributes> }) => [l.gain, l.loss]; for (const d of [...(p.implant ? [...worn(total(p)), perks(p.legacy ?? [], p.role, p.glory)] : []), ...(p.second ? worn(SECOND[p.role]) : [])]) for (const [k, v] of Object.entries(d) as [keyof Attributes, number][]) attr[k] -= v; return attr; }
+export function bare(p: Member): Attributes { const attr = { ...p.attr }, worn = (l: { gain: Partial<Attributes>; loss: Partial<Attributes> }) => [l.gain, l.loss]; for (const d of [...(p.implant ? [...worn(total(p)), perks(p.legacy ?? [], p.role, p.glory)] : []), ...(p.second ? [...worn(SECOND[p.role]), perks(p.heirloom?.from ?? [], p.role, p.heirloom?.cups)] : [])]) for (const [k, v] of Object.entries(d) as [keyof Attributes, number][]) attr[k] -= v; return attr; }
 
 /** It came to him this winter, from a man who played his last season just before. */
-export const handed = (s: Season, c: Club, number: number): boolean => gearOf(s, c, number)?.from.at(-1)?.year === (s.year ?? 0) - 1;
-/** A man leaves with an implant on: the boy in his place holds it until somebody says otherwise. */
+export const handed = (s: Season, c: Club, number: number): boolean => [false, true].some((second) => { const g = gearOf(s, c, number, second); return !!g && !(second && g.open) && g.from.at(-1)?.year === (s.year ?? 0) - 1; });
+/** A man leaves with an implant on: the boy in his place holds it until somebody says otherwise. A man of mine who wore two leaves both on the table. */
 export function leave(n: Season, c: Club, p: Member, boy: number): void {
-  if (!p.implant) return; const g = gearOf(n, c, p.number), from = [...(g?.from ?? []), { name: p.name!, year: n.year! - 1, ...(fulfilled(n, p.name) && { cup: true as const }) }].slice(-LEGACY.names);
-  n.gear = [...(n.gear ?? []).filter((q) => q !== g), { club: c, number: boy, from, ...(c === ours(n) && { open: true as const }) }];
+  if (!p.implant) return; const mine = c === ours(n), old = [gearOf(n, c, p.number), gearOf(n, c, p.number, true)], last: Worn = { name: p.name!, year: n.year! - 1, ...(fulfilled(n, p.name) && { cup: true as const }) }, piece = (g?: Gear): Gear => ({ club: c, number: boy, from: [...(g?.from ?? []), last].slice(-LEGACY.names), ...(mine && { open: true as const }) });
+  n.gear = [...(n.gear ?? []).filter((q) => !old.includes(q)), piece(old[0]), ...(mine && p.second ? [{ ...piece(old[1]), second: true as const }] : [])];
 }
 /** Pieces whose wearer is not there any more went with him. */
 export function prune(n: Season): void { if (!n.gear) return; const here = new Map(ALL.map((c) => [c, new Set(crew(n, c).map((p) => p.number))])); n.gear = n.gear.filter((g) => here.get(g.club)!.has(g.number)); if (!n.gear.length) delete n.gear; }
 /** The first piece of my club still waiting for my word. */
-export const unclaimed = (s: Season): Gear | undefined => s.gear?.find((g) => g.open);
-/** Who may have it: the men of that trade who do not already wear somebody's. */
-export function heirs(s: Season, g: Gear): Member[] { const all = crew(s, g.club), role = all.find((p) => p.number === g.number)!.role; return all.filter((p) => p.role === role && (p.number === g.number || (!gearOf(s, g.club, p.number) && !stripped(s, g.club, p.name)))); }
-/** It is his. The implant he had, if any, is scrap. */
-export function give(s: Season, g: Gear, number: number): void {
-  if (!g.open || !heirs(s, g).some((p) => p.number === number)) return; g.number = number; delete g.open; s.buys = s.buys.filter((b) => b.deal !== 'fit' || b.club !== g.club || b.number !== number);
+export const unclaimed = (s: Season): Gear | undefined => s.gear?.find((g) => g.open && !g.second);
+/** The other piece of the same man, while both are on the table. */
+export const twin = (s: Season, g: Gear): Gear | undefined => (g.open ? s.gear?.find((q) => q.open && q.club === g.club && q.number === g.number && !!q.second !== !!g.second) : undefined);
+/** Who may have it: the men of that trade who do not already wear somebody's, nor were handed anything this winter. A second one goes over a first that was there before, whatever the man knows. */
+export function heirs(s: Season, g: Gear): Member[] {
+  const all = crew(s, g.club), role = all.find((p) => p.number === g.number)!.role; if (g.second) return all.filter((p) => p.role === role && p.number !== g.number && p.implant && !p.second && rested(s, g.club, p.number));
+  return all.filter((p) => p.role === role && (p.number === g.number || (!gearOf(s, g.club, p.number) && !handed(s, g.club, p.number) && !stripped(s, g.club, p.name))));
 }
-/** A file from the shelf: one piece for each man, and men who can have worn it. */
+/** It is his. The implant he had in that place, if any, is scrap, and the other piece of the same man goes with him. */
+export function give(s: Season, g: Gear, number: number): void {
+  if (!g.open || !heirs(s, g).some((p) => p.number === number)) return; const other = twin(s, g); if (other) s.gear = s.gear!.filter((q) => q !== other); g.number = number; delete g.open; if (!g.second) s.buys = s.buys.filter((b) => b.deal !== 'fit' || b.club !== g.club || b.number !== number);
+}
+/** A file from the shelf: one piece of each kind for each man, men who can have worn it, and one piece at most from each of them, unless both are still on the table. Whether somebody has a first one under his second is for the purse to say. */
 export function forged(s: Season): boolean {
-  if (s.gear === undefined) return true; if (!s.year || !Array.isArray(s.gear)) return false; const seen = new Set<string>();
+  if (s.gear === undefined) return true; if (!s.year || !Array.isArray(s.gear)) return false; const seen = new Set<string>(), left = new Set<string>();
   return s.gear.every((g) => {
-    if (!g || !ALL.includes(g.club) || !Number.isInteger(g.number) || (g.open !== undefined && (g.open !== true || g.club !== ours(s))) || !Array.isArray(g.from) || !g.from.length || g.from.length > LEGACY.names) return false;
-    const k = `${g.club}/${g.number}`; if (seen.has(k)) return false; seen.add(k); return g.from.every((w) => !!w && typeof w.name === 'string' && (Object.hasOwn(AGES, w.name) || isBoy(w.name)) && Number.isInteger(w.year) && w.year >= 0 && w.year < s.year! && (w.cup === undefined || w.cup === true));
+    if (!g || !ALL.includes(g.club) || !Number.isInteger(g.number) || (g.open !== undefined && (g.open !== true || g.club !== ours(s))) || (g.second !== undefined && (g.second !== true || g.club !== ours(s))) || !Array.isArray(g.from) || !g.from.length || g.from.length > LEGACY.names) return false;
+    const k = `${g.club}/${g.number}/${!!g.second}`; if (seen.has(k)) return false; seen.add(k); if (!g.from.every((w) => !!w && typeof w.name === 'string' && (Object.hasOwn(AGES, w.name) || isBoy(w.name)) && Number.isInteger(w.year) && w.year >= 0 && w.year < s.year! && (w.cup === undefined || w.cup === true))) return false;
+    const last = g.from.at(-1)!.name; if (g.second && g.open) return twin(s, g)?.from?.at?.(-1)?.name === last; if (left.has(`${g.club}/${last}`)) return false; left.add(`${g.club}/${last}`); return true;
   });
 }

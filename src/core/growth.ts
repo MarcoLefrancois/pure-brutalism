@@ -31,7 +31,7 @@ const each = (s: Season, name: string): number => (learning(s, name) ? COST.youn
 /** What one evening teaches, before any story. */
 export const lesson = (mark: number, share: number, pace = 1): number => Math.round(mark * SCHOOL.mark * Math.min(1, share / SCHOOL.full) * pace);
 /** A boy learns faster beside a veteran of his trade, in handed-down steel, and as the story of his mentor has it. `led`: the trades that have such a veteran. */
-const pace = (s: Season, p: Member, led: Set<Role>): number => (learning(s, p.name!) ? (led.has(p.role) ? MENTOR : 1) * (p.legacy ? LEGACY.learn : 1) * taught(s, p.name!) : 1);
+const pace = (s: Season, p: Member, led: Set<Role>): number => (learning(s, p.name!) ? (led.has(p.role) ? MENTOR : 1) * (p.legacy || p.heirloom ? LEGACY.learn : 1) * taught(s, p.name!) : 1);
 
 /** Why a night was more than a match for this side, if it was. Only one reason counts, whatever happened. Only my club talks to the press, and it is always written first. */
 export type Night = 'final' | 'promise' | 'rivalry';

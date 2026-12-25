@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { room } from '../src/core/friendly';
-import { bare, give, unclaimed } from '../src/core/gear';
+import { LEGACY, bare, gearOf, give, heirs, markOf, twin, unclaimed, type Gear } from '../src/core/gear';
 import { ARRIVAL, SEASONED, owed, standing } from '../src/core/growth';
 import { BEFORE, GEARED, PRICE, buy, crew, known, market, offer, refusal, spend, wage } from '../src/core/purse';
 import { choose, waiting } from '../src/core/relief';
 import { ALL, close, enter, isFinal, mine, next, ours, over, revive, rivals, sheet, start, type Club, type Season, type Sheet } from '../src/core/season';
 import { IMPLANTS, SECOND, effect, type Attributes, type Role } from '../src/core/squads';
+import { STAND } from '../src/core/tales';
 import { barred, overclock, summon } from '../src/core/underworld';
 import { AGES, greenAge } from '../src/core/years';
 
@@ -58,6 +59,60 @@ describe('the second implant', () => {
   it('is there the season after, and the first with it', () => { const s = ripe(); buy(s, 0, 'second', 8); const n = settle(next(year(s), 3)); expect(him(n)).toMatchObject({ implant: 'Reflex Boosters', second: 'Curve Stabilizers' }); expect(n.buys.filter((b) => b.club === 0 && b.number === 8).map((b) => [b.day, b.deal])).toEqual([[BEFORE, 'fit'], [BEFORE, 'second']]); expect(why(n)).toBe('done'); whole(n); });
   it('stays when a better first one is handed to him, even the same season', () => {
     for (const late of [false, true]) { const s = ripe(); buy(s, 0, 'second', 8); if (!late) s.buys.find((b) => b.deal === 'second')!.day = BEFORE; s.buys.sort((a, b) => a.day - b.day); s.gear = [...(s.gear ?? []), { club: 0, number: 10, from: [{ name: 'Ledoux', year: 0 }], open: true }]; give(s, unclaimed(s)!, 8); expect(him(s)).toMatchObject({ second: 'Curve Stabilizers', legacy: ['Ledoux'] }); expect(him(s, 10).implant).toBeUndefined(); whole(s); }
+  });
+});
+
+/** Oakes, a Disruptor of 35, leaves with both. Ludlam (6) wears his first implant since last season, Boothroyd (4) wears none. */
+const parted = (o: { four?: boolean; both?: boolean; cup?: boolean } = {}): Season => { const s = copy(second), put = (deal: 'fit' | 'second', number: number) => ({ day: BEFORE, club: 0 as Club, deal, number }); s.buys.unshift(put('fit', 11), put('second', 11), put('fit', 6), ...(o.both ? [put('second', 6)] : []), ...(o.four ? [put('fit', 4)] : [])); s.lore!.Ludlam = [0, 0, 0]; expect(him(s, 11).second).toBe('Neural Predictor'); year(s); if (o.cup) s.tales = [{ plot: 'stand', year: 0, day: 11, name: 'Oakes', said: 'yes', end: 'won', closed: 10 }]; return next(s, 3); };
+const picked = (s: Season): Season => { for (let r = waiting(s); r; r = waiting(s)) choose(s, r, r.number); return s; };
+const twins = (s: Season): [Gear, Gear] => { const g = unclaimed(s)!; return [g, twin(s, g)!]; };
+
+describe('a man who leaves with two', () => {
+  it('leaves both on the table, and the boy holds the first until I have spoken', () => {
+    const s = parted(), [g, t] = twins(s), r = waiting(s)!, year = 1; expect(g).toEqual({ club: 0, number: r.number, from: [{ name: 'Oakes', year }], open: true }); expect(t).toEqual({ ...g, second: true }); whole(s);
+    choose(s, r, r.other); expect([g.number, t.number]).toEqual([r.number, r.number]); expect(him(s, r.number)).toMatchObject({ implant: 'Servo-Knee Slides', legacy: ['Oakes'] }); expect(him(s, r.number).second).toBeUndefined(); whole(s);
+  });
+  it('leaves one of them: the first, and nobody wears the other', () => {
+    const s = picked(parted()), [g] = twins(s); give(s, g, g.number); expect(unclaimed(s)).toBeUndefined(); expect(s.gear!.some((q) => q.second)).toBe(false); expect(him(s, g.number).implant).toBe('Servo-Knee Slides'); expect(crew(s, 0).some((p) => p.second)).toBe(false); whole(s);
+  });
+  it('leaves one of them: the second, with his name on it, and the boy has nothing', () => {
+    const s = picked(parted()), [g, t] = twins(s), was = him(s, 6), boy = g.number; expect(standing(s, was).total).toBeLessThan(5000); give(s, t, 6); expect(unclaimed(s)).toBeUndefined(); expect(s.gear!.filter((q) => q.club === 0)).toEqual([{ club: 0, number: 6, from: [{ name: 'Oakes', year: 1 }], second: true }]); expect(him(s, boy).implant).toBeUndefined();
+    const now = him(s, 6), k = markOf({ name: 'Oakes', role: 'Disruptor' }), { gain, loss } = SECOND.Disruptor; expect(now).toMatchObject({ implant: was.implant, second: 'Neural Predictor', heirloom: { from: ['Oakes'], cups: [] } }); expect(now.legacy).toBeUndefined(); expect(bare(now)).toEqual(bare(was)); for (const a of Object.keys(now.attr) as (keyof Attributes)[]) expect([a, now.attr[a] - was.attr[a]]).toEqual([a, (gain[a] ?? 0) + (loss[a] ?? 0) + (a === k ? LEGACY.perk : 0)]); whole(s);
+  });
+  it('asks nothing of what the heir knows, but he wears his first, has no second, and was fitted nothing this winter', () => {
+    const s = picked(parted({ four: true })), [g, t] = twins(s); s.lore!.Ludlam = [0, 0, 0]; expect(heirs(s, t).map((p) => p.number)).toEqual([4, 6]); expect(heirs(s, g).map((p) => p.number)).toEqual([4, 6, g.number]);
+    const bald = picked(parted()), [, u] = twins(bald); expect(heirs(bald, u).map((p) => p.number)).toEqual([6]); const full = picked(parted({ both: true })), [, v] = twins(full); expect(heirs(full, v)).toEqual([]);
+    for (const n of [4, v.number, 8]) { const was = copy(full); give(full, v, n); expect(full).toEqual(was); } const late = picked(parted()); late.gear!.push({ club: 0, number: 6, from: [{ name: 'Oakes', year: 1 }] }); expect(heirs(late, twins(late)[1])).toEqual([]);
+  });
+  it('is the fitting of the season for the man who gets it', () => {
+    const s = picked(parted({ four: true })), [, t] = twins(s); give(s, t, 6); s.gear!.push({ club: 0, number: crew(s, 0).find((p) => p.role === 'Disruptor' && p.number > 25)!.number, from: [{ name: 'Garrick', year: 1 }], open: true }); const g = unclaimed(s)!; expect(heirs(s, g).map((p) => p.number)).toEqual([4, g.number]); s.year!++; expect(heirs(s, g).map((p) => p.number)).toEqual([4, 6, g.number]);
+  });
+  it('is still there the season after, once, and goes on with every name', () => {
+    const s = picked(parted()), [, t] = twins(s); give(s, t, 6); let n = settle(next(year(s), 4)); expect(him(n, 6)).toMatchObject({ second: 'Neural Predictor', heirloom: { from: ['Oakes'] } }); expect(n.buys.filter((b) => b.number === 6 && b.club === 0).map((b) => b.deal)).toEqual(['fit']); expect(why(n, 6)).toBe('done'); whole(n);
+    for (let i = 5; crew(n, 0).some((p) => p.number === 6); i++) { n = picked(next(year(n), i)); if (!crew(n, 0).some((p) => p.number === 6)) break; settle(n); } const [, u] = twins(n); expect(u.from.map((w) => w.name)).toEqual(['Oakes', 'Ludlam']); whole(n);
+  });
+  it('leaves his first one, and only that, in the five other clubs', () => {
+    const s = copy(second); s.buys = [...ALL.flatMap((c) => crew(s, c).filter((p) => !p.implant).map((p) => ({ day: BEFORE, club: c, deal: 'fit' as const, number: p.number }))), ...s.buys.filter((b) => b.day === BEFORE), ...rivals(s).flatMap((c) => crew(s, c).filter((p) => !p.second).map((p) => ({ day: BEFORE, club: c, deal: 'second' as const, number: p.number })))]; whole(s);
+    let left = 0, n = s; for (let i = 3; i < 6; i++) { const was = n; n = settle(next(year(copy(n)), i)); for (const r of n.relief!.filter((q) => q.year === n.year && q.club !== 0)) { left++; expect(gearOf(n, r.club, r.number)?.from.at(-1)?.name).toBe(r.out); expect(him(n, r.number, r.club).second).toBeUndefined(); } expect(n.gear!.some((g) => g.second && g.club !== 0)).toBe(false); expect(was).not.toBe(n); whole(n); } expect(left).toBeGreaterThan(2);
+  });
+  it('brings his first one only when I buy him from another club', () => {
+    const s = copy(second); while (s.day < 3) day(s); s.purse[0] = 99999; const { man, club, was } = market(s)[0]; s.buys = s.buys.filter((b) => b.club !== club || b.number !== was); s.buys.unshift({ day: BEFORE, club, deal: 'fit', number: was }, { day: BEFORE, club, deal: 'second', number: was }); expect(him(s, was, club).second).toBeDefined(); expect(buy(s, 0, 'transfer', man.number, 9)).toBe(true); expect(him(s, man.number).implant).toBeDefined(); expect(him(s, man.number).second).toBeUndefined(); whole(s);
+  });
+  it('holds over whole careers, whichever one I keep', () => {
+    let seconds = 0; for (const c of [0, 2, 4] as Club[]) { let s = start(7, c); for (let i = 0; i < 12; i++) { s.purse[c] = 99999; for (const p of crew(s, c)) { buy(s, c, 'fit', p.number); buy(s, c, 'second', p.number); } s = picked(next(year(s), i)); whole(s); for (let g = unclaimed(s); g; g = unclaimed(s)) { const t = twin(s, g), l = t ? heirs(s, t) : []; if (l.length && i % 3) { give(s, t!, l[i % l.length].number); seconds++; } else give(s, g, g.number); whole(s); } expect(s.gear?.some((g) => g.open) ?? false).toBe(false); } } expect(seconds).toBeGreaterThan(5);
+  });
+  it('holds more from a man who stayed for a cup and won it, in the one that stays', () => {
+    const s = picked(parted({ cup: true })), [, t] = twins(s), was = him(s, 6), k = markOf({ name: 'Oakes', role: 'Disruptor' }), { gain, loss } = SECOND.Disruptor; give(s, t, 6); const now = him(s, 6); expect(now.heirloom).toEqual({ from: ['Oakes'], cups: ['Oakes'] }); expect(now.glory).toBeUndefined(); expect(now.attr[k] - was.attr[k]).toBe((gain[k] ?? 0) + (loss[k] ?? 0) + STAND.perk); expect(bare(now)).toEqual(bare(was)); whole(s);
+  });
+  it('stays on him after The Raid, and goes with him if I let him go', () => {
+    const s = picked(parted()), [, t] = twins(s); give(s, t, 6); s.under = { scrutiny: 0, worn: [] }; s.purse[0] = 99999; for (let i = 0; i < 4; i++) day(s); const own = bare(him(s, 6)), away = copy(s);
+    expect(overclock(s, 6)).toBe(true); expect(bare(him(s, 6))).toEqual(own); s.under!.scrutiny = 90; summon(s); expect(him(s, 6).implant).toBeUndefined(); expect(him(s, 6)).toMatchObject({ second: 'Neural Predictor', heirloom: { from: ['Oakes'] } }); expect(bare(him(s, 6))).toEqual(own); whole(s); whole(settle(next(year(s, (q) => { q.under!.scrutiny = 0; }), 4)));
+    while (!offer(away)) day(away); expect(buy(away, 0, 'sign', offer(away)!.number, 6)).toBe(true); whole(away); const n = settle(next(year(away), 4)); expect(crew(n, 0).some((p) => p.second)).toBe(false); expect(n.gear?.some((g) => g.club === 0 && g.number === 6) ?? false).toBe(false); whole(n);
+  });
+  it('is refused in a file when nobody can have worn it', () => {
+    const s = picked(parted()), open = copy(s), [, t] = twins(s); give(s, t, 6); const g = s.gear!.find((q) => q.club === 0)!, bad = (gear: unknown[], from = s) => expect(revive(JSON.stringify({ ...copy(from), gear }))).toBeUndefined(); whole(s);
+    bad([{ ...g, second: 1 }]); bad([{ ...g, club: 1 }]); bad([{ ...g, number: 4 }]); bad([g, g]); bad([{ ...g, open: true }]); const [o, u] = twins(open); whole(open); bad([u], open); bad([o, { ...u, open: undefined }], open); bad([o, { ...u, from: [{ name: 'Garrick', year: 0 }] }], open);
+    const twice = copy(s); twice.buys.push({ day: BEFORE, club: 0, deal: 'second', number: 6 }); twice.buys.sort((a, b) => a.day - b.day); expect(revive(JSON.stringify(twice))).toBeUndefined();
   });
 });
 
