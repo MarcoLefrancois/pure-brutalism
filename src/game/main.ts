@@ -792,6 +792,4 @@ requestAnimationFrame(frame);
 
 // While the sounds are being sorted, a verdict given on the listening page (`sounds.html`) is heard here at once.
 if (import.meta.env.DEV) { const tryOut = () => { const l = localStorage.getItem(TRYING); sound.keep(l ? trying(JSON.parse(l) as Trying) : HEARD_NOW); }; addEventListener('storage', (e) => { if (e.key === TRYING) tryOut(); }); tryOut(); }
-/** On trial, in development only: F8 changes the siren of the Neon Circuit Arena, F9 the note of its shutters, and each is heard at once. */
-if (import.meta.env.DEV) addEventListener('keydown', (e) => { const k = e.code === 'F8' ? 'siren' : e.code === 'F9' ? 'door' : undefined; if (!k || e.repeat) return; e.preventDefault(); sound.trial[k] = 1 - sound.trial[k]; say(`${k === 'siren' ? 'SIREN' : 'SHUTTERS'} ${'AB'[sound.trial[k]]}`, ''); if (k === 'siren') sound.goal(); else sound.door(1); });
-if (import.meta.env.DEV) Object.assign(window, { sound, __hit: { get match() { return match; }, ball, truth, carry, meter, stage, open, screens, pace, stageTitle, get season() { return season; }, set season(s) { season = s; } } });
+if (import.meta.env.DEV) Object.assign(window, { __hit: { get match() { return match; }, ball, truth, carry, meter, stage, open, screens, pace, stageTitle, get season() { return season; }, set season(s) { season = s; } } });

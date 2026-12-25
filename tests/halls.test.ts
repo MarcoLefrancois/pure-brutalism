@@ -33,7 +33,7 @@ describe('an arena for each club', () => {
     expect(d.every(Number.isFinite)).toBe(true); expect(top).toBeLessThan(0.95); expect(sharp(d, 2000)).toBeLessThan(0.12); expect(Math.abs(d[0] - d[d.length - 1])).toBeLessThanOrEqual(step);
   });
   it('gives the shutters of Shinkuro a short note, heard in its arena only', () => {
-    for (const k of [0, 1]) { const d = cast('door', k, RATE); expect(d.length / RATE).toBeLessThan(1); expect(sharp(d, 2000)).toBeLessThan(0.12); }
+    const d = cast('door', 0, RATE); expect(d.length / RATE).toBeLessThan(1); expect(sharp(d, 2000)).toBeLessThan(0.12);
     const s = new Sound(), heard: string[] = []; Object.assign(s, { hit: (n: string) => heard.push(n) }); for (const c of CLUBS) { s.place(c); s.door(1); } expect(heard).toEqual(['door']);
   });
   it('echoes in its own way', () => { const tail = (c: Club) => { const [d] = hall(RATE, c); let e = 0; for (let i = Math.floor(0.4 * RATE); i < d.length; i++) e += d[i] ** 2; return e; }; expect(tail('ANVIL')).toBeGreaterThan(tail('BOILERMEN') * 1.5); expect(tail('VESPERA')).toBeLessThan(tail('BOILERMEN') / 2); });

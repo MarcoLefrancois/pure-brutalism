@@ -4,7 +4,7 @@ import { KEPT, trying, VOICES, voiceOf } from '../src/game/kept';
 import { HEARD, voicesOf } from '../src/game/soundlist';
 
 /** Not heard by themselves: they set things up, or are parts of the others. */
-const INSIDE = ['constructor', 'doors', 'place', 'settle', 'unlock', 'prepare', 'load', 'setVolume', 'keep', 'furnish', 'hit', 'env', 'hiss', 'strike', 'stone', 'gong', 'send', 'voice', 'thud', 'cheer', 'stopped', 'siren', 'shower'];
+const INSIDE = ['constructor', 'doors', 'place', 'settle', 'unlock', 'prepare', 'load', 'setVolume', 'keep', 'furnish', 'hit', 'env', 'hiss', 'strike', 'stone', 'gong', 'send', 'voice', 'thud', 'cheer', 'stopped', 'shower'];
 
 describe('the sounds that are kept', () => {
   it('knows every sound the game can make', () => expect(Object.getOwnPropertyNames(Sound.prototype).filter((n) => !INSIDE.includes(n)).sort()).toEqual([...VOICES].sort()));

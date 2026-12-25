@@ -19,10 +19,6 @@ def row(sec,*parts):
 def stroke(sec,st): y=env(bend(sec,(0,st+.8),(.05,st)),.006,.09); return y*(.55+.45*np.exp(-np.arange(len(y))/SR/.16))
 def passing(sec):
     t=np.arange(int(sec*SR))/SR; y=bend(sec,(0,1),(.75,1),(1.05,-5),(sec,-5.6)); return F(env(y,.03,.7),2600,'low')*np.interp(t,[0,.8,1.0,sec],[.45,1,.95,.3])
-def runs():  # each stroke comes a fifth sooner than the last, and one step higher
-    at,gap,l=0,.3,[]
-    for n in range(6): l.append((at,gap*.95,-7+n)); at+=gap; gap*=.78
-    return l+[(at,2.05-at,0)]
 VOICES={
  'siren-boilermen':S,                                                                                   # as he chose it
  'siren-anvil':row(2.1,*((at,stroke(d,-5)) for at,d in ((0,.5),(.58,.5),(1.16,.9)))),                     # a hammer: three blows, low
@@ -31,7 +27,6 @@ VOICES={
  'siren-valkyrion':env(bend(2.1,(0,-9),(.7,0),(1.5,0),(2.1,1.5)),.05,.3),                                 # a war horn: it climbs, then holds
  'siren-tarragona':row(2.0,*((at,stroke(d,-2)) for at,d in ((0,.17),(.22,.17),(.44,.34),(.88,1.1)))),     # the stand beating time: short, short, long, longer
  'siren-shinkuro':passing(2.1),                                                                          # a train that does not stop: it comes, it passes, the chord drops
- 'siren-shinkuro-b':row(2.1,*((at,stroke(d,st)) for at,d,st in runs())),                                 # the bearing: strokes closer and closer, then it spins and holds
 }
 def save(name,y,low):
     y=F(y,low,'high'); y*=.5/np.sqrt(np.convolve(y*y,np.ones(2400)/2400,'same').max()); y=np.tanh(y/.93)*.93
