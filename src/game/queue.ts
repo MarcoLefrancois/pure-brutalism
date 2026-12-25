@@ -11,6 +11,9 @@ const ease = (was: number, now: number) => (was ? was + 0.2 * (now - was) : now)
  *
  * A phone paints an image while it already shapes the next one: two at the chip is how it works, not a sign that it is
  * late. Under the rule above a Pixel 10 lost up to one refresh in four. As long as it keeps up, one more may wait.
+ *
+ * And a finger that lands keeps the page from hearing the chip, for as long as 150 ms in Chrome. Waiting for its answer
+ * froze the picture at every tap: meanwhile an image counts as done when it should be.
  */
 export class Queue {
   /** `hand`: the chip of a phone. */
@@ -32,7 +35,12 @@ export class Queue {
   }
   /** An image was handed to the chip. */
   sent(now: number): void { if (this.from) this.work = ease(this.work, now - this.from); this.from = 0; this.out.push(now); }
-  /** The chip is done with the oldest one. */
-  done(now: number): void { const at = this.out.shift(); if (at === undefined) return; this.took = ease(this.took, now - Math.max(at, this.free)); this.free = now; }
+  /** The chip is done with the oldest one. `late`: it may have been for a while, so this says nothing of a longer image. */
+  done(now: number, late = false): void { const at = this.out.shift(); if (at === undefined) return; const cost = now - Math.max(at, this.free); this.took = ease(this.took, late && this.took ? Math.min(cost, this.took) : cost); this.free = now; }
+  /** The chip cannot be heard: true when the oldest one should be done by now, and it is counted so. */
+  assume(now: number): boolean {
+    const due = Math.max(this.out[0], this.free) + this.took; if (!this.out.length || !this.took || due > now) return false;
+    this.out.shift(); this.free = due; return true;
+  }
   clear(): void { this.out = []; this.from = 0; }
 }

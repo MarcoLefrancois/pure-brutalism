@@ -589,18 +589,22 @@ export class Stage {
     if (this.ground.map !== map) { this.ground.map = map; this.under.value = this.ruin[turned]; } if (this.roof[0].visible === high) for (const o of this.roof) o.visible = !high; this.high = high; this.hall.group.visible = !high; this.near.visible = k > 0.6;
   }
   private flags: WebGLSync[] = []; private readonly queue = new Queue(HAND); private asking = 0;
+  /** `ask` ran since the last refresh; on a phone, when it could not, the chip is not heard either: a finger is landing. */
+  private heard = true; private deaf = false;
   /** The chip still has enough to do. One more in the queue would only show the buttons later: see `Queue`. */
   get busy(): boolean {
     if (this.lost) return false;
-    this.look(); const wait = this.queue.waits(performance.now()); if (this.flags.length > this.queue.length) this.forget(); return wait;
+    this.deaf = HAND && !this.heard && this.asking > 0; this.heard = false; this.look();
+    if (this.deaf) while (this.flags.length && this.queue.assume(performance.now())) (this.renderer.getContext() as WebGL2RenderingContext).deleteSync(this.flags.shift()!);
+    const wait = this.queue.waits(performance.now()); if (this.flags.length > this.queue.length) this.forget(); return wait;
   }
   /** Which images the chip is done with. */
   private look(): void {
     const gl = this.renderer.getContext() as WebGL2RenderingContext;
-    while (this.flags.length && gl.getSyncParameter(this.flags[0], gl.SYNC_STATUS) === gl.SIGNALED) { gl.deleteSync(this.flags.shift()!); this.queue.done(performance.now()); }
+    while (this.flags.length && gl.getSyncParameter(this.flags[0], gl.SYNC_STATUS) === gl.SIGNALED) { gl.deleteSync(this.flags.shift()!); this.queue.done(performance.now(), this.deaf); }
   }
   /** Looks again between two refreshes: only then is it known how long an image takes. */
-  private readonly ask = (): void => { this.asking = 0; if (this.lost) return; this.look(); if (this.flags.length) this.asking = window.setTimeout(this.ask, 1); };
+  private readonly ask = (): void => { this.asking = 0; this.heard = true; if (this.lost) return; this.look(); if (this.flags.length) this.asking = window.setTimeout(this.ask, 1); };
   private forget(): void { const gl = this.renderer.getContext(); for (const f of this.flags) (gl as WebGL2RenderingContext).deleteSync(f); this.flags = []; this.queue.clear(); }
   render(): void {
     if (this.lost) { this.forget(); return; }
