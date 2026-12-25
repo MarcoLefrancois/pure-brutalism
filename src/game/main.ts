@@ -9,7 +9,7 @@ import './inspection.css';
 import './news.css';
 import './walkin.css';
 import { rolling } from './rolling';
-import { flip, layersOf, Music } from './music';
+import { flip, layersOf, Music, songOf } from './music';
 import { KEPT as HEARD_NOW, TRYING, trying, type Trying } from './kept';
 import { atGoal } from './throwing';
 import { WALK, WALK_LASTS, arrow, beatAt, billing, headline, placeOf, recordOf, shotAt, stanceOf, type Words } from './walkin';
@@ -650,7 +650,7 @@ function stageTitle(forceTheme?: Theme, forceClub?: number): void {
   screens.dress(titleTheme, hero.colour);
 }
 /** Every match has its music, played or watched. TRAINING has none: there, one listens. */
-const anthem = () => (drill < 0 ? 'match' as const : undefined);
+const anthem = () => (drill < 0 ? songOf(match) : undefined);
 function open(to: Screen, watch = false, lessonAt = -1): void {
   drill = to === 'match' ? lessonAt : -1; if (to !== 'match') secret = undefined;
   clearTimeout(settling);

@@ -8,16 +8,21 @@ export const SONGS = {
   title: { files: ['cascade.m4a'], from: 1833120 / 48000 + 0.15, lasts: 1554131 / 48000, level: 1, opens: true },
   /** Gridlock: drums and machines, then the guitars, then the bass (`layersOf`). Well behind the blows: 0.5, 0.35 and 0.25 were too loud (Marco, 2026-12-25). */
   match: { files: ['gridlock-base.m4a', 'gridlock-guitar.m4a', 'gridlock-bass.m4a'], from: 0.5, lasts: 1526923 / 48000, level: 0.158 },
+  /** Meltdown Protocol, on the great nights. Its base is 1.4 dB louder than the one of Gridlock: the level makes up for it. */
+  great: { files: ['meltdown-base.m4a', 'meltdown-guitar.m4a', 'meltdown-bass.m4a'], from: 0.5, lasts: 768000 / 48000, level: 0.134 },
 } as const satisfies Record<string, Song>;
 export type Tune = keyof typeof SONGS;
 
+/** Which song a match gets: Meltdown Protocol on a Rivalry Night (Heat above 75) and in a final, Gridlock on every other evening. */
+export const songOf = (m: Pick<Match, 'mood' | 'golden'>): Tune => ((m.mood?.risk ?? 0) > 0 || m.golden ? 'great' : 'match');
 /** Seconds on the clock when the bass comes in. */
 export const LAST = 20;
-/** What plays of a match, layer by layer. The base alone until the first point; then the guitars, as long as one goal at most lies between the two. The bass for the last seconds
+/** What plays of a match, layer by layer. The base alone until the first point; then the guitars, as long as one goal at most lies between the two,
+ *  or from start to end before a full house (Crowd Hype of 75 and more). The bass for the last seconds
  *  of the second half, whatever the score. Everything in overtime, the base alone at half time. */
-export function layersOf(m: Pick<Match, 'phase' | 'half' | 'clock' | 'score'>, goal: number): [boolean, boolean, boolean] {
+export function layersOf(m: Pick<Match, 'phase' | 'half' | 'clock' | 'score' | 'mood'>, goal: number): [boolean, boolean, boolean] {
   const [a, b] = m.score; if (m.phase === 'half') return [true, false, false]; if (m.half === 3) return [true, true, true];
-  return [true, a + b > 0 && Math.abs(a - b) <= goal, m.half === 2 && m.clock <= LAST * 60];
+  return [true, (m.mood?.breath ?? 1) > 1 || (a + b > 0 && Math.abs(a - b) <= goal), m.half === 2 && m.clock <= LAST * 60];
 }
 /** An injury silences the music until the ball is back in play: the walk back to the kick-off is still part of it. */
 export const stillOf = (was: boolean, phase: Phase): boolean => phase === 'injury' || (was && phase === 'kickoff');
@@ -67,7 +72,7 @@ export class Music {
   private settle(fade = 1): void {
     const want = this.volume > 0 ? this.wanted : undefined, n = this.now, t = this.ctx.currentTime;
     if (n && n.of !== want) { if (n.of === 'title' && t - n.since > 2) this.opened = true; this.now = undefined; n.gain.gain.setTargetAtTime(0, t, fade / 5); for (const s of n.sources) s.stop(t + fade * 1.2); }
-    // Decoded, a song weighs 27 to 37 MB: one at a time.
+    // Decoded, a song weighs 18 to 37 MB: one at a time.
     if (this.song && this.song.of !== want) this.song = undefined;
     if (!want) return; if (!this.song) void this.load(want); else if (!this.now) this.start(this.song);
   }

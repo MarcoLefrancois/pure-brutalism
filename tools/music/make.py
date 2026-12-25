@@ -1,10 +1,11 @@
 """Makes the songs of the game from the loops Marco approved. Every file carries a little of its loop again on the far side of each loop point, so that the silence
 a compressor adds falls outside them (`SONGS` in `music.ts`).
 
-    python tools/music/make.py <folder of the approved loops> [cascade] [gridlock]
+    python tools/music/make.py <folder of the approved loops> [cascade] [gridlock] [meltdown]
 
 - cascade: the title screen, The Cascade, version 1. It opens with its voice, then turns on 16 bars without one. From cascade-title-intro.wav and cascade-title-loop.wav.
 - gridlock: the matches, 16 bars in three layers that turn together: gridlock-base.wav, gridlock-guitar.wav and gridlock-bass.wav, cut at the same points.
+- meltdown: Rivalry Night and the finals, Meltdown Protocol, 8 bars in the same three layers.
 
 Needs numpy, soundfile and ffmpeg.
 """
@@ -17,6 +18,7 @@ def write(parts, title, out):
     print(path, os.path.getsize(path), 'bytes')
 def cascade():
     intro, loop = read('cascade-title-intro'), read('cascade-title-loop'); write([intro, loop, loop[:SR // 2]], 'The Cascade', 'cascade'); print('loop from', len(intro), 'for', len(loop), 'samples')
-def gridlock():
-    for layer in ('base', 'guitar', 'bass'): loop = read(f'gridlock-{layer}'); write([loop[-SR // 2:], loop, loop[:SR // 2]], 'Gridlock', f'gridlock-{layer}'); print('loop from', SR // 2, 'for', len(loop), 'samples')
-for name in sys.argv[2:] or ['cascade', 'gridlock']: {'cascade': cascade, 'gridlock': gridlock}[name]()
+def layers(song, title):
+    for layer in ('base', 'guitar', 'bass'): loop = read(f'{song}-{layer}'); write([loop[-SR // 2:], loop, loop[:SR // 2]], title, f'{song}-{layer}'); print('loop from', SR // 2, 'for', len(loop), 'samples')
+MAKE = {'cascade': cascade, 'gridlock': lambda: layers('gridlock', 'Gridlock'), 'meltdown': lambda: layers('meltdown', 'Meltdown Protocol')}
+for name in sys.argv[2:] or MAKE: MAKE[name]()

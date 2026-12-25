@@ -1,7 +1,8 @@
 // @ts-expect-error no types for Node
 import { readdirSync, readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { DIP, FADE, flip, layersOf, Music, seam, SONGS, stillOf } from '../src/game/music';
+import { moodOf } from '../src/core/story';
+import { DIP, FADE, flip, layersOf, Music, seam, SONGS, songOf, stillOf } from '../src/game/music';
 
 const DIR = 'public/music/', files = Object.values(SONGS).flatMap((s) => [...s.files] as string[]);
 type Gain = { gain: Record<'setTargetAtTime' | 'setValueAtTime' | 'linearRampToValueAtTime' | 'cancelScheduledValues', ReturnType<typeof vi.fn>> & { value: number }; connect: unknown };
@@ -31,6 +32,13 @@ describe('the music of the game', () => {
     expect(at(0, 0, 2, 21 * 60)).toBe('100'); expect(at(0, 0, 2, 20 * 60)).toBe('101'); expect(at(40, 0, 2, 60)).toBe('101'); expect(at(10, 10, 2, 60)).toBe('111'); expect(at(10, 10, 1, 60)).toBe('110');
     expect(at(0, 0, 3)).toBe('111'); expect(at(10, 10, 3)).toBe('111'); expect(at(10, 10, 1, 0, 'half')).toBe('100'); expect(at(10, 10, 2, 0, 'half')).toBe('100');
   });
+  it('keeps Meltdown Protocol for Rivalry Night and the finals', () => {
+    const night = (hype: number, heat: number) => songOf({ mood: moodOf({ hype, heat }) }); expect([night(50, 76), night(90, 76), night(50, 75), night(90, 40)]).toEqual(['great', 'great', 'match', 'match']); expect(songOf({})).toBe('match'); expect(songOf({ golden: true })).toBe('great'); expect(songOf({ golden: false })).toBe('match');
+  });
+  it('plays the guitars from start to end before a full house', () => {
+    const at = (hype: number, score: [number, number], phase: 'play' | 'half' = 'play') => layersOf({ score, half: 1, clock: 3600, phase, mood: moodOf({ hype, heat: 40 }) }, 10)[1]; expect([at(75, [0, 0]), at(75, [50, 0]), at(74, [50, 0]), at(74, [0, 0]), at(75, [50, 0], 'half')]).toEqual([true, true, false, false, false]);
+  });
+  it('goes from one song of the matches to the other', async () => { const { sources, asked, m } = room(); m.play('match'); await tick(); m.play('great'); await tick(); expect(asked.slice(3)).toEqual([...SONGS.great.files]); expect(sources).toHaveLength(6); for (const s of sources.slice(0, 3)) expect(s.stop).toHaveBeenCalled(); expect(sources[3].loopEnd - sources[3].loopStart).toBeCloseTo(16, 6); });
   it('starts every layer at the same instant, and only opens and closes them', async () => {
     const { sources, gains, m } = room(); m.mix([true, false, false]); m.play('match'); await tick(); expect(sources).toHaveLength(3); for (const s of sources) expect(s.start.mock.calls[0]).toEqual(sources[0].start.mock.calls[0]);
     const [, , , base, guitar, bass] = gains; expect([base, guitar, bass].map((g) => g.gain.value)).toEqual([1, 0, 0]);
