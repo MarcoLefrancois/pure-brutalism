@@ -6,6 +6,13 @@ What a player can notice, the newest version first. The game reads this file: WH
 - Five lines at most per version, 110 characters at most per line, so that a version fits on a phone.
 - Versions up to 0.4.5 were numbered afterwards, on 2026-12-23: several publications of the same hours share one.
 
+## 0.6.38 · 2026-12-25 · One locker room
+- PICK THE NINE is gone: LOCKER ROOM does it all. Your nine, the bench, the clinic, implants and points.
+- Press a man to choose him, then SWAP, HEAL or IMPLANT. A second press lets him go.
+- Before a swap, every man shows what it does to your Team Chemistry. Injured men stay out of it.
+- KICK OFF opens the same room. BACK undoes one step at a time.
+- On a phone held upright, your men come first and the buttons take two lines at most.
+
 ## 0.6.37 · 2026-12-25 · New sounds
 - Passes, shots, lobs, tackles and saves have new sounds: a harder throw is louder, a heavy man passes lower.
 - A siren answers every goal and ends each period, with its own voice in each of the six arenas.

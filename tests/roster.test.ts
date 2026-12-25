@@ -3,14 +3,14 @@ import { PLAYABLE } from '../src/core/invited';
 import { CLUBS, FREE, IMPLANTS, WANTED, doubled, fitted, type Role } from '../src/core/squads';
 import { PRICE, crew } from '../src/core/purse';
 import { SEASONED } from '../src/core/growth';
-import { start } from '../src/core/season';
+import { allowed, propose, start } from '../src/core/season';
 import { KIN, boys } from '../src/core/relief';
-import { AFTER, PLACE, SLOTS, later, slots } from '../src/game/roster';
+import { AFTER, PLACE, SLOTS, later, slots, standIn, swapped } from '../src/game/roster';
 import { bareOf } from '../src/game/card';
 import { face, pictured } from '../src/game/versus';
 
 const portraits = Object.keys(import.meta.glob('../public/portraits/**/*.webp'));
-describe('the men of YOUR NINE', () => {
+describe('the men of the locker room', () => {
   it('have a portrait each in the colours of every club they may play for', () => {
     const used = new Set<string>(); PLAYABLE.forEach((c, i) => { for (const p of [...c.members, ...c.bench!, ...FREE, ...WANTED.map((w, k) => (k + 1 === i ? w.boy : w.man)), ...boys(i as 0).filter((p) => p.number < KIN)]) { const file = `../public${face(p.name!, i).slice(1)}`; expect(pictured(p, i), p.name).toBe(true); expect(portraits, `${p.name}, ${c.short}`).toContain(file); used.add(file); } });
     expect(portraits.filter((f) => !used.has(f))).toEqual([]);
@@ -35,4 +35,15 @@ describe('the three places of a man', () => {
     const p = doubled(fitted(CLUBS[0].members.find((q) => q.name === 'Mercer')!)); expect(slots({ ...p, proto: true }).map((v) => v.word)).toEqual(['Fitted', 'Not his trade', 'Overclocked']); expect(slots({ ...p, legacy: ['Ledoux'] }).map((v) => v.word)).toEqual(['Fitted', 'Not his trade', 'Legacy']); expect(slots({ ...p, implant: undefined }).map((v) => v.word)).toEqual(['Fitted', 'Not his trade', 'Empty']);
   });
   it('are said in words too, for the man without them', () => { const p = CLUBS[0].members.find((q) => q.name === 'Mercer')!; expect(bareOf(p)).toBe(''); expect(bareOf(fitted(p))).toMatch(/^ Without his implant: /); expect(bareOf(doubled(fitted(p)))).toMatch(/^ Without his implants: .*THR/); });
+});
+
+describe('two men trading places in the locker room', () => {
+  const s = start(1), nine = propose(s, 0), who = (n: number) => crew(s, 0).find((p) => p.number === n)!, bench = crew(s, 0).filter((p) => !nine.includes(p.number));
+  it('ends the same whichever of them is chosen first, and each keeps the place of the other', () => { const [off, on] = [nine[7], bench[0].number], after = swapped(nine, off, on); expect(swapped(nine, on, off)).toEqual(after); expect(after[7]).toBe(on); expect(after.filter((n) => n !== on)).toEqual(nine.filter((n) => n !== off)); expect(swapped(after, off, on)).toEqual(nine); });
+  it('begins with a change the league allows, the same trade first', () => {
+    for (const p of crew(s, 0)) { const to = standIn(s, 0, nine, p.number); if (to === undefined) continue; expect(nine.includes(to)).toBe(!nine.includes(p.number)); expect(allowed(s, 0, swapped(nine, p.number, to))).toBe(true); }
+    const sub = bench.find((p) => p.role === 'Striker')!, off = standIn(s, 0, nine, sub.number)!; expect(who(off).role).toBe('Striker'); expect(standIn(s, 0, nine, off)).toBe(sub.number);
+  });
+  it('sends the most tired of them to the bench', () => { const t = structuredClone(s), sub = bench.find((p) => p.role === 'Striker')!, tired = nine.map(who).filter((p) => p.role === 'Striker').at(-1)!; t.men[0][tired.number].energy = 5; expect(standIn(t, 0, nine, sub.number)).toBe(tired.number); });
+  it('is not for a man who cannot play', () => { const t = structuredClone(s), sub = bench[0].number; t.men[0][sub] = { energy: 100, miss: 2, grave: true }; expect(standIn(t, 0, nine, sub)).toBeUndefined(); for (const n of nine) expect(standIn(t, 0, nine, n)).not.toBe(sub); });
 });

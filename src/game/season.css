@@ -2,9 +2,9 @@
    neon-brutalism.css; here is what stands on them. Cyan is me and where I am, amber is what comes next, red is what hurts. */
 #season { --ok: #4fd69c; --bad: #ff7468; --plate: linear-gradient(#20242c, #191c23); }
 /* The wall behind the plates, and a painted warning down each side of it. */
-#season:is([data-view="table"], [data-view="calendar"], [data-view="file"], [data-view="team"], [data-view="locker"], [data-view="honours"], [data-view="day"], [data-view="marks"], [data-view="bill"], [data-view="story"], [data-view="signed"], [data-view="gala"], [data-view="relief"], [data-view="winter"]) { background: rgb(12 13 16 / .975); }
+#season:is([data-view="table"], [data-view="calendar"], [data-view="file"], [data-view="locker"], [data-view="honours"], [data-view="day"], [data-view="marks"], [data-view="bill"], [data-view="story"], [data-view="signed"], [data-view="gala"], [data-view="relief"], [data-view="winter"]) { background: rgb(12 13 16 / .975); }
 @media (min-width: 701px) and (min-height: 481px) {
-  #season:is([data-view="table"], [data-view="calendar"], [data-view="file"], [data-view="team"], [data-view="locker"], [data-view="honours"], [data-view="day"], [data-view="marks"], [data-view="bill"], [data-view="story"], [data-view="signed"], [data-view="gala"], [data-view="relief"], [data-view="winter"]) { --stripe: repeating-linear-gradient(45deg, #4b3a0e 0 22px, #14161a 22px 44px); background: linear-gradient(90deg, transparent calc(100% - 2px), #2c313a 0) 0 0 / 2.1vw 100% no-repeat, linear-gradient(90deg, #2c313a 2px, transparent 0) 100% 0 / 2.1vw 100% no-repeat, var(--stripe) 0 0 / 2.1vw 100% no-repeat, var(--stripe) 100% 0 / 2.1vw 100% no-repeat, radial-gradient(60% 50% at 22% 30%, rgb(70 78 90 / .16), transparent), radial-gradient(50% 60% at 80% 75%, rgb(70 78 90 / .12), transparent), rgb(12 13 16 / .975); }
+  #season:is([data-view="table"], [data-view="calendar"], [data-view="file"], [data-view="locker"], [data-view="honours"], [data-view="day"], [data-view="marks"], [data-view="bill"], [data-view="story"], [data-view="signed"], [data-view="gala"], [data-view="relief"], [data-view="winter"]) { --stripe: repeating-linear-gradient(45deg, #4b3a0e 0 22px, #14161a 22px 44px); background: linear-gradient(90deg, transparent calc(100% - 2px), #2c313a 0) 0 0 / 2.1vw 100% no-repeat, linear-gradient(90deg, #2c313a 2px, transparent 0) 100% 0 / 2.1vw 100% no-repeat, var(--stripe) 0 0 / 2.1vw 100% no-repeat, var(--stripe) 100% 0 / 2.1vw 100% no-repeat, radial-gradient(60% 50% at 22% 30%, rgb(70 78 90 / .16), transparent), radial-gradient(50% 60% at 80% 75%, rgb(70 78 90 / .12), transparent), rgb(12 13 16 / .975); }
 }
 
 /* The lintel: what is lit beside the title, and what is riveted at the far end. */
@@ -83,31 +83,7 @@
 #season .folder { flex: none; align-self: center; width: clamp(64px, 17vh, 250px); aspect-ratio: 1; margin: clamp(6px, 2vh, 34px) 0; background: linear-gradient(#8af3ff, var(--neon-cyan)); mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48' fill='none' stroke='%23000' stroke-width='2.600' stroke-linejoin='round' stroke-linecap='round'%3E%3Cpath d='M20 12h-3l-4-4H5v32h32l7-22H12L5 40M40 18v-6h-8'/%3E%3Cpath d='M26 5v22m-6-6 6 6 6-6' stroke-width='3.600'/%3E%3C/svg%3E") center / contain no-repeat; }
 #season :is(.saving, .opening) > button { position: relative; text-align: center; min-height: clamp(46px, 8.4vh, 118px); margin: 0 clamp(12px, 1.6vw, 40px) clamp(10px, 2.4vh, 36px); font-size: clamp(20px, 4vh, 52px); } #season .opening > .btn-secondary { --edge-c: var(--neon-cyan); color: var(--neon-cyan); box-shadow: 0 0 10px rgb(0 229 255 / .22); } #season .opening > .btn-secondary:is(.on, :focus-visible) { color: #fff; box-shadow: var(--glow-cyan), 0 0 0 2px var(--neon-cyan); }
 
-/* YOUR NINE: riveted mini-cards keeping role + status tag visible, and PLAYER DOSSIER matching THE DESK. */
-#season[data-view="team"] #season-body { grid-template: minmax(0, 3.45fr) minmax(0, 1.2fr) / minmax(0, 61fr) minmax(0, 42fr); }
-#season[data-view="team"] #season-body .team-desk { display: flex; flex-direction: column; grid-column: 2; grid-row: 1 / 3; gap: clamp(3px, .75vh, 10px); --tab: clamp(200px, 30vh, 280px); }
-#season[data-view="team"] #season-body .team-desk > .clinic { grid-row: auto; align-self: stretch; margin-top: auto; padding-top: clamp(4px, .7vh, 8px); gap: clamp(4px, .65vh, 8px) clamp(6px, .7vw, 12px); }
-#season[data-view="team"] .team-desk > * { flex: 0 0 auto; }
-#season[data-view="team"] .team-desk .top { padding: clamp(5px, .85vh, 11px) 0; }
-#season[data-view="team"] .team-desk .face { width: clamp(78px, min(14.5vh, 9.5vw), 144px); }
-#season[data-view="team"] .team-desk .numbers { row-gap: clamp(2px, .55vh, 8px); }
-#season[data-view="team"] .team-desk .numbers small { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: clamp(10.5px, .78em, 13.5px); }
-#season[data-view="team"] .team-desk .clinic h5 { font-size: clamp(11px, 1.45vh, 15px); letter-spacing: .06em; }
-#season[data-view="team"] .team-desk .socket { min-height: clamp(42px, 6.8vh, 72px); }
-#season[data-view="team"] .team-desk .socket b { font-size: clamp(14px, 2.1vh, 22px); }
-#season[data-view="team"] .team-desk .socket small { font-size: clamp(10.5px, 1.4vh, 14px); }
-#season[data-view="team"] .team-desk .gear { padding: clamp(4px, .7vh, 8px) 12px; }
-#season[data-view="team"] .team-desk .gear b { font-size: clamp(15px, 2.2vh, 24px); }
-#season[data-view="team"] .team-desk .gear p { font-size: clamp(12px, 1.6vh, 16px); line-height: 1.18; }
-#season[data-view="team"] .player-card-mini { background: var(--rivet) 1px 1px / 9px 9px no-repeat, var(--rivet) calc(100% - 1px) 1px / 9px 9px no-repeat, var(--rivet) 1px calc(100% - 1px) / 9px 9px no-repeat, var(--rivet) calc(100% - 1px) calc(100% - 1px) / 9px 9px no-repeat, var(--brushed), var(--lit, linear-gradient(#2b3039, #1c2026)); padding-inline: 5px clamp(7px, .85vw, 14px); column-gap: clamp(6px, .7vw, 10px); }
-#season[data-view="team"] .player-card-mini .dots { gap: 3px; }
-#season[data-view="team"] .player-card-mini .dots u { width: 8px; height: 8px; }
-#season[data-view="team"] .player-card-mini small { font-size: clamp(11px, min(1.65vh, 1.02vw), 16px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-#season[data-view="team"] .player-card-mini.seen { --lit: linear-gradient(#17414d, #14272f); }
-#season[data-view="team"] .player-card-mini[aria-pressed="true"] { --lit: linear-gradient(#5a4208, #2e250f); }
-#season[data-view="team"] .player-card-mini:has(.mini-tag) .dots u:not(.lit) { display: none; }
-#season[data-view="team"] .player-card-mini:has(.mini-tag):not(:has(.dots .lit)) .dots { display: none; }
-#season[data-view="team"] .player-card-mini:has(.mini-tag):not(:has(.dots .lit)) .sub-row { grid-column: 2 / -1; }
+/* The small cards keep the trade and the state side by side. */
 #season-body .player-card-mini .sub-row { display: inline-flex; flex-wrap: nowrap; align-items: center; gap: 4px; min-width: 0; overflow: hidden; }
 #season-body .player-card-mini .sub-row > span { font: inherit; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #season .mini-tag { flex: none; display: inline-block; padding: 1px 4px; font: 700 9.5px/1.15 var(--plain); font-style: normal; letter-spacing: .03em; text-transform: uppercase; border-radius: 2px; font-variant-numeric: tabular-nums; }
@@ -116,19 +92,6 @@
 #season .mini-tag.bond { color: #7aeeb9; background: rgba(34, 178, 134, .2); border: 1px solid rgba(73, 214, 165, .45); }
 #season .mini-tag.warn { color: #ffd978; background: rgba(255, 174, 0, .18); border: 1px solid rgba(255, 174, 0, .45); }
 #season .mini-tag.info { color: #c8d0db; background: #141820; border: 1px solid #3c4452; }
-#season .team-desk .bio-line { margin: 0; padding: 6px 10px; font: 600 clamp(12.5px, 1.75vh, 15.5px)/1.3 var(--plain); font-style: italic; color: #c8d0db; background: #12151a; border-left: 3px solid var(--neon-cyan); border-radius: 0 2px 2px 0; }
-#season .team-desk .versus-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 10px; padding: 6px 10px; background: linear-gradient(90deg, rgba(255, 174, 0, .14), #12151a 70%); border: 1px solid rgba(255, 174, 0, .42); border-left: 4px solid var(--neon-amber); border-radius: var(--radius-sharp); }
-#season .team-desk .versus-bar b { font: 400 clamp(16px, 2.3vh, 22px)/1 var(--heavy); color: var(--neon-amber); letter-spacing: .02em; }
-#season .team-desk .versus-bar small { font: 600 13px/1 var(--plain); color: var(--text-soft); }
-#season .team-desk .versus-bar .mini-tag { padding: 3px 8px; font-size: 11.5px; }
-#season .team-desk .numbers.comparing :is(.more, .less) .gauge-bar::after { content: ''; position: absolute; left: var(--was); top: -3px; bottom: -3px; width: 3px; margin-left: -1px; background: var(--neon-amber); box-shadow: 0 0 0 1px #07080a; }
-/* The way to the clinic is on the place itself: the whole plate can be pressed. */
-#season .team-desk .socket .equip { min-height: 0; padding: 0 12px; font: 400 clamp(13px, 1.7vh, 19px)/1.15 var(--heavy); color: #7fe9f7; background: linear-gradient(#17414d, #0f2931); border: 1px solid var(--neon-cyan); border-radius: var(--radius-sharp); box-shadow: none; }
-#season .team-desk .socket:has(.equip) { gap: 2px; } #season .team-desk .socket:has(.equip) b { line-height: 1; } #season .team-desk .socket .equip::after { content: ''; position: absolute; inset: -60px -200px; }
-#season .team-desk .socket .equip:is(:hover, .on, :focus-visible) { color: #fff; background: linear-gradient(#1d5b6b, #143943); } #season .team-desk .socket:has(.equip:is(:hover, .on, :focus-visible)) { --rim: var(--neon-cyan); }
-#season .team-desk .scar { margin: 0; font: 600 13px/1.25 var(--plain); color: #ff9d94; }
-#season .team-desk .scar b { margin-right: 6px; color: #ff6b5e; }
-
 /* HONOURS: season ledger on the left, Hall of Fame and trophy marks on the right. */
 #season[data-view="honours"] #season-body { display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1.18fr) minmax(0, 1fr); gap: clamp(10px, 1.8vw, 28px); max-width: none; padding: clamp(10px, 1.8vh, 20px) var(--r) clamp(10px, 1.8vh, 20px) var(--l); }
 #season[data-view="honours"] .honours, #season[data-view="honours"] .fame, #season[data-view="honours"] .marks { display: flex; flex-direction: column; min-height: 0; margin: 0; }
@@ -312,9 +275,6 @@
 @media (min-width: 900px) and (max-width: 1100px) and (min-height: 621px) and (min-aspect-ratio: 1/1) { #season .league :is(th, td).more { display: table-cell; } #season .league td { font-size: 24px; } #season .league :is(th, td):not(.name, :first-child) { padding-left: 6px; } #season .league :is(th, td):nth-child(n + 3):not(:last-child) { padding-right: 4px; } #season .league :is(th, td):last-child { padding-right: 28px; } #season .match .faces { display: grid; } #season .faces small { display: none; } }
 @media (max-aspect-ratio: 1/1) {
   #season-line .end { position: static; flex-basis: 100%; gap: 8px; margin-top: 3px; }
-  #season[data-view="team"] #season-body:nth-child(n) { grid-template: repeat(3, max-content) / minmax(0, 1fr); align-content: start; gap: 8px; }
-  #season[data-view="team"] #season-body .team-desk { grid-column: 1; grid-row: 3; overflow: visible; }
-  #season[data-view="team"] #season-body .team-desk > .clinic { margin-top: 4px; }
   #season[data-view]:is([data-view="table"], [data-view="calendar"], [data-view="file"], [data-view="honours"], [data-view="day"], [data-view="marks"], [data-view="bill"], [data-view="story"]) #season-body:nth-child(n) { grid-template: none / minmax(0, 1fr); grid-auto-rows: max-content; align-content: start; } #season .leaders { grid-template-rows: none; } #season .leaders div { padding-block: 3px; } #season-body .match :is(.duel p, .air small) { font-size: clamp(12px, 1.6vh, 22px); } #season .match .air b, #season .match .alert h4 { font-size: clamp(16px, 2.2vh, 32px); }
   #season[data-view="day"] .day-top.two, #season[data-view="day"] .other-grid, #season[data-view="bill"] .purse-flow { grid-template-columns: 1fr; }
   #season[data-view="story"] .teller .face { max-width: 160px; } #season[data-view="story"] .choice { min-height: 0; }
@@ -330,7 +290,6 @@
 @media (max-height: 480px) and (min-aspect-ratio: 1/1) {
   #season-title:has(.pill) { flex-wrap: nowrap; } #season-title .pill, #season-line .end .pill { padding: 2px 7px; font-size: 12px; } #season-line .end { bottom: 5px; gap: 6px; } #season-line .end .plate { padding: 1px 8px; font-size: 15px; } #season[data-view]:is([data-view="table"], [data-view="calendar"], [data-view="file"], [data-view="honours"], [data-view="day"], [data-view="marks"], [data-view="bill"], [data-view="story"], [data-view="signed"], [data-view="gala"], [data-view="relief"], [data-view="winter"]) #season-line:has(.end) { color: transparent; padding-right: var(--r); }
   #season[data-view="honours"] .empty-ledger .logo { width: 46px; } #season[data-view="honours"] .trophy-grid { gap: 4px; padding: 6px 8px; } #season[data-view="honours"] .trophy { padding: 4px 7px; } #season[data-view="honours"] .entry-bar { display: none; }
-  #season[data-view="team"] .team-desk > h3, #season[data-view="team"] .team-desk .bio-line { display: none; }
   #season[data-view="day"] .own .score > div { padding: 6px 10px; } #season[data-view="day"] .own .score strong { font-size: 32px; } #season[data-view="day"] .wire-card { padding: 8px 10px; gap: 6px; } #season[data-view="day"] .said blockquote { font-size: 18px; }
   #season[data-view="bill"] .purse-hero strong { font-size: 40px; } #season[data-view="bill"] .purse-note { display: none; }
   #season[data-view="story"] .teller .face { max-width: 96px; } #season[data-view="story"] .choice { min-height: 0; padding: 8px 10px; }

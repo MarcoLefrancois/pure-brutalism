@@ -15,7 +15,7 @@ import { PLAYABLE } from '../core/invited';
 import { FREE, IMPLANTS, SECOND, STRONG, WANTED, fitted, local, total, type Attributes, type Member } from '../core/squads';
 import { pace } from './simulate';
 import type { Shown } from './card';
-import { ROWS, fuel, large, portrait, sheet, small, toll, type Grown, type SmallBadge, later, worn, type Later } from './roster';
+import { standIn, swapped, ROWS, fuel, portrait, sheet, small, toll, type Grown, type SmallBadge, later, worn, type Later } from './roster';
 import { LINES, PLAYS, STRENGTHS, face, figure, mottoOf, restOf, starOf } from './versus';
 import { PLOT, charge, ending, memory, page } from './stories';
 import { HOUSES, type Club as House } from './houses';
@@ -45,7 +45,7 @@ const PAINTED = new Set(['Kinetic Pauldrons']);
 const points = (l: Partial<Attributes>) => Object.entries(l).map(([k, v]) => `${k}\u00a0${v > 0 ? '+' : '−'}${Math.abs(v)}`).join(', ');
 /** The numbers that are not what they were. */
 const moves = (p: Member, was: Member): [string, number, number][] => (Object.keys(p.attr) as (keyof Attributes)[]).filter((k) => p.attr[k] !== was.attr[k]).map((k) => [k, was.attr[k], p.attr[k]]);
-type View = 'lost' | 'choose' | 'table' | 'calendar' | 'honours' | 'winter' | 'gala' | 'relief' | 'steel' | 'story' | 'case' | 'team' | 'day' | 'marks' | 'bill' | 'locker' | 'terminal' | 'signed' | 'file';
+type View = 'lost' | 'choose' | 'table' | 'calendar' | 'honours' | 'winter' | 'gala' | 'relief' | 'steel' | 'story' | 'case' | 'day' | 'marks' | 'bill' | 'locker' | 'terminal' | 'signed' | 'file';
 export interface Asks { tick(): void; press(): void; /** The cards of these men, open on one of them. */ cards(list: Shown[], at: number, against?: Member): void; changed(): void; play(): void; simulate(): void; /** The final I am not in, from the stand. */ watch(): void; /** On with what was asked for before the news. */ onward(): void; /** A new season, with this club. */ fresh(club: Club): void; /** The year after, with the same men. */ again(): void; honours(): Honour[]; /** Is there a season put aside that can be read? */ older(): boolean; resume(): void; /** The browser refused to keep what was just played. */ unkept(): boolean; /** The season in a file, by the name of it. */ save(): string; /** Another season, from a file. False when no window can open; `no` says why nothing was taken. */ open(no: (why: 'bad' | 'full') => void): boolean; /** The locker room of a single match, as it was before I touched it. */ anew(): Season; /** Back to the two clubs, ready for that match. */ dressed(): void; leave(): void }
 
 /** What the scout says of a boy, from the least to the most. He is not always right. */
@@ -53,7 +53,7 @@ const SCOUT = ['A pair of hands, no more.', 'He will hold his place.', 'There is
 
 /** Everything between two matches of a season: the table, the nine, and what the day left behind. */
 export class Table {
-  private s!: Season; private view: View = 'table'; private since = 0; private picked = -1; /** The last man the arrows went over, by number. */ private seen = 0; /** In the locker room: the man from outside I am looking at, by number, and what I am about to pay for. */ private wanted = 0; private asked?: Deal; /** The market lies over my men. */ private stall = false; /** The button pressed once, that wants a second press. */ private sure = ''; private busy = false; private readonly stick = new Stick(); /** Where the locker room was opened from. */ private came: View = 'table'; /** Draws the man looked at again, in YOUR NINE. */ private regard = (): void => {};
+  private s!: Season; private view: View = 'table'; private since = 0; private picked = -1; /** The last man the arrows went over, by number. */ private seen = 0; /** In the locker room: the man from outside I am looking at, by number, and what I am about to pay for. */ private wanted = 0; private asked?: Deal; /** The market lies over my men. */ private stall = false; /** The button pressed once, that wants a second press. */ private sure = ''; private busy = false; private readonly stick = new Stick(); /** The man chosen is trading places: the next one pressed takes his, or gives him his own. */ private swapping = false; /** Where HONOURS was opened from. */ private came: View = 'table'; /** Draws the man looked at again. */ private regard = (): void => {};
   /** CHOOSE YOUR CLUB: the one looked at, and what BACK goes back to. */ private chosen: Club = 0; private before?: View; /** The season that has just ended, while its winter is shown. */ private past?: Season; /** The boy I am about to take, by number. */ private taken = 0; /** Of the two implants a man leaves, the second is on the pedestal. */ private second = false;
   /** Where the page of the file was opened from, and what it has to say. */ private from: View = 'table'; private heard = '';
   /** Which card of that page says it. */ private of: 'save' | 'open' = 'open';
@@ -64,7 +64,7 @@ export class Table {
   private get me(): Club { return ours(this.s); }
   /** The locker room before a single match against this club: the nine, the implants, the man without a club. No table, no wages, no tomorrow. */
   private single?: Club;
-  dress(s: Season, foe: Club): void { this.show(s, 'team', foe); }
+  dress(s: Season, foe: Club): void { this.show(s, 'locker', foe); }
   private home(): void { if (this.single !== undefined) { this.on.dressed(); return; } this.view = 'table'; this.draw(); }
   show(s: Season, view: View = 'table', single?: Club): void { this.single = single; this.stall = false; this.s = s; this.view = view === 'table' || view === 'winter' ? this.due(view) : view; this.taken = 0; this.told = false; this.did = undefined; this.busy = false; this.sure = ''; this.leave(); this.since = performance.now(); this.stick.arm(); this.draw(); $('season').scrollTop = 0; }
   /** What still waits for my word goes first: who takes the place, then who takes the implant. */
@@ -75,7 +75,7 @@ export class Table {
   lost(): void { this.single = undefined; this.view = 'lost'; this.busy = false; this.sure = ''; this.leave(); this.since = performance.now(); this.stick.arm(); this.draw(); $('season').scrollTop = 0; }
   /** Which club, before a new season. Nothing is written until START. */
   choose(before?: View): void { this.single = undefined; if (before === 'table' || before === 'calendar') this.chosen = this.me; this.before = before; this.view = 'choose'; this.busy = false; this.sure = ''; this.leave(); this.since = performance.now(); this.stick.arm(); this.draw(`c${this.chosen}`); $('season').scrollTop = 0; }
-  private leave(): void { this.picked = -1; this.seen = 0; this.wanted = 0; this.asked = undefined; }
+  private leave(): void { this.picked = -1; this.seen = 0; this.wanted = 0; this.asked = undefined; this.swapping = false; }
   /** The other matches are being played: nothing to press. */
   wait(): void { this.busy = true; $('season').dataset.busy = 'true'; $('season-acts').replaceChildren(el('p', 'PLAYING…', 'busy')); }
 
@@ -86,28 +86,30 @@ export class Table {
   private draw(focus?: string): void {
     if (focus !== this.sure) this.sure = '';
     // The league does not wait, not even for my men.
-    if ((this.view === 'table' || this.view === 'team' || this.view === 'locker') && called(this.s)) { this.view = 'case'; this.word = undefined; }
+    if ((this.view === 'table' || this.view === 'locker') && called(this.s)) { this.view = 'case'; this.word = undefined; }
     // A question about one of my men comes before the table, and before the trophies: he may not be leaving after all.
     if ((this.view === 'table' || this.view === 'gala') && asking(this.s)) { this.then = this.view; this.view = 'story'; this.word = undefined; }
     if (this.view !== 'table') this.told = false;
     const box = $('season'); box.dataset.view = this.view === 'terminal' ? 'locker' : this.view === 'case' ? 'story' : this.view; box.dataset.dark = String(this.view === 'terminal' || this.view === 'case'); box.dataset.busy = 'false'; $('season-body').replaceChildren(); $('season-acts').replaceChildren();
-    if (this.view === 'lost') this.gone(); else if (this.view === 'choose') this.clubs(); else if (this.view === 'file') this.file(); else if (this.view === 'table') this.table(); else if (this.view === 'calendar') this.calendar(); else if (this.view === 'honours') this.honours(); else if (this.view === 'winter') this.winters(); else if (this.view === 'gala') this.gala(); else if (this.view === 'relief') this.relief(waiting(this.s)!); else if (this.view === 'steel') this.steel(unclaimed(this.s)!); else if (this.view === 'story') this.story(asking(this.s)!); else if (this.view === 'case') this.league(called(this.s)!); else if (this.view === 'team') this.team(); else if (this.view === 'locker') this.locker(); else if (this.view === 'terminal') this.terminal(); else if (this.view === 'signed') this.signed(); else if (this.view === 'bill') this.paid(); else this.day();
+    if (this.view === 'lost') this.gone(); else if (this.view === 'choose') this.clubs(); else if (this.view === 'file') this.file(); else if (this.view === 'table') this.table(); else if (this.view === 'calendar') this.calendar(); else if (this.view === 'honours') this.honours(); else if (this.view === 'winter') this.winters(); else if (this.view === 'gala') this.gala(); else if (this.view === 'relief') this.relief(waiting(this.s)!); else if (this.view === 'steel') this.steel(unclaimed(this.s)!); else if (this.view === 'story') this.story(asking(this.s)!); else if (this.view === 'case') this.league(called(this.s)!); else if (this.view === 'locker') this.locker(); else if (this.view === 'terminal') this.terminal(); else if (this.view === 'signed') this.signed(); else if (this.view === 'bill') this.paid(); else this.day();
     if ((this.view === 'table' || this.view === 'calendar' || this.view === 'day') && this.on.unkept()) { const p = el('p', 'Your browser is not keeping this season. Close the page and it is gone. ', 'unkept'); p.append(this.filed('SAVE IT TO A FILE')); $('season-body').prepend(p); }
-    const l = this.items; l.forEach((b) => this.wire(b)); if (this.view === 'team' || (this.view === 'locker' && this.picked < 0 && !this.wanted)) focus ??= String(this.seen);
+    const l = this.items; l.forEach((b) => this.wire(b)); if (this.roaming) focus ??= String(this.seen);
     const to = (focus === undefined ? undefined : l.find((b) => b.dataset.key === focus)) ?? $(this.view === 'file' ? 'season' : 'season-acts').querySelector<HTMLElement>('.btn-primary:not([disabled])') ?? $('season-acts').querySelector<HTMLElement>('button:not([disabled])') ?? l[0]; if (to) this.mark(to, false);
   }
+  /** The desk follows the arrows: nobody is chosen yet, or the man chosen is looking for the one he trades with. */
+  private get roaming(): boolean { return this.view === 'locker' && !this.wanted && (this.picked < 0 || this.swapping); }
   private wire(b: HTMLElement): void { b.onpointermove = (e) => { if (e.pointerType === 'mouse') this.mark(b, false); }; b.onfocus = () => this.mark(b, false); }
   private mark(b: HTMLElement, sound = true): void {
     if (b.classList.contains('on')) return; this.items.forEach((o) => o.classList.toggle('on', o === b)); if (document.activeElement !== b) b.focus({ preventScroll: true });
     if (this.view === 'choose' && b.dataset.key?.startsWith('c')) { this.chosen = Number(b.dataset.key.slice(1)) as Club; this.regard(); if (sound) { b.scrollIntoView({ block: 'nearest' }); this.on.tick(); } return; }
-    const n = Number(b.dataset.key); if (sound && n) { this.seen = n; if (this.view === 'team') this.regard(); }
-    if (this.view === 'locker' && this.picked < 0 && !this.wanted && n) { this.seen = n; this.regard(); } if (sound) { b.scrollIntoView({ block: 'nearest' }); this.on.tick(); }
+    const n = Number(b.dataset.key); if (sound && n) this.seen = n;
+    if (this.roaming && n) { this.seen = n; this.regard(); } if (sound) { b.scrollIntoView({ block: 'nearest' }); this.on.tick(); }
   }
   /** `pills` are lit beside the title; strings become cyan pills, elements keep their own styling. */
   private title(text: string, line: string, ...pills: (string | HTMLElement)[]): void { const h = $('season-title'); h.textContent = text; for (const p of pills) h.append(' ', typeof p === 'string' ? el('span', p, 'pill') : p); $('season-line').textContent = line; }
-  /** Domestic quota pill with explicit minimum, shared by Season home and Locker Room. */
-  private quotaPill(have: number, min: number, title: string): HTMLElement {
-    const q = el('span', 'DOMESTIC QUOTA ', have < min ? 'pill alarm' : 'pill');
+  /** Local men against the least the league takes, on the table and in the locker room. */
+  private quotaPill(have: number, min: number, title: string, name = 'DOMESTIC QUOTA'): HTMLElement {
+    const q = el('span', `${name} `, have < min ? 'pill alarm' : 'pill');
     q.append(el('b', String(have)), el('small', ` (MIN ${min})`)); q.title = title; return q;
   }
   /** At the far end of the lintel. */
@@ -193,9 +195,10 @@ export class Table {
         ill.forEach(([k, l]) => { const li = el('li'); li.append(el('span', k), el('b', l.join(', '))); list.append(li); }); if (!ill.length) list.append(el('li', 'Everybody is fit to play.')); ward.append(el('h4', ill.length ? 'INJURY REPORT' : 'FULL SQUAD FIT'), list); alerts.append(theirs, ward); next.append(this.duel(nine), this.air(), alerts, this.faces(nine));
       }
       const quota = this.quotaPill(locals(s, this.me), QUOTA.twelve, `Local men among your twelve. The league asks for at least ${QUOTA.twelve}.`); $('season-line').append(...this.eyes()); this.end(this.purse(), quota);
-      const locker = this.button('LOCKER ROOM', () => { this.leave(); this.came = 'table'; this.view = 'locker'; this.draw(); }); if (s.under?.fresh) locker.append(el('small', 'Message waiting', 'purse dark')); else if (isOpen(s)) locker.append(el('small', 'Transfers open', 'purse'));
-      const pick = this.button('PICK THE NINE', () => { this.view = 'team'; this.draw(); }); if (worn.length) pick.append(el('small', `${worn.length} playing hurt`, 'hurt'));
-      $('season-acts').append(back, this.dates(), this.twice('simulate', 'SIMULATE', this.on.simulate), locker, pick, this.button('PLAY', this.on.play, 'btn-primary go'));
+      const locker = this.button('LOCKER ROOM', () => { this.leave(); this.stall = false; this.view = 'locker'; this.draw(); }), told: [string, string][] = [];
+      if (s.under?.fresh) told.push(['Message waiting', 'purse dark']); if (worn.length) told.push([`${worn.length} playing hurt`, 'hurt']); if (isOpen(s)) told.push(['Transfers open', 'purse']);
+      if (told.length) { const line = el('small', '', 'told'); told.forEach(([text, cls]) => line.append(el('span', text, cls))); locker.append(line); }
+      $('season-acts').append(back, this.dates(), this.twice('simulate', 'SIMULATE', this.on.simulate), locker, this.button('PLAY', this.on.play, 'btn-primary go'));
     } else $('season-acts').append(back, this.dates(), this.button('SEE THE RESULT', this.on.simulate), this.button('WATCH THE FINAL', this.on.watch, 'btn-primary go'));
   }
 
@@ -491,11 +494,12 @@ export class Table {
     $('season-acts').append(this.button('GO ON', () => { this.view = 'table'; this.draw(); }, 'btn-primary go'));
   }
 
-  /** The clinic, the implants and the man without a club. One press shows the bargain, the next one pays. */
+  /** The nine by the place they hold, the bench under them, and on the desk everything about one man: his place, the clinic, his implants, his points. The market is the other page. One press shows a bargain, the next one pays. */
   private locker(): void {
-    const s = this.s, all = crew(s, this.me), st = states(s, this.me), got = harvest(s), free = offer(s), sale = market(s), move = sale.find((q) => q.man.number === this.wanted), on = move?.man ?? (free?.number === this.wanted ? free : undefined), how: Deal = move ? 'transfer' : 'sign', foe = this.single ?? foeOf(s), have = s.purse[this.me], man = all.find((p) => p.number === this.picked), panel = this.plate('THE DESK', 'deal desk'), body = $('season-body'), acts = $('season-acts');
-    this.title('LOCKER ROOM', this.single !== undefined ? this.even() : `Next: ${isFinal(s) ? 'the final' : today(s)[0][0] !== this.me ? 'away' : 'at home'} against ${PLAYABLE[foe].short}. Wages: ${money(payroll(s, this.me))} a match.`);
-    const wait = el('b', '', 'plate due'), due = this.single === undefined ? all.reduce((n, p) => n + ready(s, p, got), 0) : 0; wait.append(many(due, 'POINT', 'POINTS'), el('span', ' TO PLACE')); this.end(this.purse(), ...(due ? [wait] : []), ...(this.single === undefined ? [this.quotaPill(locals(s, this.me), QUOTA.twelve, `Local men among your twelve. The league asks for at least ${QUOTA.twelve}.`)] : []));
+    const s = this.s, all = crew(s, this.me), st = states(s, this.me), got = harvest(s), free = offer(s), sale = market(s), move = sale.find((q) => q.man.number === this.wanted), on = move?.man ?? (free?.number === this.wanted ? free : undefined), how: Deal = move ? 'transfer' : 'sign', foe = this.single ?? foeOf(s), have = s.purse[this.me], nine = s.nine ?? propose(s, this.me), mate = (n: number) => all.find((p) => p.number === n)!, bench = all.filter((p) => !nine.includes(p.number)), chem = chemistry(s, this.me, nine), man = all.find((p) => p.number === this.picked), panel = this.plate('THE DESK', 'deal desk'), body = $('season-body'), acts = $('season-acts');
+    this.title('LOCKER ROOM', this.single !== undefined ? this.even() : `Next: ${isFinal(s) ? 'the final' : today(s)[0][0] !== this.me ? 'away' : 'at home'} against ${PLAYABLE[foe].short}. Wages: ${money(payroll(s, this.me))} a match.`, /* The rule that counts here: nine men to send out, or twelve to keep once somebody is bought. */ this.stall || on ? this.quotaPill(locals(s, this.me), QUOTA.twelve, `Local men among your twelve. The league asks for at least ${QUOTA.twelve}.`, 'SQUAD LOCAL') : this.quotaPill(locals(s, this.me, nine), needed(s, this.me), `Local men among your nine. The league asks for at least ${needed(s, this.me)}.`, 'NINE LOCAL'), this.chem(chem));
+    if (this.swapping && man) $('season-line').replaceChildren(el('b', nine.includes(man.number) ? `Who replaces ${man.name}?` : `Whose place does ${man.name} take?`, 'ask'));
+    const wait = el('b', '', 'plate due'), due = this.single === undefined ? all.reduce((n, p) => n + ready(s, p, got), 0) : 0; wait.append(many(due, 'POINT', 'POINTS'), el('span', ' TO PLACE')); this.end(this.purse(), ...(due ? [wait] : []));
     /** A man from outside, on a plate like those of my men. */
     const ware = (p: Member, club: Club, m?: { energy: number; miss: number }) => { const b = tint(small({ man: p, club, energy: m?.energy ?? 100, role: m ? `${p.role} · ${PLAYABLE[club].short}` : p.role, badge: m?.miss ? { text: `OUT ${m.miss}`, kind: 'bad' } : undefined, seen: false, picked: false, shut: false }), club); b.onclick = () => this.look(p.number); return b; };
     const marketHead = (label: string, price: number, extra?: string) => {
@@ -516,7 +520,7 @@ export class Table {
       else if (s.day < WINDOW[0] && this.single === undefined) shop.push(el('p', `The transfer window opens in ${many(WINDOW[0] - s.day, 'day', 'days')}.`, 'gone'));
     }
     if (isOpen(s)) shop.push(marketHead('TRANSFER WINDOW', PRICE.transfer, s.day === WINDOW[1] ? 'LAST DAY' : undefined), ...(sale.length ? sale.map((q) => ware(fitted(q.man), q.club, s.men[q.club][q.was])) : [el('p', 'You have bought them all.', 'gone')]));
-    const word = (n: number) => ({ fit: numb(s, this.me, all.find((p) => p.number === n)!.name) ? 'On Stims' : '', light: 'Light injury', grave: `Out, ${many(s.men[this.me][n].miss, 'match', 'matches')}`, forced: 'Plays hurt', banned: 'Suspended', over: 'Career over' })[st[n]], ask = this.asked, title = panel.firstElementChild!;
+    const word = (n: number) => ({ fit: numb(s, this.me, all.find((p) => p.number === n)!.name) ? 'On Stims' : '', light: nine.includes(n) ? 'Plays hurt' : 'Light injury', grave: `Out, ${many(s.men[this.me][n].miss, 'match', 'matches')}`, forced: 'Plays hurt', banned: 'Suspended', over: 'Career over' })[st[n]], ask = this.asked, title = panel.firstElementChild!;
     /** What one of mine has learned, and while he is the one chosen, where his points can go. */
     const grown = (p: Member): Grown => {
       const n = p.number, on = this.picked === n, stand = standing(s, p, got), after = (key: string) => { this.on.changed(); this.since = performance.now(); this.draw(key); };
@@ -524,15 +528,22 @@ export class Table {
       const all = on && ready(s, p, got) ? this.button('PLACE THEM FOR ME', () => { if (drill(s, this.me, n)) after(String(n)); }, 'btn-secondary') : undefined; if (all) all.dataset.key = 'drill'; return { ...stand, ...form(s, this.me, n), full: full(s, p), placed: s.grown?.[p.name!] ?? {}, put, all };
     };
     /** A man on the desk, mine or not, and what is being settled about him. */
-    const show = (p: Member, head = '', note = '', chips?: SmallBadge[]) => {
+    const show = (p: Member, head = '', note = '', chips?: SmallBadge[], against?: Member) => {
       const q = sale.find((v) => v.man === p), own = !q && p !== free, m = q ? s.men[q.club][q.was] : own ? s.men[this.me][p.number] : undefined, as = q ? fitted(p) : p, no = own && refusal(s, this.me, 'fit', p.number);
-      panel.replaceChildren(title, ...sheet({ man: as, club: q ? q.club : this.me, energy: m?.energy ?? 100, word: own ? word(p.number) : m?.miss ? `Out, ${many(m.miss, 'match', 'matches')}` : '', age: ageOf(s, p.name), against: own ? undefined : man, head, note, chips, bargain: !own, price: own && no !== 'done' ? (no === 'season' ? 'Next season' : `${PRICE.fit} CR`) : undefined, later: own ? this.ahead(p) : undefined, grown: own && this.single === undefined && !head ? grown(p) : undefined }));
+      panel.replaceChildren(title, ...sheet({ man: as, club: q ? q.club : this.me, energy: m?.energy ?? 100, word: own ? word(p.number) : m?.miss ? `Out, ${many(m.miss, 'match', 'matches')}` : '', age: ageOf(s, p.name), where: own ? (nine.includes(p.number) ? 'Starting' : 'Bench') : undefined, last: own && leaving(s, p) && !endOf(s, p.name), scars: own && !head ? scarsOf(s, p.name) : undefined, against: own ? against : man, head, note, chips, bargain: !own, still: !!against, price: own && no !== 'done' ? (no === 'season' ? 'Next season' : `${PRICE.fit} CR`) : undefined, later: own ? this.ahead(p) : undefined, grown: own && this.single === undefined && !head ? grown(p) : undefined }));
     };
     /** First press: what it costs and what is left. Second press: paid. */
     const pay = (deal: Deal, text: string, n: number, out?: number, done = '') => {
       const no = refusal(s, this.me, deal, n, out), b = this.button(no === 'done' ? done : ask === deal ? `SURE? PAY ${PRICE[deal]}` : `${text}, ${PRICE[deal]}`, () => { if (this.asked !== deal) { this.asked = deal; this.since = performance.now(); this.draw(deal); return; } if (buy(s, this.me, deal, n, out)) { this.on.changed(); if (out !== undefined) { this.leave(); this.picked = n; } this.asked = undefined; } this.since = performance.now(); this.draw(String(n)); }, ask === deal ? 'btn-primary sure' : 'btn-primary');
       b.dataset.key = deal; b.append(el('small', no ? (no === 'done' ? (deal === 'heal' ? 'Once for each injury' : deal === 'second' ? 'Both are in' : 'One for each man') : deal === 'second' && no !== 'season' ? later(s, this.me, man!)!.shut! : NO[no]) : `leaves ${money(have - PRICE[deal] + (deal === 'transfer' ? RESALE : 0))}`)); (b as HTMLButtonElement).disabled = !!no; acts.append(b);
     };
+    /** What a change of places between the man chosen and this one would do. Nothing for a man on the same side. */
+    const trade = (n: number) => {
+      if (!this.swapping || !man || n === man.number || nine.includes(n) === nine.includes(man.number)) return undefined;
+      const next = swapped(nine, man.number, n), can = allowed(s, this.me, next), few = !can && locals(s, this.me, next) < needed(s, this.me), d = chemistry(s, this.me, next) - chem, sign = d > 0 ? '+' : d < 0 ? '−' : '±', kind: SmallBadge['kind'] = d > 0 ? 'bond' : d < 0 ? 'bad' : 'info';
+      return { next, can, few, small: can ? { text: `CHEM ${sign}${Math.abs(d)}`, kind } : { text: few ? 'QUOTA' : 'NO SWAP', kind: 'bad' as const }, chip: can ? { text: `CHEM ${chem} → ${chem + d} (${sign}${Math.abs(d)})`, kind } : { text: few ? 'TOO FEW LOCAL MEN' : 'CANNOT SWAP', kind: 'bad' as const } };
+    };
+    const stuck = (n: number) => st[n] === 'grave' || st[n] === 'banned' || st[n] === 'over';
     if (on) {
       const there = locals(s, this.me) - (man && local(man, PLAYABLE[this.me]) ? 1 : 0) + (local(on, PLAYABLE[this.me]) ? 1 : 0);
       if (!man) show(on, 'WHO LEAVES?', move ? `He comes with his implant. Whoever leaves is sold for ${RESALE}. ${all[0].star ? 'The keeper stays' : `The keeper and ${all.find((p) => p.star)?.name ?? 'the star'} stay`}.` : `${on.name} takes his place. The keeper stays.`);
@@ -549,7 +560,15 @@ export class Table {
         show(on, `${on.name!.toUpperCase()} IN · ${man.name!.toUpperCase()} OUT`, `${man.name} is ${move ? `sold for ${RESALE}` : this.single !== undefined ? 'out for this match' : 'gone for good'}${worn(man).length ? ` with his ${worn(man).join(' and ')}` : ''}.${ask ? ' Nothing is ever paid back.' : ''}`, chips);
         pay(how, `${move ? 'BUY' : 'SIGN'} ${on.name!.toUpperCase()}`, on.number, man.number);
       }
+    } else if (man && this.swapping) {
+      this.regard = () => {
+        const p = mate(this.seen) ?? man, q = trade(p.number); if (!q) { show(p, p === man ? `WHO TRADES WITH ${man.name!.toUpperCase()}?` : 'ON THE SAME SIDE', nine.includes(man.number) ? 'Press a man on the bench.' : 'Press one of the nine.'); return; }
+        const [off, up] = nine.includes(man.number) ? [man, p] : [p, man]; show(p, `${up.name!.toUpperCase()} IN · ${off.name!.toUpperCase()} OUT`, stuck(p.number) ? `${p.name} cannot play the next match.` : q.can ? 'Press him to make the change. It costs nothing.' : '', [q.chip], man);
+      };
+      if (!mate(this.seen)) this.seen = man.number; this.regard();
+      const b = this.button('CANCEL SWAP', () => { this.swapping = false; this.draw('swap'); }); b.dataset.key = 'swap'; acts.append(b);
     } else if (man) {
+      const b = this.button(nine.includes(man.number) ? 'SWAP TO BENCH' : 'SEND IN', () => { this.asked = undefined; this.swapping = true; this.seen = standIn(s, this.me, nine, man.number) ?? man.number; this.draw(String(this.seen)); }); b.dataset.key = 'swap'; (b as HTMLButtonElement).disabled = stuck(man.number); acts.append(b);
       // The first one, then the second. A single match knows only the first.
       const m = s.men[this.me][man.number], fit = man.implant && this.single === undefined ? 'second' : 'fit';
       if (ask === 'heal') show(man, 'THE CLINIC', m.miss > 1 ? 'It takes one match off. The next one is still missed.' : 'Back for the next match, as good as new.');
@@ -558,15 +577,27 @@ export class Table {
       if (m.miss) pay('heal', 'HEAL', man.number, undefined, 'HEALED'); pay(fit, fit === 'second' ? 'SECOND IMPLANT' : 'IMPLANT', man.number, undefined, 'FITTED');
     } else {
       // Nobody chosen yet: the desk follows the arrows, over my men or over those for sale.
-      this.regard = () => { const p = [...all, ...goods].find((q) => q.number === this.seen); if (!p) return; const m = all.includes(p) && s.men[this.me][p.number]; show(p, '', !m ? 'Press him to take him.' : this.single === undefined && ready(s, p, got) ? 'Press him to place his points.' : m.miss && !m.healed ? 'Press him: the clinic takes one match off.' : p.implant ? (this.ahead(p)?.price ? 'Press him to fit his second implant.' : '') : this.single !== undefined ? 'Press him to fit his implant, for this match.' : refusal(s, this.me, 'fit', p.number) === 'season' ? '' : 'Press him to fit his implant.'); };
+      this.regard = () => { const p = [...all, ...goods].find((q) => q.number === this.seen); if (!p) return; const m = all.includes(p) && s.men[this.me][p.number]; show(p, '', !m ? 'Press him to take him.' : this.single === undefined && ready(s, p, got) ? 'Press him to place his points.' : m.miss && !m.healed ? 'Press him: the clinic takes one match off.' : p.implant ? (this.ahead(p)?.price ? 'Press him to swap him, or to fit his second implant.' : 'Press him to swap him.') : this.single !== undefined ? 'Press him to swap him, or to fit his implant for this match.' : refusal(s, this.me, 'fit', p.number) === 'season' ? 'Press him to swap him.' : 'Press him to swap him, or to fit his implant.'); };
       const here = this.stall && goods.length ? goods : all; if (!here.some((p) => p.number === this.seen)) this.seen = (here.find((p) => p.star) ?? here[0]).number; this.regard();
     }
     // Two pages on one plate: my men, and whoever is for sale.
-    const box = el('section', '', `panel-steel men twelve${this.stall ? ' stall' : ''}`), tabs = el('div', '', 'tabs'); tabs.setAttribute('role', 'tablist');
+    const box = el('section', '', `panel-steel men twelve${this.stall ? ' stall' : ''}`), bar = el('div', '', 'tabs'), tabs = el('div'); tabs.setAttribute('role', 'tablist'); bar.append(tabs);
     const tab = (text: string, market: boolean) => { const b = el('button', text), here = this.stall === market; b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', String(here)); b.dataset.key = market ? 'market' : 'men'; b.onclick = () => { if (this.busy || performance.now() - this.since < 300) return; this.on.press(); this.turn(market); }; return b; };
-    tabs.append(tab('YOUR MEN', false)); if (shop.length) { const b = tab('ON THE MARKET', true); if (goods.length) b.append(el('em', String(goods.length))); tabs.append(b); } box.append(tabs); if (this.stall) box.append(...shop); else box.append(...all.map((p, i) => { const b = small({ man: p, club: this.me, energy: s.men[this.me][p.number].energy, badge: this.statusBadge(p.number), seen: false, picked: this.picked === p.number, shut: false, points: this.single === undefined ? ready(s, p, got) : 0 }); b.onclick = () => { if (this.busy || performance.now() - this.since < 300) return; this.on.press(); this.asked = undefined; this.picked = this.picked === p.number ? -1 : p.number; this.draw(String(p.number)); }; (b as HTMLButtonElement).disabled = !!on && (!i || (!!move && !!p.star)); return b; }));
+    tabs.append(tab('YOUR NINE', false)); if (shop.length) { const b = tab('ON THE MARKET', true); if (goods.length) b.append(el('em', String(goods.length))); tabs.append(b); } box.append(bar); if (this.stall) box.append(...shop); else {
+      const reset = this.single !== undefined ? this.button('RESET', () => { this.leave(); this.s = this.on.anew(); this.draw(); }, 'reset') : this.button('PROPOSED NINE', () => { delete s.nine; this.leave(); this.on.changed(); this.draw(); }, 'reset'); if (!on && !this.swapping) { reset.dataset.key = 'reset'; bar.append(reset); }
+      const card = (p: Member) => {
+        const n = p.number, q = trade(n), b = small({ man: p, club: this.me, energy: s.men[this.me][n].energy, badge: stuck(n) ? this.statusBadge(n) : q?.small ?? this.statusBadge(n), seen: false, picked: this.picked === n, shut: this.swapping && this.picked !== n && !q?.can, points: this.single === undefined && !this.swapping ? ready(s, p, got) : 0 });
+        b.classList.toggle('spare', !nine.includes(n)); (b as HTMLButtonElement).disabled = !!on && (p === all[0] || (!!move && !!p.star));
+        b.onclick = () => {
+          if (this.busy || performance.now() - this.since < 300) return; this.on.press(); this.asked = undefined;
+          if (this.swapping && this.picked !== n) { this.seen = n; if (q?.can) { s.nine = q.next; this.picked = -1; this.swapping = false; this.on.changed(); } this.draw(String(n)); return; }
+          if (this.swapping) this.swapping = false; else this.picked = this.picked === n ? -1 : n; this.draw(String(n));
+        }; return b;
+      };
+      ROWS.forEach((r, i) => box.append(el('h4', r), ...nine.slice(i * 3, i * 3 + 3).map((n) => card(mate(n))))); box.append(el('h4', 'BENCH', 'bench'), ...bench.map(card));
+    }
     body.append(box, panel);
-    const leftActs: HTMLElement[] = [this.button(on ? 'CANCEL' : 'DONE', () => { if (on) this.turn(true, on.number); else this.out(); }, on ? 'btn-secondary' : 'btn-secondary back'), this.cards(all)];
+    const leftActs: HTMLElement[] = [this.button(on ? 'CANCEL' : 'DONE', () => { if (on) this.turn(true, on.number); else this.out(); }, on ? 'btn-secondary' : 'btn-secondary back'), this.cards([...nine.map(mate), ...bench])];
     if (s.under) { const b = this.button('TERMINAL', () => { this.leave(); if (s.under!.fresh) { this.greeted = true; delete s.under!.fresh; this.on.changed(); } else this.greeted = false; this.theirs = false; this.prey = -1; this.view = 'terminal'; this.draw(); }, 'btn-secondary crt'); if (s.under.fresh) b.append(el('small', '1 message')); leftActs.push(b); }
     acts.prepend(...leftActs);
   }
@@ -619,8 +650,9 @@ export class Table {
   }
   /** What stands between a man of mine and a second implant. */
   private ahead(p: Member): Later | undefined { return this.single !== undefined ? { word: 'Season only' } : later(this.s, this.me, p); }
-  /** Back from the locker room, to the same man when it was opened on him. */
-  private out(): void { const n = this.picked; this.leave(); this.stall = false; this.view = this.came; if (this.came === 'team' && n >= 0) this.seen = n; this.draw(); }
+  /** Out of the locker room: to the table, or to KICK OFF. */
+  private out(): void { this.leave(); this.stall = false; this.home(); }
+  private chem(now: number): HTMLElement { const e = el('span', 'TEAM CHEM ', 'pill'); e.append(el('b', String(now))); return e; }
   /** Opens the full Player Inspection dialog on the chosen man from any season screen. */
   private inspect(men: Member[], number?: number): void {
     this.did = undefined; const s = this.s, st = states(s, this.me), nine = s.nine ?? propose(s, this.me), WORDS: Record<State, string> = { fit: '', light: 'Light injury', grave: '', forced: 'Plays hurt, nobody left', banned: 'Suspended', over: 'Career over' }, list: Shown[] = men.map((p) => { const m = s.men[this.me][p.number]; return { man: p, club: this.me, energy: m.energy, later: this.ahead(p), state: st[p.number] === 'grave' ? `Out, ${many(m.miss, 'match', 'matches')}` : WORDS[st[p.number]], where: nine.includes(p.number) ? 'Starts the next match' : 'On the bench', post: nine.includes(p.number) ? 'Starter' : 'Bench' }; });
@@ -646,67 +678,7 @@ export class Table {
     if (p && numb(s, this.me, p.name)) return { text: 'STIMS', kind: 'warn' };
     return undefined;
   }
-  /** The nine by the place they hold, the bench under them, and beside them everything about the man looked at. */
-  private team(): void {
-    const s = this.s, st = states(s, this.me), nine = s.nine ?? propose(s, this.me), all = crew(s, this.me), others = all.filter((p) => !nine.includes(p.number)), old = this.picked, now = chemistry(s, this.me, nine), man = (n: number) => all.find((p) => p.number === n)!;
-    if (!man(this.seen)) this.seen = old >= 0 ? old : (nine.find((n) => man(n).star) ?? nine[0]);
-    const chemPill = el('span', 'TEAM CHEM ', 'pill'); chemPill.append(el('b', String(now)));
-    const localPill = this.quotaPill(locals(s, this.me, nine), needed(s, this.me), `Local men among your Starting Nine. The league asks for at least ${needed(s, this.me)}.`);
-    localPill.firstChild!.textContent = 'STARTING LOCAL ';
-    this.title('YOUR NINE', this.single !== undefined ? this.even() : 'Pick a man to inspect, press twice or SWAP TO BENCH to trade places.', chemPill, localPill);
-    const line = $('season-line');
-    if (old >= 0) line.replaceChildren(el('b', nine.includes(old) ? `Who replaces ${man(old).name}?` : `Whose place does ${man(old).name} take?`, 'ask'));
-    this.end(this.purse());
-    const word = (n: number) => { const m = s.men[this.me][n], on = nine.includes(n); return { fit: numb(s, this.me, man(n).name) ? 'On Stims' : '', light: on ? 'Plays hurt' : 'Light injury', grave: `Out, ${many(m.miss, 'match', 'matches')}`, forced: 'Plays hurt', banned: 'Suspended', over: 'Career over' }[st[n]]; };
-    const swapInfo = (n: number): { ok: boolean; badge?: SmallBadge; detail?: { text: string; kind: 'bond' | 'bad' | 'info' } } => {
-      const on = nine.includes(n), next = old >= 0 && old !== n && nine.includes(old) !== on ? this.swapped(nine, old, n) : undefined;
-      if (!next) return { ok: false };
-      const ok = allowed(s, this.me, next);
-      if (st[n] === 'grave' || st[n] === 'banned' || st[n] === 'over') return { ok: false };
-      if (!ok) {
-        const quota = locals(s, this.me, next) < needed(s, this.me);
-        return { ok: false, badge: { text: quota ? 'QUOTA' : 'NO SWAP', kind: 'bad' }, detail: { text: quota ? 'TOO FEW LOCAL MEN' : 'CANNOT SWAP', kind: 'bad' } };
-      }
-      const after = chemistry(s, this.me, next), d = after - now, sign = d > 0 ? '+' : d < 0 ? '−' : '±';
-      const kind: 'bond' | 'bad' | 'info' = d > 0 ? 'bond' : d < 0 ? 'bad' : 'info';
-      return { ok: true, badge: { text: `CHEM ${sign}${Math.abs(d)}`, kind }, detail: { text: `CHEM ${now} → ${after} (${sign}${Math.abs(d)})`, kind } };
-    };
-    const card = (n: number) => {
-      const sw = swapInfo(n), badge = sw.badge ?? this.statusBadge(n);
-      const b = small({ man: man(n), club: this.me, energy: s.men[this.me][n].energy, badge, seen: this.seen === n, picked: old === n, shut: old >= 0 && old !== n && !sw.ok });
-      b.onclick = () => { if (this.busy || performance.now() - this.since < 300) return; this.on.press(); this.pick(n, nine); }; return b;
-    };
-    const a = this.plate('STARTING NINE', 'nine'), z = this.plate('BENCH / SUBS', 'rest'), detail = el('section', '', 'panel-steel desk team-desk'), acts = $('season-acts');
-    ROWS.forEach((r, i) => a.append(el('h4', r), ...nine.slice(i * 3, i * 3 + 3).map(card))); z.append(...others.map((p) => card(p.number))); $('season-body').append(a, z, detail);
-    const swap = this.button('', () => { if (this.picked >= 0) { this.picked = -1; this.draw('swap'); } else this.arm(this.seen, nine); }, 'btn-secondary'); swap.dataset.key = 'swap';
-    /** The arrows go over a man: only what is about him is drawn again. */
-    this.regard = () => {
-      const p = man(this.seen), n = p.number, on = nine.includes(n), sw = swapInfo(n), next = this.ahead(p), equip = (price: number) => { const b = this.button(`EQUIP ${price}`, () => this.clinic(n), 'equip'); this.wire(b); b.dataset.key = 'equip'; return b; }; document.querySelectorAll<HTMLElement>('#season .player-card-mini').forEach((b) => b.classList.toggle('seen', b.dataset.key === String(n)));
-      detail.replaceChildren(...large({ man: p, club: this.me, energy: s.men[this.me][n].energy, word: word(n) === 'Plays hurt' ? 'Plays hurt' : word(n), scars: scarsOf(s, p.name), where: `${on ? 'Starting' : 'Bench'}${sold(s, p.name) ? ' · Sold' : ''}`, age: ageOf(s, p.name), last: leaving(s, p) && !endOf(s, p.name) && !sold(s, p.name), against: this.picked >= 0 ? man(this.picked) : undefined, swapNote: sw.detail, fit: () => (refusal(s, this.me, 'fit', n) === 'season' ? 'Next season' : equip(PRICE.fit)), later: next?.price ? { ...next, price: equip(PRICE.second) } : next }));
-      swap.textContent = this.picked >= 0 ? 'CANCEL SWAP' : on ? 'SWAP TO BENCH' : 'SEND IN'; (swap as HTMLButtonElement).disabled = this.picked < 0 && (st[n] === 'grave' || st[n] === 'banned' || st[n] === 'over');
-    }; this.regard();
-    acts.append(swap, this.button('CYBER-CLINIC', () => this.clinic(this.seen), 'btn-secondary'), this.single !== undefined ? this.button('RESET', () => { this.leave(); this.s = this.on.anew(); this.draw(); }, 'btn-secondary') : this.button('PROPOSED NINE', () => { delete s.nine; this.picked = -1; this.on.changed(); this.draw(); }, 'btn-secondary'), this.cards([...nine.map(man), ...others]), this.button('DONE', () => { this.leave(); this.home(); }, 'btn-primary'));
-  }
   private even(): string { return `For this match only. What you spend, ${PLAYABLE[this.single!].short} spend too.`; }
-  private swapped(nine: number[], a: number, b: number): number[] { const [off, on] = nine.includes(a) ? [a, b] : [b, a]; return nine.map((q) => (q === off ? on : q)); }
-  /** The locker room, open on this man. DONE comes back here. */
-  private clinic(n: number): void { this.leave(); this.stall = false; this.picked = n; this.came = 'team'; this.view = 'locker'; this.draw(String(n)); }
-  /** He is the one to change. On to whoever does it best: same trade first, then the freshest. */
-  private arm(n: number, nine: number[]): void {
-    const s = this.s, all = crew(s, this.me), st = states(s, this.me), role = all.find((p) => p.number === n)!.role; if (st[n] === 'grave' || st[n] === 'banned' || st[n] === 'over') return; this.picked = n;
-    const to = all.filter((p) => nine.includes(p.number) !== nine.includes(n) && allowed(s, this.me, this.swapped(nine, n, p.number))).sort((p, q) => Number(q.role === role) - Number(p.role === role) || (s.men[this.me][q.number].energy - s.men[this.me][p.number].energy) * (nine.includes(n) ? 1 : -1))[0];
-    if (to) this.seen = to.number; this.draw(String(to?.number ?? n));
-  }
-  /** One press shows a man, a second one changes him. The arrows have already shown him. */
-  private pick(n: number, nine: number[]): void {
-    const old = this.picked;
-    if (old < 0) { if (this.seen === n) { this.arm(n, nine); return; } this.seen = n; }
-    else if (old === n) this.picked = -1;
-    else if (nine.includes(old) === nine.includes(n)) this.seen = n;
-    else { const next = this.swapped(nine, old, n); this.seen = n; if (allowed(this.s, this.me, next)) { this.picked = -1; this.seen = nine.includes(n) ? old : n; this.s.nine = next; this.on.changed(); } }
-    this.draw(String(this.seen));
-  }
-
   /** What an injury comes to, scar and all. */
   private after(day: number, name: string, grave: boolean): string {
     const q = this.s.scars?.find((v) => v.name === name && v.day === day && v.year === (this.s.year ?? 0)); return q?.ended ? 'His career is over.' : `${grave ? 'Misses two matches' : 'Misses one match, or plays hurt'}${q ? `, and keeps a bad ${q.place}` : ''}.`;
@@ -827,7 +799,7 @@ export class Table {
   act(a: Action): void {
     if (this.busy) return; const l = this.items.filter((b) => b.getClientRects().length > 0), c = l.find((b) => b.classList.contains('on')); if (!l.length) return;
     if (a === 'ok' && c) { c.click(); return; }
-    if (a === 'back') { if (this.sure) { const k = this.sure; this.on.press(); this.sure = ''; this.draw(k); } else if (this.told) { this.on.press(); this.told = false; this.draw('details'); } else if (this.view === 'table' || this.view === 'lost' || this.view === 'relief' || this.view === 'steel' || this.view === 'story' || this.view === 'case') this.on.leave(); else if (this.view === 'gala') { this.on.press(); this.view = 'table'; this.draw(); } else if (this.view === 'winter') { this.on.press(); this.past = undefined; this.view = 'table'; this.draw(); } else if (this.view === 'choose') { this.on.press(); this.undo(); } else if (this.view === 'file') { this.on.press(); this.unfile(); } else if (this.view === 'marks') { this.on.press(); this.view = 'day'; this.draw('day'); } else if (this.view === 'honours') { this.on.press(); this.view = this.came; this.came = 'table'; this.draw(); } else { this.on.press(); if (this.view === 'locker' && !this.asked && (this.wanted || this.stall)) { this.turn(!!this.wanted, this.wanted); return; } if (this.view === 'locker' && this.came === 'team' && !this.asked) { this.out(); return; } if (this.view === 'locker' && (this.asked || this.picked >= 0)) { const k = String(this.picked); if (this.asked) this.asked = undefined; else this.leave(); this.draw(k); return; } if (this.view === 'team' && this.picked >= 0) { this.seen = this.picked; this.picked = -1; this.draw(); return; } if (this.view === 'locker') { this.out(); return; } this.leave(); this.home(); } return; }
+    if (a === 'back') { if (this.sure) { const k = this.sure; this.on.press(); this.sure = ''; this.draw(k); } else if (this.told) { this.on.press(); this.told = false; this.draw('details'); } else if (this.view === 'table' || this.view === 'lost' || this.view === 'relief' || this.view === 'steel' || this.view === 'story' || this.view === 'case') this.on.leave(); else if (this.view === 'gala') { this.on.press(); this.view = 'table'; this.draw(); } else if (this.view === 'winter') { this.on.press(); this.past = undefined; this.view = 'table'; this.draw(); } else if (this.view === 'choose') { this.on.press(); this.undo(); } else if (this.view === 'file') { this.on.press(); this.unfile(); } else if (this.view === 'marks') { this.on.press(); this.view = 'day'; this.draw('day'); } else if (this.view === 'honours') { this.on.press(); this.view = this.came; this.came = 'table'; this.draw(); } else { this.on.press(); if (this.view === 'locker' && !this.asked && (this.wanted || this.stall)) { this.turn(!!this.wanted, this.wanted); return; } if (this.view === 'locker' && this.swapping) { this.swapping = false; this.draw(String(this.picked)); return; } if (this.view === 'locker' && (this.asked || this.picked >= 0)) { const k = String(this.picked); if (this.asked) this.asked = undefined; else this.leave(); this.draw(k); return; } if (this.view === 'locker') { this.out(); return; } this.leave(); this.home(); } return; }
     // A phone that was turned may have left out the button chosen: the first press only lights one that can be seen.
     if (!c) { this.mark(l.find((b) => b.matches('#season-acts .btn-primary')) ?? l[0]); return; } if (a === 'ok') return;
     const flat = a === 'left' || a === 'right', bar = $('season-acts'), at = new Map<HTMLElement, Box>(l.map((b) => [b, b.getBoundingClientRect()])), of = (inside: boolean) => l.filter((b) => bar.contains(b) === inside).map((b) => at.get(b)!), by = below(of(false), of(true));

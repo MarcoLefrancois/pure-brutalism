@@ -1,14 +1,13 @@
 import { IMPLANTS, SECOND, STRONG, total, type Attributes, type Member, type Role } from '../core/squads';
-import { RATINGS } from '../core/ratings';
 import { bare, perks } from '../core/gear';
 import { SEASONED, costOf, standing, type Standing } from '../core/growth';
-import { PRICE, refusal } from '../core/purse';
+import { PRICE, crew, refusal } from '../core/purse';
 import { PLACES, SCAR, type Scar } from '../core/scars';
-import { CLUBS, type Club, type Season } from '../core/season';
+import { CLUBS, allowed, states, type Club, type Season } from '../core/season';
 import { MOST, read } from './card';
-import { LINES, face, pictured } from './versus';
+import { face, pictured } from './versus';
 
-/** The pieces of YOUR NINE: a small card for each man, one large card for the man looked at. Drawn here, decided in season.ts. */
+/** The pieces of the locker room: a small card for each man, and the desk for one of them. Drawn here, decided in season.ts. */
 const el = (tag: string, text = '', cls = '') => { const e = document.createElement(tag); e.textContent = text; if (cls) e.className = cls; return e; };
 export const SLOTS = ['Neural', 'Core', 'Limbs'] as const;
 export type Slot = (typeof SLOTS)[number];
@@ -17,6 +16,13 @@ export const PLACE: Record<Role, Slot> = { Goalkeeper: 'Limbs', Tank: 'Core', En
 export const AFTER: Record<Role, Slot> = { Goalkeeper: 'Neural', Tank: 'Limbs', Enforcer: 'Limbs', Disruptor: 'Neural', Playmaker: 'Limbs', Striker: 'Neural' };
 /** The nine by the place they hold, which is not always their trade. */
 export const ROWS = ['DEFENSE', 'MIDFIELD', 'ATTACK'] as const;
+/** The nine after two men trade places, whichever of them is on the floor. */
+export function swapped(nine: number[], a: number, b: number): number[] { const [off, on] = nine.includes(a) ? [a, b] : [b, a]; return nine.map((q) => (q === off ? on : q)); }
+/** Who trades places with him best: same trade first, then the freshest to come in, or the most tired to go out. Nobody when no change is allowed. */
+export function standIn(s: Season, c: Club, nine: number[], n: number): number | undefined {
+  const all = crew(s, c), st = states(s, c), role = all.find((p) => p.number === n)?.role, starts = nine.includes(n); if (st[n] === 'grave' || st[n] === 'banned' || st[n] === 'over') return undefined;
+  return all.filter((p) => nine.includes(p.number) !== starts && allowed(s, c, swapped(nine, n, p.number))).sort((p, q) => Number(q.role === role) - Number(p.role === role) || (s.men[c][q.number].energy - s.men[c][p.number].energy) * (starts ? 1 : -1))[0]?.number;
+}
 export const fuel = (energy: number): 'low' | 'tired' | 'fresh' => (energy < 40 ? 'low' : energy < 70 ? 'tired' : 'fresh');
 
 /** What he wears, the first one first. */
@@ -45,44 +51,6 @@ export function small(q: Small): HTMLElement {
   b.append(portrait(p, q.club), el('b', `${p.number} ${p.name}`), el('strong', String(q.energy)), sub, left, dots);
   if (q.points) { const n = el('i', String(q.points), 'points'); n.setAttribute('role', 'img'); n.setAttribute('aria-label', `${q.points} ${q.points === 1 ? 'point' : 'points'} to place`); b.append(n); }
   b.classList.toggle('seen', q.seen); b.classList.toggle('shut', q.shut); b.dataset.key = String(p.number); b.setAttribute('aria-pressed', String(q.picked)); return b;
-}
-
-export interface Large { man: Member; club: number; energy: number; word?: string; where: string; age?: number; /** He leaves when this season ends. */ last?: boolean; scars?: Scar[]; /** The man he would replace, or who would replace him: his numbers are set against his. */ against?: Member; /** Chemistry preview during a swap. */ swapNote?: { text: string; kind: 'bond' | 'bad' | 'info' }; /** The way to the clinic, when he has no implant yet. */ fit: () => HTMLElement | string; /** What stands between him and the second one. */ later?: Later }
-export function large(q: Large): HTMLElement[] {
-  const { man: p, against } = q, rival = against && against.number !== p.number ? against : undefined;
-  const head = el('h3', rival ? 'SWAP COMPARISON' : 'PLAYER DOSSIER');
-  const top = el('div', '', 'top'), who = el('div'), energy = el('div', '', 'energy'), left = gauge(q.energy);
-  left.dataset.state = fuel(q.energy); energy.append(el('b', 'ENERGY'), el('strong', String(q.energy)), left);
-  const stateText = q.word ? `${q.where} · ${q.word}` : `${q.where} · Ready`;
-  who.append(el('h4', `#${p.number} ${p.name}`), el('p', [p.role, p.from, q.age && `Age ${q.age}${q.last ? ' · Last season' : ''}`].filter(Boolean).join(' • ')), el('b', `[ ${stateText} ]`, q.word ? 'state bad' : 'state'), energy);
-  top.append(portrait(p, q.club), who);
-
-  const extra: HTMLElement[] = [];
-  if (rival) {
-    const vs = el('div', '', 'versus-bar');
-    const vsWho = el('span');
-    vsWho.append(el('b', `VS #${rival.number} ${rival.name!.toUpperCase()}`), el('small', ` · ${rival.role}`));
-    vs.append(vsWho);
-    if (q.swapNote) vs.append(el('em', q.swapNote.text, `mini-tag ${q.swapNote.kind}`));
-    extra.push(vs);
-  } else {
-    const bio = LINES[p.name ?? ''] ?? RATINGS[p.name ?? '']?.[1] ?? '';
-    if (bio) extra.push(el('p', bio, 'bio-line'));
-    extra.push(...carved(q.scars ?? []));
-  }
-
-  const stats = el('div', '', `numbers${rival ? ' comparing' : ''}`), { rows, says } = read(p, rival ?? p);
-  for (const r of rows) {
-    const d = el('div', '', r.gap > 0 ? 'more' : r.gap < 0 ? 'less' : ''), bar = gauge(r.value, MOST);
-    if (rival && r.gap) bar.style.setProperty('--was', `${Math.min(100, ((r.value - r.gap) / MOST) * 100)}%`);
-    d.append(el('b', r.key), el('small', r.name), el('strong', String(r.value)), el('em', r.gap ? `${r.gap > 0 ? '+' : '−'}${Math.abs(r.gap)}` : ''), bar);
-    stats.append(d);
-  }
-  const note = el('p', rival ? `Amber marks show ${rival.name}'s numbers.` : says, 'says');
-  const clinic = el('div', '', 'clinic');
-  const action = p.implant ? undefined : q.fit();
-  clinic.append(el('h5', 'CYBER-CLINIC IMPLANT SLOTS'), ...socket(p, action, q.later));
-  return [head, top, ...extra, stats, note, clinic];
 }
 
 /** What the second place waits for. `shut`: the one reason why not yet. `price`: what it costs, once nothing else is missing, or the way to pay it. */
@@ -119,13 +87,13 @@ function school(q: Grown): HTMLElement {
   const box = el('div', '', 'school'), cell = (text: string, v: string, cls = '') => { const d = el('div', '', cls); d.append(el('span', text), el('strong', v)); return d; };
   box.append(cell('Points to place', String(q.free), q.free ? 'some' : ''), cell('Next point in', shown(q.next)), cell('Experience', shown(q.total))); if (q.full) box.append(el('p', 'As good as he can be before he is 24. His points wait for him.')); else if (q.all) box.append(q.all); return box;
 }
-export interface Sheet { man: Member; club: number; energy: number; word?: string; age?: number; /** His numbers are set against those of this man, or of his trade. */ against?: Member; /** What is being settled about him, or a word of help when there is no `head`. */ head?: string; note?: string; /** Compact impact chips shown under a transfer or signing summary. */ chips?: SmallBadge[]; /** One man against another: many words. */ bargain?: boolean; /** What his implant costs, while he has none. */ price?: string; /** What stands between him and the second one. */ later?: Later; grown?: Grown }
+export interface Sheet { man: Member; club: number; energy: number; word?: string; /** On the floor or on the bench, for a man of mine. */ where?: string; age?: number; /** He leaves when this season ends. */ last?: boolean; scars?: Scar[]; /** Two of my men trading places: no implant is being settled. */ still?: boolean; /** His numbers are set against those of this man, or of his trade. */ against?: Member; /** What is being settled about him, or a word of help when there is no `head`. */ head?: string; note?: string; /** Compact impact chips shown under a transfer or signing summary. */ chips?: SmallBadge[]; /** One man against another: many words. */ bargain?: boolean; /** What his implant costs, while he has none. */ price?: string; /** What stands between him and the second one. */ later?: Later; grown?: Grown }
 /** THE DESK: everything about one man, on the sheet between him and the money. */
 export function sheet(q: Sheet): HTMLElement[] {
   const { man: p } = q, rival = q.against && q.against.number !== p.number ? q.against : undefined, g = q.grown, own = bare(p);
   const top = el('div', '', 'top'), who = el('div'), energy = el('div', '', 'energy'), left = gauge(q.energy), stats = el('div', '', `numbers${rival ? ' comparing' : ''}${g ? ' split' : ''}`), clinic = el('div', '', 'clinic'), { rows, says } = read(p, rival ?? p);
   left.dataset.state = fuel(q.energy); energy.append(el('b', 'ENERGY'), el('strong', String(q.energy)), left);
-  who.append(el('h4', `#${p.number} ${p.name}`), el('p', [p.role, p.from, q.age && `Age ${q.age}`].filter(Boolean).join(' • ')), el('b', `[ ${q.word || 'Ready'} ]`, q.word ? 'state bad' : 'state'), energy); top.append(portrait(p, q.club), who);
+  who.append(el('h4', `#${p.number} ${p.name}`), el('p', [p.role, p.from, q.age && `Age ${q.age}${q.last ? ' · Last season' : ''}`].filter(Boolean).join(' • ')), el('b', `[ ${[q.where, q.word || 'Ready'].filter(Boolean).join(' · ')} ]`, q.word ? 'state bad' : 'state'), energy); top.append(portrait(p, q.club), who);
   if (g && (g.last ?? g.season) !== undefined) who.insertBefore(el('p', [g.last !== undefined && `Last match ${g.last.toFixed(1)}`, g.season !== undefined && `This season ${g.season.toFixed(1)}`].filter(Boolean).join(' • '), 'form'), who.children[2]);
   for (const r of rows) {
     if (g) {
@@ -149,5 +117,5 @@ export function sheet(q: Sheet): HTMLElement[] {
     }
   } else if (q.note) rest.append(el('span', q.note));
   clinic.append(el('h5', q.bargain ? (p.implant ? 'IMPLANT INCLUDED' : 'HIS IMPLANT SLOT') : 'CYBER-CLINIC IMPLANT SLOTS'), ...socket(p, q.price, q.later));
-  return [top, ...(g && !q.head ? [school(g)] : []), stats, rest, ...(q.head ? [deal] : []), clinic];
+  return [top, ...carved(q.scars ?? []), ...(g && !q.head ? [school(g)] : []), stats, rest, ...(q.head ? [deal] : []), ...(q.still ? [] : [clinic])];
 }
