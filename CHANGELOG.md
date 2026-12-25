@@ -6,6 +6,13 @@ What a player can notice, the newest version first. The game reads this file: WH
 - Five lines at most per version, 110 characters at most per line, so that a version fits on a phone.
 - Versions up to 0.4.5 were numbered afterwards, on 2026-12-23: several publications of the same hours share one.
 
+## 0.6.32 · 2026-12-24 · Marks, points, second implants
+- After a match, YOUR MEN gives each man a mark out of ten: 6 is an ordinary evening for his trade.
+- Marks bring experience, and experience brings points that you place yourself in the Locker Room.
+- From the second season on, a man who knows enough can wear a second implant, for 1,200 credits.
+- When a man leaves with two implants, you choose the one that stays, and who wears it.
+- Young men learn from what they play, no longer over the winter. The season you are playing goes on.
+
 ## 0.6.31 · 2026-12-24 · Smooth under the thumb
 - On an Android phone, the picture no longer freezes for an instant each time a thumb lands on a button.
 - Matches there run much closer to 60 images a second: the game was skipping images the phone could draw.
