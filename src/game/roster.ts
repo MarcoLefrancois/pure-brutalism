@@ -90,15 +90,28 @@ export function socket(p: Member, price?: string | HTMLElement, all = false): HT
   return [...SLOTS.filter((v) => all || v === PLACE[p.role]).map((v) => { if (v === PLACE[p.role]) return hole; const d = el('div', '', 'socket shut'); d.append(el('b', `[ ${v} ]`), el('small', 'Not his trade')); return d; }), gear];
 }
 
-export interface Sheet { man: Member; club: number; energy: number; word?: string; age?: number; /** His numbers are set against those of this man, or of his trade. */ against?: Member; /** What is being settled about him, or a word of help when there is no `head`. */ head?: string; note?: string; /** One man against another: many words. */ bargain?: boolean; /** What his implant costs, while he has none. */ price?: string }
+export interface Sheet { man: Member; club: number; energy: number; word?: string; age?: number; /** His numbers are set against those of this man, or of his trade. */ against?: Member; /** What is being settled about him, or a word of help when there is no `head`. */ head?: string; note?: string; /** Compact impact chips shown under a transfer or signing summary. */ chips?: SmallBadge[]; /** One man against another: many words. */ bargain?: boolean; /** What his implant costs, while he has none. */ price?: string }
 /** THE DESK: everything about one man, on the sheet between him and the money. */
 export function sheet(q: Sheet): HTMLElement[] {
-  const { man: p } = q, top = el('div', '', 'top'), who = el('div'), energy = el('div', '', 'energy'), left = gauge(q.energy), stats = el('div', '', 'numbers'), clinic = el('div', '', 'clinic'), { rows, says } = read(p, q.against ?? p);
+  const { man: p } = q, rival = q.against && q.against.number !== p.number ? q.against : undefined;
+  const top = el('div', '', 'top'), who = el('div'), energy = el('div', '', 'energy'), left = gauge(q.energy), stats = el('div', '', `numbers${rival ? ' comparing' : ''}`), clinic = el('div', '', 'clinic'), { rows, says } = read(p, rival ?? p);
   left.dataset.state = fuel(q.energy); energy.append(el('b', 'ENERGY'), el('strong', String(q.energy)), left);
   who.append(el('h4', `#${p.number} ${p.name}`), el('p', [p.role, p.from, q.age && `Age ${q.age}`].filter(Boolean).join(' • ')), el('b', `[ ${q.word || 'Ready'} ]`, q.word ? 'state bad' : 'state'), energy); top.append(portrait(p, q.club), who);
   for (const r of rows) {
-    const d = el('div', '', r.gap > 0 ? 'more' : r.gap < 0 ? 'less' : ''); d.append(el('b', r.key), el('small', r.name), el('strong', String(r.value)), el('em', r.gap ? `${r.gap > 0 ? '+' : '−'}${Math.abs(r.gap)}` : ''), gauge(r.value, MOST)); stats.append(d);
+    const d = el('div', '', r.gap > 0 ? 'more' : r.gap < 0 ? 'less' : ''), bar = gauge(r.value, MOST);
+    if (rival && r.gap) bar.style.setProperty('--was', `${Math.min(100, ((r.value - r.gap) / MOST) * 100)}%`);
+    d.append(el('b', r.key), el('small', r.name), el('strong', String(r.value)), el('em', r.gap ? `${r.gap > 0 ? '+' : '−'}${Math.abs(r.gap)}` : ''), bar);
+    stats.append(d);
   }
-  const deal = el('div', '', `note${q.bargain ? ' bargain' : ''}`), rest = el('p', says, 'says'); if (q.head) deal.append(el('b', q.head), el('p', q.note)); else if (q.note) rest.append(el('span', q.note));
-  clinic.append(el('h5', 'CYBER-CLINIC IMPLANT SLOTS'), ...socket(p, q.price, true)); return [top, stats, rest, ...(q.head ? [deal] : []), clinic];
+  const deal = el('div', '', `note${q.bargain ? ' bargain' : ''}`), rest = el('p', rival ? `Amber marks show ${rival.name}'s numbers.` : says, 'says');
+  if (q.head) {
+    deal.append(el('b', q.head), el('p', q.note));
+    if (q.chips?.length) {
+      const row = el('div', '', 'deal-chips');
+      q.chips.forEach((c) => row.append(el('em', c.text, `mini-tag ${c.kind}`)));
+      deal.append(row);
+    }
+  } else if (q.note) rest.append(el('span', q.note));
+  clinic.append(el('h5', q.bargain ? (p.implant ? 'IMPLANT INCLUDED' : 'HIS IMPLANT SLOT') : 'CYBER-CLINIC IMPLANT SLOTS'), ...socket(p, q.price, true));
+  return [top, stats, rest, ...(q.head ? [deal] : []), clinic];
 }

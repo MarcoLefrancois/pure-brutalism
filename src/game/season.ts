@@ -488,16 +488,30 @@ export class Table {
     this.title('LOCKER ROOM', this.single !== undefined ? this.even() : `Next: ${isFinal(s) ? 'the final' : today(s)[0][0] !== this.me ? 'away' : 'at home'} against ${CLUBS[foe].short}. Wages: ${money(payroll(s, this.me))} a match.`);
     this.end(this.purse(), ...(this.single === undefined ? [this.quotaPill(locals(s, this.me), QUOTA.twelve, `Local men among your twelve. The league asks for at least ${QUOTA.twelve}.`)] : []));
     /** A man from outside, on a plate like those of my men. */
-    const ware = (p: Member, club: Club, m?: { energy: number; miss: number }) => { const b = tint(small({ man: p, club, energy: m?.energy ?? 100, word: m?.miss ? `Out, ${many(m.miss, 'match', 'matches')}` : '', role: m ? `${p.role}, ${CLUBS[club].short}` : p.role, seen: false, picked: false, shut: false }), club); b.onclick = () => this.look(p.number); return b; };
+    const ware = (p: Member, club: Club, m?: { energy: number; miss: number }) => { const b = tint(small({ man: p, club, energy: m?.energy ?? 100, role: m ? `${p.role} · ${CLUBS[club].short}` : p.role, badge: m?.miss ? { text: `OUT ${m.miss}`, kind: 'bad' } : undefined, seen: false, picked: false, shut: false }), club); b.onclick = () => this.look(p.number); return b; };
+    const marketHead = (label: string, price: number, extra?: string) => {
+      const h = el('h4', '', 'market-head');
+      h.append(el('span', label), el('em', `${money(price)} CR`, 'price-tag'));
+      if (extra) h.append(el('em', extra, 'mini-tag warn'));
+      return h;
+    };
     const goods = [...(free ? [free] : []), ...sale.map((q) => q.man)], shop: HTMLElement[] = [];
-    if (free) shop.push(el('h4', `FREE AGENT: ${money(PRICE.sign)}`), ware(free, this.me), el('p', `Fresh, and better than most.${!isFinal(s) && this.single === undefined ? ` Pass, and ${CLUBS[foe].short} may sign him.` : ''}`, 'gone'));
-    else { const b = s.buys.find((q) => q.deal === 'sign' && q.day === s.day), last = b && FREE.find((p) => p.number === b.number)!; if (b && last) shop.push(el('p', `${last.name} has signed with ${b.club !== this.me ? CLUBS[b.club].short : 'you'}. Nobody else today.`, 'gone')); else if (s.day < WINDOW[0] && this.single === undefined) shop.push(el('p', `The transfer window opens in ${many(WINDOW[0] - s.day, 'day', 'days')}.`, 'gone')); }
-    if (isOpen(s)) shop.push(el('h4', `TRANSFER WINDOW${s.day === WINDOW[1] ? ', LAST DAY' : ''}: ${money(PRICE.transfer)} EACH`), ...(sale.length ? sale.map((q) => ware(fitted(q.man), q.club, s.men[q.club][q.was])) : [el('p', 'You have bought them all.', 'gone')]));
+    if (free) {
+      const warn = !isFinal(s) && this.single === undefined ? ` Pass, and ${CLUBS[foe].short} may sign him.` : '';
+      const note = el('div', '', 'market-note');
+      note.append(el('b', 'FREE AGENT ON THE WIRE'), el('p', `Fresh, and better than most.${warn}`));
+      shop.push(marketHead('FREE AGENT', PRICE.sign), ware(free, this.me), note);
+    } else {
+      const b = s.buys.find((q) => q.deal === 'sign' && q.day === s.day), last = b && FREE.find((p) => p.number === b.number)!;
+      if (b && last) shop.push(el('p', `${last.name} has signed with ${b.club !== this.me ? CLUBS[b.club].short : 'you'}. Nobody else today.`, 'gone'));
+      else if (s.day < WINDOW[0] && this.single === undefined) shop.push(el('p', `The transfer window opens in ${many(WINDOW[0] - s.day, 'day', 'days')}.`, 'gone'));
+    }
+    if (isOpen(s)) shop.push(marketHead('TRANSFER WINDOW', PRICE.transfer, s.day === WINDOW[1] ? 'LAST DAY' : undefined), ...(sale.length ? sale.map((q) => ware(fitted(q.man), q.club, s.men[q.club][q.was])) : [el('p', 'You have bought them all.', 'gone')]));
     const word = (n: number) => ({ fit: numb(s, this.me, all.find((p) => p.number === n)!.name) ? 'On Stims' : '', light: 'Light injury', grave: `Out, ${many(s.men[this.me][n].miss, 'match', 'matches')}`, forced: 'Plays hurt', banned: 'Suspended', over: 'Career over' })[st[n]], ask = this.asked, title = panel.firstElementChild!;
     /** A man on the desk, mine or not, and what is being settled about him. */
-    const show = (p: Member, head = '', note = '') => {
+    const show = (p: Member, head = '', note = '', chips?: SmallBadge[]) => {
       const q = sale.find((v) => v.man === p), own = !q && p !== free, m = q ? s.men[q.club][q.was] : own ? s.men[this.me][p.number] : undefined, as = q ? fitted(p) : p, no = own && refusal(s, this.me, 'fit', p.number);
-      panel.replaceChildren(title, ...sheet({ man: as, club: q ? q.club : this.me, energy: m?.energy ?? 100, word: own ? word(p.number) : m?.miss ? `Out, ${many(m.miss, 'match', 'matches')}` : '', age: ageOf(s, p.name), against: own ? undefined : man, head, note, bargain: !own, price: own && no !== 'done' ? `${PRICE.fit} CR` : undefined }));
+      panel.replaceChildren(title, ...sheet({ man: as, club: q ? q.club : this.me, energy: m?.energy ?? 100, word: own ? word(p.number) : m?.miss ? `Out, ${many(m.miss, 'match', 'matches')}` : '', age: ageOf(s, p.name), against: own ? undefined : man, head, note, chips, bargain: !own, price: own && no !== 'done' ? `${PRICE.fit} CR` : undefined }));
     };
     /** First press: what it costs and what is left. Second press: paid. */
     const pay = (deal: Deal, text: string, n: number, out?: number, done = '') => {
@@ -507,7 +521,19 @@ export class Table {
     if (on) {
       const there = locals(s, this.me) - (man && local(man, CLUBS[this.me]) ? 1 : 0) + (local(on, CLUBS[this.me]) ? 1 : 0);
       if (!man) show(on, 'WHO LEAVES?', move ? `He comes with his implant. Whoever leaves is sold for ${RESALE}. ${all[0].star ? 'The keeper stays' : `The keeper and ${all.find((p) => p.star)?.name ?? 'the star'} stay`}.` : `${on.name} takes his place. The keeper stays.`);
-      else { show(on, `${on.name!.toUpperCase()} IN, ${man.name!.toUpperCase()} OUT`, `${man.name} is ${move ? `sold for ${RESALE}` : this.single !== undefined ? 'out for this match' : 'gone for good'}${man.implant ? `, and his ${man.implant} with him` : ''}. Team Chemistry: ${side(s, this.me, s.nine).chemistry} now${there < QUOTA.twelve ? '' : `, ${chemistryAfter(s, this.me, on.number, man.number, how)} with ${on.name}`}. Local men: ${there}, at least ${QUOTA.twelve}.${this.single !== undefined ? '' : ` Wages: ${wage(s, move ? fitted(on) : on)} a match, against ${wage(s, man)}. ${ask ? 'Nothing is ever paid back.' : ''}`}`.trim()); pay(how, `${move ? 'BUY' : 'SIGN'} ${on.name!.toUpperCase()}`, on.number, man.number); }
+      else {
+        const chemNow = side(s, this.me, s.nine).chemistry ?? 0, chemNext = there < QUOTA.twelve ? chemNow : chemistryAfter(s, this.me, on.number, man.number, how), dChem = chemNext - chemNow;
+        const chips: SmallBadge[] = [];
+        if (there >= QUOTA.twelve) chips.push({ text: `CHEM ${chemNow} → ${chemNext} (${dChem > 0 ? '+' : dChem < 0 ? '−' : '±'}${Math.abs(dChem)})`, kind: dChem > 0 ? 'bond' : dChem < 0 ? 'bad' : 'info' });
+        chips.push({ text: `LOCAL ${there}/${QUOTA.twelve}`, kind: there < QUOTA.twelve ? 'bad' : 'info' });
+        if (this.single === undefined) {
+          const wIn = wage(s, move ? fitted(on) : on), wOut = wage(s, man);
+          chips.push({ text: `WAGES ${wIn} VS ${wOut}`, kind: wIn > wOut ? 'warn' : wIn < wOut ? 'bond' : 'info' });
+        }
+        if (move) chips.push({ text: `+${RESALE} RESALE`, kind: 'bond' });
+        show(on, `${on.name!.toUpperCase()} IN · ${man.name!.toUpperCase()} OUT`, `${man.name} is ${move ? `sold for ${RESALE}` : this.single !== undefined ? 'out for this match' : 'gone for good'}${man.implant ? ` with his ${man.implant}` : ''}.${ask ? ' Nothing is ever paid back.' : ''}`, chips);
+        pay(how, `${move ? 'BUY' : 'SIGN'} ${on.name!.toUpperCase()}`, on.number, man.number);
+      }
     } else if (man) {
       const m = s.men[this.me][man.number];
       if (ask === 'heal') show(man, 'THE CLINIC', m.miss > 1 ? 'It takes one match off. The next one is still missed.' : 'Back for the next match, as good as new.');
@@ -522,9 +548,11 @@ export class Table {
     // Two pages on one plate: my men, and whoever is for sale.
     const box = el('section', '', `panel-steel men twelve${this.stall ? ' stall' : ''}`), tabs = el('div', '', 'tabs'); tabs.setAttribute('role', 'tablist');
     const tab = (text: string, market: boolean) => { const b = el('button', text), here = this.stall === market; b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', String(here)); b.dataset.key = market ? 'market' : 'men'; b.onclick = () => { if (this.busy || performance.now() - this.since < 300) return; this.on.press(); this.turn(market); }; return b; };
-    tabs.append(tab('YOUR MEN', false)); if (shop.length) { const b = tab('ON THE MARKET', true); if (goods.length) b.append(el('em', String(goods.length))); tabs.append(b); } box.append(tabs); if (this.stall) box.append(...shop); else box.append(...all.map((p, i) => { const b = small({ man: p, club: this.me, energy: s.men[this.me][p.number].energy, word: word(p.number), seen: false, picked: this.picked === p.number, shut: false }); b.onclick = () => { if (this.busy || performance.now() - this.since < 300) return; this.on.press(); this.asked = undefined; this.picked = this.picked === p.number ? -1 : p.number; this.draw(String(p.number)); }; (b as HTMLButtonElement).disabled = !!on && (!i || (!!move && !!p.star)); return b; }));
-    body.append(box, panel); const done = this.button(on ? 'CANCEL' : 'DONE', () => { if (on) this.turn(true, on.number); else this.out(); }, on || acts.childElementCount ? 'btn-secondary' : 'btn-primary'); acts.prepend(this.cards(all), done);
-    if (s.under) { const b = this.button('TERMINAL', () => { this.leave(); if (s.under!.fresh) { this.greeted = true; delete s.under!.fresh; this.on.changed(); } else this.greeted = false; this.theirs = false; this.prey = -1; this.view = 'terminal'; this.draw(); }, 'btn-secondary crt'); if (s.under.fresh) b.append(el('small', '1 message')); acts.prepend(b); }
+    tabs.append(tab('YOUR MEN', false)); if (shop.length) { const b = tab('ON THE MARKET', true); if (goods.length) b.append(el('em', String(goods.length))); tabs.append(b); } box.append(tabs); if (this.stall) box.append(...shop); else box.append(...all.map((p, i) => { const b = small({ man: p, club: this.me, energy: s.men[this.me][p.number].energy, badge: this.statusBadge(p.number), seen: false, picked: this.picked === p.number, shut: false }); b.onclick = () => { if (this.busy || performance.now() - this.since < 300) return; this.on.press(); this.asked = undefined; this.picked = this.picked === p.number ? -1 : p.number; this.draw(String(p.number)); }; (b as HTMLButtonElement).disabled = !!on && (!i || (!!move && !!p.star)); return b; }));
+    body.append(box, panel);
+    const leftActs: HTMLElement[] = [this.button(on ? 'CANCEL' : 'DONE', () => { if (on) this.turn(true, on.number); else this.out(); }, on ? 'btn-secondary' : 'btn-secondary back'), this.cards(all)];
+    if (s.under) { const b = this.button('TERMINAL', () => { this.leave(); if (s.under!.fresh) { this.greeted = true; delete s.under!.fresh; this.on.changed(); } else this.greeted = false; this.theirs = false; this.prey = -1; this.view = 'terminal'; this.draw(); }, 'btn-secondary crt'); if (s.under.fresh) b.append(el('small', '1 message')); leftActs.push(b); }
+    acts.prepend(...leftActs);
   }
   /** Just let in: their message is still on the screen. */
   private greeted = false;
@@ -589,6 +617,16 @@ export class Table {
   private look(n: number): void { if (this.busy || performance.now() - this.since < 300) return; this.on.press(); this.leave(); this.stall = false; this.wanted = n; this.draw(String(crew(this.s, this.me).find((p, i) => i > 0 && !p.star)!.number)); }
   /** The other page of the plate. Whatever was being settled is dropped. `n`: the man to stop on. */
   private turn(market: boolean, n = 0): void { this.leave(); this.stall = market; this.seen = n; this.since = performance.now(); this.draw(); }
+  /** Compact status badge kept beside a man's role on roster tiles. */
+  private statusBadge(n: number): SmallBadge | undefined {
+    const s = this.s, st = states(s, this.me), m = s.men[this.me][n], p = crew(s, this.me).find((q) => q.number === n);
+    if (st[n] === 'over') return { text: 'OVER', kind: 'bad' };
+    if (st[n] === 'banned') return { text: 'BANNED', kind: 'bad' };
+    if (st[n] === 'grave') return { text: `OUT ${m.miss}`, kind: 'bad' };
+    if (st[n] === 'light' || st[n] === 'forced') return { text: 'HURT', kind: 'hurt' };
+    if (p && numb(s, this.me, p.name)) return { text: 'STIMS', kind: 'warn' };
+    return undefined;
+  }
   /** The nine by the place they hold, the bench under them, and beside them everything about the man looked at. */
   private team(): void {
     const s = this.s, st = states(s, this.me), nine = s.nine ?? propose(s, this.me), all = crew(s, this.me), others = all.filter((p) => !nine.includes(p.number)), old = this.picked, now = chemistry(s, this.me, nine), man = (n: number) => all.find((p) => p.number === n)!;
@@ -601,15 +639,6 @@ export class Table {
     if (old >= 0) line.replaceChildren(el('b', nine.includes(old) ? `Who replaces ${man(old).name}?` : `Whose place does ${man(old).name} take?`, 'ask'));
     this.end(this.purse());
     const word = (n: number) => { const m = s.men[this.me][n], on = nine.includes(n); return { fit: numb(s, this.me, man(n).name) ? 'On Stims' : '', light: on ? 'Plays hurt' : 'Light injury', grave: `Out, ${many(m.miss, 'match', 'matches')}`, forced: 'Plays hurt', banned: 'Suspended', over: 'Career over' }[st[n]]; };
-    const statusBadge = (n: number): SmallBadge | undefined => {
-      const m = s.men[this.me][n];
-      if (st[n] === 'over') return { text: 'OVER', kind: 'bad' };
-      if (st[n] === 'banned') return { text: 'BANNED', kind: 'bad' };
-      if (st[n] === 'grave') return { text: `OUT ${m.miss}`, kind: 'bad' };
-      if (st[n] === 'light' || st[n] === 'forced') return { text: 'HURT', kind: 'hurt' };
-      if (numb(s, this.me, man(n).name)) return { text: 'STIMS', kind: 'warn' };
-      return undefined;
-    };
     const swapInfo = (n: number): { ok: boolean; badge?: SmallBadge; detail?: { text: string; kind: 'bond' | 'bad' | 'info' } } => {
       const on = nine.includes(n), next = old >= 0 && old !== n && nine.includes(old) !== on ? this.swapped(nine, old, n) : undefined;
       if (!next) return { ok: false };
@@ -624,7 +653,7 @@ export class Table {
       return { ok: true, badge: { text: `CHEM ${sign}${Math.abs(d)}`, kind }, detail: { text: `CHEM ${now} → ${after} (${sign}${Math.abs(d)})`, kind } };
     };
     const card = (n: number) => {
-      const sw = swapInfo(n), badge = sw.badge ?? statusBadge(n);
+      const sw = swapInfo(n), badge = sw.badge ?? this.statusBadge(n);
       const b = small({ man: man(n), club: this.me, energy: s.men[this.me][n].energy, badge, seen: this.seen === n, picked: old === n, shut: old >= 0 && old !== n && !sw.ok });
       b.onclick = () => { if (this.busy || performance.now() - this.since < 300) return; this.on.press(); this.pick(n, nine); }; return b;
     };

@@ -6,6 +6,11 @@ What a player can notice, the newest version first. The game reads this file: WH
 - Five lines at most per version, 110 characters at most per line, so that a version fits on a phone.
 - Versions up to 0.4.5 were numbered afterwards, on 2026-12-23: several publications of the same hours share one.
 
+## 0.6.30 · 2026-12-24 · Sharper locker room
+- Locker Room tiles keep every man's role beside compact status badges and never clip on narrower screens.
+- Transfers on The Desk show amber comparison ticks, chemistry/quota/wage chips and structured market cards.
+- DONE stays anchored on the left beside PLAYER CARDS while clinic and transfer actions stay on the right.
+
 ## 0.6.29 · 2026-12-24 · Every season desk in steel
 - Honours joins the steel season layout with season ledger, Hall of Fame plaques and trophy entry marks.
 - Blood Feud press screen shows the rival portrait, injury log, atmosphere panel and colour-coded tone cards.
