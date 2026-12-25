@@ -6,6 +6,13 @@ What a player can notice, the newest version first. The game reads this file: WH
 - Five lines at most per version, 110 characters at most per line, so that a version fits on a phone.
 - Versions up to 0.4.5 were numbered afterwards, on 2026-12-23: several publications of the same hours share one.
 
+## 0.6.37 · 2026-12-25 · New sounds
+- Passes, shots, lobs, tackles and saves have new sounds: a harder throw is louder, a heavy man passes lower.
+- A siren answers every goal and ends each period, with its own voice in each of the six arenas.
+- Breakers, pylons, overloads, the post and the wall have new sounds too. Footsteps are silent in a match.
+- The crowd is now made of voices: quiet between the actions, loud on a goal, a big hit or a save.
+- The title screen plays a song, The Cascade. SETTINGS has a Music volume of its own; 0 turns it off.
+
 ## 0.6.36 · 2026-12-25 · Learn the drop
 - TRAINING has a fifth drill, The drop: find the right moment, choose who gets the ball, then win a duel.
 - After each press, it tells you how early or how late you were, in hundredths of a second.
