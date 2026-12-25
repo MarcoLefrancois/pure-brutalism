@@ -1,5 +1,5 @@
 import { ALL, ours, type Club, type Season } from './season';
-import { STRONG, total, type Attributes, type Member } from './squads';
+import { SECOND, STRONG, total, type Attributes, type Member } from './squads';
 import { RATINGS } from './ratings';
 import { crew } from './purse';
 import { AGES } from './years';
@@ -30,8 +30,10 @@ export const gearOf = (s: Pick<Season, 'gear'>, c: Club, number: number): Gear |
 export function inherited(p: Member, g: Gear): Member { const attr = { ...p.attr }, legacy = g.from.map((w) => w.name), glory = g.from.filter((w) => w.cup).map((w) => w.name); for (const [k, v] of Object.entries(perks(legacy, p.role, glory)) as [keyof Attributes, number][]) attr[k] += v; return { ...p, attr, legacy, ...(glory.length && { glory }) }; }
 
 /** His eight numbers without what he wears. */
-export function bare(p: Member): Attributes { const attr = { ...p.attr }; if (!p.implant) return attr; const { gain, loss } = total(p); for (const d of [gain, loss, perks(p.legacy ?? [], p.role, p.glory)]) for (const [k, v] of Object.entries(d) as [keyof Attributes, number][]) attr[k] -= v; return attr; }
+export function bare(p: Member): Attributes { const attr = { ...p.attr }, worn = (l: { gain: Partial<Attributes>; loss: Partial<Attributes> }) => [l.gain, l.loss]; for (const d of [...(p.implant ? [...worn(total(p)), perks(p.legacy ?? [], p.role, p.glory)] : []), ...(p.second ? worn(SECOND[p.role]) : [])]) for (const [k, v] of Object.entries(d) as [keyof Attributes, number][]) attr[k] -= v; return attr; }
 
+/** It came to him this winter, from a man who played his last season just before. */
+export const handed = (s: Season, c: Club, number: number): boolean => gearOf(s, c, number)?.from.at(-1)?.year === (s.year ?? 0) - 1;
 /** A man leaves with an implant on: the boy in his place holds it until somebody says otherwise. */
 export function leave(n: Season, c: Club, p: Member, boy: number): void {
   if (!p.implant) return; const g = gearOf(n, c, p.number), from = [...(g?.from ?? []), { name: p.name!, year: n.year! - 1, ...(fulfilled(n, p.name) && { cup: true as const }) }].slice(-LEGACY.names);

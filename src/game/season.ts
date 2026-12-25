@@ -36,7 +36,7 @@ function turning(r: Result): string {
 }
 const money = (n: number) => n.toLocaleString('en-US'), many = (n: number, one: string, more: string) => `${n} ${n === 1 ? one : more}`;
 const PAID: Record<Line[0], (n: number) => string> = { door: () => 'Gate', goal: (n) => many(n, 'goal', 'goals'), hurt: (n) => many(n, 'man carried off', 'men carried off'), late: () => 'Decided in the last 30 seconds', win: () => 'Win', promise: () => 'Promise kept', rivalry: () => 'Rivalry Night', heel: () => 'They came to see you lose', coins: (n) => `${many(n, 'coin', 'coins')} picked up`, wages: (n) => `Wages, ${n} men` };
-const NO: Record<Refusal, string> = { money: 'Not enough credits', done: '', needless: 'Not hurt', keeper: 'The keeper stays', gone: 'Not available', hero: 'The crowd would riot', quota: 'Too few local men', over: 'His career is over', late: 'No time before this match', watched: 'The league took his' };
+const NO: Record<Refusal, string> = { money: 'Not enough credits', done: '', needless: 'Not hurt', keeper: 'The keeper stays', gone: 'Not available', hero: 'The crowd would riot', quota: 'Too few local men', over: 'His career is over', late: 'No time before this match', watched: 'The league took his', first: 'First implant first', season: 'One implant a season for each man', green: 'He has not seen enough' };
 const NEVER: Record<No, string> = { banned: 'Suspended', keeper: 'Nobody touches a keeper', nobody: 'You have no man for that', local: 'He is from here', fresh: 'Nothing wrong with him', money: 'Not enough credits', bare: 'He wears no implant', done: 'Once for each man', today: 'One deal before each match', over: 'His career is over' };
 /** The implants that have a picture in `public/relics`. */
 const PAINTED = new Set(['Kinetic Pauldrons']);

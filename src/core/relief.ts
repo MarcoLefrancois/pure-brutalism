@@ -55,7 +55,7 @@ export function relieve(s: Season, n: Season): void {
     leave(n, c, p, a.number); n.buys = n.buys.filter((q) => q.club !== c || q.number !== p.number);
     n.relief = [...(n.relief ?? []), { year: n.year!, club: c, slot, out: p.name!, number: a.number, other: b.number, tops: [draw(), draw()], ...(c === me && { open: true as const }) }];
   }
-  prune(n); for (const c of ALL) { const here = new Set(crew(n, c).map((p) => p.number)); n.buys = n.buys.filter((q) => q.club !== c || q.deal !== 'fit' || here.has(q.number)); }
+  prune(n); for (const c of ALL) { const here = new Set(crew(n, c).map((p) => p.number)); n.buys = n.buys.filter((q) => q.club !== c || (q.deal !== 'fit' && q.deal !== 'second') || here.has(q.number)); }
 }
 /** The first place of my club still waiting for my word. */
 export const waiting = (s: Season): Relief | undefined => s.relief?.find((r) => r.open);

@@ -3,7 +3,7 @@ import { RATINGS } from './ratings';
 /** Attributes and roles from the archetype sheet. 70 is neutral: it reproduces the feel validated in The Hit. */
 export type Role = 'Goalkeeper' | 'Tank' | 'Enforcer' | 'Disruptor' | 'Playmaker' | 'Striker';
 export interface Attributes { AGR: number; ATT: number; DEF: number; SPD: number; THR: number; POW: number; STA: number; INT: number }
-export interface Member { role: Role; number: number; name?: string; home: [number, number]; attr: Attributes; /** The club's name on the poster. */ star?: boolean; /** Carried off last time, and playing anyway. */ hurt?: boolean; /** What the matches before have left him, 100 when absent. */ energy?: number; /** Paid for in the locker room. His attributes already count it. */ implant?: string; /** That implant runs past what the league allows. */ proto?: true; /** Where he comes from is what his papers say. */ papers?: true; /** Who wore that implant before him, the first of them first. */ legacy?: string[]; /** Those of them who had stayed for a cup, and won it. */ glory?: string[]; /** Where he comes from. */ from?: string }
+export interface Member { role: Role; number: number; name?: string; home: [number, number]; attr: Attributes; /** The club's name on the poster. */ star?: boolean; /** Carried off last time, and playing anyway. */ hurt?: boolean; /** What the matches before have left him, 100 when absent. */ energy?: number; /** Paid for in the locker room. His attributes already count it. */ implant?: string; /** The one that comes after it, a season later at the soonest. They count it too. */ second?: string; /** That implant runs past what the league allows. */ proto?: true; /** Where he comes from is what his papers say. */ papers?: true; /** Who wore that implant before him, the first of them first. */ legacy?: string[]; /** Those of them who had stayed for a cup, and won it. */ glory?: string[]; /** Where he comes from. */ from?: string }
 /** What a club's Starting Nine has that no other has. */
 export type Synergy = 'Pack Mentality' | 'Heavy Impact' | 'Iron Grip' | 'Overdrive' | 'Glass Cannon' | 'Bunker Down';
 /** How a club plays, whoever wears the shirt. The AI reads it, the rules never do: nobody runs, shoots or hits any better for it.
@@ -87,6 +87,15 @@ export const IMPLANTS: Record<Role, Implant> = {
   Playmaker: { name: 'Neural Predictor', gain: { INT: 14, SPD: 12 }, loss: { DEF: -6 }, says: 'Reads the ball sooner and gets there first. Easier to hurt.' },
   Striker: { name: 'Reflex Boosters', gain: { SPD: 10, POW: 12 }, loss: { DEF: -8 }, says: 'Faster, and harder to stop. Easier to hurt.' },
 };
+/** What comes after it, for a man who has lived enough. Each goes where the first one is not. Nobody ever doubles it, and nobody takes it back. */
+export const SECOND: Record<Role, Implant> = {
+  Goalkeeper: { name: 'Impact Visor', gain: { INT: 18 }, loss: { THR: -8 }, says: 'Sees the shot sooner. Throws shorter.' },
+  Tank: { name: 'Shock Gauntlets', gain: { ATT: 16, AGR: 8 }, loss: { STA: -10 }, says: 'Holds hard passes and hits harder. Out of breath sooner.' },
+  Enforcer: { name: 'Shock Gauntlets', gain: { DEF: 14, SPD: 10 }, loss: { STA: -10 }, says: 'Faster, and harder to hurt. Out of breath sooner.' },
+  Disruptor: { name: 'Neural Predictor', gain: { INT: 14, SPD: 12 }, loss: { DEF: -6 }, says: 'Reads the ball sooner and gets there first. Easier to hurt.' },
+  Playmaker: { name: 'Mag-Grip Gloves', gain: { ATT: 20, DEF: 10 }, loss: { POW: -8 }, says: 'Holds hard passes, and keeps the ball when he is hit. Hits softer.' },
+  Striker: { name: 'Curve Stabilizers', gain: { THR: 12, INT: 10 }, loss: { STA: -10 }, says: 'Throws harder and reads the ball sooner. Out of breath sooner.' },
+};
 /** What the implant of his trade does to him, once. */
 export const effect = (p: Pick<Member, 'role'>): Pick<Implant, 'gain' | 'loss'> => IMPLANTS[p.role];
 /** What the one he wears does to him, all told. */
@@ -94,6 +103,8 @@ export function total(p: Pick<Member, 'role' | 'proto'>): Pick<Implant, 'gain' |
 export function fitted(p: Member): Member {
   const { name, gain, loss } = IMPLANTS[p.role], attr = { ...p.attr }; for (const d of [gain, loss]) for (const [k, v] of Object.entries(d)) attr[k as keyof Attributes] += v; return { ...p, attr, implant: name };
 }
+/** The man with his second one on, over whatever else he wears. */
+export function doubled(p: Member): Member { const { name, gain, loss } = SECOND[p.role], attr = { ...p.attr }; for (const d of [gain, loss]) for (const [k, v] of Object.entries(d)) attr[k as keyof Attributes] = Math.max(1, attr[k as keyof Attributes] + v); return { ...p, attr, second: name }; }
 /** Men without a club, one for every match of mine. Each is better than most at his own trade. */
 export const EDGE = 10;
 export const STRONG: Record<Role, [keyof Attributes, keyof Attributes]> = { Goalkeeper: ['DEF', 'INT'], Tank: ['POW', 'DEF'], Enforcer: ['POW', 'AGR'], Disruptor: ['ATT', 'DEF'], Playmaker: ['THR', 'INT'], Striker: ['SPD', 'THR'] };
