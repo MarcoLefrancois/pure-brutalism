@@ -6,6 +6,12 @@ What a player can notice, the newest version first. The game reads this file: WH
 - Five lines at most per version, 110 characters at most per line, so that a version fits on a phone.
 - Versions up to 0.4.5 were numbered afterwards, on 2026-12-23: several publications of the same hours share one.
 
+## 0.6.34 · 2026-12-25 · The drop
+- Every kickoff is now a duel: one man from each club, at the same distance from the ball.
+- Press Shoot when the ring closes on its mark: the closest man wins the ball and sends it where he aims.
+- One press each: too early strikes thin air, and a dead heat drops the ball loose between the two.
+- No club starts with an advantage any more: each one is first on the ball about half the time.
+
 ## 0.6.33 · 2026-12-24 · Hurt men, whole trades
 - The trade of a man who is hurt reads whole beside his badge, in the Locker Room and in Your Nine.
 - On phones and laptops, the implants of a man who is hurt stand beside his energy gauge.

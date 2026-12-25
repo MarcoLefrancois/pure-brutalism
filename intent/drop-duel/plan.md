@@ -1,5 +1,5 @@
 # Plan: a real duel at the drop
-Status: accepted by Marco, 2026-12-24 ("Short plan, then I code"). He judges the gesture by playing it, before anything goes online.
+Status: accepted by Marco, 2026-12-24 ("Short plan, then I code"). Shown the duel ready to play, Marco answered "It's good" on 2026-12-25 and asked for the version to be prepared locally. Going online waits for their word.
 
 ## Why
 Marco, 2026-12-24: "at the restarts there is no jump ball, no duel to take the ball, is that normal?", then "it is always the same team that starts with the advantage of the ball".
@@ -47,5 +47,5 @@ Matches between simulated clubs, 1,350 before and 1,260 after.
 
 - Pairs of clubs: from 1-100 % before to 47-52 % after. Goals per match unchanged (4.62). 13 % of the drops are loose. When a man wins it, his club has the ball 99 % of the time.
 - The drop is fair, the clubs are not: the gap in wins is wider than before. That belongs to the balance of the clubs, the next piece of work, and is not touched here.
-- Not measured: how often a person wins the drop at each level. `drop` in `skill.ts` is a first guess (24, 15 and 9 ticks at worst), to be set once Marco has played.
-- Set aside: a drill in Training; the version in `CHANGELOG.md`, given at the merge.
+- Not measured: how often a person wins the drop at each level. `drop` in `skill.ts` stays at its first guess (24, 15 and 9 ticks at worst): Marco asked for no change.
+- Set aside: a drill in Training; the balance of the clubs. The version is 0.6.34, because 0.6.33 went online from another branch first.
