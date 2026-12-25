@@ -4,7 +4,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { TAKES } from '../src/game/foundry';
 import { LOOPS, ONCE } from '../src/game/samples';
 
-const DIR = 'public/sounds/', loops: string[] = Object.values(LOOPS), files = [...loops, ...Object.values(ONCE).flat()], songs = [...loops, ...ONCE.drums, ...ONCE.goalOurs, ...ONCE.buzzer, ...ONCE.second];
+const DIR = 'public/sounds/', loops: string[] = Object.values(LOOPS), files = [...loops, ...Object.values(ONCE).flat()], songs = [...loops, ...ONCE.drums, ...ONCE.siren, ...ONCE.second];
 const wav = (name: string) => { const b = readFileSync(DIR + name), at = b.indexOf('data', 12, 'latin1'), n = b.readUInt32LE(at + 4) / 2; return { rate: b.readUInt32LE(24) as number, channels: b.readUInt16LE(22) as number, x: Float32Array.from({ length: n }, (_, i) => b.readInt16LE(at + 8 + i * 2) / 32768) }; };
 
 describe('sounds made from the songs of the game', () => {

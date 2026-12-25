@@ -8,4 +8,4 @@ export const LOOPS = { calm: 'crowd-calm.wav', lively: 'crowd-lively.wav', found
 export type Loop = keyof typeof LOOPS;
 /** What plays once, one file for each take: the drums of the stand, the throws (`throws.py`), the goals and the clock (`goals.py`). */
 export const ONCE = { drums: ['drums-1.mp3', 'drums-2.mp3'], sweep: ['sweep-1.wav', 'sweep-2.wav', 'sweep-3.wav'], magnet: ['magnet-1.wav', 'magnet-2.wav', 'magnet-3.wav'], launch: ['launch-1.wav'], loft: ['loft-1.wav'],
-  goalOurs: ['goal-ours.mp3'], goalTheirs: ['goal-theirs.mp3'], buzzer: ['buzzer.mp3'], second: ['second.mp3'] } satisfies Partial<Record<Cast, string[]>>;
+  siren: ['siren.mp3'], second: ['second.mp3'] } satisfies Partial<Record<Cast, string[]>>;
