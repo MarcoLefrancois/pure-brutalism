@@ -6,6 +6,13 @@ What a player can notice, the newest version first. The game reads this file: WH
 - Five lines at most per version, 110 characters at most per line, so that a version fits on a phone.
 - Versions up to 0.4.5 were numbered afterwards, on 2026-12-23: several publications of the same hours share one.
 
+## 0.6.46 · 2026-12-25 · Gridlock
+- The matches have their music: Gridlock. Drums and machines until the first point.
+- The guitars come in when the score is close, and the bass for the last 20 seconds.
+- Rivalry Night and the final have a song of their own, Meltdown Protocol.
+- The music drops under the big tackles and the Link-Up Moves, and falls silent on an injury.
+- MUSIC, on the title screen or in the settings, turns it off without touching the other sounds.
+
 ## 0.6.45 · 2026-12-25 · Cinderfall Furnace
 - A ninth club, in KICK OFF and WATCH: Cinderfall Furnace, twelve hot heads led by Jax Kowalski, an enforcer.
 - Meltdown: put enough of them on the floor and they boil over. They all go for the men, and leave their goal.

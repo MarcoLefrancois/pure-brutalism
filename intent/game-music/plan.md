@@ -32,7 +32,7 @@ In a throwaway copy, on the `game-music` branch. Every step ends with `npm run c
 **After the first version, [proposed]**: an opening for each arena. Marco liked the New Sheffield trial on 2026-12-25 ("I like all of it"). *The Iron Boiler* brings the teams in, its hit at 2 min 34.35 s lands on the start of play, then *Gridlock* follows (an entrance of 9.2 s on great nights, 2.6 s on the others). The songs of the five other arenas are missing. Trial, in the project folder: `analyse/music-check/stem-sounds/make-kickoff.py`.
 
 ## Where it stands, 2026-12-25
-On the `game-music` branch, neither merged nor online.
+Published in 0.6.46, at Marco's word, without the iPhone 11 trial.
 
 - **Slice 1**: coded (8d6d9aa). Slices 2 to 4 were coded before the phone trial, at Marco's request.
 - **Slice 2**: coded (7a011fe). Marco approved the rise ("Yes, let's go on").
@@ -41,7 +41,7 @@ On the `game-music` branch, neither merged nor online.
 - **Slice 5**: online since 0.6.44.
 - **The level**: chosen by ear in matches, not among three settings. *Gridlock* went from 0.5 to 0.158 in three steps; *Meltdown Protocol* is set from it, at 0.134.
 - **Pixel 10**: Marco's trial of slices 1 to 3 went well. Memory and images a second are not measured.
-- **Not done**: iPhone 11, the offline renderings listed under Proof for R6, R7 and R12, the memory during a match (R13), the publication.
+- **Not done**: iPhone 11, the offline renderings listed under Proof for R6, R7 and R12, the memory during a match (R13).
 
 ## Risks
 - **Riskiest step**: slice 1, because of the phones. An audible turn or a stuttering image would show there before the rest is built. The image already froze at each touch on Android before 0.6.31, and the iPhone 11 is still to be judged.
