@@ -297,7 +297,7 @@ export class Sound {
   wall(speed: number): void { if (speed <= 5) return; const k = Math.min(1, speed / 34); this.hit('wall', 0.14 + 0.72 * k, { rate: 1.16 - 0.18 * k, dull: 900 + 10000 * k * k, wet: 0.35 }); }
   shot(lob: boolean): void { this.hit(lob ? 'lob' : 'shot', lob ? 0.6 : 0.66, { wet: 0.18 }); }
   /** A pass: the breath of the man who throws. The cannon of `shot` is kept for the goal. */
-  pass(role: Role, near: number): void { const { cast, rate } = throwOf(role); this.hit(cast, 0.6 * (0.45 + 0.55 * near), { rate, wet: 0.08 }); }
+  pass(role: Role, near: number): void { const { cast, rate } = throwOf(role); this.hit(cast, 0.38 * (0.45 + 0.55 * near), { rate, wet: 0.08 }); }
   pickup(hard: number): void { this.hit('catch', 0.22 + 0.42 * hard, { rate: 1.18 - 0.2 * hard, dull: 1100 + 7000 * hard, wet: 0.12 }); }
   lunge(): void { if (this.ctx) this.hiss(700, 0.6, 0.32, 0.18, 0.2); }
   /** The crowd swells and settles; `hold` keeps it up for the big moments. */
