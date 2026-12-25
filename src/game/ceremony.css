@@ -20,11 +20,10 @@
 #season[data-view="steel"] .heirs .boy[aria-pressed="true"] { border-color: var(--neon-amber); background: var(--brushed), linear-gradient(#4a3708, #221a0c); box-shadow: var(--glow-amber); }
 /* He leaves two: the pieces are pressed, and the one that stays is lit and on the pedestal. */
 #season .spec.two { gap: clamp(8px, 1.4vh, 14px); padding-top: 0; }
-#season .spec .piece { position: relative; display: grid; gap: clamp(2px, .5vh, 5px); padding: clamp(8px, 1.4vh, 14px) 12px; text-align: left; border: 2px solid var(--steel-highlight); border-radius: var(--radius-panel); background: var(--brushed), linear-gradient(#262b33, #14171b); }
-#season .spec button.piece { cursor: pointer; } #season .spec .piece.on { outline: 2px solid var(--bone); outline-offset: 3px; }
+#season .spec .piece { position: relative; display: grid; cursor: pointer; gap: clamp(2px, .5vh, 5px); padding: clamp(8px, 1.4vh, 14px) 12px; text-align: left; border: 2px solid var(--steel-highlight); border-radius: var(--radius-panel); background: var(--brushed), linear-gradient(#262b33, #14171b); }
+#season .spec .piece.on { outline: 2px solid var(--bone); outline-offset: 3px; }
 #season .spec .piece[aria-pressed="true"] { border-color: var(--neon-amber); background: var(--brushed), linear-gradient(#4a3708, #221a0c); box-shadow: var(--glow-amber); }
 #season .spec .piece b { font-size: clamp(20px, 3.5vh, 34px); padding-bottom: 0; border-bottom: 0; } #season .spec .piece small { font-size: clamp(13px, 1.8vh, 17px); } #season .spec .piece :is(strong, em, span) { font-size: clamp(14px, 2vh, 19px); }
-#season .spec .piece.shut { border-style: dashed; background: none; } #season .spec .piece.shut b { color: var(--dim, #aab4c0); }
 #season .spec .picked-tag { display: none; position: absolute; top: 8px; right: 8px; padding: 3px 8px; font: 700 11px/1 var(--plain); letter-spacing: .07em; color: #14161a; background: var(--neon-amber); border-radius: 2px; text-shadow: none; } #season .spec .piece[aria-pressed="true"] .picked-tag { display: block; }
 /* No picture yet: the name of the piece, cut in a plate that stands on the pedestal. */
 #season .relic > b { position: absolute; left: 50%; bottom: 27%; transform: translateX(-50%); min-width: 44%; padding: 5.5cqw 4cqw; text-align: center; font: 400 7cqw/1.02 var(--heavy); color: #2b2f35; text-shadow: 0 1px 0 #c3cad3; background: var(--brushed), linear-gradient(#aab2bd, #6b737e 60%, #868e99); border: .5cqw solid #15171a; border-radius: 1cqw; box-shadow: inset 0 0 0 .5cqw #5a616b, 0 0 9cqw rgba(255, 180, 70, .45); }

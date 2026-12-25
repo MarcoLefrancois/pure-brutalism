@@ -3,7 +3,7 @@ import { CLUBS, FREE, WANTED, doubled, fitted, local, type Member } from './squa
 import { COIN_WORTH } from './loot';
 import { aged, retired } from './years';
 import { boyOf, boys } from './relief';
-import { gearOf, handed, inherited } from './gear';
+import { direct, gearOf, handed, inherited, type Gear } from './gear';
 import { SEASONED, standing } from './growth';
 import { endOf } from './scars';
 import { rushed } from './tales';
@@ -94,7 +94,7 @@ export function refusal(s: Season, c: Club, deal: Deal, number: number, out?: nu
     const i = all.findIndex((q) => q.number === out); if (out !== undefined && i <= 0) return i ? 'gone' : 'keeper'; if (i > 0 && deal === 'transfer' && all[i].star && !endOf(s, all[i].name)) return 'hero';
     if (i > 0 && all.filter((q) => local(q === all[i] ? on : q, CLUBS[c])).length < QUOTA.twelve) return 'quota';
   }
-  else if (!p) return 'gone'; else if (endOf(s, p.name)) return 'over'; else if (deal === 'heal') { if (!shape.miss) return 'needless'; if (shape.healed) return 'done'; if (rushed(s, c, p.name)) return 'late'; } else if (deal === 'second' && (p.second || p.implant)) { if (p.second) return 'done'; if (!rested(s, c, number)) return 'season'; if (standing(s, p).total < SEASONED) return 'green'; } else if (stripped(s, c, p.name)) return 'watched'; else if (deal === 'second') return 'first'; else if (p.implant) return 'done';
+  else if (!p) return 'gone'; else if (endOf(s, p.name)) return 'over'; else if (deal === 'heal') { if (!shape.miss) return 'needless'; if (shape.healed) return 'done'; if (rushed(s, c, p.name)) return 'late'; } else if (deal === 'second' && (p.second || p.implant)) { if (p.second) return 'done'; if (!rested(s, c, number)) return 'season'; if (standing(s, p).total < SEASONED) return 'green'; } else if (stripped(s, c, p.name)) return 'watched'; else if (deal === 'second') return 'first'; else if (p.implant) return 'done'; else if (!rested(s, c, number)) return 'season';
   return s.purse[c] < PRICE[deal] ? 'money' : undefined;
 }
 /** Paid at once and for good. Nothing happens when it is refused. */
@@ -135,12 +135,12 @@ export const opened = (s: Season): Season => (s.purse === undefined && s.buys ==
 export function honest(s: Season): boolean {
   if (!Array.isArray(s.purse) || s.purse.length !== ALL.length || !s.purse.every((v) => Number.isInteger(v) && v >= 0) || !Array.isArray(s.buys)) return false;
   const twelve = ALL.map((c) => roster(s, c).map((p) => p.number)), fit = new Map<string, number>(), twice = new Set<string>(), signed = new Set<number>(); let day = s.year ? BEFORE : 0;
-  // A second one goes over a first that was there when the season began: bought, handed down, or taken away since.
-  const over = (c: Club, number: number): boolean => { const k = `${c}/${number}`; if (twice.has(k)) return false; twice.add(k); return fit.has(k) ? fit.get(k) === BEFORE : !!gearOf(s, c, number) || known(c, ours(s)).some((p) => p.number === number && stripped(s, c, p.name)); };
+  // A second one goes over a first that was there when the season began: bought, handed down, or taken away since. The boy who was handed it with the place wears it alone, for a season at least.
+  const over = (c: Club, number: number, g?: Gear): boolean => { const k = `${c}/${number}`; if (twice.has(k)) return false; twice.add(k); if (g && direct(s, g)) return !handed(s, c, number) || !fit.has(k); return fit.has(k) ? fit.get(k) === BEFORE : !!gearOf(s, c, number) || known(c, ours(s)).some((p) => p.number === number && stripped(s, c, p.name)); };
   return s.buys.every((b) => {
     if (!b || !Number.isInteger(b.day) || b.day < day || b.day > s.day || !ALL.includes(b.club) || !Object.hasOwn(PRICE, b.deal)) return false; day = b.day; const l = twelve[b.club], k = `${b.club}/${b.number}`;
     if (b.deal === 'transfer') { const w = WANTED[b.number - 21], i = l.indexOf(b.out!), j = w ? twelve[b.number - 20].indexOf(w.was) : -1; if (b.club !== ours(s) || b.number - 20 === b.club || ![BEFORE, ...WINDOW].includes(b.day) || i < 1 || j < 0) return false; l[i] = b.number; twelve[b.number - 20][j] = b.number; fit.set(k, b.day); return true; }
     if (b.deal !== 'sign') { if (!l.includes(b.number) || b.out !== undefined || (b.deal === 'fit' && fit.has(k))) return false; if (b.deal === 'fit') fit.set(k, b.day); return b.deal !== 'second' || over(b.club, b.number); }
     const i = l.indexOf(b.out!); if (i < 1 || signed.has(b.number) || !FREE.some((p) => p.number === b.number)) return false; signed.add(b.number); l[i] = b.number; return true;
-  }) && (s.gear ?? []).every((g) => !g.second || g.open || over(g.club, g.number));
+  }) && (s.gear ?? []).every((g) => !g.second || g.open || over(g.club, g.number, g));
 }

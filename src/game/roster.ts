@@ -47,7 +47,7 @@ export function small(q: Small): HTMLElement {
   b.classList.toggle('seen', q.seen); b.classList.toggle('shut', q.shut); b.dataset.key = String(p.number); b.setAttribute('aria-pressed', String(q.picked)); return b;
 }
 
-export interface Large { man: Member; club: number; energy: number; word?: string; where: string; age?: number; /** He leaves when this season ends. */ last?: boolean; scars?: Scar[]; /** The man he would replace, or who would replace him: his numbers are set against his. */ against?: Member; /** Chemistry preview during a swap. */ swapNote?: { text: string; kind: 'bond' | 'bad' | 'info' }; /** The way to the clinic, when he has no implant yet. */ fit: () => HTMLElement; /** What stands between him and the second one. */ later?: Later }
+export interface Large { man: Member; club: number; energy: number; word?: string; where: string; age?: number; /** He leaves when this season ends. */ last?: boolean; scars?: Scar[]; /** The man he would replace, or who would replace him: his numbers are set against his. */ against?: Member; /** Chemistry preview during a swap. */ swapNote?: { text: string; kind: 'bond' | 'bad' | 'info' }; /** The way to the clinic, when he has no implant yet. */ fit: () => HTMLElement | string; /** What stands between him and the second one. */ later?: Later }
 export function large(q: Large): HTMLElement[] {
   const { man: p, against } = q, rival = against && against.number !== p.number ? against : undefined;
   const head = el('h3', rival ? 'SWAP COMPARISON' : 'PLAYER DOSSIER');
