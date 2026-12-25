@@ -1,5 +1,5 @@
 # Plan: the balance of the clubs
-Status: accepted by Marco, 2026-12-25 ("Code set 2. The most balanced; Valkyrion presses less. Locally, tried before going online").
+Status: accepted by Marco, 2026-12-25 ("Code set 2. The most balanced; Valkyrion presses less. Locally, tried before going online"). Asked how the clubs feel once tried, Marco answered "It's good" the same day. Version 0.6.35 is ready locally; going online waits for their word.
 
 ## Why
 Between simulated clubs, single matches went from 37 % of wins (Ironport) to 59 % (Boilermen, Anvil), and the cups of careers from 6 % (Anvil) to 34 % (Valkyrion).
