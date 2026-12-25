@@ -3,7 +3,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { Club } from './houses';
 import { enamel, inked } from './ink';
 
-/** The giant of each arena, over the far terrace: a boiler, a drop hammer, a ship, the door of a vault, a forge under ice, a ladle of molten steel, a ball bearing, a needle of chrome.
+/** The giant of each arena, over the far terrace: a boiler, a drop hammer, a ship, the door of a vault, a forge under ice, a ladle of molten steel, a ball bearing, a needle of chrome, a blast furnace of glass.
  *  Seen in the menus, when the teams walk in and behind a scorer. It leaves with the roof when the camera hangs over the pitch. */
 export type Signal = 'goal' | 'injury' | 'beat';
 export interface Hall { group: THREE.Group; move(dt: number, clock: number): void; on(what: Signal): void }
@@ -188,5 +188,38 @@ const spire: Build = (w) => {
   return w.done((dt, clock) => { goal = Math.max(0, goal - dt); open += ((goal > 0 ? 1 : 0) - open) * Math.min(1, dt * (goal > 0 ? 7 : 1.6)); if (open < 0.001) open = 0; pose(clock); }, (what) => { if (what === 'goal') goal = 3.2; });
 };
 
-const RAISED: Record<Club, Build> = { BOILERMEN: boiler, ANVIL: hammer, IRONPORT: ship, VESPERA: vault, VALKYRION: frost, TARRAGONA: foundry, SHINKURO: bearing, AETHERIS: spire };
+/** A blast furnace whose sides are glass, between the stoves that blow it. One sees the metal in it, never quite still; for a goal it climbs to the lip and runs down the outside. */
+const furnace: Build = (w) => {
+  const steel = 0x5a5452, dark = 0x262121, edge = 0x7d7470, foot = 8.6, z = -29.2, REST = 0.5;
+  /** Its shape, from the hearth to the lip: how wide, how high. */
+  const wide = (h: number) => { const at: [number, number][] = [[0, 4.4], [2.4, 4.4], [6, 5.7], [7.4, 5.7], [14.6, 3.7], [16, 3.7]]; for (let i = 1; i < at.length; i++) if (h <= at[i][0]) { const [a, r] = at[i - 1], [b, q] = at[i]; return r + ((q - r) * (h - a)) / (b - a); } return 3.7; };
+  const LOW = 2.6, HIGH = 15.6, up = (k: number, out: number) => { const h = LOW + (HIGH - LOW) * k; return new THREE.Vector2(wide(h) + out, h); };
+  // What is seen through the glass: metal below, the dark of the shaft above. The picture slides up, and the level with it.
+  const seen = new THREE.CanvasTexture((() => { const c = document.createElement('canvas'), g = c.getContext('2d')!, rnd = dice(29); c.width = 256; c.height = 512; const d = g.createLinearGradient(0, 256, 0, 512); d.addColorStop(0, '#fff0b8'); d.addColorStop(0.1, '#ffb347'); d.addColorStop(0.45, '#ee5a1c'); d.addColorStop(1, '#a62410'); g.fillStyle = '#1c1111'; g.fillRect(0, 0, 256, 256); g.fillStyle = d; g.fillRect(0, 256, 256, 256);
+    for (let i = 0; i < 90; i++) { const x = rnd() * 256, y = 270 + rnd() * 240, r = 5 + rnd() * 20; for (const s of [-256, 0, 256]) { g.fillStyle = rnd() < 0.5 ? 'rgba(255,214,120,.2)' : 'rgba(120,22,8,.2)'; g.beginPath(); g.ellipse(x + s, y, r * 1.6, r * 0.6, 0, 0, 7); g.fill(); } }
+    const h = g.createLinearGradient(0, 130, 0, 256); h.addColorStop(0, 'rgba(210,60,24,0)'); h.addColorStop(1, 'rgba(236,92,40,.6)'); g.fillStyle = h; g.fillRect(0, 130, 256, 126); return c; })());
+  seen.colorSpace = THREE.SRGBColorSpace; seen.wrapS = THREE.RepeatWrapping; seen.repeat.set(2, 0.5); const hot = new THREE.MeshBasicMaterial({ map: seen }), run = new THREE.MeshBasicMaterial({ color: 0xffa040, side: THREE.DoubleSide }), shine = new THREE.MeshBasicMaterial({ color: 0xcfd6d8, transparent: true, opacity: 0.16, depthWrite: false, side: THREE.DoubleSide });
+  const body = w.glow(new THREE.LatheGeometry(Array.from({ length: 27 }, (_, i) => up(i / 26, 0)), 40), hot, 0, foot, z); body.name = 'metal';
+  for (const a of [-0.62, -0.5, 0.72]) w.glow(new THREE.LatheGeometry(Array.from({ length: 14 }, (_, i) => up(i / 13, 0.1)), 1, a, a === -0.5 ? 0.03 : 0.09), shine, 0, foot, z);
+  // The hearth it stands in, the steel that holds the panes, the lip
+  w.bar(5.2, 1, dark, 0, foot + 0.3, z, undefined, undefined, 5, 32); w.bar(4.7, 2, steel, 0, foot + 1.6, z, undefined, undefined, 4.7, 32); for (let i = -2; i <= 2; i++) { const a = i * 0.5; w.bar(0.34, 0.5, edge, Math.sin(a) * 4.8, foot + 1.8, z + Math.cos(a) * 4.8, [PI / 2, 0, -a], undefined, 0.34, 10); }
+  for (const h of [2.7, 6.7, 10.6, 15.7]) w.put(new THREE.TorusGeometry(wide(h) + 0.12, h > 15 ? 0.42 : 0.24, 6, 40), h > 15 ? edge : steel, 0, foot + h, z, [PI / 2, 0, 0]);
+  for (let i = 0; i < 12; i++) { const a = ((i + 0.5) * PI) / 6; w.put(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(Array.from({ length: 9 }, (_, k) => { const p = up(k / 8, 0.14); return new THREE.Vector3(Math.sin(a) * p.x, p.y, Math.cos(a) * p.x); })), 20, 0.15, 5), dark, 0, foot, z); }
+  // The big pipe round its belly, and the arms that blow into it
+  w.put(new THREE.TorusGeometry(7.6, 0.55, 8, 44), edge, 0, foot + 4.4, z, [PI / 2, 0, 0]); for (let i = -3; i <= 3; i++) { const a = i * 0.42; w.bar(0.24, 3.1, edge, Math.sin(a) * 6.3, foot + 3.2, z + Math.cos(a) * 6.3, [1.02 * Math.cos(a), 0, -1.02 * Math.sin(a)], undefined, 0.24, 8); }
+  // Three stoves on each side, under their domes, and the pipe that joins them
+  for (const k of [-1, 1]) {
+    for (const [x, h] of [[14.6, 11], [21.4, 12.6], [28.2, 11]]) { w.bar(2.5, h, h > 12 ? dark : steel, k * x, foot + h / 2, z - 0.6, undefined, undefined, 2.5, 24); w.put(new THREE.SphereGeometry(2.5, 20, 8, 0, PI * 2, 0, PI / 2), steel, k * x, foot + h, z - 0.6); for (const q of [0.3, 0.62, 0.94]) w.put(new THREE.TorusGeometry(2.55, 0.16, 5, 28), edge, k * x, foot + h * q, z - 0.6, [PI / 2, 0, 0]); w.glow(new THREE.PlaneGeometry(1.3, 0.8), w.fire[1], k * x, foot + 1.6, z + 2.05); }
+    w.bar(0.6, 25, edge, k * 19.5, foot + 4.4, z + 2.6, [0, 0, PI / 2], undefined, 0.6, 12); w.bar(0.55, 9.6, steel, k * 6.4, 26.4, z - 0.4, [0, 0, k * 1.02], undefined, 0.55, 12);
+    for (const q of [-25, -15, -6]) { w.box(47, 0.9, 0.8, k * 33.5, 25.4, q, dark); for (let x = 12; x < 56; x += 7) w.box(0.3, 2, 0.3, k * x, 24.2, q, steel, k * 0.5); }
+  }
+  // What boils over: five runs down the glass, longer or shorter, drawn from the lip
+  const runs = [[-0.86, 0.12, 0.7], [-0.46, 0.2, 1], [-0.06, 0.1, 0.42], [0.34, 0.24, 0.86], [0.88, 0.12, 0.55]].map(([a, thick, far]) => { const m = w.glow(new THREE.LatheGeometry(Array.from({ length: 41 }, (_, i) => up(1.02 - i / 40, 0.42)), 1, a - thick / 2, thick), run, 0, foot, z); m.name = 'run'; m.visible = false; return { m, far }; });
+  let much = 0, goal = 0, level = REST;
+  const pose = (clock: number) => { seen.offset.y = 0.5 - 0.5 * level; seen.offset.x = clock * 0.012; for (const { m, far } of runs) { const n = Math.round(40 * far * much); m.visible = n > 0; m.geometry.setDrawRange(0, n * 6); } hot.color.setScalar(0.88 + 0.05 * Math.sin(clock * 3.1) + 0.45 * much); run.color.setRGB(1, 0.3 + 0.05 * Math.sin(clock * 9), 0.05); };
+  pose(0);
+  return w.done((dt, clock) => { goal = Math.max(0, goal - dt); const boil = goal > 0; level += ((boil ? 1 : REST + 0.035 * Math.sin(clock * 0.7)) - level) * Math.min(1, dt * (boil ? 5 : 0.9)); much += ((boil && level > 0.9 ? 1 : 0) - much) * Math.min(1, dt * (boil ? 2.6 : 1.5)); if (much < 0.01) much = 0; pose(clock); }, (what) => { if (what === 'goal') goal = 3.6; });
+};
+
+const RAISED: Record<Club, Build> = { BOILERMEN: boiler, ANVIL: hammer, IRONPORT: ship, VESPERA: vault, VALKYRION: frost, TARRAGONA: foundry, SHINKURO: bearing, AETHERIS: spire, CINDERFALL: furnace };
 export const raise = (club: Club, fire: THREE.MeshBasicMaterial[]): Hall => RAISED[club](new Works(fire));

@@ -26,6 +26,18 @@ const APART: typeof RATINGS = {
   Nakoa: [{ SPD: 4, THR: 4, DEF: -6, STA: -6 }, 'One touch, one wall, one goal.'],
   Wijaya: [{ THR: 4, SPD: -4, STA: -4 }, 'A cold wrist, and slow legs.'],
   Somchai: [{ INT: 4, POW: -4, THR: -4 }, 'Reads the angle. Does not always make it.'],
+  Doyle: [{ POW: 6, AGR: 4, SPD: -6, THR: -6 }, 'Talks to the furnace. Shouts at everybody else.'],
+  Washington: [{ AGR: 6, STA: 4, INT: -8, SPD: -2 }, 'Carried ladles before he carried men.'],
+  Petrakis: [{ AGR: 8, STA: 4, INT: -8, POW: -4 }, 'Swings first. Asks whose side you were on.'],
+  Kowalski: [{ POW: 10, AGR: 8, DEF: 6, ATT: 2, SPD: -10, STA: -4 }, 'One more jaw, and he retires. He said so last year.'],
+  Mazur: [{ AGR: 8, DEF: 4, THR: -4, INT: -8 }, 'Passes when there is nobody left to hit.'],
+  Tully: [{ DEF: 6, SPD: 4, POW: -4, INT: -6 }, 'Never felt the first one. Never forgets the second.'],
+  Okafor: [{ POW: 4, AGR: 6, THR: -4, INT: -6 }, 'Goes to goal through whoever is in the way.'],
+  Hatcher: [{ AGR: 8, SPD: 4, INT: -8, POW: -4 }, 'Burned both hands. Hits with the shoulder.'],
+  Slagle: [{ AGR: 4, SPD: 4, STA: -4, INT: -4 }, 'Laughs on the way down, and on the way up.'],
+  Grady: [{ AGR: 6, THR: -4, STA: -6 }, 'Off shift at six. On the floor at seven.'],
+  Haskins: [{ POW: 4, INT: -4, THR: -4 }, 'Waits for the siren. Then he does not wait.'],
+  Dombrowski: [{ POW: 6, SPD: -6, INT: -4 }, 'His father poured the floor of this hall.'],
   Bautista: [{ ATT: 4, AGR: -4, SPD: -4 }, 'Polished steel by day. It shows.'],
 };
 /** What is said of a man who is in no season. */
@@ -44,8 +56,15 @@ export const AETHERIS: Squad = {
   members: build('Asia-Pacific', ['Goalkeeper', 'Tank', 'Disruptor', 'Disruptor', 'Playmaker', 'Enforcer', 'Striker', 'Disruptor', 'Striker'], ['Santoso', 'Faleolo', 'Tran', 'Mercado', 'Takahashi', 'Tamihana', 'Park', 'Chua', 'Nakoa'], 4, {}, APART),
   bench: reserve('Asia-Pacific', ['Striker', 'Disruptor', 'Enforcer'], ['Wijaya', 'Somchai', 'Bautista'], {}, APART),
 };
+/** Smelter crews from an American steel town. A straight line down the middle, and a temper: put enough of them on the floor and they all come after you. */
+export const CINDERFALL: Squad = {
+  club: 'Cinderfall Furnace', short: 'CINDERFALL', synergy: 'Meltdown', land: 'USA',
+  style: { posts: [[-17, 0], [-7, -5], [3, 0], [-10, 0], [-7, 5], [11, -4], [-15, 8], [13, 4]], pull: [0.6, 0.2], long: 0.15 },
+  members: build('USA', ['Goalkeeper', 'Tank', 'Enforcer', 'Enforcer', 'Playmaker', 'Enforcer', 'Striker', 'Disruptor', 'Striker'], ['Doyle', 'Washington', 'Petrakis', 'Kowalski', 'Mazur', 'Tully', 'Okafor', 'Hatcher', 'Slagle'], 3, {}, APART),
+  bench: reserve('USA', ['Striker', 'Disruptor', 'Enforcer'], ['Grady', 'Haskins', 'Dombrowski'], {}, APART),
+};
 /** Everybody a single match may be played with: the six of the season first, under the same numbers. */
-export const PLAYABLE: readonly Squad[] = [...CLUBS, SHINKURO, AETHERIS];
+export const PLAYABLE: readonly Squad[] = [...CLUBS, SHINKURO, AETHERIS, CINDERFALL];
 /** The club to show off: the first opponent on offer, and the first star of the title screen. */
-export const NEWEST = PLAYABLE.indexOf(AETHERIS);
+export const NEWEST = PLAYABLE.indexOf(CINDERFALL);
 export const invited = (club: number): boolean => club >= CLUBS.length;
