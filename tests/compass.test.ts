@@ -31,3 +31,8 @@ describe('the decision screen on a phone held upright', () => {
   it('puts one answer under the other', () => { expect(rule('.pair')).toContain('grid-template-columns: minmax(0, 1fr)'); });
   it('gives his words the whole width, not the column of his face', () => { expect(rule('.teller p')).toContain('grid-column: 1 / -1'); });
 });
+
+describe('the tile of a man who is hurt', () => {
+  // `style.css` writes every span of a season button in 20px: beside a badge, his trade must take the size of its line back.
+  it('writes his trade as small as on the other tiles', () => { expect(sheet).toMatch(/\.sub-row > span \{ font: inherit;/); });
+});
