@@ -1,12 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { defaultTuning } from '../src/core/tuning';
-import { LOB, PYLON_TOP, loftOf, shutterFor, shotOf, passOf, powerOf, STRIKE, ENERGY, INJURY, INJURY_TICKS, SYNERGY, synergy, damageOf, ARENA, BALL_R, BREAKER, BREAKERS, OVERLOAD, LOCKDOWN, SURGE, DEAD_WEIGHT, SPOTS, SHUTTER, SHUTTERS, multiplier, shutterShut, NO_INPUT, attackDir, createMatch, step, type GameEvent, type Input, type Match } from '../src/core/match';
+import { LOB, PYLON_TOP, loftOf, shutterFor, shotOf, passOf, powerOf, STRIKE, ENERGY, INJURY, INJURY_TICKS, SYNERGY, synergy, damageOf, ARENA, BALL_R, BREAKER, BREAKERS, OVERLOAD, LOCKDOWN, SURGE, DEAD_WEIGHT, SPOTS, SHUTTER, SHUTTERS, multiplier, shutterShut, NO_INPUT, attackDir, createMatch, faceOff, step, type GameEvent, type Input, type Match } from '../src/core/match';
 import { aiInputs } from '../src/core/ai';
 import { COACH, order } from '../src/core/coach';
+import { CINDERFALL } from '../src/core/invited';
 import { linkFor } from '../src/core/links';
 import { play } from '../src/core/session';
 import { FULL, LEVELS, skillOf } from '../src/core/skill';
 import { ANVIL, ARCHETYPE, CLUBS, VESPERA, type Attributes, type Role, type Squad } from '../src/core/squads';
+import { layoutOf } from '../src/game/layout';
 
 const idle = NO_INPUT;
 const NEUTRAL: Attributes = { AGR: 70, ATT: 70, DEF: 70, SPD: 70, THR: 70, POW: 70, STA: 70, INT: 70 };
@@ -395,15 +397,18 @@ describe('a carrier shut in a corner', () => {
     const c = m.players[team * 9 + 8]; m.ball.owner = c.id; m.brains[c.id].held = 60;
     let i = 0; for (; i < 200 && m.ball.owner === c.id; i++) play(m); expect(i).toBeLessThan(115);
   });
-  // Both stood still with the ball, for four seconds and for three, until somebody took it from them.
-  it.each([[102013, 1, 3], [124010, 1, 0]])('never stands still for two seconds in match %i', (seed, a, b) => {
-    const m = createMatch(seed, [CLUBS[a], CLUBS[b]]); let owner = -1, x = 0, y = 0, still = 0, worst = 0;
+  const stands = (m: Match): number => {
+    let owner = -1, x = 0, y = 0, still = 0, worst = 0;
     while (m.phase !== 'over') {
       play(m); const p = m.players[m.ball.owner];
       if (m.phase !== 'play' || !p || p.id !== owner || Math.hypot(p.x - x, p.y - y) > 0.5) { still = 0; owner = m.ball.owner; x = p?.x ?? 0; y = p?.y ?? 0; } else worst = Math.max(worst, ++still);
     }
-    expect(worst).toBeLessThan(120);
-  });
+    return worst;
+  };
+  // Both stood still with the ball, for four seconds and for three, until somebody took it from them.
+  it.each([[102013, 1, 3], [124010, 1, 0]])('never stands still for two seconds in match %i', (seed, a, b) => { expect(stands(createMatch(seed, [CLUBS[a], CLUBS[b]]))).toBeLessThan(120); });
+  // Three men held each of them for four seconds just short of 29 m, where the corner used to start. As WATCH plays it: the duel, and the floor of the home club.
+  it.each([[302028, ANVIL, CINDERFALL], [402161, CINDERFALL, ANVIL]])('nor when he is held just short of the corner, in match %i', (seed, a, b) => { expect(stands(faceOff(createMatch(seed, [a, b], undefined, layoutOf(a.short))))).toBeLessThan(120); });
 });
 
 describe('full match', () => {
