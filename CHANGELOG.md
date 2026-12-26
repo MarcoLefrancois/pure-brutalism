@@ -6,6 +6,13 @@ What a player can notice, the newest version first. The game reads this file: WH
 - Five lines at most per version, 110 characters at most per line, so that a version fits on a phone.
 - Versions up to 0.4.5 were numbered afterwards, on 2026-12-23: several publications of the same hours share one.
 
+## 0.6.52 · 2026-12-26 · New Rooms
+- LOCKER ROOM, MARKET and TERMINAL are redrawn: what waits before the match comes first, with its button.
+- Every man has an Overall out of 99. Pick him to see his numbers, his implants and what each is worth.
+- MARKET sets the man for sale next to the one who leaves, and shows what your team gains and loses.
+- TERMINAL shows what a deal changes, its risk and the scrutiny it adds, all before you pay.
+- BACK is always at the bottom left, one step at a time. Press a man's photo to open his card.
+
 ## 0.6.51 · 2026-12-26 · Wrestling Moves
 - The hardest tackles are now wrestling moves: Spear, Clothesline and Wall Crush.
 - Enforcers and Tanks swing the arm, the others drive the shoulder. Near a wall, he hits the wall first.
