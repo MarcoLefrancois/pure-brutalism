@@ -104,7 +104,7 @@ function plaque(q: Room, p: Member, v: Plate): HTMLElement {
 /** Everything about one man, on one panel. A point goes in by pressing the number, an implant by pressing its plate. */
 function dossier(q: Room, l: Change[]): HTMLElement[] {
   const { s, me, single, nine } = q, p = q.man!, n = p.number, m = s.men[me][n], who = el('div', '', 'who'), id = el('div'), big = el('p', '', 'big'), energy = el('div', '', 'nrg'), stats = el('div', '', 'stats'), acts = el('div', '', 'jobs');
-  const photo = keyed(q.button('', () => q.card(n), 'portrait'), 'card'); photo.setAttribute('aria-label', `${p.name}, his whole card`); photo.append(portrait(p, me), el('span', 'Card'));
+  const photo = keyed(q.button('', () => q.card(n), 'portrait'), 'card'); photo.setAttribute('aria-label', `${p.name}, his whole card`); photo.append(portrait(p, me));
   id.append(el('h3', p.name), el('p', [p.role, ageOf(s, p.name), p.from].filter(Boolean).join(', ')), ...notes(q, p), energy); big.append(el('b', String(overall(p))), el('span', 'Overall')); energy.append(el('span', 'Energy'), gauge(m.energy), el('b', String(m.energy))); who.append(photo, id, big);
   const free = single ? 0 : ready(s, p), top: HTMLElement[] = []; if (free) { const d = el('div', '', 'free'); d.append(el('b', `${many(free, 'point', 'points')} to place`), keyed(q.button(free === 1 ? 'Place it' : 'Place all', () => q.drill(n)), 'drill')); top.push(d); }
   stats.append(...figures(s, me, p, single).map((f) => figure(q, f)));

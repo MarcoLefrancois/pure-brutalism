@@ -2,7 +2,7 @@
 Status: LOCKER ROOM and navigation built, waiting for Marco's trial. MARKET and TERMINAL not started.
 
 - **R1 Overall**: 70 % the two numbers of his trade, 30 % the six others, each counted for 99 at most, rounded. Implants count; energy and wounds do not. Written once, in `overall.ts`. No rule reads it.
-- **R2 The man**: Overall, energy, what is wrong with him, eight numbers that take a point when pressed, both implants with what they are worth, SWAP and HEAL. His photo opens his whole card.
+- **R2 The man**: Overall, energy, what is wrong with him, eight numbers that take a point when pressed, both implants with what they are worth, SWAP and HEAL. His photo opens his whole card: a frame that breathes around it says so, without a word (Marco, 2026-12-26).
 - **R3 The room**: twelve cards by line, the bench, and what waits: points, a man the clinic gives back for the next match, the most tired of the nine when somebody of his trade has 10 energy more.
 - **R4 MARKET**, **R5 TERMINAL**: later slices. Until then both keep their first drawing, with the navigation of R8.
 - **R6 Refusals** come from the core (`refusal`, `allowed`, `stop`). No screen writes a rule again.
