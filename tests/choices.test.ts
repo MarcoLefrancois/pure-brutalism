@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { changes, checks, figures, goods, plates } from '../src/game/choices';
+import { bargain, changes, checks, figures, goods, leavers, plates, spared, wares } from '../src/game/choices';
 import { overall } from '../src/game/overall';
 import { chemistry } from '../src/core/bond';
 import { place, stop } from '../src/core/growth';
-import { buy, crew, refusal } from '../src/core/purse';
-import { allowed, close, enter, propose, sheet, start, type Season } from '../src/core/season';
+import { PRICE, WINDOW, buy, crew, refusal, wage } from '../src/core/purse';
+import { allowed, close, enter, locals, propose, sheet, side, start, type Season } from '../src/core/season';
 
 const copy = <T>(v: T): T => structuredClone(v);
 /** Six days in, with marks for the nine, so that everybody has a point or two. */
@@ -53,3 +53,21 @@ describe('what waits before the match', () => {
 });
 
 describe('the way to the market', () => { it('says when it opens, or that nobody is there', () => { const g = goods(start(1)); expect(g.count > 0 || /Opens in \d+ days?|Nobody today/.test(g.word)).toBe(true); }); });
+
+describe('the market', () => {
+  /** Halfway: five clubs sell a man each. */
+  const open = () => { const s = copy(played); s.day = WINDOW[0]; return s; };
+  it('has one man from each club while the window is open, and at most one without a club otherwise', () => { const l = wares(open()); expect(l.map((w) => w.club)).toEqual([1, 2, 3, 4, 5]); expect(l.every((w) => w.man.implant && w.price === PRICE.transfer)).toBe(true); expect(wares(start(1)).every((w) => w.deal === 'sign')).toBe(true); });
+  it('lets go of those the game lets go, and says why the others stay', () => {
+    for (const s of [open(), start(1), start(2)]) for (const w of wares(s)) for (const l of leavers(s, 0, w)) { const t = copy(s); t.purse[0] = 9000; expect(!l.no).toBe(buy(t, 0, w.deal, w.man.number, l.man.number)); }
+    const [w] = wares(open()), l = leavers(open(), 0, w); expect(l[0].no).toBe('The keeper stays'); expect(l.filter((v) => v.man.star).map((v) => v.no)).toEqual(['The star stays']);
+  });
+  it('names a man of the same trade when one may leave', () => { const s = open(); for (const w of wares(s)) { const l = leavers(s, 0, w), out = spared(l, w); expect(out.no).toBeUndefined(); if (l.some((v) => !v.no && v.man.role === w.man.role)) expect(out.man.role).toBe(w.man.role); } });
+  it('promises what the exchange then does', () => {
+    for (const s of [open(), start(1), start(2)]) for (const w of wares(s)) {
+      const t = copy(s); t.purse[0] = 2000; const out = spared(leavers(t, 0, w), w).man, b = bargain(t, 0, w, out), was = side(t, 0, t.nine).chemistry, gone = wage(t, out); expect(buy(t, 0, w.deal, w.man.number, out.number)).toBe(true);
+      const he = by(t, w.man.number); expect(overall(he)).toBe(b.overall[1]); expect(b.chem).toEqual([was, side(t, 0, t.nine).chemistry]); expect(b.wage).toEqual([gone, wage(t, he)]); expect(b.locals).toBe(locals(t, 0)); expect(b.left).toBe(t.purse[0]); expect(b.stats.map((f) => f.value)).toEqual(b.stats.map((f) => he.attr[f.key])); expect(t.men[0][w.man.number]).toMatchObject({ energy: w.energy, miss: w.miss });
+    }
+  });
+  it('still shows the exchange when I cannot pay, and no wage in a single match', () => { const s = open(); s.purse[0] = 0; const [w] = wares(s), b = bargain(s, 0, w, spared(leavers(s, 0, w), w).man, true); expect(b.chem).toBeDefined(); expect(b.left).toBeLessThan(0); expect(b.wage).toBeUndefined(); });
+});

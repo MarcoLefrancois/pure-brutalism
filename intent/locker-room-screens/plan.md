@@ -1,11 +1,13 @@
 # Plan: LOCKER ROOM, MARKET, TERMINAL
-Status: slice 1 accepted by Marco on 2026-12-26 ("Yes, first slice. I try it before the rest"). Slices 2 and 3 wait for that trial. Nothing is published before the three are done.
+Status: slice 1 accepted by Marco on 2026-12-26 ("Yes, first slice. I try it before the rest"). Slice 2 accepted the same day ("The screen suits me"). Slice 3 waits for the trial of the market. Nothing is published before the three are done.
 
 | File | Change |
 | :--- | :--- |
 | `src/game/overall.ts` | New: the Overall |
 | `src/game/choices.ts` | New: what is offered, what is refused and why. No page in it |
 | `src/game/locker-room.ts` | New: draws the room and the man |
+| `src/game/market.ts` | New: draws the market |
+| `src/game/parts.ts` | New: the small pieces both screens share |
 | `src/game/rooms.css` | New: the layout for every window |
 | `src/game/season.ts` | The room is wired there; BACK is one button and one path |
 
@@ -13,7 +15,7 @@ Status: slice 1 accepted by Marco on 2026-12-26 ("Yes, first slice. I try it bef
 1. **LOCKER ROOM, the man, the navigation.** Then Marco tries it.
 2. **MARKET** on a screen of its own.
 3. **TERMINAL**, its two pages in one.
-4. **Clean**: `small` and `sheet` of `roster.ts`, the branches of `locker()` that only the first drawing used, the dead rules of `locker.css` and `neon-brutalism.css`.
+4. **Clean**: `small` and `sheet` of `roster.ts`, the dead rules of `locker.css` and `neon-brutalism.css`.
 5. Pixel and pad, then a version, on Marco's word.
 
 ## Proof

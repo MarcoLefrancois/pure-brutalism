@@ -9,15 +9,10 @@ import { leaving } from '../core/relief';
 import { numb } from '../core/underworld';
 import type { Attributes, Member } from '../core/squads';
 import { NO, changes, checks, figures, plates, schooling, stuck, type Change, type Figure, type Plate } from './choices';
-import { overall } from './overall';
-import { ROWS, fuel, portrait, toll, type SmallBadge } from './roster';
-import { STATS } from './versus';
+import { NAMES, el, gauge, heading, keyed, many, money, rated, shut, signed, tone } from './parts';
+import { ROWS, toll, type SmallBadge } from './roster';
 
 /** The locker room: the twelve on one side; on the other, what waits before the match, or everything about the man chosen. Drawn here. What can be done comes from choices.ts, and season.ts does it. */
-const el = (tag: string, text = '', cls = '') => { const e = document.createElement(tag); e.textContent = text; if (cls) e.className = cls; return e; };
-const money = (n: number) => n.toLocaleString('en-US'), many = (n: number, one: string, more: string) => `${n} ${n === 1 ? one : more}`, signed = (n: number) => `${n < 0 ? '−' : n > 0 ? '+' : '±'}${Math.abs(n)}`;
-const NAMES = Object.fromEntries(STATS) as Record<keyof Attributes, string>;
-
 export interface Room {
   s: Season; me: Club; /** A single match: no wages, no points, no tomorrow. */ single: boolean; foe: Club; nine: number[]; man?: Member; swapping: boolean; /** The button pressed once, that wants a second press. */ sure: string;
   badge(n: number): SmallBadge | undefined;
@@ -27,12 +22,6 @@ export interface Room {
   ask(key: string, go: () => void, cls?: string): HTMLElement;
   pick(n: number): void; trade(n: number, next: number[]): void; swap(): void; place(k: keyof Attributes): void; drill(n?: number): void; heal(n: number, back: string): void; fit(deal: Plate['deal'], n: number): void; /** His whole card, over the screen: his career, his stories, the other men. */ card(n: number): void; /** The nine as the staff would send it out, or the room as it was before I touched it. */ again(): void;
 }
-
-const keyed = <T extends HTMLElement>(b: T, key: string): T => { b.dataset.key = key; return b; };
-const shut = (b: HTMLElement): HTMLElement => { (b as HTMLButtonElement).disabled = true; return b; };
-function gauge(energy: number): HTMLElement { const i = el('i', '', 'gauge-bar'); i.style.setProperty('--now', `${energy}%`); i.dataset.state = fuel(energy); i.setAttribute('role', 'img'); i.setAttribute('aria-label', `Energy ${energy}`); return i; }
-/** His face, with what he is worth on the corner. */
-function rated(p: Member, club: Club): HTMLElement { const f = el('span', '', 'photo'), n = el('b', String(overall(p)), 'ov'); n.setAttribute('aria-label', `Overall ${overall(p)}`); f.append(portrait(p, club), n); return f; }
 
 /** The nine by the place they hold, a line each, and the bench. */
 function lineup(q: Room, l: Change[]): HTMLElement {
@@ -68,7 +57,7 @@ function trading(q: Room, l: Change[]): HTMLElement[] {
   const { man, nine, me, s } = q, list = el('div', '', 'waits');
   for (const c of l) {
     const n = c.man.number, b = keyed(q.button('', () => q.trade(n, c.next), 'btn-secondary choice'), `to-${n}`), t = el('span', '', 'in'), end = el('span', '', 'end');
-    t.append(el('b', c.man.name), el('small', `${c.man.role}${c.best && !c.no ? ' · Best fit' : ''}`)); end.append(...(c.no ? [el('small', c.no)] : [el('b', `Chem ${signed(c.chem)}`, c.chem > 0 ? 'gain' : c.chem < 0 ? 'loss' : ''), el('small', `Energy ${c.energy}`)])); b.append(rated(c.man, me), t, end); if (c.no) shut(b); list.append(b);
+    t.append(el('b', c.man.name), el('small', `${c.man.role}${c.best && !c.no ? ' · Best fit' : ''}`)); end.append(...(c.no ? [el('small', c.no)] : [el('b', `Chem ${signed(c.chem)}`, tone(c.chem)), el('small', `Energy ${c.energy}`)])); b.append(rated(c.man, me), t, end); if (c.no) shut(b); list.append(b);
   }
   return [el('h3', nine.includes(man!.number) ? `Who replaces ${man!.name}?` : `Whose place does ${man!.name} take?`, 'head'), el('p', `Team chemistry is ${chemistry(s, me, nine)} now. A change costs nothing.`), list];
 }
@@ -84,7 +73,7 @@ function notes(q: Room, p: Member): HTMLElement[] {
 /** One of his numbers. When a point can go there, the whole line is the button. */
 function figure(q: Room, f: Figure): HTMLElement {
   const b = f.cost ? keyed(q.button('', () => q.place(f.key), 'stat'), `up-${f.key}`) : el('div', '', 'stat'), more = [f.worn && `${signed(f.worn)} from what he wears`, f.placed && `${many(f.placed, 'point', 'points')} placed`].filter(Boolean).join(', ');
-  b.classList.toggle('strong', f.strong); b.append(el('span', f.name)); if (f.cost) b.append(el('u', f.cost === 1 ? '+1' : '+1 for 2')); b.append(el('b', String(f.value), f.worn > 0 ? 'gain' : f.worn < 0 ? 'loss' : ''));
+  b.classList.toggle('strong', f.strong); b.append(el('span', f.name)); if (f.cost) b.append(el('u', f.cost === 1 ? '+1' : '+1 for 2')); b.append(el('b', String(f.value), tone(f.worn)));
   if (f.strong) { const i = el('i', '', 'gauge-bar'), top = Math.min(100, f.value); i.style.setProperty('--now', `${top}%`); i.style.setProperty('--man', `${Math.max(0, top - Math.max(0, f.worn))}%`); b.append(i); }
   if (more) b.title = more; if (f.cost) b.setAttribute('aria-label', `${f.name}, ${f.value}${more ? ` (${more})` : ''}: one more for ${many(f.cost, 'point', 'points')}`); return b;
 }
@@ -103,9 +92,8 @@ function plaque(q: Room, p: Member, v: Plate): HTMLElement {
 
 /** Everything about one man, on one panel. A point goes in by pressing the number, an implant by pressing its plate. */
 function dossier(q: Room, l: Change[]): HTMLElement[] {
-  const { s, me, single, nine } = q, p = q.man!, n = p.number, m = s.men[me][n], who = el('div', '', 'who'), id = el('div'), big = el('p', '', 'big'), energy = el('div', '', 'nrg'), stats = el('div', '', 'stats'), acts = el('div', '', 'jobs');
-  const photo = keyed(q.button('', () => q.card(n), 'portrait'), 'card'); photo.setAttribute('aria-label', `${p.name}, his whole card`); photo.append(portrait(p, me));
-  id.append(el('h3', p.name), el('p', [p.role, ageOf(s, p.name), p.from].filter(Boolean).join(', ')), ...notes(q, p), energy); big.append(el('b', String(overall(p))), el('span', 'Overall')); energy.append(el('span', 'Energy'), gauge(m.energy), el('b', String(m.energy))); who.append(photo, id, big);
+  const { s, me, single, nine } = q, p = q.man!, n = p.number, m = s.men[me][n], stats = el('div', '', 'stats'), acts = el('div', '', 'jobs');
+  const who = heading(p, me, m.energy, [el('p', [p.role, ageOf(s, p.name), p.from].filter(Boolean).join(', ')), ...notes(q, p)], q.button('', () => q.card(n), 'portrait'));
   const free = single ? 0 : ready(s, p), top: HTMLElement[] = []; if (free) { const d = el('div', '', 'free'); d.append(el('b', `${many(free, 'point', 'points')} to place`), keyed(q.button(free === 1 ? 'Place it' : 'Place all', () => q.drill(n)), 'drill')); top.push(d); }
   stats.append(...figures(s, me, p, single).map((f) => figure(q, f)));
   const f = form(s, me, n), learned = single ? '' : [f.last !== undefined && `Last match ${f.last.toFixed(1)}`, f.season !== undefined && `Season ${f.season.toFixed(1)}`, !free && !endOf(s, p.name) && schooling(s, p)].filter(Boolean).join(' · ');

@@ -1,15 +1,16 @@
-import { chemistry } from '../core/bond';
+import { chemistry, chemistryAfter } from '../core/bond';
 import { bare, perks } from '../core/gear';
 import { costOf, full, harvest, ready, standing, stop } from '../core/growth';
-import { PRICE, WINDOW, crew, isOpen, market, offer, refusal, type Refusal } from '../core/purse';
-import { allowed, locals, needed, states, type Club, type Season } from '../core/season';
-import { IMPLANTS, SECOND, STRONG, doubled, fitted, total, type Attributes, type Member } from '../core/squads';
+import { PLAYABLE } from '../core/invited';
+import { PRICE, RESALE, WINDOW, crew, isOpen, market, offer, refusal, wage, type Refusal } from '../core/purse';
+import { allowed, locals, needed, side, states, type Club, type Season } from '../core/season';
+import { IMPLANTS, SECOND, STRONG, doubled, fitted, local, total, type Attributes, type Member } from '../core/squads';
 import { overall } from './overall';
 import { later, standIn, swapped } from './roster';
 import { STATS } from './versus';
 
 /** What the locker room can offer, and why not. Nothing is drawn here, and no rule is written twice: every refusal is the one the game gives. */
-export const NO: Record<Refusal, string> = { money: 'Not enough credits', done: '', needless: 'Not hurt', keeper: 'The keeper stays', gone: 'Not available', hero: 'The crowd would riot', quota: 'Too few local men', over: 'His career is over', late: 'No time before this match', watched: 'The league took his', first: 'First implant first', season: 'Next season', green: 'Not enough experience' };
+export const NO: Record<Refusal, string> = { money: 'Not enough credits', done: '', needless: 'Not hurt', keeper: 'The keeper stays', gone: 'Not available', hero: 'The star stays', quota: 'Too few local men', over: 'His career is over', late: 'No time before this match', watched: 'The league took his', first: 'First implant first', season: 'Next season', green: 'Not enough experience' };
 
 /** He cannot play the next match, whatever I do with the nine. */
 export const stuck = (s: Season, c: Club, n: number): boolean => ['grave', 'banned', 'over'].includes(states(s, c)[n]);
@@ -68,6 +69,24 @@ export function checks(s: Season, c: Club, nine: number[], single = false): Chec
 
 /** Where his next point comes from, in a few words. */
 export function schooling(s: Season, p: Member): string { const q = standing(s, p); return full(s, p) ? 'As good as he can be before he is 24' : q.free ? '' : `Next point in ${q.next.toLocaleString('en-US')}`; }
+
+/** A man from outside, as he would come: one sold by a club wears his implant already. */
+export interface Ware { man: Member; /** Who sells him. Nobody, for a man without a club. */ club?: Club; deal: 'sign' | 'transfer'; price: number; energy: number; miss: number }
+export function wares(s: Season): Ware[] {
+  const free = offer(s); return [...(free ? [{ man: free, deal: 'sign' as const, price: PRICE.sign, energy: 100, miss: 0 }] : []), ...market(s).map((q): Ware => { const m = s.men[q.club][q.was]; return { man: fitted(q.man), club: q.club, deal: 'transfer', price: PRICE.transfer, energy: m.energy, miss: m.miss }; })];
+}
+/** One of my twelve, and why he cannot make room for this one. */
+export interface Leaver { man: Member; no?: string }
+export const leavers = (s: Season, c: Club, w: Ware): Leaver[] => crew(s, c).map((man) => { const no = refusal(s, c, w.deal, w.man.number, man.number); return { man, no: no && no !== 'money' ? NO[no] : undefined }; });
+/** Who should leave unless I say so: a man of the same trade, and the one worth the least. */
+export const spared = (l: Leaver[], w: Ware): Leaver => [...l].sort((a, b) => Number(!!a.no) - Number(!!b.no) || Number(b.man.role === w.man.role) - Number(a.man.role === w.man.role) || overall(a.man) - overall(b.man))[0];
+
+/** What the exchange would do, before a credit is spent. Pairs are now, then after. */
+export interface Bargain { overall: [number, number]; /** Not known when the exchange breaks a rule of the league. */ chem?: [number, number]; /** What the two of them ask a match. None in a single match. */ wage?: [number, number]; /** Local men among the twelve after it. */ locals: number; left: number; /** His eight numbers, and how far they are from those of the man who leaves. */ stats: { key: keyof Attributes; name: string; value: number; by: number }[] }
+export function bargain(s: Season, c: Club, w: Ware, out: Member, single = false): Bargain {
+  const p = w.man, home = PLAYABLE[c], no = refusal(s, c, w.deal, p.number, out.number), order = [...STRONG[p.role], ...STATS.map(([k]) => k).filter((k) => !STRONG[p.role].includes(k))];
+  return { overall: [overall(out), overall(p)], chem: no && no !== 'money' ? undefined : [side(s, c, s.nine).chemistry ?? 0, chemistryAfter(s, c, p.number, out.number, w.deal)], wage: single ? undefined : [wage(s, out), wage(s, p)], locals: locals(s, c) - Number(local(out, home)) + Number(local(p, home)), left: s.purse[c] - w.price + (w.deal === 'transfer' ? RESALE : 0), stats: order.map((key) => ({ key, name: STATS.find(([k]) => k === key)![1], value: p.attr[key], by: p.attr[key] - out.attr[key] })) };
+}
 
 /** Who is for sale today. Nobody: when somebody will be. */
 export function goods(s: Season, single = false): { count: number; word: string } {
