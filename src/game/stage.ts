@@ -15,7 +15,8 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { Crowd, type Seat } from './crowd';
 import { enamel, inked, inkedInPlace } from './ink';
-import { DIALS } from './look-config';
+import { DIALS, LOOK } from './look-config';
+import { Shock } from './shock';
 import { ARENA, BREAKERS, BREAKER_HALF, SHUTTER, SHUTTERS, GOAL, PYLON_BROKEN_R, PYLON_R, type Pylon } from '../core/match';
 
 export const COLORS = { amber: 0xffae00, red: 0xff2a2a };
@@ -212,7 +213,7 @@ export class Stage {
   private readonly composer: EffectComposer; private readonly bloom: Glow;
   private readonly steam: { s: THREE.Sprite; x: number; y: number; t: number; v: number }[] = [];
   private readonly fires = [0, 1, 2].map(() => new THREE.MeshBasicMaterial({ color: 0xff8a24 })); private clock = 0;
-  private readonly marks: THREE.Mesh[] = []; private nextMark = 0; private readonly puffs: { m: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>; t: number; r: number }[] = []; private nextPuff = 0;
+  private readonly marks: THREE.Mesh[] = []; private nextMark = 0;
   quality: Quality = 'high'; lost = false;
   /** Goal frames, left then right: they take the colour of the team that attacks them. */
   readonly goals: THREE.MeshStandardMaterial[] = [];
@@ -241,7 +242,7 @@ export class Stage {
     // Light above white for the glow, in half the memory of a half float: nothing here needs an alpha.
     const target = new THREE.WebGLRenderTarget(4, 4, { format: THREE.RGBFormat, type: THREE.UnsignedInt101111Type, samples: 4 });
     this.composer = new EffectComposer(this.renderer, target);
-    this.bloom = new Glow(0.34, 0.5, 0.95);
+    this.bloom = new Glow(LOOK.bloom.strength, LOOK.bloom.radius, LOOK.bloom.threshold);
     this.composer.addPass(new RenderPass(s, this.camera)); this.composer.addPass(this.bloom); this.composer.addPass(new Finish(this.bloom));
     this.resize(); addEventListener('resize', () => this.resize());
   }
@@ -427,7 +428,6 @@ export class Stage {
       const q = new THREE.Sprite(new THREE.SpriteMaterial({ map: puff, transparent: true, opacity: 0, depthWrite: false, color: 0xb9c0c2 })), n = i % 4;
       this.steam.push({ s: q, x: [-33.5, -14, 14, 33.5][n], y: n % 3 ? 10.5 : 2.6, t: (i * 0.61) % 3, v: 0.8 + (i % 5) * 0.12 }); q.position.z = n % 3 ? -27 : -16; s.add(q);
     }
-    for (let i = 0; i < 72; i++) { const q = new THREE.Sprite(new THREE.SpriteMaterial({ map: puff, transparent: true, opacity: 0, depthWrite: false, color: 0xd6cfc4 })); q.visible = false; s.add(q); this.smokes.push({ s: q, t: 9 }); }
   }
 
   private buildGoal(k: number, add: (w: number, h: number, d: number, x: number, y: number, z: number, m: THREE.Material) => THREE.Mesh): void {
@@ -543,7 +543,6 @@ export class Stage {
       for (let i = 0; i < 13; i++) { let a = (i / 13) * 6.28 + rnd() * 0.4, x = 0, y = 0; const l = 4 + Math.floor(rnd() * 4); for (let k = 0; k < l; k++) { g.lineWidth = 5.5 * (1 - k / l) + 0.8; g.beginPath(); g.moveTo(x, y); a += (rnd() - 0.5) * 0.9; x += Math.cos(a) * 17; y += Math.sin(a) * 17; g.lineTo(x, y); g.stroke(); } }
     }), mat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, opacity: 0.8 });
     for (let i = 0; i < 40; i++) { const q = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), mat); q.visible = false; q.renderOrder = 1; this.marks.push(q); this.scene.add(q); }
-    for (let i = 0; i < 12; i++) { const q = new THREE.Mesh(new THREE.RingGeometry(0.72, 1, 40), new THREE.MeshBasicMaterial({ color: 0xc9bda8, transparent: true, opacity: 0, depthWrite: false })); q.rotation.x = -Math.PI / 2; q.position.y = 0.04; q.visible = false; this.puffs.push({ m: q, t: 9, r: 1 }); this.scene.add(q); }
   }
   private mark(): THREE.Mesh { const q = this.marks[this.nextMark]; this.nextMark = (this.nextMark + 1) % this.marks.length; q.visible = true; return q; }
   crack(x: number, z: number, size: number): void { this.wear.hit(x, z, 0.3, size * 0.8); const q = this.mark(); q.position.set(x, 0.012 + this.nextMark * 0.0002, z); q.rotation.set(-Math.PI / 2, 0, x * 7 + z); q.scale.setScalar(size); }
@@ -552,21 +551,20 @@ export class Stage {
     if (end) { q.position.set(Math.sign(x) * (ARENA.halfX - 0.05), y, z); q.rotation.set(0, (-Math.sign(x) * Math.PI) / 2, 0); } else { q.position.set(x, y, Math.sign(z) * (ARENA.halfY - 0.05)); q.rotation.set(0, z > 0 ? Math.PI : 0, 0); }
     q.scale.setScalar(size);
   }
-  private readonly smokes: { s: THREE.Sprite; t: number }[] = []; private nextSmoke = 0;
-  /** A wisp from cracked armour. */
-  smoke(x: number, y: number, z: number): void { const p = this.smokes[this.nextSmoke]; this.nextSmoke = (this.nextSmoke + 1) % this.smokes.length; p.t = 0; p.s.position.set(x, y, z); p.s.visible = true; }
-  dust(x: number, z: number, r: number): void { const p = this.puffs[this.nextPuff]; this.nextPuff = (this.nextPuff + 1) % this.puffs.length; p.t = 0; p.r = r; p.m.position.set(x, 0.04, z); p.m.visible = true; }
-  clean(): void { this.smokes.forEach((q) => { q.s.visible = false; }); this.marks.forEach((q) => { q.visible = false; }); }
+  /** Rings, bolts and smoke of the match. */
+  readonly shock = new Shock(this.scene);
+  smoke(x: number, y: number, z: number): void { this.shock.smoke(x, y, z); }
+  dust(x: number, z: number, r: number): void { this.shock.dust(x, z, r); }
+  clean(): void { this.shock.clear(); this.marks.forEach((q) => { q.visible = false; }); }
   private sign!: THREE.Object3D;
   /** Moves the crowd, the steam and the furnaces. */
   animate(dt: number): void {
+    this.shock.update(dt, this.camera.quaternion);
     this.clock += dt; this.crowd.update(dt); if (this.near.visible) { this.gallery.excite(this.crowd.mood); this.gallery.update(dt); }
-    for (const p of this.puffs) if (p.m.visible) { p.t += dt; const a = p.t / 0.38; p.m.visible = a < 1; p.m.scale.setScalar(0.4 + p.r * (1 - (1 - Math.min(1, a)) ** 3)); p.m.material.opacity = 0.42 * (1 - a) ** 2; }
     const { fire: [glow, power, unrest], sky } = HOUSES[this.home].air; this.flare = Math.max(0, this.flare - dt * 0.6);
     this.fires.forEach((m, i) => m.color.setHex(glow).multiplyScalar(power * (0.45 + unrest * (0.12 * Math.sin(this.clock * (3 + i) + i * 2) + 0.12 * Math.sin(this.clock * 11 + i)) + 0.9 * this.flare)));
     this.hall.move(dt, this.clock); if (this.falls.group.visible) this.falls.update(dt, this.renderer.domElement.height, this.camera.fov);
     if (this.alarm > 0) { this.alarm = Math.max(0, this.alarm - dt); const k = 0.5 - 0.5 * Math.cos((ALARM - this.alarm) * Math.PI * 2), on = k * Math.min(1, this.alarm * 2); (this.lamps[0].l as THREE.HemisphereLight).color.setHex(sky[0]).lerp(RED, 0.75 * on); for (const m of this.fires) m.color.lerp(RED, on); }
-    for (const p of this.smokes) if (p.s.visible) { p.t += dt; const a = p.t / 0.85; p.s.visible = a < 1; p.s.position.y += dt * 2.1; p.s.scale.setScalar(0.7 + a * 1.1); p.s.material.opacity = 1 * (1 - a * 0.5) * Math.sin(Math.min(1, a + 0.12) * Math.PI); }
     for (const p of this.steam) { p.t = (p.t + dt * p.v) % 3; const a = p.t / 3; p.s.position.x = p.x + Math.sin(p.t * 2 + p.x) * 0.6; p.s.position.y = p.y + a * 8; p.s.scale.setScalar(1.5 + a * 5.5); p.s.material.opacity = 0.3 * Math.sin(a * Math.PI); }
   }
   /** On a phone held upright the picture stops above the thumbs. */
@@ -580,6 +578,7 @@ export class Stage {
     this.renderer.setSize(innerWidth, this.height, false); this.composer.setPixelRatio(this.renderer.getPixelRatio()); this.composer.setSize(innerWidth, this.height);
     // A glow is soft: past 720 lines it only costs more, and shrinks.
     const high = this.height * this.renderer.getPixelRatio(), k = Math.min(1, 720 / high); this.bloom.setSize(innerWidth * this.renderer.getPixelRatio() * k, high * k);
+    DIALS.grid.value = [Math.round((LOOK.vfx.lines * innerWidth) / this.height), LOOK.vfx.lines];
     this.camera.aspect = innerWidth / this.height; this.camera.updateProjectionMatrix();
   }
   /** On a narrow window the view widens, so that the same width of arena stays visible: `across`, against its height. */
