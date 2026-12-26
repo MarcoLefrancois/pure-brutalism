@@ -6,6 +6,11 @@ What a player can notice, the newest version first. The game reads this file: WH
 - Five lines at most per version, 110 characters at most per line, so that a version fits on a phone.
 - Versions up to 0.4.5 were numbered afterwards, on 2026-12-23: several publications of the same hours share one.
 
+## 0.6.56 · 2026-12-26 · Lights Out
+- Four more stars have a celebration of their own, at each of their goals and when their club wins.
+- Reid drops an anchor, Vance puts the arena out, Lindqvist splits the floor, Cruz slams the gate open.
+- Two new sounds go with them: the chain of the anchor, and the ice.
+
 ## 0.6.55 · 2026-12-26 · Walk-In
 - The teams walk in on a song, and its great blow falls on the kick-off. New Sheffield has a song of its own.
 - The Android app shows among the apps of a television, and draws a lighter arena there.
