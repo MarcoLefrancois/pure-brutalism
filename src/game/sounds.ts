@@ -1,6 +1,7 @@
 import { Sound } from './audio';
 import { TRYING, type Trying } from './kept';
 import { CUES } from './cues';
+import { FAMILIES, familyOf, MUSIC } from './families';
 import { loudest } from './lent';
 import { Music } from './music';
 import { AGAIN, HEARD, REPLACED, voicesOf, type Heard } from './soundlist';
@@ -27,7 +28,9 @@ const music = new Music(sound.ctx!, sound.loaded); let turning = '';
 const songs: Heard[] = TUNED.map((t) => ({ id: `music-${t.id}`, group: 'Music', name: t.name, when: t.like, last: 0, tip: false, ok: true, play: () => { turning = turning === t.id ? '' : t.id; if (turning) music.mix(t.on); music.play(turning ? t.tune : undefined, 0.5); } }));
 /** What waited for a verdict when the page opened: it stays on top until the next time, judged or not. */
 const fresh = new Set(Object.keys(ASKED).filter((id) => !answers[id]?.v));
-const NEW = 'New versions', groupOf = (h: Heard): string => (fresh.has(h.id) ? NEW : h.group), ROWS: Heard[] = [...[...tried, ...HEARD, ...songs].filter((h) => fresh.has(h.id)), ...[...tried, ...songs, ...HEARD.filter((h) => h.ok), ...HEARD.filter((h) => !h.ok)].filter((h) => !fresh.has(h.id))];
+const ORDER = [...FAMILIES.map(([name]) => name), MUSIC], groupOf = (h: Heard): string => familyOf(TRIALS.find((t) => t.id === h.id)?.beside ?? h.id);
+/** By family; in each, what is on trial and what waits first, then what the game plays, then what is silent. */
+const rank = (h: Heard): number => ORDER.indexOf(groupOf(h)) * 10 + (fresh.has(h.id) ? 0 : h.ok ? 1 : 2), ROWS: Heard[] = [...tried, ...HEARD, ...songs].map((h, i) => ({ h, k: rank(h) + i / 1000 })).sort((x, y) => x.k - y.k).map(({ h }) => h);
 const el = <K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', text = ''): HTMLElementTagNameMap[K] => { const e = document.createElement(tag); e.className = cls; e.textContent = text; return e; };
 
 const list = document.body.appendChild(el('main')), head = list.appendChild(el('header'));
@@ -40,8 +43,12 @@ type View = 'new' | 'on' | 'off' | 'all' | 'music'; const VIEWS: [View, string][
 const waits = (h: Heard): boolean => h.id in ASKED && !of(h.id).v, fits = (h: Heard, v: View): boolean => (v === 'new' ? waits(h) : v === 'music' ? h.group === 'Music' : h.group === 'On trial' ? v === 'all' : h.group !== 'Music' && (v === 'all' || active(h) === (v === 'on')));
 const active = (h: Heard): boolean => { const v = of(h.id).v; return v ? v === 'keep' : h.ok; }, seen = (): Heard[] => ROWS.filter((h) => !rows.get(h.id)!.hidden);
 const views = head.appendChild(el('nav', 'views')); views.setAttribute('aria-label', 'Which sounds to show'); for (const [v] of VIEWS) { const b = views.appendChild(el('button')); b.dataset.view = v; b.onclick = () => show(v); }
+/** One family alone, or all of them. */
+let family = ''; const kinds = head.appendChild(el('nav', 'views kinds')); kinds.setAttribute('aria-label', 'Which family of sounds'); for (const f of ['', ...ORDER]) { const b = kinds.appendChild(el('button')); b.dataset.family = f; b.onclick = () => { family = f; show(view); }; }
 function show(v: View): void {
-  view = v; for (const h of ROWS) rows.get(h.id)!.hidden = !fits(h, v);
+  const has = (f: string) => ROWS.filter((h) => fits(h, v) && (!f || groupOf(h) === f)).length; if (!has(family)) family = ''; kinds.hidden = v === 'music';
+  kinds.querySelectorAll('button').forEach((b) => { const f = b.dataset.family!, n = has(f); b.textContent = `${f || 'All families'} (${n})`; b.hidden = !n; b.setAttribute('aria-pressed', String(f === family)); });
+  view = v; for (const h of ROWS) rows.get(h.id)!.hidden = !(fits(h, v) && (!family || groupOf(h) === family));
   list.querySelectorAll('h2').forEach((t) => { t.hidden = !seen().some((h) => groupOf(h) === t.textContent); }); rest.hidden = v !== 'off'; tally();
   views.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.view === v))); const first = seen()[0]; if (first) select(ROWS.indexOf(first)); scrollTo(0, 0);
 }

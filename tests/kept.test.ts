@@ -3,6 +3,7 @@ import { Sound } from '../src/game/audio';
 import { KEPT, trying, VOICES, voiceOf } from '../src/game/kept';
 import { CUES } from '../src/game/cues';
 import { AGAIN, HEARD, voicesOf } from '../src/game/soundlist';
+import { FAMILIES } from '../src/game/families';
 import { TRIALS } from '../src/game/trials';
 import { TUNED } from '../src/game/tunelist';
 
@@ -26,6 +27,7 @@ describe('the sounds that are kept', () => {
     expect(Object.keys(CUES).sort()).toEqual(HEARD.map((h) => h.id).sort()); const ids = [...HEARD.map((h) => h.id), ...TUNED.map((t) => `music-${t.id}`)]; for (const id of Object.keys(AGAIN)) expect(ids).toContain(id);
   });
   it('compares each sound on trial with one the game plays', () => { for (const t of TRIALS) { expect(HEARD.find((h) => h.id === t.beside)?.ok, t.id).toBe(true); expect(HEARD.some((h) => h.id === t.id)).toBe(false); } });
+  it('puts each sound in one family of the page, and names no other', () => expect(FAMILIES.flatMap(([, ids]) => ids).sort()).toEqual(HEARD.map((h) => h.id).sort()));
   it('lets each sound be judged on the listening page', () => {
     const shown = new Set(HEARD.flatMap(voicesOf)); for (const v of VOICES) expect([...shown].some((k) => k === v || k === voiceOf(v, []) || k.startsWith(`${v} `)), v).toBe(true); expect(shown.has('stand')).toBe(true);
     for (const h of HEARD) expect(voicesOf(h).length, h.id).toBeGreaterThan(0); expect(new Set(HEARD.map((h) => h.id)).size).toBe(HEARD.length);
