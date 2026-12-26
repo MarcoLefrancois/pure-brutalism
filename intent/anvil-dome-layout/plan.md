@@ -17,7 +17,7 @@ One plan, on the branch `anvil-dome-layout`.
 ## Order of work
 1. **Prepare** (no R): Git identity, branch, these three documents, `npm run check` green before any change.
 2. **Play on the tight layout** (R1, R2, R3, R4, R5, R6, R8), in one commit that can be played from end to end.
-3. **Measure the real code** (R9, R10): 1,188 matches per layout. If either fails, stop and tell Marco.
+3. **Measure the real code** (R9, R10): 1,188 matches per layout. If either fails, stop and tell Marco. **Done on 2026-12-26**: 56.7 % of wins on the tight layout against 56.9 % on the usual one; no man stuck, 6 other anomalies for 11 allowed.
 4. **Play again and announce** (R7, R11): « THE PYLONS STAND CLOSE HERE », under the name of the arena.
 5. **Check** (R1 to R11): `npm run check`, then the browser.
 6. **Marco's trial** (R12), locally. If it is no fun: 12 by 5, then 11 by 7, each measured again; then we stop.

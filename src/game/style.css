@@ -497,7 +497,7 @@ body[data-screen="lineup"] #lineup { display: grid; }
 @media (max-aspect-ratio: 1/1) and (max-height: 820px) { #lineup .synergy span, #hall { display: none; } #stats { padding: 6px 12px; gap: 1px; } #stats div { font-size: 13px; line-height: 1.25; } #kick { font-size: 32px; } }
 @media (max-height: 480px) and (min-aspect-ratio: 1/1) {
   #lineup { grid-template-columns: minmax(0, 1fr) min(40vw, 300px) minmax(0, 1fr); gap: 10px; padding: 6px calc(12px + env(safe-area-inset-right, 0px)) 6px calc(12px + env(safe-area-inset-left, 0px)); }
-  #lineup small, #lineup .from, #lineup .role, #lineup .synergy span, #hall { display: none; } #lineup h2 { font-size: 30px; } #lineup .frame { margin-top: 3px; } #lineup .frame img { height: calc(100vh - 118px); min-height: 120px; }
+  #lineup small, #lineup .from, #lineup .role, #lineup .synergy span, #hall { display: none; } #lineup h2 { font-size: 30px; } #floor { font-size: 14px !important; line-height: 1 !important; margin: -3px 0; } #lineup .frame { margin-top: 3px; } #lineup .frame img { height: calc(100vh - 118px); min-height: 120px; }
   #lineup h3 { font-size: 20px; margin-top: -14px; } #lineup .synergy { margin-top: 0; } #lineup .synergy b { font-size: 18px; } #lineup .mid { gap: 5px; } #stats { padding: 5px 10px; gap: 0; } #stats div { font-size: 12px; line-height: 1.25; } :is(#level, #dress) { min-height: 40px; } #kick { font-size: 30px; } #back { min-height: 40px; }
 }
 
