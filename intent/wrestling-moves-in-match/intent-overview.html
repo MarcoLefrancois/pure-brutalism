@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="intent-sha256" content="9084641eb26cd212cdbf2b3de2936a1fd68bd59e92f8110a409bdbe8fed8d60f">
+<meta name="generator" content="intent-sdlc render_canvas.py">
+<title>Wrestling moves in the match</title>
+<style>
+:root{--bg:#faf9f5;--card:#efe9de;--ink:#141413;--muted:#5e5d59;--accent:#b5603f;--ok:#2f8f7d;--line:#d8d2c4}
+@media (prefers-color-scheme: dark){:root{--bg:#1f1e1d;--card:#2b2a27;--ink:#f0eee6;--muted:#b7b5ab;--accent:#e0906f;--ok:#6cc5b2;--line:#45433e}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 system-ui,"Segoe UI",sans-serif;padding:24px 16px}
+.wrap{max-width:1100px;margin:0 auto}
+.kicker{color:var(--accent);font-weight:600;letter-spacing:.04em;font-size:12px;text-transform:uppercase}
+h1{font-size:26px;line-height:1.25;margin:4px 0 4px}
+.sub{color:var(--muted);margin:0 0 14px}
+.status{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+.pill{border:1px solid var(--line);border-radius:999px;padding:2px 10px;font-size:13px}
+.pill.ok{border-color:var(--ok)}.pill.warn{border-color:var(--accent)}
+.summary{background:var(--card);border-left:4px solid var(--accent);padding:12px 16px;margin-bottom:18px}
+.summary p{margin:2px 0}.summary strong.k{color:var(--accent)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.card{background:var(--card);border-radius:10px;padding:14px 16px;min-width:0}
+.card h2{font-size:15px;margin:0 0 6px}
+.card ul{margin:0;padding-left:18px}.card li{margin:2px 0}
+.wide{grid-column:1/-1}
+.diagram{overflow-x:auto;margin:4px 0 10px}.diagram svg{max-width:100%;height:auto}
+.diagram-note{color:var(--muted);font-size:12px;margin:0 0 6px}
+pre.mermaid-source{background:var(--bg);border:1px dashed var(--line);border-radius:8px;padding:10px 12px;margin:0 0 10px;overflow-x:auto;font:13px/1.45 ui-monospace,Consolas,monospace}
+code{font:13px ui-monospace,Consolas,monospace;background:var(--bg);padding:0 4px;border-radius:4px}
+.src{color:var(--muted);font-size:12px;margin-top:16px}
+.full{margin:0 0 18px}
+.full summary{cursor:pointer;color:var(--accent);font-weight:600}
+.full .open{color:var(--muted);font-size:13px;margin:8px 0 6px}
+.full .open a{color:var(--accent)}
+pre.markdown{background:var(--card);border-radius:8px;padding:12px 14px;margin:0;overflow-x:auto;white-space:pre-wrap;font:13px/1.5 ui-monospace,Consolas,monospace}
+@media (max-width:720px){.grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="kicker">Intention · wrestling-moves-in-match</div>
+<h1>Wrestling moves in the match</h1>
+<p class="sub">three wrestling moves, Spear, Clothesline and Wall Crush, on the heaviest blows of a match; then two moves for the big nights.</p>
+<div class="status"><span class="pill ok">accepted by Marco on 2026-12-26; the specification follows.</span><span class="pill warn">7 questions ouvertes</span><span class="pill">Author: Marco (« Cadrer pour le match », 2026-12-26). Status: accepted by Marco, 2026-12-26 (« Je confirme, écris la spécification »).</span><span class="pill">Translated from the French notes, where Marco's answers were given. His words are quoted as he wrote them.</span></div>
+<details class="full"><summary>Version complète (markdown)</summary><p class="open">Le texte intégral de <code>intent.md</code>, détail et sources compris, tel qu'accepté. <a href="intent.md">Ouvrir intent.md</a> (depuis le dossier du chantier) ; on corrige toujours <code>intent.md</code>, puis on régénère ce canevas.</p><pre class="markdown"># Intent: Wrestling moves in the match
+Author: Marco (« Cadrer pour le match », 2026-12-26). Status: accepted by Marco, 2026-12-26 (« Je confirme, écris la spécification »).
+Format: visual
+
+Translated from the French notes, where Marco's answers were given. His words are quoted as he wrote them.
+
+## At a glance
+- **Delivers**: three wrestling moves, Spear, Clothesline and Wall Crush, on the heaviest blows of a match; then two moves for the big nights.
+- **Sacrifices**: no grapple, no throw over the back, no new combo to trigger; ordinary tackles keep the present fall.
+- **Key decision**: rare moves, about 4 a match, which the story, the attributes and the size of the men make easier or harder.
+- **Status**: accepted by Marco on 2026-12-26; the specification follows.
+
+```mermaid
+flowchart LR
+  A[Heavy tackle] --&gt; B{Violent enough?}
+  B --&gt;|No| C[Present fall]
+  H[Story, attributes, size] --&gt; B
+  B --&gt;|Yes| D{A wall behind him?}
+  D --&gt;|Yes| E[Wall Crush]
+  D --&gt;|No| F[Spear or Clothesline]
+```
+
+## Problem
+- **One fall only**: a match has about 25 falls on a heavy tackle, and all of them use the same animation[^1].
+- **The big blow does not stand out**: about 4 of these falls come from a blow of force 0.7 or more, and nothing sets them apart on the ground.
+- **The request**: « Concept Wrestling Moves lors des impacts avec améliorations des sons et des scènes » (Marco, 2026-12-26).
+
+## Proposed outcome
+- **Rare**: about 4 moves a match, on the heaviest blows.
+- **The trade picks the move**: a man is known by his gesture; Clothesline for Enforcer and Tank, Spear for the others.
+- **The wall**: Wall Crush on a big blow only.
+- **The conditions help**: story, attributes and size make a move easier; none of them is required.
+- **The attitude names a man**: Aggressive, the one you threatened takes a move more easily; Cocky, your star gives one more easily; Respectful, fewer moves; Deflect changes nothing.
+- **The feat**: a small man can bring down a bigger one, on a near perfect blow; the crowd reacts louder.
+- **The big nights**: on a Rivalry Night and in a final, *The Guillotine* becomes a Double Slam by two men, and the man of the grudge has a move of his own.
+- **The order**: the three moves first, the big nights next.
+- **The proof**: Marco's opinion after a few matches. (*proposed*)
+
+## Affected users and systems
+- **Players**: all of them, in every match, with no setting to turn the moves off. Story and attitude exist in a season only.
+- **Game**: how bodies are shown, and the sounds; the trial page already exists.
+
+## Constraints
+- **Rules untouched**: nothing changes under `src/core`; paths, time on the ground, injuries and balance stay the same.
+- **Sound of the tackle**: it does not change; the sound of the move is a second beat, on landing.
+- **Original moves**: no name, signature gesture or visual taken from a wrestler or a wrestling league. (*proposed*)
+
+## Open questions
+- What force does a blow need, and by how much does each condition lower it, to stay at about 4 moves a match?
+- What does the tackler do, who can leave 0.13 s after the blow?
+- What is seen when the move injures the man and the Gantry comes for him?
+- What is the move of the man of the grudge?
+- Is there a rival's move in a final, when there is no grudge?
+- Does the game stay smooth in a match and on a phone?
+- Which landing sound, of Slab, Plates and Boards? For Marco to judge on the trial page.
+
+## Detail
+- **Round 1, Marco's answers (2026-12-26)**:
+  - Q1, how rare: « A — Environ 4 par match », confidence 3 out of 5.
+  - Q2, what decides: « A — Le métier ». Note: « Il faudrait avoir des conditions pour avoir l'action : storyline, l'attitude sélectionner lors des échanges pour la storyline, les attributs du joueurs y sont proprices. La grosseur du joueurs ».
+  - Q3, Wall Crush: « A — Seulement sur un gros choc ».
+  - Q4, matches: « B — Tous, sans réglage ». Note: « on pourrait avoir une très courte liste de move spécial pour les Rivalry Night et Finale ? onpourrait y voir des combos et tag teams ».
+- **Round 2, Marco's answers (2026-12-26)**:
+  - Q5, conditions: « A — Elles rendent la prise plus facile ».
+  - Q6, attitude: « A — Elle désigne un homme ».
+  - Q7, small against big: « A — Oui, mais c'est un exploit ».
+  - Q8, big nights: « A — Un habillage de The Guillotine, puis une prise de rival », confidence 3 out of 5.
+- **Attitudes of the game**: Respectful, Cocky (the star scores two goals), Aggressive (you put a given man out of the match) and Deflect[^2]. The match already knows the man of the grudge[^3].
+- **Size, at 0.7 and more, per match**: the tackler is bigger 1.6 times, the same size 1.7, smaller 0.7.
+- **Attributes, at 0.7 and more**: AGR or POW of 75 or more for the tackler in 2.0 cases out of 4.1.
+- **Existing move by two men**: *The Guillotine* succeeds 0.4 times a match (120 matches).
+- **Measured on 2026-12-26**, 120 simulated matches between the six clubs of the league, per match. Falls on a heavy tackle: 24.8. Force of 0.5 and more: 9.0; 0.6: 6.4; 0.7: 4.1; 0.8: 2.1. At 0.6, from 0 to 14 a match, median 6.
+- **By trade, at 0.7 and more**: Disruptor 1.8; Tank 1.1; Enforcer 0.9; Playmaker 0.2; Striker 0.1.
+- **Direction of the blow, at 0.7 and more**: from the front 3.6 out of 4.1. All heavy tackles: from behind 14.9 out of 24.8.
+- **The man meets a wall** within half a second: 5.2 times on a heavy tackle, 1.0 time at 0.6 and more.
+- **Scripts**: kept with the French notes, outside this repository.
+- **Limit**: matches between AI clubs only; a human may charge more or less often.
+- **Trial page**: `/wrestling.html`, commit `3384317`.
+
+[^1]: `src/game/figure.ts:328`
+[^2]: `src/core/story.ts:18`
+[^3]: `src/core/match.ts:209`
+</pre></details>
+<div class="summary"><p><strong class="k">Delivers</strong> : three wrestling moves, Spear, Clothesline and Wall Crush, on the heaviest blows of a match; then two moves for the big nights.</p><p><strong class="k">Sacrifices</strong> : no grapple, no throw over the back, no new combo to trigger; ordinary tackles keep the present fall.</p><p><strong class="k">Key decision</strong> : rare moves, about 4 a match, which the story, the attributes and the size of the men make easier or harder.</p></div>
+<div class="grid">
+<section class="card"><h2>1 · Problem</h2><ul><li><strong>One fall only</strong>: a match has about 25 falls on a heavy tackle, and all of them use the same animation.</li><li><strong>The big blow does not stand out</strong>: about 4 of these falls come from a blow of force 0.7 or more, and nothing sets them apart on the ground.</li><li><strong>The request</strong>: « Concept Wrestling Moves lors des impacts avec améliorations des sons et des scènes » (Marco, 2026-12-26).</li></ul></section>
+<section class="card"><h2>2 · Proposed outcome</h2><ul><li><strong>Rare</strong>: about 4 moves a match, on the heaviest blows.</li><li><strong>The trade picks the move</strong>: a man is known by his gesture; Clothesline for Enforcer and Tank, Spear for the others.</li><li><strong>The wall</strong>: Wall Crush on a big blow only.</li><li><strong>The conditions help</strong>: story, attributes and size make a move easier; none of them is required.</li><li><strong>The attitude names a man</strong>: Aggressive, the one you threatened takes a move more easily; Cocky, your star gives one more easily; Respectful, fewer moves; Deflect changes nothing.</li><li><strong>The feat</strong>: a small man can bring down a bigger one, on a near perfect blow; the crowd reacts louder.</li><li><strong>The big nights</strong>: on a Rivalry Night and in a final, <em>The Guillotine</em> becomes a Double Slam by two men, and the man of the grudge has a move of his own.</li><li><strong>The order</strong>: the three moves first, the big nights next.</li><li><strong>The proof</strong>: Marco's opinion after a few matches. (<em>proposed</em>)</li></ul></section>
+<section class="card wide"><h2>3 · Affected users and systems</h2><div class="diagram" id="diagram"></div><pre class="mermaid-source" aria-label="Code Mermaid du schéma">flowchart LR
+  A[Heavy tackle] --&gt; B{Violent enough?}
+  B --&gt;|No| C[Present fall]
+  H[Story, attributes, size] --&gt; B
+  B --&gt;|Yes| D{A wall behind him?}
+  D --&gt;|Yes| E[Wall Crush]
+  D --&gt;|No| F[Spear or Clothesline]</pre><ul><li><strong>Players</strong>: all of them, in every match, with no setting to turn the moves off. Story and attitude exist in a season only.</li><li><strong>Game</strong>: how bodies are shown, and the sounds; the trial page already exists.</li></ul></section>
+<section class="card"><h2>4 · Constraints</h2><ul><li><strong>Rules untouched</strong>: nothing changes under <code>src/core</code>; paths, time on the ground, injuries and balance stay the same.</li><li><strong>Sound of the tackle</strong>: it does not change; the sound of the move is a second beat, on landing.</li><li><strong>Original moves</strong>: no name, signature gesture or visual taken from a wrestler or a wrestling league. (<em>proposed</em>)</li></ul></section>
+<section class="card"><h2>5 · Open questions</h2><ul><li>What force does a blow need, and by how much does each condition lower it, to stay at about 4 moves a match?</li><li>What does the tackler do, who can leave 0.13 s after the blow?</li><li>What is seen when the move injures the man and the Gantry comes for him?</li><li>What is the move of the man of the grudge?</li><li>Is there a rival's move in a final, when there is no grudge?</li><li>Does the game stay smooth in a match and on a phone?</li><li>Which landing sound, of Slab, Plates and Boards? For Marco to judge on the trial page.</li></ul></section>
+</div>
+<p class="src">Tiré de <code>intent.md</code> (empreinte <code>9084641eb26c</code>), la source acceptée : les sources (notes de bas de page) et le détail y restent. Généré par <code>render_canvas.py</code> ; ne pas modifier à la main.</p>
+</div>
+<script type="module">
+const source = document.querySelector("pre.mermaid-source");
+const target = document.getElementById("diagram");
+if (source && target) {
+  try {
+    const { default: mermaid } = await import("https://cdn.jsdelivr.net/npm/mermaid@11.4.1/dist/mermaid.esm.min.mjs");
+    const dark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+    mermaid.initialize({ startOnLoad: false, securityLevel: "strict", theme: dark ? "dark" : "neutral" });
+    const { svg } = await mermaid.render("diagram-svg", source.textContent);
+    target.innerHTML = svg;
+    source.hidden = true;
+  } catch (error) {
+    target.innerHTML = '<p class="diagram-note">Schéma non dessiné (Mermaid indisponible) : son code ci-dessous en tient lieu.</p>';
+  }
+}
+</script>
+</body>
+</html>
