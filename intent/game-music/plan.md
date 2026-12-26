@@ -40,11 +40,12 @@ Published in 0.6.46, at Marco's word, without the iPhone 11 trial.
 - **Slice 4**: coded (5c68631). Marco keeps *Meltdown Protocol*.
 - **Slice 5**: online since 0.6.44.
 - **The level**: chosen by ear in matches, not among three settings. *Gridlock* went from 0.5 to 0.158 in three steps; *Meltdown Protocol* is set from it, at 0.134.
-- **Pixel 10**: Marco's trial of slices 1 to 3 went well. Memory and images a second are not measured.
-- **Not done**: iPhone 11, the offline renderings listed under Proof for R6, R7 and R12, the memory during a match (R13).
+- **Pixel 10**: Marco's trial of slices 1 to 3 went well. Measured afterwards on six watched matches, the first 46 seconds of each: 60 images a second with or without music, about 42 MB more with it. A match played by touch, a whole match and *Meltdown Protocol* are not measured there.
+- **iPhone 11**: tried by Marco after the publication ("The music plays well on the iPhone 11"). Memory and images a second are not measured; nothing calls for mono so far.
+- **Not done**: the offline renderings listed under Proof for R6, R7 and R12.
 
 ## Risks
-- **Riskiest step**: slice 1, because of the phones. An audible turn or a stuttering image would show there before the rest is built. The image already froze at each touch on Android before 0.6.31, and the iPhone 11 is still to be judged.
+- **Riskiest step**: slice 1, because of the phones. An audible turn or a stuttering image would show there before the rest is built. The image already froze at each touch on Android before 0.6.31, and the iPhone 11 was still to be judged. Both phones have since been tried, and the music plays well on them.
 - **The format**: AAC (`.m4a`) proposed, lighter than MP3 for the same quality. If it fails on one of the devices, every file goes to MP3, with no other change.
 - **The memory**: *Gridlock* takes about 37 MB once opened. If the iPhone 11 struggles, the layers go to mono, which halves it.
 - **A separate audio output**: the music goes around the compressor of the sounds[^1]. Music and impacts then add up on the way out; it must be checked that the whole does not clip.
