@@ -3,7 +3,7 @@ import { foeOf, locals, mine, ours, propose, side, states, type Club, type Seaso
 import type { Attributes, Member } from '../core/squads';
 import { BOUNTY, LEAK, PAPERS, PROTO, SCRUTINY, STAGES, STIM, barred, clean, hire, hunter, inject, leak, numb, overclock, overclocked, quiet, safe, settled, smuggle, type No } from '../core/underworld';
 import { PLAYABLE } from '../core/invited';
-import { overall } from './overall';
+import { overall } from '../core/overall';
 import { STATS } from './versus';
 
 /** What those who write without signing can do, to whom, and what it costs. Nothing is drawn here, and every refusal is the one the game gives. */

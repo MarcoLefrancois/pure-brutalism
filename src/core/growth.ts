@@ -1,6 +1,6 @@
 import { ALL, DAYS, feud, table, type Club, type Result, type Season } from './season';
 import { FREE, STRONG, WANTED, type Attributes, type Member, type Role } from './squads';
-import { crew, known } from './purse';
+import { crew, everybody, known } from './purse';
 import { AGES, BOUNDS, MENTOR, ageOf, ceiling, greenAge, stageOf } from './years';
 import { RISE, arrivalOf, isBoy } from './relief';
 import { LEGACY, bare } from './gear';
@@ -55,7 +55,7 @@ export function teach(s: Season, r: Result): void {
 }
 /** What everybody has learned this season so far, by name. */
 export function harvest(s: Season): Record<string, number> {
-  const t: Record<string, number> = {}, names = ALL.map((c) => new Map(known(c).map((p) => [p.number, p.name!])));
+  const t: Record<string, number> = {}, names = ALL.map((c) => new Map(everybody(s, c).map((p) => [p.number, p.name!])));
   for (const r of s.results) for (const at of [0, 1] as const) {
     const add = (n: string, xp: number) => { const name = names[r.clubs[at]].get(+n); if (name) t[name] = (t[name] ?? 0) + xp; };
     if (r.marks) for (const [n, q] of Object.entries(r.marks[at])) add(n, q.xp ?? (q.mark === undefined ? 0 : lesson(q.mark, q.share))); else for (const n of Object.keys(r.spent[at])) add(n, PLAIN);

@@ -4,7 +4,7 @@ import { QUOTA, isFinal, type Club, type Season } from '../core/season';
 import { total } from '../core/squads';
 import { ageOf } from '../core/years';
 import { bargain, leavers, plates, type Leaver, type Ware } from './choices';
-import { NAMES, el, gauge, heading, keyed, many, money, rated, shut, signed, tone } from './parts';
+import { NAMES, compared, el, gauge, heading, keyed, many, money, rated, shut, signed, tone } from './parts';
 import { worn } from './roster';
 
 /** The market: who is for sale and who leaves for him on one side, what the exchange does on the other. Drawn here. What can be done comes from choices.ts, and season.ts does it. */
@@ -56,10 +56,7 @@ function terms(q: Market): HTMLElement {
   const kit = el('div', '', 'kit'), first = plates(s, me, p, true)[0], fits = Object.values(total(p)).flatMap((d) => Object.entries(d) as [keyof typeof NAMES, number][]);
   kit.append(el('span', 'Implant'), el('b', p.implant ? first.name : 'None'), el('small', p.implant ? `${fits.map(([k, n]) => `${signed(n)} ${NAMES[k]}`).join(', ')}. Already in his numbers` : `${first.name} fits him, ${money(first.price)}`)); side.append(kit);
   const against = el('div', '', 'against'), by = b.overall[1] - b.overall[0]; against.append(el('b', `Next to ${gone.name}, ${b.overall[0]}`), el('b', `${signed(by)} Overall`, tone(by))); side.append(against);
-  const stats = el('div', '', 'stats'); for (const f of b.stats) {
-    const e = el('div', '', 'stat'), i = el('i', '', `gauge-bar ${tone(f.by)}`), top = Math.min(100, Math.max(f.value, f.value - f.by)); i.style.setProperty('--now', `${top}%`); i.style.setProperty('--man', `${Math.min(100, f.value, f.value - f.by)}%`);
-    e.append(el('span', f.name), el('b', String(f.value)), el('em', f.by ? signed(f.by) : '=', tone(f.by)), i); stats.append(e);
-  } side.append(stats);
+  side.append(compared(b.stats));
   const facts = el('dl', '', 'facts'), fact = (name: string, v: string, cls = '') => { const d = el('div'); d.append(el('dt', name), el('dd', v, cls)); facts.append(d); };
   if (b.chem) fact('Team chemistry', `${b.chem[0]} › ${b.chem[1]}`, tone(b.chem[1] - b.chem[0])); if (b.wage) fact('Wage a match', `${b.wage[0]} › ${b.wage[1]}`, tone(b.wage[0] - b.wage[1])); fact(`Local men, min ${QUOTA.twelve}`, String(b.locals), b.locals < QUOTA.twelve ? 'loss' : ''); fact('Credits left', `${b.left < 0 ? '−' : ''}${money(Math.abs(b.left))}`, b.left < 0 ? 'loss' : ''); side.append(facts);
   const kept = worn(gone), what = on.club !== undefined ? `is sold for ${RESALE}` : single ? 'sits this match out' : 'is gone for good'; side.append(el('p', `${gone.name} ${what}${kept.length ? `, with his ${kept.join(' and ')}` : ''}.${q.sure ? ' Nothing is paid back.' : ''}`, q.sure ? 'due' : '')); return dressed(side, on);
