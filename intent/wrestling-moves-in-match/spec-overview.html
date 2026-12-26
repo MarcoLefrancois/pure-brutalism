@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="spec-sha256" content="cf85c20516efeeec9e548e415931589c2c44ca33554e0f23f949d4e1110b3a25">
+<meta name="generator" content="intent-sdlc render_canvas.py">
+<title>Wrestling moves in the match</title>
+<style>
+:root{--bg:#faf9f5;--card:#efe9de;--ink:#141413;--muted:#5e5d59;--accent:#b5603f;--ok:#2f8f7d;--line:#d8d2c4}
+@media (prefers-color-scheme: dark){:root{--bg:#1f1e1d;--card:#2b2a27;--ink:#f0eee6;--muted:#b7b5ab;--accent:#e0906f;--ok:#6cc5b2;--line:#45433e}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 system-ui,"Segoe UI",sans-serif;padding:24px 16px}
+.wrap{max-width:1100px;margin:0 auto}
+.kicker{color:var(--accent);font-weight:600;letter-spacing:.04em;font-size:12px;text-transform:uppercase}
+h1{font-size:26px;line-height:1.25;margin:4px 0 4px}
+.sub{color:var(--muted);margin:0 0 14px}
+.status{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+.pill{border:1px solid var(--line);border-radius:999px;padding:2px 10px;font-size:13px}
+.pill.ok{border-color:var(--ok)}.pill.warn{border-color:var(--accent)}
+.summary{background:var(--card);border-left:4px solid var(--accent);padding:12px 16px;margin-bottom:18px}
+.summary p{margin:2px 0}.summary strong.k{color:var(--accent)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.card{background:var(--card);border-radius:10px;padding:14px 16px;min-width:0}
+.card h2{font-size:15px;margin:0 0 6px}
+.card ul{margin:0;padding-left:18px}.card li{margin:2px 0}
+.wide{grid-column:1/-1}
+.diagram{overflow-x:auto;margin:4px 0 10px}.diagram svg{max-width:100%;height:auto}
+.diagram-note{color:var(--muted);font-size:12px;margin:0 0 6px}
+pre.mermaid-source{background:var(--bg);border:1px dashed var(--line);border-radius:8px;padding:10px 12px;margin:0 0 10px;overflow-x:auto;font:13px/1.45 ui-monospace,Consolas,monospace}
+code{font:13px ui-monospace,Consolas,monospace;background:var(--bg);padding:0 4px;border-radius:4px}
+.src{color:var(--muted);font-size:12px;margin-top:16px}
+.full{margin:0 0 18px}
+.full summary{cursor:pointer;color:var(--accent);font-weight:600}
+.full .open{color:var(--muted);font-size:13px;margin:8px 0 6px}
+.full .open a{color:var(--accent)}
+pre.markdown{background:var(--card);border-radius:8px;padding:12px 14px;margin:0;overflow-x:auto;white-space:pre-wrap;font:13px/1.5 ui-monospace,Consolas,monospace}
+@media (max-width:720px){.grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="kicker">Spec · wrestling-moves-in-match</div>
+<h1>Wrestling moves in the match</h1>
+<p class="sub">first Spear, Clothesline and Wall Crush in every match; then the Double Slam and the rival's move, on the big nights.</p>
+<div class="status"><span class="pill ok">accepted by Marco on 2026-12-26 (« J'accepte la spec »), points marked <em>proposed</em> included.</span><span class="pill warn">7 reports ou risques</span><span class="pill">From: intent.md (Marco, accepted 2026-12-26). Status: accepted by Marco, 2026-12-26 (« J'accepte la spec »).</span><span class="pill">Rules applied: <code>framing</code>; <code>AGENTS.md</code> of this repository and of the French notes; no conflict between them.</span><span class="pill">Translated from the French notes. Marco's words are quoted as he wrote them.</span></div>
+<details class="full"><summary>Version complète (markdown)</summary><p class="open">Le texte intégral de <code>spec.md</code>, détail et sources compris, tel qu'accepté. <a href="spec.md">Ouvrir spec.md</a> (depuis le dossier du chantier) ; on corrige toujours <code>spec.md</code>, puis on régénère ce canevas.</p><pre class="markdown"># Spec: Wrestling moves in the match
+From: intent.md (Marco, accepted 2026-12-26). Status: accepted by Marco, 2026-12-26 (« J'accepte la spec »).
+Rules applied: `framing`; `AGENTS.md` of this repository and of the French notes; no conflict between them.
+Format: visual
+
+Translated from the French notes. Marco's words are quoted as he wrote them.
+
+## At a glance
+- **Delivers**: first Spear, Clothesline and Wall Crush in every match; then the Double Slam and the rival's move, on the big nights.
+- **Sacrifices**: a blow from behind keeps the present fall; the Impact Cam does not follow the body yet; one block, one plan.
+- **Key decision**: a blow needs a force of 0.70, and each condition lowers or raises it. In simulation: 3.8 moves a match in KICK OFF, 4.3 with a grudge.
+- **Status**: accepted by Marco on 2026-12-26 (« J'accepte la spec »), points marked *proposed* included.
+
+```mermaid
+flowchart LR
+  A[Heavy tackle, man down] --&gt; B{From behind?}
+  B --&gt;|Yes| C[Present fall]
+  B --&gt;|No| D{Force needed reached?}
+  H[Story, attributes, size] --&gt; D
+  D --&gt;|No| C
+  D --&gt;|Yes| E{Wall within 3 m?}
+  E --&gt;|Yes| F[Wall Crush]
+  E --&gt;|No| G[Spear or Clothesline]
+```
+
+| Deferred or risk | Owner |
+| :---- | :---- |
+| C1: Cocky will almost never show, the star does not tackle | Marco |
+| C2: the landing sound is still to be chosen | Marco |
+| C3: the Double Slam comes about one big night in three | Marco |
+| C4: the tackler's gesture is cut very early | Agent |
+| C5: the count is measured between AI clubs, not with a human | Marco |
+| C6: smoothness on a phone is not measured | Marco |
+| C7: the rival's move has not been seen yet | Marco |
+
+## Requirements
+
+### First slice: the three moves
+- **R1** A move happens when a heavy tackle puts the man down, the blow does not come from behind, and its force reaches the force needed.
+- **R2** The force needed starts at 0.70, then every condition that holds is added (*proposed*):
+
+| Condition | Force needed |
+| :--- | ---: |
+| The tackler has 75 or more in AGR or in POW | −0.05 |
+| The tackler is clearly bigger | −0.05 |
+| The tackler is clearly smaller | +0.10 |
+| The man of the grudge gives or takes the blow | −0.10 |
+| Aggressive: your team hits the man you threatened | −0.15 more |
+| Cocky: your star hits | −0.10 |
+| Respectful: every man of the match | +0.05 |
+| Deflect | 0 |
+
+- **R3** The Enforcer and the Tank give the Clothesline; the Disruptor, the Striker, the Playmaker and the keeper give the Spear.
+- **R4** If a wall is less than 3 m away in the direction of the blow, the move is a Wall Crush, whatever the trade; never in the mouth of a goal. (*proposed*)
+- **R5** Over 210 matches between AI clubs, there are 3 to 5 moves a match on average. (*proposed*)
+- **R6** A small man who brings down a bigger one makes the crowd react louder than another move does.
+- **R7** The tackler keeps his gesture until the rules free him, then runs again with no visible jump.
+- **R8** The man hit gets up at the same moment as today, at the same place.
+- **R9** If the move injures the man, it goes on to the ground, then the Gantry scene plays as today.
+- **R10** The sound of the tackle does not change. The landing, and the wall for the Wall Crush, has a sound of its own, fainter when the action is far.
+- **R11** From above (Classic View), each move is recognised: the sparks do not hide it.
+- **R12** The moves exist in KICK OFF, in a season and in WATCH, with no line in SETTINGS. Without a grudge, only attributes and size count.
+- **R13** Nothing changes under `src/core`, and the 200 reference matches pass without being recorded again.
+- **R14** On the same machine, a match with moves does not lose more than 5% of its frames per second. (*proposed*)
+
+### Second slice: the big nights
+- **R15** A big night is a Rivalry Night or a final; these moves appear in no other match.
+- **R16** On a big night, every successful *Guillotine* that puts the man down becomes a Double Slam, whatever the force of the blow. (*proposed*)
+- **R17** On a big night, the man of the grudge gives his own move in place of the Spear or the Clothesline; at the wall, the Wall Crush stays.
+- **R18** This move is called *The Receipt*: the man spins on himself and lands face down. Marco sees it on the trial page before it enters a match. (*proposed*)
+
+### Proof
+- **R19** Marco plays a few matches after each slice and says whether he keeps the moves. Nothing goes online before his answer.
+
+## Design
+- **One place decides**: a function without chance is given the blow and the conditions, and answers a move or none. It is tested without a picture.
+- **The display reads, it never writes in the match.** The same match gives the same score, with or without moves.
+- **The conditions already exist**: the man of the grudge is in the match, the attitude and the man named are in the season[^1]. No new data, no save to convert.
+- **The wall is foreseen at the moment of the blow**: the body must be carried towards it from the start, so contact is not waited for.
+- **The end walls**: the trial page only knows the side walls; the two others must be added.
+- **The gestures come from the trial page**, which stays the place to judge a move before it enters a match.
+- **The Impact Cam** keeps its present triggers.
+
+### Measures
+Matches between AI clubs, 0.6.50, blows from behind left out, 210 matches without a grudge and 140 with one:
+
+| Starting force | Moves a match | Median | Maximum | Matches with none |
+| :--- | ---: | ---: | ---: | ---: |
+| 0.65 | 4.8 | 4 | 14 | less than 1% |
+| **0.70 (proposed)** | **3.8** | **4** | **11** | **3%** |
+| 0.75 | 2.8 | 3 | 10 | 9% |
+| 0.80 | 2.0 | 2 | 8 | 15% |
+
+At 0.70, per match:
+
+| Measure | Result |
+| :--- | :--- |
+| Clothesline, Spear, Wall Crush | 2.0; 1.4; 0.4 |
+| By trade | Disruptor 1.3; Enforcer 1.3; Tank 1.0; Playmaker 0.1; Striker 0.1 |
+| Small man against a bigger one | 0.24 |
+| With a grudge, no attitude | 4.3 |
+| With Respectful | 3.1 |
+| Threatened man who takes a move, without then with Aggressive | 0.34 then 0.57 |
+| Star who gives a move with Cocky | less than 0.01 |
+
+- **Wall**: closer than 3 m, the man met it in all 92 cases measured; closer than 5 m, in 94% of cases.
+- **Tackler**: free 0.13 s after the blow at the latest in nine cases out of ten.
+- **Scripts**: kept with the French notes, outside this repository.
+
+## How each constraint in the intent is met
+| Constraint | Met by |
+| :---- | :---- |
+| **Rules untouched**: nothing changes under `src/core`; paths, time on the ground, injuries and balance stay the same. | R8, R9, R13 |
+| **Sound of the tackle**: it does not change; the sound of the move is a second beat, on landing. | R10 |
+| **Original moves**: no name, signature gesture or visual taken from a wrestler or a wrestling league. (*proposed*) | Common wrestling names for the first three; R18 goes through the trial page |
+
+## Open questions from the intent
+- « What force does a blow need, and by how much does each condition lower it, to stay at about 4 moves a match? » 0.70, and the table of R2. *proposed*
+- « What does the tackler do, who can leave 0.13 s after the blow? » His gesture stops when the rules free him, then blends into the run (R7). *proposed*
+- « What is seen when the move injures the man and the Gantry comes for him? » The move down to the ground, then the crane. It grabs the man 1.25 s after the blow and the longest move lasts about 0.7 s (R9). *proposed*
+- « What is the move of the man of the grudge? » *The Receipt*, to be seen on the trial page (R18, C7). *proposed*
+- « Is there a rival's move in a final, when there is no grudge? » No: the Double Slam remains. The press never speaks before a final, so the attitude plays no part there. *proposed*
+- « Does the game stay smooth in a match and on a phone? » On a computer, R14. On a phone, deferred, because it takes Marco's device (C6).
+- « Which landing sound, of Slab, Plates and Boards? For Marco to judge on the trial page. » Deferred, because the choice is made by ear (C2).
+
+## Areas of concern
+- **C1. Cocky will almost never show.** The star is a Striker: between AI clubs, he puts a man down on a heavy blow, not from behind, 0.03 times a match. Owner: Marco. Proposal: keep the rule as decided, because a human player can tackle with him. Other option: Cocky also makes your star a target, and the opponent brings him down more easily.
+- **C2. the landing sound.** Owner: Marco. Proposal: start with Slab, the closest to concrete, until he chooses.
+- **C3. a rare Double Slam.** *The Guillotine* puts a man down on a heavy blow 0.3 times a match with a grudge. With the threshold of the other moves it would almost have vanished, so R16 removes it. Owner: Marco.
+- **C4. the gesture cut short.** 0.13 s is enough to strike, not to finish the movement. Owner: Agent. Proposal: judge it in a match in slow motion, then shorten the gesture if the cut shows.
+- **C5. a human does not play like the AI.** He may charge far more often. Owner: Marco. Proposal: count the moves during his trial matches and correct the 0.70 if needed.
+- **C6. the phone.** Owner: Marco. Proposal: a match on his device before anything goes online.
+- **C7. The Receipt is only an idea.** Owner: Marco. Proposal: try it on the trial page at the start of the second slice.
+
+[^1]: `src/core/match.ts:207` and `src/core/story.ts:96`
+</pre></details>
+<div class="summary"><p><strong class="k">Delivers</strong> : first Spear, Clothesline and Wall Crush in every match; then the Double Slam and the rival's move, on the big nights.</p><p><strong class="k">Sacrifices</strong> : a blow from behind keeps the present fall; the Impact Cam does not follow the body yet; one block, one plan.</p><p><strong class="k">Key decision</strong> : a blow needs a force of 0.70, and each condition lowers or raises it. In simulation: 3.8 moves a match in KICK OFF, 4.3 with a grudge.</p></div>
+<div class="grid">
+<section class="card wide"><h2>1 · Design</h2><div class="diagram" id="diagram"></div><pre class="mermaid-source" aria-label="Code Mermaid du schéma">flowchart LR
+  A[Heavy tackle, man down] --&gt; B{From behind?}
+  B --&gt;|Yes| C[Present fall]
+  B --&gt;|No| D{Force needed reached?}
+  H[Story, attributes, size] --&gt; D
+  D --&gt;|No| C
+  D --&gt;|Yes| E{Wall within 3 m?}
+  E --&gt;|Yes| F[Wall Crush]
+  E --&gt;|No| G[Spear or Clothesline]</pre><p>—</p></section>
+<section class="card wide"><h2>2 · Requirements</h2><ul><li>### First slice: the three moves</li><li><strong>R1</strong> A move happens when a heavy tackle puts the man down, the blow does not come from behind, and its force reaches the force needed.</li><li><strong>R2</strong> The force needed starts at 0.70, then every condition that holds is added (<em>proposed</em>):</li><li><strong>R3</strong> The Enforcer and the Tank give the Clothesline; the Disruptor, the Striker, the Playmaker and the keeper give the Spear.</li><li><strong>R4</strong> If a wall is less than 3 m away in the direction of the blow, the move is a Wall Crush, whatever the trade; never in the mouth of a goal. (<em>proposed</em>)</li><li><strong>R5</strong> Over 210 matches between AI clubs, there are 3 to 5 moves a match on average. (<em>proposed</em>)</li><li><strong>R6</strong> A small man who brings down a bigger one makes the crowd react louder than another move does.</li><li><strong>R7</strong> The tackler keeps his gesture until the rules free him, then runs again with no visible jump.</li><li><strong>R8</strong> The man hit gets up at the same moment as today, at the same place.</li><li><strong>R9</strong> If the move injures the man, it goes on to the ground, then the Gantry scene plays as today.</li><li><strong>R10</strong> The sound of the tackle does not change. The landing, and the wall for the Wall Crush, has a sound of its own, fainter when the action is far.</li><li><strong>R11</strong> From above (Classic View), each move is recognised: the sparks do not hide it.</li><li><strong>R12</strong> The moves exist in KICK OFF, in a season and in WATCH, with no line in SETTINGS. Without a grudge, only attributes and size count.</li><li><strong>R13</strong> Nothing changes under <code>src/core</code>, and the 200 reference matches pass without being recorded again.</li><li><strong>R14</strong> On the same machine, a match with moves does not lose more than 5% of its frames per second. (<em>proposed</em>) ### Second slice: the big nights</li><li><strong>R15</strong> A big night is a Rivalry Night or a final; these moves appear in no other match.</li><li><strong>R16</strong> On a big night, every successful <em>Guillotine</em> that puts the man down becomes a Double Slam, whatever the force of the blow. (<em>proposed</em>)</li><li><strong>R17</strong> On a big night, the man of the grudge gives his own move in place of the Spear or the Clothesline; at the wall, the Wall Crush stays.</li><li><strong>R18</strong> This move is called <em>The Receipt</em>: the man spins on himself and lands face down. Marco sees it on the trial page before it enters a match. (<em>proposed</em>) ### Proof</li><li><strong>R19</strong> Marco plays a few matches after each slice and says whether he keeps the moves. Nothing goes online before his answer.</li><li><strong>The tackler has 75 or more in AGR or in POW</strong> : −0.05</li><li><strong>The tackler is clearly bigger</strong> : −0.05</li><li><strong>The tackler is clearly smaller</strong> : +0.10</li><li><strong>The man of the grudge gives or takes the blow</strong> : −0.10</li><li><strong>Aggressive: your team hits the man you threatened</strong> : −0.15 more</li><li><strong>Cocky: your star hits</strong> : −0.10</li><li><strong>Respectful: every man of the match</strong> : +0.05</li><li><strong>Deflect</strong> : 0</li></ul></section>
+<section class="card"><h2>3 · Deferred or risk</h2><ul><li><strong>C1: Cocky will almost never show, the star does not tackle</strong> : Marco</li><li><strong>C2: the landing sound is still to be chosen</strong> : Marco</li><li><strong>C3: the Double Slam comes about one big night in three</strong> : Marco</li><li><strong>C4: the tackler's gesture is cut very early</strong> : Agent</li><li><strong>C5: the count is measured between AI clubs, not with a human</strong> : Marco</li><li><strong>C6: smoothness on a phone is not measured</strong> : Marco</li><li><strong>C7: the rival's move has not been seen yet</strong> : Marco</li></ul></section>
+<section class="card"><h2>4 · How each constraint in the intent is met</h2><ul><li><strong>**Rules untouched</strong>: nothing changes under <code>src/core</code>; paths, time on the ground, injuries and balance stay the same.** : R8, R9, R13</li><li><strong><em>*Sound of the tackle</strong>: it does not change; the sound of the move is a second beat, on landing.*</em> : R10</li><li><strong><em>*Original moves</strong>: no name, signature gesture or visual taken from a wrestler or a wrestling league. (*proposed</em>)** : Common wrestling names for the first three; R18 goes through the trial page</li></ul></section>
+</div>
+<p class="src">Tiré de <code>spec.md</code> (empreinte <code>cf85c20516ef</code>), la source acceptée : les sources (notes de bas de page) et le détail y restent. Généré par <code>render_canvas.py</code> ; ne pas modifier à la main.</p>
+</div>
+<script type="module">
+const source = document.querySelector("pre.mermaid-source");
+const target = document.getElementById("diagram");
+if (source && target) {
+  try {
+    const { default: mermaid } = await import("https://cdn.jsdelivr.net/npm/mermaid@11.4.1/dist/mermaid.esm.min.mjs");
+    const dark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+    mermaid.initialize({ startOnLoad: false, securityLevel: "strict", theme: dark ? "dark" : "neutral" });
+    const { svg } = await mermaid.render("diagram-svg", source.textContent);
+    target.innerHTML = svg;
+    source.hidden = true;
+  } catch (error) {
+    target.innerHTML = '<p class="diagram-note">Schéma non dessiné (Mermaid indisponible) : son code ci-dessous en tient lieu.</p>';
+  }
+}
+</script>
+</body>
+</html>
