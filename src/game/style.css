@@ -479,7 +479,7 @@ body[data-screen="lineup"] #lineup { display: grid; }
 #lineup .role { color: var(--bone); } .figure { width: 72px; flex: none; aspect-ratio: 60 / 34; background: #0c0e11; border: 1px solid #3a414b; } .figure circle { fill: var(--bone); } .figure path { stroke: #4a525d; fill: none; } #lineup .plays .figure { display: block; width: 96px; margin: 0 auto 4px; }
 #lineup .plays { margin-top: 6px; max-width: 34ch; font-size: 15px; line-height: 1.3; color: var(--bone); } #lineup .synergy { margin-top: 10px; max-width: 34ch; font-size: 15px; line-height: 1.3; } #lineup .synergy b { display: block; font: 400 22px/1.15 var(--heavy); text-transform: uppercase; color: var(--club); }
 #lineup section.new img { animation: arrive .22s ease-out; } @keyframes arrive { from { opacity: 0; transform: scale(1.05); } }
-#lineup .mid { display: grid; gap: 8px; } #hall { text-align: center; font: 400 24px/1.1 var(--heavy) !important; color: var(--amber) !important; }
+#lineup .mid { display: grid; gap: 8px; } #hall { text-align: center; font: 400 24px/1.1 var(--heavy) !important; color: var(--amber) !important; } #floor { margin: 0; text-align: center; font: 400 17px/1.15 var(--heavy) !important; letter-spacing: .04em; }
 #stats { padding: 12px 14px; display: grid; gap: 5px; }
 #stats div { display: grid; grid-template-columns: 24px 1fr 84px 1fr 24px; gap: 8px; align-items: center; text-align: center; font-size: 14px; font-variant-numeric: tabular-nums; }
 #stats i { height: 8px; background: #23272e; display: flex; } #stats i:first-of-type { justify-content: flex-end; } #stats u { opacity: .4; background: var(--side-a); } #stats i:last-of-type u { background: var(--side-b); }

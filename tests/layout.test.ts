@@ -5,7 +5,8 @@ import { bout, kickOff, start } from '../src/core/season';
 import { play } from '../src/core/session';
 import { CLUBS } from '../src/core/squads';
 import { Training } from '../src/core/training';
-import { layoutOf } from '../src/game/layout';
+import { rerun, Watcher, type Entry } from '../src/core/watch-log';
+import { layoutOf, NOTICE } from '../src/game/layout';
 
 const AT = PLAYABLE.findIndex((c) => c.short === 'ANVIL');
 const on = (layout: Layout, a = AT, b = 0, seed = 7): Match => faceOff(createMatch(seed, [PLAYABLE[a], PLAYABLE[b]], undefined, layout));
@@ -49,5 +50,14 @@ describe('where the pylons stand', () => {
     }
     let starts = 0; for (const foe of PLAYABLE.keys()) if (foe !== AT) { const m = on('tight', AT, foe, 20 + foe); let was = m.phase; while (m.phase !== 'over') { play(m); if (m.phase === 'kickoff' && was !== 'kickoff') { starts++; expect(inside(m), `${PLAYABLE[foe].short}, half ${m.half}`).toEqual([]); } was = m.phase; } }
     expect(starts).toBeGreaterThan(PLAYABLE.length);
+  });
+  it('is written in the log, and the match plays again the same on the same floor', () => {
+    const log = (l: Layout) => { const m = on(l, AT, 4, 31), w = new Watcher(m); while (m.phase !== 'over') w.see(play(m)); return JSON.parse(JSON.stringify(w.entry('2026-12-26T12:00:00.000Z', 'abc', 31))) as Entry; }, again = (e: Entry) => JSON.parse(JSON.stringify(rerun(e))) as Entry;
+    const tight = log('tight'), usual = log('usual'); expect(tight.layout).toBe('tight'); expect(again(tight)).toEqual(tight);
+    // An entry from before the layouts has nothing written: it is the usual floor.
+    expect(usual).not.toHaveProperty('layout'); expect(again(usual)).toEqual(usual); expect(tight.numbers).not.toEqual(usual.numbers);
+  });
+  it('is announced in one line, without a figure, and only when it is not the usual one', () => {
+    expect(NOTICE.usual).toBe(''); expect(NOTICE.tight).toMatch(/^[A-Z ]{10,32}$/);
   });
 });

@@ -1,4 +1,4 @@
-import { ARENA, createMatch, faceOff, type Input, type Match } from './match';
+import { ARENA, createMatch, faceOff, type Input, type Layout, type Match } from './match';
 import { play } from './session';
 import { PLAYABLE } from './invited';
 import { count, rows, tally, type Tally } from './tally';
@@ -16,8 +16,8 @@ export const FAULTS = {
 export type Kind = keyof typeof FAULTS;
 /** `step`: how many ticks were fed before it showed, to get back to the same instant. */
 export interface Fault { kind: Kind; step: number; half: number; left: number; who?: string; x?: number; y?: number; note?: string }
-/** One match nobody played. `build`, `seed`, `clubs` and `tuning` are enough to play it again, the same to the last step. */
-export interface Entry { at: string; build: string; seed: number; clubs: [string, string]; tuning?: Partial<Tuning>; over: boolean; steps: number; half: number; score: [number, number]; numbers: Record<string, [number, number]>; faults: Fault[] }
+/** One match nobody played. `build`, `seed`, `clubs`, `tuning` and `layout` are enough to play it again, the same to the last step. */
+export interface Entry { at: string; build: string; seed: number; clubs: [string, string]; tuning?: Partial<Tuning>; /** The floor, when it is not the usual one. */ layout?: Layout; over: boolean; steps: number; half: number; score: [number, number]; numbers: Record<string, [number, number]>; faults: Fault[] }
 
 /** Follows one match, and changes nothing in it. */
 export class Watcher {
@@ -53,12 +53,12 @@ export class Watcher {
   }
   entry(at: string, build: string, seed: number, t: Tuning = defaultTuning): Entry {
     const { m } = this, turned = Object.fromEntries(Object.entries(t).filter(([k, v]) => v !== defaultTuning[k as keyof Tuning])) as Partial<Tuning>;
-    return { at, build, seed, clubs: [m.squads[0].short, m.squads[1].short], ...(Object.keys(turned).length ? { tuning: turned } : {}), over: m.phase === 'over', steps: this.steps, half: m.half, score: [...m.score], numbers: Object.fromEntries(rows(this.told).map((r) => [r.name, r.of])), faults: this.faults.map((f) => ({ ...f })) };
+    return { at, build, seed, clubs: [m.squads[0].short, m.squads[1].short], ...(Object.keys(turned).length ? { tuning: turned } : {}), ...(m.layout ? { layout: m.layout } : {}), over: m.phase === 'over', steps: this.steps, half: m.half, score: [...m.score], numbers: Object.fromEntries(rows(this.told).map((r) => [r.name, r.of])), faults: this.faults.map((f) => ({ ...f })) };
   }
 }
 /** The same match again, up to the same step. Only the build that played it gives it back. */
 export function rerun(e: Entry): Entry {
-  const [a, b] = e.clubs.map((s) => PLAYABLE.find((c) => c.short === s)!), m = faceOff(createMatch(e.seed, [a, b])), w = new Watcher(m), t = { ...defaultTuning, ...e.tuning };
+  const [a, b] = e.clubs.map((s) => PLAYABLE.find((c) => c.short === s)!), m = faceOff(createMatch(e.seed, [a, b], undefined, e.layout)), w = new Watcher(m), t = { ...defaultTuning, ...e.tuning };
   while (w.steps < e.steps) w.see(play(m, undefined, false, t)); return w.entry(e.at, e.build, e.seed, t);
 }
 

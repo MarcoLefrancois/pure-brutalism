@@ -4,6 +4,7 @@ import { known } from '../core/purse';
 import type { Club as Index } from '../core/season';
 import { painted } from './crest';
 import { HOUSES, type Club } from './houses';
+import { layoutOf, NOTICE } from './layout';
 import { actionOf, Stick, type Action } from './menu';
 
 export type Pair = [mine: number, theirs: number];
@@ -82,7 +83,7 @@ export class Versus {
       s.dataset.club = String(club); s.setAttribute('aria-label', c.club); put('h2', c.short); put('.from', restOf(club)); put('.motto', mottoOf(club));
       put('h3', p.name!); put('.role', `${p.role}, number ${p.number}`); put('.line', LINES[p.name!] ?? wordOn(p.name!) ?? ''); s.querySelector('.plays')!.innerHTML = figure(club) + PLAYS[c.short]; put('.synergy b', c.synergy ?? ''); put('.synergy span', c.synergy ? STRENGTHS[c.synergy] : ''); img.src = this.poster(club); img.alt = p.name!; s.dataset.logo = String(!(p.name! in LINES));
     });
-    $('hall').textContent = houseOf(PLAYABLE[this.pair[0]].short).hall;
+    const home = PLAYABLE[this.pair[0]].short, floor = NOTICE[layoutOf(home)]; $('hall').textContent = houseOf(home).hall; $('floor').textContent = floor; $('floor').hidden = !floor;
     $('dress').querySelector('span')!.textContent = this.on.room(); const squads = this.on.squads(this.watch), mean = (side: number, k: keyof Attributes) => { const l = squads[side].members; return Math.round(l.reduce((n, p) => n + p.attr[k], 0) / l.length); };
     $('stats').innerHTML = STATS.map(([k, name]) => { const [a, b] = [mean(0, k), mean(1, k)], w = (v: number) => `${Math.max(4, (v - 40) * 2)}%`; return `<div class="${a > b ? 'win-a' : a < b ? 'win-b' : ''}"><b>${a}</b><i><u style="width:${w(a)}"></u></i><span>${name}</span><i><u style="width:${w(b)}"></u></i><b>${b}</b></div>`; }).join('');
   }
