@@ -25,6 +25,8 @@ export class Spotlight {
   start(color: number, beam = true, lasts = SPOT.lasts): void { this.t = 0; this.lasts = lasts; this.beam = beam; this.cone.material.color.setHex(color); this.lamp.color.setHex(color).lerp(WHITE, 0.25); this.lamp.angle = Math.atan(WIDE / HIGH) * 1.15; if (!beam) this.show(false); }
   /** Gives the lamp back at once: play is on again. */
   stop(): void { if (!this.on) return; this.t = this.lasts; this.lamp.intensity = 0; this.show(false); }
+  /** Less of it than the moment asks for, until the next update: 0 puts it out. */
+  shade(k: number): void { this.lamp.intensity *= k; this.cone.material.opacity *= k; }
   /** Returns how much of the moment is on. The caller dims the arena with it. */
   update(dt: number, x: number, z: number): number {
     if (!this.on) return 0; this.t += dt; const k = glare(this.t, this.lasts); if (!this.on) { this.t = 0; this.stop(); return 0; }

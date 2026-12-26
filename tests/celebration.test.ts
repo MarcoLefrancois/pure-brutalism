@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { PLAYABLE } from '../src/core/invited';
 import { ANKLE, HIP_Y, SHIN, THIGH } from '../src/game/body';
-import { CELEBRATIONS, SIGNATURES, STEAM, STRIKES, acclaimed, celebrate, type Celebration, type Trade } from '../src/game/celebrate';
+import { ANCHOR, CELEBRATIONS, DARK, ON_TRIAL, SIGNATURES, STEAM, STRIKES, acclaimed, celebrate, dark, gripped, hauled, type Celebration, type Trade } from '../src/game/celebrate';
 import { unpack } from '../src/game/props';
 import { Sparks } from '../src/game/sparks';
 import { SPOT, Spotlight, glare } from '../src/game/spotlight';
@@ -39,13 +39,16 @@ describe('the gestures', () => {
   });
   it('are over before the kickoff, blows and steam included', () => { for (const s of Object.values(STRIKES)) for (const t of s.at) expect(t).toBeLessThan(LAST - 0.5); for (const [from, to] of Object.values(STEAM)) { expect(from).toBeGreaterThan(0); expect(to).toBeLessThan(LAST); } });
   it('hit harder each time when he drives the drop hammer', () => { const p = STRIKES.blows.power!; expect(p.length).toBe(STRIKES.blows.at.length); expect(p[1]).toBeGreaterThan(p[0]); expect(p[2]).toBeGreaterThan(p[1]); });
-  it('belong to stars who exist, and to nobody else', () => { for (const n of Object.keys(SIGNATURES)) expect(PLAYABLE.flatMap((c) => c.members).find((m) => m.name === n)?.star, n).toBe(true); for (const l of Object.values(CELEBRATIONS)) for (const k of l) expect(Object.values(SIGNATURES)).not.toContain(k); });
+  it('belong to stars who exist, and to nobody else', () => { for (const n of Object.keys({ ...SIGNATURES, ...ON_TRIAL })) expect(PLAYABLE.flatMap((c) => c.members).find((m) => m.name === n)?.star, n).toBe(true); for (const l of Object.values(CELEBRATIONS)) for (const k of l) expect(Object.values({ ...SIGNATURES, ...ON_TRIAL })).not.toContain(k); });
+  it('on trial are not in a match', () => { for (const [n, k] of Object.entries(ON_TRIAL)) { expect(SIGNATURES[n]).toBeUndefined(); expect(Object.values(SIGNATURES)).not.toContain(k); } });
+  it('give the light back before they end, and put it out for nobody else', () => { for (const k of ALL) { expect(dark(k, -1)).toBe(0); expect(dark(k, 0)).toBe(0); expect(dark(k, 3.15)).toBe(0); if (!DARK[k]) for (let t = 0; t < LAST; t += 0.1) expect(dark(k, t)).toBe(0); } expect(dark('lights', 2)).toBe(1); });
+  it('haul a chain that only ever comes down, one fist at a time', () => { let last = 0; for (let t = 0; t < ANCHOR.goes; t += 1 / 60) { const h = hauled(t); expect(h).toBeGreaterThanOrEqual(last); last = h; expect(gripped(t)).toBeGreaterThanOrEqual(0); expect(gripped(t)).toBeLessThanOrEqual(1); } expect(last).toBeGreaterThan(2); expect(gripped(0.37)).toBe(0); expect(gripped(0.79)).toBe(1); expect(ANCHOR.lands).toBeGreaterThan(ANCHOR.goes); expect(STRIKES.anchor.at[3]).toBe(ANCHOR.lands); });
 });
 
 describe('what he brings', () => {
-  it('the valve is light, and has its three parts', () => {
-    const file = readFileSync('public/props/valve.bin'), raw = gunzipSync(file); expect(file.length).toBeLessThanOrEqual(20000);
-    const { parts } = unpack(Uint8Array.from(raw).buffer); expect(Object.keys(parts).sort()).toEqual(['nut', 'stem', 'wheel']);
+  it.each([['valve', ['nut', 'stem', 'wheel']], ['anchor', ['copper', 'iron']]])('the %s is light, and has its parts', (name, has) => {
+    const file = readFileSync(`public/props/${name}.bin`), raw = gunzipSync(file); expect(file.length).toBeLessThanOrEqual(20000);
+    const { parts } = unpack(Uint8Array.from(raw).buffer); expect(Object.keys(parts).sort()).toEqual(has);
     expect(Object.values(parts).reduce((n, g) => n + g.attributes.position.count / 3, 0)).toBeLessThanOrEqual(1500);
   });
 });
