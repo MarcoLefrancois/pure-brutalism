@@ -1,5 +1,5 @@
 import { ALL, DAYS, champion, ours, over, table, yearOf, type Club, type Season } from './season';
-import { crew, known } from './purse';
+import { crew, everybody } from './purse';
 import { AGES, PRIME, ageOf, deeds, type Past } from './years';
 import { isBoy, leaving } from './relief';
 import { asking, fulfilled } from './tales';
@@ -35,7 +35,7 @@ export function runners(s: Season): Runner[] {
     const did = new Map<number, { m: number; g: number; b: number; t: number; h: number }>(), of = (n: number) => { let q = did.get(n); if (!q) did.set(n, (q = { m: 0, g: 0, b: 0, t: 0, h: 0 })); return q; };
     for (const r of s.results) { const at = r.clubs.indexOf(c); if (at < 0) continue; for (const n of Object.keys(r.spent[at as 0 | 1])) of(+n).m++; for (const g of r.scorers) if (g.team === at) of(g.number).g += g.goals; for (const h of r.hurt) if (h.team === at) of(h.man.number).h++; else of(h.by.number).b++; if (r.turn?.team === at && r.turn.from === at && r.turn.by !== undefined) of(r.turn.by).t++; }
     for (const [n, q] of did) {
-      const p = known(c, ours(s)).find((v) => v.number === n), age = p && ageOf(s, p.name); if (!p || age === undefined || q.m < ENOUGH) continue; const [let_in, m] = p.role === 'Goalkeeper' ? behind(s, c, n) : [0, 0];
+      const p = everybody(s, c, ours(s)).find((v) => v.number === n), age = p && ageOf(s, p.name); if (!p || age === undefined || q.m < ENOUGH) continue; const [let_in, m] = p.role === 'Goalkeeper' ? behind(s, c, n) : [0, 0];
       l.push({ name: p.name!, club: c, role: p.role, age, matches: q.m, goals: q.g, blows: q.b, turns: q.t, hurt: q.h, win: win * 0.7 + (c === cup ? 0.3 : 0), raw: q.g * WORTH.goal + q.b * WORTH.blow + (m ? Math.max(0, WORTH.gate - let_in / m) * WORTH.save : 0) });
     }
   }
@@ -48,7 +48,7 @@ export function awards(s: Season): Medal[] {
   win(0, l[0]); win(1, l.filter((q) => q.blows).sort((a, b) => b.blows - a.blows || b.total - a.total)[0]); win(2, l.filter((q) => q.role === 'Goalkeeper').map((q) => ({ q, v: rate(s, q) })).sort((a, b) => a.v - b.v || b.q.total - a.q.total)[0]?.q); win(3, l.find((q) => q.age < PRIME.from)); return out;
 }
 /** Goals let in for each match. */
-export function rate(s: Season, q: Pick<Runner, 'name' | 'club'>): number { const [g, m] = behind(s, q.club, known(q.club, ours(s)).find((p) => p.name === q.name)!.number); return m ? g / m : 99; }
+export function rate(s: Season, q: Pick<Runner, 'name' | 'club'>): number { const [g, m] = behind(s, q.club, everybody(s, q.club, ours(s)).find((p) => p.name === q.name)!.number); return m ? g / m : 99; }
 /** The last man to win the Chrome Sphere, all this season long. */
 export const crowned = (s: Pick<Season, 'medals' | 'year'>): Medal | undefined => s.medals?.find((m) => !m.trophy && m.year === (s.year ?? 0) - 1);
 /** Everything on his shelf, this season's too once it is over. */

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { bargain, changes, checks, figures, goods, leavers, plates, spared, wares } from '../src/game/choices';
-import { overall } from '../src/game/overall';
+import { overall } from '../src/core/overall';
 import { chemistry } from '../src/core/bond';
 import { place, stop } from '../src/core/growth';
 import { PRICE, WINDOW, buy, crew, refusal, wage } from '../src/core/purse';

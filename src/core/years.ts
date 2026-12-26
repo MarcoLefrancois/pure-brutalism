@@ -1,6 +1,6 @@
 import type { Season } from './season';
 import type { Attributes, Member, Role } from './squads';
-import { known } from './purse';
+import { everybody, known } from './purse';
 import { arrivalOf, isBoy, sound } from './relief';
 import { roll } from './story';
 import { SHIELD, awards } from './awards';
@@ -65,7 +65,7 @@ export const wear = (role: Role, age: number, stamina: number): number => (age <
 export function deeds(s: Season): Past {
   const t: Past = {}, of = (name: string) => (t[name] ??= [0, 0, 0]);
   for (const r of s.results) for (const at of [0, 1] as const) {
-    const name = (n: number) => known(r.clubs[at]).find((p) => p.number === n)?.name; for (const n of Object.keys(r.spent[at])) { const q = name(+n); if (q) of(q)[0]++; }
+    const name = (n: number) => everybody(s, r.clubs[at]).find((p) => p.number === n)?.name; for (const n of Object.keys(r.spent[at])) { const q = name(+n); if (q) of(q)[0]++; }
     for (const g of r.scorers) if (g.team === at) { const q = name(g.number); if (q) of(q)[1] += g.goals; }
     for (const h of r.hurt) if (h.team !== at) of(h.by.name)[2]++;
   }

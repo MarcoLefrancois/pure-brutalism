@@ -1,6 +1,6 @@
-import { STRONG, type Attributes, type Member } from '../core/squads';
+import { STRONG, type Attributes, type Member } from './squads';
 
-/** One number for a man, to read at a glance. The two that make his trade weigh 70 %, the six others 30 %. No rule of the game ever reads it. */
+/** One number for a man, to read at a glance. The two that make his trade weigh 70 %, the six others 30 %. The price of a man is read from it: see purse.ts. */
 export const WEIGHT = 0.7, TOP = 99;
 export function overall(p: Pick<Member, 'role' | 'attr'>): number {
   const own = STRONG[p.role] as (keyof Attributes)[], mean = (l: (keyof Attributes)[]) => l.reduce((n, k) => n + Math.min(TOP, p.attr[k]), 0) / l.length;

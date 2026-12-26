@@ -1,7 +1,7 @@
 import { ALL, ours, type Club, type Season } from './season';
 import { SECOND, STRONG, total, type Attributes, type Member } from './squads';
 import { RATINGS } from './ratings';
-import { crew, rested } from './purse';
+import { crew, rested, shirt } from './purse';
 import { AGES } from './years';
 import { isBoy } from './relief';
 import { STAND, fulfilled } from './tales';
@@ -59,11 +59,13 @@ export function heirs(s: Season, g: Gear): Member[] {
 export function give(s: Season, g: Gear, number: number): void {
   if (!g.open || !heirs(s, g).some((p) => p.number === number)) return; const other = twin(s, g); if (other) s.gear = s.gear!.filter((q) => q !== other); g.number = number; delete g.open; if (!g.second) s.buys = s.buys.filter((b) => b.deal !== 'fit' || b.club !== g.club || b.number !== number);
 }
+/** A man I sold wears it over there: the only way a second one is anywhere but with me. */
+const brought = (s: Season, g: Gear): boolean => Array.isArray(s.buys) && s.buys.some((b) => b?.deal === 'sale' && b.to === g.club && shirt(b.out) === g.number);
 /** A file from the shelf: one piece of each kind for each man, men who can have worn it, and one piece at most from each of them, unless both are still on the table. Whether somebody has a first one under his second is for the purse to say. */
 export function forged(s: Season): boolean {
   if (s.gear === undefined) return true; if (!s.year || !Array.isArray(s.gear)) return false; const seen = new Set<string>(), left = new Set<string>();
   return s.gear.every((g) => {
-    if (!g || !ALL.includes(g.club) || !Number.isInteger(g.number) || (g.open !== undefined && (g.open !== true || g.club !== ours(s))) || (g.second !== undefined && (g.second !== true || g.club !== ours(s))) || !Array.isArray(g.from) || !g.from.length || g.from.length > LEGACY.names) return false;
+    if (!g || !ALL.includes(g.club) || !Number.isInteger(g.number) || (g.open !== undefined && (g.open !== true || g.club !== ours(s))) || (g.second !== undefined && (g.second !== true || (g.club !== ours(s) && (g.open || !brought(s, g))))) || !Array.isArray(g.from) || !g.from.length || g.from.length > LEGACY.names) return false;
     const k = `${g.club}/${g.number}/${!!g.second}`; if (seen.has(k)) return false; seen.add(k); if (!g.from.every((w) => !!w && typeof w.name === 'string' && (Object.hasOwn(AGES, w.name) || isBoy(w.name)) && Number.isInteger(w.year) && w.year >= 0 && w.year < s.year! && (w.cup === undefined || w.cup === true))) return false;
     const last = g.from.at(-1)!.name; if (g.second && g.open) { if (!direct(s, g)) return false; const t = twin(s, g); if (t) return t.from?.at?.(-1)?.name === last; } if (left.has(`${g.club}/${last}`)) return false; left.add(`${g.club}/${last}`); return true;
   });

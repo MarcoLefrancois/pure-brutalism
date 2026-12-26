@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { airOf, hypeOf } from '../src/core/air';
-import { OPENING, PRICE, RESALE, buy, crew, honest, isOpen, market, refusal } from '../src/core/purse';
+import { OPENING, PRICE, brings, buy, crew, honest, isOpen, market, refusal } from '../src/core/purse';
 import { ALL, CLUBS, DAYS, allowed, bout, calendar, champion, close, enter, epilogue, feud, fixtures, foeOf, isFinal, mine, ours, over, press, propose, revive, rivals, sheet, sides, simulate, start, table, today, type Club, type Season, type Sheet } from '../src/core/season';
 import { shooter, starOf } from '../src/core/story';
 
@@ -30,9 +30,9 @@ describe('a season with any of the six clubs', () => {
     });
     it(`${name}: buys from the others, never from itself, and nobody buys from it`, () => {
       const s = start(5, c); while (!isOpen(s)) day(s, 9, 9); s.purse[c] = 9000; const l = market(s); expect(l).toHaveLength(c ? 4 : 5); expect(l.some((q) => q.club === c)).toBe(false);
-      const before = l[0], theirs = s.purse[before.club], out = crew(s, c).slice(1).find((p) => !refusal(s, c, 'transfer', before.man.number, p.number))!.number;
+      const before = l[0], theirs = s.purse[before.club], out = crew(s, c).slice(1).find((p) => !refusal(s, c, 'transfer', before.man.number, p.number))!.number, back4 = brings(s, c, out);
       for (const o of rivals(s)) expect(refusal(s, o, 'transfer', before.man.number, 5)).toBe('gone'); expect(buy(s, c, 'transfer', before.man.number, out)).toBe(true);
-      expect(s.purse[c]).toBe(9000 - PRICE.transfer + RESALE); expect(s.purse[before.club]).toBe(theirs + PRICE.transfer); expect(crew(s, c).some((p) => p.name === before.man.name && p.implant)).toBe(true); expect(crew(s, before.club).some((p) => p.name === before.man.name)).toBe(false);
+      expect(s.purse[c]).toBe(9000 - PRICE.transfer + back4); expect(s.purse[before.club]).toBe(theirs + PRICE.transfer); expect(crew(s, c).some((p) => p.name === before.man.name && p.implant)).toBe(true); expect(crew(s, before.club).some((p) => p.name === before.man.name)).toBe(false);
       expect(crew(s, c)).toHaveLength(12); expect(honest(s)).toBe(true); expect(back(s)).toBeDefined(); expect(revive(JSON.stringify({ ...s, club: ((c + 1) % 6) as Club }))).toBeUndefined();
     });
     it(`${name}: talks to its own crowd`, () => {
