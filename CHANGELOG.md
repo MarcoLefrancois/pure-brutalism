@@ -6,6 +6,13 @@ What a player can notice, the newest version first. The game reads this file: WH
 - Five lines at most per version, 110 characters at most per line, so that a version fits on a phone.
 - Versions up to 0.4.5 were numbered afterwards, on 2026-12-23: several publications of the same hours share one.
 
+## 0.6.49 · 2026-12-26 · Three Throws
+- A shot now goes over the shoulder, as in handball: hold SHOOT and he draws the ball back behind his head.
+- A pass leaves from below, as a softball pitch, with either arm.
+- Hold PASS and the arm goes over the head: the lob is thrown like a grenade.
+- The ball is smaller in the hand, so you see the throw. In flight it keeps its size.
+- Freya Lindqvist has a new face.
+
 ## 0.6.48 · 2026-12-26 · Hard Edges
 - The players have a new look: firmer outlines, stronger colours, armour worn down to the bare steel.
 - A heavy tackle, an injury or a pylon hit now strikes with a hard-edged ring, bolts and smoke.
