@@ -525,8 +525,6 @@ body.training #board, body.training #t-bench, body.training #teach, body.trainin
 #halt .drills { display: grid; gap: 8px; } #halt .drills div { display: flex; justify-content: space-between; gap: 16px; padding: 8px 14px; font: 400 clamp(19px, 3.4vh, 28px)/1.15 var(--heavy); color: var(--bone); background: var(--brushed), linear-gradient(#262b33, #1a1e24); border: 2px solid var(--steel-highlight); border-radius: var(--radius-panel); } #halt .drills b { font-weight: 400; } #halt .drills span { color: var(--text-soft); } #halt .drills .done span { color: var(--amber); }
 .touch #lesson { bottom: calc(var(--deck) + 54px); width: calc(100vw - 24px); min-width: 0; padding: 6px 12px 8px; } .touch #lesson-name { font-size: 17px; } .touch #lesson-say { font-size: 15px; }
 @media (orientation: landscape) { .touch #lesson { top: 0; bottom: auto; width: max-content; max-width: calc(100vw - 150px); display: grid; grid-template-columns: auto auto; justify-content: center; gap: 2px 14px; align-items: center; padding: 4px 14px 5px; border-width: 3px; } .touch #lesson[hidden] { display: none; } .touch #lesson-have { margin: 0; order: 1; } .touch #lesson-say { grid-column: 1 / -1; order: 2; margin: 0; font-size: 14px; } }
-
-@media (max-width: 640px) { #season-acts .cards span { display: none; } }
 /* The card of a man, over the screen that asked for him. */
 /* A season that is over: the table on the left, what was and what comes on the right. */
 @media (min-aspect-ratio: 1/1) { #season[data-view="table"] #season-body:has(.today + .today) { grid-template-rows: minmax(0, 1fr) auto; } #season[data-view="table"] #season-body:has(.today + .today) > .league { grid-row: 1 / 3; } }

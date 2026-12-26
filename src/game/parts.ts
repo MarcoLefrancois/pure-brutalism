@@ -1,0 +1,21 @@
+import type { Club } from '../core/season';
+import type { Attributes, Member } from '../core/squads';
+import { overall } from './overall';
+import { fuel, portrait } from './roster';
+import { STATS } from './versus';
+
+/** The small pieces the locker room and the market are both made of. */
+export const el = (tag: string, text = '', cls = ''): HTMLElement => { const e = document.createElement(tag); e.textContent = text; if (cls) e.className = cls; return e; };
+export const money = (n: number): string => n.toLocaleString('en-US'), many = (n: number, one: string, more: string): string => `${n} ${n === 1 ? one : more}`, signed = (n: number): string => `${n < 0 ? '−' : n > 0 ? '+' : '±'}${Math.abs(n)}`;
+export const tone = (n: number): string => (n > 0 ? 'gain' : n < 0 ? 'loss' : '');
+export const NAMES = Object.fromEntries(STATS) as Record<keyof Attributes, string>;
+export const keyed = <T extends HTMLElement>(b: T, key: string): T => { b.dataset.key = key; return b; };
+export const shut = (b: HTMLElement): HTMLElement => { (b as HTMLButtonElement).disabled = true; return b; };
+export function gauge(energy: number): HTMLElement { const i = el('i', '', 'gauge-bar'); i.style.setProperty('--now', `${energy}%`); i.dataset.state = fuel(energy); i.setAttribute('role', 'img'); i.setAttribute('aria-label', `Energy ${energy}`); return i; }
+/** His face, with what he is worth on the corner. */
+export function rated(p: Member, club: Club): HTMLElement { const f = el('span', '', 'photo'), n = el('b', String(overall(p)), 'ov'); n.setAttribute('aria-label', `Overall ${overall(p)}`); f.append(portrait(p, club), n); return f; }
+/** The top of a man's panel: his photo, which opens his whole card when he is mine, who he is, his energy, and what he is worth. */
+export function heading(p: Member, club: Club, energy: number, lines: HTMLElement[], photo?: HTMLElement): HTMLElement {
+  const who = el('div', '', 'who'), id = el('div'), big = el('p', '', 'big'), left = el('div', '', 'nrg'); const face = photo ? keyed(photo, 'card') : el('span', '', 'bust'); if (photo) face.setAttribute('aria-label', `${p.name}, his whole card`); face.append(portrait(p, club));
+  left.append(el('span', 'Energy'), gauge(energy), el('b', String(energy))); id.append(el('h3', p.name), ...lines, left); big.append(el('b', String(overall(p))), el('span', 'Overall')); who.append(face, id, big); return who;
+}
