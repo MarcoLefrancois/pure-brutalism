@@ -1,19 +1,20 @@
 import type { Save } from '../core/match';
 import type { Role } from '../core/squads';
 import { forceOf, throwOf, USUAL } from './throwing';
-import { blast, cast, hall, hum, rain, LOOSE, TAKES, type Cast } from './foundry';
+import { blast, buzz, cast, hall, hum, rain, LOOSE, TAKES, type Cast } from './foundry';
 import type { Club } from './houses';
 import { VOICES, voiceOf } from './kept';
+import { LENT, loudest } from './lent';
 import { LOOPS, ONCE, SIRENS, type Loop } from './samples';
-/** Sound is synthesised, except the few files of `samples.ts`, made from the game's own songs. Nothing borrowed. Heavy ones are cast in `foundry.ts`, the rest is built live here. Three layers per impact (see the audio sheet). */
+/** Sound is synthesised, except the few files of `samples.ts`, made from the game's own songs, and what `lent.ts` borrows. Heavy ones are cast in `foundry.ts`, the rest is built live here. Three layers per impact (see the audio sheet). */
 /** Plate modes: [Hz, level]. Deliberately not multiples of one another, which is what makes them sound like steel. */
 const STEEL = [[187, 0.13], [311, 0.15], [494, 0.12], [743, 0.075], [1097, 0.035]] as const;
 /** What a hall never stops doing, under the crowd: rain on plate, a hum in the steel, wind under the ice, metal running. Kept low: one hears it when the stand is quiet. */
 const BEDS: Partial<Record<Club, [BiquadFilterType, hz: number, q: number, level: number]>> = { IRONPORT: ['bandpass', 2700, 0.4, 0.014], VESPERA: ['bandpass', 100, 9, 0.16], VALKYRION: ['bandpass', 430, 4, 0.022], TARRAGONA: ['lowpass', 85, 1, 0.16] };
 /** How loud each loop turns. `lively` goes through the swell of the crowd, `ball` follows the speed of the ball. */
 const LEVELS: Record<Loop, number> = { calm: 0.05, lively: 1.5, foundry: 0.06, ball: 0.27 };
-/** What three arenas let in under the crowd, and how loud: the rain on the glass of Shinkuro, the hum of the steel of Aetheris, the furnace of Cinderfall. */
-const AIRS: Partial<Record<Club, number>> = { SHINKURO: 0.043, AETHERIS: 0.03, CINDERFALL: 0.04 };
+/** What four arenas let in under the crowd, and how loud: the rain on the glass of Shinkuro, the hum of the steel of Aetheris, the furnace of Cinderfall, the lamps of Dusthaven. */
+const AIRS: Partial<Record<Club, number>> = { SHINKURO: 0.043, AETHERIS: 0.03, CINDERFALL: 0.04, DUSTHAVEN: 0.022 };
 const SATURATION = Float32Array.from({ length: 1025 }, (_, i) => Math.tanh((i / 512 - 1) * 2.4));
 
 export class Sound {
@@ -42,7 +43,7 @@ export class Sound {
 
   private club: Club = 'BOILERMEN'; private readonly rooms = new Map<string, AudioBuffer>(); private bed!: GainNode; private under!: BiquadFilterNode;
   /** The match moves to the hall of this club: its echo, its horn, what it hums. */
-  /** The rain of the Neon Circuit Arena, the hum of The Chrome Spire, the furnace of The Smelter Pit: they never stop, and each is let in at home only. */
+  /** The rain of the Neon Circuit Arena, the hum of The Chrome Spire, the furnace of The Smelter Pit, the lamps of The Scrapyard Bowl: they never stop, and each is let in at home only. */
   private shower(of: Club, d: Float32Array): void {
     const c = this.ctx!, b = c.createBuffer(1, d.length, c.sampleRate), s = c.createBufferSource(); b.copyToChannel(d as Float32Array<ArrayBuffer>, 0); s.buffer = b; s.loop = true;
     const g = c.createGain(); g.gain.value = this.club === of ? AIRS[of]! : 0; this.airs.set(of, g); s.connect(g).connect(this.stand); s.start();
@@ -77,8 +78,8 @@ export class Sound {
     crowd.connect(lp); lp.connect(this.crowd).connect(this.stand).connect(this.house).connect(this.master); crowd.start();
     this.under = c.createBiquadFilter(); this.bed = c.createGain(); this.bed.gain.value = 0; crowd.connect(this.under).connect(this.bed).connect(this.stand);
     this.loaded = this.load(c, lp);
-    if (into) { this.furnish('BOILERMEN', hall(c.sampleRate)); this.shower('SHINKURO', rain(c.sampleRate)); this.shower('AETHERIS', hum(c.sampleRate)); this.shower('CINDERFALL', blast(c.sampleRate)); }
-    else { const w = new Worker(new URL('./foundry.worker.ts', import.meta.url), { type: 'module' }); w.onmessage = (e: MessageEvent<{ key: string; waves: Float32Array[] }>) => { if (e.data.key.startsWith('hall ')) this.furnish(e.data.key.slice(5), e.data.waves); else if (e.data.key === 'rain') this.shower('SHINKURO', e.data.waves[0]); else if (e.data.key === 'hum') this.shower('AETHERIS', e.data.waves[0]); else if (e.data.key === 'blast') this.shower('CINDERFALL', e.data.waves[0]); else this.waves.set(e.data.key, e.data.waves); }; w.postMessage(c.sampleRate); }
+    if (into) { this.furnish('BOILERMEN', hall(c.sampleRate)); this.shower('SHINKURO', rain(c.sampleRate)); this.shower('AETHERIS', hum(c.sampleRate)); this.shower('CINDERFALL', blast(c.sampleRate)); this.shower('DUSTHAVEN', buzz(c.sampleRate)); }
+    else { const w = new Worker(new URL('./foundry.worker.ts', import.meta.url), { type: 'module' }); w.onmessage = (e: MessageEvent<{ key: string; waves: Float32Array[] }>) => { if (e.data.key.startsWith('hall ')) this.furnish(e.data.key.slice(5), e.data.waves); else if (e.data.key === 'rain') this.shower('SHINKURO', e.data.waves[0]); else if (e.data.key === 'hum') this.shower('AETHERIS', e.data.waves[0]); else if (e.data.key === 'blast') this.shower('CINDERFALL', e.data.waves[0]); else if (e.data.key === 'buzz') this.shower('DUSTHAVEN', e.data.waves[0]); else this.waves.set(e.data.key, e.data.waves); }; w.postMessage(c.sampleRate); }
   }
   /** Settles once the files are in, or known to be missing. The game does not wait for it. */
   loaded: Promise<void> = Promise.resolve();
@@ -88,6 +89,7 @@ export class Sound {
     const turn = (name: Loop, b: AudioBuffer, level: number, out: AudioNode) => { const s = c.createBufferSource(), g = c.createGain(); s.buffer = b; s.loop = true; g.gain.value = level; s.connect(g).connect(out); s.start(); this.loops[name] = g; };
     const names = Object.keys(LOOPS) as Loop[], once = Object.entries(ONCE).flatMap(([n, l]) => l.map((file, i) => ({ key: `${n}${i}`, file }))), [beds, takes] = await Promise.all([Promise.all(names.map((n) => get(LOOPS[n]))), Promise.all(once.map((o) => get(o.file)))]), of = (n: Loop) => beds[names.indexOf(n)];
     takes.forEach((b, i) => { if (b) this.buffers.set(once[i].key, b); });
+    await Promise.all([...new Set(Object.values(LENT).flatMap((l) => l.from))].filter((f) => f.startsWith('mix-')).map(async (f) => { const b = await get(`../lent/${f}.mp3`); if (b) this.buffers.set(f, b); }));
     const calm = of('calm'), lively = of('lively'), foundry = of('foundry'), ball = of('ball');
     // Voices take the place of the filtered noise, all or nothing.
     if (calm && lively) { hiss.disconnect(); turn('calm', calm, LEVELS.calm, this.stand); turn('lively', lively, LEVELS.lively, this.crowd); }
@@ -111,12 +113,26 @@ export class Sound {
   private furnish(of: string, ir: Float32Array[]): void { const b = this.ctx!.createBuffer(2, ir[0].length, this.ctx!.sampleRate); ir.forEach((d, i) => b.copyToChannel(d as Float32Array<ArrayBuffer>, i)); this.rooms.set(of, b); this.settle(); }
   /** Plays a cast sound. `rate` under 1 is a bigger object; `dull` closes the top end, for soft or distant blows; never the same casting twice in a row. */
   private hit(name: Cast, level: number, o: { rate?: number; wet?: number; dull?: number; at?: number; take?: number; crowd?: boolean } = {}): void {
-    if (!this.ctx || !(level > 0.004)) return; const c = this.ctx, n = TAKES[name] ?? 1, take = o.take ?? ((this.last.get(name) ?? -1) + 1 + Math.floor(Math.random() * Math.max(1, n - 1))) % n, key = name + take; this.last.set(name, take);
-    let b = this.buffers.get(key);
-    if (!b) { const d = this.waves.get(key)?.[0] ?? cast(name, take, c.sampleRate); this.waves.delete(key); b = c.createBuffer(1, d.length, c.sampleRate); b.copyToChannel(d as Float32Array<ArrayBuffer>, 0); this.buffers.set(key, b); }
+    if (!this.ctx || !(level > 0.004) || this.lend(name, level, o)) return; const c = this.ctx, n = TAKES[name] ?? 1, take = o.take ?? ((this.last.get(name) ?? -1) + 1 + Math.floor(Math.random() * Math.max(1, n - 1))) % n; this.last.set(name, take); const b = this.casting(name, take);
     const s = c.createBufferSource(), g = c.createGain(), w = c.createGain(); s.buffer = b; s.playbackRate.value = (o.rate ?? 1) * (n > 1 || LOOSE.has(name) ? 0.97 + Math.random() * 0.06 : 1); g.gain.value = level; w.gain.value = o.wet ?? 0.25;
     let from: AudioNode = s; if (o.dull) { const f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = o.dull; f.Q.value = 0.3; s.connect(f); from = f; }
     if (name === 'launch' || name === 'loft') this.flying = [g, w]; from.connect(g); g.connect(o.crowd && this.open && this.crowded ? this.stand : this.front); g.connect(w).connect(this.room); s.start(c.currentTime + (o.at ?? 0));
+  }
+
+  private casting(name: Cast, take: number): AudioBuffer {
+    const c = this.ctx!, key = name + take; let b = this.buffers.get(key);
+    if (!b) { const d = this.waves.get(key)?.[0] ?? cast(name, take, c.sampleRate); this.waves.delete(key); b = c.createBuffer(1, d.length, c.sampleRate); b.copyToChannel(d as Float32Array<ArrayBuffer>, 0); this.buffers.set(key, b); } return b;
+  }
+  /** Off, the game plays only what it made itself: the listening page lets one hear both. */
+  borrow = true;
+  private readonly turns = new Map<string, number>(); private readonly loud = new Map<AudioBuffer, number>();
+  /** Plays what `lent.ts` puts in the place of a sound, and says whether there was something to play. */
+  private lend(key: string, level: number, o: { rate?: number; wet?: number; at?: number } = {}): boolean {
+    const l = LENT[key]; if (!this.borrow || !this.ctx || !l) return false; const c = this.ctx, has = l.from.filter((f) => !f.startsWith('mix-') || this.buffers.has(f)); if (!has.length) return false; if (!(level > 0.004)) return true;
+    const turn = this.turns.get(key) ?? 0, f = has[turn % has.length], b = f.startsWith('mix-') ? this.buffers.get(f)! : this.casting(f as Cast, 0); this.turns.set(key, turn + 1); if (!this.loud.has(b)) this.loud.set(b, loudest(b.getChannelData(0), b.sampleRate));
+    const s = c.createBufferSource(), g = c.createGain(), w = c.createGain(); s.buffer = b; s.playbackRate.value = o.rate ?? 1; w.gain.value = o.wet ?? 0.2;
+    // 0.8: what the volume leaves of a level.
+    g.gain.value = ((level / l.at) * 10 ** (l.db / 20)) / this.loud.get(b)! / 0.8; s.connect(g); g.connect(this.front); g.connect(w).connect(this.room); s.start(c.currentTime + (o.at ?? 0)); return true;
   }
 
   private env(peak: number, dur: number, wet = 1): GainNode {
@@ -136,13 +152,14 @@ export class Sound {
    */
   tackle(heavy: boolean, power: number, near = 1): void {
     if (!this.ctx || near < 0.05) return;
-    // The cannon that used to be the shot (Marco, 2026-12-25): higher and shorter on a small one, low and in the hall on a big one.
-    this.hit('shot', (heavy ? 0.66 + 0.3 * power : 0.3 + 0.16 * power) * near, heavy ? { rate: 0.96 - 0.14 * power, wet: 0.28 } : { rate: 1.16, dull: 5200, wet: 0.1 }); if (heavy) this.cheer((0.1 + 0.14 * power) * near);
+    // The cannon that used to be the shot, low and in the hall. A small one is the breath of a pass that slides along the ground (Marco, 2026-12-25).
+    if (!heavy) { this.hit('swipe', (0.34 + 0.18 * power) * near, { wet: 0.08 }); return; }
+    this.hit('shot', (0.66 + 0.3 * power) * near, { rate: 0.96 - 0.14 * power, wet: 0.28 }); this.cheer((0.1 + 0.14 * power) * near);
   }
   /** From one line of a menu to the next. Nothing before the browser lets sound out: held back, every step would come at once. */
-  move(): void { if (this.ctx?.state === 'running') this.hit('move', 0.2, { wet: 0.05 }); }
+  move(): void { if (this.ctx?.state === 'running') this.hit('move', 0.5, { wet: 0 }); }
   /** A choice made in a menu. */
-  click(): void { this.hit('press', 0.42, { wet: 0.12 }); }
+  click(): void { this.hit('press', 0.24, { wet: 0 }); }
 
   /** The contact itself. The harder the hit, the lower and longer it is. */
   private strike(force: number, ring: number): void {
@@ -175,13 +192,13 @@ export class Sound {
     });
   }
   /** A switch thrown in a stone hall. It counts aloud: one note for one breaker held, two for two, three for the lot. */
-  breaker(held: number, near: number): void { if (!this.ctx) return; const k = 0.45 + 0.55 * near; if (held >= 3) this.hit('three', 0.95 * k, { wet: 0.2 }); else this.hit(held === 2 ? 'two' : 'one', (held === 2 ? 0.8 : 0.7) * k, { wet: 0.16 }); if (held >= 3) this.cheer(0.2, 1.4); else if (held === 2) this.cheer(0.12, 0.6); }
+  breaker(held: number, near: number): void { if (!this.ctx) return; const k = 0.45 + 0.55 * near; if (held >= 3) this.hit('three', 0.95 * k, { wet: 0.2 }); else this.hit(held === 2 ? 'two' : 'one', (held === 2 ? 0.8 : 0.7) * k, { rate: held === 2 && this.borrow && this.buffers.has('mix-210') ? 1.19 : 1, wet: 0.16 }); if (held >= 3) this.cheer(0.2, 1.4); else if (held === 2) this.cheer(0.12, 0.6); }
   /** The switch falls back on its own: the current dies. */
   spring(near: number): void { if (near >= 0.08) this.hit('unplug', 0.5 * near, { wet: 0.2 }); }
-  /** An injury: something breaks, the stand groans, and only the crane is left. */
-  injury(): void { if (this.club === 'VESPERA') this.hit('lamps', 0.32, { at: 0.55, wet: 0.4 }); this.hit('broken', 0.8, { wet: 0.3 }); this.hit('groan', 0.3, { at: 0.35, crowd: true, wet: 0.5 }); this.hit('lift', 0.4, { at: 0.75, wet: 0.35 }); }
+  /** An injury, one thing after the other: the crack, the voice of the man, or the signal lent for it, the stand sees it, and the crane comes for him. The Vault has a voice of its own. */
+  injury(): void { if (this.club === 'VESPERA') this.hit('lamps', 0.32, { at: 1.5, wet: 0.4 }); this.hit('broken', 0.75, { wet: 0.2 }); if (!this.lend(this.club === 'VESPERA' ? 'hurt vault' : 'hurt', 1, { at: 0.13 })) this.hit('cry', 0.5, { at: 0.13, take: this.club === 'VESPERA' ? 0 : 1, wet: 0.25 }); this.hit('groan', 0.36, { at: 0.62, crowd: true, wet: 0.5 }); this.hit('lift', 0.34, { at: 1.7, wet: 0.35 }); }
   /** The last of a man's strength. */
-  spent(near: number): void { if (!this.ctx || near < 0.08) return; this.hit('drained', 0.55 * near, { wet: 0.2 }); this.cheer(0.14 * near, 0.9); }
+  spent(near: number): void { if (!this.ctx || near < 0.08) return; this.hit('drained', 0.5 * near, { wet: 0.08 }); this.cheer(0.14 * near, 0.9); }
   /** It announces itself for a little over a second, then steel meets its frame. */
   shutter(move: 'warn' | 'shut' | 'open', near: number): void { if (near < 0.08) return; if (move === 'warn') this.hit('alert', 0.34 * near, { wet: 0.15 }); else if (move === 'shut') this.hit('shut', 0.6 * near, { wet: 0.3 }); else this.hit('unshut', 0.26 * near, { wet: 0.2 }); }
   /** Neon Circuit Arena only: a short note, the way is open. It comes back every ten seconds, so it stays small. */
@@ -190,11 +207,11 @@ export class Sound {
   overload(kind: number, move: 'warn' | 'up' | 'gone' | 'taken' | 'end', near: number): void {
     if (!this.ctx) return; const k = 0.35 + 0.65 * near;
     // Two moments only: there is something to take, and somebody takes it. Each kind at its own height.
-    if (move === 'up') this.hit('prize', 0.42 * k, { wet: 0.2 }); else if (move === 'taken') { this.cheer(0.12, 0.6); this.hit('claim', 0.75 * k, { rate: [0.94, 1.12, 0.79][kind] ?? 1, wet: 0.2 }); }
+    if (move === 'up') this.hit('prize', 0.42 * k, { wet: 0.2 }); else if (move === 'taken') { this.cheer(0.12, 0.6); if (!this.lend(`claim ${kind}`, 0.75 * k)) this.hit('claim', 0.75 * k, { rate: [0.94, 1.12, 0.79][kind] ?? 1, wet: 0.2 }); }
   }
   /** Credits ring like a nut dropped on concrete. Armour clamps on, and comes off in pieces. */
   loot(coin: boolean, move: 'up' | 'gone' | 'taken' | 'lost', near: number): void {
-    if (!this.ctx || near < 0.08 || move === 'gone') return; const k = 0.3 + 0.7 * near, out = this.stone(coin ? 2400 : 1200, 0.35 * this.weight, 0.4);
+    if (!this.ctx || near < 0.08 || move === 'gone') return; const k = 0.3 + 0.7 * near; if (this.lend(`${coin ? 'coin' : 'kit'} ${move}`, k)) return; const out = this.stone(coin ? 2400 : 1200, 0.35 * this.weight, 0.4);
     if (move === 'up') { this.voice('triangle', coin ? 740 : 330, coin ? 738 : 328, 0.16 * k, 0.25, out, 0.01); return; }
     if (coin) { [988, 1319, 1976].forEach((f, n) => this.voice('triangle', f, f * 0.995, 0.3 * k * 0.8 ** n, 0.28, out, 0.002, n * 0.06)); return; }
     if (move === 'taken') { this.strike(0.45 * k, 0.35); this.thud(900, 0.6 * k, 0.05, out, 0.09); this.thud(700, 0.6 * k, 0.06, out, 0.17); return; }
@@ -221,8 +238,8 @@ export class Sound {
   }
   /** Steel on concrete, long and low. */
   slide(near: number): void { if (near >= 0.08) this.hit('skid', 0.42 * near, { wet: 0.12 }); }
-  /** Legs taken: a dry knock of shin plates, then the fall. */
-  trip(near: number, clean: boolean): void { if (!this.ctx || near < 0.08) return; this.hit('legs', 0.5 * near, { rate: clean ? 0.94 : 1.04 }); this.hit('tumble', 0.4 * near, { at: 0.26, rate: 1.06 }); this.cheer(0.1 * near, 0.5); }
+  /** Legs taken: the sweep, the knock, the fall, all in one casting and close by. */
+  trip(near: number, clean: boolean): void { if (!this.ctx || near < 0.08) return; this.hit('legs', 0.5 * near, { rate: clean ? 0.96 : 1.04, wet: 0.05 }); this.cheer(0.1 * near, 0.5); }
   /** The throw: a cable let go, and a body cutting the air. */
   hurl(near: number): void { if (!this.ctx || near < 0.08) return; this.hit('sling', 0.66 * near); this.cheer(0.13 * near, 0.7); }
   /** Broken Link: a chain parts, and the air goes out of the stand. */
@@ -238,8 +255,10 @@ export class Sound {
   packed(): void { if (!this.ctx) return; this.hit('roar', 0.45, { crowd: true, wet: 0.4 }); this.cheer(0.2, 3); }
   rally(): void { if (!this.ctx) return; this.hit('drums', 1.1, { wet: 0.4 }); this.cheer(0.14, 2.4); }
   /** Heavy Impact: something big gives way a moment after the hit. */
+  /** Nothing to Lose, made of sounds already here: the gate of the goal thrown open, boots, and the stand that gets up. */
+  gamble(): void { if (!this.ctx) return; if (this.lend('gamble', 1)) { this.cheer(0.16, 3); return; } this.hit('plate', 0.6, { rate: 0.8, wet: 0.35 }); this.hit('quake', 0.3, { at: 0.1, wet: 0.35 }); this.hit('drums', 0.7, { at: 0.2, rate: 1.2, wet: 0.4 }); this.cheer(0.16, 3); }
   /** Meltdown, made of sounds already here: the weight of a press, steam let go, and the drums behind. */
-  meltdown(): void { if (!this.ctx) return; this.hit('sink', 0.7, { rate: 0.8, wet: 0.35 }); this.hiss(500, 0.5, 0.5, 0.7, 0.1); this.hit('drums', 0.8, { at: 0.15, wet: 0.4 }); this.cheer(0.1, 2); }
+  meltdown(): void { if (!this.ctx) return; if (this.lend('meltdown', 1)) { this.cheer(0.1, 2); return; } this.hit('sink', 0.7, { rate: 0.8, wet: 0.35 }); this.hiss(500, 0.5, 0.5, 0.7, 0.1); this.hit('drums', 0.8, { at: 0.15, wet: 0.4 }); this.cheer(0.1, 2); }
   press(near: number): void { if (near >= 0.08) this.hit('sink', 0.24 * near, { at: 0.05, wet: 0.25 }); }
   /** The boots of a club that walks in. Apart from Heavy Impact, so that one can be kept without the other. */
   march(): void { this.hit('quake', 0.18, { at: 0.05, wet: 0.35 }); }
@@ -261,8 +280,8 @@ export class Sound {
     }
     this.rolling.gain.setTargetAtTime(level * (this.loops.ball ? LEVELS.ball : 0.5), t, this.loops.ball ? 0.12 : 0.04);
   }
-  /** A body in armour dropping flat on concrete. Eighty times a match, nearly always right after a tackle that already carries the weight: it stays well under it. */
-  land(mass: number, near: number): void { if (near >= 0.1) this.hit('tumble', near * (0.07 + 0.11 * mass), { rate: 1.24 - 0.2 * mass, dull: 900 + 4000 * near, wet: 0.2 }); }
+  /** A body in armour dropping flat on concrete. Eighty times a match, nearly always right after a tackle that already carries the weight: it stays well under it, and a heavy man a little more than a light one (Marco, 2026-12-25). */
+  land(mass: number, near: number): void { if (near >= 0.1) this.hit('tumble', near * Math.min(0.07 + 0.11 * mass, Math.max(0.11, 0.22 - 0.06 * mass)), { rate: Math.max(1.02, 1.24 - 0.2 * mass), dull: 900 + 4000 * near, wet: 0.2 }); }
   /** Steel ball into armour. */
   body(hard: number, near: number): void { if (near > 0.1) this.hit('chest', (0.2 + 0.36 * hard) * near, { rate: 1.12 - 0.14 * hard, dull: 1100 + 5000 * hard }); }
   /** The frame of the goal: stone thud under a long steel note. */

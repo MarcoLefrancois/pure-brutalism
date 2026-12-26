@@ -9,14 +9,16 @@ PUBLIC = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'p
 # file to write, painting, bottom of the frame (fraction of the painting): above the line that closes the drawing
 HEROES = [('shinkuro', 'Shinkuro-8-KaitoSato.jpeg', .943)]
 # file to write, painting, paint of the club, middle of his face, bottom of the frame: for a man who has no painting in action yet
-STANDING = [('aetheris', 'Ren Takahashi (#5).jpeg', 'mint', .5, .165, .492), ('cinderfall', 'Jax Kowalski.jpg', 'coral', .5, .18, .5)]
+STANDING = [('aetheris', 'Ren Takahashi (#5).jpeg', 'mint', .5, .165, .492), ('cinderfall', 'Jax Kowalski.jpg', 'coral', .5, .18, .5), ('dusthaven', 'ColeDustMiller7.jpeg', 'sodium', .5, .205, .5)]
+# Their blue is duller than the others'. On Miller, whose blue is right, the same help would paint his shirt too.
+PALE = {'Ren Takahashi (#5).jpeg', 'Jax Kowalski.jpg'}
 def framed(f, a):
     """Him alone, 1164 pixels high. Blue, green, red, and how much of him there is."""
     ys, xs = np.where(a > .5); box = np.s_[ys.min() - 4:, xs.min() - 12:xs.max() + 12]; f, a = f[box], a[box]; size = (round(a.shape[1] * HIGH / len(a)), HIGH)
     small = cv2.resize(np.dstack([f * a[..., None], a * 255]), size, interpolation=cv2.INTER_AREA if len(a) > HIGH else cv2.INTER_CUBIC); k = np.maximum(small[..., 3:], 1) / 255
     return Image.fromarray(np.dstack([(small[..., :3] / k)[..., ::-1], small[..., 3]]).clip(0, 255).astype(np.uint8), 'RGBA')
 def standing(folder, file, club, fx, fy, bottom):
-    im = cv2.imdecode(np.fromfile(os.path.join(folder, file), np.uint8), 1); a = P.cut(im, fx, fy, file); h = int(bottom * len(im)); return framed(P.dress(P.ripe(im), club, fx, fy)[:h], a[:h])
+    im = cv2.imdecode(np.fromfile(os.path.join(folder, file), np.uint8), 1); a = P.cut(im, fx, fy, file); h = int(bottom * len(im)); return framed(P.dress(P.ripe(im) if file in PALE else im, club, fx, fy)[:h], a[:h])
 def hero(folder, file, bottom):
     f = cv2.imdecode(np.fromfile(os.path.join(folder, file), np.uint8), 1).astype(np.float32); f = f[:int(bottom * len(f))]
     sheet = np.median(f[:40].reshape(-1, 3), 0); green = lambda q: q[..., 1] - np.maximum(q[..., 0], q[..., 2])

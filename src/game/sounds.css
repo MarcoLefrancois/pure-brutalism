@@ -5,7 +5,7 @@ main { max-width: 860px; margin: 0 auto; padding: 28px 20px 110px; }
 h1 { margin: 0; font: 400 44px/1 var(--heavy); } header p { color: var(--muted); max-width: 60ch; }
 h2 { margin: 30px 0 8px; font-size: 18px; color: var(--amber); }
 .row { display: grid; grid-template-columns: 52px 1fr auto; gap: 6px 14px; align-items: center; padding: 10px 12px; background: var(--panel); border: 1px solid var(--line); margin-bottom: 6px; }
-.row.at { border-color: var(--amber); } .row.playing .play { background: var(--amber); color: #14100a; }
+.row.at { border-color: var(--amber); } .row.playing .play, .play.on { background: var(--amber); color: #14100a; }
 .what b, .what span { display: block; } .what span { color: var(--muted); font-size: 14px; }
 button { font: inherit; color: var(--text); background: transparent; border: 1px solid #4a5260; padding: 8px 14px; min-height: 44px; cursor: pointer; } button:hover { border-color: var(--text); } :focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
 .play { width: 52px; padding: 0; font-size: 18px; } .pick { display: flex; gap: 6px; }
@@ -13,7 +13,11 @@ button { font: inherit; color: var(--text); background: transparent; border: 1px
 .why { grid-column: 2 / -1; display: flex; flex-wrap: wrap; gap: 6px; padding-top: 4px; } .why[hidden] { display: none; } .why button { font-size: 14px; padding: 4px 10px; min-height: 36px; } .why button[aria-pressed="true"] { background: var(--text); color: var(--bg); }
 .why input { flex: 1 1 100%; font: inherit; color: var(--text); background: var(--bg); border: 1px solid #4a5260; padding: 9px 12px; }
 footer { position: fixed; inset: auto 0 0; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px 14px; padding: 10px 20px; background: #0a0c0e; border-top: 1px solid var(--line); } .copy { background: var(--amber); border-color: var(--amber); color: #14100a; }
-@media (max-width: 620px) { .row { grid-template-columns: 52px 1fr; } .pick, .why { grid-column: 1 / -1; } .pick button { flex: 1; } }
+@media (max-width: 1000px) { .row { grid-template-columns: 52px 1fr; } .pick, .why { grid-column: 1 / -1; } .pick button { flex: 1; } }
 .what i { display: block; font-style: normal; font-size: 13px; color: var(--amber); }
 .what i.yes { color: var(--cyan); } .cut[aria-pressed="true"] { background: #4a5260; border-color: var(--text); } .row[data-v="cut"] .what { opacity: 0.45; }
 [hidden] { display: none !important; } .views { display: flex; flex-wrap: wrap; gap: 6px; } .views button[aria-pressed="true"] { background: var(--amber); border-color: var(--amber); color: #14100a; }
+.what span { padding-left: 58px; position: relative; } .what .cue { color: var(--text); font-size: 15px; } .what em { position: absolute; left: 0; font-style: normal; color: var(--cyan); } .what span:not(.cue) em { color: var(--muted); }
+.saved { color: var(--muted); font-size: 14px; } .saved.half { color: var(--red); } .saved.fresh { animation: fresh 1.2s; } @keyframes fresh { from { color: var(--cyan); } }
+.told { position: sticky; top: 12px; z-index: 1; margin-bottom: 20px; display: grid; gap: 6px; padding: 14px 16px; background: var(--panel); border: 2px solid var(--amber); } .told span { color: var(--muted); font-size: 14px; } .told button { justify-self: start; }
+.beside { justify-self: start; align-self: flex-start; font-size: 14px; padding: 4px 10px; min-height: 36px; margin-top: 6px; }

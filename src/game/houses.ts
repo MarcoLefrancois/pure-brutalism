@@ -1,8 +1,8 @@
 /** The club at home dresses the arena: its light, its floor, its emblem, its boards, its banners, its scarves. Plan, walls and rules never change. */
-export type Club = 'BOILERMEN' | 'ANVIL' | 'IRONPORT' | 'VESPERA' | 'VALKYRION' | 'TARRAGONA' | 'SHINKURO' | 'AETHERIS' | 'CINDERFALL';
+export type Club = 'BOILERMEN' | 'ANVIL' | 'IRONPORT' | 'VESPERA' | 'VALKYRION' | 'TARRAGONA' | 'SHINKURO' | 'AETHERIS' | 'CINDERFALL' | 'DUSTHAVEN';
 type Words = [text: string, ink: string, paper: string];
 /** What the floor and the far wall are made of. */
-export type Matter = 'plate' | 'concrete' | 'hull' | 'vault' | 'ice' | 'brick' | 'glass' | 'alloy' | 'sand';
+export type Matter = 'plate' | 'concrete' | 'hull' | 'vault' | 'ice' | 'brick' | 'glass' | 'alloy' | 'sand' | 'scrap';
 /** Everything steel that changes colour from one arena to the next, by the name of its material. */
 export type Coat = 'plate' | 'cap' | 'step' | 'rail' | 'iron';
 /** The light of the place and what it falls on. Colours and strengths only: an arena never costs a new shader. */
@@ -97,5 +97,14 @@ export const HOUSES: Record<Club, House> = {
     boards: [['DO NOT LEAN ON THE GLASS', BONE, '#3a1716'], ['CINDERFALL FURNACE', '#d4727c', COAL], ['TOO HOT TO HOLD.', COAL, '#99938c'], ['IT ALWAYS BOILS OVER', BONE, '#5e2329'], ['THE SMELTER PIT', '#d4727c', COAL]],
     banners: [['CINDERFALL', '#dcc2bf', '#6a2a31'], ['SLAG', '#c9a79c', '#1b1615'], ['RUNNING HOT', '#c9a79c', '#1b1615'], ['CINDERFALL', '#dcc2bf', '#6a2a31']],
     wash: '#8e444c', wheel: '#4f2a2e', mark: '#cba39f', coat: 0x6a2a31, share: 0.32, scarf: 0x7c333b, cap: 0x572229,
+  },
+  /** Kids of the scrapyard, on a floor made of what others threw away. The light on the play is white: sodium burns on the walls and over the crowd only, or men in yellow would be lost in it. */
+  DUSTHAVEN: {
+    club: 'DUSTHAVEN',
+    air: { matter: 'scrap', dark: 0x090806, haze: 0x14100a, sky: [0xb0b4b4, 0x2c2820, 1.15], sun: [0xfbf6ec, 3], rear: [0xffa63c, 0.9], lamp: 0xfff4e0, neon: '#ffc65a', fire: [0xd98a16, 1.2, 0.35], gloss: 0.74, falls: 'dust', coats: { plate: 0xa09a8c, cap: 0xb6ae9c, step: 0x24211c, rail: 0x5a4632, iron: 0x33302a } },
+    hall: 'THE SCRAPYARD BOWL', ends: ['DUSTHAVEN', 'SCRAPYARD BOWL'], caps: ['DUSTHAVEN STRAYS', "NOBODY'S DOGS."],
+    boards: [['MIND THE MAGNET', BONE, '#33291c'], ['DUSTHAVEN STRAYS', '#c4be52', COAL], ["NOBODY'S DOGS.", COAL, '#98927e'], ['FINDERS KEEPERS', BONE, '#46431b'], ['THE SCRAPYARD BOWL', '#c4be52', COAL]],
+    banners: [['DUSTHAVEN', '#dcd8b4', '#57531c'], ['STRAYS BITE', '#c0b69c', '#1a1814'], ['NO OWNER', '#c0b69c', '#1a1814'], ['DUSTHAVEN', '#dcd8b4', '#57531c']],
+    wash: '#7f7a34', wheel: '#4a4722', mark: '#c4bf90', coat: 0x57531c, share: 0.32, scarf: 0x6b6624, cap: 0x474317,
   },
 };

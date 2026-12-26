@@ -1,4 +1,4 @@
-"""Makes the siren of a goal, which also ends a period, in nine voices, one for each arena, and the hit of the last five seconds (Marco, 2026-12-25). Both are cut from
+"""Makes the siren of a goal, which also ends a period, in ten voices, one for each arena, and the hit of the last five seconds (Marco, 2026-12-25). Both are cut from
 Meltdown Protocol, which he made with Suno; the song and the pieces stay out of the repository.
 
     python tools/sounds/goals.py <folder of the pieces cut from the song> [only the names that start with this]
@@ -24,6 +24,9 @@ def passing(sec):
 def boiling(sec):  # three jerks, each higher and cut short, a held breath, then two voices that slide off each other as it runs over
     a=bend(sec,(0,-9),(.2,-7),(.3,-4),(.5,-2),(.6,1),(.8,3),(1.0,7),(1.3,6),(sec,-6)); b=bend(sec,(0,-9),(1.0,7),(1.3,5),(sec,-1)); t=np.arange(int(sec*SR))/SR
     g=np.interp(t,[0,.02,.18,.22,.3,.33,.48,.52,.6,.63,.78,.82,1.0,1.03,sec],[0,.75,.6,0,0,.85,.7,0,0,.95,.8,0,0,1,1]); return F(env(a*g+b*.7*np.interp(t,[1.0,1.3],[0,1]),.01,.7),3000,'low')
+def coughing(sec):  # an alarm that nobody mends: it coughs twice, gives up, then starts all at once and wavers as it holds
+    t=np.arange(int(sec*SR))/SR; a=bend(sec,(0,-6),(.16,-12),(.34,-5),(.5,-13),(.72,-14),(.8,-3),(sec-.35,-3),(sec,-8)); wow=1+.16*np.sin(2*np.pi*6.5*t)*(t>.9)
+    g=np.interp(t,[0,.015,.09,.17,.34,.355,.45,.56,.72,.76,sec],[0,.7,.45,0,0,.8,.5,0,0,1,1]); return F(env(a*g*wow,.004,.4),2100,'low')
 VOICES={
  'siren-boilermen':S,                                                                                   # as he chose it
  'siren-anvil':row(2.1,*((at,stroke(d,-5)) for at,d in ((0,.5),(.58,.5),(1.16,.9)))),                     # a hammer: three blows, low
@@ -33,6 +36,7 @@ VOICES={
  'siren-tarragona':row(2.0,*((at,stroke(d,-2)) for at,d in ((0,.17),(.22,.17),(.44,.34),(.88,1.1)))),     # the stand beating time: short, short, long, longer
  'siren-aetheris':split(2.1),                                                                            # the needle opens: one voice becomes two
  'siren-cinderfall':boiling(2.3),                                                                        # the pot fills by jerks, then runs over
+ 'siren-dusthaven':coughing(2.2),                                                                        # it coughs twice, then it starts
  'siren-shinkuro':passing(2.1),                                                                          # a train that does not stop: it comes, it passes, the chord drops
 }
 def save(name,y,low):

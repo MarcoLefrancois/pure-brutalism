@@ -1,4 +1,4 @@
-import { ARENA, BALL_R, SHUTTER, SHUTTERS, TICK, mirror, pylonRadius, shutterShut, type Match, type Player } from './match';
+import { ARENA, BALL_R, SHUTTER, SHUTTERS, TICK, keeping, mirror, pylonRadius, shutterShut, type Match, type Player } from './match';
 import type { Tuning } from './tuning';
 
 /** A throw that goes round by a side wall. `dx`, `dy`: which way it leaves. `wx`, `wy`: where it meets the steel. `x`, `y`: where it is taken, after `time` seconds. `clear`: metres between its path and the nearest opponent. */
@@ -55,7 +55,7 @@ export const HELP = { cos: Math.cos((8 * Math.PI) / 180), speed: 33 };
 export function helped(m: Match, p: Player, full: number, t: Tuning): (Bank & { to: number; speed: number }) | undefined {
   let best: ReturnType<typeof helped>, near = HELP.cos; const speed = Math.min(full, HELP.speed);
   for (const o of m.players) {
-    if (o.team !== p.team || o === p || o.mode !== 'free' || o.out || o.role === 'Goalkeeper' || len(o.x - p.x, o.y - p.y) < 3) continue;
+    if (o.team !== p.team || o === p || o.mode !== 'free' || o.out || keeping(m, o) || len(o.x - p.x, o.y - p.y) < 3) continue;
     const way = bankTo(m, p.team, [], o.x, o.y, o.vx * 0.6, o.vy * 0.6, speed, t, (x, y) => x * p.fx + y * p.fy >= near);
     if (way) { near = way.dx * p.fx + way.dy * p.fy; best = { ...way, to: o.id, speed }; }
   }

@@ -8,7 +8,7 @@ Translated from the French notes, where Marco's answers were given and the sourc
 - **Delivers**: twelve clubs in two divisions of six, and a season in which a club goes up and another goes down.
 - **Sacrifices**: a third division waits; the season changes only once the five clubs are out; how long each way of playing takes to tune is unknown.
 - **Key decision**: climbing, with the fear of falling. Every match counts, even far from the title. (Q1)
-- **Status**: accepted by Marco on 2026-12-25. Aetheris Razors (0.6.43) and Cinderfall Furnace (0.6.45) are out; Dusthaven, Oakhaven, Rheinwerk and the division itself are to come.
+- **Status**: accepted by Marco on 2026-12-25. Aetheris Razors (0.6.43), Cinderfall Furnace (0.6.45) and Dusthaven Strays (0.6.47) are out; Oakhaven, Rheinwerk and the division itself are to come.
 
 ```mermaid
 flowchart LR

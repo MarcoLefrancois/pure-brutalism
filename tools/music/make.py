@@ -5,7 +5,7 @@ a compressor adds falls outside them (`SONGS` in `music.ts`).
 
 - cascade: the title screen, The Cascade, version 1. It opens with its voice, then turns on 16 bars without one. From cascade-title-intro.wav and cascade-title-loop.wav.
 - gridlock: the matches, 16 bars in three layers that turn together: gridlock-base.wav, gridlock-guitar.wav and gridlock-bass.wav, cut at the same points.
-- meltdown: Rivalry Night and the finals, Meltdown Protocol, 8 bars in the same three layers.
+- meltdown: Rivalry Night and the finals, Meltdown Protocol, 8 bars in three layers: the drums, then guitar, synths and brass, then the bass.
 
 Needs numpy, soundfile and ffmpeg.
 """

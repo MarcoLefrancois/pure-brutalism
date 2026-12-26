@@ -3,7 +3,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { Club } from './houses';
 import { enamel, inked } from './ink';
 
-/** The giant of each arena, over the far terrace: a boiler, a drop hammer, a ship, the door of a vault, a forge under ice, a ladle of molten steel, a ball bearing, a needle of chrome, a blast furnace of glass.
+/** The giant of each arena, over the far terrace: a boiler, a drop hammer, a ship, the door of a vault, a forge under ice, a ladle of molten steel, a ball bearing, a needle of chrome, a blast furnace of glass, a magnet loaded with scrap.
  *  Seen in the menus, when the teams walk in and behind a scorer. It leaves with the roof when the camera hangs over the pitch. */
 export type Signal = 'goal' | 'injury' | 'beat';
 export interface Hall { group: THREE.Group; move(dt: number, clock: number): void; on(what: Signal): void }
@@ -221,5 +221,50 @@ const furnace: Build = (w) => {
   return w.done((dt, clock) => { goal = Math.max(0, goal - dt); const boil = goal > 0; level += ((boil ? 1 : REST + 0.035 * Math.sin(clock * 0.7)) - level) * Math.min(1, dt * (boil ? 5 : 0.9)); much += ((boil && level > 0.9 ? 1 : 0) - much) * Math.min(1, dt * (boil ? 2.6 : 1.5)); if (much < 0.01) much = 0; pose(clock); }, (what) => { if (what === 'goal') goal = 3.6; });
 };
 
-const RAISED: Record<Club, Build> = { BOILERMEN: boiler, ANVIL: hammer, IRONPORT: ship, VESPERA: vault, VALKYRION: frost, TARRAGONA: foundry, SHINKURO: bearing, AETHERIS: spire, CINDERFALL: furnace };
+/** The magnet of a scrapyard, between two piles of containers, with a load under it. A goal cuts the current: everything drops behind the terrace, and it goes down for it again. No hook and no fingers: those belong to the crane that carries off the injured (gantry.ts). */
+const magnet: Build = (w) => {
+  const rust = 0x6e3f26, blue = 0x34505f, green = 0x40583e, bone = 0x857c68, steel = 0x59564f, dark = 0x24221e, edge = 0x8d8778, foot = 8.6, z = -28.8, REST = 21.4, DEEP = 17, HEAD = 26.4;
+  /** A container: its ribs, its frame. The long side is towards us unless it shows its doors. */
+  const crate = (x: number, y: number, q: number, paint: number, tilt = 0, doors = false, to?: THREE.Object3D) => {
+    const l = doors ? 5.4 : 12, h = 5; w.box(l, h, 5, x, y, q, paint, tilt, to); const c = Math.cos(tilt), s = Math.sin(tilt), at = (dx: number, dy: number, a: number, b: number, d: number, p: number) => w.box(a, b, d, x + dx * c - dy * s, y + dx * s + dy * c, q + 2.5 + d / 2, p, tilt, to);
+    for (const k of [-1, 1]) { at(0, k * (h / 2 - 0.2), l, 0.4, 0.24, dark); at(k * (l / 2 - 0.2), 0, 0.4, h, 0.24, dark); }
+    if (doors) { at(0, 0, 0.16, h - 0.8, 0.2, dark); for (const k of [-1.7, -0.7, 0.7, 1.7]) at(k, 0, 0.14, h - 1, 0.3, edge); } else for (let i = -5; i <= 5; i++) at(i * 1.04, 0, 0.34, h - 0.9, 0.14, paint);
+  };
+  for (const k of [-1, 1]) {
+    crate(k * 15.6, foot + 2.4, z, k < 0 ? rust : blue); crate(k * 27.8, foot + 2.4, z, k < 0 ? green : rust); crate(k * 40, foot + 2.4, z, k < 0 ? blue : bone);
+    crate(k * 17.4, foot + 7.5, z - 0.3, k < 0 ? bone : green, k * 0.03); crate(k * 30.2, foot + 7.4, z + 0.3, k < 0 ? blue : bone, 0, k > 0); crate(k * 39, foot + 7.4, z, k < 0 ? rust : green);
+    crate(k * 20.2, foot + 12.6, z - 0.2, k < 0 ? green : rust, k * -0.05, k < 0); crate(k * 33.6, foot + 12.5, z, k < 0 ? rust : blue, k * 0.04);
+    // Sodium, on poles that nobody ever set straight
+    for (const [x, t] of [[10.6, 0.05], [25.4, -0.06], [36.8, 0.04]]) { w.bar(0.2, 15, dark, k * x, 17, z + 3.4, [0, 0, k * t], undefined, 0.2, 6); w.box(2.6, 0.7, 0.9, k * x, 24.4, z + 3.6, dark); w.glow(new THREE.PlaneGeometry(2.3, 0.5), w.fire[Math.round(x) % 3], k * x, 24.4, z + 4.1); }
+    // The two legs that carry the beam
+    w.box(1.1, 19, 1.1, k * 8.7, 17, z - 1.2, steel, k * 0.05); w.box(0.6, 19, 0.6, k * 9.9, 17, z - 1.2, dark, k * 0.14);
+  }
+  for (const y of [25.4, 27.6]) w.box(23, 0.5, 1.4, 0, y, z - 0.4, steel); for (let i = -5; i <= 5; i++) w.box(0.26, 2.7, 0.5, i * 2.05, 26.5, z, dark, i % 2 ? 0.7 : -0.7); w.box(5.4, 1.5, 2.4, 0, HEAD, z, bone);
+  // A door off its hinge: it hangs from one corner and is never still
+  const door = w.moving(-13.2, foot + 14.6, z + 2.9); door.name = 'door'; w.box(2.7, 4.6, 0.24, -1.2, -2.3, 0, rust, 0, door); for (const q of [-0.5, -1.9]) w.box(0.14, 4.2, 0.3, q, -2.3, 0.1, edge, 0, door);
+  const rope = w.moving(0, HEAD, z); for (const x of [-2.6, 2.6]) w.bar(0.13, 1, dark, x, -0.5, 0, undefined, rope, 0.13, 6);
+  const disc = w.moving(0, REST, z), live = new THREE.MeshBasicMaterial({ color: 0xffc65a }); disc.name = 'magnet'; w.bar(4.9, 1.5, steel, 0, 0, 0, undefined, disc, 4.6, 36); w.bar(5.1, 0.4, edge, 0, -0.75, 0, undefined, disc, 5.1, 36); w.bar(2.2, 1.1, dark, 0, 1.2, 0, undefined, disc, 1.7, 20); for (let i = 0; i < 9; i++) { const a = ((i - 4) * PI) / 9; w.box(0.36, 1.3, 0.3, Math.sin(a) * 4.8, 0, Math.cos(a) * 4.8, dark, 0, disc); }
+  for (const x of [-2.6, 2.6]) w.box(0.5, 1, 0.5, x, 1, 0, dark, 0, disc); w.glow(new THREE.PlaneGeometry(1.5, 0.3), live, 0, 1.25, 2.25, disc);
+  /** The load, piece by piece: where each one sticks, and how it lies there. */
+  const load = ([
+    [-2.9, -2.1, 0.4, 0.22, (g) => { /* The shell of a car */ w.box(4.6, 1.1, 2, 0, 0, 0, blue, 0, g); w.box(2.5, 0.9, 1.8, -0.2, 0.9, 0, blue, 0, g); w.box(2, 0.6, 1.9, -0.2, 0.92, 0, dark, 0, g); for (const x of [-1.5, 1.5]) w.bar(0.55, 2.1, dark, x, -0.5, 0, [PI / 2, 0, 0], g, 0.55, 12); }],
+    [2.6, -1.9, 0.6, -0.5, (g) => { /* A girder */ w.box(5, 0.24, 0.9, 0, 0.5, 0, rust, 0, g); w.box(5, 0.24, 0.9, 0, -0.5, 0, rust, 0, g); w.box(5, 1, 0.2, 0, 0, 0, rust, 0, g); }],
+    [0.3, -2.6, 1.2, 0.1, (g) => { /* A cog */ w.bar(1.4, 0.6, edge, 0, 0, 0, [PI / 2, 0, 0], g, 1.4, 20); w.bar(0.5, 0.8, dark, 0, 0, 0, [PI / 2, 0, 0], g, 0.5, 10); for (let i = 0; i < 10; i++) { const a = (i * PI) / 5; w.box(0.5, 0.5, 0.6, Math.cos(a) * 1.55, Math.sin(a) * 1.55, 0, edge, a, g); } }],
+    [-0.9, -4.5, 0.2, -0.35, (g) => { /* A fridge, open */ w.box(1.9, 3.3, 1.6, 0, 0, 0, bone, 0, g); w.box(1.5, 2.9, 0.1, 0, 0, 0.82, dark, 0, g); w.box(0.2, 3.2, 1.6, 1.1, 0, 1, bone, 0, g); }],
+    [2.9, -4.1, 0, 0.75, (g) => { /* Pipes */ for (const [x, y] of [[0, 0], [0.7, 0.2], [0.3, 0.8]]) w.bar(0.34, 4.4, green, x, 0, y, undefined, g, 0.34, 10); }],
+    [-3.7, -4.2, 0.3, 1.1, (g) => { /* The door of a container */ w.box(3.6, 2.2, 0.24, 0, 0, 0, rust, 0, g); for (const y of [-0.6, 0.6]) w.box(3.4, 0.16, 0.4, 0, y, 0, edge, 0, g); }],
+    [0.9, -6.6, 0.3, 0.3, (g) => { /* A wheel and what is left of its axle */ w.put(new THREE.TorusGeometry(0.95, 0.38, 8, 20), dark, 0, 0, 0, undefined, g); w.bar(0.6, 0.4, edge, 0, 0, 0, [PI / 2, 0, 0], g, 0.6, 12); w.bar(0.16, 3, edge, 0.2, -1.2, -0.2, [0, 0, 0.2], g, 0.16, 8); }],
+  ] as [number, number, number, number, (g: THREE.Group) => void][]).map(([x, y, d, tilt, make], i) => { const g = w.moving(x, REST + y, z + d); g.name = 'scrap'; g.rotation.z = tilt; make(g); return { g, y, tilt, late: 0.05 + ((i * 3) % 7) * 0.055, spin: (i % 2 ? 1 : -1) * (0.5 + 0.25 * i), v: 0 }; });
+  let off = -1, down = 0;
+  return w.done((dt, clock) => {
+    door.rotation.z = 0.16 + 0.05 * Math.sin(clock * 0.9) + 0.02 * Math.sin(clock * 2.3);
+    if (off >= 0) off += dt; const fetch = off > 1.9; down = fetch ? Math.min(DEEP, down + dt * 15) : off < 0 ? Math.max(0, down - dt * Math.min(9, 1.2 + down * 2.2)) : down;
+    if (fetch && down === DEEP) { off = -1; for (const p of load) { p.v = 0; p.g.visible = true; } }
+    const sway = off < 0 ? 0.012 * Math.sin(clock * 0.8) : 0.05 * Math.sin(off * 9) * Math.exp(-off * 1.6); disc.position.set(sway * 9, REST - down, z); disc.rotation.z = sway; rope.scale.y = HEAD - REST + down - 1;
+    live.color.setRGB(1, 0.62, 0.2).multiplyScalar(off < 0 ? 0.92 + 0.08 * Math.sin(clock * 31) * Math.sin(clock * 1.7) : 0.08);
+    for (const p of load) if (off < 0) { p.g.position.y = REST - down + p.y; p.g.rotation.z = p.tilt + sway * 1.6; } else if (off > p.late && p.g.visible) { p.v += dt * 30; p.g.position.y -= p.v * dt; p.g.rotation.z += p.spin * dt; if (p.g.position.y < REST - DEEP - 6) p.g.visible = false; }
+  }, (what) => { if (what === 'goal' && off < 0) off = 0; });
+};
+
+const RAISED: Record<Club, Build> = { BOILERMEN: boiler, ANVIL: hammer, IRONPORT: ship, VESPERA: vault, VALKYRION: frost, TARRAGONA: foundry, SHINKURO: bearing, AETHERIS: spire, CINDERFALL: furnace, DUSTHAVEN: magnet };
 export const raise = (club: Club, fire: THREE.MeshBasicMaterial[]): Hall => RAISED[club](new Works(fire));

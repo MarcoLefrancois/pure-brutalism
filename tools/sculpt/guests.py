@@ -13,10 +13,11 @@ CLUB = {'iron': dict(dye=paint((.24, .93, 1.42), (.36, .46, .52), 150), cloth=(.
         'neon': dict(dye=paint((1.16, .4, 1.82), (.62, .5, .62), 135), cloth=(1.0, .74, 1.08), strip=True, mark=(1.0, .34, 1.6)),
         'mint': dict(dye=paint((1.04, 1.34, .74), (.86, .96, .8), 125), cloth=(.92, .96, .86), strip=True, mark=(.8, 1.35, .42)),
         'coral': dict(dye=paint((.92, .98, 1.98), (.82, .86, 1.0), 122), cloth=(.92, .86, 1.06), strip=True, mark=(.5, .44, 1.45)),
+        'sodium': dict(dye=paint((.36, 1.46, 1.54), (.5, .84, .9), 128), cloth=(.7, .92, .98), strip=True, mark=(.2, 1.1, 1.25)),
         'free': dict(kit=A.kit(ours=True), mark=(1.3, 1.1, .4)), 'anvil': dict(kit=A.kit(), mark=(.3, .28, 1.25))}
 NUMBER = 'zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty twentyone twentytwo twentythree twentyfour twentyfive twentysix twentyseven twentyeight twentynine thirty thirtyone thirtytwo thirtythree thirtyfour thirtyfive thirtysix thirtyseven'.split()
 # Some are darker than the painting they borrow: three men without a club, by number, and a few of the boys, by file.
-SKIN = {'coral_two': (.55, .6, .66), 'coral_seven': (.5, .55, .61), 'coral_three': (.84, .87, .91), 'mint_two': (.72, .76, .82), 'mint_six': (.72, .76, .82), 'mint_nine': (.74, .78, .84), 'mint_one': (.84, .87, .91), 'mint_eleven': (.84, .87, .91), 'mint_twelve': (.84, .87, .91), 'free_twentynine': (.55, .6, .66), 'free_thirtytwo': (.44, .48, .54), 'iron_thirtyone': (.46, .5, .56), 'night_twentysix': (.44, .48, .54), 'night_thirty': (.55, .6, .66), 'night_thirtyfour': (.46, .5, .56), 'forge_thirtyfive': (.6, .65, .7), 14: (.42, .46, .52), 16: (.55, .6, .66), 19: (.46, .5, .56)}
+SKIN = {'sodium_three': (.74, .78, .84), 'sodium_four': (.84, .87, .91), 'sodium_six': (.78, .82, .87), 'sodium_eight': (.5, .55, .61), 'sodium_eleven': (.72, .76, .82), 'sodium_twelve': (.6, .65, .7), 'coral_two': (.55, .6, .66), 'coral_seven': (.5, .55, .61), 'coral_three': (.84, .87, .91), 'mint_two': (.72, .76, .82), 'mint_six': (.72, .76, .82), 'mint_nine': (.74, .78, .84), 'mint_one': (.84, .87, .91), 'mint_eleven': (.84, .87, .91), 'mint_twelve': (.84, .87, .91), 'free_twentynine': (.55, .6, .66), 'free_thirtytwo': (.44, .48, .54), 'iron_thirtyone': (.46, .5, .56), 'night_twentysix': (.44, .48, .54), 'night_thirty': (.55, .6, .66), 'night_thirtyfour': (.46, .5, .56), 'forge_thirtyfive': (.6, .65, .7), 14: (.42, .46, .52), 16: (.55, .6, .66), 19: (.46, .5, .56)}
 def tan(im, tone):
     f = im.astype(np.float32); b, g, r = (f[..., i] for i in range(3)); top = np.maximum(r, 1); a = np.clip(((r - b) / top - .22) / .12, 0, 1) * np.clip((g / top - .4) / .1, 0, 1) * np.clip((.9 - g / top) / .06, 0, 1) * np.clip((r - 40) / 30, 0, 1)
     a = cv2.GaussianBlur(a, (0, 0), 1.2)[..., None]; return np.clip(f * (1 - a) + f * np.array(tone, np.float32) * a, 0, 255).astype(np.uint8)
@@ -39,7 +40,7 @@ def dress(name, folder, body):
             # Number 9's figure was painted with him: nothing replaces it unless it is asked for.
             if body in ('nine', 'anvil_nine'): B.light(IM, n)
         more['RETOUCH'] = retouch
-    if body in KEEPS and (n > 25 or name == 'neon_ten'):
+    if body in KEEPS and (n > 25 or name in ('neon_ten', 'sodium_twelve')):
         after = more.get('RETOUCH') or getattr(importlib.import_module(body + '_marks'), 'RETOUCH', lambda *_: None)
         def renumber(IM, folder):
             after(IM, folder)

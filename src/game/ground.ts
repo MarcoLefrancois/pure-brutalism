@@ -21,7 +21,16 @@ function creep(g: G, W: number, H: number, S: number, rnd: Dice, c: string, n: n
 }
 /** How far the lanes of the shutters are from the middle, in metres. */
 const LANE = Math.abs(SHUTTERS[0].y);
-const CONCRETE: Stuff['tone'] = [1.02, 1.03, 1.07], HULL: Stuff['tone'] = [0.72, 0.95, 0.95], VAULT: Stuff['tone'] = [0.74, 0.71, 0.88], ICE: Stuff['tone'] = [0.68, 0.9, 1.12], BRICKS: Stuff['tone'] = [0.98, 0.83, 0.76], GLASS: Stuff['tone'] = [0.76, 0.88, 0.98], ALLOY: Stuff['tone'] = [0.92, 0.99, 1.02], SAND: Stuff['tone'] = [1.02, 0.97, 0.93];
+const CONCRETE: Stuff['tone'] = [1.02, 1.03, 1.07], HULL: Stuff['tone'] = [0.72, 0.95, 0.95], VAULT: Stuff['tone'] = [0.74, 0.71, 0.88], ICE: Stuff['tone'] = [0.68, 0.9, 1.12], BRICKS: Stuff['tone'] = [0.98, 0.83, 0.76], GLASS: Stuff['tone'] = [0.76, 0.88, 0.98], ALLOY: Stuff['tone'] = [0.92, 0.99, 1.02], SAND: Stuff['tone'] = [1.02, 0.97, 0.93], SCRAP: Stuff['tone'] = [1.02, 0.98, 0.9];
+/** What was left of the paint on the containers: rust, blue, green, bare steel. Nearly grey, or a man would be lost on one of them. */
+const FADED: Stuff['tone'][] = [[1.24, 0.86, 0.68], [0.78, 0.97, 1.16], [0.84, 1.04, 0.86], [1, 0.99, 0.95], [1.1, 0.92, 0.8]];
+
+/** How the sheets of the scrapyard are laid: four rows, none of the same height, and joints that never meet. Left, top, width, height. */
+function sheets(W: number, H: number): [number, number, number, number][] {
+  const l: [number, number, number, number][] = []; let y = 0;
+  for (const [h, cuts] of [[0.27, [0.17, 0.44, 0.71, 0.9, 1]], [0.22, [0.09, 0.31, 0.6, 0.83, 1]], [0.29, [0.22, 0.4, 0.68, 0.93, 1]], [0.22, [0.13, 0.36, 0.53, 0.8, 1]]] as [number, number[]][]) { let x = 0; for (const c of cuts) { l.push([x * W, y * H, (c - x) * W, h * H]); x = c; } y += h; }
+  return l;
+}
 
 export const STUFF: Record<Exclude<Matter, 'plate'>, Stuff> = {
   /** Poured in long lifts, the grain of the boards still in it, frost along the walls. */
@@ -150,6 +159,28 @@ export const STUFF: Record<Exclude<Matter, 'plate'>, Stuff> = {
     },
     glow: (g, W, H, S, rnd) => creep(g, W, H, S, rnd, '196,38,18', 420, 1.5, 0.13),
   },
+  /** The sides of containers, cut open and laid flat: no two of a colour next to each other, their ribs one way or the other, patched where they gave in. */
+  scrap: {
+    tone: SCRAP, hollow: '#3a362f', seams: false,
+    lay: (g, W, H, S, rnd) => {
+      g.fillStyle = '#12100d'; g.fillRect(0, 0, W, H); let last = -1;
+      for (const [x, y, w, h] of sheets(W, H)) {
+        let c = Math.floor(rnd() * FADED.length); if (c === last) c = (c + 1) % FADED.length; last = c; const v = 60 + rnd() * 9, up = rnd() < 0.36, long = up ? h : w, rib = 0.62 * S;
+        g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip(); g.fillStyle = tint(FADED[c], v); g.fillRect(x, y, w, h);
+        for (let q = 0; q < long; q += rib) { const at = (a: number, b: number, s: string) => { g.fillStyle = s; if (up) g.fillRect(x, y + q + a * S, w, b * S); else g.fillRect(x + q + a * S, y, b * S, h); }; at(0, 0.24, tint(FADED[c], v - 13)); at(0.24, 0.05, tint(FADED[c], v + 24)); at(0.57, 0.05, 'rgba(8,7,6,.4)'); }
+        for (let i = 0; i < 9; i++) blot(g, x + rnd() * w, y + rnd() * h, S * (0.4 + rnd() * 1.7), rnd() < 0.65 ? '58,34,20' : '150,142,128', 0.1 + rnd() * 0.16);
+        g.restore();
+      }
+    },
+    finish: (g, W, H, S, rnd) => {
+      // The frame each sheet was cut from, welded to the next one by somebody in a hurry
+      for (const [x, y, w, h] of sheets(W, H)) { g.strokeStyle = 'rgba(9,8,6,.85)'; g.lineWidth = 0.13 * S; g.strokeRect(x, y, w, h); g.strokeStyle = 'rgba(196,186,164,.2)'; g.lineWidth = 0.05 * S; g.strokeRect(x + 0.13 * S, y + 0.13 * S, w - 0.26 * S, h - 0.26 * S); }
+      for (let i = 0; i < 15; i++) { const w = S * (0.9 + rnd() * 1.5), h = S * (0.7 + rnd() * 1), v = 62 + rnd() * 12; g.save(); g.translate(rnd() * W, rnd() * H); g.rotate((rnd() - 0.5) * 0.7); g.fillStyle = tint(FADED[i % FADED.length], v); g.fillRect(-w / 2, -h / 2, w, h); g.strokeStyle = 'rgba(9,8,6,.75)'; g.lineWidth = 0.08 * S; g.strokeRect(-w / 2, -h / 2, w, h); g.fillStyle = 'rgba(9,8,6,.8)'; for (const a of [-1, 1]) for (const b of [-1, 1]) { g.beginPath(); g.arc(a * (w / 2 - 0.17 * S), b * (h / 2 - 0.17 * S), 0.06 * S, 0, 7); g.fill(); } g.restore(); }
+      for (let i = 0; i < 260; i++) { const x = rnd() * W, y = rnd() * H, a = rnd() * 7, l = S * (0.3 + rnd() * 1.6); g.strokeStyle = `rgba(${rnd() < 0.5 ? '206,196,174' : '12,10,8'},${0.06 + rnd() * 0.12})`; g.lineWidth = 0.8 + rnd() * 1.4; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); g.stroke(); }
+      creep(g, W, H, S, rnd, '176,160,128', 460, 2.8, 0.13);
+    },
+    glow: (g, W, H, S, rnd) => creep(g, W, H, S, rnd, '224,142,26', 260, 1.2, 0.1),
+  },
 };
 /** A grey of the paint, as this floor turns it. */
 export const greyOf = (m: Matter) => (v: number, a: number) => (m === 'plate' ? `rgba(${v},${v},${v - 2},${a})` : tint(STUFF[m].tone, v, a));
@@ -168,5 +199,15 @@ export const MASONRY: Record<Exclude<Matter, 'plate'>, { tiles: [number, number]
   alloy: { tiles: [8, 2], draw: (g, rnd) => { for (let x = 0; x < 512; x += 128) { const v = 34 + rnd() * 9, d = g.createLinearGradient(x, 0, x + 128, 0); d.addColorStop(0, `rgb(${v + 44},${v + 50},${v + 53})`); d.addColorStop(0.16, `rgb(${v + 6},${v + 10},${v + 12})`); d.addColorStop(0.7, `rgb(${v - 10},${v - 7},${v - 5})`); d.addColorStop(1, `rgb(${v + 10},${v + 14},${v + 16})`); g.fillStyle = d; g.fillRect(x, 0, 128, 512); g.fillStyle = '#06080a'; g.fillRect(x, 0, 6, 512); } g.fillStyle = '#06080a'; g.fillRect(0, 0, 512, 5); } },
   /** Panes from floor to roof, and the furnaces behind them: a dull red that rises from below. */
   sand: { tiles: [9, 1], draw: (g, rnd) => { const d = g.createLinearGradient(0, 512, 0, 40); d.addColorStop(0, '#8a2412'); d.addColorStop(0.35, '#4a140d'); d.addColorStop(1, '#140a0a'); g.fillStyle = d; g.fillRect(0, 0, 512, 512); for (let i = 0; i < 5; i++) { const x = i * 110 + rnd() * 40, w = 46 + rnd() * 34, y = 120 + rnd() * 150; g.fillStyle = 'rgba(10,7,7,.72)'; g.fillRect(x, y, w, 512 - y); g.fillRect(x + w * 0.3, y - 60, w * 0.4, 70); } for (let i = 0; i < 9; i++) { const x = rnd() * 512; g.fillStyle = 'rgba(226,206,196,.05)'; g.beginPath(); g.moveTo(x, 0); g.lineTo(x + 34, 0); g.lineTo(x - 90, 512); g.lineTo(x - 124, 512); g.fill(); } g.fillStyle = '#0c0a0a'; for (let x = 0; x < 512; x += 128) g.fillRect(x, 0, 11, 512); for (let y = 0; y < 512; y += 102) g.fillRect(0, y, 512, 9); g.fillStyle = 'rgba(214,190,176,.22)'; for (let x = 0; x < 512; x += 128) g.fillRect(x + 11, 0, 2, 512); } },
+  /** Containers stacked by a drunk: their doors, their bars, rust that runs, and sodium from above. */
+  scrap: { tiles: [8, 1], draw: (g, rnd) => {
+    g.fillStyle = '#0b0a08'; g.fillRect(0, 0, 512, 512); const skin = [[92, 48, 28], [38, 60, 76], [44, 66, 46], [78, 70, 56], [104, 62, 34], [32, 50, 60]];
+    for (let r = 0; r < 4; r++) for (let k = 0; k < 2; k++) for (const wrap of [-512, 0]) {
+      const x = ((k * 256 + [0, 74, 28, 110][r]) % 512) + wrap, y = r * 128, [a, b, c] = skin[(r * 2 + k) % skin.length], w = 250, h = 122; g.fillStyle = `rgb(${a},${b},${c})`; g.fillRect(x, y + 3, w, h); g.fillStyle = 'rgba(8,7,5,.34)'; for (let q = 8; q < w; q += 13) g.fillRect(x + q, y + 9, 6, h - 12); g.fillStyle = 'rgba(226,206,170,.15)'; g.fillRect(x, y + 3, w, 5);
+      if ((r + k) % 3 === 0) { g.fillStyle = `rgb(${a - 14},${b - 14},${c - 10})`; g.fillRect(x + 4, y + 9, w - 8, h - 12); g.fillStyle = 'rgba(8,7,5,.9)'; g.fillRect(x + w / 2 - 2, y + 6, 4, h - 6); g.fillStyle = 'rgba(190,178,150,.4)'; for (const q of [44, 96, 154, 206]) g.fillRect(x + q, y + 10, 5, h - 16); }
+    }
+    for (let i = 0; i < 46; i++) { const x = rnd() * 512, y = Math.floor(rnd() * 4) * 128 + 6, l = 24 + rnd() * 84, d = g.createLinearGradient(0, y, 0, y + l); d.addColorStop(0, `rgba(112,58,26,${0.2 + rnd() * 0.35})`); d.addColorStop(1, 'rgba(90,46,22,0)'); g.fillStyle = d; g.fillRect(x, y, 4 + rnd() * 16, l); }
+    const d = g.createLinearGradient(0, 0, 0, 330); d.addColorStop(0, 'rgba(255,164,44,.24)'); d.addColorStop(1, 'rgba(255,164,44,0)'); g.fillStyle = d; g.fillRect(0, 0, 512, 512);
+  } },
   glass: { tiles: [10, 3], draw: (g, rnd) => { g.fillStyle = '#070b0e'; g.fillRect(0, 0, 512, 512); for (let x = 0; x < 512; x += 256) { for (let y = 0; y < 512; y += 64) { const v = 30 + rnd() * 12; g.fillStyle = `rgb(${v},${v + 7},${v + 12})`; g.fillRect(x + 14, y + 5, 228, 54); g.strokeStyle = 'rgba(150,190,204,.3)'; g.lineWidth = 3; for (let n = 0; n < 4; n++) { g.beginPath(); g.arc(x + 48 + n * 46, y + 32, 14, 0, 7); g.stroke(); g.beginPath(); g.arc(x + 48 + n * 46, y + 32, 6, 0, 7); g.stroke(); } g.fillStyle = rnd() < 0.8 ? 'rgba(120,214,232,.8)' : 'rgba(255,134,198,.8)'; g.fillRect(x + 226, y + 26, 6, 12); } g.fillStyle = 'rgba(120,214,232,.22)'; g.fillRect(x + 3, 0, 5, 512); } } },
 };

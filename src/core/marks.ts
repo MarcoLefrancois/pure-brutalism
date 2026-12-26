@@ -1,4 +1,4 @@
-import type { Match } from './match';
+import { keeping, type Match } from './match';
 import type { Role } from './squads';
 
 /** What a man did with his evening, and the mark it earns him out of ten. The rules of the match never read it. */
@@ -35,7 +35,7 @@ export function note(b: Book, m: Match): void {
   for (const e of m.events) {
     if (e.type === 'goal') {
       if (m.players[e.by]?.team === e.team) add(line(e.by), 'goals');
-      const beaten = m.players.findIndex((p) => p.team !== e.team && p.role === 'Goalkeeper' && !p.out); if (beaten >= 0) add(line(beaten), 'letin'); delete b.ball;
+      const beaten = m.players.findIndex((p) => p.team !== e.team && keeping(m, p) && !p.out); if (beaten >= 0) add(line(beaten), 'letin'); delete b.ball;
     } else if (e.type === 'save' && e.how !== 'beaten') { add(line(e.by), 'saves'); delete b.ball; }
     else if (e.type === 'tackle' || e.type === 'trip') { add(line(e.by), 'hits'); if (e.stripped) { add(line(e.by), 'won'); add(line(e.victim), 'lost'); delete b.ball; } }
     else if (e.type === 'injury' && m.players[e.by].team === e.team) add(line(e.by), 'broke');

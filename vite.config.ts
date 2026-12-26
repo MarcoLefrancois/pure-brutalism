@@ -1,12 +1,31 @@
 import { execFileSync } from 'node:child_process';
+import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
+import type { Plugin } from 'vite';
 import { defineConfig } from 'vitest/config';
+import { FILE, honest, merge, VERDICTS, type Answers } from './src/game/verdicts';
 
 const git = (...a: string[]) => { try { return execFileSync('git', a, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim(); } catch { return ''; } };
 /** Written next to every match in the log. A + means the files were not committed. */
 const build = `${git('rev-parse', '--short', 'HEAD') || 'unknown'}${git('status', '--porcelain', '--', 'src') ? '+' : ''}`;
+/** The listening page leaves each verdict here, so that none is lost with a browser. Development only: nothing of it is built. */
+const verdicts: Plugin = {
+  name: 'verdicts', apply: 'serve',
+  configureServer(server) {
+    const file = resolve(server.config.root, process.env.VERDICTS_FILE ?? FILE), read = (): Answers => { try { const x: unknown = JSON.parse(readFileSync(file, 'utf8')); return honest(x) ? x : {}; } catch { return {}; } };
+    server.middlewares.use(VERDICTS, (req, res) => {
+      const say = (code: number, body: unknown) => { res.statusCode = code; res.setHeader('Content-Type', 'application/json'); res.end(JSON.stringify(body)); };
+      if (req.method === 'GET') return say(200, read());
+      // Another site cannot send JSON here without asking first, and it is never told yes.
+      if (req.method !== 'POST' || !req.headers['content-type']?.startsWith('application/json')) return say(405, {});
+      let text = ''; req.setEncoding('utf8'); req.on('data', (d: string) => { text += d; if (text.length > 1e6) req.destroy(); });
+      req.on('end', () => { try { const x: unknown = JSON.parse(text); if (!honest(x)) return say(400, {}); mkdirSync(dirname(file), { recursive: true }); writeFileSync(`${file}.new`, JSON.stringify(merge(read(), x), null, 1)); renameSync(`${file}.new`, file); say(200, {}); } catch { say(500, {}); } });
+    });
+  },
+};
 // Only the game is built. The other pages (bench, sounds, sheet, celebrations) run from the dev server.
 export default defineConfig({
-  base: './', define: { __BUILD__: JSON.stringify(build) },
+  base: './', plugins: [verdicts], define: { __BUILD__: JSON.stringify(build) },
   // Some rules are proved on whole matches: on a busy machine they need more than the usual five seconds.
   // One style sheet is read by a test (tests/compass.test.ts): without this it would come empty.
   test: { testTimeout: 60_000, css: { include: [/season\.css/] } },

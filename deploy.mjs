@@ -2,7 +2,7 @@
 // `npm run deploy -- --dry` does everything except the push.
 // `npm run deploy -- --quiet` publishes a changed game without a new version in CHANGELOG.md: only for what no player can notice.
 import { execFileSync, execSync } from 'node:child_process';
-import { copyFileSync, cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, cpSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
@@ -28,6 +28,9 @@ const online = last && /built from (\w+)/.exec(git('log', '-1', '--format=%s', l
 if (online && !process.argv.includes('--quiet') && git('ls-tree', '--name-only', online, 'CHANGELOG.md') && newest(git('show', `${online}:CHANGELOG.md`)) === version
   && git('diff', '--name-only', online, head, '--', 'src', 'public', 'index.html')) stop(`the game changed since version ${version}. Write the next one at the top of CHANGELOG.md.`);
 
+// Lent sounds are not in the repository: a site published without them would quietly play the old ones.
+const lent = [...new Set(readFileSync('src/game/lent.ts', 'utf8').match(/mix-\d+/g))].filter((f) => !existsSync(`public/lent/${f}.mp3`));
+if (lent.length) stop(`public/lent has no ${lent.join(', ')}. Run tools/sounds/lent.py first.`);
 execSync('npm run check && npm run build', { stdio: 'inherit' });
 writeFileSync('dist/.nojekyll', '');
 copyFileSync('node_modules/three/LICENSE', 'dist/three-license.txt');

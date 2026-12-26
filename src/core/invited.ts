@@ -39,6 +39,18 @@ const APART: typeof RATINGS = {
   Haskins: [{ POW: 4, INT: -4, THR: -4 }, 'Waits for the siren. Then he does not wait.'],
   Dombrowski: [{ POW: 6, SPD: -6, INT: -4 }, 'His father poured the floor of this hall.'],
   Bautista: [{ ATT: 4, AGR: -4, SPD: -4 }, 'Polished steel by day. It shows.'],
+  Purvis: [{ SPD: 10, THR: 2, DEF: -8, INT: -6 }, 'Hates his own goal. Leaves it whenever he can.'],
+  Boone: [{ SPD: 6, STA: 2, POW: -8, DEF: -4 }, 'Pulls engines out of wrecks with his hands.'],
+  Delgado: [{ SPD: 4, STA: 2, DEF: -10 }, 'Sleeps in container nine. Owns container nine.'],
+  Ochoa: [{ STA: 6, INT: -6, DEF: -4 }, 'Runs first. Finds out where later.'],
+  Weldon: [{ SPD: 4, STA: 2, THR: -6, DEF: -4 }, 'Learned to pass over a fence.'],
+  Trejo: [{ SPD: 6, AGR: 2, INT: -8, DEF: -4 }, 'Was thrown out of four clubs. This one has no door.'],
+  Miller: [{ SPD: 10, ATT: 8, STA: 4, THR: -4, DEF: -8 }, 'First season. Nobody told him they were losing.'],
+  Dawkins: [{ SPD: 6, AGR: 4, POW: -8, DEF: -6 }, 'Bites above his weight.'],
+  Lomax: [{ SPD: 4, STA: 2, INT: -6, DEF: -4 }, 'Came to watch. Somebody gave him a number.'],
+  Pike: [{ SPD: 4, THR: -4, STA: -4 }, 'Quicker than the bus that brought him.'],
+  Sosa: [{ STA: 4, ATT: -4, POW: -4 }, 'Fifteen kilometres on foot to every training.'],
+  Burdette: [{ AGR: 4, DEF: -4, INT: -4 }, 'Guarded the yard at night. With the dogs.'],
 };
 /** What is said of a man who is in no season. */
 export const wordOn = (name: string): string | undefined => APART[name]?.[1];
@@ -63,8 +75,15 @@ export const CINDERFALL: Squad = {
   members: build('USA', ['Goalkeeper', 'Tank', 'Enforcer', 'Enforcer', 'Playmaker', 'Enforcer', 'Striker', 'Disruptor', 'Striker'], ['Doyle', 'Washington', 'Petrakis', 'Kowalski', 'Mazur', 'Tully', 'Okafor', 'Hatcher', 'Slagle'], 3, {}, APART),
   bench: reserve('USA', ['Striker', 'Disruptor', 'Enforcer'], ['Grady', 'Haskins', 'Dombrowski'], {}, APART),
 };
+/** Scrapyard kids from a town nobody stops in. Loose lines, long legs: whenever the ball is nobody's, three of them are on it. Behind near the end of a half, their keeper comes along. */
+export const DUSTHAVEN: Squad = {
+  club: 'Dusthaven Strays', short: 'DUSTHAVEN', synergy: 'Nothing to Lose', land: 'USA',
+  style: { posts: [[-17, 1], [-11, -8], [-10, 8], [-5, -1], [1, 10], [8, -9], [2, -4], [12, 4]], pull: [0.8, 0.5], strays: 3 },
+  members: build('USA', ['Goalkeeper', 'Tank', 'Disruptor', 'Disruptor', 'Playmaker', 'Disruptor', 'Striker', 'Enforcer', 'Striker'], ['Purvis', 'Boone', 'Delgado', 'Ochoa', 'Weldon', 'Trejo', 'Miller', 'Dawkins', 'Lomax'], 6, {}, APART),
+  bench: reserve('USA', ['Striker', 'Disruptor', 'Enforcer'], ['Pike', 'Sosa', 'Burdette'], {}, APART),
+};
 /** Everybody a single match may be played with: the six of the season first, under the same numbers. */
-export const PLAYABLE: readonly Squad[] = [...CLUBS, SHINKURO, AETHERIS, CINDERFALL];
+export const PLAYABLE: readonly Squad[] = [...CLUBS, SHINKURO, AETHERIS, CINDERFALL, DUSTHAVEN];
 /** The club to show off: the first opponent on offer, and the first star of the title screen. */
-export const NEWEST = PLAYABLE.indexOf(CINDERFALL);
+export const NEWEST = PLAYABLE.indexOf(DUSTHAVEN);
 export const invited = (club: number): boolean => club >= CLUBS.length;

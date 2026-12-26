@@ -8,8 +8,8 @@ export const SONGS = {
   title: { files: ['cascade.m4a'], from: 1833120 / 48000 + 0.15, lasts: 1554131 / 48000, level: 1, opens: true },
   /** Gridlock: drums and machines, then the guitars, then the bass (`layersOf`). Well behind the blows: 0.5, 0.35 and 0.25 were too loud (Marco, 2026-12-25). */
   match: { files: ['gridlock-base.m4a', 'gridlock-guitar.m4a', 'gridlock-bass.m4a'], from: 0.5, lasts: 1526923 / 48000, level: 0.158 },
-  /** Meltdown Protocol, on the great nights. Its base is 1.4 dB louder than the one of Gridlock: the level makes up for it. */
-  great: { files: ['meltdown-base.m4a', 'meltdown-guitar.m4a', 'meltdown-bass.m4a'], from: 0.5, lasts: 768000 / 48000, level: 0.134 },
+  /** Meltdown Protocol, on the great nights: the drums, then guitar, synths and brass, then the bass (Marco, 2026-12-26: the three steps sounded the same). Its drums are quieter than the base of Gridlock and the whole song a little louder. */
+  great: { files: ['meltdown-base.m4a', 'meltdown-guitar.m4a', 'meltdown-bass.m4a'], from: 0.5, lasts: 768000 / 48000, level: 0.18 },
 } as const satisfies Record<string, Song>;
 export type Tune = keyof typeof SONGS;
 

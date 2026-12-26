@@ -1,5 +1,5 @@
 import { showstopper, slingshot, wall } from './combos';
-import { ARENA, BALL_R, TICK, attackDir, charged, pylonRadius, roomOf, shutterAcross, type Match, type Player } from './match';
+import { ARENA, BALL_R, TICK, attackDir, charged, keeping, pylonRadius, roomOf, shutterAcross, type Match, type Player } from './match';
 
 export const MOVES = ['Pinball Relay', 'The Guillotine', 'Slingshot Launch', 'Iron Wall Trap', 'Showstopper Finish'] as const;
 export const RELAY = 0, GUILLOTINE = 1, SLINGSHOT = 2, TRAP = 3, SHOWSTOPPER = 4;
@@ -47,7 +47,7 @@ function relay(m: Match, p: Player, mates: Player[]): Link | undefined {
 
 function guillotine(m: Match, p: Player, o: Player, mates: Player[]): Link | undefined {
   // Nobody jumps on a live wire.
-  if (o.role === 'Goalkeeper' || o.mode !== 'free' || charged(m) === o.team) return undefined;
+  if (keeping(m, o) || o.mode !== 'free' || charged(m) === o.team) return undefined;
   const px = p.x - o.x, py = p.y - o.y, d = len(px, py), reach = LINK.reach * roomOf(m, p.team); if (d > reach || d < 1.3) return undefined;
   let best: Link | undefined, near = reach;
   for (const q of mates) {

@@ -15,10 +15,10 @@ describe('choosing the two clubs', () => {
   });
   it('keeps a good pair and refuses the rest of what a store may hold', () => {
     expect(honestPair([4, 2])).toEqual([4, 2]);
-    for (const bad of [undefined, null, 'x', [], [1], [2, 2], [0, 9], [-1, 0], [0.5, 1], ['0', 1], [0, 1, 2]]) expect(honestPair(bad)).toEqual([0, NEWEST]);
+    for (const bad of [undefined, null, 'x', [], [1], [2, 2], [0, 10], [-1, 0], [0.5, 1], ['0', 1], [0, 1, 2]]) expect(honestPair(bad)).toEqual([0, NEWEST]);
   });
   it('opens WATCH on the Boilermen against the newest club, and KICK OFF on my club against it', () => {
-    expect(PLAYABLE[NEWEST].short).toBe('CINDERFALL');
+    expect(PLAYABLE[NEWEST].short).toBe('DUSTHAVEN');
     for (const mine of all) {
       expect(opening(mine, true)).toEqual([0, NEWEST]);
       expect(opening(mine, false)).toEqual(mine === NEWEST ? [NEWEST, 0] : [mine, NEWEST]);
@@ -35,7 +35,7 @@ describe('choosing the two clubs', () => {
   it('has a portrait, a line and a strength for every club', () => {
     for (const c of all) { const name = starOf(c).name!; expect(portraits).toContain(`../public/portraits/${name.toLowerCase()}.webp`); expect(LINES[name], name).toBeTruthy(); expect(STRENGTHS[PLAYABLE[c].synergy!]).toBeTruthy(); }
   });
-  it('never cuts a name in the middle of a word', () => { expect(all.map(restOf)).toEqual(['New Sheffield', 'Krasnometal', 'Dreadnoughts', 'Nightshift', 'Icebreakers', 'Bastion', 'Phantoms', 'Razors', 'Furnace']); });
+  it('never cuts a name in the middle of a word', () => { expect(all.map(restOf)).toEqual(['New Sheffield', 'Krasnometal', 'Dreadnoughts', 'Nightshift', 'Icebreakers', 'Bastion', 'Phantoms', 'Razors', 'Furnace', 'Strays']); });
   it('sends out the two clubs asked for, whichever side they are on', () => {
     for (const a of all) for (const b of all) if (a !== b) {
       const m = createMatch(7, [PLAYABLE[a], PLAYABLE[b]]); for (let i = 0; i < 60; i++) step(m, []);

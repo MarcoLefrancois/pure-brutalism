@@ -23,7 +23,7 @@ export function drawn(now: Pair, roll: () => number = Math.random, among = PLAYA
 /** What the star is known for, one short line each. The portrait is public/portraits/<name>.webp. */
 export const LINES: Record<string, string> = {
   Mercer: 'Learned to shoot between the pipes.', Morozov: 'Doors open for him, or they come off.', Reid: 'Nothing gets into the yard after dark.',
-  Vance: 'The smile is the only warning.', Lindqvist: 'Gone before the ice cracks.', Cruz: 'Hit him. He has been waiting for it.', Sato: 'The door closes behind him.', Takahashi: 'Sees the arena twice: once in the steel.', Kowalski: 'Drop him, and nobody goes home early.',
+  Vance: 'The smile is the only warning.', Lindqvist: 'Gone before the ice cracks.', Cruz: 'Hit him. He has been waiting for it.', Sato: 'The door closes behind him.', Takahashi: 'Sees the arena twice: once in the steel.', Kowalski: 'Drop him, and nobody goes home early.', Miller: 'First season. Nobody told him they were losing.',
 };
 export const STRENGTHS: Record<Synergy, string> = {
   'Pack Mentality': 'When they trail, they run longer, hit harder and take more.', 'Heavy Impact': 'Every tackle wears you down faster, and breaks more of you.',
@@ -31,13 +31,14 @@ export const STRENGTHS: Record<Synergy, string> = {
   'Glass Cannon': 'After half time, level or behind, they run and shoot harder.', 'Bunker Down': 'With the ball in their half, tackles cost them less.',
   'Phantom Step': 'Through a shutter, they speed up. Just before it closes, far more.',
   'Perfect Geometry': 'The first wall their throw meets sends it back faster.',
+  'Nothing to Lose': 'Behind, with twenty seconds left, their keeper comes to score too.',
   Meltdown: 'Drop eight of them, and they all come for you, ball or not.',
 };
 /** How they play, whoever wears the shirt: `style` in squads.ts, in words. */
 export const PLAYS: Record<string, string> = {
   BOILERMEN: 'An arrowhead, pointed at the other goal.', ANVIL: 'A pack. All eight move with the ball.', IRONPORT: 'Two blocks, four back and four up, nobody between.',
   VESPERA: 'One line across the floor, high up.', VALKYRION: 'Two wings along the walls, the middle left open.', TARRAGONA: 'A wall of five in front of their goal.',
-  SHINKURO: 'High up, on the two lanes of the shutters.', AETHERIS: 'Two blades set on a slant, and the walls between them.', CINDERFALL: 'Straight down the middle, until they lose their temper.',
+  SHINKURO: 'High up, on the two lanes of the shutters.', AETHERIS: 'Two blades set on a slant, and the walls between them.', CINDERFALL: 'Straight down the middle, until they lose their temper.', DUSTHAVEN: 'Loose lines, and three of them on every loose ball.',
 };
 /** The same, drawn: eight dots, attacking to the right. */
 export const figure = (club: number): string => `<svg class="figure" viewBox="-30 -17 60 34" aria-hidden="true"><path d="M0-17V17M-30-3.5h3v7h-3M30-3.5h-3v7h3"/>${PLAYABLE[club].style!.posts!.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="2"/>`).join('')}</svg>`;

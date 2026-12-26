@@ -30,6 +30,8 @@ const SCULPTED: Record<string, string> = { Stannard: 'one', Garrick: 'two', Thac
   Santoso: 'mint_one:one', Faleolo: 'mint_two:anvil_twelve', Tran: 'mint_three:six', Mercado: 'mint_four:eleven', Takahashi: 'mint_five', Tamihana: 'mint_six:anvil_eleven', Park: 'mint_seven:seven', Chua: 'mint_eight:anvil_three', Nakoa: 'mint_nine:anvil_nine', Wijaya: 'mint_ten:anvil_ten', Somchai: 'mint_eleven:anvil_five', Bautista: 'mint_twelve:twelve',
   // Nobody but the goalkeeper stands on the body of the man of Shinkuro or Aetheris who wears his number.
   Doyle: 'coral_one:one', Washington: 'coral_two:two', Petrakis: 'coral_three:three', Kowalski: 'coral_four', Mazur: 'coral_five:anvil_five', Tully: 'coral_six:twelve', Okafor: 'coral_seven:anvil_seven', Hatcher: 'coral_eight:anvil_four', Slagle: 'coral_nine:nine', Grady: 'coral_ten:ten', Haskins: 'coral_eleven:four', Dombrowski: 'coral_twelve:anvil_six',
+  // The same rule, with the men of Cinderfall too.
+  Purvis: 'sodium_one:anvil_one', Boone: 'sodium_two:anvil_six', Delgado: 'sodium_three:eleven', Ochoa: 'sodium_four:anvil_three', Weldon: 'sodium_five:ten', Trejo: 'sodium_six:four', Miller: 'sodium_seven', Dawkins: 'sodium_eight:twelve', Lomax: 'sodium_nine:seven', Pike: 'sodium_ten:anvil_seven', Sosa: 'sodium_eleven:five', Burdette: 'sodium_twelve:three',
   // The man everybody wants, once he is ours, and the boy who takes his place over there.
   Gromov_BOILERMEN: 'free_twentyone:anvil_twelve', Yegorov: 'anvil_twentyone:anvil_eight', Lockhart_BOILERMEN: 'free_twentytwo:four', Sorley: 'iron_twentytwo:anvil_ten', Delacroix_BOILERMEN: 'free_twentythree:six', Beckett: 'night_twentythree:five', Dahl_BOILERMEN: 'free_twentyfour:seven', Lund: 'frost_twentyfour:anvil_ten', Olmos_BOILERMEN: 'free_twentyfive:six', Ortega: 'forge_twentyfive:anvil_five',
   // Without a club: in our colours first, then in those of the only club that may sign him instead.
@@ -56,7 +58,7 @@ export function arrival(who?: string): Promise<Sculpt | undefined> {
   let s = coming.get(who); if (!s) { const [file, whose] = SCULPTED[who].split(':'); coming.set(who, (s = fetched(file, whose))); if (!bench.test(file)) first.push(s); } return s;
 }
 /** Whose colours a painting wears, by the first word of its file. */
-const COLOURS: Record<string, string> = { anvil: 'ANVIL', iron: 'IRONPORT', night: 'VESPERA', frost: 'VALKYRION', forge: 'TARRAGONA', neon: 'SHINKURO', mint: 'AETHERIS', coral: 'CINDERFALL' };
+const COLOURS: Record<string, string> = { anvil: 'ANVIL', iron: 'IRONPORT', night: 'VESPERA', frost: 'VALKYRION', forge: 'TARRAGONA', neon: 'SHINKURO', mint: 'AETHERIS', coral: 'CINDERFALL', sodium: 'DUSTHAVEN' };
 /** Under which name his painting is kept: a man who may play for two clubs has one for each. Nothing when he was only ever painted for somebody else: the body made in code wears the right colours. */
 export function portrait(name: string | undefined, club: string): string | undefined {
   if (!name) return name; if (`${name}_${club}` in SCULPTED) return `${name}_${club}`;

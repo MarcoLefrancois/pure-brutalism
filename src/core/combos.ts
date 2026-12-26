@@ -1,5 +1,5 @@
 import { costOf, SHOWSTOPPER, SLINGSHOT, TRAP, type Link } from './links';
-import { ARENA, TICK, attackDir, breathOf, charged, endLink, pylonRadius, roomOf, type Input, type Match, type Player, NO_INPUT } from './match';
+import { ARENA, TICK, attackDir, breathOf, charged, endLink, keeping, pylonRadius, roomOf, type Input, type Match, type Player, NO_INPUT } from './match';
 import type { Tuning } from './tuning';
 
 const len = (x: number, y: number) => Math.sqrt(x * x + y * y);
@@ -38,7 +38,7 @@ export function slingshot(m: Match, p: Player, mates: Player[]): Link | undefine
 /** Two defenders in their own third, one a Disruptor, both between the carrier and the goal, one on each side of his way. */
 export function wall(m: Match, p: Player, o: Player, mates: Player[]): Link | undefined {
   const dir = attackDir(m, p.team), guard = (q: Player) => q.role === 'Disruptor' || q.role === 'Tank';
-  if (!guard(p) || o.role === 'Goalkeeper' || o.mode !== 'free' || o.x * dir > -8 || charged(m) === o.team) return undefined;
+  if (!guard(p) || keeping(m, o) || o.mode !== 'free' || o.x * dir > -8 || charged(m) === o.team) return undefined;
   const gx = -dir * ARENA.halfX - o.x, gy = -o.y, g = len(gx, gy) || 1, reach = WALL.reach * roomOf(m, p.team);
   /** Which side of the way to goal he stands on, 0 when he is not in front. */
   const side = (q: Player) => { const x = q.x - o.x, y = q.y - o.y, d = len(x, y); return d > reach || d < 1 || (x * gx + y * gy) / (d * g) < 0.1 ? 0 : Math.sign(gx * y - gy * x) || 1; };

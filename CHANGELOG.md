@@ -6,6 +6,13 @@ What a player can notice, the newest version first. The game reads this file: WH
 - Five lines at most per version, 110 characters at most per line, so that a version fits on a phone.
 - Versions up to 0.4.5 were numbered afterwards, on 2026-12-23: several publications of the same hours share one.
 
+## 0.6.47 · 2026-12-26 · Dusthaven Strays
+- A tenth club, in KICK OFF and WATCH: Dusthaven Strays, twelve drifters led by Cole Miller, a striker.
+- Nothing to Lose: behind with 20 seconds left in a half, their goalkeeper leaves his goal to attack.
+- They play at The Scrapyard Bowl: a magnet drops its scrap on a goal, with its own siren.
+- New sounds in every arena: pylons, breakers, walls, overloads, slides, armour, injuries and menus.
+- The game opens on Miller. The season and the BLIND TEST keep their six clubs.
+
 ## 0.6.46 · 2026-12-25 · Gridlock
 - The matches have their music: Gridlock. Drums and machines until the first point.
 - The guitars come in when the score is close, and the bass for the last 20 seconds.

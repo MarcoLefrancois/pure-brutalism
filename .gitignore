@@ -1,5 +1,6 @@
 node_modules/
 dist/
+.verdicts/
 release/
 desktop/stage/
 desktop/out/
@@ -8,3 +9,4 @@ android/build/
 android/app/build/
 android/app/src/main/assets/game/
 android/local.properties
+public/lent/
