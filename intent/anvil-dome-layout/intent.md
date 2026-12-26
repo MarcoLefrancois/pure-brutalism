@@ -8,7 +8,7 @@ Translated from the French notes, where Marco's answers were given. His words ar
 - **Delivers**: a first arena where the floor itself changes, The Anvil Dome, with the four Pylons closer to the centre.
 - **Sacrifices**: the season keeps the present layout for now; no other layout is drawn before Marco's trial.
 - **Key decision**: lift the rule « same plan everywhere », for this arena only.
-- **Status**: accepted by Marco on 2026-12-26 (« Je l'accepte »), points marked *proposed* included.
+- **Status**: accepted by Marco on 2026-12-26 (« Je l'accepte »), points marked *proposed* included. Tried by Marco the same day: « Oui, c'est amusant ».
 
 ```mermaid
 flowchart LR
