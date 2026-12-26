@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { snapped } from './snap';
 
 /** Sixteen numbers of a matrix are written by hand each frame: nothing here allocates once built. */
 const MOST = 120, STRIDE = 9, FALL = 24, FLOOR = 0.05;
@@ -13,7 +14,7 @@ export class Sparks {
   readonly mesh: THREE.InstancedMesh; private readonly p = new Float32Array(MOST * STRIDE); private next = 0;
   private readonly amber = new THREE.Color(0xffae00).multiplyScalar(1.5); private readonly white = new THREE.Color(0xffffff).multiplyScalar(1.15);
   constructor(scene: THREE.Object3D) {
-    this.mesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial({ fog: false }), MOST);
+    this.mesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), snapped(new THREE.MeshBasicMaterial({ fog: false })), MOST);
     this.mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage); this.mesh.frustumCulled = false;
     for (let i = 0; i < MOST; i++) this.mesh.setColorAt(i, this.amber);
     (this.mesh.instanceMatrix.array as Float32Array).fill(0); this.mesh.count = 0; scene.add(this.mesh);

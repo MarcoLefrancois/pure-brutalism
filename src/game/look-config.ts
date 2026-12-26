@@ -18,6 +18,21 @@ export const LOOK = {
   stands: { light: 0.62, colour: 0.6 },
   /** The dark disc under the boots. */
   contact: { opacity: 0.78 },
+  /** The glow. `threshold` is what keeps it on lamps, neon and bolts: painted armour stays under it. */
+  bloom: { strength: 0.34, radius: 0.5, threshold: 0.95 },
+  /** The effects of the match: flat shapes with a hard edge. Seconds and metres. `scale` sizes the rings and the bolts together. */
+  vfx: {
+    scale: 1,
+    /** Sparks and debris move by whole cells of a picture this many lines high. */
+    lines: 360,
+    /** Behind the ball. `width`: a share of the ball. `core`: the pale band, a share of the other. `plain`, `bold`: how solid it is, and when it means something. */
+    trail: { lasts: 0.22, width: 0.9, core: 0.5, plain: 0.6, bold: 0.9 },
+    /** `crescent`: how solid the one behind the men is. */
+    ring: { lasts: 0.36, reach: 3, solid: 0.85, crescent: 0.5, dust: 0.42 },
+    /** `step`: seconds between two drawings of the same bolt. */
+    bolt: { lasts: 0.26, step: 0.045, reach: 3.2, width: 0.08, glow: 1.6 },
+    smoke: { lasts: 0.7, size: 0.5, opacity: 0.5 },
+  },
 };
 
 /** The same numbers as the graphics chip reads them, shared by every man: one change shows on all of them. */
@@ -26,6 +41,8 @@ export const DIALS = {
   outline: { value: [0, 0, 0, 0] }, flashColour: { value: [0, 0, 0] }, stands: { value: [0, 0] },
   /** Height of the picture one metre ahead of the lens: `Stage.render` keeps it up to date. */
   view: { value: 0.61 },
+  /** Cells of the coarse grid across and down the picture: `Stage.resize` keeps it up to date. */
+  grid: { value: [640, 360] },
 };
 /** Sends LOOK to the chip. Needed only after changing it. */
 export function tune(): void {

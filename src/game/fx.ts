@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { snapped } from './snap';
 
 const MAX = 260;
 /** Debris and sparks in a single draw call. */
@@ -8,7 +9,7 @@ export class Debris {
   private next = 0;
   private readonly o = new THREE.Object3D();
   constructor(scene: THREE.Scene) {
-    this.mesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial(), MAX);
+    this.mesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), snapped(new THREE.MeshBasicMaterial()), MAX);
     this.mesh.frustumCulled = false; const c = new THREE.Color(0);
     for (let i = 0; i < MAX; i++) this.mesh.setColorAt(i, c);
     scene.add(this.mesh);
