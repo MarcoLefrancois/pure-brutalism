@@ -146,11 +146,11 @@ export class Figure {
     const x = CRADLE.x + (CRADLE.above.x - CRADLE.x) * above, z = CRADLE.z + (CRADLE.above.z - CRADLE.z) * above;
     this.root.updateMatrixWorld(true); return this.bones.chest.localToWorld(out.set(side * x, CRADLE.y, z + (1 - side * side) * Math.max(0, 0.6 - z)));
   }
-  private readonly neon: THREE.Color; private readonly edge: number;
+  private readonly neon: THREE.Color; private edge: number;
   /** The neon edge that cuts him out of the dark: 1 in play, more when the arena goes down around him. `tint` replaces the colour of his kit. */
   rim(power: number, tint?: number): void { const c = this.paint.rim.value; (tint === undefined ? c.copy(this.neon) : c.setHex(tint)).multiplyScalar(this.edge * power); }
   /** After a change in LOOK: what is kept on each man rather than shared. Only the test page needs it. */
-  retouch(): void { if (this.paint.painted.value) wearPainting(this.material, this.paint); }
+  retouch(): void { const { painted, made } = LOOK.rim; if (this.paint.painted.value) wearPainting(this.material, this.paint); this.edge = this.paint.painted.value ? painted : made; this.rim(1); }
   /** 0 to 1: the flash of a blow, over everything he wears. */
   hit(power: number): void { this.paint.uHitFlash.value = power * LOOK.flash.most; }
   /** The pack lights up in its colour. */
