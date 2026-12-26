@@ -20,7 +20,8 @@ describe('the sounds that are kept', () => {
   it('adds what was kept on the page and drops what was removed, and leaves the rest as the game has it', () => {
     expect(trying({ keep: [], out: [] })).toEqual([...KEPT]); expect(trying({ keep: ['packed'], out: ['goal', 'march'] })).toEqual([...KEPT.filter((v) => v !== 'goal'), 'packed']); expect(trying({ keep: ['tackle'], out: ['tackle', 'press'] })).toContain('tackle');
   });
-  it('plays neither the walk-in, nor every attempt at a tackle, nor the shutters', () => { expect(KEPT).not.toContain('shutter'); expect(KEPT).not.toContain('march'); expect(KEPT).not.toContain('lunge'); });
+  it('plays neither the walk-in, nor the shutters', () => { expect(KEPT).not.toContain('shutter'); expect(KEPT).not.toContain('march'); });
+  it('ignores the verdict on a sound that no longer exists', () => { const s = new Sound(); expect(() => s.keep(trying({ keep: ['lunge'], out: [] }))).not.toThrow(); });
   it('plays a piece of kit put on or torn off, and every Link-Up Move but the Showstopper', () => { expect(KEPT).toContain(voiceOf('loot', [false, 'lost'])); expect(KEPT).toContain(voiceOf('loot', [false, 'taken'])); expect([0, 1, 2, 3, 4].map((k) => KEPT.includes(voiceOf('linked', [k])))).toEqual([true, true, true, true, false]); expect(KEPT).not.toContain('rally'); });
   it('can keep the final buzzer without the restart', () => expect([voiceOf('clock', [true]), voiceOf('clock', [false])]).toEqual(['clock end', 'clock restart']));
   it('says of each sound what has to happen for it to be heard, and names no other', () => {

@@ -326,8 +326,6 @@ export class Sound {
   pickup(hard: number, near = 1): void { this.hit('catch', (0.07 + 0.2 * hard * hard) * (0.35 + 0.65 * near), { rate: 1.18 - 0.2 * hard, dull: 700 + 2600 * hard, wet: 0.08 }); }
   /** The goalkeeper dives, five times a match. */
   dive(near: number): void { if (near >= 0.08) this.hit('leap', 0.24 * near, { wet: 0.08 }); }
-  /** Every man who goes for a tackle, touching or not: 125 times a match (measured on 60), wherever he is. */
-  lunge(): void { if (this.ctx) this.hiss(700, 0.6, 0.32, 0.18, 0.2); }
   /** The crowd swells and settles; `hold` keeps it up for the big moments. */
   private cheer(peak: number, hold = 0.45): void {
     const g = this.crowd.gain, t = this.ctx!.currentTime; g.cancelScheduledValues(t);

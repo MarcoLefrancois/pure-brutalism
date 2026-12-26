@@ -70,7 +70,6 @@ const ROWS: Row[] = [
   ['pickup', 'The ball', "Catch", "Steel stopped dead by a glove, then the fingers closing.", (s) => s.pickup(0.8), 0.6],
   ['bounce', 'The ball', "Bounce on the floor", "A steel ball on a stone floor, lower each time.", (s) => { [1, 0.55, 0.28, 0.12].forEach((h, i) => setTimeout(() => s.bounce(h, 1), [0, 520, 830, 1010][i])); }, 1.7],
   ['ballbody', 'The ball', "Ball into a body", "The plate caves in, the body takes the rest.", (s) => s.body(0.9, 1), 1.2],
-  ['lunge', 'The players', "A tackle attempt", "Every time a man goes for it, 125 times a match.", (s) => s.lunge(), 0.6],
   ['march', 'The players', "The walk-in", "The boots of a club that enters.", (s) => { for (let i = 0; i < 4; i++) setTimeout(() => s.march(), i * 420); }, 2],
   ['spilled', 'The goalkeeper', "Save, spilled", "The ball bounces off the chest.", (s) => s.save('spilled', 0.9), 1.4],
   ['touched', 'The goalkeeper', "Fingertips", "The ball is grazed.", (s) => s.save('touched', 0.9), 0.8],
