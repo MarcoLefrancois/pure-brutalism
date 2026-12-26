@@ -65,6 +65,7 @@ flowchart LR
   - Q6, attitude: « A — Elle désigne un homme ».
   - Q7, small against big: « A — Oui, mais c'est un exploit ».
   - Q8, big nights: « A — Un habillage de The Guillotine, puis une prise de rival », confidence 3 out of 5.
+- **First slice, Marco's answer after his trial (2026-12-26)**: « Je les garde. J'essaie le téléphone avec toi, puis on prépare la publication ; rien en ligne encore ». The landing sound and the phone are still to be judged.
 - **Attitudes of the game**: Respectful, Cocky (the star scores two goals), Aggressive (you put a given man out of the match) and Deflect[^2]. The match already knows the man of the grudge[^3].
 - **Size, at 0.7 and more, per match**: the tackler is bigger 1.6 times, the same size 1.7, smaller 0.7.
 - **Attributes, at 0.7 and more**: AGR or POW of 75 or more for the tackler in 2.0 cases out of 4.1.
