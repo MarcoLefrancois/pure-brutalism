@@ -139,7 +139,7 @@ const put = (id: string, v: string) => { const e = $(id); if (e.textContent !== 
 /** The clubs, then their match. It comes back here at the end, or at any time with Escape. */
 async function menu(): Promise<void> { away = true; ears.menu(); await enter(await choose(ears)); }
 async function enter(c: Chosen): Promise<void> {
-  away = true; put('say', 'LOADING'); $('say').style.color = '#e8e6df'; await dress(c.pair); alone = c.alone; person = !alone; match = fresh(); over = 0; held = ok = false; prev = now = seen(); bits.length = tail.length = 0; shake = 0; cam = 0; stride.fill(0); controls.drop(); freed.fill(99); since.fill(0); doing.length = threw.length = flash.length = 0; loud = 0;
+  away = true; put('say', 'LOADING'); $('say').style.color = '#e8e6df'; await Promise.all([dress(c.pair), ears.ready()]); alone = c.alone; person = !alone; match = fresh(); over = 0; held = ok = false; prev = now = seen(); bits.length = tail.length = 0; shake = 0; cam = 0; stride.fill(0); controls.drop(); freed.fill(99); since.fill(0); doing.length = threw.length = flash.length = 0; loud = 0;
   PAIR.forEach((p, t) => { const e = $(t ? 'b' : 'a'); e.textContent = p.short; e.style.borderColor = INK[t]; }); say(NOTICE[layoutOf(PAIR[0].short)], '#e8e6df', 3); ears.enter(match); away = false;
 }
 addEventListener('keydown', (e) => { if (e.code === 'Escape' && !away) void menu(); });
