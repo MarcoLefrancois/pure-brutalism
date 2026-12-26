@@ -2,7 +2,7 @@ import { Pack, RATE } from './made';
 import type { Save } from '../core/match';
 import type { Role } from '../core/squads';
 import { forceOf, throwOf, USUAL } from './throwing';
-import { blast, buzz, cast, hall, hum, rain, LOOSE, TAKES, type Cast } from './foundry';
+import { blast, buzz, cast, floored, hall, hum, rain, LOOSE, TAKES, type Cast, type Floor } from './foundry';
 import type { Club } from './houses';
 import { VOICES, voiceOf } from './kept';
 import { LENT, loudest } from './lent';
@@ -294,9 +294,23 @@ export class Sound {
   }
   /** A body in armour dropping flat on concrete. Eighty times a match, nearly always right after a tackle that already carries the weight: it stays well under it, and a heavy man a little more than a light one (Marco, 2026-12-25). */
   land(mass: number, near: number): void { if (near >= 0.1) this.hit('tumble', near * Math.min(0.07 + 0.11 * mass, Math.max(0.11, 0.22 - 0.06 * mass)), { rate: Math.max(1.02, 1.24 - 0.2 * mass), dull: 900 + 4000 * near, wet: 0.2 }); }
+  /** What a man thrown by a wrestling move comes down on. The slab until Marco has chosen between the three, on /wrestling.html. */
+  matter: Floor = 'slab';
+  /** The second beat of a wrestling move: he meets the floor, or the wall first. `force`: 0 to 1. The tackle itself has sounded already. */
+  floored(force: number, near: number, wall = false): void {
+    if (!this.ctx || near < 0.1) return; const c = this.ctx, b = this.poured(this.matter), s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(), w = c.createGain();
+    s.buffer = b; s.playbackRate.value = (wall ? 1.16 : 1.04 - 0.12 * force) * (0.98 + Math.random() * 0.04); f.type = 'lowpass'; f.frequency.value = 900 + 17000 * near * near; f.Q.value = 0.3;
+    g.gain.value = ((wall ? 0.6 : 0.5) + 0.25 * force) * near; w.gain.value = 0.3; s.connect(f).connect(g); g.connect(this.front); g.connect(w).connect(this.room); s.start(); this.cheer((0.14 + 0.12 * force) * near, 0.9);
+  }
+  private poured(kind: Floor): AudioBuffer {
+    const c = this.ctx!, key = `floor ${kind}`; let b = this.buffers.get(key);
+    if (!b) { const d = this.waves.get(key)?.[0] ?? floored(kind, c.sampleRate); this.waves.delete(key); b = c.createBuffer(1, d.length, c.sampleRate); b.copyToChannel(d as Float32Array<ArrayBuffer>, 0); this.buffers.set(key, b); } return b;
+  }
   /** Steel ball into armour. */
   body(hard: number, near: number): void { if (near > 0.1) this.hit('chest', (0.2 + 0.36 * hard) * near, { rate: 1.12 - 0.14 * hard, dull: 1100 + 5000 * hard }); }
   /** The frame of the goal: stone thud under a long steel note. */
+  /** Mercer's valve gives: the pressure leaves in two breaths, a sharp one and a low one under it. */
+  steam(): void { if (!this.ctx) return; this.hiss(3400, 0.5, 0.5, 1.1, 0.25); this.hiss(900, 0.6, 0.3, 0.7, 0.2); this.cheer(0.16, 1.2); }
   post(hard: number): void { if (!this.ctx) return; this.hit('post', 0.5 + 0.5 * hard, { rate: 1.03 - 0.06 * hard, wet: 0.2 }); this.cheer(0.16, 0.6); }
   /** The ball coming down on the floor. */
   bounce(hard: number, near: number): void { if (near > 0.1) this.hit('bounce', (0.16 + 0.5 * hard) * near, { rate: 1.1 - 0.12 * hard, dull: 900 + 8000 * hard, wet: 0.2 }); }

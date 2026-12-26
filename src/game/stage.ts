@@ -1,4 +1,4 @@
-import { LIGHT, TV } from './device';
+import { HAND, LIGHT, TV } from './device';
 import { UNSEEN } from './look';
 import { dots } from './pace';
 import { Queue } from './queue';
@@ -170,6 +170,8 @@ const AMBER = new THREE.Color(COLORS.amber), RED = new THREE.Color(0xff1a1a);
 const COATS = new Set<string>(['plate', 'cap', 'step', 'rail', 'iron'] satisfies Coat[]);
 /** How long the red lamps of The Vault turn, in seconds: play has stopped, the crane is working. One slow swell a second, never a strobe. */
 const ALARM = 3.4;
+/** How much of an image goes to getting the low quality ready, in ms. */
+const SHARE = 8;
 
 /** Arena, lights and renderer, shared by the game and the bench. */
 export class Stage {
@@ -531,14 +533,33 @@ export class Stage {
     const shake = p.glow * 0.12; p.group.scale.set(1 + shake, 1 - shake, 1 + shake);
   }
 
+  /** What is left to do before the low quality shows, a little before each image. A step that says false is asked again at the next one. */
+  private due: (() => boolean | void)[] = [];
+  /** A phone that loses its shadows and its glow needs other programs for nearly everything it draws. Built inside one image they freeze it for over a second: they are built first, a few at a time, and the picture stays as it was until then. */
   setQuality(q: Quality): void {
-    this.quality = q; this.bloom.enabled = UNSEEN.visible = q === 'high';
-    if (this.sun.castShadow !== (q === 'high')) {
-      this.sun.castShadow = q === 'high';
-      this.scene.traverse((o) => { if (o instanceof THREE.Mesh) for (const m of [o.material].flat()) (m as THREE.Material).needsUpdate = true; });
-    }
+    this.due = []; if (!HAND || q === 'high' || this.quality === 'low' || !this.renderer.info.render.frame) { this.switchTo(q); return; }
+    const all = [...this.scene.children], { renderer, camera, scene, sun } = this, bare = (f: () => void) => () => { sun.castShadow = false; f(); sun.castShadow = true; };
+    // `isReady` is missing from the types.
+    const built = () => renderer.info.programs as (THREE.WebGLProgram & { isReady(): boolean })[];
+    // The first look at the names inside a program is slow too, and pieces out of sight would keep it for later.
+    const read = () => { if (!built().every((p) => p.isReady())) return false; this.due.splice(1, 0, ...built().map((p) => () => { if (built().includes(p)) { p.getUniforms(); p.getAttributes(); } })); };
+    this.due = [...all.map((o) => bare(() => renderer.compile(o, camera, scene))), read, ...all.map((o) => bare(() => this.rehearse(o))), () => this.switchTo(q)];
+  }
+  private switchTo(q: Quality): void {
+    const high = q === 'high', turned = this.sun.castShadow !== high; this.quality = q; this.bloom.enabled = UNSEEN.visible = high; this.sun.castShadow = high;
+    // A television has no shadows from its first image on. A phone has its programs built ahead: asking for them again here would freeze it.
+    if (TV && turned) this.scene.traverse((o) => { if (o instanceof THREE.Mesh) for (const m of [o.material].flat()) (m as THREE.Material).needsUpdate = true; });
     this.resize();
   }
+  /** The chip only finishes a program when it first draws with it. Each piece is drawn once in a corner of the page: the image that follows covers it. */
+  private rehearse(o: THREE.Object3D): void {
+    if (!o.visible || o instanceof THREE.Light) return;
+    const hidden = this.scene.children.filter((c) => c !== o && c.visible && !(c instanceof THREE.Light)); for (const c of hidden) c.visible = false;
+    const culled: THREE.Object3D[] = []; o.traverse((c) => { if (c.frustumCulled) { c.frustumCulled = false; culled.push(c); } }); // Out of sight now, in sight a moment later.
+    this.renderer.setScissor(0, 0, 1, 1); this.renderer.setScissorTest(true); this.renderer.render(this.scene, this.camera); this.renderer.setScissorTest(false);
+    for (const c of hidden) c.visible = true; for (const c of culled) c.frustumCulled = true;
+  }
+  private prepare(): void { for (const end = performance.now() + SHARE; this.due.length && performance.now() < end; this.due.shift()) if (this.due[0]() === false) return; }
   /** Damage stays: cracks where heavy bodies land, scars where the ball bites the wall, rings of dust. */
   private buildMarks(): void {
     const tex = canvas(256, 256, (g) => {
@@ -614,6 +635,7 @@ export class Stage {
   private forget(): void { const gl = this.renderer.getContext(); for (const f of this.flags) (gl as WebGL2RenderingContext).deleteSync(f); this.flags = []; this.queue.clear(); }
   render(): void {
     if (this.lost) { this.forget(); return; }
+    this.prepare();
     DIALS.view.value = 2 * Math.tan((this.camera.fov * Math.PI) / 360);
     if (this.quality === 'high' || !LIGHT) this.composer.render(); else this.renderer.render(this.scene, this.camera);
     // The bench and the other test pages draw without asking first: they do not pile up flags.

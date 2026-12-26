@@ -333,6 +333,17 @@ export function blast(rate = 48000): Wave {
   for (let q = 0; q < 16; q++) { const s = Math.floor(rnd() * n), f = 96 + 70 * rnd(), l = 0.1 + 0.16 * rnd(), tau = 0.05 + 0.05 * rnd(); let at = 0; for (let i = 0; i < tau * 7 * R; i++) { const t = i / R; at += (TAU * f * (1 + 0.9 * Math.min(1, t / 0.12))) / R; d[(s + i) % n] += Math.sin(at) * Math.exp(-t / tau) * l * Math.min(1, t / 0.012); } }
   let top = 0; for (const v of d) top = Math.max(top, Math.abs(v)); return d.map((v) => (v * 0.9) / top);
 }
+/** A man in armour thrown on the floor, the second beat of a wrestling move. Three matters: the game plays the one `audio.ts` names, the two others are heard on /wrestling.html. Kept out of the list of casts, whose order decides what is random in each. */
+const FLOORS = {
+  /** The slab itself: a dull mass, then the ground under it answers once. */
+  slab: () => { const d = blank(1.3); thump(d, 0, 124, 34, 0.05, 0.26, 2); thump(d, 0, 235, 88, 0.03, 0.1, 1); grit(d, 0, 70, 900, 0.05, 1.5); grit(d, 0, 400, 2600, 0.008, 0.9); thump(d, 0.13, 70, 38, 0.08, 0.2, 0.9); for (let i = 0; i < 7; i++) grit(d, 0.05 + i * 0.035 + rnd() * 0.02, 260, 1700, 0.01, 0.4 * 0.8 ** i); return push(d, 2.4); },
+  /** The armour lands plate after plate: back, shoulders, then what is loose. */
+  plates: () => { const d = blank(1.3); thump(d, 0, 132, 42, 0.045, 0.2, 1.6); grit(d, 0, 90, 1300, 0.03, 1.2); [[0, 141, 0.34, 1], [0.045, 196, 0.22, 0.75], [0.1, 167, 0.18, 0.6], [0.19, 254, 0.1, 0.35], [0.27, 221, 0.09, 0.22]].forEach(([at, f, long, k]) => { ring(d, at, steel(f, long), k); grit(d, at, 300, 2400, 0.007, k); }); return push(d, 2); },
+  /** The floor of a ring: boards over a hollow, on steel beams. It booms, and gives a little. */
+  boards: () => { const d = blank(1.5); drum(d, 0, 58, 1.5); thump(d, 0, 176, 74, 0.03, 0.13, 1.2); grit(d, 0, 180, 1900, 0.014, 1.3); ring(d, 0.004, [[127, 0.5, 0.16], [203, 0.4, 0.1], [311, 0.25, 0.06]], 1); drum(d, 0.15, 52, 0.55); grit(d, 0.15, 150, 1200, 0.012, 0.5); ring(d, 0.02, steel(92, 0.4), 0.35); return push(d, 2.1); },
+};
+export type Floor = keyof typeof FLOORS;
+export function floored(kind: Floor, rate = 48000): Wave { R = rate; seed = 3571 * (kind.length + 1); return pour(FLOORS[kind]()); }
 /** What is random in a cast comes from its place in the list. The bell was cast on another branch, in the place `move` has here: it keeps the draw Marco heard. */
 const PLACE: Partial<Record<Cast, number>> = { door: CAST_NAMES.indexOf('move') };
 export function cast(name: Cast, take = 0, rate = 48000): Wave { R = rate; seed = 7919 * ((PLACE[name] ?? CAST_NAMES.indexOf(name)) + 1) + take * 104729 + 1; return pour(CASTS[name](take)); }

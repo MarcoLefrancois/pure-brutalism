@@ -1,6 +1,13 @@
 import { Scene, SpotLight } from 'three';
 import { describe, expect, it } from 'vitest';
-import { CELEBRATIONS, STRIKES, acclaimed } from '../src/game/celebrate';
+// @ts-expect-error: the tests run in Node, the game does not.
+import { readFileSync } from 'node:fs';
+// @ts-expect-error: the same.
+import { gunzipSync } from 'node:zlib';
+import { PLAYABLE } from '../src/core/invited';
+import { ANKLE, HIP_Y, SHIN, THIGH } from '../src/game/body';
+import { CELEBRATIONS, SIGNATURES, STEAM, STRIKES, acclaimed, celebrate, type Celebration, type Trade } from '../src/game/celebrate';
+import { unpack } from '../src/game/props';
 import { Sparks } from '../src/game/sparks';
 import { SPOT, Spotlight, glare } from '../src/game/spotlight';
 
@@ -10,6 +17,37 @@ describe('the scorer belongs to the celebration', () => {
     expect(acclaimed(0, 9, 0, false)).toBe('run'); expect(acclaimed(5, 9, 1, false)).toBe('air'); expect(acclaimed(12, 9, 0, true)).toBe('cheer');
   });
   it('says what strikes, for every strike', () => { for (const s of Object.values(STRIKES)) expect(s.by.length).toBe(s.at.length); for (const l of Object.values(CELEBRATIONS)) expect(l.length).toBeGreaterThan(2); });
+});
+
+describe('the gestures', () => {
+  /** Goal to kickoff, less the steps before the gesture starts. */
+  const LAST = 3.2, ALL = Object.keys(STRIKES) as Celebration[], SIX = [...new Set(Object.values(CELEBRATIONS).flat())] as Trade[];
+  const at = (kind: Celebration, t: number) => { const bones: Record<string, number[]> = {}, s = celebrate(kind, t, (n, x, z = 0, y = 0) => { bones[n] = [x, z, y]; }); return { bones, s }; };
+  it('end in six poses, no two alike', () => {
+    expect(SIX.length).toBe(6);
+    // Seen from the stands: how low he is, how far he leans, and where each arm points.
+    const shape = (k: Trade) => { const { bones: b, s } = at(k, LAST), v = (n: string, i: number) => b[n]?.[i] ?? 0; return [s.drop * 2, v('hips', 0) + v('spine', 0) + v('chest', 0), ...['armL', 'armR', 'foreL', 'foreR'].flatMap((n) => [v(n, 0), v(n, 1)])]; };
+    for (const a of SIX) for (const b of SIX) if (a < b) { const p = shape(a), q = shape(b); expect(Math.hypot(...p.map((x, i) => x - q[i])), `${a} and ${b}`).toBeGreaterThan(0.8); }
+  });
+  it('keep a boot or a knee on the floor, from the first instant to the last', () => {
+    for (const k of ALL) for (let t = 0; t < LAST; t += 1 / 60) {
+      const { s } = at(k, t); expect(Math.min(s.feet[2], s.feet[5]), k).toBe(0); if (!s.tip) continue;
+      // The knee that is down: where two bones of these lengths meet, between the hip and the ankle.
+      const hip = HIP_Y - s.drop - 0.03, dy = hip - ANKLE - s.feet[5], d = Math.hypot(dy, s.feet[4]), lean = Math.atan2(-s.feet[4], dy) - Math.acos((THIGH ** 2 + d * d - SHIN ** 2) / (2 * THIGH * d)), knee = hip - THIGH * Math.cos(lean);
+      expect(knee).toBeGreaterThan(0.03); expect(knee).toBeLessThan(0.14);
+    }
+  });
+  it('are over before the kickoff, blows and steam included', () => { for (const s of Object.values(STRIKES)) for (const t of s.at) expect(t).toBeLessThan(LAST - 0.5); for (const [from, to] of Object.values(STEAM)) { expect(from).toBeGreaterThan(0); expect(to).toBeLessThan(LAST); } });
+  it('hit harder each time when he drives the drop hammer', () => { const p = STRIKES.blows.power!; expect(p.length).toBe(STRIKES.blows.at.length); expect(p[1]).toBeGreaterThan(p[0]); expect(p[2]).toBeGreaterThan(p[1]); });
+  it('belong to stars who exist, and to nobody else', () => { for (const n of Object.keys(SIGNATURES)) expect(PLAYABLE.flatMap((c) => c.members).find((m) => m.name === n)?.star, n).toBe(true); for (const l of Object.values(CELEBRATIONS)) for (const k of l) expect(Object.values(SIGNATURES)).not.toContain(k); });
+});
+
+describe('what he brings', () => {
+  it('the valve is light, and has its three parts', () => {
+    const file = readFileSync('public/props/valve.bin'), raw = gunzipSync(file); expect(file.length).toBeLessThanOrEqual(20000);
+    const { parts } = unpack(Uint8Array.from(raw).buffer); expect(Object.keys(parts).sort()).toEqual(['nut', 'stem', 'wheel']);
+    expect(Object.values(parts).reduce((n, g) => n + g.attributes.position.count / 3, 0)).toBeLessThanOrEqual(1500);
+  });
 });
 
 describe('sparks', () => {
@@ -39,6 +77,7 @@ describe('sparks', () => {
 
 describe('the spotlight', () => {
   it('comes, holds and goes within two seconds', () => { expect(SPOT.lasts).toBeGreaterThanOrEqual(1.5); expect(SPOT.lasts).toBeLessThanOrEqual(2); expect(glare(0)).toBe(0); expect(glare(0.8)).toBe(1); expect(glare(SPOT.lasts)).toBe(0); });
+  it('stays to the end of a signature', () => { expect(glare(2.5, 3.15)).toBe(1); expect(glare(3.15, 3.15)).toBe(0); const s = new Spotlight(new Scene(), new SpotLight(0xffffff, 0)); s.start(0, true, 3.15); for (let i = 0; i < 180; i++) s.update(1 / 60, 0, 0); expect(s.on).toBe(true); for (let i = 0; i < 12; i++) s.update(1 / 60, 0, 0); expect(s.on).toBe(false); });
   it('adds no light to the scene, and gives the lamp back dark', () => {
     const scene = new Scene(), lamp = new SpotLight(0xffffff, 0), s = new Spotlight(scene, lamp), lights = () => { let n = 0; scene.traverse((o) => { if ('isLight' in o) n++; }); return n; };
     expect(lights()).toBe(0); s.start(0x00e5ff); expect(s.update(0.5, 3, 4)).toBe(1); expect(lamp.intensity).toBe(SPOT.power); expect(lights()).toBe(0);

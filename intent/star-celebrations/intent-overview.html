@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="intent-sha256" content="2625a7004b1932388b0e911c32c7e20ab650555ccbab50e25e424f3951e558c0">
+<meta name="generator" content="intent-sdlc render_canvas.py">
+<title>One celebration per star</title>
+<style>
+:root{--bg:#faf9f5;--card:#efe9de;--ink:#141413;--muted:#5e5d59;--accent:#b5603f;--ok:#2f8f7d;--line:#d8d2c4}
+@media (prefers-color-scheme: dark){:root{--bg:#1f1e1d;--card:#2b2a27;--ink:#f0eee6;--muted:#b7b5ab;--accent:#e0906f;--ok:#6cc5b2;--line:#45433e}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 system-ui,"Segoe UI",sans-serif;padding:24px 16px}
+.wrap{max-width:1100px;margin:0 auto}
+.kicker{color:var(--accent);font-weight:600;letter-spacing:.04em;font-size:12px;text-transform:uppercase}
+h1{font-size:26px;line-height:1.25;margin:4px 0 4px}
+.sub{color:var(--muted);margin:0 0 14px}
+.status{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+.pill{border:1px solid var(--line);border-radius:999px;padding:2px 10px;font-size:13px}
+.pill.ok{border-color:var(--ok)}.pill.warn{border-color:var(--accent)}
+.summary{background:var(--card);border-left:4px solid var(--accent);padding:12px 16px;margin-bottom:18px}
+.summary p{margin:2px 0}.summary strong.k{color:var(--accent)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.card{background:var(--card);border-radius:10px;padding:14px 16px;min-width:0}
+.card h2{font-size:15px;margin:0 0 6px}
+.card ul{margin:0;padding-left:18px}.card li{margin:2px 0}
+.wide{grid-column:1/-1}
+.diagram{overflow-x:auto;margin:4px 0 10px}.diagram svg{max-width:100%;height:auto}
+.diagram-note{color:var(--muted);font-size:12px;margin:0 0 6px}
+pre.mermaid-source{background:var(--bg);border:1px dashed var(--line);border-radius:8px;padding:10px 12px;margin:0 0 10px;overflow-x:auto;font:13px/1.45 ui-monospace,Consolas,monospace}
+code{font:13px ui-monospace,Consolas,monospace;background:var(--bg);padding:0 4px;border-radius:4px}
+.src{color:var(--muted);font-size:12px;margin-top:16px}
+.full{margin:0 0 18px}
+.full summary{cursor:pointer;color:var(--accent);font-weight:600}
+.full .open{color:var(--muted);font-size:13px;margin:8px 0 6px}
+.full .open a{color:var(--accent)}
+pre.markdown{background:var(--card);border-radius:8px;padding:12px 14px;margin:0;overflow-x:auto;white-space:pre-wrap;font:13px/1.5 ui-monospace,Consolas,monospace}
+@media (max-width:720px){.grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="kicker">Intention · star-celebrations</div>
+<h1>One celebration per star</h1>
+<p class="sub">a signature celebration for the star of each of the ten clubs, and the six present gestures corrected for everybody else.</p>
+<div class="status"><span class="pill ok">accepted by Marco on 2026-12-26; the specification follows.</span><span class="pill warn">9 questions ouvertes</span><span class="pill">Author: Marco (« J'aimerais travailler les célébrations de PURE BRUTALISM », 2026-12-26). Status: accepted by Marco, 2026-12-26 (« Oui, j'accepte »).</span><span class="pill">Translated from the French notes. Marco's words are quoted as he wrote them.</span></div>
+<details class="full"><summary>Version complète (markdown)</summary><p class="open">Le texte intégral de <code>intent.md</code>, détail et sources compris, tel qu'accepté. <a href="intent.md">Ouvrir intent.md</a> (depuis le dossier du chantier) ; on corrige toujours <code>intent.md</code>, puis on régénère ce canevas.</p><pre class="markdown"># Intent: One celebration per star
+Author: Marco (« J'aimerais travailler les célébrations de PURE BRUTALISM », 2026-12-26). Status: accepted by Marco, 2026-12-26 (« Oui, j'accepte »).
+Format: visual
+
+Translated from the French notes. Marco's words are quoted as he wrote them.
+
+## At a glance
+- **Delivers**: a signature celebration for the star of each of the ten clubs, and the six present gestures corrected for everybody else.
+- **Sacrifices**: no body is sculpted again, no open hand; every gesture is done with closed fists.
+- **Key decision**: the signature is seen at the star's goals and at the end of a won match, so that even a goalkeeper has his.
+- **Status**: accepted by Marco on 2026-12-26; the specification follows.
+
+```mermaid
+flowchart LR
+  A[Goal] --&gt; B{By the star?}
+  B --&gt;|Yes| C[His signature]
+  B --&gt;|No| D[One of the six corrected gestures]
+  E[Match won] --&gt; F{Star still in play?}
+  F --&gt;|Yes| C
+  F --&gt;|No| G[To be decided]
+```
+
+## Problem
+- **The request**: « les mettre à jour (modèle 3D via Sculta et optimiser) » and « en envisager par “vedette” par équipe » (Marco, 2026-12-26).
+- **Nothing sets a star apart**: the gesture depends on the trade only, not on the club nor on the man[^1].
+- **Gestures look alike**: three of the six end in the same pose, and the arms of Cold Stare do not cross.
+- **Four stars almost never seen**: between AI clubs, Reid and Cruz never score, Takahashi and Morozov 0.03 and 0.12 goals a match.
+- **A win is not celebrated**: the result panel comes 2.6 s after the end, without any gesture[^2].
+
+## Proposed outcome
+- **A signature**: each star has a gesture of his own, drawn from his club and his story.
+- **At his goals**: he does it when he scores.
+- **At the win**: he also does it at the end of a match his club won.
+- **The other men**: they keep the six gestures, with an end of its own for each and arms that really cross.
+- **A prop where it helps**: modelled with Sculta, such as a chain or a valve.
+- **The order**: Mercer and Morozov on the trial page, then the four other clubs of the season, then the four guests.
+- **The proof**: Marco's opinion on the trial page, then in a match, on a computer and on a phone. (*proposed*)
+
+## Affected users and systems
+- **Players**: all of them, in every match; the guest clubs only play in KICK OFF and WATCH.
+- **Game**: the drawing of the men, the end of the match, the sounds and the page `/celebrations.html`.
+
+## Constraints
+- **Rules untouched**: nothing changes under `src/core`; the reference matches pass without being recorded again.
+- **Length**: the stop after a goal stays at 3.5 s[^3].
+- **Bodies kept**: the present models, which already come from Sculta, are not sculpted again.
+- **The scorer stays put**: he does not slide and does not float during his gesture.
+- **Smoothness**: a celebration costs no more than an ordinary image of play. (*proposed*)
+- **Original gestures**: nothing is taken from a real work, league or athlete.
+- **Publication**: no push, no merge into `main` and nothing online without Marco's agreement.
+- **Out of scope**: the second slice of the wrestling moves, which will also touch `figure.ts` and `main.ts`.
+
+## Open questions
+- Do the ten proposed gestures suit him?
+- Does a star who scores twice do the same gesture again, when the present rule forbids the same one twice in a row?
+- What is seen at the win if the star is injured or replaced?
+- What is seen at the end of a drawn or lost match?
+- Does the gesture of the win fit in the 2.6 s before the result panel?
+- In a season, who inherits the signature when the star retires?
+- Must the lamp, out after 1.8 s, last to the end of the gesture?
+- Which gestures ask for a prop, and which sounds go with them?
+- Does the game stay smooth on a real phone?
+
+## Detail
+- **Marco's answer (2026-12-26)**, to « Est-ce que tu prends mes quatre recommandations sur les célébrations ? »: « Oui, les quatre ». That is: at his goals and at the end of a won match; keep the bodies, redo the gestures, a Sculta prop where it helps; the six present ones corrected, for everybody but the stars; Mercer and Morozov first.
+- **The verdict on the trial page (R12, 2026-12-26)**: « Oui, en match ». The six and the two signatures, Blow the Valve and Three Blows, go into the match as they are.
+- **The verdict on the first slice in a match (R20, 2026-12-26)**, to « Est-ce que la première tranche te convient, sur PC et sur téléphone ? »: « Oui, ça me va ». Publishing it is a separate decision.
+- **"Star"**: the man on the poster of the club, not its best scorer; they are two different men in six clubs out of ten[^4].
+- **Gestures [proposed]**: Mercer, Blow the Valve; Morozov, Three Blows; Reid, Drop Anchor; Vance, Lights Out; Lindqvist, Break the Ice; Cruz, Close the Gate; Sato, Shutter; Takahashi, The Angle; Kowalski, Stoke; Miller, Dust Off.
+- **Goals a match**, 540 matches between AI clubs, 108 per club: Mercer 1.19; Lindqvist 1.02; Sato 1.00; Miller 0.56; Vance 0.52; Kowalski 0.18; Morozov 0.12; Takahashi 0.03; Reid and Cruz 0.00. A human can make anybody score; not measured.
+- **Smoothness**, Intel chip, picture reduced by the game: 72 images a second in play as in a celebration; 1.44 million triangles against 1.32.
+- **Sculta 0.5.1**: the `.glb` carries the shape and flat colours, without skeleton, animation or painting. The gestures are written in the code.
+- **Limit of the bodies**: the hand is a single bone, without fingers.
+
+[^1]: `src/game/celebrate.ts:5`
+[^2]: `src/game/main.ts:594`
+[^3]: `src/core/match.ts:223`
+[^4]: `src/core/story.ts:26`
+</pre></details>
+<div class="summary"><p><strong class="k">Delivers</strong> : a signature celebration for the star of each of the ten clubs, and the six present gestures corrected for everybody else.</p><p><strong class="k">Sacrifices</strong> : no body is sculpted again, no open hand; every gesture is done with closed fists.</p><p><strong class="k">Key decision</strong> : the signature is seen at the star's goals and at the end of a won match, so that even a goalkeeper has his.</p></div>
+<div class="grid">
+<section class="card"><h2>1 · Problem</h2><ul><li><strong>The request</strong>: « les mettre à jour (modèle 3D via Sculta et optimiser) » and « en envisager par “vedette” par équipe » (Marco, 2026-12-26).</li><li><strong>Nothing sets a star apart</strong>: the gesture depends on the trade only, not on the club nor on the man.</li><li><strong>Gestures look alike</strong>: three of the six end in the same pose, and the arms of Cold Stare do not cross.</li><li><strong>Four stars almost never seen</strong>: between AI clubs, Reid and Cruz never score, Takahashi and Morozov 0.03 and 0.12 goals a match.</li><li><strong>A win is not celebrated</strong>: the result panel comes 2.6 s after the end, without any gesture.</li></ul></section>
+<section class="card"><h2>2 · Proposed outcome</h2><ul><li><strong>A signature</strong>: each star has a gesture of his own, drawn from his club and his story.</li><li><strong>At his goals</strong>: he does it when he scores.</li><li><strong>At the win</strong>: he also does it at the end of a match his club won.</li><li><strong>The other men</strong>: they keep the six gestures, with an end of its own for each and arms that really cross.</li><li><strong>A prop where it helps</strong>: modelled with Sculta, such as a chain or a valve.</li><li><strong>The order</strong>: Mercer and Morozov on the trial page, then the four other clubs of the season, then the four guests.</li><li><strong>The proof</strong>: Marco's opinion on the trial page, then in a match, on a computer and on a phone. (<em>proposed</em>)</li></ul></section>
+<section class="card wide"><h2>3 · Affected users and systems</h2><div class="diagram" id="diagram"></div><pre class="mermaid-source" aria-label="Code Mermaid du schéma">flowchart LR
+  A[Goal] --&gt; B{By the star?}
+  B --&gt;|Yes| C[His signature]
+  B --&gt;|No| D[One of the six corrected gestures]
+  E[Match won] --&gt; F{Star still in play?}
+  F --&gt;|Yes| C
+  F --&gt;|No| G[To be decided]</pre><ul><li><strong>Players</strong>: all of them, in every match; the guest clubs only play in KICK OFF and WATCH.</li><li><strong>Game</strong>: the drawing of the men, the end of the match, the sounds and the page <code>/celebrations.html</code>.</li></ul></section>
+<section class="card"><h2>4 · Constraints</h2><ul><li><strong>Rules untouched</strong>: nothing changes under <code>src/core</code>; the reference matches pass without being recorded again.</li><li><strong>Length</strong>: the stop after a goal stays at 3.5 s.</li><li><strong>Bodies kept</strong>: the present models, which already come from Sculta, are not sculpted again.</li><li><strong>The scorer stays put</strong>: he does not slide and does not float during his gesture.</li><li><strong>Smoothness</strong>: a celebration costs no more than an ordinary image of play. (<em>proposed</em>)</li><li><strong>Original gestures</strong>: nothing is taken from a real work, league or athlete.</li><li><strong>Publication</strong>: no push, no merge into <code>main</code> and nothing online without Marco's agreement.</li><li><strong>Out of scope</strong>: the second slice of the wrestling moves, which will also touch <code>figure.ts</code> and <code>main.ts</code>.</li></ul></section>
+<section class="card"><h2>5 · Open questions</h2><ul><li>Do the ten proposed gestures suit him?</li><li>Does a star who scores twice do the same gesture again, when the present rule forbids the same one twice in a row?</li><li>What is seen at the win if the star is injured or replaced?</li><li>What is seen at the end of a drawn or lost match?</li><li>Does the gesture of the win fit in the 2.6 s before the result panel?</li><li>In a season, who inherits the signature when the star retires?</li><li>Must the lamp, out after 1.8 s, last to the end of the gesture?</li><li>Which gestures ask for a prop, and which sounds go with them?</li><li>Does the game stay smooth on a real phone?</li></ul></section>
+</div>
+<p class="src">Tiré de <code>intent.md</code> (empreinte <code>2625a7004b19</code>), la source acceptée : les sources (notes de bas de page) et le détail y restent. Généré par <code>render_canvas.py</code> ; ne pas modifier à la main.</p>
+</div>
+<script type="module">
+const source = document.querySelector("pre.mermaid-source");
+const target = document.getElementById("diagram");
+if (source && target) {
+  try {
+    const { default: mermaid } = await import("https://cdn.jsdelivr.net/npm/mermaid@11.4.1/dist/mermaid.esm.min.mjs");
+    const dark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+    mermaid.initialize({ startOnLoad: false, securityLevel: "strict", theme: dark ? "dark" : "neutral" });
+    const { svg } = await mermaid.render("diagram-svg", source.textContent);
+    target.innerHTML = svg;
+    source.hidden = true;
+  } catch (error) {
+    target.innerHTML = '<p class="diagram-note">Schéma non dessiné (Mermaid indisponible) : son code ci-dessous en tient lieu.</p>';
+  }
+}
+</script>
+</body>
+</html>

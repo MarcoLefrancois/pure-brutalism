@@ -70,7 +70,7 @@ function look(m: Match, team: 0 | 1): View {
 export function aiInputs(m: Match): Input[] {
   if (m.freeze > 0) return m.players.map(() => NO_INPUT);
   // Counted here, not in carry(): the human carrier deserves the same grace period.
-  if (m.ball.owner >= 0) { const b = m.brains[m.ball.owner], p = m.players[m.ball.owner]; b.held++; b.cornered = Math.abs(p.x) > EDGE.x && Math.abs(p.y) > EDGE.y ? b.cornered + 1 : 0; }
+  if (m.ball.owner >= 0) { const b = m.brains[m.ball.owner], p = m.players[m.ball.owner]; b.held++; b.cornered = Math.abs(p.x) > CORNER.x && Math.abs(p.y) > CORNER.y ? b.cornered + 1 : 0; }
   const views = [look(m, 0), look(m, 1)] as const;
   if (m.grudge && m.phase === 'play' && m.grudge.wait > 0) m.grudge.wait--;
   if (m.bounty && m.phase === 'play' && m.bounty.wait > 0) m.bounty.wait--;
@@ -358,8 +358,10 @@ function aimed(m: Match, p: Player, tx: number, ty: number, speed: number, lob: 
 }
 
 const ROOM = 1.3;
-/** As far as a dribble ever aims. Past it on both sides a man is in the corner, with nowhere left to run. */
+/** As far as a dribble ever aims. */
 const EDGE = { x: 29, y: 16 };
+/** Past it on both sides a man is in the corner, with nowhere left to run. Wider than EDGE: three opponents hold him just short of it, at 28.7. */
+const CORNER = { x: 28, y: 15.5 };
 /** Ticks in the corner before he takes any pass there is. Longer than a carrier who gets out by himself ever stays: 70 in 1 800 matches. */
 const TRAPPED = 90;
 /** How far a carrier goes out of his way for the third breaker: with x1.5 in hand, the goal comes first. */

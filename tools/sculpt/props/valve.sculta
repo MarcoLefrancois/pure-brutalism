@@ -1,0 +1,13 @@
+# Mercer's valve. Metres, in the frame of his chest: x to his left, y up, z out of the plate.
+# "stem" stays on him, "wheel" turns about z. Origin: where the flange meets the plate.
+_plate = cyl(0.085, 0.03, segs=16, z0=0) | bevel(top_rim, 0.008)
+_bolts = cyl(0.013, 0.05, segs=6, z0=0) | move(0.062, 0, 0) | radial(6)
+_neck = cyl(0.05, 0.07, segs=16, z0=0.02) | bevel(top_rim, 0.008)
+_rod = cyl(0.03, 0.26, segs=10, z0=0.06)
+stem = add([_plate, _bolts, _neck, _rod]) | mat("steel", color=(0.50, 0.53, 0.58), metallic=0.8, roughness=0.5)
+_hub = cyl(0.052, 0.06, segs=14, z0=0.25) | bevel(top_rim, 0.01)
+_spokes = box(0.2, 0.045, 0.026, at=(0.135, 0, 0.28)) | radial(5)
+_rim = torus(0.24, 0.03, segs=30, rings=8) | move(0, 0, 0.28)
+wheel = add([_rim, _spokes, _hub]) | mat("paint", color=(0.80, 0.42, 0.05), metallic=0.2, roughness=0.6)
+_nut = cyl(0.03, 0.035, segs=6, z0=0.305)
+nut = _nut | mat("steel", color=(0.62, 0.65, 0.70), metallic=0.8, roughness=0.4)

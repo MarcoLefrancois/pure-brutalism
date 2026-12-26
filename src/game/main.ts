@@ -4,7 +4,7 @@ import './rules.css';
 import './steel.css';
 import './clubs.css'; import './ceremony.css';
 import './versus.css';
-import './locker.css'; import './season.css'; import './evening.css';
+import './locker.css'; import './season.css'; import './evening.css'; import './rooms.css';
 import './inspection.css';
 import './news.css';
 import './walkin.css';
@@ -18,7 +18,9 @@ import { APPS, heroOf, inApp, pickClub, pickTheme, seasonTag, type Theme } from 
 import { writeRules } from './rules';
 import { EMPTY, keeping, unkept as deserted, raging, pressure, dashOf, ARENA, shotOf, bending, onceFor, powerOf, LOB, loftOf, STRIKE, NO_INPUT, synergy, INJURY_TICKS, BREAKER, ENERGY, breathOf, KINDS, OVERLOAD, SPOTS, charged, SHUTTERS, heldBy, multiplier, shutterLift, shutterWarns, BALL_R, TICK, attackDir, createMatch, faceOff, dueling, momentOf, DROP, type GameEvent, type Match, GOAL_TICKS, rivalOf } from '../core/match';
 import { play } from '../core/session';
-import { CELEBRATIONS, acclaimed, type Celebration } from './celebrate';
+import { SIGNATURES, WHEEL, acclaimed, type Celebration } from './celebrate';
+import { VICTORY, gestureOf, litFor, victor, type Scored } from './acclaim';
+import { Valve, bring, vent } from './props';
 import { Contact } from './contact';
 import { Sparks } from './sparks';
 import { SPOT, Spotlight } from './spotlight';
@@ -33,6 +35,7 @@ import { Lag } from './lag';
 import { HAND, TV } from './device';
 import { handScales, Pace, SCALES } from './pace';
 import { Figure, type Pose } from './figure';
+import { moveOf, Moves, roar, saidIn, upset, wallward, type Said } from './moves';
 import { THROW, type Throw } from './gestures';
 import { fileName, pick, save } from './season-file';
 import { portrait } from './sculpt';
@@ -92,7 +95,7 @@ let recall = false;
 let season: Season | undefined, log: Sheet = sheet();
 let tuning: Tuning = { ...defaultTuning };
 const feel = { shake: 1, volume: 0.8, weight: 1, metal: 1 };
-let view: 'broadcast' | 'classic' = 'classic', tilt = 1, closeUp = 0, scorer = -1, /** Who struck the last ball as it came. */ firstTime = -1, act: Celebration = 'fist', party = 0, spot: { x: number; z: number } | undefined;
+let view: 'broadcast' | 'classic' = 'classic', tilt = 1, closeUp = 0, scorer = -1, /** Who struck the last ball as it came. */ firstTime = -1, act: Celebration = 'fist', party = 0, /** Every goal of the match, for the end of it. */ scored: Scored[] = [], /** Whose scene the win is, and how long ago the whistle was, in seconds of the screen. */ champ = -1, won = 0, spot: { x: number; z: number } | undefined;
 let quality: Quality = TV ? 'low' : 'high', paused = false, switchHeld = false, demo = new URLSearchParams(location.search).has('demo'), trauma = 0, zoom = 1;
 let lastSecond = 0, beaten = -1;
 const kick = new THREE.Vector2(), focus = new THREE.Vector3();
@@ -128,15 +131,23 @@ const figures: Figure[] = [];
 const struck = new THREE.Vector3();
 /** How much of a sound or a shake reaches the camera from there. */
 const nearby = (x: number, z: number) => Math.max(0, 1 - Math.hypot(x - focus.x, z - focus.z) / 26);
+/** The wrestling moves on screen, and how fast each man was going before the tick: a tackle turns the man it hits round, and overwrites his speed. */
+let said: Said | undefined; const moves = new Moves(), ran = new Float32Array(36);
 function join(who: Who): void {
   const f = build(who, cast.size); cast.set(keyOf(who), f); f.root.visible = false; stage.scene.add(f.root); stage.bring(null, () => f.cover()); const mass = MASS[who.role], at = f.root.position;
   f.onStep = (v) => { const n = nearby(at.x, at.z); /* Seen, not heard: one boot is fine, five men running are an endless drum roll. */ if (mass > 1.5) trauma = Math.max(trauma, 0.17 * n); if (v > 7) debris.burst(at.x, 0.05, at.z, mass > 1.2 ? 4 : 1, 1.6, 0x6d6a66, 0.07 * mass); };
-  f.onStrike = (floor, by) => {
+  f.onStrike = (floor, by, power) => {
     if (screens.staged) return;
+    if (act === 'valve') { sound.clang(power, 1); if (power === 1) sound.steam(); trauma = Math.max(trauma, 0.5 * power); if (power === 1) { f.bones.chest.localToWorld(struck.set(0, WHEEL.y, WHEEL.z)); sparks.burst(struck.x, struck.y, struck.z, 30, 7); stage.crowd.excite(1.4); controls.rumble(0.7, 0.4, 260); } return; }
     if (!floor) { sound.land(mass * 0.7, 0.8); trauma = Math.max(trauma, 0.22); return; }
-    sound.land(mass * 1.3, 1); trauma = Math.min(1, 0.55 + 0.2 * mass); stage.crack(at.x, at.z + 0.3, 2.6 + mass); stage.dust(at.x, at.z, 2.4 + mass); debris.burst(at.x, 0.1, at.z, 34, 6, 0x8b8680, 0.16); for (const b of by) { f.bones[b].getWorldPosition(struck); sparks.burst(struck.x, 0.1, struck.z, 36 / by.length, 9); } stage.crowd.excite(1.2); controls.rumble(0.8, 0.4, 220);
+    if (act === 'blows') sound.floored(power / 1.6, 1); sound.land(mass * 1.3, 1); trauma = Math.min(1, (0.55 + 0.2 * mass) * power); stage.crack(at.x, at.z + 0.3, (2.6 + mass) * power); stage.dust(at.x, at.z, (2.4 + mass) * power); debris.burst(at.x, 0.1, at.z, Math.round(34 * power), 6, 0x8b8680, 0.16); for (const b of by) { f.bones[b].getWorldPosition(struck); sparks.burst(struck.x, 0.1, struck.z, (36 * power) / by.length, 9 * Math.sqrt(power)); } stage.crowd.excite(1.2 * power); controls.rumble(0.8, 0.4, 220);
   };
-  f.onLand = () => { const n = nearby(at.x, at.z); sound.land(mass, n); trauma = Math.min(1, Math.max(trauma, (0.2 + 0.16 * mass) * n)); debris.burst(at.x, 0.1, at.z, 10 + Math.round(mass * 10), 4.5, 0x77736e, 0.13 * mass); stage.dust(at.x, at.z, 1.5 + mass); if (mass > 1.05) stage.crack(at.x, at.z, 1.3 + mass * 0.8); };
+  f.onLand = () => {
+    const n = nearby(at.x, at.z), t = moves.taken(figures.indexOf(f));
+    // The second beat of a move: the man meets the floor.
+    if (t) { sound.floored(t.power, n); trauma = Math.max(trauma, 0.62 * n); stage.dust(at.x, at.z, 3.4); debris.burst(at.x, 0.1, at.z, 34, 6.5, 0x77736e, 0.14); stage.crack(at.x, at.z, 2.7); return; }
+    sound.land(mass, n); trauma = Math.min(1, Math.max(trauma, (0.2 + 0.16 * mass) * n)); debris.burst(at.x, 0.1, at.z, 10 + Math.round(mass * 10), 4.5, 0x77736e, 0.13 * mass); stage.dust(at.x, at.z, 1.5 + mass); if (mass > 1.05) stage.crack(at.x, at.z, 1.3 + mass * 0.8);
+  };
 }
 /** The bodies of both clubs are there before anybody walks out. */
 /** The two clubs of a quick match, mine first. */
@@ -147,6 +158,12 @@ let secret: Pair | undefined, answer: ReturnType<typeof verdict> | undefined;
 const lying = () => !!secret && stage.camera.aspect > 1;
 /** Degrees. Wide enough that the camera stays under 120 m on a phone held upright: past 200 nothing is drawn. */
 const WHOLE = 44;
+/** Mercer's valve, on him as soon as a match has him in a squad: it must never be asked for, or compiled, at his first goal. */
+let valve: Valve | undefined, valveOn: Figure | undefined;
+function equip(): void {
+  const man = secret || school ? undefined : crewOf(match).find((p) => SIGNATURES[p.name ?? ''] === 'valve'), f = man && cast.get(keyOf(man)); if (f === valveOn) return;
+  valve?.leave(); valveOn = f; if (f) void bring('valve').then((m) => { valve ??= new Valve(m); if (valveOn) valveOn.bones.chest.add(valve.root); }).catch(() => { /* Without it he turns nothing, and the rest of the gesture is still his. */ });
+}
 let clubs = ''; const playing = (key: string) => match.squads.some((s) => key.startsWith(s.short + '|'));
 const gather = () => {
   crewOf(match).forEach((p) => { if (!cast.has(keyOf(p))) join(p); cast.get(keyOf(p))!.wear(p.implant); });
@@ -162,7 +179,7 @@ gather(); match.players.forEach((p) => figures.push(cast.get(keyOf(p))!));
 
 /** Puts the right body in each place after a substitution or a new match. */
 function field(): void {
-  gather();
+  gather(); equip();
   match.players.forEach((p, i) => {
     const f = cast.get(keyOf(p))!; if (figures[i] !== f) { figures[i].root.visible = false; figures[i] = f; f.root.rotation.y = Math.atan2(p.fx, p.fy); }
     f.root.visible = !p.out; f.root.rotation.z = 0;
@@ -170,7 +187,7 @@ function field(): void {
 }
 const gantry = new Gantry(stage.scene), harness = new THREE.Vector3(), spotlight = new Spotlight(stage.scene, gantry.beam); let hailed: Figure | undefined;
 /** The lamp finds the man who scored; the arena steps back, and his edge burns in the colour of his club. */
-function hail(f: Figure, team: number, beam = true): void { unhail(); hailed = f; spotlight.start(SIDES[team], beam); }
+function hail(f: Figure, team: number, beam = true): void { unhail(); hailed = f; spotlight.start(SIDES[team], beam, beam ? litFor(act) : undefined); }
 function unhail(): void { spotlight.stop(); stage.dim(0); hailed?.rim(1); hailed = undefined; }
 
 const marker = new THREE.Mesh(new THREE.RingGeometry(0.95, 1.1, 40), new THREE.MeshBasicMaterial({ color: SIDES[0] }));
@@ -216,22 +233,23 @@ function onEvent(e: GameEvent): void {
       const near = Math.max(0, 1 - Math.hypot(e.x - focus.x, e.y - focus.z) / 34), mine = e.by === match.active || e.victim === match.active;
       const big = e.frozen || mine; sound.tackle(e.heavy, e.power, big ? 1 : near * 0.55); if (e.heavy && (big || near > 0.4)) music.duck();
       hurt[e.victim] = e.heavy ? 1 : 0.55; stage.crowd.excite(e.heavy ? 0.55 : 0.2);
+      const by = match.players[e.by], to = match.players[e.victim], blow = { heavy: e.heavy, felled: to.mode === 'down', power: e.power, into: -(ran[e.victim * 2] * e.dx + ran[e.victim * 2 + 1] * e.dy), by, to, wall: wallward(e.x, e.y, e.dx, e.dy), foe: rivalOf(match), said }, move = school ? undefined : moveOf(blow);
+      if (move) { moves.start(e.by, e.victim, move, e.power); stage.crowd.excite(roar(upset(blow))); }
       // The great knock-outs: the Guillotine, or a full charge that takes the ball. Only where the person is looking.
       const jaws = match.events.some((q) => q.type === 'link' && q.kind === 1 && q.move === 'made');
       if (match.players[e.victim].mode === 'down' && (jaws || (e.stripped && e.power >= 0.9)) && nearby(e.x, e.y) > 0.4) impact.start('ko', match, e.x, e.y, e.dx, e.dy, [e.by, e.victim]);
       if (big) { trauma = Math.min(1, trauma + (e.heavy ? 0.65 + 0.35 * e.power : 0.34 + 0.2 * e.power)); kick.set(e.dx, e.dy).multiplyScalar(e.heavy ? 1.3 : 0.5); }
       if (e.heavy) stage.shock.strike(e.x, 1.25, e.y, SIDES[match.players[e.by].team], 0.75 + 0.35 * e.power);
-      if (e.heavy) sparks.burst(e.x, 1.3, e.y, match.players[e.victim].mode === 'down' ? 44 : 28, 11, e.dx * 7, e.dy * 7); else debris.burst(e.x, 1.3, e.y, 14, 7, COLORS.amber, 0.13, e.dx * 7, e.dy * 7);
+      if (e.heavy) sparks.burst(e.x, 1.3, e.y, to.mode !== 'down' ? 28 : /* From above they would hide the move. */ move && view === 'classic' ? 14 : 44, 11, e.dx * 7, e.dy * 7); else debris.burst(e.x, 1.3, e.y, 14, 7, COLORS.amber, 0.13, e.dx * 7, e.dy * 7);
       debris.burst(e.x, 0.3, e.y, e.heavy ? 22 : 8, 6, 0x8b94a3, 0.2, e.dx * 4, e.dy * 4);
-      { const by = match.players[e.by]; if (match.squads[by.team].synergy === 'Heavy Impact' && synergy(match, by.team) > 0) { sound.press(big ? 1 : near * 0.55); stage.dust(e.x, e.y, e.heavy ? 2 : 1.3); debris.burst(e.x, 1, e.y, 10, 6, SIDES[by.team], 0.12, e.dx * 5, e.dy * 5); } }
+      { if (match.squads[by.team].synergy === 'Heavy Impact' && synergy(match, by.team) > 0) { sound.press(big ? 1 : near * 0.55); stage.dust(e.x, e.y, e.heavy ? 2 : 1.3); debris.burst(e.x, 1, e.y, 10, 6, SIDES[by.team], 0.12, e.dx * 5, e.dy * 5); } }
       if (mine) controls.rumble(e.heavy ? 0.7 + 0.3 * e.power : 0.4 + 0.3 * e.power, 0.4, e.heavy ? 260 + 400 * e.power : 130);
       break;
     }
     case 'goal': {
       sound.goal(); stage.signal('goal'); trauma = 1; spot = undefined; beaten = 1 - e.team; bump(e.team); scorer = match.players[e.by]?.team === e.team ? e.by : -1; tail.clear();
       if (scorer >= 0) hurt[scorer] = wake[scorer] = hurled[scorer] = reach[scorer] = thrown[scorer] = throwing[scorer] = 0;
-      // Never the same gesture twice in a row.
-      if (scorer >= 0) { const own = CELEBRATIONS[match.players[scorer].role].filter((a) => a !== act); act = own[party++ % own.length]; }
+      if (scorer >= 0) { const p = match.players[scorer]; act = gestureOf(p, act, party++, !!secret || !!school); scored.push({ team: p.team, number: p.number }); }
       if (e.points > tuning.goalPoints) impact.start('goal', match, e.x, match.ball.y, Math.sign(e.x), 0, []);
       stage.crowd.excite(2.1); debris.burst(e.x, 1.2, 0, 120, 13, SIDES[e.team], 0.2, -Math.sign(e.x) * 9);
       const p = match.players[e.by]; say(`GOAL ${match.squads[e.team].short}`, `${p ? (p.team === e.team ? label(p.id) : 'Own goal') : 'Loose ball'}${p && e.by === firstTime ? ' · One-timer' : ''} · ${e.points} points`, e.team); break;
@@ -302,7 +320,7 @@ function onEvent(e: GameEvent): void {
     case 'whistle':
       if (e.phase === 'play') { sound.clock(false); say('', ''); }
       if (e.phase === 'half') { sound.clock(true); if (match.half === 1) say('HALF TIME', 'Teams change sides'); else say('ALL LEVEL', 'Overtime: the next point wins'); }
-      if (e.phase === 'over') { whistled = performance.now(); void news.check(); sound.clock(true); music.play(undefined, 3); const [a, b] = match.score; say('FULL TIME', `${a === b ? 'Draw' : `${match.squads[a > b ? 0 : 1].club} win`}`, a === b ? undefined : a > b ? 0 : 1); }
+      if (e.phase === 'over') { whistled = performance.now(); won = 0; champ = secret || school ? -1 : victor(match, scored); void news.check(); sound.clock(true); music.play(undefined, 3); const [a, b] = match.score; say('FULL TIME', `${a === b ? 'Draw' : `${match.squads[a > b ? 0 : 1].club} win`}`, a === b ? undefined : a > b ? 0 : 1); }
       break;
     case 'pylon': {
       const broke = e.hits === 3 && stage.pylons[e.index].whole.visible;
@@ -340,6 +358,10 @@ function onEvent(e: GameEvent): void {
   }
 }
 
+/** The first of the two landings of a Wall Crush. */
+function walled(x: number, y: number, power: number): void {
+  const n = nearby(x, y); sound.floored(power, n, true); trauma = Math.max(trauma, 0.8 * n); stage.scar(x, 1.9, y, 3); stage.dust(x, y, 2.6); debris.burst(x, 1.9, y, 40, 6, 0x8b8680, 0.16, -Math.sign(x) * (Math.abs(x) > ARENA.halfX - 1 ? 5 : 0), -Math.sign(y) * (Math.abs(y) > ARENA.halfY - 1 ? 5 : 0));
+}
 /** Who had asked for a shot before this tick, ball in hand or on its way: the rules forget it as the ball leaves. */
 let shooter = -1;
 /** The throw he is winding up. The pass becomes a lob when it is held, and the arm goes from below to over the head. */
@@ -347,11 +369,13 @@ const winding = (i: number): Throw | undefined => { const p = match.players[i]; 
 function tick(): void {
   { const p = match.players[match.active]; shooter = p && (winding(p.id) === 'shot' || (p.buffer > 0 && p.first === 'shot')) ? p.id : -1; }
   const raw = controls.read(), input = view === 'classic' ? turned(raw) : raw, pressed = input.curve && !switchHeld; switchHeld = input.curve;
+  match.players.forEach((p, i) => { ran[i * 2] = p.vx; ran[i * 2 + 1] = p.vy; });
   const was = match.phase; prev = now; const orders = school ? (school.play(input, pressed, tuning), []) : play(match, demo ? undefined : input, pressed, tuning); if (watching && was !== 'over') { watching.by.see(orders); if (match.phase === 'over') record(); } now = snap(); if (was !== 'over') count(told, match); if (season && demo && was !== 'over') follow(log, match); if (season && !demo) { follow(log, match); if (match.phase === 'over' && !season.mine) { enter(season, log, true); keepSeason(); } }
   // Kickoff teleports everyone: do not interpolate across it.
-  if (school?.moved) { prev = now; tail.clear(); hurt.fill(0); wake.fill(0); closeUp = 0; scorer = -1; beaten = -1; unhail(); field(); say('', ''); }
-  if (match.phase === 'kickoff' && was !== 'kickoff') { prev = now; tail.clear(); hurt.fill(0); wake.fill(0); closeUp = 0; scorer = -1; beaten = -1; unhail(); field(); if (was === 'injury') gantry.park(); if (was !== 'half') say('', ''); else say(match.half === 3 ? 'OVERTIME' : 'SECOND HALF', match.half === 3 ? 'Next point wins' : '', undefined); }
-  match.events.forEach(onEvent); if (match.phase === 'play') stage.wear.tread(match.players);
+  if (school?.moved) { prev = now; tail.clear(); moves.clear(); hurt.fill(0); wake.fill(0); closeUp = 0; scorer = -1; beaten = -1; unhail(); field(); say('', ''); }
+  if (match.phase === 'kickoff' && was !== 'kickoff') { prev = now; tail.clear(); moves.clear(); hurt.fill(0); wake.fill(0); closeUp = 0; scorer = -1; beaten = -1; unhail(); field(); if (was === 'injury') gantry.park(); if (was !== 'half') say('', ''); else say(match.half === 3 ? 'OVERTIME' : 'SECOND HALF', match.half === 3 ? 'Next point wins' : '', undefined); }
+  match.events.forEach(onEvent); match.players.forEach((p, i) => { if (moves.meets(i, p)) walled(p.x, p.y, moves.taken(i)!.power); });
+  if (match.phase === 'play') stage.wear.tread(match.players);
   if (match.phase === 'half' && match.half === 1 && match.timer === 130 && !demo) changes.open(match, true, told);
 }
 
@@ -379,9 +403,19 @@ function tuckOf(i: number, dt: number): number {
   const busy = match.brains[i].windup > 0 || p.strikeHeld > 0 || p.fireHeld > 0;
   return keeping(match, p) || p.mode !== 'free' || busy ? 0 : carry.side;
 }
+/** The camera is on the man the win belongs to. */
+const crowned = () => champ >= 0 && match.phase === 'over' && won >= VICTORY.cut;
+/** The picture cuts to him, already on his feet: he may have been on the floor, in the air or in full stride. */
+function crown(): void {
+  const p = match.players[champ], f = figures[champ], step = f.onStep; impact.stop(); moves.clear(); unhail(); beaten = 1 - p.team; spot = undefined; closeUp = 1; act = gestureOf(p, act, party++);
+  hurt[champ] = wake[champ] = hurled[champ] = reach[champ] = thrown[champ] = throwing[champ] = 0;
+  f.root.position.y = 0; f.onStep = undefined; for (let n = 0; n < 60; n++) f.update(1 / 60, { pose: 'run' }); f.onStep = step; stage.crowd.excite(2.1);
+}
 /** `pace`: how fast the match runs under the Impact Cam. The camera itself keeps real time. */
 function draw(dt: number, a: number, pace = 1): void {
-  const frozen = match.freeze > 0, fdt = frozen ? 0 : dt * pace * SPEEDS[saved.speed].rate;
+  // The rules have stopped: nothing of theirs may hold or slow the winner.
+  if (match.phase === 'over') { const before = won; won += dt; if (champ >= 0 && before < VICTORY.cut && won >= VICTORY.cut) crown(); }
+  const feted = crowned(), frozen = match.freeze > 0 && !feted, fdt = feted ? dt : frozen ? 0 : dt * pace * SPEEDS[saved.speed].rate;
   const since = match.phase === 'injury' ? (INJURY_TICKS - match.timer + a) / 60 : -1;
   const arm = match.ball.owner >= 0 ? tuckOf(match.ball.owner, fdt) : 0; let tucked = false;
   match.players.forEach((p, i) => {
@@ -389,18 +423,22 @@ function draw(dt: number, a: number, pace = 1): void {
     const f = figures[i], q = prev.p[i], r = now.p[i];
     f.root.position.set(q.x + (r.x - q.x) * a, q.lift + (r.lift - q.lift) * a, q.y + (r.y - q.y) * a);
     const l = p.mode === 'down' ? undefined : linkOf(match, i); hurled[i] = Math.max(0, hurled[i] - fdt); reach[i] = Math.max(0, reach[i] - fdt); thrown[i] = Math.max(0, thrown[i] - fdt); throwing[i] = Math.max(0, throwing[i] - fdt); const cock = winding(i);
-    if (p.mode === 'slide' && Math.random() < fdt * 50) debris.burst(p.x - p.fx * 0.3, 0.08, p.y - p.fy * 0.3, 3, 2.5, COLORS.amber, 0.07, p.vx * 0.25, p.vy * 0.25);
-    const stance: Pose | undefined = p.mode === 'air' ? 'air' : hurled[i] > 0 && p.mode !== 'down' ? 'hurl' : l?.kind === TRAP ? 'wall' : l?.kind === SLINGSHOT && l.at === i && !l.step ? 'grip' : p.mode === 'free' && thrown[i] > 0 ? 'throw' : cock ? 'cock' : p.mode === 'free' && throwing[i] > 0 && match.ball.owner !== i ? 'release' : p.mode === 'free' && reach[i] > 0 ? 'punch' : undefined;
+    /* The scene of the win stops the rules: whoever was in the air or on a slide is back on his feet. */ const landed = feted && (p.mode === 'air' || p.mode === 'slide');
+    if (p.mode === 'slide' && !landed && Math.random() < fdt * 50) debris.burst(p.x - p.fx * 0.3, 0.08, p.y - p.fy * 0.3, 3, 2.5, COLORS.amber, 0.07, p.vx * 0.25, p.vy * 0.25);
+    const stance: Pose | undefined = landed ? 'run' : p.mode === 'air' ? 'air' : hurled[i] > 0 && p.mode !== 'down' ? 'hurl' : l?.kind === TRAP ? 'wall' : l?.kind === SLINGSHOT && l.at === i && !l.step ? 'grip' : p.mode === 'free' && thrown[i] > 0 ? 'throw' : cock ? 'cock' : p.mode === 'free' && throwing[i] > 0 && match.ball.owner !== i ? 'release' : p.mode === 'free' && reach[i] > 0 ? 'punch' : undefined;
+    moves.pass(i, p.mode, fdt); const took = moves.taken(i), gave = moves.given(i); if (took && took.walled >= 0) { const [x, z] = moves.shown(i, f.root.position.x, f.root.position.z); f.root.position.x = x; f.root.position.z = z; }
     const smother = keeping(match, p) && (p.mode === 'slide' || (p.mode === 'recover' && match.ball.owner === i));
     const gone = since >= 0 && i === match.hurt; if (gone && since > GRAB) { f.root.position.y = lifted(since); f.root.rotation.z = Math.sin((since - GRAB) * 3.2) * 0.09 * Math.exp(-(since - GRAB) * 0.4); }
     const want = Math.atan2(p.fx, p.fy), d = Math.atan2(Math.sin(want - f.root.rotation.y), Math.cos(want - f.root.rotation.y));
-    if (match.phase !== 'goal' || i !== scorer) f.root.rotation.y += d * (1 - Math.exp(-fdt * 17 / p.mass));
-    const hero = match.phase === 'goal' && i === scorer, speed = Math.hypot(p.vx, p.vy), bow = hero ? acclaimed(GOAL_TICKS - match.timer, speed, f.root.position.y, f.cheering) : undefined, still = bow === 'cheer'; if (still && !f.cheering) hail(f, p.team);
-    const pose: Pose = bow ? bow : smother ? 'dive' : gone ? (since > GRAB ? 'hung' : 'down') : stance ? stance : match.phase === 'goal' && beaten >= 0 && p.team !== beaten && p.mode === 'free' && Math.hypot(p.vx, p.vy) < 0.6 ? 'fists' : p.mode === 'free' || p.mode === 'air' ? (match.brains[i].windup > 0 || (match.ball.once !== undefined && match.ball.to === i) ? 'windup' : 'run') : p.mode;
+    const hero = match.phase === 'goal' ? i === scorer : feted && i === champ; if (landed || (hero && feted)) f.root.position.y = 0;
+    if (!hero) f.root.rotation.y += d * (1 - Math.exp(-fdt * 17 / p.mass));
+    const speed = Math.hypot(p.vx, p.vy), bow = hero ? acclaimed(feted ? GOAL_TICKS : GOAL_TICKS - match.timer, speed, f.root.position.y, f.cheering) : undefined, still = bow === 'cheer'; if (still && !f.cheering) hail(f, p.team);
+    const pose: Pose = bow ? bow : smother ? 'dive' : gone ? (since > GRAB ? 'hung' : 'down') : stance ? stance : (match.phase === 'goal' || feted) && beaten >= 0 && p.team !== beaten && p.mode === 'free' && (feted || Math.hypot(p.vx, p.vy) < 0.6) ? 'fists' : p.mode === 'free' || p.mode === 'air' ? (match.brains[i].windup > 0 || (match.ball.once !== undefined && match.ball.to === i) ? 'windup' : 'run') : gave && gave.move !== 'crush' ? 'finish' : p.mode;
     const goalie = keeping(match, p) && match.ball.owner !== i && match.phase === 'play', bear = Math.atan2(match.ball.x - p.x, match.ball.y - p.y) - f.root.rotation.y;
     // In the rules a dive goes along y; here that is left or right of the way the keeper faces.
     const tuck = match.ball.owner === i && pose === 'run' ? arm : 0; if (tuck) tucked = true;
-    f.update(fdt, { pose, vx: still ? 0 : p.vx, vz: still ? 0 : p.vy, carrying: match.ball.owner === i, tuck, kind: cock ?? kindOf[i], arm: cock ? carry.side : armOf[i], wind: cock === 'shot' ? powerOf(p.strikeHeld) : cock === 'lob' ? loftOf(p.fireHeld) : cock ? p.fireHeld / LOB.from : 0, above: tilt, fend: carry.fend, left: smother ? 30 : p.timer, side: smother ? 1 : p.side * (Math.sin(f.root.rotation.y) > 0 ? -1 : 1), reach: smother ? 0 : p.reach, hug: keeping(match, p), set: goalie ? THREE.MathUtils.clamp((17 - Math.hypot(match.ball.x - p.x, match.ball.y - p.y)) / 8, 0, 1) : 0, act, tired: match.phase === 'over' ? 0 : match.phase === 'goal' && p.team === beaten ? 0.85 : THREE.MathUtils.clamp(1.3 - p.energy / ENERGY.low, 0, 1) * +(p.energy < ENERGY.low), gaze: goalie ? Math.atan2(Math.sin(bear), Math.cos(bear)) : undefined });
+    f.update(fdt, { pose, move: took?.move ?? gave?.move, struck: gave?.t, walled: took?.walled, vx: still || feted ? 0 : p.vx, vz: still || feted ? 0 : p.vy, carrying: match.ball.owner === i && !feted, tuck, kind: cock ?? kindOf[i], arm: cock ? carry.side : armOf[i], wind: cock === 'shot' ? powerOf(p.strikeHeld) : cock === 'lob' ? loftOf(p.fireHeld) : cock ? p.fireHeld / LOB.from : 0, above: tilt, fend: carry.fend, left: smother ? 30 : p.timer, side: smother ? 1 : p.side * (Math.sin(f.root.rotation.y) > 0 ? -1 : 1), reach: smother ? 0 : p.reach, hug: keeping(match, p), set: goalie ? THREE.MathUtils.clamp((17 - Math.hypot(match.ball.x - p.x, match.ball.y - p.y)) / 8, 0, 1) : 0, act, tired: match.phase === 'over' ? (feted && p.team === beaten ? 0.85 : 0) : match.phase === 'goal' && p.team === beaten ? 0.85 : THREE.MathUtils.clamp(1.3 - p.energy / ENERGY.low, 0, 1) * +(p.energy < ENERGY.low), gaze: goalie ? Math.atan2(Math.sin(bear), Math.cos(bear)) : undefined });
+    if (f === valveOn) valve?.update(fdt, act === 'valve' ? f.cheered : -1, f); if (hero) vent(f, act, fdt, (x, y, z) => stage.smoke(x, y, z));
     if (gone) { f.root.updateMatrixWorld(true); f.bones.chest.getWorldPosition(harness); if (since < GRAB) harness.y = 0.9; else harness.y += 0.35; gantry.update(since, r.x, r.y, harness); }
     if (p.energy < ENERGY.low && (smoulder[i] -= fdt) <= 0) { smoulder[i] = 0.07 + 0.16 * (p.energy / ENERGY.low) + Math.random() * 0.04; stage.smoke(f.root.position.x + (Math.random() - 0.5) * 0.25, f.root.position.y + (p.mode === 'down' && !gone ? 0.6 : 1.8), f.root.position.z + (Math.random() - 0.5) * 0.25); }
     trails.follow(i, f.root.position.x, f.root.position.z, match.phase === 'play' && p.mode === 'free' && dashOf(match, p) > 1 ? dashing[i] : 0, SIDES[p.team], fdt);
@@ -412,8 +450,8 @@ function draw(dt: number, a: number, pace = 1): void {
   const lead = match.active >= 0 ? match.active : lastOn, me = figures[lead].root.position, p0 = match.players[lead], owner = match.players[match.ball.owner];
   const on = owner && owner.id === match.active && match.phase === 'play' ? shotOf(match, owner, NO_INPUT, tuning).breaker : undefined;
   match.breakers.forEach((h, i) => stage.updateBreaker(i, h, fdt, match.springs[i] < BREAKER.warn, on === i)); SHUTTERS.forEach((_, i) => stage.updateShutter(i, shutterLift(match, i), shutterWarns(match, i), fdt));
-  marker.visible = aim.visible = match.active >= 0;
-  holder.visible = !!owner; if (owner) holder.position.set(figures[owner.id].root.position.x, 0.025, figures[owner.id].root.position.z);
+  marker.visible = aim.visible = match.active >= 0 && !feted;
+  holder.visible = !!owner && !feted; if (owner) holder.position.set(figures[owner.id].root.position.x, 0.025, figures[owner.id].root.position.z);
   const d = dueling(match), own = d && match.active >= 0 ? d.press[0] : undefined; closing.visible = !!d && d.at >= DROP.wait; wordLeft = Math.max(0, wordLeft - fdt);
   if (d) { const e = own ?? Math.min(0, momentOf(d) + a), r = RING.mark + (RING.from - RING.mark) * Math.max(0, -e / DROP.up); closing.position.set(0, 0.035, 0); closing.scale.set(r, r, 1); closing.material.color.setHex(own === undefined ? COLORS.amber : SIDES[0]); holder.visible = true; holder.position.set(0, 0.025, 0); }
   marker.position.set(me.x, 0.03, me.z); aim.position.set(me.x + p0.fx * 1.5, 0.12, me.z + p0.fy * 1.5); aim.rotation.z = -Math.atan2(p0.fx, p0.fy);
@@ -428,7 +466,7 @@ function draw(dt: number, a: number, pace = 1): void {
   if (carry.late > 0) { carry.late -= fdt; carry.slack.copy(figures[carry.from].palm(armOf[carry.from], under)).sub(truth); }
   carry.off.copy(carry.slack); if (owner) { figures[owner.id].cradle(carry.at, under, tilt); if (carry.grip > 0.01) under.lerp(figures[owner.id].palm(carry.side, inHand), carry.grip); carry.off.addScaledVector(under.sub(truth), carry.hold); }
   // The goal is scored: the ball has nothing more to say until the next kickoff.
-  const shut = match.phase === 'goal'; ball.visible = !shut; ball.position.copy(truth).add(carry.off); steel.update(!!owner || carry.late > 0 || shut, match.ball.z, fdt);
+  const shut = match.phase === 'goal' || feted; ball.visible = !shut; ball.position.copy(truth).add(carry.off); steel.update(!!owner || carry.late > 0 || shut, match.ball.z, fdt);
   sound.roll(!frozen && !paused && !owner && match.phase === 'play' ? rolling(Math.hypot(match.ball.vx, match.ball.vy), match.ball.z) * nearby(match.ball.x, match.ball.y) : 0);
   const live = charged(match) >= 0, lit = match.links.findIndex((l) => l && ((!l.kind && l.bounced) || (l.kind === SHOWSTOPPER && l.step === 1))), relayed = lit < 0 && blaze > 0 ? blazeOf : lit; blaze = match.phase === 'play' && match.ball.owner < 0 ? Math.max(0, blaze - fdt) : 0; ballMat.emissive.setHex(live ? OVERLOAD_COLORS[1] : 0x4a3200); ballMat.emissiveIntensity = live ? 1.6 : 1; mirrored = match.phase === 'play' && match.ball.owner < 0 ? Math.max(0, mirrored - fdt) : 0; if (owner || shut) tail.clear(); else tail.follow(ball.position, stage.camera.position, live ? OVERLOAD_COLORS[1] : relayed >= 0 ? SIDES[relayed] : mirrored > 0 ? SIDES[mirrorOf] : COLORS.amber, live || relayed >= 0 || mirrored > 0, fdt); (holder.material as THREE.MeshBasicMaterial).color.setHex(live ? OVERLOAD_COLORS[1] : COLORS.amber);
   if (live && (sparkIn -= fdt) <= 0) { sparkIn = 0.05 + Math.random() * 0.09; sound.spark(nearby(ball.position.x, ball.position.z)); }
@@ -459,14 +497,14 @@ function draw(dt: number, a: number, pace = 1): void {
   if (secret) { const long = ARENA.halfX * 2 + 6, wide = ARENA.halfY * 2 + 6, a = stage.camera.aspect, rows = lying() ? Math.max(wide, long / a) : Math.max(long, wide / a); eye.set(j(), rows / 2 / Math.tan((WHOLE * Math.PI) / 360), j()); look.set(eye.x, 0, eye.z); }
   // A goal belongs to its scorer: the camera drops to their eye level.
   // An injury belongs to the injured, all the way up.
-  const star = match.phase === 'goal' && match.timer < GOAL_TICKS - 24 ? scorer : since > 0.22 ? match.hurt : -1, hero = star >= 0 ? figures[star].root.position : undefined;
+  const star = feted ? champ : match.phase === 'goal' && match.timer < GOAL_TICKS - 24 ? scorer : since > 0.22 ? match.hurt : -1, hero = star >= 0 ? figures[star].root.position : undefined;
   closeUp = hero ? closeUp + (1 - closeUp) * (1 - Math.exp(-dt * 7)) : 0; document.body.classList.toggle('goal', !!hero);
   if (hero) {
     // Of a few angles, the first with no pylon in the way. The scorer turns to face it.
     const e = closeUp, inward = -Math.sign(hero.x) || 1;
     const spots = [0.6, 0.95, 0.25, 1.3, -0.2, 1.7, -0.6, 2.1].map((a) => ({ x: hero.x + inward * Math.sin(a) * 7.4, z: Math.min(16, hero.z + Math.cos(a) * 7.4) }));
     const clear = (q: { x: number; z: number }) => [...match.pylons.map((p) => ({ x: p.x, y: p.y, r: 2.9 })), ...match.players.filter((p) => p.id !== star).map((p) => ({ x: p.x, y: p.y, r: 1.5 }))].every((p) => { const vx = q.x - hero.x, vz = q.z - hero.z, u = THREE.MathUtils.clamp(((p.x - hero.x) * vx + (p.y - hero.z) * vz) / (vx * vx + vz * vz), 0, 1); return Math.hypot(hero.x + vx * u - p.x, hero.z + vz * u - p.y) > p.r || (u === 0 && p.r < 2); });
-    const q = (spot ??= spots.find(clear) ?? spots.reduce((a, b) => (crowded(hero, b, star) < crowded(hero, a, star) ? b : a))), f = figures[star].root, d = Math.atan2(q.x - hero.x, q.z - hero.z) - f.rotation.y; if (since < 0 || since > GRAB) f.rotation.y += Math.atan2(Math.sin(d), Math.cos(d)) * (1 - Math.exp(-dt * 9));
+    const q = (spot ??= spots.find(clear) ?? spots.reduce((a, b) => (crowded(hero, b, star) < crowded(hero, a, star) ? b : a))), f = figures[star].root, d = Math.atan2(q.x - hero.x, q.z - hero.z) - f.rotation.y; if (since < 0 || since > GRAB) f.rotation.y += Math.atan2(Math.sin(d), Math.cos(d)) * (feted && won - dt < VICTORY.cut ? 1 : 1 - Math.exp(-dt * 9));
     eye.lerp(tagAt.set(q.x, 1.15, q.z), e); look.lerp(tagAt.set(hero.x, 1.55 + (hero.y > 0 ? Math.min(1.7, hero.y * 0.9) : 0) + hero.y * 0.86, hero.z), e); }
   // The frame of the goal burns bright from above; up close it would swallow the man in front of it.
   stage.goals.forEach((g, i) => { /* Nobody in it: the frame blinks. */ g.emissiveIntensity = (1.6 - 1.05 * closeUp) * (match.phase === 'play' && deserted(match, (i === 1) === (attackDir(match, 0) === 1) ? 1 : 0) ? (Math.sin(performance.now() / 75) > 0 ? 2 : 0.12) : 1); });
@@ -575,7 +613,7 @@ function frame(t: number): void {
   if (screens.staged && !stage.lost) { screens.draw(dt); if (screens.now === 'rival' && t - faced > 3600) open('match'); return; }
   if (paused || changes.on || stage.lost) { stage.render(); return; }
   // The winners get their moment, then the numbers come.
-  if (match.phase === 'over' && !halt.on && performance.now() - whistled > 2600) halt.finish(scene());
+  if (match.phase === 'over' && !halt.on && won > (champ >= 0 ? VICTORY.result : VICTORY.plain)) halt.finish(scene());
   ease(ms); if ((HAND || !touch.on) && quality === 'high' && match.phase === 'play' && pacer.drew(ms)) { stage.scale = pacer.scale; stage.resize(); }
   if (arrival > 0) { if (controls.pad()?.buttons.some((b) => b.pressed)) cut(); arrival = Math.max(0, arrival - dt); document.body.classList.toggle('arrival', arrival > 0);
     if (grand) { const { beat, t: at } = beatAt(arrival); if (beat === 'away' || beat === 'home') { parade(dt, beat, at); return; } if (beat === 'hall') { announce(beat, grand); stage.prematch(0.55); } else { if (told0) takePlaces(); stage.prematch(arrival ? (arrival / WALK.glide) * 0.65 : 0); if (!arrival) { grand = undefined; document.body.classList.remove('grand'); } } }
@@ -617,7 +655,7 @@ addEventListener('error', (e) => watching?.by.error(e.message)); addEventListene
 /** The locker room of the next single match, forgotten with the club or on the title screen. `inside`: I am in it. */
 let locker: Season | undefined, inside = false, lockerSeed = 0;
 const anew = (): Season => (locker = room(lockerSeed, pair[0] as Club)), /** Drawn at random after a match, my club may be another one. */ mineNow = () => (locker && ours(locker) === pair[0] ? locker : undefined), walkOut = () => (mineNow() ? dressed(locker!, pair[1] as Club) : [PLAYABLE[pair[0]], PLAYABLE[pair[1]]] as [Squad, Squad]);
-function reset(): void { arrival = 0; grand = undefined; announce(''); stage.prematch(0); document.body.classList.remove('arrival', 'grand', 'full'); seat(); record(); watching = answer = undefined; told = tally(); halt.close(); recall = false; host(); stage.wear.reset(); hurled.fill(0); beaten = -1; blaze = 0; changes.close(); impact.stop(); { const seed = (Math.random() * 1e9) | 0; school = drill < 0 ? undefined : new Training(drill, seed, tuning); match = school ? school.match : season && demo ? kickOff(bout(season, 0)) : season && !over(season) && mine(season) ? kickOff(bout(season, 0), seed) : faceOff(createMatch(seed, secret ? [hooded(secret[0], 0), hooded(secret[1], 1)] : demo ? [PLAYABLE[pair[0]], PLAYABLE[pair[1]]] : walkOut(), undefined, layoutOf(PLAYABLE[pair[0]].short, !!season || !!secret))); stage.placePylons(match.pylons); if (demo && !season && !secret) watching = { by: new Watcher(match), seed }; } if (!school && !(season && demo)) match.skill = LEVELS[saved.level].skill; log = sheet(); feed.clear(); paintSides(document.documentElement, match.squads[0].short, match.squads[1].short); marker.material.color.setHex(SIDES[0]); put('name-a', match.squads[0].short); put('name-b', match.squads[1].short); badge($('name-a').closest<HTMLElement>('.club')!, match.squads[0].short); badge($('name-b').closest<HTMLElement>('.club')!, match.squads[1].short); prev = now = snap(); tail.clear(); stage.shock.clear(); hurt.fill(0); wake.fill(0); say('', ''); scorer = -1; bank = 0; stage.clean(); sparks.clear(); unhail(); gantry.park(); field(); }
+function reset(): void { champ = -1; won = 0; scored = []; unhail(); arrival = 0; grand = undefined; announce(''); stage.prematch(0); document.body.classList.remove('arrival', 'grand', 'full'); seat(); record(); watching = answer = undefined; told = tally(); halt.close(); recall = false; host(); stage.wear.reset(); moves.clear(); said = drill < 0 && !secret ? saidIn(season) : undefined; hurled.fill(0); beaten = -1; blaze = 0; changes.close(); impact.stop(); { const seed = (Math.random() * 1e9) | 0; school = drill < 0 ? undefined : new Training(drill, seed, tuning); match = school ? school.match : season && demo ? kickOff(bout(season, 0)) : season && !over(season) && mine(season) ? kickOff(bout(season, 0), seed) : faceOff(createMatch(seed, secret ? [hooded(secret[0], 0), hooded(secret[1], 1)] : demo ? [PLAYABLE[pair[0]], PLAYABLE[pair[1]]] : walkOut(), undefined, layoutOf(PLAYABLE[pair[0]].short, !!season || !!secret))); stage.placePylons(match.pylons); if (demo && !season && !secret) watching = { by: new Watcher(match), seed }; } if (!school && !(season && demo)) match.skill = LEVELS[saved.level].skill; log = sheet(); feed.clear(); paintSides(document.documentElement, match.squads[0].short, match.squads[1].short); marker.material.color.setHex(SIDES[0]); put('name-a', match.squads[0].short); put('name-b', match.squads[1].short); badge($('name-a').closest<HTMLElement>('.club')!, match.squads[0].short); badge($('name-b').closest<HTMLElement>('.club')!, match.squads[1].short); prev = now = snap(); tail.clear(); stage.shock.clear(); hurt.fill(0); wake.fill(0); say('', ''); scorer = -1; bank = 0; stage.clean(); sparks.clear(); unhail(); gantry.park(); field(); }
 /** Into the match, past the face of the man who waits for us in it. */
 function face(): void { const f = season && feud(season), r = f && rival(f); if (!r) { open('match'); return; } $('foe-name').textContent = r.man.name.toUpperCase(); $('foe-role').textContent = `${r.man.role}, number ${r.man.number}, ${f.squads[1].club}`; $('foe-why').textContent = why(r); open('rival'); }
 let faced = 0;
