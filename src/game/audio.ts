@@ -31,8 +31,8 @@ export class Sound {
   doors(open: boolean): void { this.open = open; if (this.ctx) this.house.gain.setTargetAtTime(+(open && this.crowded), this.ctx.currentTime, open ? 0.25 : 0.12); }
   volume = 0.8;
   /** Cast sounds have their own way out: the old path squeezes the first instant of a blow, which is where its weight is. */
-  private front!: GainNode;
-  private room!: GainNode;
+  protected front!: GainNode;
+  protected room!: GainNode;
   private echo!: ConvolverNode;
   private waves = new Map<string, Float32Array[]>();
   private buffers = new Map<string, AudioBuffer>();
@@ -327,7 +327,7 @@ export class Sound {
   /** The goalkeeper dives, five times a match. */
   dive(near: number): void { if (near >= 0.08) this.hit('leap', 0.24 * near, { wet: 0.08 }); }
   /** The crowd swells and settles; `hold` keeps it up for the big moments. */
-  private cheer(peak: number, hold = 0.45): void {
+  protected cheer(peak: number, hold = 0.45): void {
     const g = this.crowd.gain, t = this.ctx!.currentTime; g.cancelScheduledValues(t);
     g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(peak, t + 0.18 + hold * 0.25); g.setTargetAtTime(0.022, t + 0.2 + hold, 0.7);
   }

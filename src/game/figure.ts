@@ -9,6 +9,7 @@ import { LOOK } from './look-config';
 import { THROW, cocked, released, type Throw } from './gestures';
 import { outline, playerPaint, wearPainting, type Paint } from './player-paint';
 import { arrival, isSculpted, legsOf } from './sculpt';
+import { given, taken, type Move } from './wrestle';
 
 /** The cuirass, painted: dented steel, a stencilled number in front, the name over it on the back. The left strip stays white for plain paint. */
 function plate(number: number, kit: Kit, name = ''): THREE.CanvasTexture {
@@ -33,7 +34,7 @@ const TALL = 2.12;
 /** Drawn only into the shadow map. */
 const UNSEEN = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false });
 const light = (look: Look) => { detail.value = 0.45; const g = buildBody(look); detail.value = 1; return g; };
-export type Pose = 'run' | 'tackle' | 'down' | 'windup' | 'recover' | 'dive' | 'proud' | 'fists' | 'folded' | 'ball' | 'cheer' | 'hung' | 'air' | 'grip' | 'hurl' | 'wall' | 'slide' | 'throw' | 'punch' | 'cock' | 'release';
+export type Pose = 'run' | 'tackle' | 'down' | 'windup' | 'recover' | 'dive' | 'proud' | 'fists' | 'folded' | 'ball' | 'cheer' | 'hung' | 'air' | 'grip' | 'hurl' | 'wall' | 'slide' | 'throw' | 'punch' | 'cock' | 'release' | 'finish';
 export interface Motion {
   pose: Pose;
   /** World velocity, metres per second. */
@@ -51,6 +52,8 @@ export interface Motion {
   left?: number; side?: number; reach?: number;
   /** A throw, for the 'cock' and 'release' poses: which one, the arm, 1 the left, -1 the right, and how far it is wound up, 0 to 1. */
   kind?: Throw; arm?: number; wind?: number;
+  /** On trial (wrestle.ts). For 'down': the move that put him there, and how long ago he met a wall (below zero: not yet). For 'finish': the move he gives, and the seconds since it landed, below zero before that. */
+  move?: Move; walled?: number; struck?: number;
   /** Which celebration, for the 'cheer' pose. */
   act?: Celebration;
   /** Where the eyes go, in the player's own frame (radians). */
@@ -176,7 +179,7 @@ export class Figure {
     const dx = (wx - this.lx) / dt, dz = (wz - this.lz) / dt; this.lx = wx; this.lz = wz;
     this.ax += (clamp(dx * cs - dz * sn, -60, 60) - this.ax) * k; this.az += (clamp(dx * sn + dz * cs, -60, 60) - this.az) * k;
     const go = Math.min(1, sp / 8.5), move = smooth(0.4, 1.8, sp), breath = Math.sin(this.clock * (2 + go * 2)) * 0.022, m = this.mass;
-    let drop = 0.05, plant = true, swift = 70, stiff = 21 / Math.sqrt(m), damp = 0.72, fl = [0.25, 0.04, 0], fr = [-0.25, -0.04, 0], hop = [0, 0];
+    let drop = 0.05, plant = true, swift = 70, stiff = 21 / Math.sqrt(m), damp = 0.72, fl = [0.25, 0.04, 0], fr = [-0.25, -0.04, 0], hop = [0, 0], high: number | undefined, spin: number | undefined;
 
     const held = HELD[pose];
     if (held) {
@@ -202,6 +205,12 @@ export class Figure {
       set('legL', -0.98, 0.1); set('shinL', 0.12); set('footL', -0.35);
       set('legR', -0.9, -0.42); set('shinR', 1.75); set('footR', 0.5);
       set('armL', -0.85, 0.75); set('foreL', -0.5); set('armR', 0.95, -0.6); set('foreR', -0.35); set('handR', -0.6);
+    } else if (pose === 'down' && q.move && (q.left ?? 60) >= 26) {
+      const s = taken(q.move, this.since, q.walled); Object.assign(T, s.turns); plant = false; high = s.y; spin = s.spin; stiff = s.stiff; damp = s.damp;
+      // Three quarters of a turn back is the same as a quarter forward: from there he can get up without unwinding.
+      if (s.down) { this.land(); const h = this.spring.hips; if (h[0] < -Math.PI) h[0] += Math.PI * 2; }
+    } else if (pose === 'finish' && (q.move === 'spear' || q.move === 'clothesline')) {
+      const s = given(q.move, q.struck ?? -1), f = s.feet; Object.assign(T, s.turns); drop = s.drop; fl = [f[0], f[1], 0]; fr = [f[2], f[3], 0]; stiff = 36; swift = 34; hop = [0, 0.8];
     } else if (pose === 'down') [drop, plant, stiff, damp] = this.fallen(q.left ?? 60, set, fl, fr);
     else if (pose === 'dive') [drop, plant, stiff, damp] = this.diving(q, set, fl, fr);
     else if (pose === 'tackle') {
@@ -271,6 +280,8 @@ export class Figure {
     // Springs, in small fixed steps so that a slow frame never blows them up.
     const n = Math.max(1, Math.ceil(dt * 120)), h = dt / n, up = HIP_Y - drop, hk = (15 / Math.sqrt(m)) ** 2;
     for (let i = 0; i < n; i++) { this.yv += ((up - this.y) * hk - this.yv * 2 * 0.62 * Math.sqrt(hk)) * h; this.y += this.yv * h; }
+    if (high !== undefined) { this.y = high; this.yv = 0; }
+    if (spin !== undefined) { const h = this.spring.hips; h[0] = spin; h[3] = 0; T.hips = [spin, 0]; }
     for (const name of BONES) {
       if (/^(leg|shin|foot)/.test(name) && plant) continue;
       const t = T[name] ?? [0, 0, 0], s = this.spring[name], goal = [t[0], t[2] ?? 0, t[1]], w = name.startsWith('hand') || name === 'head' ? stiff * 0.85 : stiff;
