@@ -4,7 +4,7 @@ import { PLAYABLE } from '../src/core/invited';
 import type { Role } from '../src/core/squads';
 import { shooter } from '../src/core/story';
 import { VICTORY, gestureOf, isSigned, litFor, victor, type Scored } from '../src/game/acclaim';
-import { CELEBRATIONS, SIGNATURES, STRIKES, type Celebration } from '../src/game/celebrate';
+import { CELEBRATIONS, ON_TRIAL, SIGNATURES, STRIKES, type Celebration } from '../src/game/celebrate';
 import { SPOT } from '../src/game/spotlight';
 
 const by = (short: string) => PLAYABLE.find((c) => c.short === short)!;
@@ -20,7 +20,7 @@ describe('what the scorer does', () => {
   });
   it('no signature when nobody has a name', () => { for (let n = 0; n < 6; n++) expect(isSigned(gestureOf({ name: 'Mercer', role: 'Striker' }, 'fist', n, true))).toBe(false); });
   it('the lamp waits for the end of a signature, and of nothing else', () => {
-    for (const act of Object.keys(STRIKES) as Celebration[]) { const own = Object.values(SIGNATURES).includes(act as never); expect(isSigned(act)).toBe(own); if (own) expect(litFor(act)).toBeGreaterThan(3); else expect(litFor(act)).toBe(SPOT.lasts); expect(litFor(act)).toBeLessThan(GOAL_TICKS / 60); }
+    for (const act of Object.keys(STRIKES) as Celebration[]) { const own = Object.values({ ...SIGNATURES, ...ON_TRIAL }).includes(act as never); expect(isSigned(act)).toBe(own); if (own) expect(litFor(act)).toBeGreaterThan(3); else expect(litFor(act)).toBe(SPOT.lasts); expect(litFor(act)).toBeLessThan(GOAL_TICKS / 60); }
   });
 });
 

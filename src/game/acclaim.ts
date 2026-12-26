@@ -11,7 +11,7 @@ export const VICTORY = { cut: 0.3, result: 3.5, plain: 2.6 };
 /** The lamp waits for the end of a signature. */
 const SIGNED = 3.15;
 export const isSigned = (act: Celebration): act is Signature => act in SIGNED_ACTS;
-const SIGNED_ACTS: Record<Signature, true> = { valve: true, blows: true };
+const SIGNED_ACTS: Record<Signature, true> = { valve: true, blows: true, anchor: true, lights: true, ice: true, gate: true };
 export const litFor = (act: Celebration): number => (isSigned(act) ? SIGNED : SPOT.lasts);
 
 /** What the man who scored does. `last`: the gesture before this one. `n`: goals so far. `masked`: nobody has a name tonight. */

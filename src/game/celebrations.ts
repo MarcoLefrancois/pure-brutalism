@@ -2,20 +2,20 @@ import './style.css';
 import { SpotLight, Vector3 } from 'three';
 import { GOAL_TICKS, createMatch } from '../core/match';
 import { CLUBS, MASS, type Role } from '../core/squads';
-import { WHEEL, acclaimed, type Celebration } from './celebrate';
+import { STRIKES, WHEEL, acclaimed, dark, type Celebration } from './celebrate';
 import { CLUB_COLOURS } from './colours';
 import { Contact } from './contact';
 import { Figure } from './figure';
 import { litFor } from './acclaim';
-import { Valve, bring, vent } from './props';
+import { Anchor, Ice, Valve, bring, vent } from './props';
 import { arrival, portrait } from './sculpt';
 import { SPOT, Spotlight } from './spotlight';
 import { Sparks } from './sparks';
 import { lettered } from './lettering';
 import { GUESTS, KITS, Stage } from './stage';
 
-/** The six celebrations of everybody, side by side, on a loop, by men who are no star. ?solo=0 to 7: one alone, under the spotlight, as after a goal; from 6 on, the signature of a star. ?slow: four times slower. */
-const CAST: [Celebration, string, string][] = [['hammer', 'Gromov', 'Hammer'], ['stomp', 'Rourke', 'Stomp'], ['pound', 'Kinnaird', 'Chest Pound'], ['flex', 'Ramsden', 'Flex'], ['stare', 'Olmos', 'Cold Stare'], ['fist', 'Thorsen', 'Rising Fist'], ['valve', 'Mercer', 'Blow the Valve'], ['blows', 'Morozov', 'Three Blows']];
+/** The six celebrations of everybody, side by side, on a loop, by men who are no star. ?solo=0 to 11: one alone, under the spotlight, as after a goal; from 6 on, the signature of a star. ?slow: four times slower. */
+const CAST: [Celebration, string, string][] = [['hammer', 'Gromov', 'Hammer'], ['stomp', 'Rourke', 'Stomp'], ['pound', 'Kinnaird', 'Chest Pound'], ['flex', 'Ramsden', 'Flex'], ['stare', 'Olmos', 'Cold Stare'], ['fist', 'Thorsen', 'Rising Fist'], ['valve', 'Mercer', 'Blow the Valve'], ['blows', 'Morozov', 'Three Blows'], ['anchor', 'Reid', 'Drop Anchor'], ['lights', 'Vance', 'Lights Out'], ['ice', 'Lindqvist', 'Break the Ice'], ['gate', 'Cruz', 'Close the Gate']];
 const BULK: Record<Role, number> = { Goalkeeper: 1.12, Tank: 1.24, Enforcer: 1.1, Disruptor: 1, Playmaker: 0.93, Striker: 0.93 };
 const LOOP = GOAL_TICKS / 60 + 0.5, asked = new URLSearchParams(location.search), solo = CAST[Number(asked.get('solo') ?? -1)] ? asked.get('solo') : null, pace = asked.has('slow') ? 0.25 : 1;
 await lettered();
@@ -28,18 +28,19 @@ const cast = shown.map(([act, who, name]) => {
   const kit = club.short in GUESTS ? GUESTS[club.short as keyof typeof GUESTS] : club.short === 'ANVIL' ? KITS.anvil : KITS.boilermen;
   const f = new Figure({ role: p.role, number: p.number, name: who, paint, crest: club.short, kit, seed: p.number }, BULK[p.role], MASS[p.role]), at = f.root.position;
   f.onStrike = (floor, by, power) => {
-    if (!floor) { if (act === 'valve' && power === 1) { f.bones.chest.localToWorld(struck.set(0, WHEEL.y, WHEEL.z)); sparks.burst(struck.x, struck.y, struck.z, 30, 7); } return; }
-    stage.crack(at.x + (act === 'blows' ? 0.1 : 0), at.z + 0.4, 3 * power); stage.dust(at.x, at.z, 3 * power); for (const b of by) { f.bones[b].getWorldPosition(struck); sparks.burst(struck.x, 0.1, struck.z, (36 * power) / by.length, 9 * Math.sqrt(power)); }
+    if (!floor) { if (act === 'valve' && power === 1) { f.bones.chest.localToWorld(struck.set(0, WHEEL.y, WHEEL.z)); sparks.burst(struck.x, struck.y, struck.z, 30, 7); } if (act === 'gate') for (const b of by) { f.bones[b].getWorldPosition(struck); sparks.burst(struck.x, struck.y, struck.z, Math.round(22 * power), 8 * power); } return; }
+    const spot = STRIKES[act].spot; if (spot) { f.root.localToWorld(struck.set(spot[0], 0, spot[1])); stage.crack(struck.x, struck.z, 3 * power); stage.dust(struck.x, struck.z, 2.6 * power); sparks.burst(struck.x, 0.1, struck.z, 60, 12); return; }
+    stage.crack(at.x + (act === 'blows' ? 0.1 : 0), at.z + 0.4, 3 * power); stage.dust(at.x, at.z, 3 * power); if (act !== 'ice') for (const b of by) { f.bones[b].getWorldPosition(struck); sparks.burst(struck.x, 0.1, struck.z, (36 * power) / by.length, 9 * Math.sqrt(power)); }
   }; stage.scene.add(f.root);
-  const valve: { is?: Valve } = {}; if (act === 'valve') void bring('valve').then((m) => { valve.is = new Valve(m); f.bones.chest.add(valve.is.root); });
+  const prop: { is?: Valve | Anchor | Ice } = {}; if (act === 'valve') void bring('valve').then((m) => { prop.is = new Valve(m); f.bones.chest.add(prop.is.root); }); if (act === 'anchor') void bring('anchor').then((m) => { prop.is = new Anchor(m); f.root.add(prop.is.root); }); if (act === 'ice') { prop.is = new Ice(); f.root.add(prop.is.root); }
   const tag = document.createElement('div'); tag.textContent = name; tag.style.cssText = `position:fixed;transform:translateX(-50%);font:400 clamp(14px,2vw,28px) var(--heavy);color:var(--bone)`; document.body.append(tag);
-  return { f, act, tag, valve, bulk: BULK[p.role], colour: CLUB_COLOURS[club.short as keyof typeof CLUB_COLOURS] };
+  return { f, act, tag, prop, bulk: BULK[p.role], colour: CLUB_COLOURS[club.short as keyof typeof CLUB_COLOURS] };
 });
 const at = new Vector3();
 /** One row on a wide window, two rows of three on a narrow one. Alone: the camera of a goal. */
 function place(): void {
   const c = stage.camera, narrow = innerWidth / innerHeight < 1.6, cols = narrow ? 3 : 6; c.aspect = innerWidth / innerHeight;
-  if (solo !== null) { c.position.set(4.2, 1.15, 6.1); c.lookAt(0, 1.55, 0); c.fov = 34; cast[0].f.root.rotation.y = Math.atan2(4.2, 6.1); }
+  if (solo !== null) { c.position.set(4.2, 1.15, 6.1); c.lookAt(0, 1.55, 0); /* As wide as in a match on a phone held upright. */ c.fov = Math.max(34, (2 * Math.atan(0.32 / c.aspect) * 180) / Math.PI); cast[0].f.root.rotation.y = Math.atan2(4.2, 6.1); }
   else {
     cast.forEach(({ f }, i) => f.root.position.set(((i % cols) - (cols - 1) / 2) * 3.7, 0, narrow ? (i < 3 ? -4 : 5) : 0));
     c.position.set(0, narrow ? 11 : 2.6, narrow ? 17 : 15.5); c.lookAt(0, narrow ? 1.2 : 1.3, narrow ? 1 : -1); c.fov = (2 * Math.atan((narrow ? 0.42 : 0.76) / c.aspect) * 180) / Math.PI;
@@ -52,11 +53,11 @@ let last = performance.now(), t = 0;
 function advance(dt: number): void {
   t += dt; if (t > LOOP) { t = 0; stage.clean(); sparks.clear(); spotlight.stop(); }
   contact.begin();
-  for (const { f, act, bulk, colour, valve } of cast) {
+  for (const { f, act, bulk, colour, prop } of cast) {
     const pose = t > LOOP - 0.5 ? 'run' : acclaimed(t * 60, 0, 0, f.cheering); if (pose === 'cheer' && !f.cheering && solo !== null) spotlight.start(colour, true, litFor(act));
-    f.update(dt, { pose, act }); valve.is?.update(dt, f.cheered, f); vent(f, act, dt, (x, y, z) => stage.smoke(x, y, z)); contact.add(f.root.position.x, 0, f.root.position.z, 0.95 * bulk);
+    f.update(dt, { pose, act }); prop.is?.update(dt, f.cheered, f); vent(f, act, dt, (x, y, z) => stage.smoke(x, y, z)); contact.add(f.root.position.x, 0, f.root.position.z, 0.95 * bulk);
   }
-  contact.end(); sparks.update(dt); const on = spotlight.update(dt, 0, 0); stage.dim(SPOT.dims * on); if (solo !== null) cast[0].f.rim(1 + 1.2 * on);
+  contact.end(); sparks.update(dt); const on = spotlight.update(dt, 0, 0); const night = solo === null ? 0 : dark(cast[0].act, cast[0].f.cheered); if (night) spotlight.shade(1 - night); stage.dim(Math.max(SPOT.dims * on, 0.985 * night)); if (solo !== null) cast[0].f.rim(1 + 1.2 * on + 4 * night);
   place(); stage.animate(dt);
 }
 let held = false;
