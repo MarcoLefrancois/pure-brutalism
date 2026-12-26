@@ -49,7 +49,7 @@ const PAINTED = new Set(['Kinetic Pauldrons']);
 const points = (l: Partial<Attributes>) => Object.entries(l).map(([k, v]) => `${k}\u00a0${v > 0 ? '+' : '−'}${Math.abs(v)}`).join(', ');
 /** The numbers that are not what they were. */
 type View = 'lost' | 'choose' | 'table' | 'calendar' | 'honours' | 'winter' | 'gala' | 'relief' | 'steel' | 'story' | 'case' | 'day' | 'marks' | 'bill' | 'locker' | 'terminal' | 'signed' | 'file';
-export interface Asks { tick(): void; press(): void; /** The cards of these men, open on one of them. */ cards(list: Shown[], at: number, against?: Member): void; changed(): void; play(): void; simulate(): void; /** The final I am not in, from the stand. */ watch(): void; /** On with what was asked for before the news. */ onward(): void; /** A new season, with this club. */ fresh(club: Club): void; /** The year after, with the same men. */ again(): void; honours(): Honour[]; /** Is there a season put aside that can be read? */ older(): boolean; resume(): void; /** The browser refused to keep what was just played. */ unkept(): boolean; /** The season in a file, by the name of it. */ save(): string; /** Another season, from a file. False when no window can open; `no` says why nothing was taken. */ open(no: (why: 'bad' | 'full') => void): boolean; /** The locker room of a single match, as it was before I touched it. */ anew(): Season; /** Back to the two clubs, ready for that match. */ dressed(): void; leave(): void }
+export interface Asks { tick(): void; press(): void; /** The cards of these men, open on one of them. */ cards(list: Shown[], at: number, against?: Member): void; changed(): void; play(): void; simulate(): void; /** My match with my bench and nobody on the stick, or the final I am not in, from the stand. */ watch(): void; /** On with what was asked for before the news. */ onward(): void; /** A new season, with this club. */ fresh(club: Club): void; /** The year after, with the same men. */ again(): void; honours(): Honour[]; /** Is there a season put aside that can be read? */ older(): boolean; resume(): void; /** The browser refused to keep what was just played. */ unkept(): boolean; /** The season in a file, by the name of it. */ save(): string; /** Another season, from a file. False when no window can open; `no` says why nothing was taken. */ open(no: (why: 'bad' | 'full') => void): boolean; /** The locker room of a single match, as it was before I touched it. */ anew(): Season; /** Back to the two clubs, ready for that match. */ dressed(): void; leave(): void }
 
 /** What the scout says of a boy, from the least to the most. He is not always right. */
 const SCOUT = ['A pair of hands, no more.', 'He will hold his place.', 'There is a player in there.', 'They already talk about him.'];
@@ -196,7 +196,7 @@ export class Table {
       next.firstElementChild!.append(tell);
       const hurt = out.filter((p) => !nine.includes(p.number)), worn = all.filter((p) => nine.includes(p.number) && (st[p.number] === 'light' || st[p.number] === 'forced') && !banned(s, this.me, p.name));
       if (this.told) {
-        const allInfo = el('div', '', 'all'); allInfo.append(this.scout(), news, ...(prey ? [el('p', `${prey.name} has been paid to carry off ${s.under!.bounty}.`, 'news dark')] : []), el('p', this.crowd(), 'news'), el('p', 'Simulated, nobody goes easy on you, whatever the difficulty.', 'news')); next.append(allInfo);
+        const allInfo = el('div', '', 'all'); allInfo.append(this.scout(), news, ...(prey ? [el('p', `${prey.name} has been paid to carry off ${s.under!.bounty}.`, 'news dark')] : []), el('p', this.crowd(), 'news'), el('p', 'Simulated or watched, nobody goes easy on you, whatever the difficulty.', 'news')); next.append(allInfo);
       } else {
         const names = (l: Member[]) => l.map((p) => p.name!), lastMen = s.day === 0 || isFinal(s) ? all.filter((p) => leaving(s, p) && !done.includes(p)) : [];
         const report: [string, string[]][] = [['OUT', names(hurt)], ['PLAYS HURT', names(worn)], ['SUSPENDED', names(all.filter((p) => banned(s, this.me, p.name)))], ['ON STIMS', names(all.filter((p) => numb(s, this.me, p.name)))], ['RETIRING', names([...done, ...lastMen])], ['SCAR', risen]];
@@ -207,7 +207,7 @@ export class Table {
       const locker = this.button('LOCKER ROOM', () => { this.leave(); this.stall = false; this.view = 'locker'; this.draw(); }), told: [string, string][] = [];
       if (s.under?.fresh) told.push(['Message waiting', 'purse dark']); if (worn.length) told.push([`${worn.length} playing hurt`, 'hurt']); if (isOpen(s)) told.push(['Transfers open', 'purse']);
       if (told.length) { const line = el('small', '', 'told'); told.forEach(([text, cls]) => line.append(el('span', text, cls))); locker.append(line); }
-      $('season-acts').append(back, this.dates(), this.twice('simulate', 'SIMULATE', this.on.simulate), locker, this.button('PLAY', this.on.play, 'btn-primary go'));
+      $('season-acts').append(back, this.dates(), this.twice('simulate', 'SIMULATE', this.on.simulate), this.button('WATCH', this.on.watch), locker, this.button('PLAY', this.on.play, 'btn-primary go'));
     } else $('season-acts').append(back, this.dates(), this.button('SEE THE RESULT', this.on.simulate), this.button('WATCH THE FINAL', this.on.watch, 'btn-primary go'));
   }
 

@@ -10,14 +10,20 @@ import { EMPTY, keeping, unkept, raging, dueling, momentOf, roomOf, gripOf, cann
 const len = (x: number, y: number) => Math.sqrt(x * x + y * y);
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 
-type Plan = Required<Omit<Style, 'trailing' | 'posts'>>;
+type Plan = Required<Omit<Style, 'trailing' | 'posts'>> & { /** Called back by the bench: behind the ball without it, and only the Strikers forward with it. */ fold: boolean };
 /** No style at all: every number leaves the shape exactly where it was. */
-const PLAIN: Plan = { pull: [0.55, 0.22], zone: false, gates: false, bank: false, strays: 0, line: 0, press: false, long: 0, once: 0 };
+const PLAIN: Plan = { pull: [0.55, 0.22], zone: false, gates: false, bank: false, strays: 0, line: 0, press: false, long: 0, once: 0, fold: false };
 /** One-timers: how often a club with a style goes for one when it is on, and the ticks its man takes to see the pass. */
 const WILL = 0.25, SEES = 6;
 const plans = new WeakMap<Squad, [level: Plan, behind: Plan]>();
+/** An order from the bench, over whatever the club does by itself. `line`: metres higher. `strays`: men on a loose ball. `behind`, `rest`: metres behind the ball, without it and with it. */
+const CALLED = { line: 3, strays: 3, behind: 3, rest: 4 };
 /** How this team plays right now. */
 function planOf(m: Match, team: 0 | 1): Plan {
+  const own = styleOf(m, team), order = m.orders?.[team]; if (!order) return own;
+  return order === 'press' ? { ...own, press: true, line: own.line + CALLED.line, strays: Math.max(own.strays, CALLED.strays) } : { ...own, press: true, fold: true };
+}
+function styleOf(m: Match, team: 0 | 1): Plan {
   const s = m.squads[team]; if (!s.style) return PLAIN; let l = plans.get(s);
   if (!l) { const { trailing, ...style } = s.style, level = { ...PLAIN, once: WILL, ...style }; plans.set(s, (l = [level, { ...level, ...trailing }])); }
   return l[m.score[team] < m.score[1 - team] ? 1 : 0];
@@ -301,6 +307,7 @@ function shape(m: Match, p: Player, v: View): Input {
       x = (worst.x + (v.carrier.x - worst.x) * lane) * v.dir; x += (-ARENA.halfX - x) * gx; y = worst.y + (v.carrier.y - worst.y) * lane - worst.y * gx;
     }
   }
+  if (v.plan.fold && (!v.ours || p.role !== 'Striker')) x = Math.min(x, bx - (v.ours ? CALLED.rest : CALLED.behind));
   x = clamp(x, -25, 25); y = clamp(y, -15.5, 15.5);
   const far = len(x * v.dir - p.x, y - p.y);
   if (v.plan.gates && far > 4 && x * v.dir * p.x < 0) { const way = p.x < 0 ? 1 : -1, g = gateFor(m, p, way, GATE.reach); if (g) return go(m, p, way * 2, g.y, far > 6); }
