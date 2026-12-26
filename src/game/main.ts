@@ -8,7 +8,7 @@ import './locker.css'; import './season.css'; import './evening.css'; import './
 import './inspection.css';
 import './news.css';
 import './walkin.css';
-import { flip, layersOf, Music, songOf } from './music';
+import { flip, layersOf, Music, songOf, walkOf } from './music';
 import { KEPT as HEARD_NOW, TRYING, trying, type Trying } from './kept';
 import { atGoal } from './throwing';
 import { WALK, WALK_LASTS, arrow, beatAt, billing, headline, placeOf, recordOf, shotAt, stanceOf, type Words } from './walkin';
@@ -173,7 +173,7 @@ const gather = () => {
 let arrival = 0; /** What the announcer opens with, on an evening that counts: the teams walk in one after the other. */ let grand: Words | undefined;
 /** The hammer of the Anvil Dome falls on every tenth second. */
 const BEAT = 10;
-const host = () => { const [a, b] = drill >= 0 || secret ? ['BOILERMEN' as House] : season && !over(season) ? today(season)[0].map((c) => CLUBS[c].short as House) : [houseOf(PLAYABLE[pair[0]].short).club]; stage.host(a, season && isFinal(season) ? b : undefined); sound.place(a); };
+let hall: string = 'BOILERMEN'; const host = () => { const [a, b] = drill >= 0 || secret ? ['BOILERMEN' as House] : season && !over(season) ? today(season)[0].map((c) => CLUBS[c].short as House) : [houseOf(PLAYABLE[pair[0]].short).club]; stage.host(a, season && isFinal(season) ? b : undefined); sound.place(a); hall = a; };
 gather(); match.players.forEach((p) => figures.push(cast.get(keyOf(p))!));
 
 /** Puts the right body in each place after a substitution or a new match. */
@@ -605,7 +605,7 @@ const BEHIND = 32, listed = () => (screens.staged ? screens.now !== 'rival' : pa
 function frame(t: number): void {
   requestAnimationFrame(frame); pacer.beat(t - shown0); shown0 = t;
   // A list answers at every refresh, image or not: a press between two images would be lost.
-  music.pause(paused); if (screens.now === 'match') { music.mix(layersOf(match, tuning.goalPoints)); music.follow(match.phase); } menuPad(t); if (stage.busy || (listed() && t - last < BEHIND)) return;
+  music.pause(paused); if (screens.now === 'match') { music.walk(arrival, paused || changes.on || stage.lost); music.mix(layersOf(match, tuning.goalPoints)); music.follow(match.phase); } menuPad(t); if (stage.busy || (listed() && t - last < BEHIND)) return;
   const ms = last ? t - last : 16.7, dt = Math.min(ms / 1000, 0.1); last = t;
   if (meter.frame(t, ms)) $('fps').textContent = `${meter.fps} fps · worst ${meter.worstMs} ms`;
   $('lost').hidden = !stage.lost;
@@ -715,7 +715,7 @@ function open(to: Screen, watch = false, lessonAt = -1): void {
   // The giant board behind him is only written while a match is drawn: it would still name the clubs of the last one.
   if (to === 'rival') { board(); faced = performance.now(); screens.face = match.players.findIndex((p) => p.team === 1 && p.number === match.grudge?.number); sound.land(1.6, 1); }
   if (to === 'match' && match.mood) { const { breath, risk, team = 0 } = match.mood; if (breath > 1) { stage.crowd.excite(2.2); sound.packed(); } if (risk) say('RIVALRY NIGHT', breath > 1 ? `The crowd carries ${match.squads[team].short}` : 'Men break more easily'); else say('FULL HOUSE', `The crowd carries ${match.squads[team].short}`, team); }
-  if (to !== 'match') { unhail(); sparks.clear(); contact.begin(); contact.end(); ball.visible = true; } screens.go(to); sound.doors(to === 'match'); music.play(to === 'title' ? 'title' : to === 'match' ? anthem() : undefined); document.body.classList.toggle('demo', demo); controls.drop(); seat(); if (to === 'season') { if (inside) desk.dress(locker!, pair[1] as Club); else if (season) desk.show(season); else if (shelf.read()) desk.lost(); else desk.choose(); } if (to === 'tale') tale.show(feud(season!)!); if (to === 'title') { stageTitle(); menu.arm(); void news.check(); } if (to === 'lineup') versus.show(pair, watch); if (to === 'log') book.show();
+  if (to !== 'match') { unhail(); sparks.clear(); contact.begin(); contact.end(); ball.visible = true; } screens.go(to); sound.doors(to === 'match'); music.play(to === 'title' ? 'title' : to === 'match' ? anthem() : undefined, 1, arrival > 0 ? walkOf(hall, !!match.golden) : undefined); if (to !== 'match') music.stock(); document.body.classList.toggle('demo', demo); controls.drop(); seat(); if (to === 'season') { if (inside) desk.dress(locker!, pair[1] as Club); else if (season) desk.show(season); else if (shelf.read()) desk.lost(); else desk.choose(); } if (to === 'tale') tale.show(feud(season!)!); if (to === 'title') { stageTitle(); menu.arm(); void news.check(); } if (to === 'lineup') versus.show(pair, watch); if (to === 'log') book.show();
 }
 /** How fast the match is fed. The rules see the same ticks at every speed, so nothing in the balance moves; only the time to read and react does. */
 const SPEEDS = [{ name: 'Slow', rate: 0.8 }, { name: 'Medium', rate: 0.9 }, { name: 'Fast', rate: 1 }] as const;

@@ -2,13 +2,14 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { moodOf } from '../src/core/story';
-import { DIP, FADE, flip, layersOf, Music, seam, SONGS, songOf, stillOf } from '../src/game/music';
+import { WALK_LASTS } from '../src/game/walkin';
+import { DIP, DRIFT, FADE, flip, layersOf, Music, seam, SONGS, songOf, stillOf, walkOf, WALKS } from '../src/game/music';
 
-const DIR = 'public/music/', files = Object.values(SONGS).flatMap((s) => [...s.files] as string[]);
+const DIR = 'public/music/', files = [...Object.values(SONGS).flatMap((s) => [...s.files] as string[]), ...Object.values(WALKS).map((w) => w.file)];
 type Gain = { gain: Record<'setTargetAtTime' | 'setValueAtTime' | 'linearRampToValueAtTime' | 'cancelScheduledValues', ReturnType<typeof vi.fn>> & { value: number }; connect: unknown };
 /** A room without a loudspeaker. The first gain is the way out, the second dips under the blows, then one for each song that starts and one for each of its layers. */
 const room = (fetches: (url: string) => Promise<unknown> = async () => ({ ok: true, arrayBuffer: async () => new ArrayBuffer(0) })) => {
-  const sources: { start: ReturnType<typeof vi.fn>; stop: ReturnType<typeof vi.fn>; loopStart: number; loopEnd: number }[] = [], gains: Gain[] = [], asked: string[] = [];
+  const sources: { start: ReturnType<typeof vi.fn>; stop: ReturnType<typeof vi.fn>; loop?: boolean; loopStart: number; loopEnd: number }[] = [], gains: Gain[] = [], asked: string[] = [];
   vi.stubGlobal('fetch', (url: string) => { asked.push(url.split('/').pop()!); return fetches(url); });
   const ctx = { currentTime: 0, destination: {}, decodeAudioData: async () => ({ sampleRate: 48000, numberOfChannels: 0 }), createGain: () => { const g = { gain: { value: 1, setTargetAtTime: vi.fn(), setValueAtTime: vi.fn(), linearRampToValueAtTime: vi.fn(), cancelScheduledValues: vi.fn() }, connect: (n: unknown) => n }; gains.push(g); return g; },
     createBufferSource: () => { const s = { start: vi.fn(), stop: vi.fn(), connect: (n: unknown) => n, loopStart: 0, loopEnd: 0 }; sources.push(s); return s; } };
@@ -81,4 +82,52 @@ describe('the music of the game', () => {
   it('fetches nothing at volume 0', async () => { const { asked, m } = room(); m.setVolume(0); m.play('title'); m.play('match'); await tick(); expect(asked).toEqual([]); });
   it('plays nothing if the player has left before the song is in', async () => { const { sources, m } = room(); m.play('title'); m.play(undefined); await tick(); expect(sources).toHaveLength(0); });
   it('goes on without a word when the file is missing, and does not ask again and again', async () => { const { sources, asked, m } = room(async () => { throw new Error('offline'); }); m.play('match'); await tick(); await tick(); expect(sources).toHaveLength(0); expect(asked).toHaveLength(SONGS.match.files.length); });
+});
+
+describe('the song the teams walk in on', () => {
+  /** Two images in a row, at the same second. */
+  const flow = (m: Music, left: number) => { m.walk(left, false); m.walk(left, false); };
+  /** A match opened on a walk-in, its song and its entrance both loaded. */
+  const evening = async (lasts = WALK_LASTS) => { const r = room(); r.m.stock(); await tick(); r.m.play('match', 1, 'whistle'); await tick(); await tick(); flow(r.m, lasts); return r; };
+  it('is The Iron Boiler in New Sheffield, No Whistle in every other hall, and nothing yet in the final', () => {
+    expect([walkOf('BOILERMEN', false), walkOf('ANVIL', false), walkOf('CINDERFALL', false), walkOf('BOILERMEN', true), walkOf('ANVIL', true)]).toEqual(['boiler', 'whistle', 'whistle', undefined, undefined]);
+  });
+  it('has room in its file for the longest walk-in', () => { for (const w of Object.values(WALKS)) expect(w.blow).toBeGreaterThan(WALK_LASTS); });
+  it('starts as long before the blow as the picture has left, and holds the song of the match back', async () => {
+    for (const lasts of [WALK_LASTS, 2.6]) { const { sources } = await evening(lasts); expect(sources).toHaveLength(1); expect(sources[0].loop).toBeFalsy(); const [, from, length] = sources[0].start.mock.calls[0]; expect(from).toBeCloseTo(WALKS.whistle.blow - lasts, 6); expect(length).toBeCloseTo(lasts, 6); }
+  });
+  it('waits for a picture that flows: the first image of a match freezes for half a second, and the song would stammer', async () => {
+    const { ctx, sources, m } = room(); m.stock(); await tick(); m.play('match', 1, 'whistle'); await tick(); await tick(); m.walk(2.6, false); ctx.currentTime = 0.45; m.walk(2.5, false); expect(sources).toHaveLength(0);
+    ctx.currentTime = 0.47; m.walk(2.48, false); expect(sources).toHaveLength(1); expect(sources[0].start.mock.calls[0][1]).toBeCloseTo(WALKS.whistle.blow - 2.48, 6);
+  });
+  it('strikes when the picture gets there, with every layer of the match on the blow', async () => {
+    const { ctx, sources, m } = await evening(); ctx.currentTime = 9.2; m.walk(0, false); expect(sources).toHaveLength(5); expect(sources[0].stop).toHaveBeenCalled();
+    expect(sources[1].start.mock.calls[0][1]).toBe(WALKS.whistle.blow); for (const s of sources.slice(2)) { expect(s.start.mock.calls[0][0]).toBe(sources[1].start.mock.calls[0][0]); expect(s.start.mock.calls[0][1]).toBe(SONGS.match.from); }
+    m.walk(0, false); expect(sources).toHaveLength(5);
+  });
+  it('is left alone while sound and picture agree, and put right when they part', async () => {
+    const { ctx, sources, m } = await evening(); ctx.currentTime = 4; flow(m, WALK_LASTS - 4 + DRIFT * 0.8); expect(sources).toHaveLength(1);
+    flow(m, WALK_LASTS - 4 + DRIFT * 1.5); expect(sources).toHaveLength(2); expect(sources[0].stop).toHaveBeenCalled(); expect(sources[1].start.mock.calls[0][1]).toBeCloseTo(WALKS.whistle.blow - (WALK_LASTS - 4 + DRIFT * 1.5), 6);
+  });
+  it('jumps ahead with a picture that is cut short', async () => { const { ctx, sources, m } = await evening(); ctx.currentTime = 1; flow(m, 0.48); expect(sources).toHaveLength(2); expect(sources[1].start.mock.calls[0][1]).toBeCloseTo(WALKS.whistle.blow - 0.48, 6); });
+  it('stops in a pause and goes on from the same place', async () => {
+    const { ctx, sources, m } = await evening(); ctx.currentTime = 3; m.walk(6.2, true); m.walk(6.2, true); expect(sources).toHaveLength(1); expect(sources[0].stop).toHaveBeenCalledTimes(1);
+    ctx.currentTime = 60; flow(m, 6.2); expect(sources).toHaveLength(2); expect(sources[1].start.mock.calls[0][1]).toBeCloseTo(WALKS.whistle.blow - 6.2, 6);
+  });
+  it('leaves with a match that is left, or played over, before the blow', async () => {
+    const { sources, m } = await evening(); m.play(undefined); expect(sources[0].stop).toHaveBeenCalled(); m.walk(0, false); await tick(); expect(sources).toHaveLength(1);
+    const b = await evening(); b.m.play('match'); await tick(); expect(b.sources).toHaveLength(4); expect(b.sources[0].stop).toHaveBeenCalled(); b.m.walk(0, false); expect(b.sources).toHaveLength(4);
+  });
+  it('gives way to the song of the match, as before, when its file is missing or not in yet', async () => {
+    const a = room(async (url) => ({ ok: !url.includes('walk-in'), arrayBuffer: async () => new ArrayBuffer(0) })); a.m.stock(); await tick(); a.m.play('match', 1, 'whistle'); await tick(); expect(a.sources).toHaveLength(3); a.m.walk(5, false); a.m.walk(0, false); expect(a.sources).toHaveLength(3);
+    const b = room(); b.m.play('match', 1, 'whistle'); await tick(); expect(b.sources).toHaveLength(3);
+  });
+  it('strikes even if the song of the match is late, which then comes in by itself', async () => {
+    let let_in = (_: unknown) => {}; const wait = new Promise((r) => { let_in = r; }), { sources, m } = room(async (url) => { if (url.includes('gridlock')) await wait; return { ok: true, arrayBuffer: async () => new ArrayBuffer(0) }; });
+    m.stock(); await tick(); m.play('match', 1, 'whistle'); await tick(); flow(m, 2.6); m.walk(0, false); expect(sources).toHaveLength(2); let_in(0); await tick(); await tick(); expect(sources).toHaveLength(5);
+  });
+  it('fetches its files once, and none at volume 0', async () => {
+    const { asked, m } = room(); m.setVolume(0); m.stock(); await tick(); expect(asked).toEqual([]); m.setVolume(0.6); m.stock(); m.stock(); await tick(); m.stock(); await tick(); expect(asked.sort()).toEqual(Object.values(WALKS).map((w) => w.file).sort());
+  });
+  it('falls silent when the music is turned off on the way in', async () => { const { sources, m } = await evening(); m.setVolume(0); m.walk(5, false); expect(sources[0].stop).toHaveBeenCalled(); m.walk(0, false); expect(sources).toHaveLength(1); });
 });
