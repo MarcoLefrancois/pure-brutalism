@@ -8,7 +8,6 @@ import './locker.css'; import './season.css'; import './evening.css';
 import './inspection.css';
 import './news.css';
 import './walkin.css';
-import { rolling } from './rolling';
 import { flip, layersOf, Music, songOf } from './music';
 import { KEPT as HEARD_NOW, TRYING, trying, type Trying } from './kept';
 import { atGoal } from './throwing';
@@ -323,9 +322,8 @@ function onEvent(e: GameEvent): void {
     }
     case 'call': if (e.by === match.active) controls.rumble(0.1, 0.4, 60); break;
     case 'pickup': firstTime = -1; sound.pickup(Math.min(1, e.speed / 34), nearby(match.ball.x, match.ball.y)); break;
-    case 'lunge': sound.lunge(); break;
     case 'drop':
-      if (e.move === 'swing') { sound.lunge(); reach[e.by] = 0.3; break; }
+      if (e.move === 'swing') { reach[e.by] = 0.3; break; }
       if (match.active >= 0) { const off = match.drop?.press[0]; word = school ? taught(fate(e, off), off) : fate(e, off); wordLeft = 1; }
       if (e.move === 'won') { const own = e.by === match.active; sound.shot(); debris.burst(match.ball.x, match.ball.z, match.ball.y, 18, 6, SIDES[e.team], 0.12); trauma = Math.min(1, trauma + 0.2); stage.crowd.excite(0.25); if (own) controls.rumble(0.4, 0.7, 110); }
       break;
@@ -413,7 +411,6 @@ function draw(dt: number, a: number, pace = 1): void {
   carry.off.copy(carry.slack); if (owner) carry.off.addScaledVector(figures[owner.id].cradle(carry.at, under, tilt).sub(truth), carry.hold);
   // The goal is scored: the ball has nothing more to say until the next kickoff.
   const shut = match.phase === 'goal'; ball.visible = !shut; ball.position.copy(truth).add(carry.off); steel.update(!!owner || shut, match.ball.z, fdt);
-  sound.roll(!frozen && !paused && !owner && match.phase === 'play' ? rolling(Math.hypot(match.ball.vx, match.ball.vy), match.ball.z) * nearby(match.ball.x, match.ball.y) : 0);
   if (!frozen && !shut) { past.unshift(ball.position.clone()); past.length = Math.min(past.length, TRAIL); }
   for (let i = 0; i < TRAIL; i++) {
     const q = past[i]; dummy.position.copy(q ?? ball.position); dummy.scale.setScalar(match.ball.owner < 0 && q ? 1 - i / TRAIL : 0);
