@@ -422,13 +422,14 @@ function draw(dt: number, a: number, pace = 1): void {
     const f = figures[i], q = prev.p[i], r = now.p[i];
     f.root.position.set(q.x + (r.x - q.x) * a, q.lift + (r.lift - q.lift) * a, q.y + (r.y - q.y) * a);
     const l = p.mode === 'down' ? undefined : linkOf(match, i); hurled[i] = Math.max(0, hurled[i] - fdt); reach[i] = Math.max(0, reach[i] - fdt); thrown[i] = Math.max(0, thrown[i] - fdt); throwing[i] = Math.max(0, throwing[i] - fdt); const cock = winding(i);
-    if (p.mode === 'slide' && Math.random() < fdt * 50) debris.burst(p.x - p.fx * 0.3, 0.08, p.y - p.fy * 0.3, 3, 2.5, COLORS.amber, 0.07, p.vx * 0.25, p.vy * 0.25);
-    const stance: Pose | undefined = p.mode === 'air' ? 'air' : hurled[i] > 0 && p.mode !== 'down' ? 'hurl' : l?.kind === TRAP ? 'wall' : l?.kind === SLINGSHOT && l.at === i && !l.step ? 'grip' : p.mode === 'free' && thrown[i] > 0 ? 'throw' : cock ? 'cock' : p.mode === 'free' && throwing[i] > 0 && match.ball.owner !== i ? 'release' : p.mode === 'free' && reach[i] > 0 ? 'punch' : undefined;
+    /* The scene of the win stops the rules: whoever was in the air or on a slide is back on his feet. */ const landed = feted && (p.mode === 'air' || p.mode === 'slide');
+    if (p.mode === 'slide' && !landed && Math.random() < fdt * 50) debris.burst(p.x - p.fx * 0.3, 0.08, p.y - p.fy * 0.3, 3, 2.5, COLORS.amber, 0.07, p.vx * 0.25, p.vy * 0.25);
+    const stance: Pose | undefined = landed ? 'run' : p.mode === 'air' ? 'air' : hurled[i] > 0 && p.mode !== 'down' ? 'hurl' : l?.kind === TRAP ? 'wall' : l?.kind === SLINGSHOT && l.at === i && !l.step ? 'grip' : p.mode === 'free' && thrown[i] > 0 ? 'throw' : cock ? 'cock' : p.mode === 'free' && throwing[i] > 0 && match.ball.owner !== i ? 'release' : p.mode === 'free' && reach[i] > 0 ? 'punch' : undefined;
     moves.pass(i, p.mode, fdt); const took = moves.taken(i), gave = moves.given(i); if (took && took.walled >= 0) { const [x, z] = moves.shown(i, f.root.position.x, f.root.position.z); f.root.position.x = x; f.root.position.z = z; }
     const smother = keeping(match, p) && (p.mode === 'slide' || (p.mode === 'recover' && match.ball.owner === i));
     const gone = since >= 0 && i === match.hurt; if (gone && since > GRAB) { f.root.position.y = lifted(since); f.root.rotation.z = Math.sin((since - GRAB) * 3.2) * 0.09 * Math.exp(-(since - GRAB) * 0.4); }
     const want = Math.atan2(p.fx, p.fy), d = Math.atan2(Math.sin(want - f.root.rotation.y), Math.cos(want - f.root.rotation.y));
-    const hero = match.phase === 'goal' ? i === scorer : feted && i === champ; if (hero && feted) f.root.position.y = 0;
+    const hero = match.phase === 'goal' ? i === scorer : feted && i === champ; if (landed || (hero && feted)) f.root.position.y = 0;
     if (!hero) f.root.rotation.y += d * (1 - Math.exp(-fdt * 17 / p.mass));
     const speed = Math.hypot(p.vx, p.vy), bow = hero ? acclaimed(feted ? GOAL_TICKS : GOAL_TICKS - match.timer, speed, f.root.position.y, f.cheering) : undefined, still = bow === 'cheer'; if (still && !f.cheering) hail(f, p.team);
     const pose: Pose = bow ? bow : smother ? 'dive' : gone ? (since > GRAB ? 'hung' : 'down') : stance ? stance : (match.phase === 'goal' || feted) && beaten >= 0 && p.team !== beaten && p.mode === 'free' && (feted || Math.hypot(p.vx, p.vy) < 0.6) ? 'fists' : p.mode === 'free' || p.mode === 'air' ? (match.brains[i].windup > 0 || (match.ball.once !== undefined && match.ball.to === i) ? 'windup' : 'run') : gave && gave.move !== 'crush' ? 'finish' : p.mode;
