@@ -6,6 +6,10 @@ What a player can notice, the newest version first. The game reads this file: WH
 - Five lines at most per version, 110 characters at most per line, so that a version fits on a phone.
 - Versions up to 0.4.5 were numbered afterwards, on 2026-12-23: several publications of the same hours share one.
 
+## 0.6.53 · 2026-12-26 · No Freeze
+- On a phone, the match no longer stops for a second when the game lowers its picture quality.
+- A computer player held in a corner gives the ball up sooner, instead of standing there with it.
+
 ## 0.6.52 · 2026-12-26 · New Rooms
 - LOCKER ROOM, MARKET and TERMINAL are redrawn: what waits before the match comes first, with its button.
 - Every man has an Overall out of 99. Pick him to see his numbers, his implants and what each is worth.
