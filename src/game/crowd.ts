@@ -1,23 +1,26 @@
 import * as THREE from 'three';
+import { TV } from './device';
 import { HOUSES, type House } from './houses';
 import { block, part, toon, weld } from './look';
 
 /** The crowd of The Iron Boiler: a few bodies, hundreds of seats, moved on the graphics chip. */
 const SKIN = [0x6e5040, 0x4a3024, 0x7c604c, 0x36231a];
 const COATS = [0x1c252b, 0x261f1c, 0x171e24, 0x302620, 0x1a2327, 0x382d23, 0x212026];
+/** Sides of each part of a fan. The crowd was a third of all the triangles a television had to draw. */
+const sides = (n: number): number => (TV ? 4 : n);
 function fan(kind: number, scarf: number, cap: number): THREE.BufferGeometry {
   const skin = SKIN[kind % 4], up = kind % 2 === 1, out: THREE.BufferGeometry[] = [];
   // glow = 1 marks the clothes, which take the colour of the seat.
   const add = (g: THREE.BufferGeometry, x: number, y: number, z: number, color: number, tint = 0, rot?: [number, number, number]) => out.push(part(g, { at: [x, y, z], color, glow: tint, rot }));
-  add(block(0.34, 0.52, 0.24, 2.8, 0.14, 8), 0, 0.95, 0, 0xffffff, 1); add(block(0.17, 0.2, 0.18, 2.4, 0, 7), 0, 1.68, 0, skin);
-  add(block(0.2, 0.06, 0.2, 3, 0, 7), 0, 1.47, 0, kind % 3 ? scarf : 0x57544c);
-  if (kind === 0) add(block(0.19, 0.1, 0.2, 2.6, 0, 7), 0, 1.82, -0.01, 0x1c1c1f);
-  if (kind === 1) { add(block(0.2, 0.09, 0.2, 3, 0, 7), 0, 1.83, 0, 0x5c4722); add(block(0.2, 0.02, 0.26, 3, 0, 7), 0, 1.77, 0.05, 0x5c4722); }
-  if (kind === 2) add(block(0.185, 0.12, 0.19, 2.4, 0, 7), 0, 1.81, -0.02, cap);
-  if (kind === 3) add(block(0.19, 0.16, 0.18, 2.2, 0, 7), 0, 1.76, -0.05, 0x2a1a12);
+  add(block(0.34, 0.52, 0.24, 2.8, 0.14, sides(8)), 0, 0.95, 0, 0xffffff, 1); add(block(0.17, 0.2, 0.18, 2.4, 0, sides(7)), 0, 1.68, 0, skin);
+  add(block(0.2, 0.06, 0.2, 3, 0, sides(7)), 0, 1.47, 0, kind % 3 ? scarf : 0x57544c);
+  if (kind === 0) add(block(0.19, 0.1, 0.2, 2.6, 0, sides(7)), 0, 1.82, -0.01, 0x1c1c1f);
+  if (kind === 1) { add(block(0.2, 0.09, 0.2, 3, 0, sides(7)), 0, 1.83, 0, 0x5c4722); add(block(0.2, 0.02, 0.26, 3, 0, sides(7)), 0, 1.77, 0.05, 0x5c4722); }
+  if (kind === 2) add(block(0.185, 0.12, 0.19, 2.4, 0, sides(7)), 0, 1.81, -0.02, cap);
+  if (kind === 3) add(block(0.19, 0.16, 0.18, 2.2, 0, sides(7)), 0, 1.76, -0.05, 0x2a1a12);
   for (const s of [1, -1]) {
-    if (up) { add(block(0.1, 0.34, 0.1, 2.4, 0, 6), 0.42 * s, 1.68, 0.04, 0xffffff, 1, [0, 0, -0.22 * s]); add(block(0.09, 0.1, 0.09, 2.2, 0, 6), 0.5 * s, 2.05, 0.05, skin); }
-    else { add(block(0.1, 0.34, 0.1, 2.4, 0, 6), 0.38 * s, 1.05, 0.12, 0xffffff, 1, [-0.5, 0, 0.1 * s]); add(block(0.09, 0.09, 0.09, 2.2, 0, 6), 0.28 * s, 0.82, 0.36, skin); }
+    if (up) { add(block(0.1, 0.34, 0.1, 2.4, 0, sides(6)), 0.42 * s, 1.68, 0.04, 0xffffff, 1, [0, 0, -0.22 * s]); add(block(0.09, 0.1, 0.09, 2.2, 0, sides(6)), 0.5 * s, 2.05, 0.05, skin); }
+    else { add(block(0.1, 0.34, 0.1, 2.4, 0, sides(6)), 0.38 * s, 1.05, 0.12, 0xffffff, 1, [-0.5, 0, 0.1 * s]); add(block(0.09, 0.09, 0.09, 2.2, 0, sides(6)), 0.28 * s, 0.82, 0.36, skin); }
   }
   return weld(out);
 }
@@ -57,6 +60,8 @@ export class Crowd {
       seats.forEach(({ i, x }, n) => { const h = against && x > 0 ? against : home; mesh.setColorAt(n, c.setHex(rnd(i, 8) < (against ? 0.5 : h.share) ? h.coat : COATS[Math.floor(rnd(i, 9) * COATS.length)])); }); mesh.instanceColor!.needsUpdate = true;
     }
   }
+  /** The far stand, seen from above, is a dark edge: a television leaves it out. */
+  set shown(on: boolean) { for (const { mesh } of this.blocks) mesh.visible = on; }
   /** 0 = waiting, 1 = on its feet. */
   excite(level: number): void { this.want = Math.max(this.want, level); }
   get mood(): number { return this.want; }

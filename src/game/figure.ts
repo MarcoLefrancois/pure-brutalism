@@ -4,10 +4,11 @@ import { ANKLE, AT, BONES, HIP_X, HIP_Y, PARENT, SHIN, THIGH, buildBody, lengthe
 import { STRIKES, celebrate, type Celebration } from './celebrate';
 import { badgeOf } from './crest';
 import { HEAVY, PLAIN } from './lettering';
-import { detail } from './look';
+import { detail, UNSEEN } from './look';
 import { LOOK } from './look-config';
 import { THROW, cocked, released, type Throw } from './gestures';
 import { outline, playerPaint, wearPainting, type Paint } from './player-paint';
+import { TV } from './device';
 import { arrival, isSculpted, legsOf } from './sculpt';
 import { given, taken, type Move } from './wrestle';
 
@@ -32,7 +33,6 @@ const cache = new Map<string, { geometry: THREE.BufferGeometry; shade: THREE.Buf
 /** Top of the helmet on the first skeleton. */
 const TALL = 2.12;
 /** Drawn only into the shadow map. */
-const UNSEEN = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false });
 const light = (look: Look) => { detail.value = 0.45; const g = buildBody(look); detail.value = 1; return g; };
 export type Pose = 'run' | 'tackle' | 'down' | 'windup' | 'recover' | 'dive' | 'proud' | 'fists' | 'folded' | 'ball' | 'cheer' | 'hung' | 'air' | 'grip' | 'hurl' | 'wall' | 'slide' | 'throw' | 'punch' | 'cock' | 'release' | 'finish';
 export interface Motion {
@@ -130,14 +130,15 @@ export class Figure {
     this.line = new THREE.SkinnedMesh(mesh.geometry, outline); this.line.frustumCulled = false; this.line.bind(skeleton, mesh.bindMatrix);
     const shade = new THREE.SkinnedMesh(mesh.geometry, UNSEEN); shade.castShadow = true; shade.frustumCulled = false; shade.bind(skeleton, mesh.bindMatrix);
     mesh.visible = this.line.visible = shade.visible = false;
-    const put = (g: THREE.BufferGeometry, rough: THREE.BufferGeometry, map: THREE.Texture) => { this.bare = false; mesh.visible = this.line.visible = shade.visible = true; mesh.geometry = this.line.geometry = g; this.draw = drawIn(g, lift); this.shoulder('L'); this.shoulder('R'); shade.geometry = rough; this.material.map = map; this.material.needsUpdate = true; };
+    // A television draws the body made for the shadow: a fifth of the triangles, seen from the couch.
+    const put = (full: THREE.BufferGeometry, rough: THREE.BufferGeometry, map: THREE.Texture) => { const g = TV ? rough : full; this.bare = false; mesh.visible = this.line.visible = shade.visible = true; mesh.geometry = this.line.geometry = g; this.draw = drawIn(g, lift); this.shoulder('L'); this.shoulder('R'); shade.geometry = rough; this.material.map = map; this.material.needsUpdate = true; };
     this.make = () => {
       const key = `${look.role}|${look.number}|${look.kit.main}|${look.name ?? ''}|${legs}`; let c = cache.get(key);
       if (!c) cache.set(key, (c = { geometry: lengthen(buildBody(look), legs), shade: lengthen(light(look), legs), map: plate(look.number, look.kit, look.name) })); put(c.geometry, c.shade, c.map);
     };
     // The painting already holds its shadows: the lamps only tint it.
     if (!isSculpted(look.paint ?? look.name)) this.make(); else void arrival(look.paint ?? look.name).then((s) => { if (!s) { this.cover(); return; } put(s.geometry, s.shade, s.map); wearPainting(this.material, this.paint); });
-    this.skin.add(mesh, this.line, shade); this.root.add(this.skin);
+    this.skin.add(mesh, shade); /* The black line draws every man a second time: too dear for a television. */ if (!TV) this.skin.add(this.line); this.root.add(this.skin);
     // Longer legs do not make a taller man: he keeps his height, and the rest of him comes down a little.
     const size = (1.45 * TALL) / (TALL + lift); this.scale = size * (1 + (bulk - 1) * 0.6);
     this.root.scale.set(size * bulk, this.scale, size * bulk);

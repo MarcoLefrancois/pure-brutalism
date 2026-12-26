@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import type { Plugin } from 'vite';
 import { defineConfig } from 'vitest/config';
@@ -23,9 +23,11 @@ const verdicts: Plugin = {
     });
   },
 };
+/** The pictures of the flat versions weigh 65 MB and only their own apps draw them (`vite.retro.config.ts`): the site and the full apps go without. */
+let out = 'dist'; const flat: Plugin = { name: 'flat', apply: 'build', configResolved(c) { out = resolve(c.root, c.build.outDir); }, closeBundle() { for (const d of ['retro', 'retro16']) rmSync(resolve(out, d), { recursive: true, force: true }); } };
 // Only the game is built. The other pages (bench, sounds, sheet, celebrations) run from the dev server.
 export default defineConfig({
-  base: './', plugins: [verdicts], define: { __BUILD__: JSON.stringify(build) },
+  base: './', plugins: [verdicts, flat], define: { __BUILD__: JSON.stringify(build) },
   // Some rules are proved on whole matches: on a busy machine they need more than the usual five seconds.
   // One style sheet is read by a test (tests/compass.test.ts): without this it would come empty.
   test: { testTimeout: 60_000, css: { include: [/season\.css/] } },

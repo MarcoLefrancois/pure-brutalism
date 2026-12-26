@@ -1,11 +1,12 @@
 import * as THREE from 'three';
+import { LIGHT } from './device';
 
 /** A figure sculpted from its painting (tools/sculpt). It stands in the same skeleton as the others. */
 interface Body { geometry: THREE.BufferGeometry; /** A rougher one, enough for a shadow. */ shade: THREE.BufferGeometry }
 export interface Sculpt extends Body { map: THREE.Texture }
 const base = import.meta.env.BASE_URL;
-/** A phone gets smaller paintings: the full ones would fill its memory. */
-const small = matchMedia('(pointer: coarse)').matches ? '.s' : '';
+/** A phone or a television gets smaller paintings: the full ones would fill its memory. */
+const small = LIGHT ? '.s' : '';
 async function paint(name: string): Promise<THREE.Texture> { const map = await new THREE.TextureLoader().loadAsync(`${base}sculpt/${name}${small}.webp`); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 8; return map; }
 async function body(name: string): Promise<Body> {
   const bin = await fetch(`${base}sculpt/${name}.bin`).then((r) => { if (!r.ok || !r.body) throw new Error(`${name}: ${r.status}`); return new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(); });
