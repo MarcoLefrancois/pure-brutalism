@@ -391,7 +391,7 @@ function draw(dt: number, a: number, pace = 1): void {
     trails.follow(i, f.root.position.x, f.root.position.z, match.phase === 'play' && p.mode === 'free' && dashOf(match, p) > 1 ? dashing[i] : 0, SIDES[p.team], fdt);
     // The pack lights up in its colour, twice, in time with the stand.
     hurt[i] = Math.max(0, hurt[i] - (pace < 1 ? dt : fdt) * 7); wake[i] = Math.max(0, wake[i] - fdt / 1.7); const beat = wake[i] * Math.abs(Math.cos((1 - wake[i]) * Math.PI * 2)) * 0.36;
-    if (hurt[i] >= beat) f.material.emissive.setRGB(1, 0.85, 0.6); else f.material.emissive.setHex(SIDES[p.team]); f.material.emissiveIntensity = Math.max(hurt[i], beat);
+    f.hit(hurt[i]); f.pulse(SIDES[p.team], beat);
   });
   if (match.ball.owner >= 0) lastOn = match.ball.owner;
   const lead = match.active >= 0 ? match.active : lastOn, me = figures[lead].root.position, p0 = match.players[lead], owner = match.players[match.ball.owner];
@@ -659,7 +659,7 @@ function open(to: Screen, watch = false, lessonAt = -1): void {
   paused = false; halt.close(); if (to !== 'title') sound.unlock();
   if (to === 'match') { demo = watch; hintLeft = !watch && drill < 0 && !touch.on && saved.matches < HINT.matches ? HINT.lasts : 0; if (!watch) lag.clear(); if (pacer.retry()) { stage.scale = pacer.scale; stage.resize(); } if (hintLeft) { saved.matches++; keep(); } hint(); reset(); stage.dry(); stage.crowd.excite(1); sound.kickoff(); if (drill < 0 && !secret && !matchMedia('(prefers-reduced-motion: reduce)').matches) { grand = season && headline(season, !!match.mood?.risk); arrival = grand ? WALK_LASTS : ARRIVAL.lasts; document.body.classList.add('arrival'); if (grand) { document.body.classList.add('grand', 'full'); figures.forEach((f) => f.cover()); } } figures.forEach((f, i) => { f.root.rotation.y = Math.atan2(match.players[i].fx, match.players[i].fy); }); }
   closing.visible = false; marker.visible = aim.visible = holder.visible = trail.visible = to === 'match'; $('tag').hidden = true;
-  if (to !== 'match') { record(); demo = false; overloads.clear(); lootView.clear(); gantry.park(); reset(); stage.wear.reset(0.5); figures.forEach((f) => { f.root.position.y = 0; }); }
+  if (to !== 'match') { record(); demo = false; overloads.clear(); lootView.clear(); gantry.park(); reset(); stage.wear.reset(0.5); figures.forEach((f) => { f.root.position.y = 0; f.hit(0); }); }
   if (to === 'rival') figures.forEach((f) => f.cover());
   // The giant board behind him is only written while a match is drawn: it would still name the clubs of the last one.
   if (to === 'rival') { board(); faced = performance.now(); screens.face = match.players.findIndex((p) => p.team === 1 && p.number === match.grudge?.number); sound.land(1.6, 1); }

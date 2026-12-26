@@ -15,6 +15,7 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { Crowd, type Seat } from './crowd';
 import { enamel, inked, inkedInPlace } from './ink';
+import { DIALS } from './look-config';
 import { ARENA, BREAKERS, BREAKER_HALF, SHUTTER, SHUTTERS, GOAL, PYLON_BROKEN_R, PYLON_R, type Pylon } from '../core/match';
 
 export const COLORS = { amber: 0xffae00, red: 0xff2a2a };
@@ -611,6 +612,7 @@ export class Stage {
   private forget(): void { const gl = this.renderer.getContext(); for (const f of this.flags) (gl as WebGL2RenderingContext).deleteSync(f); this.flags = []; this.queue.clear(); }
   render(): void {
     if (this.lost) { this.forget(); return; }
+    DIALS.view.value = 2 * Math.tan((this.camera.fov * Math.PI) / 360);
     if (this.quality === 'high' || !HAND) this.composer.render(); else this.renderer.render(this.scene, this.camera);
     // The bench and the other test pages draw without asking first: they do not pile up flags.
     if (this.flags.length > 2) this.forget();
