@@ -6,6 +6,12 @@ What a player can notice, the newest version first. The game reads this file: WH
 - Five lines at most per version, 110 characters at most per line, so that a version fits on a phone.
 - Versions up to 0.4.5 were numbered afterwards, on 2026-12-23: several publications of the same hours share one.
 
+## 0.6.48 · 2026-12-26 · Hard Edges
+- The players have a new look: firmer outlines, stronger colours, armour worn down to the bare steel.
+- A heavy tackle, an injury or a pylon hit now strikes with a hard-edged ring, bolts and smoke.
+- A man who is hit flashes for an instant, so you see at once who took the blow.
+- The ball leaves a clean ribbon behind it when it is thrown.
+
 ## 0.6.47 · 2026-12-26 · Dusthaven Strays
 - A tenth club, in KICK OFF and WATCH: Dusthaven Strays, twelve drifters led by Cole Miller, a striker.
 - Nothing to Lose: behind with 20 seconds left in a half, their goalkeeper leaves his goal to attack.
