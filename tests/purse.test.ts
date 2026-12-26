@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { GATE, GEARED, OPENING, PRICE, RESALE, WINDOW, bill, buy, crew, honest, market, offer, opened, paid, pass, refusal, spare, spend } from '../src/core/purse';
+import { GATE, GEARED, OPENING, PRICE, WINDOW, bill, brings, buy, crew, honest, market, offer, opened, paid, pass, refusal, spare, spend } from '../src/core/purse';
 import { ALL, CLUBS, DAYS, allowed, blankSeason, close, enter, epilogue, feud, foeOf, over, press, revive, sheet, side, start, states, today, type Club, type Season, type Sheet } from '../src/core/season';
 import { chemistry } from '../src/core/bond';
 import { ARCHETYPE, EDGE, FREE, IMPLANTS, WANTED } from '../src/core/squads';
@@ -90,8 +90,8 @@ describe('the transfer window', () => {
   const open = (d = WINDOW[0]) => { const s = blankSeason(1); while (s.day < d) { if (today(s)[0].includes(0)) day(s, score(0, 0)); else close(s, score(0, 0)); } s.purse = ALL.map(() => 99_999); s.buys = []; s.men = rich().men; return s; };
   it('is open for two days, and every other club sells one man', () => { for (let d = 0; d <= DAYS; d++) expect(market(open(d))).toHaveLength(d === 3 || d === 4 ? 5 : 0); for (const { club, man, was } of market(open())) expect(man.name).toBe(CLUBS[club].members[was - 1].name); expect(refusal(open(5), 0, 'transfer', 21, 7)).toBe('gone'); });
   it('brings him as he is, sends mine away for money, and gives his club a boy', () => {
-    const s = open(); s.nine = [1, 2, 3, 4, 5, 6, 7, 8, 9]; Object.assign(s.men[2][7], { energy: 63, miss: 1 }); const [mine, theirs] = [s.purse[0], s.purse[2]]; expect(buy(s, 0, 'transfer', 22, 7)).toBe(true);
-    expect(s.purse[0]).toBe(mine - PRICE.transfer + RESALE); expect(s.purse[2]).toBe(theirs + PRICE.transfer); expect(crew(s, 0)[6]).toMatchObject({ name: 'Lockhart', number: 22, implant: IMPLANTS.Striker.name, home: CLUBS[0].members[6].home }); expect(s.men[0][22]).toMatchObject({ energy: 63, miss: 1 }); expect(s.men[0][7]).toBeUndefined(); expect(s.nine).toContain(22);
+    const s = open(); s.nine = [1, 2, 3, 4, 5, 6, 7, 8, 9]; Object.assign(s.men[2][7], { energy: 63, miss: 1 }); const [mine, theirs] = [s.purse[0], s.purse[2]], paid7 = brings(s, 0, 7); expect(buy(s, 0, 'transfer', 22, 7)).toBe(true);
+    expect(s.purse[0]).toBe(mine - PRICE.transfer + paid7); expect(s.purse[2]).toBe(theirs + PRICE.transfer); expect(crew(s, 0)[6]).toMatchObject({ name: 'Lockhart', number: 22, implant: IMPLANTS.Striker.name, home: CLUBS[0].members[6].home }); expect(s.men[0][22]).toMatchObject({ energy: 63, miss: 1 }); expect(s.men[0][7]).toBeUndefined(); expect(s.nine).toContain(22);
     expect(crew(s, 2)[6]).toMatchObject({ name: 'Sorley', number: 22 }); expect(s.men[2][7]).toBeUndefined(); expect(market(s)).toHaveLength(4); expect(revive(JSON.stringify(s))).toBeDefined(); expect(chemistry(s, 0, [1, 2, 3, 4, 5, 6, 22, 8, 9])).toBeLessThan(chemistry(rich(), 0, [1, 2, 3, 4, 5, 6, 7, 8, 9]));
     // A man bought may be sold on for another, and nobody is bought twice.
     expect(refusal(s, 0, 'transfer', 22, 9)).toBe('gone'); expect(buy(s, 0, 'transfer', 21, 22)).toBe(true); expect(crew(s, 0)).toHaveLength(12); expect(revive(JSON.stringify(s))).toBeDefined();

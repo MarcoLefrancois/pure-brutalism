@@ -149,7 +149,7 @@ body[data-screen="season"] #season[data-view="room"] { grid-template: auto minma
 
 /* Buy or sell: two tabs in the header of the market. */
 #season[data-view="room"] .tabs { display: flex; flex: none; margin-right: auto; }
-#season[data-view="room"] #season-line .tab { min-width: calc(110 * var(--u)); min-height: max(34px, calc(46 * var(--u))); padding: 0 max(12px, calc(20 * var(--u))); font: 400 max(16px, calc(22 * var(--u)))/1 var(--heavy); text-transform: uppercase; color: var(--text-muted); background: #14171b; border: 2px solid var(--steel-highlight); border-radius: 0; }
+#season[data-view="room"] #season-line .tab { min-width: calc(110 * var(--u)); min-height: max(44px, calc(46 * var(--u))); padding: 0 max(12px, calc(20 * var(--u))); font: 400 max(16px, calc(22 * var(--u)))/1 var(--heavy); text-transform: uppercase; color: var(--text-muted); background: #14171b; border: 2px solid var(--steel-highlight); border-radius: 0; }
 #season[data-view="room"] #season-line .tab + .tab { border-left: 0; }
 #season[data-view="room"] #season-line .tab[aria-pressed="true"] { color: #14161a; background: #e6eaef; border-color: #e6eaef; }
 #season[data-view="room"] #season-line .tab:disabled { opacity: .45; }

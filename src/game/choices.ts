@@ -2,7 +2,7 @@ import { chemistry, chemistryAfter } from '../core/bond';
 import { bare, perks } from '../core/gear';
 import { costOf, full, harvest, ready, standing, stop } from '../core/growth';
 import { PLAYABLE } from '../core/invited';
-import { PRICE, RESALE, WINDOW, bid, crew, isOpen, known, market, offer, payroll, refusal, sales, sell, shirt, wage, type Bid, type Kept, type Refusal } from '../core/purse';
+import { PRICE, WINDOW, bid, brings, crew, isOpen, known, market, offer, payroll, refusal, sales, sell, shirt, wage, type Bid, type Kept, type Refusal } from '../core/purse';
 import { ALL, DAYS, allowed, fixtures, locals, needed, ours, side, states, type Club, type Season } from '../core/season';
 import { IMPLANTS, SECOND, STRONG, doubled, fitted, local, total, type Attributes, type Member } from '../core/squads';
 import { overall } from '../core/overall';
@@ -96,7 +96,7 @@ export const legendOf = (g: { name: string; club: Club }): Member | undefined =>
 const gaps = (p: Member, other: Member): Gap[] => [...STRONG[p.role], ...STATS.map(([k]) => k).filter((k) => !STRONG[p.role].includes(k))].map((key) => ({ key, name: STATS.find(([k]) => k === key)![1], value: p.attr[key], by: p.attr[key] - other.attr[key] }));
 export function bargain(s: Season, c: Club, w: Ware, out: Member, single = false): Bargain {
   const p = w.man, home = PLAYABLE[c], no = refusal(s, c, w.deal, p.number, out.number);
-  return { overall: [overall(out), overall(p)], chem: no && no !== 'money' ? undefined : [side(s, c, s.nine).chemistry ?? 0, chemistryAfter(s, c, p.number, out.number, w.deal)], wage: single ? undefined : [wage(s, out), wage(s, p)], locals: locals(s, c) - Number(local(out, home)) + Number(local(p, home)), left: s.purse[c] - w.price + (w.deal === 'transfer' ? RESALE : 0), stats: gaps(p, out) };
+  return { overall: [overall(out), overall(p)], chem: no && no !== 'money' ? undefined : [side(s, c, s.nine).chemistry ?? 0, chemistryAfter(s, c, p.number, out.number, w.deal)], wage: single ? undefined : [wage(s, out), wage(s, p)], locals: locals(s, c) - Number(local(out, home)) + Number(local(p, home)), left: s.purse[c] - w.price + (w.deal === 'transfer' ? brings(s, c, out.number) : 0), stats: gaps(p, out) };
 }
 
 /** Why one of my men is not for sale. */

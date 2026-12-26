@@ -1,5 +1,5 @@
 import { PLAYABLE } from '../core/invited';
-import { RESALE, WINDOW, crew } from '../core/purse';
+import { WINDOW, brings, crew } from '../core/purse';
 import { QUOTA, isFinal, type Club, type Season } from '../core/season';
 import { total } from '../core/squads';
 import { ageOf } from '../core/years';
@@ -41,10 +41,10 @@ function shop(q: Market): HTMLElement {
   if (goods.length > 1) box.append(strip(cards)); else {
     // One man only: he stands face to face with the one who makes room for him.
     const d = el('div', '', 'face-off'), l = el('div', '', 'mate parting'), t = el('span', '', 'in'), swap = el('span', '⇄', 'swap'); swap.setAttribute('aria-hidden', 'true');
-    t.append(el('b', gone.name), el('small', gone.role), el('small', on.club !== undefined ? `Sold for ${RESALE}` : single ? 'Out for this match' : 'Leaves for good', 'loss')); l.append(rated(gone, me), t); d.append(cards[0], swap, l); box.append(d);
+    t.append(el('b', gone.name), el('small', gone.role), el('small', on.club !== undefined ? brings(s, me, gone.number) ? `Sold for ${money(brings(s, me, gone.number))}` : 'New here: brings nothing' : single ? 'Out for this match' : 'Leaves for good', 'loss')); l.append(rated(gone, me), t); d.append(cards[0], swap, l); box.append(d);
   }
   const outs = el('div', '', 'outs'), l = leavers(s, me, on), order = nine ? [...nine, ...crew(s, me).map((p) => p.number).filter((n) => !nine.includes(n))] : l.map((v) => v.man.number);
-  outs.append(...order.map((n) => l.find((v) => v.man.number === n)!).map((v) => mine(v.man.number === gone.number ? out : v))); box.append(caption('Who leaves?', `Always ${many(l.length, 'man', 'men')}: one in, one out. You choose`), outs);
+  outs.append(...order.map((n) => l.find((v) => v.man.number === n)!).map((v) => mine(v.man.number === gone.number ? out : v))); box.append(caption('Who leaves?', 'One in, one out. You choose'), outs);
   // The small cards of a phone have no room for a reason: it goes under them.
   const why = new Map<string, string[]>(); for (const v of l) if (v.no) why.set(v.no, [...(why.get(v.no) ?? []), v.man.name!]); if (why.size) box.append(el('p', [...why].map(([no, names]) => `${no}: ${names.join(', ')}`).join('. '), 'stays')); return box;
 }
@@ -59,6 +59,6 @@ function terms(q: Market): HTMLElement {
   side.append(compared(b.stats));
   const facts = el('dl', '', 'facts'), fact = (name: string, v: string, cls = '') => { const d = el('div'); d.append(el('dt', name), el('dd', v, cls)); facts.append(d); };
   if (b.chem) fact('Team chemistry', `${b.chem[0]} › ${b.chem[1]}`, tone(b.chem[1] - b.chem[0])); if (b.wage) fact('Wage a match', `${b.wage[0]} › ${b.wage[1]}`, tone(b.wage[0] - b.wage[1])); fact(`Local men, min ${QUOTA.twelve}`, String(b.locals), b.locals < QUOTA.twelve ? 'loss' : ''); fact('Credits left', `${b.left < 0 ? '−' : ''}${money(Math.abs(b.left))}`, b.left < 0 ? 'loss' : ''); side.append(facts);
-  const kept = worn(gone), what = on.club !== undefined ? `is sold for ${RESALE}` : single ? 'sits this match out' : 'is gone for good'; side.append(el('p', `${gone.name} ${what}${kept.length ? `, with his ${kept.join(' and ')}` : ''}.${q.sure ? ' Nothing is paid back.' : ''}`, q.sure ? 'due' : '')); return dressed(side, on);
+  const kept = worn(gone), pays = brings(s, me, gone.number), what = on.club !== undefined ? (pays ? `is sold for ${money(pays)}` : 'came this season, so he brings nothing. He is gone for good') : single ? 'sits this match out' : 'is gone for good'; side.append(el('p', `${gone.name} ${what}${kept.length ? `, with his ${kept.join(' and ')}` : ''}.${q.sure ? ' Nothing is paid back.' : ''}`, q.sure ? 'due' : '')); return dressed(side, on);
 }
 export const marketRoom = (q: Market): HTMLElement[] => [shop(q), terms(q)];

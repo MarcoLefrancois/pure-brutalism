@@ -14,8 +14,6 @@ import { LINE, START, roll, type Gauges } from './story';
 
 /** Money between two matches: what the crowd pays, and what a club does with it. Rules only: no screen, no sound, no clock. */
 export const PRICE = { heal: 300, fit: 600, second: 1200, sign: 900, transfer: 1500 } as const;
-/** What the man who makes room for a transfer is worth to somebody else. */
-export const RESALE = 400;
 export type Deal = keyof typeof PRICE;
 /** `day`: the match it was bought before, or -1 in a season already over. `out`: the man who left to make room. */
 export interface Buy { day: number; club: Club; deal: Deal; number: number; out?: number }
@@ -128,9 +126,9 @@ export function refusal(s: Season, c: Club, deal: Deal, number: number, out?: nu
 /** Paid at once and for good. Nothing happens when it is refused. */
 export function buy(s: Season, c: Club, deal: Deal, number: number, out?: number): boolean {
   const moves = deal === 'sign' || deal === 'transfer'; if (refusal(s, c, deal, number, out) || (moves && out === undefined)) return false;
-  const men = s.men[c]; s.purse[c] -= PRICE[deal]; s.buys.push({ day: s.day, club: c, deal, number, ...(moves && { out }) });
+  const men = s.men[c], back = deal === 'transfer' ? brings(s, c, out!) : 0; s.purse[c] -= PRICE[deal]; s.buys.push({ day: s.day, club: c, deal, number, ...(moves && { out }) });
   if (deal === 'heal') { const q = men[number]; q.miss--; if (q.miss) q.healed = true; else { q.grave = false; delete q.healed; } }
-  if (deal === 'transfer') { const from = number - 20, { was } = WANTED[from - 1], theirs = s.men[from]; s.purse[c] += RESALE; s.purse[from] += PRICE.transfer; delete men[out!]; men[number] = theirs[was]; delete theirs[was]; theirs[number] = { energy: 100, miss: 0, grave: false }; }
+  if (deal === 'transfer') { const from = number - 20, { was } = WANTED[from - 1], theirs = s.men[from]; s.purse[c] += back; s.purse[from] += PRICE.transfer; delete men[out!]; men[number] = theirs[was]; delete theirs[was]; theirs[number] = { energy: 100, miss: 0, grave: false }; }
   if (deal === 'sign') { delete men[out!]; men[number] = { energy: 100, miss: 0, grave: false }; }
   if (moves && c === ours(s) && s.nine) s.nine = s.nine.map((n) => (n === out ? number : n));
   return true;
@@ -145,6 +143,8 @@ export type Kept = 'keeper' | 'hero' | 'over' | 'last' | 'new' | 'banned' | 'ask
 export interface Bid { club: Club; gone: Member; price: number }
 /** He came this season, one way or another. */
 const arrived = (s: Season, c: Club, number: number): boolean => s.buys.some((b) => b.club === c && b.number === number && b.day > BEFORE && (b.deal === 'sign' || b.deal === 'transfer' || b.deal === 'sale')) || !!s.relief?.some((r) => r.club === c && r.number === number && r.year === (s.year ?? 0));
+/** What the man who leaves in a transfer brings: the same price as in a sale, and nothing when he came this season, or signing a man to sell him on would pay. */
+export const brings = (s: Season, c: Club, number: number): number => { const p = crew(s, c).find((q) => q.number === number); return !p || arrived(s, c, number) ? 0 : worth(p); };
 /** The next boy of that trade who never came up nor was turned away. */
 const heirOf = (s: Season, c: Club, p: Member): Member | undefined => { const used = new Set([...(s.relief ?? []).filter((r) => r.club === c).flatMap((r) => [r.number, r.other]), ...sales(s).filter((b) => b.club === c).map((b) => b.number)]); return boys(c).find((q) => q.role === p.role && !used.has(q.number)); };
 /** Who would buy this man of mine today, or why nobody does. Of the clubs that can pay, the one that gains the most over a man of the same trade, who is never its star, the man everybody wants, nor one I sold it. */

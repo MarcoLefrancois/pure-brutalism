@@ -720,7 +720,9 @@ export class Table {
     for (const [b, { left, right, top, bottom }] of at) if (by && bar.contains(b)) at.set(b, { left, right, top: top + by, bottom: bottom + by });
     // Among the clubs, left and right stay in their row: from START, left is BACK, not a club.
     const club = (b: HTMLElement) => b.classList.contains('club-card'), apart = (b: HTMLElement) => this.view === 'choose' && club(c) !== club(b);
-    const all = l.filter((b) => b !== c && !(flat && apart(b))), to = all[nearest(at.get(c)!, all.map((b) => at.get(b)!), a)]; if (!to) return;
+    const all = l.filter((b) => b !== c && !(flat && apart(b))), go = (k: HTMLElement[]) => k[nearest(at.get(c)!, k.map((b) => at.get(b)!), a)];
+    // In the bar, left and right stay in the bar as long as there is a button that way: PLAY stands far from the others, and a photo above it was nearer.
+    const to = (flat && bar.contains(c) && go(all.filter((b) => bar.contains(b)))) || go(all); if (!to) return;
     // From the clubs to the buttons under them, the choice is kept: down goes to START, never to BACK, and up goes back to the club chosen.
     this.mark(apart(to) ? l.find((b) => (club(c) ? b.matches('#season-acts .btn-primary') : b.dataset.key === `c${this.chosen}`)) ?? to : to);
   }

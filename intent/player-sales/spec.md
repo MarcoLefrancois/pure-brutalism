@@ -11,4 +11,5 @@
 - **S9.** At the end of the season the boy moves to `relief`, marked `sold`. The line stays, on day -1, for as long as the man plays over there.
 - **S10.** A file is refused when the sale cannot have been. Older seasons open as before. A season with a sale does not open in an older version: say so in the release note.
 - **S11.** No portrait exists of my men in another armour: his number is shown there, in the colour of that club.
+- **S13.** The man who leaves in a transfer brings the same price. One who came this season, signed, bought or a boy, brings nothing: signing a man at 900 to sell him on at 960 would pay.
 - **S12.** The winter report has a section SOLD BY YOU: his club, his age, what the year changed, or his career when he stops.
