@@ -18,7 +18,7 @@ One plan, on the branch `manager-watch`, which already carries WATCH with the be
 4. **Measure the real code** (R11, R12). If a threshold fails, stop and tell Marco before touching a figure. **Done on 2026-12-26**: FALL BACK narrowly misses both its thresholds; Marco: « Le garder tel quel » (C1 of the spec).
 5. **Phone and gamepad** (R9, R10). Deviation: done before the end of step 4, while the measure was running.
 6. **Check** (R1 to R10): `npm run check`, then the browser, on a computer and at the size of a phone.
-7. **Marco tries it** (R13), locally.
+7. **Marco tries it** (R13), locally. **Done on 2026-12-26**: « Je les garde » (I keep them).
 8. **Publish**, only on Marco's word.
 
 ## Risks

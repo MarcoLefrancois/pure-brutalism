@@ -50,3 +50,5 @@ flowchart LR
 
 ## Detail
 The interview, in French, is kept outside this repository. Marco accepted every recommendation of its two rounds.
+
+**His trial** (R13), 2026-12-26, asked whether the orders stay: « Je les garde » (I keep them).
