@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="spec-sha256" content="cd68b4000fc3776550e5d380ab61c778f80a70c9d81fa657b43fd5665e08046f">
+<meta name="generator" content="intent-sdlc render_canvas.py">
+<title>The Anvil Dome, the pilot layout</title>
+<style>
+:root{--bg:#faf9f5;--card:#efe9de;--ink:#141413;--muted:#5e5d59;--accent:#b5603f;--ok:#2f8f7d;--line:#d8d2c4}
+@media (prefers-color-scheme: dark){:root{--bg:#1f1e1d;--card:#2b2a27;--ink:#f0eee6;--muted:#b7b5ab;--accent:#e0906f;--ok:#6cc5b2;--line:#45433e}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 system-ui,"Segoe UI",sans-serif;padding:24px 16px}
+.wrap{max-width:1100px;margin:0 auto}
+.kicker{color:var(--accent);font-weight:600;letter-spacing:.04em;font-size:12px;text-transform:uppercase}
+h1{font-size:26px;line-height:1.25;margin:4px 0 4px}
+.sub{color:var(--muted);margin:0 0 14px}
+.status{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+.pill{border:1px solid var(--line);border-radius:999px;padding:2px 10px;font-size:13px}
+.pill.ok{border-color:var(--ok)}.pill.warn{border-color:var(--accent)}
+.summary{background:var(--card);border-left:4px solid var(--accent);padding:12px 16px;margin-bottom:18px}
+.summary p{margin:2px 0}.summary strong.k{color:var(--accent)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.card{background:var(--card);border-radius:10px;padding:14px 16px;min-width:0}
+.card h2{font-size:15px;margin:0 0 6px}
+.card ul{margin:0;padding-left:18px}.card li{margin:2px 0}
+.wide{grid-column:1/-1}
+.diagram{overflow-x:auto;margin:4px 0 10px}.diagram svg{max-width:100%;height:auto}
+.diagram-note{color:var(--muted);font-size:12px;margin:0 0 6px}
+pre.mermaid-source{background:var(--bg);border:1px dashed var(--line);border-radius:8px;padding:10px 12px;margin:0 0 10px;overflow-x:auto;font:13px/1.45 ui-monospace,Consolas,monospace}
+code{font:13px ui-monospace,Consolas,monospace;background:var(--bg);padding:0 4px;border-radius:4px}
+.src{color:var(--muted);font-size:12px;margin-top:16px}
+.full{margin:0 0 18px}
+.full summary{cursor:pointer;color:var(--accent);font-weight:600}
+.full .open{color:var(--muted);font-size:13px;margin:8px 0 6px}
+.full .open a{color:var(--accent)}
+pre.markdown{background:var(--card);border-radius:8px;padding:12px 14px;margin:0;overflow-x:auto;white-space:pre-wrap;font:13px/1.5 ui-monospace,Consolas,monospace}
+@media (max-width:720px){.grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="kicker">Spec · anvil-dome-layout</div>
+<h1>The Anvil Dome, the pilot layout</h1>
+<p class="sub">at the Anvil Dome, the four Pylons go from 14 m by 8 to 11 m by 5 from the centre, in KICK OFF and WATCH.</p>
+<div class="status"><span class="pill ok">accepted by Marco on 2026-12-26 (« J'accepte la spec »), points marked <em>proposed</em> included.</span><span class="pill warn">5 reports ou risques</span><span class="pill">From: intent.md (Marco, accepted 2026-12-26). Status: accepted by Marco, 2026-12-26 (« J'accepte la spec »).</span><span class="pill">Rules applied: <code>framing</code>; <code>AGENTS.md</code> of this repository; no conflict between them.</span></div>
+<details class="full"><summary>Version complète (markdown)</summary><p class="open">Le texte intégral de <code>spec.md</code>, détail et sources compris, tel qu'accepté. <a href="spec.md">Ouvrir spec.md</a> (depuis le dossier du chantier) ; on corrige toujours <code>spec.md</code>, puis on régénère ce canevas.</p><pre class="markdown"># Spec: The Anvil Dome, the pilot layout
+From: intent.md (Marco, accepted 2026-12-26). Status: accepted by Marco, 2026-12-26 (« J'accepte la spec »).
+Rules applied: `framing`; `AGENTS.md` of this repository; no conflict between them.
+Format: visual
+
+## At a glance
+- **Delivers**: at the Anvil Dome, the four Pylons go from 14 m by 8 to 11 m by 5 from the centre, in KICK OFF and WATCH.
+- **Sacrifices**: an even tighter centre (10 m), because it makes Krasnometal too strong; playing against Krasnometal at its own place, put off.
+- **Key decision**: 11 m by 5. There are 60 % more men around the Pylons, and the strength of Krasnometal does not measurably change.
+- **Status**: accepted by Marco on 2026-12-26 (« J'accepte la spec »), points marked *proposed* included.
+
+```mermaid
+flowchart LR
+  C[Mode and home club] --&gt; Q{Krasnometal at home, KICK OFF or WATCH?}
+  Q --&gt;|Yes| S[Tight: 11 by 5]
+  Q --&gt;|No| N[Usual: 14 by 8]
+  S --&gt; M[Match: rebounds, AI, Link-Ups]
+  N --&gt; M
+  M --&gt; I[Picture: Pylons in the same place]
+  M --&gt; J[WATCH log: layout noted]
+```
+
+| Deferred or risk | Owner |
+| :---- | :---- |
+| C1: the feeling is not proved, only the crowding is measured | Marco |
+| C2: one metre less is enough to upset the balance | Agent |
+| C3: KICK OFF does not let one face Krasnometal at its own place | Marco |
+| C4: two layouts for one arena, depending on the mode | Marco |
+| C5: the Pinball Relay comes out less often | Agent |
+
+## Requirements
+- **R1** When Krasnometal is at home in KICK OFF or WATCH, the Pylons stand 11 m from the centre lengthwise and 5 m across. (*proposed*)
+- **R2** Everywhere else they stay at 14 m and 8 m: other arenas, season, TRAINING and BLIND TEST, even if Krasnometal plays there.
+- **R3** Their number, size, points and shattering on the third hit do not change.
+- **R4** The layout is symmetrical: turned by half a turn it is the same, before and after half time.
+- **R5** No man starts a kickoff inside a Pylon of the tight layout; one who would stands beside it.
+- **R6** The picture, the shadows and the close shots show the Pylons where the ball bounces, also when the fixture changes without reloading the page.
+- **R7** A match of the WATCH log plays again identically, on the right layout; an old entry, with no layout noted, plays again on the usual one.
+- **R8** The 200 reference matches pass without being recorded again.
+- **R9** Between AIs, on at least 1,100 matches per layout and the same draws, Krasnometal wins at most 4 points more on the tight layout than on the usual one. (*proposed*)
+- **R10** On those matches the log finds no man stuck and no ball outside, and at most one match in 100 carries another anomaly. (*proposed*)
+- **R11** Before the match, one line in English announces the different floor; it gives no figure. (*proposed*)
+- **R12** Marco plays a few matches with Krasnometal and watches one, then says whether one feels the difference. Nothing goes online before his answer.
+
+## Design
+- **The layout is given to the match**, not deduced from the club: otherwise the season and the BLIND TEST, which use the same squads, would take it too.
+- **Two named layouts**, the usual one by default. A match created without a word is today's match, which protects the reference matches.
+- **The AI does not change**: it already reads the places of the Pylons in the match, to go around them and to aim.
+- **The picture**: the Pylons are built once, at the start; they have to be moved when the layout changes.
+- **The WATCH log**: it plays a match again from the draw and the two clubs; it needs the layout as well.
+
+### Measures
+
+Matches between AIs, Krasnometal against the nine other clubs, 0.6.49, 1,188 matches per layout, same draws, before R5 was written:
+
+| Per match | 14 by 8 (usual) | 11 by 5 (tight) |
+| :--- | ---: | ---: |
+| Wins of Krasnometal | 56.9 % | 58.9 % |
+| Men within 3 m of a Pylon, on average | 0.70 | 1.14 |
+| Pylons hit, Krasnometal and opponent | 2.8 and 2.4 | 2.7 and 2.1 |
+| Goals, both clubs | 3.10 | 3.25 |
+| Tackles | 117 | 117 |
+
+At 10 m, on an older version, Krasnometal won 62 to 68 % of its matches: set aside. 12 by 5 (58.5 %) and 11 by 7 (58.6 %) are the two touch-ups kept ready.
+
+## How each constraint in the intent is met
+| Constraint | Met by |
+| :---- | :---- |
+| **Symmetry**: neither side is favoured, before or after half time. | R4 |
+| **Only the Pylons move**: size of the floor, goals, Breakers, Shutters and Overloads stay in place. | R1 moves the Pylons only; R8 protects the rest |
+| **Same Pylons**: same number, same size, same points, same shattering on the third hit. | R3 |
+| **Balance**: at the Anvil Dome, Krasnometal wins no more than today, within the margin of the measure. (*proposed*) | R9 |
+| **Other arenas**: their matches stay identical, and the 200 reference matches are never recorded again. | R2, R8 |
+| **Season**: calendar, matches and careers under way do not change. | R2 |
+| **BLIND TEST**: it keeps the present floor. | R2 |
+| **Originality**: no arena plan taken from the game of 1990. | The layout comes from our measures: four Pylons already in the game, moved (R1) |
+| **Bounded work**: if the trial is no fun, two touch-ups at most, then we stop. (*proposed*) | R12; 12 by 5 and 11 by 7 are ready |
+| **Repository**: no code before the clone of the game is sound again. | New clone read on 2026-12-26: clean, at 0.6.49 |
+
+## Open questions from the intent
+- « How far from the centre do the Pylons stand? » 11 m lengthwise, 5 m across (R1). *proposed*
+- « If the trial is good but Krasnometal wins too much, what is tuned: the floor or the club? » The floor. Touching the club would change its seasons too. *proposed*
+- « How does one play against Krasnometal at its own place, when KICK OFF is always played at the player's club? » Put off, because choosing the arena is a menu option of its own (C3).
+- « Is the different floor announced before the match, or left for the player to find out? » Announced in one line (R11). *proposed*
+- « What about the season if the pilot is accepted: would the arena have two layouts, depending on the mode? » Put off, because the answer depends on the trial (C4).
+
+## Areas of concern
+- **C1. The feeling is not proved.** Crowding goes up by 60 %, but the number of tackles between AIs does not move. Owner: Marco. Proposal: the trial decides (R12).
+- **C2. The balance tips between 11 and 10 m.** Owner: Agent. Proposal: every touch-up goes through R9 again.
+- **C3. Krasnometal at home as an opponent.** In KICK OFF one tries the layout only by playing Krasnometal. Owner: Marco. Proposal: accept this limit for the pilot.
+- **C4. Two layouts for one arena.** The season at the Anvil Dome keeps the old one. Owner: Marco. Proposal: decide after the trial, with a measure on whole careers.
+- **C5. Fewer Pinball Relays.** 0.23 a match instead of 0.28. Owner: Agent. Proposal: accept it; look again if Marco notices.
+</pre></details>
+<div class="summary"><p><strong class="k">Delivers</strong> : at the Anvil Dome, the four Pylons go from 14 m by 8 to 11 m by 5 from the centre, in KICK OFF and WATCH.</p><p><strong class="k">Sacrifices</strong> : an even tighter centre (10 m), because it makes Krasnometal too strong; playing against Krasnometal at its own place, put off.</p><p><strong class="k">Key decision</strong> : 11 m by 5. There are 60 % more men around the Pylons, and the strength of Krasnometal does not measurably change.</p></div>
+<div class="grid">
+<section class="card wide"><h2>1 · Design</h2><div class="diagram" id="diagram"></div><pre class="mermaid-source" aria-label="Code Mermaid du schéma">flowchart LR
+  C[Mode and home club] --&gt; Q{Krasnometal at home, KICK OFF or WATCH?}
+  Q --&gt;|Yes| S[Tight: 11 by 5]
+  Q --&gt;|No| N[Usual: 14 by 8]
+  S --&gt; M[Match: rebounds, AI, Link-Ups]
+  N --&gt; M
+  M --&gt; I[Picture: Pylons in the same place]
+  M --&gt; J[WATCH log: layout noted]</pre><p>—</p></section>
+<section class="card wide"><h2>2 · Requirements</h2><ul><li><strong>R1</strong> When Krasnometal is at home in KICK OFF or WATCH, the Pylons stand 11 m from the centre lengthwise and 5 m across. (<em>proposed</em>)</li><li><strong>R2</strong> Everywhere else they stay at 14 m and 8 m: other arenas, season, TRAINING and BLIND TEST, even if Krasnometal plays there.</li><li><strong>R3</strong> Their number, size, points and shattering on the third hit do not change.</li><li><strong>R4</strong> The layout is symmetrical: turned by half a turn it is the same, before and after half time.</li><li><strong>R5</strong> No man starts a kickoff inside a Pylon of the tight layout; one who would stands beside it.</li><li><strong>R6</strong> The picture, the shadows and the close shots show the Pylons where the ball bounces, also when the fixture changes without reloading the page.</li><li><strong>R7</strong> A match of the WATCH log plays again identically, on the right layout; an old entry, with no layout noted, plays again on the usual one.</li><li><strong>R8</strong> The 200 reference matches pass without being recorded again.</li><li><strong>R9</strong> Between AIs, on at least 1,100 matches per layout and the same draws, Krasnometal wins at most 4 points more on the tight layout than on the usual one. (<em>proposed</em>)</li><li><strong>R10</strong> On those matches the log finds no man stuck and no ball outside, and at most one match in 100 carries another anomaly. (<em>proposed</em>)</li><li><strong>R11</strong> Before the match, one line in English announces the different floor; it gives no figure. (<em>proposed</em>)</li><li><strong>R12</strong> Marco plays a few matches with Krasnometal and watches one, then says whether one feels the difference. Nothing goes online before his answer.</li></ul></section>
+<section class="card"><h2>3 · Deferred or risk</h2><ul><li><strong>C1: the feeling is not proved, only the crowding is measured</strong> : Marco</li><li><strong>C2: one metre less is enough to upset the balance</strong> : Agent</li><li><strong>C3: KICK OFF does not let one face Krasnometal at its own place</strong> : Marco</li><li><strong>C4: two layouts for one arena, depending on the mode</strong> : Marco</li><li><strong>C5: the Pinball Relay comes out less often</strong> : Agent</li></ul></section>
+<section class="card"><h2>4 · How each constraint in the intent is met</h2><ul><li><strong><em>*Symmetry</strong>: neither side is favoured, before or after half time.*</em> : R4</li><li><strong><em>*Only the Pylons move</strong>: size of the floor, goals, Breakers, Shutters and Overloads stay in place.*</em> : R1 moves the Pylons only; R8 protects the rest</li><li><strong><em>*Same Pylons</strong>: same number, same size, same points, same shattering on the third hit.*</em> : R3</li><li><strong><em>*Balance</strong>: at the Anvil Dome, Krasnometal wins no more than today, within the margin of the measure. (*proposed</em>)** : R9</li><li><strong><em>*Other arenas</strong>: their matches stay identical, and the 200 reference matches are never recorded again.*</em> : R2, R8</li><li><strong><em>*Season</strong>: calendar, matches and careers under way do not change.*</em> : R2</li><li><strong><em>*BLIND TEST</strong>: it keeps the present floor.*</em> : R2</li><li><strong><em>*Originality</strong>: no arena plan taken from the game of 1990.*</em> : The layout comes from our measures: four Pylons already in the game, moved (R1)</li><li><strong><em>*Bounded work</strong>: if the trial is no fun, two touch-ups at most, then we stop. (*proposed</em>)** : R12; 12 by 5 and 11 by 7 are ready</li><li><strong><em>*Repository</strong>: no code before the clone of the game is sound again.*</em> : New clone read on 2026-12-26: clean, at 0.6.49</li></ul></section>
+</div>
+<p class="src">Tiré de <code>spec.md</code> (empreinte <code>cd68b4000fc3</code>), la source acceptée : les sources (notes de bas de page) et le détail y restent. Généré par <code>render_canvas.py</code> ; ne pas modifier à la main.</p>
+</div>
+<script type="module">
+const source = document.querySelector("pre.mermaid-source");
+const target = document.getElementById("diagram");
+if (source && target) {
+  try {
+    const { default: mermaid } = await import("https://cdn.jsdelivr.net/npm/mermaid@11.4.1/dist/mermaid.esm.min.mjs");
+    const dark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+    mermaid.initialize({ startOnLoad: false, securityLevel: "strict", theme: dark ? "dark" : "neutral" });
+    const { svg } = await mermaid.render("diagram-svg", source.textContent);
+    target.innerHTML = svg;
+    source.hidden = true;
+  } catch (error) {
+    target.innerHTML = '<p class="diagram-note">Schéma non dessiné (Mermaid indisponible) : son code ci-dessous en tient lieu.</p>';
+  }
+}
+</script>
+</body>
+</html>
