@@ -21,10 +21,10 @@ flowchart LR
 
 | Deferred or risk | Owner |
 | :---- | :---- |
-| C1: falling back protects little, 4 to 7 points on fresh draws | Agent |
+| C1: FALL BACK narrowly misses both its thresholds; kept as it is by Marco | Marco |
 | C2: with a lead, pressing wins as much as falling back | Marco |
-| C3: the effect of more injuries over a season is not measured | Agent |
-| C4: the effect by club is not measured | Agent |
+| C3: pressing in every match ruins a season | Marco |
+| C4: an order is worth much more to some clubs | Marco |
 | C5: how it feels on the bench is not proven | Marco |
 
 ## Requirements
@@ -38,7 +38,7 @@ flowchart LR
 - **R8** A match without an order goes exactly as today; the 200 reference matches pass without being recorded again.
 - **R9** SHOOT gives PRESS HIGH and PASS gives FALL BACK, on keyboard and gamepad, as set in CONTROLS. On a phone, two buttons carry their names. (*proposed*)
 - **R10** The current order stays on screen; a short message confirms it when it changes. (*proposed*)
-- **R11** Between AIs, on at least 1,000 matches a case: PRESS HIGH wins at least 5 points more when behind, FALL BACK at least 3 when ahead, and neither more than 5 when held all match. (*proposed*)
+- **R11** Between AIs, on at least 1,000 matches a case: PRESS HIGH wins at least 5 points more when behind, FALL BACK at least 3 when ahead, and neither more than 5 when held all match. (*proposed*) **Measured on 2026-12-26: met by PRESS HIGH, missed twice by FALL BACK, which is kept as it is (Marco, « Le garder tel quel »)**; see C1.
 - **R12** Over simulated seasons, pressing in every match brings no more wins than never pressing. (*proposed*)
 - **R13** Marco watches at least two matches with orders and says whether the difference shows and whether it is fun. Nothing goes online before his answer.
 
@@ -65,8 +65,8 @@ flowchart LR
 - « **How long**: does an order hold until the next one, half-time included? (*proposed*: yes, and each match starts without one) » Yes (R3).
 
 ## Areas of concern
-- **C1, falling back protects little.** Proposal: keep it if it meets R11, otherwise strengthen it or drop it. Owner: Agent.
+- **C1, falling back protects little.** On the real code, 1,330 matches: +2.97 ± 2.9 with a lead, for a threshold of 3; held all match, 1,200 matches: +5.08 ± 3.9, for a ceiling of 5. Marco, 2026-12-26: « Le garder tel quel » (keep it as it is). His trial (R13) will tell whether to come back to it. Owner: Marco.
 - **C2, pressing with a lead.** Both orders win about as much; the bodies pay the difference. Proposal: accept it as a choice between risk and care. Owner: Marco.
-- **C3, the season.** Proposal: R12 before Marco sees the result. Owner: Agent.
-- **C4, the clubs.** Proposal: measure R11 by club and report any gap over 15 points. Owner: Agent.
+- **C3, the season.** Measured on 2026-12-26: over 100 seasons a case, with the same purchases, a club that presses in every match wins 8 % of them instead of 43 % (-35 ± 4), with 69 absences through injury instead of 21 (each man, each day). R12 is met, and pressing in every match is never a good idea. Owner: Marco.
+- **C4, the clubs.** Measured on 2026-12-26, about 200 matches a club: pressing when behind gives +27 to Anvil and +20 to Ironport; held all match, +20 to Ironport and -19 to Vespera; falling back all match gives +21 to Vespera. Told to Marco. Owner: Marco.
 - **C5, the feeling.** Proposal: R13. Owner: Marco.

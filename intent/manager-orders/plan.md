@@ -15,8 +15,8 @@ One plan, on the branch `manager-watch`, which already carries WATCH with the be
 1. **Catch up with `main`** (R8), and put these documents here.
 2. **PRESS HIGH, from the key to the floor** (R1, R2, R3, R4, R6, R7, R8, R9, R10). A click of the mouse on the floor gives no order. *proposed*
 3. **FALL BACK** (R2, R5, R9, R10).
-4. **Measure the real code** (R11, R12). If a threshold fails, stop and tell Marco before touching a figure.
-5. **Phone and gamepad** (R9, R10).
+4. **Measure the real code** (R11, R12). If a threshold fails, stop and tell Marco before touching a figure. **Done on 2026-12-26**: FALL BACK narrowly misses both its thresholds; Marco: « Le garder tel quel » (C1 of the spec).
+5. **Phone and gamepad** (R9, R10). Deviation: done before the end of step 4, while the measure was running.
 6. **Check** (R1 to R10): `npm run check`, then the browser, on a computer and at the size of a phone.
 7. **Marco tries it** (R13), locally.
 8. **Publish**, only on Marco's word.

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="spec-sha256" content="cdc894a9ccf94fe4f2b1817841163e2e176d6cb2613f901d094b53cfbcb8653e">
+<meta name="spec-sha256" content="007ec6148b6cbf379dd29efdbd07928a9290cb2d3e3be7cd463feb01892fbafe">
 <meta name="generator" content="intent-sdlc render_canvas.py">
 <title>The manager's orders</title>
 <style>
@@ -67,10 +67,10 @@ flowchart LR
 
 | Deferred or risk | Owner |
 | :---- | :---- |
-| C1: falling back protects little, 4 to 7 points on fresh draws | Agent |
+| C1: FALL BACK narrowly misses both its thresholds; kept as it is by Marco | Marco |
 | C2: with a lead, pressing wins as much as falling back | Marco |
-| C3: the effect of more injuries over a season is not measured | Agent |
-| C4: the effect by club is not measured | Agent |
+| C3: pressing in every match ruins a season | Marco |
+| C4: an order is worth much more to some clubs | Marco |
 | C5: how it feels on the bench is not proven | Marco |
 
 ## Requirements
@@ -84,7 +84,7 @@ flowchart LR
 - **R8** A match without an order goes exactly as today; the 200 reference matches pass without being recorded again.
 - **R9** SHOOT gives PRESS HIGH and PASS gives FALL BACK, on keyboard and gamepad, as set in CONTROLS. On a phone, two buttons carry their names. (*proposed*)
 - **R10** The current order stays on screen; a short message confirms it when it changes. (*proposed*)
-- **R11** Between AIs, on at least 1,000 matches a case: PRESS HIGH wins at least 5 points more when behind, FALL BACK at least 3 when ahead, and neither more than 5 when held all match. (*proposed*)
+- **R11** Between AIs, on at least 1,000 matches a case: PRESS HIGH wins at least 5 points more when behind, FALL BACK at least 3 when ahead, and neither more than 5 when held all match. (*proposed*) **Measured on 2026-12-26: met by PRESS HIGH, missed twice by FALL BACK, which is kept as it is (Marco, « Le garder tel quel »)**; see C1.
 - **R12** Over simulated seasons, pressing in every match brings no more wins than never pressing. (*proposed*)
 - **R13** Marco watches at least two matches with orders and says whether the difference shows and whether it is fun. Nothing goes online before his answer.
 
@@ -111,10 +111,10 @@ flowchart LR
 - « **How long**: does an order hold until the next one, half-time included? (*proposed*: yes, and each match starts without one) » Yes (R3).
 
 ## Areas of concern
-- **C1, falling back protects little.** Proposal: keep it if it meets R11, otherwise strengthen it or drop it. Owner: Agent.
+- **C1, falling back protects little.** On the real code, 1,330 matches: +2.97 ± 2.9 with a lead, for a threshold of 3; held all match, 1,200 matches: +5.08 ± 3.9, for a ceiling of 5. Marco, 2026-12-26: « Le garder tel quel » (keep it as it is). His trial (R13) will tell whether to come back to it. Owner: Marco.
 - **C2, pressing with a lead.** Both orders win about as much; the bodies pay the difference. Proposal: accept it as a choice between risk and care. Owner: Marco.
-- **C3, the season.** Proposal: R12 before Marco sees the result. Owner: Agent.
-- **C4, the clubs.** Proposal: measure R11 by club and report any gap over 15 points. Owner: Agent.
+- **C3, the season.** Measured on 2026-12-26: over 100 seasons a case, with the same purchases, a club that presses in every match wins 8 % of them instead of 43 % (-35 ± 4), with 69 absences through injury instead of 21 (each man, each day). R12 is met, and pressing in every match is never a good idea. Owner: Marco.
+- **C4, the clubs.** Measured on 2026-12-26, about 200 matches a club: pressing when behind gives +27 to Anvil and +20 to Ironport; held all match, +20 to Ironport and -19 to Vespera; falling back all match gives +21 to Vespera. Told to Marco. Owner: Marco.
 - **C5, the feeling.** Proposal: R13. Owner: Marco.
 </pre></details>
 <div class="summary"><p><strong class="k">Delivers</strong> : two orders in WATCH of the season, PRESS HIGH and FALL BACK, given with one key and followed at once.</p><p><strong class="k">Sacrifices</strong> : pressing a whole match multiplies the injured by four; falling back, a team scores about a third fewer goals.</p><p><strong class="k">Key decision</strong> : pressing costs every outfield player 0.5 energy per second of play.</p></div>
@@ -126,11 +126,11 @@ flowchart LR
   O --&gt;|None| N[Style of the club]
   P --&gt; E[Energy goes down]
   E --&gt; B[Bench: whom to replace?]</pre><p>—</p></section>
-<section class="card wide"><h2>2 · Requirements</h2><ul><li><strong>R1</strong> In WATCH, on my match of the season, I can give PRESS HIGH or FALL BACK at any time of play; the AI follows it from the next tick.</li><li><strong>R2</strong> Giving the current order again cancels it; giving the other one replaces it. One order at a time.</li><li><strong>R3</strong> An order holds until the next one, half-time and overtime included. Every match starts without one. (<em>proposed</em>)</li><li><strong>R4</strong> PRESS HIGH: the team plays 3 m higher, two men go to the carrier, three to a loose ball. (<em>proposed</em>)</li><li><strong>R5</strong> FALL BACK: without the ball, every outfield player out of a duel stands behind the ball and two men go to the carrier; with it, only the Strikers go forward. (<em>proposed</em>)</li><li><strong>R6</strong> Under PRESS HIGH, every outfield player of my club loses 0.5 energy per second of play, and nothing during stoppages. FALL BACK costs nothing. (<em>proposed</em>)</li><li><strong>R7</strong> A club that presses by its style does not pay; the other side gets no order.</li><li><strong>R8</strong> A match without an order goes exactly as today; the 200 reference matches pass without being recorded again.</li><li><strong>R9</strong> SHOOT gives PRESS HIGH and PASS gives FALL BACK, on keyboard and gamepad, as set in CONTROLS. On a phone, two buttons carry their names. (<em>proposed</em>)</li><li><strong>R10</strong> The current order stays on screen; a short message confirms it when it changes. (<em>proposed</em>)</li><li><strong>R11</strong> Between AIs, on at least 1,000 matches a case: PRESS HIGH wins at least 5 points more when behind, FALL BACK at least 3 when ahead, and neither more than 5 when held all match. (<em>proposed</em>)</li><li><strong>R12</strong> Over simulated seasons, pressing in every match brings no more wins than never pressing. (<em>proposed</em>)</li><li><strong>R13</strong> Marco watches at least two matches with orders and says whether the difference shows and whether it is fun. Nothing goes online before his answer.</li></ul></section>
-<section class="card"><h2>3 · Deferred or risk</h2><ul><li><strong>C1: falling back protects little, 4 to 7 points on fresh draws</strong> : Agent</li><li><strong>C2: with a lead, pressing wins as much as falling back</strong> : Marco</li><li><strong>C3: the effect of more injuries over a season is not measured</strong> : Agent</li><li><strong>C4: the effect by club is not measured</strong> : Agent</li><li><strong>C5: how it feels on the bench is not proven</strong> : Marco</li></ul></section>
+<section class="card wide"><h2>2 · Requirements</h2><ul><li><strong>R1</strong> In WATCH, on my match of the season, I can give PRESS HIGH or FALL BACK at any time of play; the AI follows it from the next tick.</li><li><strong>R2</strong> Giving the current order again cancels it; giving the other one replaces it. One order at a time.</li><li><strong>R3</strong> An order holds until the next one, half-time and overtime included. Every match starts without one. (<em>proposed</em>)</li><li><strong>R4</strong> PRESS HIGH: the team plays 3 m higher, two men go to the carrier, three to a loose ball. (<em>proposed</em>)</li><li><strong>R5</strong> FALL BACK: without the ball, every outfield player out of a duel stands behind the ball and two men go to the carrier; with it, only the Strikers go forward. (<em>proposed</em>)</li><li><strong>R6</strong> Under PRESS HIGH, every outfield player of my club loses 0.5 energy per second of play, and nothing during stoppages. FALL BACK costs nothing. (<em>proposed</em>)</li><li><strong>R7</strong> A club that presses by its style does not pay; the other side gets no order.</li><li><strong>R8</strong> A match without an order goes exactly as today; the 200 reference matches pass without being recorded again.</li><li><strong>R9</strong> SHOOT gives PRESS HIGH and PASS gives FALL BACK, on keyboard and gamepad, as set in CONTROLS. On a phone, two buttons carry their names. (<em>proposed</em>)</li><li><strong>R10</strong> The current order stays on screen; a short message confirms it when it changes. (<em>proposed</em>)</li><li><strong>R11</strong> Between AIs, on at least 1,000 matches a case: PRESS HIGH wins at least 5 points more when behind, FALL BACK at least 3 when ahead, and neither more than 5 when held all match. (<em>proposed</em>) <strong>Measured on 2026-12-26: met by PRESS HIGH, missed twice by FALL BACK, which is kept as it is (Marco, « Le garder tel quel »)</strong>; see C1.</li><li><strong>R12</strong> Over simulated seasons, pressing in every match brings no more wins than never pressing. (<em>proposed</em>)</li><li><strong>R13</strong> Marco watches at least two matches with orders and says whether the difference shows and whether it is fun. Nothing goes online before his answer.</li></ul></section>
+<section class="card"><h2>3 · Deferred or risk</h2><ul><li><strong>C1: FALL BACK narrowly misses both its thresholds; kept as it is by Marco</strong> : Marco</li><li><strong>C2: with a lead, pressing wins as much as falling back</strong> : Marco</li><li><strong>C3: pressing in every match ruins a season</strong> : Marco</li><li><strong>C4: an order is worth much more to some clubs</strong> : Marco</li><li><strong>C5: how it feels on the bench is not proven</strong> : Marco</li></ul></section>
 <section class="card"><h2>4 · How each constraint in the intent is met</h2><ul><li><strong><em>*Balance</strong>: a match without an order stays identical to today.*</em> : R8</li><li><strong><em>*Measured first</strong>: an order with no measurable effect, or always the best, is not kept.*</em> : R11, R12</li><li><strong><em>*Where</strong>: WATCH on my match of the season only; nothing changes in PLAY, SIMULATE and KICK OFF.*</em> : R1, R8</li><li><strong><em>*Who pays</strong>: only the manager's order costs energy; a club that presses by nature does not pay.*</em> : R6, R7</li><li><strong><em>*The other side</strong>: its coach gives no orders in this version.*</em> : R7</li><li><strong><em>*Out of scope</strong>: the long game, orders to one player, a detailed match plan, publishing without Marco's word.*</em> : No requirement; R13 for publishing</li></ul></section>
 </div>
-<p class="src">Tiré de <code>spec.md</code> (empreinte <code>cdc894a9ccf9</code>), la source acceptée : les sources (notes de bas de page) et le détail y restent. Généré par <code>render_canvas.py</code> ; ne pas modifier à la main.</p>
+<p class="src">Tiré de <code>spec.md</code> (empreinte <code>007ec6148b6c</code>), la source acceptée : les sources (notes de bas de page) et le détail y restent. Généré par <code>render_canvas.py</code> ; ne pas modifier à la main.</p>
 </div>
 <script type="module">
 const source = document.querySelector("pre.mermaid-source");
