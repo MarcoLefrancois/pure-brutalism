@@ -17,7 +17,7 @@ Status: slice 1 accepted by Marco on 2026-12-26 ("Yes, first slice. I try it bef
 1. **LOCKER ROOM, the man, the navigation.** Then Marco tries it.
 2. **MARKET** on a screen of its own.
 3. **TERMINAL**, its two pages in one.
-4. **Clean**: `small` and `sheet` of `roster.ts`, which nothing uses any more, the dead rules of `locker.css` and `neon-brutalism.css`.
+4. **Clean**: done. `small` and `sheet` are out of `roster.ts`, with some 300 rules that matched nothing any more in `locker.css`, `neon-brutalism.css`, `season.css` and `style.css`. Each selector taken out was tried on the screens of a season: none found anything. `main` (0.6.51, Wrestling Moves) is merged in; `src/core` is the same as on `main`.
 5. Pixel and pad, then a version, on Marco's word.
 
 ## Proof
