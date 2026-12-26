@@ -6,6 +6,13 @@ What a player can notice, the newest version first. The game reads this file: WH
 - Five lines at most per version, 110 characters at most per line, so that a version fits on a phone.
 - Versions up to 0.4.5 were numbered afterwards, on 2026-12-23: several publications of the same hours share one.
 
+## 0.6.57 · 2026-12-26 · Sell a Man
+- MARKET has a Sell tab: on days 4 and 5, one man a season goes to a named club, and a boy takes his place.
+- He leaves with his implants and plays against you. Each winter, SOLD BY YOU says what became of him.
+- A better man brings more credits, in a sale or in a transfer. It was 400 for everybody.
+- With arrows or a gamepad, left from PLAY reaches LOCKER ROOM instead of jumping to a photo.
+- A season with a sale opens only from this version on: update the apps before you import it there.
+
 ## 0.6.56 · 2026-12-26 · Lights Out
 - Four more stars have a celebration of their own, at each of their goals and when their club wins.
 - Reid drops an anchor, Vance puts the arena out, Lindqvist splits the floor, Cruz slams the gate open.
