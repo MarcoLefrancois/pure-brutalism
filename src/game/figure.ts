@@ -4,7 +4,9 @@ import { ANKLE, AT, BONES, HIP_X, HIP_Y, PARENT, SHIN, THIGH, buildBody, lengthe
 import { STRIKES, celebrate, type Celebration } from './celebrate';
 import { badgeOf } from './crest';
 import { HEAVY, PLAIN } from './lettering';
-import { contour, detail, toon } from './look';
+import { detail } from './look';
+import { LOOK } from './look-config';
+import { outline, playerPaint, wearPainting, type Paint } from './player-paint';
 import { arrival, isSculpted, legsOf } from './sculpt';
 
 /** The cuirass, painted: dented steel, a stencilled number in front, the name over it on the back. The left strip stays white for plain paint. */
@@ -30,8 +32,6 @@ const TALL = 2.12;
 /** Drawn only into the shadow map. */
 const UNSEEN = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false });
 const light = (look: Look) => { detail.value = 0.45; const g = buildBody(look); detail.value = 1; return g; };
-/** Strength of the neon edge: a painting already carries its own light, a body made in code does not. */
-const RIM = { painted: 0.4, made: 0.5 };
 export type Pose = 'run' | 'tackle' | 'down' | 'windup' | 'recover' | 'dive' | 'proud' | 'fists' | 'folded' | 'ball' | 'cheer' | 'hung' | 'air' | 'grip' | 'hurl' | 'wall' | 'slide' | 'throw' | 'punch';
 export interface Motion {
   pose: Pose;
@@ -92,7 +92,7 @@ const ZONES: Record<string, Record<string, number>> = {
  */
 export class Figure {
   readonly root = new THREE.Group();
-  readonly material: THREE.MeshToonMaterial;
+  readonly material: THREE.MeshToonMaterial; private readonly paint: Paint;
   readonly bones = {} as Record<Bone, THREE.Bone>;
   /** Called when a foot takes the weight, and when the body hits the floor. */
   onStep?: (speed: number) => void; onLand?: () => void; onStrike?: (floor: boolean, by: Bone[]) => void;
@@ -115,13 +115,13 @@ export class Figure {
       if (p) this.bones[p].add(b);
       this.bones[name] = b; this.spring[name] = new Float64Array(6); return b;
     });
-    this.neon = new THREE.Color(look.kit.rim); this.edge = isSculpted(look.paint ?? look.name) ? RIM.painted : RIM.made; this.material = toon({ lift, rim: look.kit.rim, rimPower: this.edge, badge: look.crest ? badgeOf(look.crest) : undefined });
+    this.neon = new THREE.Color(look.kit.rim); this.edge = isSculpted(look.paint ?? look.name) ? LOOK.rim.painted : LOOK.rim.made; const { material, paint } = playerPaint({ lift, rim: look.kit.rim, rimPower: this.edge, badge: look.crest ? badgeOf(look.crest) : undefined }); this.material = material; this.paint = paint;
     const mesh = new THREE.SkinnedMesh(new THREE.BufferGeometry(), this.material);
     mesh.frustumCulled = false; mesh.add(this.bones.hips); mesh.updateMatrixWorld(true);
     // Nothing but the shoulder plates hangs on a collarbone: its place in the skin goes to a bone of their own (shoulder(), below).
     for (const k of ['L', 'R'] as const) { const b = (this.rides[k] = new THREE.Bone()); b.matrixAutoUpdate = false; this.bones[`clav${k}`].add(b); } mesh.updateMatrixWorld(true);
     const skeleton = new THREE.Skeleton(list.map((b) => (b === this.bones.clavL ? this.rides.L : b === this.bones.clavR ? this.rides.R : b))); mesh.bind(skeleton);
-    this.line = new THREE.SkinnedMesh(mesh.geometry, contour(0.014)); this.line.frustumCulled = false; this.line.bind(skeleton, mesh.bindMatrix);
+    this.line = new THREE.SkinnedMesh(mesh.geometry, outline); this.line.frustumCulled = false; this.line.bind(skeleton, mesh.bindMatrix);
     const shade = new THREE.SkinnedMesh(mesh.geometry, UNSEEN); shade.castShadow = true; shade.frustumCulled = false; shade.bind(skeleton, mesh.bindMatrix);
     mesh.visible = this.line.visible = shade.visible = false;
     const put = (g: THREE.BufferGeometry, rough: THREE.BufferGeometry, map: THREE.Texture) => { this.bare = false; mesh.visible = this.line.visible = shade.visible = true; mesh.geometry = this.line.geometry = g; this.draw = drawIn(g, lift); this.shoulder('L'); this.shoulder('R'); shade.geometry = rough; this.material.map = map; this.material.needsUpdate = true; };
@@ -130,7 +130,7 @@ export class Figure {
       if (!c) cache.set(key, (c = { geometry: lengthen(buildBody(look), legs), shade: lengthen(light(look), legs), map: plate(look.number, look.kit, look.name) })); put(c.geometry, c.shade, c.map);
     };
     // The painting already holds its shadows: the lamps only tint it.
-    if (!isSculpted(look.paint ?? look.name)) this.make(); else void arrival(look.paint ?? look.name).then((s) => { if (!s) { this.cover(); return; } put(s.geometry, s.shade, s.map); this.material.color.setScalar(0.62); this.material.emissive.setScalar(0.3); this.material.emissiveMap = s.map; });
+    if (!isSculpted(look.paint ?? look.name)) this.make(); else void arrival(look.paint ?? look.name).then((s) => { if (!s) { this.cover(); return; } put(s.geometry, s.shade, s.map); wearPainting(this.material, this.paint); });
     this.skin.add(mesh, this.line, shade); this.root.add(this.skin);
     // Longer legs do not make a taller man: he keeps his height, and the rest of him comes down a little.
     const size = (1.45 * TALL) / (TALL + lift); this.scale = size * (1 + (bulk - 1) * 0.6);
@@ -140,7 +140,7 @@ export class Figure {
   /** Nobody walks out without a body: one made in code stands in for a sculpture still on its way. It takes 80 ms, so only when it is needed. */
   cover(): void { if (this.bare) this.make(); }
   /** What he wears lights the part of him it was bolted on. */
-  wear(implant?: string): void { const lit = (this.material.userData.lit as { value: Float32Array }).value, on = implant ? ZONES[implant] : undefined; BONES.forEach((b, i) => { lit[i] = on?.[b.replace(/[LR]$/, '')] ?? 0; }); lit[BONES.length] = on ? 1 : 0; lit[BONES.length + 1] = on?.visor ?? 0; }
+  wear(implant?: string): void { const lit = this.paint.lit.value, on = implant ? ZONES[implant] : undefined; BONES.forEach((b, i) => { lit[i] = on?.[b.replace(/[LR]$/, '')] ?? 0; }); lit[BONES.length] = on ? 1 : 0; lit[BONES.length + 1] = on?.visor ?? 0; }
   /** Where a ball under the arm sits, in the world. `side` runs from -1 to 1: changing arms, it passes in front of the chest. */
   cradle(side: number, out: THREE.Vector3, above = 0): THREE.Vector3 {
     const x = CRADLE.x + (CRADLE.above.x - CRADLE.x) * above, z = CRADLE.z + (CRADLE.above.z - CRADLE.z) * above;
@@ -148,7 +148,13 @@ export class Figure {
   }
   private readonly neon: THREE.Color; private readonly edge: number;
   /** The neon edge that cuts him out of the dark: 1 in play, more when the arena goes down around him. `tint` replaces the colour of his kit. */
-  rim(power: number, tint?: number): void { const c = (this.material.userData.rim as { value: THREE.Color }).value; (tint === undefined ? c.copy(this.neon) : c.setHex(tint)).multiplyScalar(this.edge * power); }
+  rim(power: number, tint?: number): void { const c = this.paint.rim.value; (tint === undefined ? c.copy(this.neon) : c.setHex(tint)).multiplyScalar(this.edge * power); }
+  /** After a change in LOOK: what is kept on each man rather than shared. Only the test page needs it. */
+  retouch(): void { if (this.paint.painted.value) wearPainting(this.material, this.paint); }
+  /** 0 to 1: the flash of a blow, over everything he wears. */
+  hit(power: number): void { this.paint.uHitFlash.value = power * LOOK.flash.most; }
+  /** The pack lights up in its colour. */
+  pulse(colour: number, power: number): void { this.paint.pulse.value.setHex(colour).multiplyScalar(power); }
   get cheering(): boolean { return this.was === 'cheer'; }
   /** His club is not in this match: his painting leaves the graphics memory, and comes back by itself if he does. */
   rest(): void { this.material.map?.dispose(); this.skin.visible = false; }

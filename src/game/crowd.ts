@@ -33,7 +33,7 @@ export class Crowd {
     const taken = seats.filter((_, i) => rnd(i, 1) > 0.09);
     for (let kind = 0; kind < 4; kind++) {
       const mine = taken.map((s, i) => ({ s, i })).filter(({ i }) => Math.floor(rnd(i, 2) * 4) === kind), g = fan(kind, 0, 0), seat = new Float32Array(mine.length);
-      const mesh = new THREE.InstancedMesh(g, toon({ rim: 0xff9a2e, rimPower: 0.12, crowd: [this.time, this.roar] }), mine.length);
+      const mesh = new THREE.InstancedMesh(g, toon({ rim: 0xff9a2e, rimPower: 0.12, move: [this.time, this.roar] }), mine.length);
       mine.forEach(({ s, i }, n) => {
         d.position.set(s.x + (rnd(i, 3) - 0.5) * 0.4, s.y, s.z + (rnd(i, 4) - 0.5) * 0.3); d.rotation.y = s.face + (rnd(i, 5) - 0.5) * 0.5; d.scale.setScalar(1.12 + rnd(i, 6) * 0.22); d.updateMatrix();
         mesh.setMatrixAt(n, d.matrix); seat[n] = rnd(i, 7);
