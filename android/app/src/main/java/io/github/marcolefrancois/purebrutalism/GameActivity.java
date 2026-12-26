@@ -4,6 +4,7 @@ import android.app.Activity;
 import android.content.ContentValues;
 import android.content.Intent;
 import android.content.pm.ApplicationInfo;
+import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -77,7 +78,8 @@ public final class GameActivity extends Activity {
         if (Build.VERSION.SDK_INT >= 33) getOnBackInvokedDispatcher().registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT, this::aside);
         setContentView(web);
         web.requestFocus();
-        web.loadUrl(SITE + "/assets/game/index.html");
+        // A television has the memory of a phone and no finger: the page cannot tell by itself.
+        web.loadUrl(SITE + "/assets/game/index.html" + (getPackageManager().hasSystemFeature(PackageManager.FEATURE_LEANBACK) ? "?tv" : ""));
     }
 
     private String read(String asset) {

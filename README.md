@@ -62,6 +62,7 @@ Ready to install: [the latest release](https://github.com/MarcoLefrancois/pure-b
 | Steam Deck, Linux | `…-linux.tar.gz` | In desktop mode, unpack, then Steam > Add a Non-Steam Game > `pure-brutalism`. |
 | Android phone or handheld (Android 10 and later) | `…-android.apk` | Copy it over, open it, allow the install. |
 | Android TV (Android 10 and later) | `…-tv-8bit.apk` or `…-tv-16bit.apk`, on [their own page](https://github.com/MarcoLefrancois/pure-brutalism/releases/tag/tv-v0.6.54) | Copy it over, open it, allow the install. The match only: no season. |
+| Android TV, the full game in 3D | `…-android.apk`, the one for phones | `adb connect <tv>`, then `adb -s <tv> install -r <file>`. It shows among the apps of the TV. Tried on a TCL: the 3D game turns there at about 16 images a second. |
 
 ```powershell
 npm run build                                   # the game, first

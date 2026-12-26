@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { TV } from './device';
 import { COLORS } from './stage';
 
 const smooth = (a: number, b: number, v: number) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
@@ -27,7 +28,7 @@ export class Gantry {
       const a = box(f, 0.17, 0.75, 0.24, 0.2, -0.28, 0, iron); a.rotation.z = 0.5; const b = box(f, 0.14, 0.62, 0.2, 0.26, -0.8, 0, iron); b.rotation.z = -0.45;
       this.fingers.push(f); this.claw.add(turn);
     }
-    this.beam = new THREE.SpotLight(0xffd9a0, 0, 26, 0.42, 0.6, 1); // Kept in the scene at zero: adding a light in play would rebuild every shader and freeze the frame.
+    this.beam = new THREE.SpotLight(0xffd9a0, 0, 26, 0.42, 0.6, 1); this.beam.visible = !TV; /* Even at zero, every dot of the picture pays for it. */ // Kept in the scene at zero: adding a light in play would rebuild every shader and freeze the frame.
     scene.add(this.beam, this.beam.target);
     this.bridge.add(this.trolley, this.claw); this.bridge.visible = false; scene.add(this.bridge);
   }
