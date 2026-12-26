@@ -6,7 +6,7 @@ import { badgeOf } from './crest';
 import { HEAVY, PLAIN } from './lettering';
 import { detail } from './look';
 import { LOOK } from './look-config';
-import { OVERHAND, cocked, released } from './overhand';
+import { THROW, cocked, released, type Throw } from './gestures';
 import { outline, playerPaint, wearPainting, type Paint } from './player-paint';
 import { arrival, isSculpted, legsOf } from './sculpt';
 
@@ -33,7 +33,7 @@ const TALL = 2.12;
 /** Drawn only into the shadow map. */
 const UNSEEN = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false });
 const light = (look: Look) => { detail.value = 0.45; const g = buildBody(look); detail.value = 1; return g; };
-export type Pose = 'run' | 'tackle' | 'down' | 'windup' | 'recover' | 'dive' | 'proud' | 'fists' | 'folded' | 'ball' | 'cheer' | 'hung' | 'air' | 'grip' | 'hurl' | 'wall' | 'slide' | 'throw' | 'punch' | 'cock' | 'overhand';
+export type Pose = 'run' | 'tackle' | 'down' | 'windup' | 'recover' | 'dive' | 'proud' | 'fists' | 'folded' | 'ball' | 'cheer' | 'hung' | 'air' | 'grip' | 'hurl' | 'wall' | 'slide' | 'throw' | 'punch' | 'cock' | 'release';
 export interface Motion {
   pose: Pose;
   /** World velocity, metres per second. */
@@ -49,8 +49,8 @@ export interface Motion {
   hug?: boolean; set?: number;
   /** Ticks left in the current action; for a dive, its side in the player's own frame and the height of the hands. */
   left?: number; side?: number; reach?: number;
-  /** The shot: the arm it is thrown with, 1 the left, -1 the right, and how far it is wound up, 0 to 1. */
-  arm?: number; wind?: number;
+  /** A throw, for the 'cock' and 'release' poses: which one, the arm, 1 the left, -1 the right, and how far it is wound up, 0 to 1. */
+  kind?: Throw; arm?: number; wind?: number;
   /** Which celebration, for the 'cheer' pose. */
   act?: Celebration;
   /** Where the eyes go, in the player's own frame (radians). */
@@ -104,7 +104,7 @@ export class Figure {
   private readonly scale: number;
   /** How much longer his legs are than those of the first skeleton. The gait, the crouches and the falls are written for that one: what hangs from the hip is stretched by this much, and every angle stays. */
   private readonly legs: number;
-  private phase: number; private clock: number; private since = 0; private was: Pose = 'run'; private before: Pose = 'run'; private landed = false; private foot = -1;
+  private phase: number; private clock: number; private since = 0; private was: Pose = 'run'; /** Seconds the arm has been drawn back. */ private drawn = 0; /** The side of the hand the ball is on. */ private grasp = THROW.palm.z.shot; private landed = false; private foot = -1;
   private y = 0; private yv = 0; private lx = 0; private lz = 0; private ax = 0; private az = 0; private planted = 1;
   private readonly feet = [HIP_X, ANKLE, 0, 0, -HIP_X, ANKLE, 0, 0];
 
@@ -149,8 +149,8 @@ export class Figure {
     const x = CRADLE.x + (CRADLE.above.x - CRADLE.x) * above, z = CRADLE.z + (CRADLE.above.z - CRADLE.z) * above;
     this.root.updateMatrixWorld(true); return this.bones.chest.localToWorld(out.set(side * x, CRADLE.y, z + (1 - side * side) * Math.max(0, 0.6 - z)));
   }
-  /** Where the ball sits in the hand of a raised arm, in the world. */
-  palm(side: number, out: THREE.Vector3): THREE.Vector3 { const { x, y, z } = OVERHAND.palm; this.root.updateMatrixWorld(true); return this.bones[side > 0 ? 'handL' : 'handR'].localToWorld(out.set(x, y, z)); }
+  /** Where the ball sits in the hand that throws it, in the world. */
+  palm(side: number, out: THREE.Vector3): THREE.Vector3 { const { x, y } = THROW.palm; this.root.updateMatrixWorld(true); return this.bones[side > 0 ? 'handL' : 'handR'].localToWorld(out.set(x, y, this.grasp)); }
   private readonly neon: THREE.Color; private edge: number;
   /** The neon edge that cuts him out of the dark: 1 in play, more when the arena goes down around him. `tint` replaces the colour of his kit. */
   rim(power: number, tint?: number): void { const c = this.paint.rim.value; (tint === undefined ? c.copy(this.neon) : c.setHex(tint)).multiplyScalar(this.edge * power); }
@@ -169,7 +169,7 @@ export class Figure {
 
   update(dt: number, q: Motion): void {
     if (dt <= 0) return;
-    const { pose } = q; this.clock += dt; this.since += dt; const fresh = pose !== this.was; if (fresh) { this.before = this.was; this.was = pose; this.since = 0; this.landed = false; }
+    const { pose } = q; this.clock += dt; this.since += dt; const fresh = pose !== this.was; if (fresh) { this.drawn = this.was === 'cock' ? this.since : 0; this.was = pose; this.since = 0; this.landed = false; }
     const T: Partial<Record<Bone, Turn>> = {}, set = (n: Bone, x: number, z = 0, y = 0) => { T[n] = [x, z, y]; };
     // Velocity and acceleration in the player's own frame.
     const yaw = this.root.rotation.y, wx = q.vx ?? 0, wz = q.vz ?? 0, sn = Math.sin(yaw), cs = Math.cos(yaw), vx = wx * cs - wz * sn, vz = wx * sn + wz * cs, sp = Math.hypot(vx, vz), k = 1 - Math.exp(-dt * 9);
@@ -255,14 +255,15 @@ export class Figure {
         set('armL', 0.12 + 0.95 * w + ready, open); set('armR', 0.12 - 0.95 * w * (1 - limp * 0.8) + ready - 0.35 * limp, -open * (1 - limp * 0.5)); set('foreL', -0.45 - 0.95 * go + 0.25 * w, -0.12); set('foreR', -0.45 - 0.95 * go * (1 - limp) - 0.25 * w * (1 - limp) - 1.15 * limp, 0.12 + 0.75 * limp); set('handL', -0.15 + 0.2 * w); set('handR', -0.15 - 0.2 * w);
         set('clavL', 0, 0, 0.16 * w); set('clavR', 0, 0, 0.16 * w);
       }
-      if (pose === 'cock' || pose === 'overhand') {
-        // Over the shoulder, on top of the stride. The boot across from the arm goes ahead when he stands.
-        const s = (q.arm ?? -1) > 0 ? 1 : -1, still = 1 - move, back = cocked(s, q.wind ?? 0), t = pose === 'cock' ? back : released(s, this.since);
+      if (pose === 'cock' || pose === 'release') {
+        // On top of the stride. The boot across from the arm goes ahead when he stands.
+        const kind = q.kind ?? 'shot', s = (q.arm ?? -1) > 0 ? 1 : -1, still = 1 - move, back = cocked(kind, s, q.wind ?? 0), t = pose === 'cock' ? back : released(kind, s, this.since), low = THROW.drop[kind], hand = THROW.palm.z[kind];
+        this.grasp += (hand - this.grasp) * (fresh ? 1 : 1 - Math.exp(-dt * 20));
         for (const n in t) { const b = n as Bone, [x, z, y] = t[b]!, lean = /^(hips|spine|chest)$/.test(n) ? T[b]! : [0, 0]; T[b] = [x + lean[0], z + lean[1], y]; }
-        fl[1] -= s * 0.26 * still; fr[1] += s * 0.26 * still; drop += pose === 'cock' ? 0.05 : this.since < OVERHAND.hold + 0.05 ? -0.07 : 0.05;
+        fl[1] -= s * 0.26 * still; fr[1] += s * 0.26 * still; drop += pose === 'cock' ? low[0] : this.since < THROW.hold + 0.05 ? low[1] : low[2];
         stiff = (pose === 'cock' ? 30 : this.since < 0.16 ? 58 : 30) / Math.sqrt(m); damp = 0.8; T.clavL = T.clavR = [0, 0];
-        // A quick shot had no time to be wound up: most of the way back is given to the arm, or it would come up from the ribs like a scoop.
-        if (fresh && pose === 'overhand' && this.before !== 'cock') for (const n in back) { const a = this.spring[n as Bone], [x, z, y] = back[n as Bone]!; [x, y, z].forEach((v, j) => { a[j] += (v - a[j]) * 0.7; a[j + 3] = 0; }); }
+        // A quick throw had no time to be wound up: most of the way back is given to the arm, or it would start from the ribs.
+        const given = 0.7 * Math.max(0, 1 - this.drawn / 0.15); if (fresh && pose === 'release' && given > 0) for (const n in back) { const a = this.spring[n as Bone], [x, z, y] = back[n as Bone]!; [x, y, z].forEach((v, j) => { a[j] += (v - a[j]) * given; a[j + 3] = 0; }); }
       }
       if (this.since < 0.25) swift = 22;
     }
