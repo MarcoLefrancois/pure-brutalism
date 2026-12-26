@@ -1,3 +1,5 @@
+import { LIGHT, TV } from './device';
+import { UNSEEN } from './look';
 import { dots } from './pace';
 import { Queue } from './queue';
 import { SIDES } from './colours';
@@ -89,7 +91,7 @@ const LINE = '#aaa99c', YARD = '#a8822a';
 /** `worn`: after the match. Fresh, it was repainted this morning: few chips, no oil, no cracks. */
 function floorArt(standing: boolean, worn: boolean, house: House): THREE.CanvasTexture {
   const WASH = house.wash;
-  const S = matchMedia('(pointer: coarse)').matches ? 24 : 34, some = (n: number, kept: number) => Math.round(worn ? n : n * kept), W = ARENA.halfX * 2 * S, H = ARENA.halfY * 2 * S, rnd = dice(77), ph = H / 7, made = house.air.matter, stuff = made === 'plate' ? undefined : STUFF[made], grey = greyOf(made);
+  const S = LIGHT ? 24 : 34, some = (n: number, kept: number) => Math.round(worn ? n : n * kept), W = ARENA.halfX * 2 * S, H = ARENA.halfY * 2 * S, rnd = dice(77), ph = H / 7, made = house.air.matter, stuff = made === 'plate' ? undefined : STUFF[made], grey = greyOf(made);
   return canvas(W, H, (g) => {
     g.fillStyle = '#4c4d4c'; g.fillRect(0, 0, W, H);
     if (stuff) stuff.lay(g, W, H, S, rnd); else for (let x = 0; x < W; x += 5 * S) for (let y = 0; y < H - 2; y += ph) {
@@ -167,8 +169,6 @@ const board = (text: string, ink: string, paper: string, house?: House, w = 1024
 const AMBER = new THREE.Color(COLORS.amber), RED = new THREE.Color(0xff1a1a);
 const COATS = new Set<string>(['plate', 'cap', 'step', 'rail', 'iron'] satisfies Coat[]);
 /** How long the red lamps of The Vault turn, in seconds: play has stopped, the crane is working. One slow swell a second, never a strobe. */
-/** A phone or a tablet: it draws straight to the page when the quality is low. */
-export const HAND = matchMedia('(pointer: coarse)').matches;
 const ALARM = 3.4;
 
 /** Arena, lights and renderer, shared by the game and the bench. */
@@ -221,7 +221,7 @@ export class Stage {
 
   constructor(canvas: HTMLCanvasElement, pylons: Pylon[]) {
     // A computer draws into the composer, which smooths the edges itself: asked of the page as well, that is paid twice.
-    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: HAND, powerPreference: 'high-performance' });
+    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: LIGHT && !TV, powerPreference: 'high-performance' });
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.15;
     this.renderer.shadowMap.enabled = true;
@@ -532,7 +532,7 @@ export class Stage {
   }
 
   setQuality(q: Quality): void {
-    this.quality = q; this.bloom.enabled = q === 'high';
+    this.quality = q; this.bloom.enabled = UNSEEN.visible = q === 'high';
     if (this.sun.castShadow !== (q === 'high')) {
       this.sun.castShadow = q === 'high';
       this.scene.traverse((o) => { if (o instanceof THREE.Mesh) for (const m of [o.material].flat()) (m as THREE.Material).needsUpdate = true; });
@@ -577,7 +577,7 @@ export class Stage {
   scale = 1;
   resize(): void {
     this.forget(); // A new size wipes the picture: the next one does not wait.
-    this.renderer.setPixelRatio(this.quality === 'high' ? dots(devicePixelRatio, HAND) * this.scale : Math.min(devicePixelRatio, HAND ? 1.2 : 0.8));
+    this.renderer.setPixelRatio(this.quality === 'high' ? dots(devicePixelRatio, LIGHT && !TV) * this.scale : Math.min(devicePixelRatio, LIGHT && !TV ? 1.2 : 0.8));
     this.renderer.setSize(innerWidth, this.height, false); this.composer.setPixelRatio(this.renderer.getPixelRatio()); this.composer.setSize(innerWidth, this.height);
     // A glow is soft: past 720 lines it only costs more, and shrinks.
     const high = this.height * this.renderer.getPixelRatio(), k = Math.min(1, 720 / high); this.bloom.setSize(innerWidth * this.renderer.getPixelRatio() * k, high * k);
@@ -592,15 +592,15 @@ export class Stage {
   /** 0: seen from the side of the pitch. 1: from right above it: no roof, no haze, and the paint turned to be read, unless the floor lies on its side. */
   above(k: number, lying = false): void {
     const f = this.scene.fog as THREE.FogExp2, high = k > 0.2, turned = k > 0.5 && !lying ? 1 : 0, map = this.paint[turned]; f.density = HAZE.low + (HAZE.above - HAZE.low) * k;
-    if (this.ground.map !== map) { this.ground.map = map; this.under.value = this.ruin[turned]; } if (this.roof[0].visible === high) for (const o of this.roof) o.visible = !high; this.high = high; this.hall.group.visible = !high; this.near.visible = k > 0.6;
+    if (this.ground.map !== map) { this.ground.map = map; this.under.value = this.ruin[turned]; } if (this.roof[0].visible === high) for (const o of this.roof) o.visible = !high; this.high = high; this.hall.group.visible = !high; if (TV) this.crowd.shown = !high; this.near.visible = k > 0.6;
   }
-  private flags: WebGLSync[] = []; private readonly queue = new Queue(HAND); private asking = 0;
+  private flags: WebGLSync[] = []; private readonly queue = new Queue(LIGHT); private asking = 0;
   /** `ask` ran since the last refresh; on a phone, when it could not, the chip is not heard either: a finger is landing. */
   private heard = true; private deaf = false;
   /** The chip still has enough to do. One more in the queue would only show the buttons later: see `Queue`. */
   get busy(): boolean {
     if (this.lost) return false;
-    this.deaf = HAND && !this.heard && this.asking > 0; this.heard = false; this.look();
+    this.deaf = LIGHT && !this.heard && this.asking > 0; this.heard = false; this.look();
     if (this.deaf) while (this.flags.length && this.queue.assume(performance.now())) (this.renderer.getContext() as WebGL2RenderingContext).deleteSync(this.flags.shift()!);
     const wait = this.queue.waits(performance.now()); if (this.flags.length > this.queue.length) this.forget(); return wait;
   }
@@ -615,7 +615,7 @@ export class Stage {
   render(): void {
     if (this.lost) { this.forget(); return; }
     DIALS.view.value = 2 * Math.tan((this.camera.fov * Math.PI) / 360);
-    if (this.quality === 'high' || !HAND) this.composer.render(); else this.renderer.render(this.scene, this.camera);
+    if (this.quality === 'high' || !LIGHT) this.composer.render(); else this.renderer.render(this.scene, this.camera);
     // The bench and the other test pages draw without asking first: they do not pile up flags.
     if (this.flags.length > 2) this.forget();
     const gl = this.renderer.getContext() as WebGL2RenderingContext, flag = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); gl.flush(); if (!flag) return;

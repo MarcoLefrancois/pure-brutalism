@@ -18,6 +18,7 @@ android {
     compileSdk = 36
     defaultConfig {
         applicationId = "io.github.marcolefrancois.purebrutalism"
+        manifestPlaceholders["label"] = "Pure Brutalism"
         minSdk = 29
         targetSdk = 36
         versionName = version.joinToString(".")

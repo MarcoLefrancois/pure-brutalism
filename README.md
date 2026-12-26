@@ -59,6 +59,7 @@ Ready to install: [the latest release](https://github.com/MarcoLefrancois/pure-b
 | Windows, handheld PC | `…-windows.zip` | Unzip, open `Pure Brutalism.exe`. F11 leaves full screen. |
 | Steam Deck, Linux | `…-linux.tar.gz` | In desktop mode, unpack, then Steam > Add a Non-Steam Game > `pure-brutalism`. |
 | Android phone or handheld (Android 10 and later) | `…-android.apk` | Copy it over, open it, allow the install. |
+| Google TV, Android TV (Android 10 and later) | the same `…-android.apk` | `adb connect <tv>`, then `adb -s <tv> install -r <file>`. It shows among the apps of the TV. Tried on a TCL: the 3D game turns there at about 16 images a second. |
 
 ```powershell
 npm run build                                   # the game, first
