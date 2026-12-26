@@ -1,5 +1,5 @@
-"""Makes the sounds of `public/sounds`: the drums of the stand, the crowd, the foundry of Tarragona and the ball that trails.
-Drums and voices are cut from the stems of two songs Marco made with Suno, which stay out of the repository; the last two are built here.
+"""Makes the sounds of `public/sounds`: the drums of the stand, the crowd and the foundry of Tarragona.
+Drums and voices are cut from the stems of two songs Marco made with Suno, which stay out of the repository; the foundry is built here.
 
     python tools/sounds/make.py C:/git/projects/SpeedBall/reference/music
 
@@ -51,7 +51,3 @@ def forge(sec):
         if at<sec-2.5: i=int(at*SR); n=int(2.4*SR); u=np.arange(n)/SR; y[i:i+n]+=.22*np.minimum(1,u/.02)*np.exp(-u/.6)*(np.sin(2*np.pi*hz*u)+.5*np.sin(2*np.pi*hz*2.76*u))
     return y
 loops('foundry',loop(lambda s:room(forge(s),1.5,.5)[:int(s*SR)],8),12000,-20)
-# E: a ball that trails. A soft low murmur which turns with the ball; the game lets it die as the ball slows.
-def murmur(sec):
-    t=np.arange(int(sec*SR))/SR; n=f(f(rng.standard_normal(len(t)),70,'high'),240,'low',4); return (.55*n/abs(n).max()+.3*np.sin(2*np.pi*92*t))*(.72+.28*np.sin(2*np.pi*2*t))
-loops('ball',loop(murmur,4,.5),12000,-20)
