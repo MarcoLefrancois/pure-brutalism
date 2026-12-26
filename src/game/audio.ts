@@ -297,6 +297,8 @@ export class Sound {
   /** Steel ball into armour. */
   body(hard: number, near: number): void { if (near > 0.1) this.hit('chest', (0.2 + 0.36 * hard) * near, { rate: 1.12 - 0.14 * hard, dull: 1100 + 5000 * hard }); }
   /** The frame of the goal: stone thud under a long steel note. */
+  /** Mercer's valve gives: the pressure leaves in two breaths, a sharp one and a low one under it. */
+  steam(): void { if (!this.ctx) return; this.hiss(3400, 0.5, 0.5, 1.1, 0.25); this.hiss(900, 0.6, 0.3, 0.7, 0.2); this.cheer(0.16, 1.2); }
   post(hard: number): void { if (!this.ctx) return; this.hit('post', 0.5 + 0.5 * hard, { rate: 1.03 - 0.06 * hard, wet: 0.2 }); this.cheer(0.16, 0.6); }
   /** The ball coming down on the floor. */
   bounce(hard: number, near: number): void { if (near > 0.1) this.hit('bounce', (0.16 + 0.5 * hard) * near, { rate: 1.1 - 0.12 * hard, dull: 900 + 8000 * hard, wet: 0.2 }); }

@@ -15,13 +15,15 @@ export const CELEBRATIONS: Record<string, Trade[]> = {
 export const STRIKES: Record<Celebration, { at: number[]; floor: boolean; by: Bone[][]; power?: number[] }> = {
   hammer: { at: [0.74], floor: true, by: [['handL', 'handR']] }, stomp: { at: [0.62, 1.5], floor: true, by: [['footR'], ['footL']] }, pound: { at: [0.42, 0.78, 1.14, 1.5], floor: false, by: [['handR'], ['handL'], ['handR'], ['handL']] },
   flex: { at: [1.45], floor: false, by: [[]] }, stare: { at: [], floor: false, by: [] }, fist: { at: [], floor: false, by: [] },
-  blows: { at: [0.7, 1.3, 2.12], floor: true, by: [['handR'], ['handR'], ['handR']], power: [0.6, 1, 1.6] }, valve: { at: [1.62], floor: false, by: [[]] },
+  blows: { at: [0.7, 1.3, 2.12], floor: true, by: [['handR'], ['handR'], ['handR']], power: [0.6, 1, 1.6] }, valve: { at: [0.5, 0.98, 1.62], floor: false, by: [[], [], []], power: [0.25, 0.45, 1] },
 };
 type Set = (n: Bone, x: number, z?: number, y?: number) => void;
 /** `feet`: x, z and height of the left boot, then of the right one. `tip`: how far each one points down, for a man on one knee. */
 export interface Stance { drop: number; stiff: number; feet: number[]; tip?: [number, number] }
 /** Steam out of his shoulders, from one instant to another, in seconds. */
 export const STEAM: Partial<Record<Celebration, [from: number, to: number]>> = { valve: [1.62, 2.75] };
+/** When the wheel of the valve gives. */
+export const GIVES = 1.62;
 /** The wheel of the valve, in the frame of the chest: where it is, and how far from its axis he holds it. */
 export const WHEEL = { y: -0.2, plate: 0.18, z: 0.46, r: 0.24 };
 /** The arm that holds the wheel, every 30 degrees from its fist at the bottom to its fist at the top: x and z of the arm, x and z of the forearm, then how far the shoulder comes forward, for the left one. Solved once for the skeleton of body.ts. */
@@ -78,7 +80,7 @@ export function celebrate(kind: Celebration, t: number, set: Set): Stance {
     case 'valve': {
       // The boiler he was built on: he fights the wheel on his own chest, it gives, and the pressure leaves through the shoulders.
       const feet = [0.42, 0.06, 0, -0.42, -0.2, 0];
-      if (t < STRIKES.valve.at[0]) {
+      if (t < GIVES) {
         const turn = 45 - 22 * ease(0.5, 0.72, t) - 26 * ease(0.98, 1.2, t) - 57 * ease(1.44, 1.6, t), strain = Math.max(ease(0.5, 0.6, t) * (1 - ease(0.86, 0.95, t)), ease(0.98, 1.08, t)), shake = Math.sin(t * 55) * 0.025 * strain, side = turn / 45;
         crank(turn + shake * 60, set); set('hips', -0.02 + 0.03 * strain); set('spine', 0.06, 0, -0.1 * side); set('chest', 0.06 + 0.1 * strain + shake, -0.12 * side, -0.1 * side); set('neck', 0.05); set('head', 0.22 + shake, 0.08 * side); return { drop: 0.08 + 0.06 * strain, stiff: t < 0.4 ? 14 : 24, feet };
       }

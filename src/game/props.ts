@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { WHEEL } from './celebrate';
+import { GIVES, STEAM, WHEEL, type Celebration } from './celebrate';
 import type { Figure } from './figure';
 import { inked } from './ink';
 import { ramp } from './look';
@@ -26,22 +26,30 @@ export function unpack(b: ArrayBuffer): Made {
   return { parts };
 }
 
+const spout = new THREE.Vector3();
+/** The steam that leaves his shoulders during a gesture that has some. */
+export function vent(f: Figure, act: Celebration, dt: number, smoke: (x: number, y: number, z: number) => void): void {
+  const span = STEAM[act], t = f.cheered; if (!span || t < span[0] || t >= span[1]) return;
+  for (const n of ['armL', 'armR'] as const) if (Math.random() < dt * 24) { f.bones[n].getWorldPosition(spout); smoke(spout.x + (Math.random() - 0.5) * 0.3, spout.y + 0.25, spout.z - 0.1); }
+}
 const smooth = (a: number, b: number, v: number) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
 /** Mercer's valve: out of his chest plate, turned by the fists that hold it, then let go. */
 export class Valve {
   readonly root = new THREE.Group(); private readonly wheel = new THREE.Group(); private speed = 0; private readonly l = new THREE.Vector3(); private readonly r = new THREE.Vector3();
   constructor({ parts }: Made) {
     const paint = new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: ramp });
-    const put = (to: THREE.Object3D, ...names: string[]) => { for (const n of names) { const m = new THREE.Mesh(parts[n], paint); m.castShadow = true; to.add(m); } to.add(inked(names.map((n) => parts[n]), 0.012, 40)); };
+    const put = (to: THREE.Object3D, ...names: string[]) => { for (const n of names) { const m = new THREE.Mesh(parts[n], paint); m.castShadow = true; m.frustumCulled = false; to.add(m); } const ink = inked(names.map((n) => parts[n]), 0.012, 40); ink.children.forEach((o) => { o.frustumCulled = false; }); to.add(ink); };
     put(this.root, 'stem'); put(this.wheel, 'wheel', 'nut'); this.root.add(this.wheel); this.root.position.set(0, WHEEL.y, WHEEL.plate); this.hide();
   }
   /** Too small to be drawn, but still in the scene: its shaders are ready before the first goal. */
   hide(): void { this.root.scale.setScalar(1e-4); this.speed = 0; }
+  /** Off the man who wore it: his club is not playing. */
+  leave(): void { this.hide(); this.root.removeFromParent(); }
   /** After the body moved, `t` seconds into the gesture, below zero when there is none. */
   update(dt: number, t: number, f: Figure): void {
     if (t < 0) { this.hide(); return; } if (this.root.parent !== f.bones.chest) f.bones.chest.add(this.root);
     this.root.scale.setScalar(Math.max(1e-4, smooth(0.08, 0.3, t)));
-    if (t < 1.62) {
+    if (t < GIVES) {
       f.root.updateMatrixWorld(true); const c = f.bones.chest, fist = (n: 'handL' | 'handR', out: THREE.Vector3) => c.worldToLocal(f.bones[n].localToWorld(out.set(0, -0.11, 0)));
       fist('handL', this.l); fist('handR', this.r); const was = this.wheel.rotation.z, now = Math.atan2(this.l.y - this.r.y, this.l.x - this.r.x); this.wheel.rotation.z = now; if (dt > 0) this.speed = (now - was) / dt;
       return;
