@@ -12,6 +12,8 @@ function shell(): THREE.CanvasTexture {
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
 }
 
+/** Drawn smaller in somebody's hands, so that the hand and the helmet show: for the eye only. In flight it has the size it has in the rules, which a phone needs. `rate`: how fast it goes from one to the other. */
+export const IN_HAND = { size: 0.75, rate: 18 };
 const axis = new THREE.Vector3(), turn = new THREE.Quaternion(), was = new THREE.Vector3();
 /** The ball as it is seen: it rolls as far as it travels, keeps its spin in the air, and shows on the floor where it will come down. */
 export class Ball {
@@ -23,6 +25,7 @@ export class Ball {
   update(held: boolean, z: number, dt: number): void {
     const p = this.mesh.position, x = p.x - was.x, y = p.z - was.z, d = Math.hypot(x, y); was.copy(p);
     if (!held && d > 0.0005 && d < 3 && dt > 0) { axis.set(y / d, 0, -x / d); this.mesh.quaternion.premultiply(turn.setFromAxisAngle(axis, d / BALL_R)); }
+    const s = this.mesh.scale.x, to = held ? IN_HAND.size : 1; this.mesh.scale.setScalar(s + (to - s) * (1 - Math.exp(-dt * IN_HAND.rate)));
     const up = held ? 0 : THREE.MathUtils.clamp((z - 0.9) / 1.6, 0, 1); (this.spot.material as THREE.MeshBasicMaterial).opacity = up * 0.75;
     this.spot.visible = up > 0; this.spot.position.set(p.x, 0.03, p.z); this.spot.scale.setScalar(1 + z * 0.22);
   }
