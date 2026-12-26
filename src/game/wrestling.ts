@@ -70,7 +70,7 @@ function tick(): void {
   }
   // He has met the wall when the rules stop him there.
   if (now.move === 'crush' && struck >= 0 && walled < 0 && b.mode === 'down' && Math.abs(b.y) > ARENA.halfY - PLAYER_R - 0.02) {
-    walled = 0; wall = { x: b.x, y: b.y }; if (!now.today) { if (now.floor !== 'none') { sound.matter = now.floor; sound.floored(power, 1); } trauma = Math.max(trauma, 0.8); stage.scar(b.x, 1.9, b.y, 3); debris.burst(b.x, 1.9, b.y, 40, 6, 0x8b8680, 0.16, 0, 5); stage.dust(b.x, b.y, 2.6); }
+    walled = 0; wall = { x: b.x, y: b.y }; if (!now.today) { if (now.floor !== 'none') { sound.matter = now.floor; sound.floored(power, 1, true); } trauma = Math.max(trauma, 0.8); stage.scar(b.x, 1.9, b.y, 3); debris.burst(b.x, 1.9, b.y, 40, 6, 0x8b8680, 0.16, 0, 5); stage.dust(b.x, b.y, 2.6); }
   }
 }
 const eye = new THREE.Vector3(), look = new THREE.Vector3();
