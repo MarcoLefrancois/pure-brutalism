@@ -1,12 +1,14 @@
 import { describe, expect, it } from 'vitest';
+import { bout, close, feud, over, press, simulate, start, today } from '../src/core/season';
+import { target } from '../src/core/story';
 import { CLUBS, MASS, type Role } from '../src/core/squads';
 import { Sound } from '../src/game/audio';
 import { ARENA, createMatch, GOAL, PLAYER_R, step } from '../src/core/match';
-import { against, moveOf, Moves, NEAR, NEED, needed, roar, upset, wallward, type Blow } from '../src/game/moves';
+import { against, moveOf, Moves, NEAR, NEED, needed, roar, saidIn, upset, wallward, type Blow } from '../src/game/moves';
 import { FLIGHT } from '../src/game/wrestle';
 
 const plain = { ...CLUBS[0].members[0].attr, AGR: 60, POW: 60 };
-const man = (role: Role, attr: Partial<typeof plain> = {}) => ({ role, mass: MASS[role], attr: { ...plain, ...attr } });
+const man = (role: Role, attr: Partial<typeof plain> = {}, team: 0 | 1 = 0, number = 99) => ({ role, mass: MASS[role], attr: { ...plain, ...attr }, team, number });
 /** Two men of the same size, nothing to help or to hinder. */
 const blow = (o: Partial<Blow> = {}): Blow => ({ heavy: true, felled: true, power: 0.9, into: 8, by: man('Disruptor'), to: man('Disruptor'), ...o });
 /** The least that is needed, and a hair less. */
@@ -20,6 +22,19 @@ describe('which tackles are shown as a wrestling move', () => {
   it('asks for a hard blow', () => edge(NEED.power));
   it('asks for less from a fierce man, or a strong one', () => { edge(0.65, { by: man('Disruptor', { AGR: 75 }) }); edge(0.65, { by: man('Disruptor', { POW: 75 }) }); edge(0.7, { by: man('Disruptor', { AGR: 74, POW: 74 }) }); });
   it('asks for less from a bigger man, for more from a smaller one, and adds it all up', () => { edge(0.65, { by: man('Enforcer') }); edge(0.8, { to: man('Tank') }); edge(0.6, { by: man('Tank', { POW: 90 }) }); edge(0.75, { by: man('Enforcer', { AGR: 90 }), to: man('Tank') }); });
+  it('asks for less when the man of the grudge gives or takes the blow', () => {
+    const foe = { team: 1, number: 3 } as const, him = man('Disruptor', {}, 1, 3); edge(0.6, { foe, to: him }); edge(0.6, { foe, by: him }); edge(0.7, { foe, to: man('Disruptor', {}, 0, 3) }); edge(0.7, { foe });
+  });
+  it('listens to what I told the press', () => {
+    const him = man('Disruptor', {}, 1, 3), star = man('Disruptor', {}, 0, 9), foe = { team: 1, number: 3 } as const, say = (tone: 'Respectful' | 'Cocky' | 'Aggressive' | 'Deflect') => ({ tone, named: 3, star: 9 });
+    edge(0.55, { said: say('Aggressive'), to: him }); edge(0.45, { said: say('Aggressive'), to: him, foe }); edge(0.7, { said: say('Aggressive'), by: him }); edge(0.7, { said: say('Aggressive'), by: man('Disruptor', {}, 1, 8), to: him });
+    edge(0.6, { said: say('Cocky'), by: star }); edge(0.7, { said: say('Cocky'), to: star }); edge(0.75, { said: say('Respectful') }); edge(0.75, { said: say('Respectful'), by: him }); edge(0.7, { said: say('Deflect'), by: star, to: him });
+  });
+  it('knows whom I named in a season, and nothing outside of one', () => {
+    expect(saidIn(undefined)).toBeUndefined(); const s = start(11, 0); expect(saidIn(s)).toBeUndefined(); let told = 0;
+    for (let i = 0; i < 40 && !over(s) && !told; i++) { if (press(s)) { s.tone = 'Aggressive'; const f = feud(s)!, w = saidIn(s)!; expect(w.tone).toBe('Aggressive'); expect(w.named).toBe(target(f)?.number); expect(f.squads[0].members.find((p) => p.number === w.star)?.role).toBe('Striker'); told++; } else close(s, ...today(s).map((_, n) => simulate(bout(s, n)))); }
+    expect(told).toBe(1);
+  });
   it('gives each trade its own', () => {
     const of = (r: Role) => moveOf(blow({ power: 1, by: man(r) })); for (const r of ['Enforcer', 'Tank'] as const) expect(of(r), r).toBe('clothesline');
     for (const r of ['Disruptor', 'Striker', 'Playmaker', 'Goalkeeper'] as const) expect(of(r), r).toBe('spear');

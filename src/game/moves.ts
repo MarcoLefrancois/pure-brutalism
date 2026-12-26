@@ -1,5 +1,7 @@
 import { ARENA, GOAL, PLAYER_R, type Player } from '../core/match';
+import { feud, isFinal, mine, over, type Season } from '../core/season';
 import type { Role } from '../core/squads';
+import { shooter, target, type Tone } from '../core/story';
 import { peeled, type Move } from './wrestle';
 
 /**
@@ -10,18 +12,26 @@ export const NEED = {
   /** How hard the blow has to be, from 0 to 1, before anything helps or hinders. Between AI clubs it gives close to four moves a match. */ power: 0.7,
   /** The one who hits is fierce or strong: 75 or more in AGR or in POW. */ built: -0.05, fierce: 75,
   /** He is clearly the bigger man, or clearly the smaller one: this much apart in mass. */ bigger: -0.05, smaller: 0.1, apart: 0.2,
+  /** There is bad blood, and one of the two is the man of the grudge. */ grudge: -0.1,
+  /** What I told the press. Aggressive: my men on the one I named, on top of the grudge. Cocky: my star. Respectful: everybody, both clubs. */ named: -0.15, star: -0.1, calm: 0.05,
 };
 /** Metres a second, along the blow: a man who was running away from it faster than this was hit from behind. */
 const BEHIND = 2;
 
-type Body = Pick<Player, 'role' | 'mass' | 'attr'>;
-export interface Blow { heavy: boolean; /** He went down. */ felled: boolean; power: number; /** How fast he was coming at the one who hit him, below zero when he was running away. */ into: number; by: Body; to: Body; /** Metres before he meets a wall, the way the blow sends him. */ wall?: number }
+type Body = Pick<Player, 'role' | 'mass' | 'attr' | 'team' | 'number'>;
+/** What a season brings into the match: my words to the press, the number of the man I named, and of my star. My club is always the first of the two. */
+export interface Said { tone: Tone; named?: number; star?: number }
+export function saidIn(s: Season | undefined): Said | undefined {
+  if (!s?.tone || over(s) || isFinal(s) || !mine(s)) return undefined; const f = feud(s); return f && { tone: s.tone, named: target(f)?.number, star: shooter(f.squads[0])?.number };
+}
+export interface Blow { heavy: boolean; /** He went down. */ felled: boolean; power: number; /** How fast he was coming at the one who hit him, below zero when he was running away. */ into: number; by: Body; to: Body; /** Metres before he meets a wall, the way the blow sends him. */ wall?: number; /** The man of the grudge. */ foe?: Pick<Player, 'team' | 'number'>; said?: Said }
 
 /** A small man brings down a much bigger one. */
 export const upset = (b: Pick<Blow, 'by' | 'to'>): boolean => b.to.mass - b.by.mass > NEED.apart;
 export function needed(b: Blow): number {
-  const { by, to } = b;
-  return NEED.power + (Math.max(by.attr.AGR, by.attr.POW) >= NEED.fierce ? NEED.built : 0) + (by.mass - to.mass > NEED.apart ? NEED.bigger : upset(b) ? NEED.smaller : 0);
+  const { by, to, foe, said } = b, is = (p: Body, q?: Pick<Player, 'team' | 'number'>) => !!q && p.team === q.team && p.number === q.number;
+  const words = said?.tone === 'Respectful' ? NEED.calm : said?.tone === 'Aggressive' && by.team === 0 && to.team === 1 && to.number === said.named ? NEED.named : said?.tone === 'Cocky' && by.team === 0 && by.number === said.star ? NEED.star : 0;
+  return NEED.power + words + (is(by, foe) || is(to, foe) ? NEED.grudge : 0) + (Math.max(by.attr.AGR, by.attr.POW) >= NEED.fierce ? NEED.built : 0) + (by.mass - to.mass > NEED.apart ? NEED.bigger : upset(b) ? NEED.smaller : 0);
 }
 /** The rules throw a man about five metres. Closer than this he has met the wall every single time, 92 falls out of 92. */
 export const NEAR = 3;
