@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import type { Bone } from './body';
 import { ANCHOR, COAL, DOOR, GIVES, LINE, STEAM, STRIKES, WHEEL, gripped, hauled, type Celebration, type Signature } from './celebrate';
 import type { Figure } from './figure';
 import { inked } from './ink';
@@ -32,6 +33,8 @@ export function vent(f: Figure, act: Celebration, dt: number, smoke: (x: number,
   const span = STEAM[act], t = f.cheered; if (!span || t < span[0] || t >= span[1]) return;
   for (const n of ['armL', 'armR'] as const) if (Math.random() < dt * 24) { f.bones[n].getWorldPosition(spout); smoke(spout.x + (Math.random() - 0.5) * 0.3, spout.y + 0.25, spout.z - 0.1); }
 }
+/** The dust that flies off the shoulder a fist has just brushed. */
+export function dusted(f: Figure, fist: Bone, smoke: (x: number, y: number, z: number) => void): void { const s = fist === 'handR' ? 1 : -1; for (let n = 0; n < 9; n++) { f.bones.chest.localToWorld(spout.set(s * (0.3 + n * 0.06), 0.4 + (n % 3) * 0.1, -0.1 + (n % 4) * 0.1)); smoke(spout.x, spout.y, spout.z); } }
 const smooth = (a: number, b: number, v: number) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
 /** Mercer's valve: out of his chest plate, turned by the fists that hold it, then let go. */
 export class Valve {

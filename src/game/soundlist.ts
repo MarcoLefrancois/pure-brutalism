@@ -51,6 +51,8 @@ const ROWS: Row[] = [
   ['steam', 'In the game', "Steam let out", "Pressure that leaves all at once, sharp, with a low breath under it.", (s) => s.steam(), 1.6],
   ['chain', 'In the game', "The chain of the anchor", "Heavy links that go over each other: three hauls, then the anchor in the floor.", (s) => { [0.5, 0.6, 0.7].forEach((k, i) => setTimeout(() => s.chain(k), i * 420)); setTimeout(() => { s.chain(1); s.floored(1, 1); s.clang(0.8, 1); }, 1860); }, 3.4],
   ['ice', 'In the game', "The floor splits like ice", "One heel, a dry crack, then smaller ones that run away from it.", (s) => { s.floored(0.5, 1); s.ice(); }, 1.6],
+  ['coal', 'In the game', "Two loads of coal", "The blade scrapes the floor and the coal comes down, twice, then the shovel is planted and the steam goes.", (s) => { s.coal(0.4); setTimeout(() => s.coal(0.5), 760); setTimeout(() => { s.clang(0.9, 1); s.steam(); }, 1620); }, 3.4],
+  ['brush', 'In the game', "Dust off the shoulders", "A glove over a plate, one shoulder, then the other.", (s) => { s.brush(); setTimeout(() => s.brush(), 420); }, 1.2],
   ['trip', 'In the game', "Legs swept", "A leg goes round, it knocks, and he comes down. Nothing rings.", (s) => s.trip(1, false), 1.4],
   ['slide', 'In the game', "Sliding tackle", "A short slide, as from one screen to the next.", (s) => s.slide(1), 1],
   ['dive', 'In the game', "The goalkeeper dives", "Hardly more than air.", (s) => s.dive(1), 0.6],

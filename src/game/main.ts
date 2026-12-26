@@ -20,7 +20,7 @@ import { EMPTY, keeping, unkept as deserted, raging, pressure, dashOf, ARENA, sh
 import { play } from '../core/session';
 import { SIGNATURES, STRIKES, WHEEL, acclaimed, dark, type Celebration, type Signature } from './celebrate';
 import { VICTORY, gestureOf, litFor, victor, type Scored } from './acclaim';
-import { Wardrobe, vent } from './props';
+import { Wardrobe, dusted, vent } from './props';
 import { Contact } from './contact';
 import { Sparks } from './sparks';
 import { SPOT, Spotlight } from './spotlight';
@@ -142,6 +142,10 @@ function join(who: Who): void {
     if (act === 'lights') { sound.breaker(1, 1); trauma = Math.max(trauma, 0.15); controls.rumble(0.3, 0.2, 120); return; }
     if (act === 'gate') { sound.clang(power, 1); if (power < 1) sound.land(mass, 1); trauma = Math.max(trauma, 0.6 * power); for (const b of by) { f.bones[b].getWorldPosition(struck); sparks.burst(struck.x, struck.y, struck.z, Math.round(22 * power), 8 * power); } if (power === 1) { stage.crowd.excite(1.4); controls.rumble(0.7, 0.4, 220); } return; }
     if (act === 'ice') { sound.floored(0.5, 1); sound.ice(); trauma = Math.max(trauma, 0.6); stage.crack(at.x, at.z, 3); stage.dust(at.x, at.z, 3.6); debris.burst(at.x, 0.1, at.z, 40, 6, 0xbfe4ff, 0.13); stage.crowd.excite(1.4); controls.rumble(0.7, 0.4, 200); return; }
+    if (act === 'shutter') { sound.clang(1, 1); trauma = Math.max(trauma, 0.35); stage.crowd.excite(1.4); controls.rumble(0.6, 0.4, 120); return; }
+    if (act === 'angle') { sound.wall(34, 1); trauma = Math.max(trauma, 0.2); f.bones.handL.getWorldPosition(struck); sparks.burst(struck.x, struck.y, struck.z, 26, 7); stage.crowd.excite(1.4); controls.rumble(0.4, 0.3, 120); return; }
+    if (act === 'stoke') { if (power < 1) { sound.coal(power); trauma = Math.max(trauma, 0.12); return; } sound.clang(0.9, 1); sound.steam(); trauma = Math.max(trauma, 0.45); stage.dust(at.x, at.z, 1.6); stage.crowd.excite(1.6); controls.rumble(0.7, 0.4, 240); return; }
+    if (act === 'dust') { if (power === 1) { stage.crowd.excite(2.1); controls.rumble(0.3, 0.3, 160); return; } sound.brush(); for (const b of by) dusted(f, b, (x, y, z) => stage.smoke(x, y, z)); return; }
     if (act === 'anchor') {
       sound.chain(Math.min(1, power)); if (power < 1) { trauma = Math.max(trauma, 0.12); return; }
       const [x, z] = STRIKES.anchor.spot!; f.root.localToWorld(struck.set(x, 0, z)); sound.floored(1, 1); sound.clang(0.8, 1); trauma = 1; stage.crack(struck.x, struck.z, 3 * power); stage.dust(struck.x, struck.z, 2.6 * power); debris.burst(struck.x, 0.1, struck.z, 60, 7, 0x8b8680, 0.18); sparks.burst(struck.x, 0.1, struck.z, 60, 12); stage.crowd.excite(2.1); controls.rumble(1, 0.6, 300); return;

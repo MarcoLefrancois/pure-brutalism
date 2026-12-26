@@ -322,6 +322,13 @@ export class Sound {
     for (let n = 0; n < 8; n++) { const at = 0.05 + n * 0.035 + Math.random() * 0.02, k = 0.85 ** n; this.voice('sine', 2300 + Math.random() * 1500, 1700, 0.2 * k, 0.09, out, 0.002, at); this.thud(4200, 0.7 * k, 0.02, out, at); }
     this.cheer(0.16, 1.2);
   }
+  /** Kowalski's shovel: the blade scrapes the floor, then the load comes down where it burns. */
+  coal(hard: number): void {
+    if (!this.ctx) return; const out = this.stone(3400, 0.6 * this.weight, 0.3); this.hiss(2100, 0.8, 0.34 + 0.2 * hard, 0.24, 0.2); this.thud(700, 0.8 * hard, 0.08, out);
+    for (let n = 0; n < 9; n++) { const at = 0.64 + n * 0.022 + Math.random() * 0.02, k = 0.9 ** n; this.thud(1500 + Math.random() * 1400, 0.9 * k, 0.035, out, at); this.voice('triangle', 420 + Math.random() * 260, 240, 0.13 * k, 0.05, out, 0.002, at); }
+  }
+  /** Miller brushes a shoulder off: a glove over a plate. */
+  brush(): void { if (!this.ctx) return; this.hiss(2600, 0.6, 0.3, 0.16, 0.15); this.thud(900, 0.35, 0.05, this.stone(1800, 0.5 * this.weight, 0.2)); }
   post(hard: number): void { if (!this.ctx) return; this.hit('post', 0.5 + 0.5 * hard, { rate: 1.03 - 0.06 * hard, wet: 0.2 }); this.cheer(0.16, 0.6); }
   /** The ball coming down on the floor. */
   bounce(hard: number, near: number): void { if (near > 0.1) this.hit('bounce', (0.16 + 0.5 * hard) * near, { rate: 1.1 - 0.12 * hard, dull: 900 + 8000 * hard, wet: 0.2 }); }

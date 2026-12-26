@@ -8,7 +8,7 @@ import { CLUB_COLOURS } from './colours';
 import { Contact } from './contact';
 import { Figure } from './figure';
 import { isSigned, litFor } from './acclaim';
-import { Wardrobe, vent } from './props';
+import { Wardrobe, dusted, vent } from './props';
 import { arrival, portrait } from './sculpt';
 import { SPOT, Spotlight } from './spotlight';
 import { Sparks } from './sparks';
@@ -17,8 +17,6 @@ import { GUESTS, KITS, Stage } from './stage';
 
 /** The six celebrations of everybody, side by side, on a loop, by men who are no star. ?solo=0 to 15: one alone, under the spotlight, as after a goal; from 6 on, the signature of a star. ?slow: four times slower. */
 const CAST: [Celebration, string, string][] = [['hammer', 'Gromov', 'Hammer'], ['stomp', 'Rourke', 'Stomp'], ['pound', 'Kinnaird', 'Chest Pound'], ['flex', 'Ramsden', 'Flex'], ['stare', 'Olmos', 'Cold Stare'], ['fist', 'Thorsen', 'Rising Fist'], ['valve', 'Mercer', 'Blow the Valve'], ['blows', 'Morozov', 'Three Blows'], ['anchor', 'Reid', 'Drop Anchor'], ['lights', 'Vance', 'Lights Out'], ['ice', 'Lindqvist', 'Break the Ice'], ['gate', 'Cruz', 'Close the Gate'], ['shutter', 'Sato', 'Shutter'], ['angle', 'Takahashi', 'The Angle'], ['stoke', 'Kowalski', 'Stoke'], ['dust', 'Miller', 'Dust Off']];
-/** The dust that flies off each shoulder, in the frame of the chest. */
-const DUSTED: [number, number, number][][] = [1, -1].map((s) => [0, 1, 2, 3, 4, 5, 6, 7, 8].map((n) => [s * (0.3 + n * 0.06), 0.4 + (n % 3) * 0.1, -0.1 + (n % 4) * 0.1]));
 const BULK: Record<Role, number> = { Goalkeeper: 1.12, Tank: 1.24, Enforcer: 1.1, Disruptor: 1, Playmaker: 0.93, Striker: 0.93 };
 const LOOP = GOAL_TICKS / 60 + 0.5, asked = new URLSearchParams(location.search), solo = CAST[Number(asked.get('solo') ?? -1)] ? asked.get('solo') : null, pace = asked.has('slow') ? 0.25 : 1;
 await lettered();
@@ -31,7 +29,7 @@ const cast = shown.map(([act, who, name]) => {
   const kit = club.short in GUESTS ? GUESTS[club.short as keyof typeof GUESTS] : club.short === 'ANVIL' ? KITS.anvil : KITS.boilermen;
   const f = new Figure({ role: p.role, number: p.number, name: who, paint, crest: club.short, kit, seed: p.number }, BULK[p.role], MASS[p.role]), at = f.root.position;
   f.onStrike = (floor, by, power) => {
-    if (!floor) { if (act === 'valve' && power === 1) { f.bones.chest.localToWorld(struck.set(0, WHEEL.y, WHEEL.z)); sparks.burst(struck.x, struck.y, struck.z, 30, 7); } if (act === 'gate') for (const b of by) { f.bones[b].getWorldPosition(struck); sparks.burst(struck.x, struck.y, struck.z, Math.round(22 * power), 8 * power); } if (act === 'angle') { f.bones.handL.getWorldPosition(struck); sparks.burst(struck.x, struck.y, struck.z, 26, 7); } if (act === 'dust') for (const n of DUSTED[by[0] === 'handR' ? 0 : 1]) { f.bones.chest.localToWorld(struck.set(...n)); stage.smoke(struck.x, struck.y, struck.z); } return; }
+    if (!floor) { if (act === 'valve' && power === 1) { f.bones.chest.localToWorld(struck.set(0, WHEEL.y, WHEEL.z)); sparks.burst(struck.x, struck.y, struck.z, 30, 7); } if (act === 'gate') for (const b of by) { f.bones[b].getWorldPosition(struck); sparks.burst(struck.x, struck.y, struck.z, Math.round(22 * power), 8 * power); } if (act === 'angle') { f.bones.handL.getWorldPosition(struck); sparks.burst(struck.x, struck.y, struck.z, 26, 7); } if (act === 'dust') for (const b of by) dusted(f, b, (x, y, z) => stage.smoke(x, y, z)); return; }
     if (act === 'stoke') { if (power === 1) stage.dust(at.x, at.z, 1.6); return; }
     const spot = STRIKES[act].spot; if (spot) { if (power < 1) return; f.root.localToWorld(struck.set(spot[0], 0, spot[1])); stage.crack(struck.x, struck.z, 3 * power); stage.dust(struck.x, struck.z, 2.6 * power); sparks.burst(struck.x, 0.1, struck.z, 60, 12); return; }
     stage.crack(at.x + (act === 'blows' ? 0.1 : 0), at.z + 0.4, 3 * power); stage.dust(at.x, at.z, 3 * power); if (act !== 'ice') for (const b of by) { f.bones[b].getWorldPosition(struck); sparks.burst(struck.x, 0.1, struck.z, (36 * power) / by.length, 9 * Math.sqrt(power)); }

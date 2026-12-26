@@ -6,9 +6,9 @@ export type Trade = 'hammer' | 'stomp' | 'pound' | 'flex' | 'stare' | 'fist';
 export type Signature = 'blows' | 'valve' | 'anchor' | 'lights' | 'ice' | 'gate' | 'shutter' | 'angle' | 'stoke' | 'dust';
 export type Celebration = Trade | Signature;
 /** It goes with the man, not with the poster: when he retires, nobody inherits it. */
-export const SIGNATURES: Partial<Record<string, Signature>> = { Mercer: 'valve', Morozov: 'blows', Reid: 'anchor', Vance: 'lights', Lindqvist: 'ice', Cruz: 'gate' };
+export const SIGNATURES: Partial<Record<string, Signature>> = { Mercer: 'valve', Morozov: 'blows', Reid: 'anchor', Vance: 'lights', Lindqvist: 'ice', Cruz: 'gate', Sato: 'shutter', Takahashi: 'angle', Kowalski: 'stoke', Miller: 'dust' };
 /** Judged on the trial page first: a match does not know them yet. */
-export const ON_TRIAL: Partial<Record<string, Signature>> = { Sato: 'shutter', Takahashi: 'angle', Kowalski: 'stoke', Miller: 'dust' };
+export const ON_TRIAL: Partial<Record<string, Signature>> = {};
 export const CELEBRATIONS: Record<string, Trade[]> = {
   Tank: ['hammer', 'stomp', 'flex'], Enforcer: ['pound', 'stomp', 'hammer'], Disruptor: ['stare', 'fist', 'stomp'],
   Playmaker: ['stare', 'fist', 'flex'], Striker: ['fist', 'pound', 'flex', 'hammer'], Goalkeeper: ['pound', 'hammer', 'stare'],
@@ -19,7 +19,7 @@ export const STRIKES: Record<Celebration, { at: number[]; floor: boolean; by: Bo
   flex: { at: [1.45], floor: false, by: [[]] }, stare: { at: [], floor: false, by: [] }, fist: { at: [], floor: false, by: [] },
   blows: { at: [0.7, 1.3, 2.12], floor: true, by: [['handR'], ['handR'], ['handR']], power: [0.6, 1, 1.6] }, valve: { at: [0.5, 0.98, 1.62], floor: false, by: [[], [], []], power: [0.25, 0.45, 1] },
   anchor: { at: [0.2, 0.6, 1.04, 2.06], floor: true, by: [[], [], [], []], power: [0.5, 0.6, 0.7, 1.8], spot: [1.05, 0.25] }, lights: { at: [1.25], floor: false, by: [['handR']] }, ice: { at: [0.78], floor: true, by: [['footR']], power: [1.3] }, gate: { at: [0.42, 0.98, 1.62], floor: false, by: [['handL', 'handR'], ['handL', 'handR'], ['handL', 'handR']], power: [0.5, 0.4, 1] },
-  shutter: { at: [0.9], floor: false, by: [['handL', 'handR']] }, angle: { at: [0.98], floor: false, by: [['handL']] }, stoke: { at: [0.44, 1.2, 2.06], floor: true, by: [[], [], []], power: [0.4, 0.5, 1] }, dust: { at: [0.98, 1.4], floor: false, by: [['handR'], ['handL']], power: [0.6, 0.6] },
+  shutter: { at: [0.9], floor: false, by: [['handL', 'handR']] }, angle: { at: [0.98], floor: false, by: [['handL']] }, stoke: { at: [0.44, 1.2, 2.06], floor: true, by: [[], [], []], power: [0.4, 0.5, 1] }, /* Two shoulders, then the stands wake up. */ dust: { at: [0.98, 1.4, 1.86], floor: false, by: [['handR'], ['handL'], []], power: [0.6, 0.6, 1] },
 };
 const ease = (a: number, b: number, t: number) => { const v = Math.max(0, Math.min(1, (t - a) / (b - a))); return v * v * (3 - 2 * v); };
 type Set = (n: Bone, x: number, z?: number, y?: number) => void;
