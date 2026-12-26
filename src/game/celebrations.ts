@@ -2,32 +2,38 @@ import './style.css';
 import { SpotLight, Vector3 } from 'three';
 import { GOAL_TICKS, createMatch } from '../core/match';
 import { CLUBS, MASS, type Role } from '../core/squads';
-import { acclaimed, type Celebration } from './celebrate';
+import { STEAM, WHEEL, acclaimed, type Celebration } from './celebrate';
 import { CLUB_COLOURS } from './colours';
 import { Contact } from './contact';
 import { Figure } from './figure';
+import { Valve, bring } from './props';
 import { arrival, portrait } from './sculpt';
 import { SPOT, Spotlight } from './spotlight';
 import { Sparks } from './sparks';
 import { lettered } from './lettering';
 import { GUESTS, KITS, Stage } from './stage';
 
-/** The six goal celebrations, one man of each club, side by side, on a loop. ?solo=0 to 5: one of them alone, under the spotlight, as after a goal. */
-const CAST: [Celebration, string, string][] = [['hammer', 'Morozov', 'Hammer'], ['stomp', 'Vance', 'Stomp'], ['pound', 'Reid', 'Chest Pound'], ['flex', 'Mercer', 'Flex'], ['stare', 'Olmos', 'Cold Stare'], ['fist', 'Lindqvist', 'Rising Fist']];
+/** The six celebrations of everybody, side by side, on a loop, by men who are no star. ?solo=0 to 7: one alone, under the spotlight, as after a goal; from 6 on, the signature of a star. ?slow: four times slower. */
+const CAST: [Celebration, string, string][] = [['hammer', 'Gromov', 'Hammer'], ['stomp', 'Rourke', 'Stomp'], ['pound', 'Kinnaird', 'Chest Pound'], ['flex', 'Ramsden', 'Flex'], ['stare', 'Olmos', 'Cold Stare'], ['fist', 'Thorsen', 'Rising Fist'], ['valve', 'Mercer', 'Blow the Valve'], ['blows', 'Morozov', 'Three Blows']];
+const SIGNED = new Set<Celebration>(['valve', 'blows']);
 const BULK: Record<Role, number> = { Goalkeeper: 1.12, Tank: 1.24, Enforcer: 1.1, Disruptor: 1, Playmaker: 0.93, Striker: 0.93 };
-const LOOP = GOAL_TICKS / 60 + 0.5, solo = new URLSearchParams(location.search).get('solo');
+const LOOP = GOAL_TICKS / 60 + 0.5, asked = new URLSearchParams(location.search), solo = CAST[Number(asked.get('solo') ?? -1)] ? asked.get('solo') : null, pace = asked.has('slow') ? 0.25 : 1;
 await lettered();
 const stage = new Stage(document.getElementById('view') as HTMLCanvasElement, createMatch().pylons); stage.pylons.forEach((p) => { p.group.visible = false; });
 const lamp = new SpotLight(0xffffff, 0, 26, 0.2, 0.6, 1); stage.scene.add(lamp, lamp.target);
 const sparks = new Sparks(stage.scene), contact = new Contact(stage.scene, CAST.length), spotlight = new Spotlight(stage.scene, lamp), struck = new Vector3();
-const shown = CAST.filter((_, i) => solo === null || i === Number(solo));
+const shown = CAST.filter((_, i) => (solo === null ? i < 6 : i === Number(solo)));
 const cast = shown.map(([act, who, name]) => {
   const club = CLUBS.find((c) => c.members.some((m) => m.name === who))!, p = club.members.find((m) => m.name === who)!, paint = portrait(who, club.short); void arrival(paint);
   const kit = club.short in GUESTS ? GUESTS[club.short as keyof typeof GUESTS] : club.short === 'ANVIL' ? KITS.anvil : KITS.boilermen;
   const f = new Figure({ role: p.role, number: p.number, name: who, paint, crest: club.short, kit, seed: p.number }, BULK[p.role], MASS[p.role]), at = f.root.position;
-  f.onStrike = (floor, by) => { if (!floor) return; stage.crack(at.x, at.z + 0.4, 3); stage.dust(at.x, at.z, 3); for (const b of by) { f.bones[b].getWorldPosition(struck); sparks.burst(struck.x, 0.1, struck.z, 36 / by.length, 9); } }; stage.scene.add(f.root);
+  f.onStrike = (floor, by, power) => {
+    if (!floor) { if (act === 'valve') { f.bones.chest.localToWorld(struck.set(0, WHEEL.y, WHEEL.z)); sparks.burst(struck.x, struck.y, struck.z, 30, 7); } return; }
+    stage.crack(at.x + (act === 'blows' ? 0.1 : 0), at.z + 0.4, 3 * power); stage.dust(at.x, at.z, 3 * power); for (const b of by) { f.bones[b].getWorldPosition(struck); sparks.burst(struck.x, 0.1, struck.z, (36 * power) / by.length, 9 * Math.sqrt(power)); }
+  }; stage.scene.add(f.root);
+  const valve: { is?: Valve } = {}; if (act === 'valve') void bring('valve').then((m) => { valve.is = new Valve(m); f.bones.chest.add(valve.is.root); });
   const tag = document.createElement('div'); tag.textContent = name; tag.style.cssText = `position:fixed;transform:translateX(-50%);font:400 clamp(14px,2vw,28px) var(--heavy);color:var(--bone)`; document.body.append(tag);
-  return { f, act, tag, bulk: BULK[p.role], colour: CLUB_COLOURS[club.short as keyof typeof CLUB_COLOURS] };
+  return { f, act, tag, valve, bulk: BULK[p.role], colour: CLUB_COLOURS[club.short as keyof typeof CLUB_COLOURS] };
 });
 const at = new Vector3();
 /** One row on a wide window, two rows of three on a narrow one. Alone: the camera of a goal. */
@@ -46,15 +52,19 @@ let last = performance.now(), t = 0;
 function advance(dt: number): void {
   t += dt; if (t > LOOP) { t = 0; stage.clean(); sparks.clear(); spotlight.stop(); }
   contact.begin();
-  for (const { f, act, bulk, colour } of cast) {
-    const pose = t > LOOP - 0.5 ? 'run' : acclaimed(t * 60, 0, 0, f.cheering); if (pose === 'cheer' && !f.cheering && solo !== null) spotlight.start(colour);
-    f.update(dt, { pose, act }); contact.add(f.root.position.x, 0, f.root.position.z, 0.95 * bulk);
+  for (const { f, act, bulk, colour, valve } of cast) {
+    const pose = t > LOOP - 0.5 ? 'run' : acclaimed(t * 60, 0, 0, f.cheering); if (pose === 'cheer' && !f.cheering && solo !== null) spotlight.start(colour, true, SIGNED.has(act) ? 3.15 : undefined);
+    f.update(dt, { pose, act }); valve.is?.update(dt, f.cheered, f); const steam = STEAM[act]; if (steam && f.cheered >= steam[0] && f.cheered < steam[1]) for (const n of ['armL', 'armR'] as const) if (Math.random() < dt * 24) { f.bones[n].getWorldPosition(struck); stage.smoke(struck.x + (Math.random() - 0.5) * 0.3, struck.y + 0.25, struck.z - 0.1); } contact.add(f.root.position.x, 0, f.root.position.z, 0.95 * bulk);
   }
   contact.end(); sparks.update(dt); const on = spotlight.update(dt, 0, 0); stage.dim(SPOT.dims * on); if (solo !== null) cast[0].f.rim(1 + 1.2 * on);
   place(); stage.animate(dt);
 }
 let held = false;
-const frame = (now: number) => { const dt = Math.min(0.05, (now - last) / 1000); last = now; if (!held) advance(dt); stage.render(); requestAnimationFrame(frame); };
+const frame = (now: number) => { const dt = Math.min(0.05, (now - last) / 1000) * pace; last = now; if (!held) advance(dt); stage.render(); requestAnimationFrame(frame); };
 requestAnimationFrame(frame);
+/** What there is to look at, one press away. */
+const menu = document.createElement('nav'); menu.style.cssText = 'position:fixed;left:0;right:0;bottom:0;padding:10px;display:flex;flex-wrap:wrap;gap:8px;justify-content:center;font:400 15px var(--heavy);z-index:5';
+const link = (text: string, q: string, on: boolean) => { const a = document.createElement('a'); a.textContent = text; a.href = `${location.pathname}${q}`; a.style.cssText = `padding:10px 12px;text-decoration:none;background:${on ? 'var(--bone)' : '#15171c'};color:${on ? '#15171c' : 'var(--bone)'}`; menu.append(a); };
+link('The Six', '', solo === null); CAST.forEach(([, , name], i) => link(name, `?solo=${i}${pace < 1 ? '&slow' : ''}`, String(i) === solo)); if (solo !== null) link(pace < 1 ? 'Full Speed' : 'Slow', `?solo=${solo}${pace < 1 ? '' : '&slow'}`, false); document.body.append(menu);
 /** From the console: stop the loop at an instant, in seconds. */
 Object.assign(window, { __show: { hold(to: number) { held = true; t = LOOP - 0.5; do advance(1 / 60); while (t > LOOP - 0.5); while (t < to) advance(1 / 60); stage.render(); }, go() { held = false; }, stage, sparks, spotlight } });

@@ -101,7 +101,7 @@ export class Figure {
   readonly material: THREE.MeshToonMaterial; private readonly paint: Paint;
   readonly bones = {} as Record<Bone, THREE.Bone>;
   /** Called when a foot takes the weight, and when the body hits the floor. */
-  onStep?: (speed: number) => void; onLand?: () => void; onStrike?: (floor: boolean, by: Bone[]) => void;
+  onStep?: (speed: number) => void; onLand?: () => void; onStrike?: (floor: boolean, by: Bone[], power: number) => void;
   private readonly line: THREE.SkinnedMesh; private readonly skin = new THREE.Group();
   private readonly spring = {} as Record<Bone, Float64Array>;
   private readonly scale: number;
@@ -164,6 +164,8 @@ export class Figure {
   /** The pack lights up in its colour. */
   pulse(colour: number, power: number): void { this.paint.pulse.value.setHex(colour).multiplyScalar(power); }
   get cheering(): boolean { return this.was === 'cheer'; }
+  /** Seconds since the gesture started, below zero when there is none. */
+  get cheered(): number { return this.cheering ? this.since : -1; }
   /** His club is not in this match: his painting leaves the graphics memory, and comes back by itself if he does. */
   rest(): void { this.material.map?.dispose(); this.skin.visible = false; }
   wake(): void { this.skin.visible = true; }
@@ -186,8 +188,8 @@ export class Figure {
       Object.assign(T, held.turns); drop = held.drop; const f = held.feet; fl = [f[0], f[1], 0]; fr = [f[2], f[3], 0];
       T.chest = [(T.chest?.[0] ?? 0) + breath, T.chest?.[1] ?? 0, T.chest?.[2]];
     } else if (pose === 'cheer') {
-      const act = q.act ?? 'fist', s = celebrate(act, this.since, set); drop = s.drop; stiff = s.stiff / Math.sqrt(m); swift = 24; fl = s.feet.slice(0, 3); fr = s.feet.slice(3);
-      const { at, floor, by } = STRIKES[act], hit = at.findIndex((t) => this.since >= t && this.since - dt < t); if (hit >= 0) { this.yv -= floor ? 1.2 * m : 0.35; this.onStrike?.(floor, by[hit]); }
+      const act = q.act ?? 'fist', s = celebrate(act, this.since, set); drop = s.drop; stiff = s.stiff / Math.sqrt(m); swift = 24; fl = s.feet.slice(0, 3); fr = s.feet.slice(3); if (s.tip) hop = s.tip;
+      const { at, floor, by, power } = STRIKES[act], hit = at.findIndex((t) => this.since >= t && this.since - dt < t); if (hit >= 0) { const hard = power?.[hit] ?? 1; this.yv -= floor ? 1.2 * m * Math.min(1, hard) * (s.tip ? 0.35 : 1) : 0.35; this.onStrike?.(floor, by[hit], hard); }
     } else if (pose === 'hung') {
       // Held by the harness: nothing answers any more, everything swings.
       drop = 0; plant = false; stiff = 6.5 / Math.sqrt(m); damp = 0.22; set('hips', 0.1); set('spine', 0.22); set('chest', 0.3); set('neck', 0.45); set('head', 0.5, 0.12, 0.2);
