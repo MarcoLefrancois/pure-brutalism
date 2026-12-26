@@ -6,6 +6,11 @@ What a player can notice, the newest version first. The game reads this file: WH
 - Five lines at most per version, 110 characters at most per line, so that a version fits on a phone.
 - Versions up to 0.4.5 were numbered afterwards, on 2026-12-23: several publications of the same hours share one.
 
+## 0.6.54 · 2026-12-26 · Star Turns
+- Mercer and Morozov have a celebration of their own, at every goal they score.
+- Win a match and the camera goes to the star of the winners. Any key skips it after a second.
+- The six other celebrations each have their own ending now.
+
 ## 0.6.53 · 2026-12-26 · No Freeze
 - On a phone, the match no longer stops for a second when the game lowers its picture quality.
 - A computer player held in a corner gives the ball up sooner, instead of standing there with it.
