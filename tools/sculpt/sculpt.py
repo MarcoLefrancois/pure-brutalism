@@ -211,7 +211,7 @@ def preview(pieces, names, dst):
     msgs = [{'method': 'initialize', 'id': 1, 'params': {'protocolVersion': '2024-11-05', 'capabilities': {}, 'clientInfo': {'name': 'nine', 'version': '1'}}}, {'method': 'notifications/initialized'},
             {'method': 'tools/call', 'id': 2, 'params': {'name': 'eval', 'arguments': {'code': '\n'.join(lines), 'strict': False}}}]
     for i, v in enumerate(('front', 'quad')): msgs.append({'method': 'tools/call', 'id': 3 + i, 'params': {'name': 'export', 'arguments': {'path': f'tmp/sculta-numero-9-{v}.png', 'scene': True, 'view': v, 'size': 1400}}})
-    r = subprocess.run(f'npx -y -p sculta-3d@0.4.7 sculta-mcp --root "{HERE}"', shell=True, input='\n'.join(json.dumps({'jsonrpc': '2.0', **m}) for m in msgs) + '\n', capture_output=True, text=True, encoding='utf8', cwd=HERE, timeout=100)
+    r = subprocess.run(f'npx -y -p sculta-3d@0.5.1 sculta-mcp --root "{HERE}"', shell=True, input='\n'.join(json.dumps({'jsonrpc': '2.0', **m}) for m in msgs) + '\n', capture_output=True, text=True, encoding='utf8', cwd=HERE, timeout=100)
     for l in r.stdout.splitlines()[1:]: print(l[:260])
     print(r.stderr[-300:])
     import glob, shutil
@@ -229,7 +229,7 @@ def sign():
 
 def main():
     load(sys.argv[2]); globals().get('RETOUCH', lambda *_: None)(IM, sys.argv[2]); sign(); os.makedirs(OUT, exist_ok=True); rec = os.path.join(HERE, NAME + '.sculta'); obj = os.path.join(HERE, NAME + '.obj'); open(rec, 'w').write(recipe())
-    r = subprocess.run(f'npx -y sculta-3d@0.4.7 eval --scene --out "{obj}" "{rec}"', shell=True, capture_output=True, text=True, encoding='utf8'); print(r.stdout[-1500:], r.stderr[-500:])
+    r = subprocess.run(f'npx -y sculta-3d@0.5.1 eval --scene --out "{obj}" "{rec}"', shell=True, capture_output=True, text=True, encoding='utf8'); print(r.stdout[-1500:], r.stderr[-500:])
     pos, nor, uv, bi, bw, idx, ink = [], [], [], [], [], [], []; base = 0; solids = read(obj); pieces = bake(solids); pieces = pieces + extras(pieces); os.remove(obj)
     for p in pieces:
         if p[5] != 'leg': p[0][:, 1] += LIFT
