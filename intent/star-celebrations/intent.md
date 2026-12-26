@@ -63,6 +63,7 @@ flowchart LR
 
 ## Detail
 - **Marco's answer (2026-12-26)**, to « Est-ce que tu prends mes quatre recommandations sur les célébrations ? »: « Oui, les quatre ». That is: at his goals and at the end of a won match; keep the bodies, redo the gestures, a Sculta prop where it helps; the six present ones corrected, for everybody but the stars; Mercer and Morozov first.
+- **The verdict on the trial page (R12, 2026-12-26)**: « Oui, en match ». The six and the two signatures, Blow the Valve and Three Blows, go into the match as they are.
 - **"Star"**: the man on the poster of the club, not its best scorer; they are two different men in six clubs out of ten[^4].
 - **Gestures [proposed]**: Mercer, Blow the Valve; Morozov, Three Blows; Reid, Drop Anchor; Vance, Lights Out; Lindqvist, Break the Ice; Cruz, Close the Gate; Sato, Shutter; Takahashi, The Angle; Kowalski, Stoke; Miller, Dust Off.
 - **Goals a match**, 540 matches between AI clubs, 108 per club: Mercer 1.19; Lindqvist 1.02; Sato 1.00; Miller 0.56; Vance 0.52; Kowalski 0.18; Morozov 0.12; Takahashi 0.03; Reid and Cruz 0.00. A human can make anybody score; not measured.
