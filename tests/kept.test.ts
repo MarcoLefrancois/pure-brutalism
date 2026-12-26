@@ -8,14 +8,14 @@ import { TRIALS } from '../src/game/trials';
 import { TUNED } from '../src/game/tunelist';
 
 /** Not heard by themselves: they set things up, or are parts of the others. */
-const INSIDE = ['casting', 'lend', 'constructor', 'doors', 'place', 'settle', 'unlock', 'prepare', 'load', 'setVolume', 'keep', 'furnish', 'hit', 'env', 'hiss', 'strike', 'stone', 'gong', 'send', 'voice', 'thud', 'cheer', 'stopped', 'shower'];
+const INSIDE = ['casting', 'lend', 'constructor', 'doors', 'place', 'settle', 'unlock', 'prepare', 'load', 'setVolume', 'keep', 'furnish', 'hit', 'env', 'hiss', 'strike', 'stone', 'gong', 'send', 'voice', 'thud', 'cheer', 'stopped', 'shower', 'poured'];
 
 describe('the sounds that are kept', () => {
   it('knows every sound the game can make', () => expect(Object.getOwnPropertyNames(Sound.prototype).filter((n) => !INSIDE.includes(n)).sort()).toEqual([...VOICES].sort()));
   it('plays the throws, the tackle, the goals and the clock, and nothing else', () => {
     const s = new Sound(), heard: string[] = [], P = Sound.prototype as unknown as Record<string, unknown>, real = { ...Object.fromEntries(VOICES.map((v) => [v, P[v]])) };
     try { for (const v of VOICES) P[v] = () => heard.push(v); s.keep(KEPT); for (const v of VOICES) (s as unknown as Record<string, (x: number, y: number) => void>)[v](1, 1); } finally { Object.assign(P, real); }
-    expect(heard).toEqual(['shot', 'pass', 'lob', 'tackle', 'roll', 'wall', 'post', 'land', 'slide', 'trip', 'press', 'dive', 'spent', 'goal', 'kickoff', 'clock', 'second', 'injury', 'breaker', 'pylon', 'door', 'gamble', 'meltdown', 'clang', 'overload', 'shock', 'spark', 'loot', 'link', 'linked', 'hurl', 'snapped', 'hush', 'move', 'click']);
+    expect(heard).toEqual(['shot', 'pass', 'lob', 'tackle', 'roll', 'wall', 'post', 'land', 'floored', 'slide', 'trip', 'press', 'dive', 'spent', 'goal', 'kickoff', 'clock', 'second', 'injury', 'breaker', 'pylon', 'door', 'gamble', 'meltdown', 'clang', 'overload', 'shock', 'spark', 'loot', 'link', 'linked', 'hurl', 'snapped', 'hush', 'move', 'click']);
   });
   it('adds what was kept on the page and drops what was removed, and leaves the rest as the game has it', () => {
     expect(trying({ keep: [], out: [] })).toEqual([...KEPT]); expect(trying({ keep: ['packed'], out: ['goal', 'march'] })).toEqual([...KEPT.filter((v) => v !== 'goal'), 'packed']); expect(trying({ keep: ['tackle'], out: ['tackle', 'press'] })).toContain('tackle');

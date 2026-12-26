@@ -6,6 +6,13 @@ What a player can notice, the newest version first. The game reads this file: WH
 - Five lines at most per version, 110 characters at most per line, so that a version fits on a phone.
 - Versions up to 0.4.5 were numbered afterwards, on 2026-12-23: several publications of the same hours share one.
 
+## 0.6.51 · 2026-12-26 · Wrestling Moves
+- The hardest tackles are now wrestling moves: Spear, Clothesline and Wall Crush.
+- Enforcers and Tanks swing the arm, the others drive the shoulder. Near a wall, he hits the wall first.
+- Strength, size and a grudge make a move easier. A small man who drops a big one wakes the crowd.
+- In a season, threaten a man in the press: your team's hits on him turn into moves sooner.
+- Only the show changes: a tackle does what it always did.
+
 ## 0.6.50 · 2026-12-26 · Close Quarters
 - The Anvil Dome has a floor of its own: its four pylons stand close to the centre.
 - Go between them or go around: there is no room in the middle. KICK OFF and WATCH, when the Anvil is at home.
