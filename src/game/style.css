@@ -371,7 +371,9 @@ body:not([data-screen="match"]) #rival, body:has(#change:not([hidden])) #rival {
 html, body { overscroll-behavior: none; -webkit-text-size-adjust: 100%; } button { touch-action: manipulation; }
 canvas { height: calc(100% - var(--deck)); touch-action: none; }
 #touch, .menu .thumbs, .touch .menu .desk { display: none; } .touch .menu .thumbs { display: table; }
-.touch[data-screen="match"] #touch { display: block; } .touch #hint, .touch.demo :is(#deck, #thumb-left, #thumb-right, #stick, #t-bench) { display: none; }
+.touch[data-screen="match"] #touch { display: block; } .touch #hint, .touch.demo :is(#deck, #thumb-left, #thumb-right, #stick), .touch.demo:not(.led) #t-bench { display: none; }
+/* Watched from the bench: the key that calls it says when somebody is spent. */
+body.led[data-call="true"] .bench-key { color: var(--amber); }
 #touch { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; } #touch :is(#thumb-left, #thumb-right) { touch-action: none; }
 #deck { position: fixed; inset: auto 0 0; display: none; background: linear-gradient(#1c2026, #101215 40%); border-top: 6px solid #2b3037; }
 #thumb-left { position: fixed; left: 0; bottom: 0; width: 50%; top: 40%; } #thumb-right { position: fixed; right: 0; bottom: 0; width: 50%; top: 40%; }

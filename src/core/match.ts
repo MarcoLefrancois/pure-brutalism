@@ -165,6 +165,8 @@ export interface Match {
   gate: number;
   /** Player under human control, or -1 when both sides are simulated. */
   active: number; activeFor: number;
+  /** Nobody plays, but a person runs the bench of team 0: it only changes when told to. Absent in every other match. */
+  led?: true;
   squads: [Squad, Squad];
   /** Who can still come on, and who is being carried off (-1 when nobody is). */
   bench: [Member[], Member[]]; hurt: number;
@@ -577,7 +579,7 @@ function replace(m: Match, p: Player): void {
 /** Everything the two benches asked for since the last stoppage. A person's team only changes when told to. */
 function changes(m: Match): void {
   for (const team of [0, 1] as const) {
-    if (team || m.active < 0) coach(m, team);
+    if (team || (m.active < 0 && !m.led)) coach(m, team);
     for (const s of [...m.swaps[team]]) {
       const p = m.players[s.out], on = m.bench[team].find((q) => q.number === s.on); if (!on || p.out) continue;
       m.events.push({ type: 'swap', team, id: p.id, off: { number: p.number, role: p.role }, on }); replace(m, p);
