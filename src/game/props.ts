@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { ANCHOR, GIVES, STEAM, STRIKES, WHEEL, gripped, hauled, type Celebration, type Signature } from './celebrate';
+import { ANCHOR, COAL, DOOR, GIVES, LINE, STEAM, STRIKES, WHEEL, gripped, hauled, type Celebration, type Signature } from './celebrate';
 import type { Figure } from './figure';
 import { inked } from './ink';
 import { ramp } from './look';
@@ -114,12 +114,88 @@ export class Ice {
   }
 }
 
+const block = (w: number, h: number, d: number, m: THREE.Material, x = 0, y = 0, z = 0): THREE.Mesh => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.position.set(x, y, z); o.frustumCulled = false; return o; };
+/** Out of the way until it is wanted: too small to be drawn, but in the scene. */
+abstract class Piece {
+  readonly root = new THREE.Group();
+  hide(): void { this.root.scale.setScalar(1e-4); }
+  leave(): void { this.hide(); this.root.removeFromParent(); }
+}
+const NEON = 0xff3ca5, MINT = 0x87f0b4, EMBER = new THREE.Color(0xff6a1c).multiplyScalar(1.7), SOOT = new THREE.Color(0x17130f);
+/** The two shutters of Neon Circuit that slam behind Sato, and are gone. */
+export class Door extends Piece {
+  private readonly leaf = [new THREE.Group(), new THREE.Group()];
+  constructor() {
+    super(); const steel = new THREE.MeshToonMaterial({ color: 0x3a363d, gradientMap: ramp }), light = new THREE.MeshBasicMaterial({ color: NEON });
+    this.leaf.forEach((g, i) => { const s = i ? -1 : 1; g.add(block(1.5, 2.9, 0.09, steel, s * 0.76, 1.45)); for (let n = 0; n < 7; n++) g.add(block(1.36, 0.022, 0.03, light, s * 0.78, 0.3 + n * 0.4, 0.05)); g.add(block(0.05, 2.9, 0.12, light, s * 0.03, 1.45)); this.root.add(g); }); this.root.position.z = -0.75; this.hide();
+  }
+  update(_dt: number, t: number): void {
+    const near = smooth(DOOR.shut - 0.12, DOOR.shut, t) * (1 - smooth(DOOR.opens, DOOR.open, t)); if (t < 0 || !near) { this.hide(); return; }
+    this.root.scale.setScalar(1); this.leaf.forEach((g, i) => { g.position.x = (i ? -1 : 1) * 1.7 * (1 - near); g.scale.x = Math.max(0.02, near); });
+  }
+}
+/** The line Takahashi draws: up from the floor, off the left fist, and away over his head. */
+export class Line extends Piece {
+  private readonly glow = new THREE.MeshBasicMaterial({ color: MINT, transparent: true, opacity: 0.28, blending: THREE.AdditiveBlending, depthWrite: false }); private readonly core = new THREE.MeshBasicMaterial({ color: MINT, transparent: true });
+  private readonly legs = [new THREE.Group(), new THREE.Group()]; private readonly corner = new THREE.Vector3(); private readonly a = new THREE.Vector3(); private readonly b = new THREE.Vector3(); private readonly d = new THREE.Vector3();
+  constructor() { super(); for (const g of this.legs) { for (const [r, m] of [[0.011, this.core], [0.042, this.glow]] as const) { const o = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 1, 6).translate(0, 0.5, 0), m); o.frustumCulled = false; g.add(o); } this.root.add(g); } this.hide(); }
+  private stretch(g: THREE.Group, from: THREE.Vector3, to: THREE.Vector3, k: number): void { this.d.subVectors(to, from); const l = this.d.length(); g.visible = k > 0; g.position.copy(from); g.quaternion.setFromUnitVectors(UP, this.d.divideScalar(l)); g.scale.set(1, Math.max(1e-3, l * k), 1); }
+  update(_dt: number, t: number, f: Figure): void {
+    if (t < LINE.from) { this.hide(); return; } this.root.scale.setScalar(1);
+    // It comes off wherever his fist really is, at the angle it came in.
+    if (t < LINE.hit + 0.02) { f.root.updateMatrixWorld(true); f.root.worldToLocal(f.bones.handL.localToWorld(this.corner.set(-0.02, -0.12, 0.04))); }
+    const { x, y, z } = this.corner, slope = 0.66, run = (y - 0.03) / slope; this.a.set(x - run, 0.03, z + 0.1); this.b.set(x - 3.4, y + 3.4 * slope, z - 0.35);
+    this.stretch(this.legs[0], this.a, this.corner, smooth(LINE.from, LINE.hit, t)); this.stretch(this.legs[1], this.corner, this.b, smooth(LINE.hit, LINE.out, t));
+    const left = 1 - smooth(LINE.fades, LINE.fades + 0.3, t), flash = Math.max(0, 1 - Math.abs(t - LINE.hit) / 0.16); this.core.opacity = left; this.glow.opacity = (0.28 + 0.4 * flash) * left;
+  }
+}
+const UP = new THREE.Vector3(0, 1, 0), LUMPS = 11, HEAP = { x: 1, z: 0.62 };
+/** The grate in his chest, lit from behind. */
+function grate(): THREE.Texture {
+  const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d')!, r = g.createRadialGradient(64, 64, 4, 64, 64, 62); r.addColorStop(0, '#ffd27a'); r.addColorStop(0.35, '#ff7a1c'); r.addColorStop(0.7, '#8a2404'); r.addColorStop(1, '#000'); g.fillStyle = r; g.fillRect(0, 0, 128, 128);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+/** Kowalski's shovel, in the line of his two fists, two loads of coal that catch fire where they fall, and the fire in him. */
+export class Coal extends Piece {
+  private readonly tool = new THREE.Group(); private readonly lumps: THREE.InstancedMesh; private readonly fire = new THREE.MeshBasicMaterial({ map: grate(), transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }); private readonly heart: THREE.Mesh; private readonly at: { r: number; a: number; s: number; w: number; from: THREE.Vector3 }[] = [];
+  private readonly l = new THREE.Vector3(); private readonly r = new THREE.Vector3(); private readonly y = new THREE.Vector3(); private readonly z = new THREE.Vector3(); private readonly x = new THREE.Vector3(); private readonly m = new THREE.Matrix4(); private readonly o = new THREE.Object3D(); private readonly c = new THREE.Color(); private readonly q = new THREE.Quaternion();
+  constructor({ parts }: Made) {
+    super(); const paint = new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: ramp }), all = Object.values(parts); for (const g of all) { const m = new THREE.Mesh(g, paint); m.castShadow = true; m.frustumCulled = false; this.tool.add(m); } const ink = inked(all, 0.009, 40); ink.children.forEach((o) => { o.frustumCulled = false; }); this.tool.add(ink);
+    this.lumps = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(1, 0), new THREE.MeshBasicMaterial(), LUMPS * 2); this.lumps.frustumCulled = false;
+    let seed = 7; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647); for (let i = 0; i < LUMPS * 2; i++) { this.at.push({ r: 0.34 * Math.sqrt(rnd()), a: rnd() * 6.283, s: 0.055 + 0.045 * rnd(), w: rnd(), from: new THREE.Vector3() }); this.lumps.setColorAt(i, SOOT); }
+    this.heart = new THREE.Mesh(new THREE.PlaneGeometry(0.72, 0.62), this.fire); this.heart.frustumCulled = false; this.heart.position.set(0, 0.0, 0.42); this.root.add(this.tool, this.lumps, this.heart); this.hide();
+  }
+  override leave(): void { super.leave(); this.heart.removeFromParent(); }
+  override hide(): void { super.hide(); this.fire.opacity = 0; }
+  update(_dt: number, t: number, f: Figure): void {
+    if (t < 0) { this.hide(); return; } if (this.heart.parent !== f.bones.chest) f.bones.chest.add(this.heart); this.root.scale.setScalar(1); f.root.updateMatrixWorld(true);
+    const fist = (n: 'handL' | 'handR', out: THREE.Vector3) => f.root.worldToLocal(f.bones[n].localToWorld(out.set(0, -0.11, 0))); fist('handL', this.l); fist('handR', this.r);
+    // Both fists hold it, then the right one alone, upright, the blade on the floor.
+    const alone = smooth(COAL.planted, STRIKES.stoke.at[2] - 0.04, t); this.y.subVectors(this.r, this.l).normalize().lerp(UP, alone).normalize(); this.z.set(0, 1 - alone, 0.25 + alone).addScaledVector(this.y, -this.y.dot(this.z)).normalize(); this.x.crossVectors(this.y, this.z); this.tool.quaternion.setFromRotationMatrix(this.m.makeBasis(this.x, this.y, this.z));
+    this.tool.position.copy(this.l).addScaledVector(this.y, -0.6); this.x.copy(this.r); this.x.y = 0.02; this.tool.position.lerp(this.x, alone); this.tool.scale.setScalar(Math.max(1e-3, smooth(0.02, 0.16, t)));
+    this.q.copy(this.tool.quaternion);
+    this.at.forEach((p, i) => {
+      const n = i < LUMPS ? 0 : 1, out = COAL.thrown[n], bite = STRIKES.stoke.at[n], o = this.o, u = Math.max(0, Math.min(1, (t - out - p.w * 0.05) / COAL.flies)); let size = p.s;
+      if (t < bite) size = 1e-4;
+      if (t < out) { p.from.set(Math.cos(p.a) * p.r * 0.32, 0.17 + Math.sin(p.a) * p.r * 0.4, 0.05 + p.w * 0.07).applyQuaternion(this.q).add(this.tool.position); o.position.copy(p.from); }
+      else { const X = HEAP.x + Math.cos(p.a) * p.r, Z = HEAP.z + Math.sin(p.a) * p.r, Y = 0.04 + (0.34 - p.r) * 0.55 * p.w; o.position.set(p.from.x + (X - p.from.x) * u, p.from.y + (Y - p.from.y) * u + 2.6 * u * (1 - u), p.from.z + (Z - p.from.z) * u); }
+      o.rotation.set(p.a + u * 5, p.a * 2 + u * 3, 0); o.scale.setScalar(size); o.updateMatrix(); this.lumps.setMatrixAt(i, o.matrix);
+      const hot = smooth(0, 0.35, t - out - COAL.flies) * (0.55 + 0.45 * Math.sin(t * 9 + p.a * 5) * p.w) * (0.45 + 0.55 * (1 - p.r / 0.34)); this.lumps.setColorAt(i, this.c.copy(SOOT).lerp(EMBER, hot));
+    });
+    this.lumps.instanceMatrix.needsUpdate = true; if (this.lumps.instanceColor) this.lumps.instanceColor.needsUpdate = true;
+    this.fire.opacity = (0.3 * smooth(COAL.thrown[0] + COAL.flies, COAL.thrown[0] + COAL.flies + 0.3, t) + 0.6 * smooth(COAL.planted, COAL.planted + 0.4, t)) * (0.88 + 0.12 * Math.sin(t * 8.4));
+  }
+}
+
 /** What a signature brings. `on`: what it hangs from. */
 export interface Prop { readonly root: THREE.Object3D; leave(): void; update(dt: number, t: number, f: Figure): void }
 const MADE: Partial<Record<Signature, { on: (f: Figure) => THREE.Object3D; make: () => Promise<Prop> }>> = {
   valve: { on: (f) => f.bones.chest, make: async () => new Valve(await bring('valve')) },
   anchor: { on: (f) => f.root, make: async () => new Anchor(await bring('anchor')) },
   ice: { on: (f) => f.root, make: async () => new Ice() },
+  shutter: { on: (f) => f.root, make: async () => new Door() },
+  angle: { on: (f) => f.root, make: async () => new Line() },
+  stoke: { on: (f) => f.root, make: async () => new Coal(await bring('shovel')) },
 };
 /** Everybody's props, each on its man as soon as a match has him in a squad: none may be asked for, or compiled, at his first goal. */
 export class Wardrobe {

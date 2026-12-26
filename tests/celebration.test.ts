@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { PLAYABLE } from '../src/core/invited';
 import { ANKLE, HIP_Y, SHIN, THIGH } from '../src/game/body';
-import { ANCHOR, CELEBRATIONS, DARK, ON_TRIAL, SIGNATURES, STEAM, STRIKES, acclaimed, celebrate, dark, gripped, hauled, type Celebration, type Trade } from '../src/game/celebrate';
+import { ANCHOR, CELEBRATIONS, COAL, DARK, DOOR, LINE, ON_TRIAL, SIGNATURES, STEAM, STRIKES, acclaimed, celebrate, dark, gripped, hauled, type Celebration, type Trade } from '../src/game/celebrate';
 import { unpack } from '../src/game/props';
 import { Sparks } from '../src/game/sparks';
 import { SPOT, Spotlight, glare } from '../src/game/spotlight';
@@ -42,11 +42,12 @@ describe('the gestures', () => {
   it('belong to stars who exist, and to nobody else', () => { for (const n of Object.keys({ ...SIGNATURES, ...ON_TRIAL })) expect(PLAYABLE.flatMap((c) => c.members).find((m) => m.name === n)?.star, n).toBe(true); for (const l of Object.values(CELEBRATIONS)) for (const k of l) expect(Object.values({ ...SIGNATURES, ...ON_TRIAL })).not.toContain(k); });
   it('on trial are not in a match', () => { for (const [n, k] of Object.entries(ON_TRIAL)) { expect(SIGNATURES[n]).toBeUndefined(); expect(Object.values(SIGNATURES)).not.toContain(k); } });
   it('give the light back before they end, and put it out for nobody else', () => { for (const k of ALL) { expect(dark(k, -1)).toBe(0); expect(dark(k, 0)).toBe(0); expect(dark(k, 3.15)).toBe(0); if (!DARK[k]) for (let t = 0; t < LAST; t += 0.1) expect(dark(k, t)).toBe(0); } expect(dark('lights', 2)).toBe(1); });
+  it('the props follow the gesture', () => { expect(STRIKES.shutter.at).toEqual([DOOR.shut]); expect(DOOR.open - (DOOR.shut - 0.09)).toBeLessThan(0.55); expect(STRIKES.angle.at).toEqual([LINE.hit]); expect(LINE.fades + 0.3).toBeLessThan(LAST); COAL.thrown.forEach((t, i) => { expect(t).toBeGreaterThan(STRIKES.stoke.at[i]); expect(t + COAL.flies).toBeLessThan(STRIKES.stoke.at[i + 1]); }); expect(COAL.planted).toBeLessThan(STRIKES.stoke.at[2]); });
   it('haul a chain that only ever comes down, one fist at a time', () => { let last = 0; for (let t = 0; t < ANCHOR.goes; t += 1 / 60) { const h = hauled(t); expect(h).toBeGreaterThanOrEqual(last); last = h; expect(gripped(t)).toBeGreaterThanOrEqual(0); expect(gripped(t)).toBeLessThanOrEqual(1); } expect(last).toBeGreaterThan(2); expect(gripped(0.37)).toBe(0); expect(gripped(0.79)).toBe(1); expect(ANCHOR.lands).toBeGreaterThan(ANCHOR.goes); expect(STRIKES.anchor.at[3]).toBe(ANCHOR.lands); });
 });
 
 describe('what he brings', () => {
-  it.each([['valve', ['nut', 'stem', 'wheel']], ['anchor', ['copper', 'iron']]])('the %s is light, and has its parts', (name, has) => {
+  it.each([['valve', ['nut', 'stem', 'wheel']], ['anchor', ['copper', 'iron']], ['shovel', ['edge', 'steel', 'wood']]])('the %s is light, and has its parts', (name, has) => {
     const file = readFileSync(`public/props/${name}.bin`), raw = gunzipSync(file); expect(file.length).toBeLessThanOrEqual(20000);
     const { parts } = unpack(Uint8Array.from(raw).buffer); expect(Object.keys(parts).sort()).toEqual(has);
     expect(Object.values(parts).reduce((n, g) => n + g.attributes.position.count / 3, 0)).toBeLessThanOrEqual(1500);
