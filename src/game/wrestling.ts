@@ -5,7 +5,7 @@ import { MASS, type Role } from '../core/squads';
 import { Ball } from './ball';
 import { Contact } from './contact';
 import { Figure, type Motion } from './figure';
-import { floored, type Floor } from './foundry';
+import type { Floor } from './foundry';
 import { Debris } from './fx';
 import { lettered } from './lettering';
 import { OVERHEAD } from './overhead';
@@ -29,20 +29,9 @@ const PLAN: Record<Move, { by: Role; to: Role; x: number; y: number; dx: number;
 };
 const BULK: Record<Role, number> = { Goalkeeper: 1.12, Tank: 1.24, Enforcer: 1.1, Disruptor: 1, Playmaker: 0.93, Striker: 0.93 }, TICK = 1 / 60, LASTS = 3.1, CRAWL = 0.3;
 
-/** The sounds of the game, and the second beat of a move: the man meets the floor, or the wall. Apart from `Sound`, whose every voice has been judged. */
-class Ring extends Sound {
-  private readonly beds = new Map<Floor, AudioBuffer>();
-  /** Cast before the first blow: doing it on the landing would hold the picture. */
-  ready(kind: Floor): AudioBuffer { const c = this.ctx!; let b = this.beds.get(kind); if (!b) { const d = floored(kind, c.sampleRate); b = c.createBuffer(1, d.length, c.sampleRate); b.copyToChannel(d as Float32Array<ArrayBuffer>, 0); this.beds.set(kind, b); } return b; }
-  /** `force`: 0 to 1. */
-  slam(kind: Floor, force: number, wall = false): void {
-    if (!this.ctx) return; const c = this.ctx, b = this.ready(kind);
-    const s = c.createBufferSource(), g = c.createGain(), w = c.createGain(); s.buffer = b; s.playbackRate.value = (wall ? 1.16 : 1.04 - 0.12 * force) * (0.98 + Math.random() * 0.04); g.gain.value = (wall ? 0.6 : 0.5) + 0.25 * force; w.gain.value = 0.3; s.connect(g); g.connect(this.front); g.connect(w).connect(this.room); s.start(); this.cheer(0.14 + 0.12 * force, 0.9);
-  }
-}
 await lettered();
 const stage = new Stage(document.getElementById('view') as HTMLCanvasElement, createMatch().pylons); stage.dry();
-const sparks = new Sparks(stage.scene), debris = new Debris(stage.scene), contact = new Contact(stage.scene, 2), ball = new Ball(stage.scene), sound = new Ring(); sound.prepare(); FLOORS.forEach((f) => { if (f !== 'none') sound.ready(f); });
+const sparks = new Sparks(stage.scene), debris = new Debris(stage.scene), contact = new Contact(stage.scene, 2), ball = new Ball(stage.scene), sound = new Sound(); sound.prepare();
 for (const e of ['pointerdown', 'keydown']) addEventListener(e, () => sound.unlock());
 
 const cast = new Map<number, Figure>(), blank = createMatch();
@@ -67,7 +56,7 @@ function begin(): void {
 const note = document.getElementById('note')!;
 /** The second beat: the floor. */
 function landed(): void {
-  const { x, z } = cast.get(to)!.root.position, m = match.players[to].mass; if (now.today) sound.land(m, 1); else if (now.floor !== 'none') sound.slam(now.floor, power);
+  const { x, z } = cast.get(to)!.root.position, m = match.players[to].mass; if (now.today) sound.land(m, 1); else if (now.floor !== 'none') { sound.matter = now.floor; sound.floored(power, 1); }
   trauma = Math.max(trauma, now.today ? 0.2 + 0.16 * m : 0.62); stage.dust(x, z, now.today ? 1.5 + m : 3.4); debris.burst(x, 0.1, z, now.today ? 18 : 34, now.today ? 4.5 : 6.5, 0x77736e, 0.14); if (!now.today) stage.crack(x, z, 2.7);
 }
 /** One tick of the rules, and what the match would show of it. */
@@ -81,7 +70,7 @@ function tick(): void {
   }
   // He has met the wall when the rules stop him there.
   if (now.move === 'crush' && struck >= 0 && walled < 0 && b.mode === 'down' && Math.abs(b.y) > ARENA.halfY - PLAYER_R - 0.02) {
-    walled = 0; wall = { x: b.x, y: b.y }; if (!now.today) { if (now.floor !== 'none') sound.slam(now.floor, power, true); trauma = Math.max(trauma, 0.8); stage.scar(b.x, 1.9, b.y, 3); debris.burst(b.x, 1.9, b.y, 40, 6, 0x8b8680, 0.16, 0, 5); stage.dust(b.x, b.y, 2.6); }
+    walled = 0; wall = { x: b.x, y: b.y }; if (!now.today) { if (now.floor !== 'none') { sound.matter = now.floor; sound.floored(power, 1); } trauma = Math.max(trauma, 0.8); stage.scar(b.x, 1.9, b.y, 3); debris.burst(b.x, 1.9, b.y, 40, 6, 0x8b8680, 0.16, 0, 5); stage.dust(b.x, b.y, 2.6); }
   }
 }
 const eye = new THREE.Vector3(), look = new THREE.Vector3();

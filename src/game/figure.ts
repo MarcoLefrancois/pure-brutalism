@@ -52,7 +52,7 @@ export interface Motion {
   left?: number; side?: number; reach?: number;
   /** A throw, for the 'cock' and 'release' poses: which one, the arm, 1 the left, -1 the right, and how far it is wound up, 0 to 1. */
   kind?: Throw; arm?: number; wind?: number;
-  /** On trial (wrestle.ts). For 'down': the move that put him there, and how long ago he met a wall (below zero: not yet). For 'finish': the move he gives, and the seconds since it landed, below zero before that. */
+  /** A wrestling move (wrestle.ts). For 'down': the move that put him there, and how long ago he met a wall (below zero: not yet). For 'finish': the move he gives, and the seconds since it landed, below zero before that. */
   move?: Move; walled?: number; struck?: number;
   /** Which celebration, for the 'cheer' pose. */
   act?: Celebration;

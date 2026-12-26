@@ -1,7 +1,7 @@
 import type { Bone } from './body';
 
 /**
- * On trial, on /wrestling.html only: a heavy tackle told as a wrestling move. For the eye alone. The rules throw a man straight back from the
+ * A heavy tackle told as a wrestling move. `moves.ts` says which ones; /wrestling.html shows them one at a time. For the eye alone. The rules throw a man straight back from the
  * one who hits him, for about half a second, and every move below is written to fit in that flight: nothing here changes where anybody goes.
  */
 export type Move = 'spear' | 'clothesline' | 'crush';

@@ -1,7 +1,7 @@
 import type { Save } from '../core/match';
 import type { Role } from '../core/squads';
 import { forceOf, throwOf, USUAL } from './throwing';
-import { blast, buzz, cast, hall, hum, rain, LOOSE, TAKES, type Cast } from './foundry';
+import { blast, buzz, cast, floored, hall, hum, rain, LOOSE, TAKES, type Cast, type Floor } from './foundry';
 import type { Club } from './houses';
 import { VOICES, voiceOf } from './kept';
 import { LENT, loudest } from './lent';
@@ -31,8 +31,8 @@ export class Sound {
   doors(open: boolean): void { this.open = open; if (this.ctx) this.house.gain.setTargetAtTime(+(open && this.crowded), this.ctx.currentTime, open ? 0.25 : 0.12); }
   volume = 0.8;
   /** Cast sounds have their own way out: the old path squeezes the first instant of a blow, which is where its weight is. */
-  protected front!: GainNode;
-  protected room!: GainNode;
+  private front!: GainNode;
+  private room!: GainNode;
   private echo!: ConvolverNode;
   private waves = new Map<string, Float32Array[]>();
   private buffers = new Map<string, AudioBuffer>();
@@ -282,6 +282,18 @@ export class Sound {
   }
   /** A body in armour dropping flat on concrete. Eighty times a match, nearly always right after a tackle that already carries the weight: it stays well under it, and a heavy man a little more than a light one (Marco, 2026-12-25). */
   land(mass: number, near: number): void { if (near >= 0.1) this.hit('tumble', near * Math.min(0.07 + 0.11 * mass, Math.max(0.11, 0.22 - 0.06 * mass)), { rate: Math.max(1.02, 1.24 - 0.2 * mass), dull: 900 + 4000 * near, wet: 0.2 }); }
+  /** What a man thrown by a wrestling move comes down on. The slab until Marco has chosen between the three, on /wrestling.html. */
+  matter: Floor = 'slab';
+  /** The second beat of a wrestling move: he meets the floor. `force`: 0 to 1. The tackle itself has sounded already. */
+  floored(force: number, near: number): void {
+    if (!this.ctx || near < 0.1) return; const c = this.ctx, b = this.poured(this.matter), s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(), w = c.createGain();
+    s.buffer = b; s.playbackRate.value = (1.04 - 0.12 * force) * (0.98 + Math.random() * 0.04); f.type = 'lowpass'; f.frequency.value = 900 + 17000 * near * near; f.Q.value = 0.3;
+    g.gain.value = (0.5 + 0.25 * force) * near; w.gain.value = 0.3; s.connect(f).connect(g); g.connect(this.front); g.connect(w).connect(this.room); s.start(); this.cheer((0.14 + 0.12 * force) * near, 0.9);
+  }
+  private poured(kind: Floor): AudioBuffer {
+    const c = this.ctx!, key = `floor ${kind}`; let b = this.buffers.get(key);
+    if (!b) { const d = this.waves.get(key)?.[0] ?? floored(kind, c.sampleRate); this.waves.delete(key); b = c.createBuffer(1, d.length, c.sampleRate); b.copyToChannel(d as Float32Array<ArrayBuffer>, 0); this.buffers.set(key, b); } return b;
+  }
   /** Steel ball into armour. */
   body(hard: number, near: number): void { if (near > 0.1) this.hit('chest', (0.2 + 0.36 * hard) * near, { rate: 1.12 - 0.14 * hard, dull: 1100 + 5000 * hard }); }
   /** The frame of the goal: stone thud under a long steel note. */
@@ -327,7 +339,7 @@ export class Sound {
   /** The goalkeeper dives, five times a match. */
   dive(near: number): void { if (near >= 0.08) this.hit('leap', 0.24 * near, { wet: 0.08 }); }
   /** The crowd swells and settles; `hold` keeps it up for the big moments. */
-  protected cheer(peak: number, hold = 0.45): void {
+  private cheer(peak: number, hold = 0.45): void {
     const g = this.crowd.gain, t = this.ctx!.currentTime; g.cancelScheduledValues(t);
     g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(peak, t + 0.18 + hold * 0.25); g.setTargetAtTime(0.022, t + 0.2 + hold, 0.7);
   }

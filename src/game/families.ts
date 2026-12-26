@@ -2,7 +2,7 @@
 export const FAMILIES: readonly (readonly [name: string, ids: readonly string[]])[] = [
   ['Menus', ['menu-b', 'menu-d']],
   ['Ball and throws', ['shot', 'sweep', 'magnet', 'lob', 'roll', 'pickup', 'bounce']],
-  ['Players', ['tackle', 'heavy', 'press', 'slide', 'trip', 'land', 'ballbody', 'spent', 'injury', 'alarm', 'hush']],
+  ['Players', ['tackle', 'heavy', 'press', 'slide', 'trip', 'land', 'floored', 'ballbody', 'spent', 'injury', 'alarm', 'hush']],
   ['Goalkeeper', ['dive', 'held', 'beaten', 'spilled', 'touched']],
   ['Walls, posts and pylons', ['wall', 'post', 'pylon', 'collapse', 'breaker1', 'breaker3', 'spring', 'clang', 'shutter', 'door']],
   ['Bonuses, coins and armour', ['hatch', 'lockdown', 'surge', 'weight', 'shock', 'sparks', 'coin', 'kit', 'stripped']],

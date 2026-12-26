@@ -10,7 +10,7 @@ const LYING = (defaultTuning.heavyDownTicks - 26) * TICK;
 /** For the Wall Crush: he meets the wall a sixth of a second after the blow. */
 const at = (m: Move, t: number) => taken(m, t, m === 'crush' ? t - 0.16 : -1);
 
-describe('Wrestling moves, on trial', () => {
+describe('Wrestling moves', () => {
   it('fit in the time the rules leave a man on the floor, with a moment to lie there', () => { for (const m of MOVES) expect(FLIGHT[m] + (m === 'crush' ? 0.16 : 0) + 0.2, m).toBeLessThan(LYING); });
   it('start standing and end on the floor, once', () => { for (const m of MOVES) { expect(at(m, 0).y, m).toBeGreaterThan(0.9); let falls = 0, was = false; for (let t = 0; t < LYING; t += TICK) { const s = at(m, t); if (s.down && !was) falls++; was = s.down; expect(s.y, `${m} ${t}`).toBeGreaterThan(0.17); } expect(falls, m).toBe(1); expect(was, m).toBe(true); } });
   it('never jump in height from one tick to the next', () => { for (const m of MOVES) for (let t = TICK; t < LYING; t += TICK) expect(Math.abs(at(m, t).y - at(m, t - TICK).y), `${m} ${t.toFixed(2)}`).toBeLessThan(0.17); });

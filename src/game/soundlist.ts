@@ -47,6 +47,7 @@ const ROWS: Row[] = [
   ['alarm', 'In the game', "Injury in The Vault", "A crack, the signal of a lost life, the crowd, the same steel door, and two low notes that turn with the red lamps.", (s) => { s.place('VESPERA'); s.injury(); }, 4.4],
   ['spent', 'In the game', "Out of breath", "He pants twice, his voice in the second breath, then a knee on the ground.", (s) => s.spent(1), 1.5],
   ['land', 'In the game', "Falling body", "A light man, then a heavy one, softer than before.", (s) => { s.land(0.9, 1); setTimeout(() => s.land(1.5, 1), 1000); }, 2],
+  ['floored', 'In the game', "Thrown on the slab", "After a wrestling move: a dull mass, then the ground under it answers once.", (s) => s.floored(0.8, 1), 1.6],
   ['trip', 'In the game', "Legs swept", "A leg goes round, it knocks, and he comes down. Nothing rings.", (s) => s.trip(1, false), 1.4],
   ['slide', 'In the game', "Sliding tackle", "A short slide, as from one screen to the next.", (s) => s.slide(1), 1],
   ['dive', 'In the game', "The goalkeeper dives", "Hardly more than air.", (s) => s.dive(1), 0.6],

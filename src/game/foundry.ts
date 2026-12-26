@@ -333,7 +333,7 @@ export function blast(rate = 48000): Wave {
   for (let q = 0; q < 16; q++) { const s = Math.floor(rnd() * n), f = 96 + 70 * rnd(), l = 0.1 + 0.16 * rnd(), tau = 0.05 + 0.05 * rnd(); let at = 0; for (let i = 0; i < tau * 7 * R; i++) { const t = i / R; at += (TAU * f * (1 + 0.9 * Math.min(1, t / 0.12))) / R; d[(s + i) % n] += Math.sin(at) * Math.exp(-t / tau) * l * Math.min(1, t / 0.012); } }
   let top = 0; for (const v of d) top = Math.max(top, Math.abs(v)); return d.map((v) => (v * 0.9) / top);
 }
-/** On trial, for /wrestling.html only: a man in armour thrown on the floor, the second beat of a move. Three matters to choose from. Kept out of the list of casts, so that the game neither makes nor loads them. */
+/** A man in armour thrown on the floor, the second beat of a wrestling move. Three matters: the game plays the one `audio.ts` names, the two others are heard on /wrestling.html. Kept out of the list of casts, whose order decides what is random in each. */
 const FLOORS = {
   /** The slab itself: a dull mass, then the ground under it answers once. */
   slab: () => { const d = blank(1.3); thump(d, 0, 124, 34, 0.05, 0.26, 2); thump(d, 0, 235, 88, 0.03, 0.1, 1); grit(d, 0, 70, 900, 0.05, 1.5); grit(d, 0, 400, 2600, 0.008, 0.9); thump(d, 0.13, 70, 38, 0.08, 0.2, 0.9); for (let i = 0; i < 7; i++) grit(d, 0.05 + i * 0.035 + rnd() * 0.02, 260, 1700, 0.01, 0.4 * 0.8 ** i); return push(d, 2.4); },
