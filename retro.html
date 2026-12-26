@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>PURE BRUTALISM - flat trial</title>
+<style>
+@font-face{font-family:Heavy;src:url('./fonts/heavy-900.woff2') format('woff2')}
+html,body{margin:0;height:100%;background:#0c0e11;overflow:hidden;font-family:Heavy,sans-serif;color:#e8e6df}
+canvas{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);image-rendering:pixelated}
+#bar{position:fixed;top:0;left:50%;transform:translateX(-50%);display:flex;background:#14171c;font-size:22px;line-height:38px;white-space:nowrap}
+#bar span{padding:0 14px}#clock{background:#ffae00;color:#14171c;min-width:52px;text-align:center}
+#a{border-bottom:3px solid #4fe0f2}#b{border-bottom:3px solid #ffb02e}
+#say{position:fixed;left:0;right:0;top:42%;text-align:center;font-size:58px;pointer-events:none}
+#fps,#hint{position:fixed;bottom:6px;font-size:14px;left:10px;background:#14171c;padding:2px 8px}#hint{left:auto;right:10px}
+</style></head>
+<body data-screen="match"><canvas id="view" width="480" height="270"></canvas>
+<div id="bar"><span id="a"></span><span id="sa">0</span><span id="clock"></span><span id="sb">0</span><span id="b"></span></div>
+<div id="say"></div><div id="fps"></div><div id="hint"></div>
+<script type="module" src="/src/game/retro.ts"></script></body></html>

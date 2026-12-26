@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { PACTS, closed, first, held, looked, marks, outcome, strike, type Kind } from '../src/game/deals';
-import { overall } from '../src/game/overall';
+import { overall } from '../src/core/overall';
 import { crew } from '../src/core/purse';
 import { DAYS, foeOf, locals, side, start, type Season } from '../src/core/season';
 import { fitted } from '../src/core/squads';

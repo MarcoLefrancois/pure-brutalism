@@ -146,3 +146,29 @@ body[data-screen="season"] #season[data-view="room"] { grid-template: auto minma
   #season[data-page="terminal"] #season-body .cost { flex-direction: row; align-items: baseline; justify-content: space-between; } #season[data-page="terminal"] .pacts { gap: 4px; padding: 2px; } #season[data-page="terminal"] .pact { min-height: 46px; gap: 3px; padding: 4px 5px; } #season[data-page="terminal"] .pact > small, #season[data-page="terminal"] .pact i { display: none; } #season[data-page="terminal"] #season-body .pact > b { font-size: 14px; } #season[data-page="terminal"] .cost strong { font-size: 14px; } #season[data-page="terminal"] #season-body .cost small { font-size: 12px; }
   #season[data-page="terminal"] #season-body .leaver .in > small { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; font-size: 12px; line-height: 1.05; white-space: nowrap; } #season[data-page="terminal"] .leaver { grid-template-rows: minmax(0, 1fr); align-items: center; } #season[data-page="terminal"] #season-body .leaver .in { gap: 1px; } #season[data-page="terminal"] .outs { grid-template-columns: repeat(3, minmax(0, 1fr)); } #season[data-page="terminal"] .terms { gap: 6px; } #season[data-page="terminal"] .hail { display: none; }
 }
+
+/* Buy or sell: two tabs in the header of the market. */
+#season[data-view="room"] .tabs { display: flex; flex: none; margin-right: auto; }
+#season[data-view="room"] #season-line .tab { min-width: calc(110 * var(--u)); min-height: max(44px, calc(46 * var(--u))); padding: 0 max(12px, calc(20 * var(--u))); font: 400 max(16px, calc(22 * var(--u)))/1 var(--heavy); text-transform: uppercase; color: var(--text-muted); background: #14171b; border: 2px solid var(--steel-highlight); border-radius: 0; }
+#season[data-view="room"] #season-line .tab + .tab { border-left: 0; }
+#season[data-view="room"] #season-line .tab[aria-pressed="true"] { color: #14161a; background: #e6eaef; border-color: #e6eaef; }
+#season[data-view="room"] #season-line .tab:disabled { opacity: .45; }
+/* One of mine, and what he brings. */
+#season[data-page="market"] #season-body .selling .leaver .pay, #season[data-page="market"] .offer-side .pay { color: var(--neon-amber); }
+#season[data-page="market"] #season-body .selling .leaver .pay { font: 700 max(13px, calc(17 * var(--u)))/1.1 var(--plain); font-variant-numeric: tabular-nums; }
+#season[data-page="market"] #season-body .selling .leaver.mate[aria-pressed="true"] { --club: #e0a020; border-color: #ffae00; background: var(--brushed), linear-gradient(#3a2c10, #241b0b); box-shadow: 0 0 10px rgb(255 174 0 / .4); }
+#season[data-page="market"] .offer-side { gap: calc(8 * var(--u)); overflow: hidden auto; }
+#season[data-page="market"] .offer-side .against { text-transform: uppercase; font-size: max(19px, calc(30 * var(--u))); }
+#season[data-page="market"] .moves { display: grid; gap: calc(8 * var(--u)); }
+#season[data-page="market"] .move { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: calc(12 * var(--u)); align-items: center; padding: calc(3 * var(--u)) calc(8 * var(--u)); background: #14171b; border: 1px solid #343b45; border-left: max(4px, calc(6 * var(--u))) solid var(--club); }
+#season[data-page="market"] .move .photo { width: max(42px, calc(56 * var(--u))); }
+#season[data-page="market"] .move .in { display: grid; gap: 2px; min-width: 0; }
+#season[data-page="market"] #season-body .move .in > small { font-size: max(12px, calc(15 * var(--u))); line-height: 1.2; }
+#season[data-page="market"] #season-body .move .in > b { font: 400 max(17px, calc(24 * var(--u)))/1 var(--heavy); text-transform: uppercase; }
+#season[data-page="market"] #season-body .move em { font: 700 max(13px, calc(18 * var(--u)))/1 var(--plain); white-space: nowrap; }
+#season[data-page="market"] #season-body .again { color: var(--text-main); }
+@media (max-aspect-ratio: 1/1), (max-height: 480px) and (min-aspect-ratio: 1/1) {
+  #season[data-page="market"] #season-line { flex-wrap: nowrap; gap: 8px; } #season[data-view="room"] #season-line .tab { min-width: 0; min-height: 44px; padding-inline: 10px; } #season[data-page="market"] #season-line .plate { padding-inline: 8px; font-size: 15px; }
+  /* No room for a face: what he brings stands where his Overall was. */
+  #season[data-page="market"] .selling .leaver:has(.pay) .ov { display: none; } #season[data-page="market"] #season-body .selling .leaver:has(.pay) .in { grid-area: 1 / 1 / 2 / -1; display: flex; justify-content: space-between; align-items: center; gap: 2px; } #season[data-page="market"] #season-body .selling .leaver .in > .pay { display: block; font-size: 12px; letter-spacing: -.02em; } #season[data-page="market"] #season-body .selling .leaver:has(.pay) .in > b { font-size: 13px; }
+}

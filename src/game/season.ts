@@ -1,5 +1,5 @@
 import { CLUBS, DAYS, FOUNDED, QUOTA, RETURN, bout, calendar, champion, epilogue, foeOf, isFinal, leaders, locals, mine, ours, over, propose, side, states, table, streak, today, yearOf, type Club, type Honour, type Result, type Season, type State } from '../core/season';
-import { PRICE, bill, buy, crew, isOpen, known, market, offer, paid, payroll, type Buy, type Line } from '../core/purse';
+import { PRICE, bill, buy, crew, everybody, isOpen, known, market, offer, paid, payroll, sell, type Buy, type Entry, type Line, type Sale } from '../core/purse';
 import { chemistry } from '../core/bond';
 import { HYPE, airOf, hypeOf } from '../core/air';
 import { boyOf, choose, hint, leaving, waiting, type Relief } from '../core/relief';
@@ -19,9 +19,10 @@ import { LINES, PLAYS, STRENGTHS, face, figure, mottoOf, restOf, starOf } from '
 import { PLOT, charge, ending, memory, page } from './stories';
 import { HOUSES, type Club as House } from './houses';
 import { evening } from './evening';
-import { NO, goods, leavers, spared, wares } from './choices';
+import { ABOUT, NO, cheapest, departed, goods, leavers, legendOf, lots, moves, sellable, spared, wares } from './choices';
 import { lockerRoom } from './locker-room';
 import { marketRoom } from './market';
+import { sellRoom } from './sell';
 import { PACTS, closed, first, foe, held, marks, strike, type Kind } from './deals';
 import { terminalRoom } from './terminal';
 import { below, nearest, type Box } from './compass';
@@ -29,14 +30,15 @@ import { Stick, actionOf, type Action } from './menu';
 
 const $ = (id: string) => document.getElementById(id)!;
 const el = (tag: string, text = '', cls = '') => { const e = document.createElement(tag); e.textContent = text; e.className = cls; return e; };
-const named = (c: Club, n: number) => known(c).find((p) => p.number === n)?.name ?? `Number ${n}`;
+/** By the number he wore that day. */
+const named = (s: Season, c: Club, n: number) => everybody(s, c).find((p) => p.number === n)?.name ?? `Number ${n}`;
 const tint = (e: HTMLElement, c: Club) => { e.dataset.club = String(c); return e; };
 const clock = (left: number) => `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`;
 /** Who scored, then what turned the match. */
-const scorers = (r: Result, side: 0 | 1) => r.scorers.filter((q) => q.team === side).sort((a, b) => b.goals - a.goals).map((q) => `${named(r.clubs[side], q.number)}${q.goals > 1 ? ` ×${q.goals}` : ''}`).join(', ');
-function turning(r: Result): string {
+const scorers = (s: Season, r: Result, side: 0 | 1) => r.scorers.filter((q) => q.team === side).sort((a, b) => b.goals - a.goals).map((q) => `${named(s, r.clubs[side], q.number)}${q.goals > 1 ? ` ×${q.goals}` : ''}`).join(', ');
+function turning(s: Season, r: Result): string {
   const t = r.turn; if (!t) return 'Nobody ever led.';
-  const man = t.by === undefined ? '' : named(r.clubs[t.from], t.by), when = `${clock(t.left)} left in ${['the first half', 'the second half', 'overtime'][t.half - 1]}`;
+  const man = t.by === undefined ? '' : named(s, r.clubs[t.from], t.by), when = `${clock(t.left)} left in ${['the first half', 'the second half', 'overtime'][t.half - 1]}`;
   const what = t.how === 'goal' ? (man ? `${man} scores` : 'A loose ball goes in') : t.how === 'injury' ? `${man || 'A tackle'} puts a man on the crane` : `${CLUBS[r.clubs[t.from]].short} score off a pylon`;
   return `${what}, ${when}: ${t.team < 0 ? 'all level' : `${CLUBS[r.clubs[t.team as 0 | 1]].short} in front for good`}.`;
 }
@@ -46,7 +48,6 @@ const PAID: Record<Line[0], (n: number) => string> = { door: () => 'Gate', goal:
 const PAINTED = new Set(['Kinetic Pauldrons']);
 const points = (l: Partial<Attributes>) => Object.entries(l).map(([k, v]) => `${k}\u00a0${v > 0 ? '+' : '−'}${Math.abs(v)}`).join(', ');
 /** The numbers that are not what they were. */
-const moves = (p: Member, was: Member): [string, number, number][] => (Object.keys(p.attr) as (keyof Attributes)[]).filter((k) => p.attr[k] !== was.attr[k]).map((k) => [k, was.attr[k], p.attr[k]]);
 type View = 'lost' | 'choose' | 'table' | 'calendar' | 'honours' | 'winter' | 'gala' | 'relief' | 'steel' | 'story' | 'case' | 'day' | 'marks' | 'bill' | 'locker' | 'terminal' | 'signed' | 'file';
 export interface Asks { tick(): void; press(): void; /** The cards of these men, open on one of them. */ cards(list: Shown[], at: number, against?: Member): void; changed(): void; play(): void; simulate(): void; /** My match with my bench and nobody on the stick, or the final I am not in, from the stand. */ watch(): void; /** On with what was asked for before the news. */ onward(): void; /** A new season, with this club. */ fresh(club: Club): void; /** The year after, with the same men. */ again(): void; honours(): Honour[]; /** Is there a season put aside that can be read? */ older(): boolean; resume(): void; /** The browser refused to keep what was just played. */ unkept(): boolean; /** The season in a file, by the name of it. */ save(): string; /** Another season, from a file. False when no window can open; `no` says why nothing was taken. */ open(no: (why: 'bad' | 'full') => void): boolean; /** The locker room of a single match, as it was before I touched it. */ anew(): Season; /** Back to the two clubs, ready for that match. */ dressed(): void; leave(): void }
 
@@ -54,8 +55,12 @@ export interface Asks { tick(): void; press(): void; /** The cards of these men,
 const SCOUT = ['A pair of hands, no more.', 'He will hold his place.', 'There is a player in there.', 'They already talk about him.'];
 
 /** Everything between two matches of a season: the table, the nine, and what the day left behind. */
+/** What a club did with its money today, a man of mine included. */
+const spentBy = (s: Season, c: Club): Entry[] => s.buys.filter((b) => b.day === s.day && (b.deal === 'sale' ? b.to === c : b.club === c)), costs = (b: Entry): number => (b.deal === 'sale' ? b.paid : PRICE[b.deal]);
+const soldTo = (s: Season, c: Club): Sale[] => s.buys.filter((b): b is Sale => b.deal === 'sale' && b.to === c && b.day >= 0);
+
 export class Table {
-  private s!: Season; private view: View = 'table'; private since = 0; private picked = -1; /** The last man the arrows went over, by number. */ private seen = 0; /** On the market: the man from outside I am looking at, by number. */ private wanted = 0; /** The market, and not my men. */ private stall = false; /** The button pressed once, that wants a second press. */ private sure = ''; private busy = false; private readonly stick = new Stick(); /** The man chosen is trading places: the next one pressed takes his, or gives him his own. */ private swapping = false; /** Where HONOURS was opened from. */ private came: View = 'table'; /** Draws the man looked at again. */ private regard = (): void => {};
+  private s!: Season; private view: View = 'table'; private since = 0; private picked = -1; /** The last man the arrows went over, by number. */ private seen = 0; /** On the market: the man from outside I am looking at, by number. */ private wanted = 0; /** The market, and not my men. */ private stall = false; /** On the market: my own men, and not theirs. */ private selling = false; /** The button pressed once, that wants a second press. */ private sure = ''; private busy = false; private readonly stick = new Stick(); /** The man chosen is trading places: the next one pressed takes his, or gives him his own. */ private swapping = false; /** Where HONOURS was opened from. */ private came: View = 'table'; /** Draws the man looked at again. */ private regard = (): void => {};
   /** CHOOSE YOUR CLUB: the one looked at, and what BACK goes back to. */ private chosen: Club = 0; private before?: View; /** The season that has just ended, while its winter is shown. */ private past?: Season; /** The boy I am about to take, by number. */ private taken = 0; /** Of the two implants a man leaves, the second is on the pedestal. */ private second = false;
   /** Where the page of the file was opened from, and what it has to say. */ private from: View = 'table'; private heard = '';
   /** Which card of that page says it. */ private of: 'save' | 'open' = 'open';
@@ -307,7 +312,7 @@ export class Table {
   }
   /** My twelve, a year older: who has learned, who has lost his legs. */
   private winters(): void {
-    const s = this.s, was = this.past!, got = harvest(s), before = new Map(crew(was, this.me).map((p) => [p.name, p])), GROUP: Record<Stage, string> = { learning: 'STILL LEARNING', prime: 'AT THEIR BEST', slowing: 'SLOWING DOWN' }, gone = (s.relief ?? []).filter((r) => r.year === s.year && r.club !== this.me).map((r) => `${r.out} (${CLUBS[r.club].short})`);
+    const s = this.s, was = this.past!, got = harvest(s), before = new Map(crew(was, this.me).map((p) => [p.name, p])), GROUP: Record<Stage, string> = { learning: 'STILL LEARNING', prime: 'AT THEIR BEST', slowing: 'SLOWING DOWN' }, away = departed(was, s), gone = (s.relief ?? []).filter((r) => r.year === s.year && r.club !== this.me && !away.some((q) => q.man.name === r.out)).map((r) => `${r.out} (${CLUBS[r.club].short})`);
     this.title(`WINTER ${yearOf(was)}`, `Everybody is a year older.${gone.length ? ` Gone from the other clubs: ${gone.join(', ')}.` : ''}`, 'OFF-SEASON REPORT');
     const all = crew(s, this.me).map((p) => ({ p, age: ageOf(s, p.name)!, moved: moves(p, before.get(p.name) ?? p) }));
     const up = all.filter((q) => q.moved.some(([, a, b]) => b > a)).length, down = all.filter((q) => q.moved.some(([, a, b]) => b < a)).length;
@@ -319,11 +324,13 @@ export class Table {
       const l = all.filter((q) => stageOf(q.age - 1) === g).sort((a, b) => a.age - b.age); if (!l.length) continue; const box = this.plate(GROUP[g], `winter ${g}`); $('season-body').append(box);
       for (const { p, age, moved } of l) { const r = el('div'), what = el('span', moved.length || g !== 'learning' ? '' : s.relief?.some((r) => r.club === this.me && r.year === s.year && boyOf(r.club, r.number)?.name === p.name) ? 'His first season.' : 'He learns while he plays.'), left = ready(s, p, got); if (!moved.length && g === 'prime') what.textContent = 'Nothing changes.'; if (!moved.length && g === 'slowing') what.textContent = 'Nothing lost this time.'; if (g === 'slowing' && crowned(s)?.name === p.name) what.append(el('em', 'The Chrome Sphere keeps him young.')); for (const [k, a, b] of moved) { const q = el('i', `${k} ${a} `, b > a ? 'more' : 'less'); q.append(el('b', `→ ${b}`)); what.append(q); } if (left) what.append(el('em', `${many(left, 'point', 'points')} to place.`)); r.append(portrait(p, this.me), el('b', p.name), el('small', `${p.role}, ${age}`), what); box.append(r); }
     }
+    if (away.length) { const box = this.plate('SOLD BY YOU', 'winter away'); $('season-body').append(box);
+      for (const { man, club, age, moved, done } of away) { const r = tint(el('div'), club), what = el('span', done ? `Hangs up his helmet. ${this.career(man.name).replace(/^.*Career: (.*)$/, '$1.')}`.trim() : moved.length ? '' : 'Nothing changes.'); if (!done && crowned(s)?.name === man.name) what.append(el('em', 'The Chrome Sphere keeps him young.')); for (const [k, a, b] of moved) { const q = el('i', `${k} ${a} `, b > a ? 'more' : 'less'); q.append(el('b', `→ ${b}`)); what.append(q); } r.append(portrait(man, club), el('b', man.name), el('small', `${CLUBS[club].short}, ${age}`), what); box.append(r); } }
     $('season-acts').append(this.button(`START ${yearOf(s)}`, () => { this.past = undefined; this.view = 'table'; this.draw(); }, 'btn-primary go'));
   }
   /** The evening after the final: the best man of all, the two behind him, and the three other trophies. */
   private gala(): void {
-    const s = this.s, year = yearOf(s), l = runners(s), won = awards(s), top = l.slice(0, 3), hall = legends(s), body = $('season-body'), who = (q: { name: string; club: Club }) => known(q.club).find((p) => p.name === q.name)!, first = top[0];
+    const s = this.s, year = yearOf(s), l = runners(s), won = awards(s), top = l.slice(0, 3), hall = legends(s), body = $('season-body'), who = (q: { name: string; club: Club }) => everybody(s, q.club).find((p) => p.name === q.name)!, first = top[0];
     this.title('THE CHROME SPHERE', `${first.name}, ${CLUBS[first.club].short}, is the best man of ${year}.`, `${year} AWARDS`);
     this.end(tint(el('span', `${CLUBS[first.club].short} · ${Math.round(first.total)} PTS`, 'pill away'), first.club));
     const PARTS: Record<keyof Vote, string> = { stats: 'Goals and blows', team: 'His club', big: 'Big moments', steady: 'Always there' }, did = (q: Runner) => [`${q.role}, ${q.age}`, q.goals ? many(q.goals, 'goal', 'goals') : '', q.blows ? `${q.blows} sent to the crane` : '', q.role === 'Goalkeeper' ? `${rate(s, q).toFixed(1)} let in each match` : ''].filter(Boolean).join(' · ');
@@ -382,7 +389,7 @@ export class Table {
     if (old.length) {
       const list = el('div', '', 'legends');
       for (const g of old) {
-        const card = tint(el('article', '', 'legend'), g.club), p = known(g.club).find((q) => q.name === g.name);
+        const card = tint(el('article', '', 'legend'), g.club), p = legendOf(g);
         const info = el('div', '', 'legend-info'), head = el('div', '', 'legend-head');
         head.append(el('b', g.name), el('span', `${CLUBS[g.club].short} · ${g.role} · UNTIL ${g.year}`, 'who'));
         const stats = el('div', '', 'legend-stats');
@@ -459,14 +466,14 @@ export class Table {
   }
   /** What the scout has to say, in a few words. `prey`: whom I paid to have carried off; `king`: whom they are after. */
   private bought(prey?: string, king?: string): HTMLElement {
-    const s = this.s, c = foeOf(s), all = crew(s, c), now = s.buys.filter((b) => b.club === c && b.day === s.day), spent = now.reduce((n, b) => n + PRICE[b.deal], 0), geared = all.flatMap(worn).length, box = el('section', '', 'alert theirs'), list = el('ul', '', 'facts');
-    const l = [...(geared ? [many(geared, 'implant', 'implants')] : []), ...s.buys.filter((b) => b.club === c && b.deal === 'sign').map((b) => `${named(c, b.number)} signed`), ...now.filter((b) => b.deal === 'heal' && all.some((q) => q.number === b.number)).map((b) => `${named(c, b.number)} ${s.men[c][b.number].miss ? 'out' : 'healed'}`), ...(king ? [`Hunting ${king}`] : []), ...(prey ? [`Bounty on ${prey}`] : [])];
+    const s = this.s, c = foeOf(s), all = crew(s, c), now = spentBy(s, c), spent = now.reduce((n, b) => n + costs(b), 0), geared = all.flatMap(worn).length, box = el('section', '', 'alert theirs'), list = el('ul', '', 'facts');
+    const l = [...(geared ? [many(geared, 'implant', 'implants')] : []), ...s.buys.filter((b) => b.club === c && b.deal === 'sign').map((b) => `${named(s, c, b.number)} signed`), ...soldTo(s, c).map((b) => `${named(s, this.me, b.out)} came from you`), ...now.filter((b) => b.deal === 'heal' && all.some((q) => q.number === b.number)).map((b) => `${named(s, c, b.number)} ${s.men[c][b.number].miss ? 'out' : 'healed'}`), ...(king ? [`Hunting ${king}`] : []), ...(prey ? [`Bounty on ${prey}`] : [])];
     for (const v of l.length ? l : ['No implant, no new signing']) list.append(el('li', v)); box.append(el('h4', spent ? `${CLUBS[c].short} SPENT ${money(spent)}` : `${CLUBS[c].short} SPENT NOTHING`), list); return box;
   }
   /** What the club of the day has bought: seen here before anybody walks out. */
   private scout(): HTMLElement {
-    const s = this.s, c = foeOf(s), all = crew(s, c), now = s.buys.filter((b) => b.club === c && b.day === s.day), spent = now.reduce((n, b) => n + PRICE[b.deal], 0), here = (n: number) => all.some((p) => p.number === n), box = tint(el('section', '', 'scout'), c);
-    const l = [...s.buys.filter((b) => b.club === c && b.deal === 'sign').map((b) => `${named(c, b.number)} in, ${named(c, b.out!)} out.`), ...s.buys.filter((b) => b.deal === 'transfer' && b.number === 20 + c).map(() => `${WANTED[c - 1].man.name} sold to you, ${WANTED[c - 1].boy.name} takes over.`), ...all.filter((p) => p.implant).map((p) => `${p.name}: ${p.implant}${p.legacy ? `, from ${p.legacy[p.legacy.length - 1]}` : ''}${p.second ? `, then ${p.second}` : ''}.`), ...now.filter((b) => b.deal === 'heal' && here(b.number)).map((b) => `${named(c, b.number)} healed${s.men[c][b.number].miss ? ', still out' : ', plays'}.`)];
+    const s = this.s, c = foeOf(s), all = crew(s, c), now = spentBy(s, c), spent = now.reduce((n, b) => n + costs(b), 0), here = (n: number) => all.some((p) => p.number === n), box = tint(el('section', '', 'scout'), c);
+    const l = [...s.buys.filter((b) => b.club === c && b.deal === 'sign').map((b) => `${named(s, c, b.number)} in, ${named(s, c, b.out!)} out.`), ...soldTo(s, c).map((b) => `${named(s, this.me, b.out)} came from you, ${named(s, c, b.gone)} out.`), ...s.buys.filter((b) => b.deal === 'transfer' && b.number === 20 + c).map(() => `${WANTED[c - 1].man.name} sold to you, ${WANTED[c - 1].boy.name} takes over.`), ...all.filter((p) => p.implant).map((p) => `${p.name}: ${p.implant}${p.legacy ? `, from ${p.legacy[p.legacy.length - 1]}` : ''}${p.second ? `, then ${p.second}` : ''}.`), ...now.filter((b) => b.deal === 'heal' && here(b.number)).map((b) => `${named(s, c, b.number)} healed${s.men[c][b.number].miss ? ', still out' : ', plays'}.`)];
     box.append(el('b', spent ? `${CLUBS[c].short} SPENT ${money(spent)}` : `${CLUBS[c].short} SPENT NOTHING TODAY`), el('p', l.join(' ') || 'No implant, no new man.')); return box;
   }
   /** I passed, they did not. */
@@ -474,14 +481,14 @@ export class Table {
     const s = this.s, c = foeOf(s), b = [...s.buys].reverse().find((q) => q.club === c && q.deal === 'sign') as Buy, p = FREE.find((q) => q.number === b.number)!;
     this.title(`${CLUBS[c].short} SIGN ${p.name!.toUpperCase()}`, `You passed on him. ${CLUBS[c].club} did not.`, 'TRANSFER WIRE');
     this.end(tint(el('span', CLUBS[c].short, 'pill away'), c));
-    const box = tint(this.plate('ON THE WIRE', 'alone wire'), c), man = el('div', '', 'offer'), says = el('div'); man.append(portrait(p, c), says); box.append(man); says.append(el('b', `${p.number} ${p.name!.toUpperCase()}, ${p.role.toUpperCase()}`), el('p', `He takes the place of ${named(c, b.out!)}, and ${propose(s, c).includes(b.number) ? 'starts today against you' : 'waits on their bench today'}.`)); $('season-body').append(box);
+    const box = tint(this.plate('ON THE WIRE', 'alone wire'), c), man = el('div', '', 'offer'), says = el('div'); man.append(portrait(p, c), says); box.append(man); says.append(el('b', `${p.number} ${p.name!.toUpperCase()}, ${p.role.toUpperCase()}`), el('p', `He takes the place of ${named(s, c, b.out!)}, and ${propose(s, c).includes(b.number) ? 'starts today against you' : 'waits on their bench today'}.`)); $('season-body').append(box);
     $('season-acts').append(this.button('GO ON', this.on.onward, 'btn-primary go'));
   }
   /** What the crowd paid, line by line. */
   private paid(): void {
     const s = this.s, r = s.results.find((q) => q.day === s.day - 1 && q.clubs[0] === this.me)!, air = airOf(s, r.clubs, r.day, r.said?.tone), l = bill(r, 0, air, heel(s, r.day)), net = paid(l), after = s.purse[this.me], before = after - net;
     const t = el('table', '', 'bill'), row = (a: string, b: number, total = false) => { const q = el('tr', '', total ? 'net' : b < 0 ? 'cost' : 'gain'); q.append(el('td', a), el('td', b < 0 ? `−${money(-b)}` : `+${money(b)}`)); t.append(q); };
-    this.title(r.score[0] > r.score[1] ? 'WON' : r.score[0] < r.score[1] ? 'LOST' : 'DRAWN', turning(r), `DAY ${r.day + 1} RECEIPTS`);
+    this.title(r.score[0] > r.score[1] ? 'WON' : r.score[0] < r.score[1] ? 'LOST' : 'DRAWN', turning(s, r), `DAY ${r.day + 1} RECEIPTS`);
     const netPill = el('span', `${net < 0 ? '−' : '+'}${money(Math.abs(net))} CREDITS`, net < 0 ? 'pill alarm' : 'pill cup-pill');
     this.end(netPill);
     l.forEach((q) => row(q[0] === 'door' ? `Gate, ${air.home !== this.me ? `${CLUBS[air.home].short} crowd` : 'your crowd'} at ${air.hype}` : PAID[q[0]](q[1]), q[2]));
@@ -517,7 +524,7 @@ export class Table {
       again: () => { this.leave(); if (single) { this.s = this.on.anew(); this.draw(); } else { delete s.nine; done(); } },
     });
     $('season-body').append(...shown);
-    const shop = this.button('MARKET', () => this.turn(true)); shop.dataset.key = 'market'; shop.append(sale.count ? el('em', String(sale.count)) : el('small', sale.word)); (shop as HTMLButtonElement).disabled = !sale.count;
+    const shop = this.button('MARKET', () => this.turn(true)); shop.dataset.key = 'market'; shop.append(sale.count ? el('em', String(sale.count)) : el('small', sale.word)); (shop as HTMLButtonElement).disabled = !sale.count && (single || !sellable(s));
     acts.append(this.back(), shop); if (s.under) acts.append(this.underground());
   }
   /** The way to those who write without signing. */
@@ -526,14 +533,28 @@ export class Table {
   }
   /** The market: one man in, one man out, and what it does. */
   private market(): void {
-    const s = this.s, me = this.me, single = this.single !== undefined, list = wares(s), on = list.find((w) => w.man.number === this.wanted) ?? list[0], acts = $('season-acts'); if (!on) { this.stall = false; this.room(); return; }
+    const s = this.s, me = this.me, single = this.single !== undefined, list = wares(s), on = list.find((w) => w.man.number === this.wanted) ?? list[0], acts = $('season-acts'); if (!on && (single || !sellable(s))) { this.stall = false; this.room(); return; }
+    if (!on || (this.selling && !single)) { this.sales(!!on); return; }
     // Whoever I named leaves, as long as he may leave for this one too.
     const l = leavers(s, me, on), out = l.find((v) => v.man.number === this.picked && !v.no) ?? spared(l, on), n = on.man.number, sure = this.sure === 'buy', no = out.no ?? (s.purse[me] < on.price ? NO.money : ''); this.wanted = n;
-    this.title('MARKET', ''); $('season-line').append(this.purse());
+    this.title('MARKET', ''); $('season-line').append(...(single ? [] : [this.tabs(true)]), this.purse());
     $('season-body').append(...marketRoom({ s, me, single, foe: this.single ?? foeOf(s), goods: list, on, out, sure, button: (text, go, cls) => this.button(text, go, cls), look: (v) => { this.wanted = v; this.draw(String(v)); }, leave: (v) => { this.picked = v; this.draw(String(v)); }, card: () => this.inspect(crew(s, me), n, out.man) }));
     // Paid: the locker room, on the man who has just come in.
     const b = this.twice('buy', '', () => { if (!buy(s, me, on.deal, n, out.man.number)) return; this.leave(); this.stall = false; this.picked = n; this.on.changed(); this.since = performance.now(); this.draw(); });
     b.replaceChildren(sure ? `Sure? Pay ${money(on.price)}` : `${on.deal === 'transfer' ? 'Buy' : 'Sign'} ${on.man.name}, ${money(on.price)}`); if (no) { b.append(el('small', no)); (b as HTMLButtonElement).disabled = true; } b.classList.add('buy'); b.classList.toggle('sure', sure); acts.append(this.back(), b);
+  }
+  /** Buy or sell. A single match has nobody to sell to. */
+  private tabs(goods: boolean): HTMLElement {
+    const box = el('span', '', 'tabs'); for (const [text, on] of [['Buy', false], ['Sell', true]] as const) { const b = this.button(text, () => { this.leave(); this.selling = on; this.since = performance.now(); this.draw(); }, 'tab'); b.dataset.key = `tab-${text.toLowerCase()}`; b.setAttribute('aria-pressed', String(this.selling === on)); if (!on && !goods) (b as HTMLButtonElement).disabled = true; box.append(b); } return box;
+  }
+  /** One of my men, and the club that wants him. */
+  private sales(goods: boolean): void {
+    this.selling = true; const s = this.s, me = this.me, nine = s.nine ?? propose(s, me), all = lots(s), list = [...nine.map((n) => all.find((l) => l.man.number === n)!), ...all.filter((l) => !nine.includes(l.man.number))], on = list.find((l) => l.man.number === this.picked && !l.no) ?? cheapest(list), n = on.man.number, sure = this.sure === 'sell', bid = on.bid, acts = $('season-acts');
+    this.title('MARKET', ''); $('season-line').append(this.tabs(goods), this.purse());
+    $('season-body').append(...sellRoom({ s, me, lots: list, on, sure, button: (text, go, cls) => this.button(text, go, cls), look: (v) => { this.picked = v; this.draw(String(v)); }, card: () => this.inspect(crew(s, me), n) }));
+    // Sold: the locker room, on the boy who has just come up.
+    const b = this.twice('sell', '', () => { if (!sell(s, n)) return; const boy = s.buys[s.buys.length - 1].number; this.leave(); this.stall = false; this.selling = false; this.picked = boy; this.on.changed(); this.since = performance.now(); this.draw(); });
+    b.replaceChildren(typeof bid === 'string' ? `Sell ${on.man.name}` : sure ? 'Sure? He leaves for good' : `Sell ${on.man.name} to ${CLUBS[bid.club].short}, ${money(bid.price)}`); if (typeof bid === 'string') { b.append(el('small', ABOUT[bid])); (b as HTMLButtonElement).disabled = true; } b.classList.add('buy'); b.classList.toggle('sure', sure); acts.append(this.back(), b);
   }
   /** Just let in: their message is still on the screen. */
   private greeted = false;
@@ -561,7 +582,7 @@ export class Table {
     this.on.cards(list.map((q) => ({ ...q, grown: learned(q.man), age: ageOf(s, q.man.name), career: this.career(q.man.name), scars: scarsOf(s, q.man.name), stories: lived(s, q.man.name).map((t) => memory(t, q.man.name!)) })), to, against ?? list[at(this.picked)]?.man);
   }
   /** To the market, or back from it. Whatever was being settled is dropped. */
-  private turn(market: boolean): void { this.leave(); this.stall = market; this.since = performance.now(); this.draw(market ? undefined : 'market'); }
+  private turn(market: boolean): void { this.leave(); this.stall = market; this.selling = false; this.since = performance.now(); this.draw(market ? undefined : 'market'); }
   /** Compact status badge kept beside a man's role on roster tiles. */
   private statusBadge(n: number): SmallBadge | undefined {
     const s = this.s, st = states(s, this.me), m = s.men[this.me][n], p = crew(s, this.me).find((q) => q.number === n);
@@ -579,7 +600,7 @@ export class Table {
   private day(): void {
     const s = this.s, d = s.day - 1, l = s.results.filter((r) => r.day === d), body = $('season-body'), own = l.find((r) => r.clubs.includes(this.me)) ?? l[0], [a, b] = own.score;
     const dayTag = d === DAYS ? 'FINAL REPORT' : `DAY ${d + 1} OF ${DAYS}`;
-    this.title(d === DAYS ? 'THE FINAL' : !own.clubs.includes(this.me) ? 'RESULT' : a > b ? 'WON' : a < b ? 'LOST' : 'DRAWN', `${own.clubs.includes(this.me) ? `${own.played ? 'Full time' : 'Simulated'}. ` : ''}${turning(own)}`, dayTag);
+    this.title(d === DAYS ? 'THE FINAL' : !own.clubs.includes(this.me) ? 'RESULT' : a > b ? 'WON' : a < b ? 'LOST' : 'DRAWN', `${own.clubs.includes(this.me) ? `${own.played ? 'Full time' : 'Simulated'}. ` : ''}${turning(s, own)}`, dayTag);
 
     const endPills: HTMLElement[] = [];
     if (own.clubs[0] === this.me && !over(s)) {
@@ -597,7 +618,7 @@ export class Table {
     const ownCard = this.plate(d === DAYS ? 'THE FINAL' : 'YOUR MATCH', 'own'), sc = el('div', '', 'score');
     ([0, 1] as const).forEach((k) => {
       const win = own.score[k] > own.score[1 - k], q = tint(el('div', '', win ? 'win' : ''), own.clubs[k]);
-      q.append(el('b', CLUBS[own.clubs[k]].short), el('strong', String(own.score[k])), el('small', scorers(own, k) || 'No goal'));
+      q.append(el('b', CLUBS[own.clubs[k]].short), el('strong', String(own.score[k])), el('small', scorers(s, own, k) || 'No goal'));
       sc.append(q);
     });
     ownCard.append(sc);
@@ -699,7 +720,9 @@ export class Table {
     for (const [b, { left, right, top, bottom }] of at) if (by && bar.contains(b)) at.set(b, { left, right, top: top + by, bottom: bottom + by });
     // Among the clubs, left and right stay in their row: from START, left is BACK, not a club.
     const club = (b: HTMLElement) => b.classList.contains('club-card'), apart = (b: HTMLElement) => this.view === 'choose' && club(c) !== club(b);
-    const all = l.filter((b) => b !== c && !(flat && apart(b))), to = all[nearest(at.get(c)!, all.map((b) => at.get(b)!), a)]; if (!to) return;
+    const all = l.filter((b) => b !== c && !(flat && apart(b))), go = (k: HTMLElement[]) => k[nearest(at.get(c)!, k.map((b) => at.get(b)!), a)];
+    // In the bar, left and right stay in the bar as long as there is a button that way: PLAY stands far from the others, and a photo above it was nearer.
+    const to = (flat && bar.contains(c) && go(all.filter((b) => bar.contains(b)))) || go(all); if (!to) return;
     // From the clubs to the buttons under them, the choice is kept: down goes to START, never to BACK, and up goes back to the club chosen.
     this.mark(apart(to) ? l.find((b) => (club(c) ? b.matches('#season-acts .btn-primary') : b.dataset.key === `c${this.chosen}`)) ?? to : to);
   }

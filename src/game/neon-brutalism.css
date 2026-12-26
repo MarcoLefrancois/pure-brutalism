@@ -43,6 +43,8 @@ body[data-screen="season"] #season[data-view] { gap: 0; }
 #season[data-view] #season-acts button { flex: 0 0 auto; min-height: clamp(44px, 6.4vh, 64px); padding: 4px clamp(12px, 1.8vw, 24px); font-size: clamp(16px, min(2.8vh, 2.1vw), 32px); } #season[data-view] #season-acts .btn-primary { min-width: 200px; margin-left: auto; }
 #season h4 { grid-column: 1 / -1; display: flex; align-items: center; gap: 12px; margin: 0; font: 600 clamp(12px, 1.7vh, 18px)/1.1 var(--plain); letter-spacing: .05em; color: var(--text-muted); } #season h4::after { content: ''; flex: 1; height: 1px; background: var(--steel-highlight); }
 #season .face { display: grid; place-items: center; font: 400 26px/1 var(--heavy); color: var(--neon-cyan); background: #142430 50% 14% / 178% auto no-repeat; border: 1px solid #07080a; }
+/* A man nobody painted is his number, in the colour of the club he plays for. */
+#season .face[data-club] { color: var(--club, var(--neon-cyan)); } #season .sphere > .face[data-club] { font-size: clamp(48px, 13vh, 96px); }
 #season .who h3 { margin: 0; font-size: clamp(24px, 4.2vh, 44px); line-height: 1; text-transform: uppercase; color: var(--text-main); } #season-body .who p { margin: 2px 0 0; font-size: clamp(14px, 1.8vh, 21px); line-height: 1.25; } #season-body .who .line { color: var(--text-soft); }
 #season .energy, #season .stats div { display: grid; grid-template-columns: clamp(34px, 3em, 58px) 1fr clamp(26px, 2em, 40px); gap: 8px; align-items: center; } #season .energy { grid-template-columns: auto 1fr auto; }
 #season .stats { display: grid; grid-template: repeat(4, auto) / 1fr 1fr; grid-auto-flow: column; gap: clamp(1px, .5vh, 5px) 18px; }

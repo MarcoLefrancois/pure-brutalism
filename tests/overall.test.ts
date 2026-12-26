@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { overall } from '../src/game/overall';
+import { overall } from '../src/core/overall';
 import { fitted, type Attributes, type Member, type Role } from '../src/core/squads';
 
 const attr = (l: number[]): Attributes => Object.fromEntries((['AGR', 'ATT', 'DEF', 'SPD', 'THR', 'POW', 'STA', 'INT'] as const).map((k, i) => [k, l[i]])) as unknown as Attributes;

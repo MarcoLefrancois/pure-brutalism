@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { GIVES, STEAM, WHEEL, type Celebration } from './celebrate';
+import { ANCHOR, GIVES, STEAM, STRIKES, WHEEL, gripped, hauled, type Celebration, type Signature } from './celebrate';
 import type { Figure } from './figure';
 import { inked } from './ink';
 import { ramp } from './look';
@@ -57,4 +57,84 @@ export class Valve {
     // Nothing holds it any more: it runs on, and slows down.
     if (this.speed > -14 && t < 1.8) this.speed = -14; this.speed *= Math.exp(-dt * 1.1); this.wheel.rotation.z += this.speed * dt;
   }
+}
+/** One of the two chains: as many links as it takes to go out of the picture, drawn in one go. */
+const LINK = 0.115, LINKS = 110;
+function chain(): THREE.InstancedMesh {
+  const g = new THREE.TorusGeometry(0.043, 0.0145, 5, 8).scale(0.8, 1.65, 1), m = new THREE.InstancedMesh(g, new THREE.MeshToonMaterial({ color: 0x5f6672, gradientMap: ramp }), LINKS), o = new THREE.Object3D();
+  for (let i = 0; i < LINKS; i++) { o.position.y = i * LINK; o.rotation.y = i % 2 ? Math.PI / 2 : 0.25; o.updateMatrix(); m.setMatrixAt(i, o.matrix); }
+  m.frustumCulled = false; m.castShadow = true; return m;
+}
+/** Reid's anchor: the chain he hauls, and what hangs at the other end of it, up in the dark of the roof. */
+export class Anchor {
+  readonly root = new THREE.Group(); private readonly iron = new THREE.Group(); private readonly rope = chain(); private readonly tail = chain(); private readonly l = new THREE.Vector3(); private readonly r = new THREE.Vector3();
+  constructor({ parts }: Made) {
+    const paint = new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: ramp }), all = Object.values(parts);
+    for (const g of all) { const m = new THREE.Mesh(g, paint); m.castShadow = true; m.frustumCulled = false; this.iron.add(m); } const ink = inked(all, 0.014, 40); ink.children.forEach((o) => { o.frustumCulled = false; });
+    this.iron.add(ink); this.tail.position.y = 1.42; this.iron.add(this.tail); const [x, z] = STRIKES.anchor.spot!; this.iron.position.set(x, 0, z); this.iron.rotation.set(0.05, -0.12, -0.07); this.root.add(this.iron, this.rope); this.hide();
+  }
+  hide(): void { this.root.scale.setScalar(1e-4); }
+  leave(): void { this.hide(); this.root.removeFromParent(); }
+  update(_dt: number, t: number, f: Figure): void {
+    if (t < 0) { this.hide(); return; } if (this.root.parent !== f.root) f.root.add(this.root); this.root.scale.setScalar(1);
+    const land = ANCHOR.lands, fall = Math.max(0, Math.min(1, (t - ANCHOR.goes) / (land - ANCHOR.goes)));
+    this.iron.visible = fall > 0; this.iron.position.y = ANCHOR.high * (1 - fall ** 1.6);
+    // The chain he hauls comes down through his fists; let go, it runs back up to the roof.
+    this.rope.visible = fall < 1; if (!this.rope.visible) return;
+    if (!fall) { f.root.updateMatrixWorld(true); const fist = (n: 'handL' | 'handR', out: THREE.Vector3) => f.root.worldToLocal(f.bones[n].localToWorld(out.set(0, -0.11, 0))); fist('handR', this.r).lerp(fist('handL', this.l), gripped(t)); this.rope.position.x = this.r.x; this.rope.position.z = this.r.z; }
+    const drop = 6 * (1 - smooth(0, 0.18, t)); this.rope.position.y = 0.55 + drop - (hauled(t) % (2 * LINK)) + ANCHOR.high * fall ** 1.4;
+  }
+}
+/** A broken piece of the floor: four uneven corners, and a ridge that leans to one side. */
+function slab(): THREE.BufferGeometry {
+  const a = [-0.5, 0, 0.3], b = [0.45, 0, 0.36], c = [0.56, 0, -0.26], d = [-0.4, 0, -0.34], e = [-0.05, 1, -0.02], f = [0.36, 0.72, 0.03], g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([a, b, f, a, f, e, b, c, f, c, d, e, c, e, f, d, a, e].flat()), 3)); g.computeVertexNormals(); return g;
+}
+const FROST = 0xbfe4ff, SPLIT = 9;
+/** What Lindqvist does to the floor: it splits away from the heel, and the edges of the ice stand up. Nothing of it moves afterwards. */
+export class Ice {
+  readonly root = new THREE.Group(); private readonly veins: THREE.Mesh; private readonly shards: THREE.InstancedMesh; private readonly o = new THREE.Object3D(); private readonly at: { x: number; z: number; r: number; tall: number; turn: number; lean: number }[] = [];
+  constructor() {
+    // Each vein runs out in broken lines, wide at the heel, and throws a branch or two. The same floor every time.
+    let seed = 41; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647), p: number[] = [];
+    const vein = (x: number, z: number, a: number, wide: number, steps: number, step: number, deep: number) => { for (let i = 0; i < steps; i++) { const w = wide * (1 - i / steps), e = wide * (1 - (i + 1) / steps), b = a + (rnd() - 0.5) * 0.75, l = step * (0.7 + rnd() * 0.6), nx = x + Math.cos(b) * l, nz = z + Math.sin(b) * l, sx = -Math.sin(b), cx = Math.cos(b); p.push(x + sx * w, 0, z + cx * w, nx + sx * e, 0, nz + cx * e, nx - sx * e, 0, nz - cx * e, x + sx * w, 0, z + cx * w, nx - sx * e, 0, nz - cx * e, x - sx * w, 0, z - cx * w); if (deep && i > 0 && rnd() < 0.6) vein(nx, nz, b + (rnd() < 0.5 ? 0.8 : -0.8), e * 0.7, 3, step * 0.7, 0); x = nx; z = nz; } };
+    for (let i = 0; i < SPLIT; i++) vein(0, 0, ((i + (rnd() - 0.5) * 0.5) / SPLIT) * 6.283, 0.06, 6, 0.46, 1);
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(p), 3));
+    this.veins = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: FROST, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -3 })); this.veins.position.y = 0.02;
+    for (let i = 0; i < 20; i++) { const a = (i / 20) * 6.283 + rnd() * 0.25, r = 0.95 + rnd() * 1.15, low = Math.sin(a) > 0.4 ? 0.55 : 1; this.at.push({ x: Math.cos(a) * r, z: Math.sin(a) * r, r, /* In front of the boots they stay low. */ tall: (0.14 + rnd() ** 2 * 0.5) * low, turn: rnd() * 6.283, lean: 0.2 + rnd() * 0.6 }); }
+    this.shards = new THREE.InstancedMesh(slab(), new THREE.MeshToonMaterial({ color: FROST, gradientMap: ramp }), this.at.length); this.shards.castShadow = true;
+    for (const m of [this.veins, this.shards]) m.frustumCulled = false; this.root.add(this.veins, this.shards); this.hide();
+  }
+  hide(): void { this.root.scale.setScalar(1e-4); }
+  leave(): void { this.hide(); this.root.removeFromParent(); }
+  update(_dt: number, t: number, f: Figure): void {
+    const u = t - STRIKES.ice.at[0]; if (t < 0 || u < 0) { this.hide(); return; } if (this.root.parent !== f.root) f.root.add(this.root);
+    this.root.scale.setScalar(1); this.root.position.set(-0.17, 0, 0.2); const out = 1 - (1 - Math.min(1, u / 0.28)) ** 3; this.veins.scale.set(out, 1, out);
+    this.at.forEach((q, i) => { const k = smooth(0, 0.09, u - q.r * 0.11), o = this.o; o.position.set(q.x, -0.04, q.z); o.rotation.set(Math.sin(Math.atan2(q.z, q.x)) * q.lean, q.turn, -Math.cos(Math.atan2(q.z, q.x)) * q.lean); o.scale.set(q.tall * 0.75, Math.max(1e-3, q.tall * k * (1 + 0.3 * Math.max(0, 1 - Math.abs(u - q.r * 0.11 - 0.1) / 0.06))), q.tall * 0.5); o.updateMatrix(); this.shards.setMatrixAt(i, o.matrix); }); this.shards.instanceMatrix.needsUpdate = true;
+  }
+}
+
+/** What a signature brings. `on`: what it hangs from. */
+export interface Prop { readonly root: THREE.Object3D; leave(): void; update(dt: number, t: number, f: Figure): void }
+const MADE: Partial<Record<Signature, { on: (f: Figure) => THREE.Object3D; make: () => Promise<Prop> }>> = {
+  valve: { on: (f) => f.bones.chest, make: async () => new Valve(await bring('valve')) },
+  anchor: { on: (f) => f.root, make: async () => new Anchor(await bring('anchor')) },
+  ice: { on: (f) => f.root, make: async () => new Ice() },
+};
+/** Everybody's props, each on its man as soon as a match has him in a squad: none may be asked for, or compiled, at his first goal. */
+export class Wardrobe {
+  private readonly made = new Map<Signature, Promise<Prop>>(); private readonly ready = new Map<Signature, Prop>(); private worn = new Map<Figure, Signature>();
+  /** Who has a signature tonight. The props of the others are put away. */
+  dress(men: readonly [Figure, Signature][]): void {
+    const now = new Map<Figure, Signature>(); for (const [f, act] of men) if (MADE[act] && ![...now.values()].includes(act)) now.set(f, act);
+    for (const [f, act] of this.worn) if (now.get(f) !== act) this.ready.get(act)?.leave();
+    const before = this.worn; this.worn = now;
+    for (const [f, act] of now) {
+      if (before.get(f) === act && this.made.has(act)) continue; const { on, make } = MADE[act]!; let p = this.made.get(act); if (!p) this.made.set(act, (p = make()));
+      // Without it his hands are empty, and the rest of the gesture is still his. It is asked for again at the next match.
+      p.then((q) => { this.ready.set(act, q); if (this.worn.get(f) === act) on(f).add(q.root); }).catch(() => { this.made.delete(act); });
+    }
+  }
+  /** After the body moved. `act`: the gesture of the moment, whoever makes it. */
+  update(dt: number, f: Figure, act: Celebration): void { const own = this.worn.get(f); if (own) this.ready.get(own)?.update(dt, act === own ? f.cheered : -1, f); }
 }

@@ -1,3 +1,4 @@
+import { Pack, RATE } from './made';
 import type { Save } from '../core/match';
 import type { Role } from '../core/squads';
 import { forceOf, throwOf, USUAL } from './throwing';
@@ -59,7 +60,7 @@ export class Sound {
   unlock(): void { if (this.ctx?.state === 'suspended') void this.ctx.resume(); }
 
   /** Built at load time: doing it on the first key press caused a visible hitch. */
-  prepare(into?: BaseAudioContext): void {
+  prepare(into?: BaseAudioContext, ahead?: string): void {
     const c = (this.ctx = (into ?? new AudioContext({ latencyHint: 'interactive' })) as AudioContext);
     const comp = c.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 6; comp.attack.value = 0.002; comp.release.value = 0.12;
     this.master = c.createGain(); this.master.gain.value = this.volume; 
@@ -79,7 +80,18 @@ export class Sound {
     this.under = c.createBiquadFilter(); this.bed = c.createGain(); this.bed.gain.value = 0; crowd.connect(this.under).connect(this.bed).connect(this.stand);
     this.loaded = this.load(c, lp);
     if (into) { this.furnish('BOILERMEN', hall(c.sampleRate)); this.shower('SHINKURO', rain(c.sampleRate)); this.shower('AETHERIS', hum(c.sampleRate)); this.shower('CINDERFALL', blast(c.sampleRate)); this.shower('DUSTHAVEN', buzz(c.sampleRate)); }
-    else { const w = new Worker(new URL('./foundry.worker.ts', import.meta.url), { type: 'module' }); w.onmessage = (e: MessageEvent<{ key: string; waves: Float32Array[] }>) => { if (e.data.key.startsWith('hall ')) this.furnish(e.data.key.slice(5), e.data.waves); else if (e.data.key === 'rain') this.shower('SHINKURO', e.data.waves[0]); else if (e.data.key === 'hum') this.shower('AETHERIS', e.data.waves[0]); else if (e.data.key === 'blast') this.shower('CINDERFALL', e.data.waves[0]); else if (e.data.key === 'buzz') this.shower('DUSTHAVEN', e.data.waves[0]); else this.waves.set(e.data.key, e.data.waves); }; w.postMessage(c.sampleRate); }
+    else if (ahead) this.loaded = Promise.all([this.loaded, this.unpack(ahead).catch(() => this.forge())]).then(() => undefined);
+    else this.forge();
+  }
+  /** Makes every sound away from the frame loop. */
+  private forge(): void { const c = this.ctx!; const w = new Worker(new URL('./foundry.worker.ts', import.meta.url), { type: 'module' }); w.onmessage = (e: MessageEvent<{ key: string; waves: Float32Array[] }>) => { if (e.data.key.startsWith('hall ')) this.furnish(e.data.key.slice(5), e.data.waves); else if (e.data.key === 'rain') this.shower('SHINKURO', e.data.waves[0]); else if (e.data.key === 'hum') this.shower('AETHERIS', e.data.waves[0]); else if (e.data.key === 'blast') this.shower('CINDERFALL', e.data.waves[0]); else if (e.data.key === 'buzz') this.shower('DUSTHAVEN', e.data.waves[0]); else this.waves.set(e.data.key, e.data.waves); }; w.postMessage(c.sampleRate); }
+  private pack?: Pack;
+  /** The sounds made ahead (`made.ts`): nothing is left to compute during a match. */
+  private async unpack(file: string): Promise<void> {
+    const r = await fetch(`${import.meta.env.BASE_URL}${file}`); if (!r.ok || this.ctx!.sampleRate !== RATE) throw new Error('no sounds made ahead'); const p = new Pack(await r.arrayBuffer());
+    for (const n of p.names) if (n.startsWith('hall ')) this.furnish(n.slice(5), p.take(n)!);
+    for (const [n, of] of [['rain', 'SHINKURO'], ['hum', 'AETHERIS'], ['blast', 'CINDERFALL'], ['buzz', 'DUSTHAVEN']] as const) this.shower(of, p.take(n)![0]);
+    this.pack = p;
   }
   /** Settles once the files are in, or known to be missing. The game does not wait for it. */
   loaded: Promise<void> = Promise.resolve();
@@ -121,7 +133,7 @@ export class Sound {
 
   private casting(name: Cast, take: number): AudioBuffer {
     const c = this.ctx!, key = name + take; let b = this.buffers.get(key);
-    if (!b) { const d = this.waves.get(key)?.[0] ?? cast(name, take, c.sampleRate); this.waves.delete(key); b = c.createBuffer(1, d.length, c.sampleRate); b.copyToChannel(d as Float32Array<ArrayBuffer>, 0); this.buffers.set(key, b); } return b;
+    if (!b) { const d = this.waves.get(key)?.[0] ?? this.pack?.take(key)?.[0] ?? cast(name, take, c.sampleRate); this.waves.delete(key); b = c.createBuffer(1, d.length, c.sampleRate); b.copyToChannel(d as Float32Array<ArrayBuffer>, 0); this.buffers.set(key, b); } return b;
   }
   /** Off, the game plays only what it made itself: the listening page lets one hear both. */
   borrow = true;
@@ -299,6 +311,17 @@ export class Sound {
   /** The frame of the goal: stone thud under a long steel note. */
   /** Mercer's valve gives: the pressure leaves in two breaths, a sharp one and a low one under it. */
   steam(): void { if (!this.ctx) return; this.hiss(3400, 0.5, 0.5, 1.1, 0.25); this.hiss(900, 0.6, 0.3, 0.7, 0.2); this.cheer(0.16, 1.2); }
+  /** Reid's chain, one haul of it: heavy links that go over each other. `hard`: 0 to 1, and the last one is the anchor's own. */
+  chain(hard: number): void {
+    if (!this.ctx) return; const out = this.stone(2600, 0.5 * this.weight, 0.35);
+    for (let n = 0; n < 6; n++) { const at = n * (0.05 + 0.02 * hard) + Math.random() * 0.012, k = hard * (1 - n * 0.11); this.voice('triangle', 1050 - n * 60 + Math.random() * 160, 640, 0.22 * k, 0.07, out, 0.002, at); this.thud(1900, 0.6 * k, 0.03, out, at); }
+  }
+  /** The floor splits like ice under Lindqvist: a dry crack, then smaller ones that run away from it. */
+  ice(): void {
+    if (!this.ctx) return; const out = this.stone(6000, 0.7 * this.weight, 0.5); this.thud(5200, 1.6, 0.04, out); this.voice('triangle', 1500, 420, 0.4, 0.12, out);
+    for (let n = 0; n < 8; n++) { const at = 0.05 + n * 0.035 + Math.random() * 0.02, k = 0.85 ** n; this.voice('sine', 2300 + Math.random() * 1500, 1700, 0.2 * k, 0.09, out, 0.002, at); this.thud(4200, 0.7 * k, 0.02, out, at); }
+    this.cheer(0.16, 1.2);
+  }
   post(hard: number): void { if (!this.ctx) return; this.hit('post', 0.5 + 0.5 * hard, { rate: 1.03 - 0.06 * hard, wet: 0.2 }); this.cheer(0.16, 0.6); }
   /** The ball coming down on the floor. */
   bounce(hard: number, near: number): void { if (near > 0.1) this.hit('bounce', (0.16 + 0.5 * hard) * near, { rate: 1.1 - 0.12 * hard, dull: 900 + 8000 * hard, wet: 0.2 }); }

@@ -2,11 +2,13 @@ import { chemistry, chemistryAfter } from '../core/bond';
 import { bare, perks } from '../core/gear';
 import { costOf, full, harvest, ready, standing, stop } from '../core/growth';
 import { PLAYABLE } from '../core/invited';
-import { PRICE, RESALE, WINDOW, crew, isOpen, market, offer, refusal, wage, type Refusal } from '../core/purse';
-import { allowed, locals, needed, side, states, type Club, type Season } from '../core/season';
+import { PRICE, WINDOW, bid, brings, crew, isOpen, known, market, offer, payroll, refusal, sales, sell, shirt, wage, type Bid, type Kept, type Refusal } from '../core/purse';
+import { ALL, DAYS, allowed, fixtures, locals, needed, ours, side, states, type Club, type Season } from '../core/season';
 import { IMPLANTS, SECOND, STRONG, doubled, fitted, local, total, type Attributes, type Member } from '../core/squads';
-import { overall } from './overall';
+import { overall } from '../core/overall';
+import { ageOf } from '../core/years';
 import { later, standIn, swapped } from './roster';
+import type { Gap } from './parts';
 import { STATS } from './versus';
 
 /** What the locker room can offer, and why not. Nothing is drawn here, and no rule is written twice: every refusal is the one the game gives. */
@@ -82,10 +84,38 @@ export const leavers = (s: Season, c: Club, w: Ware): Leaver[] => crew(s, c).map
 export const spared = (l: Leaver[], w: Ware): Leaver => [...l].sort((a, b) => Number(!!a.no) - Number(!!b.no) || Number(b.man.role === w.man.role) - Number(a.man.role === w.man.role) || overall(a.man) - overall(b.man))[0];
 
 /** What the exchange would do, before a credit is spent. Pairs are now, then after. */
-export interface Bargain { overall: [number, number]; /** Not known when the exchange breaks a rule of the league. */ chem?: [number, number]; /** What the two of them ask a match. None in a single match. */ wage?: [number, number]; /** Local men among the twelve after it. */ locals: number; left: number; /** His eight numbers, and how far they are from those of the man who leaves. */ stats: { key: keyof Attributes; name: string; value: number; by: number }[] }
+export interface Bargain { overall: [number, number]; /** Not known when the exchange breaks a rule of the league. */ chem?: [number, number]; /** What the two of them ask a match. None in a single match. */ wage?: [number, number]; /** Local men among the twelve after it. */ locals: number; left: number; /** His eight numbers, and how far they are from those of the man who leaves. */ stats: Gap[] }
+/** The eight numbers of a man next to those of another, the two of his trade first. */
+/** What a year changed in him. */
+export const moves = (p: Member, was: Member): [string, number, number][] => (Object.keys(p.attr) as (keyof Attributes)[]).filter((k) => p.attr[k] !== was.attr[k]).map((k) => [k, was.attr[k], p.attr[k]]);
+/** The men I have sold, over one winter: who they play for, what the year changed, and who stops there. */
+export interface Departed { man: Member; club: Club; age: number; moved: [string, number, number][]; done: boolean }
+export const departed = (was: Season, s: Season): Departed[] => sales(was).map((b) => { const old = crew(was, b.to).find((p) => p.number === shirt(b.out))!, now = crew(s, b.to).find((p) => p.name === old.name); return { man: now ?? old, club: b.to, age: ageOf(was, old.name)! + (now ? 1 : 0), moved: now ? moves(now, old) : [], done: !now }; });
+/** The man of an old line in the hall. One I sold ended in another armour, under the number he had there. */
+export const legendOf = (g: { name: string; club: Club }): Member | undefined => { const there = known(g.club).find((p) => p.name === g.name), from = there ? undefined : ALL.flatMap((c) => known(c)).find((p) => p.name === g.name); return there ?? (from && { ...from, number: shirt(from.number) }); };
+const gaps = (p: Member, other: Member): Gap[] => [...STRONG[p.role], ...STATS.map(([k]) => k).filter((k) => !STRONG[p.role].includes(k))].map((key) => ({ key, name: STATS.find(([k]) => k === key)![1], value: p.attr[key], by: p.attr[key] - other.attr[key] }));
 export function bargain(s: Season, c: Club, w: Ware, out: Member, single = false): Bargain {
-  const p = w.man, home = PLAYABLE[c], no = refusal(s, c, w.deal, p.number, out.number), order = [...STRONG[p.role], ...STATS.map(([k]) => k).filter((k) => !STRONG[p.role].includes(k))];
-  return { overall: [overall(out), overall(p)], chem: no && no !== 'money' ? undefined : [side(s, c, s.nine).chemistry ?? 0, chemistryAfter(s, c, p.number, out.number, w.deal)], wage: single ? undefined : [wage(s, out), wage(s, p)], locals: locals(s, c) - Number(local(out, home)) + Number(local(p, home)), left: s.purse[c] - w.price + (w.deal === 'transfer' ? RESALE : 0), stats: order.map((key) => ({ key, name: STATS.find(([k]) => k === key)![1], value: p.attr[key], by: p.attr[key] - out.attr[key] })) };
+  const p = w.man, home = PLAYABLE[c], no = refusal(s, c, w.deal, p.number, out.number);
+  return { overall: [overall(out), overall(p)], chem: no && no !== 'money' ? undefined : [side(s, c, s.nine).chemistry ?? 0, chemistryAfter(s, c, p.number, out.number, w.deal)], wage: single ? undefined : [wage(s, out), wage(s, p)], locals: locals(s, c) - Number(local(out, home)) + Number(local(p, home)), left: s.purse[c] - w.price + (w.deal === 'transfer' ? brings(s, c, out.number) : 0), stats: gaps(p, out) };
+}
+
+/** Why one of my men is not for sale. */
+export const ABOUT: Record<Kept, string> = { keeper: 'The keeper stays', hero: 'The star stays', over: 'His career is over', last: 'His last season', new: 'He just came', banned: 'Suspended', asked: 'He waits for your word', shut: 'The window is closed', sold: 'One sale a season', poor: 'Nobody can pay', useless: 'Nobody needs him', nobody: 'Nobody to replace him' };
+/** These are about the day, not about him. */
+export const SHUT: ReadonlySet<Kept> = new Set<Kept>(['shut', 'sold']);
+const HIS: ReadonlySet<Kept> = new Set<Kept>(['keeper', 'hero', 'over', 'last', 'new', 'banned', 'asked', 'nobody']);
+/** One of my twelve on the market. `no`: he can never go, whoever asks. */
+export interface Lot { man: Member; bid: Bid | Kept; no?: string }
+export const lots = (s: Season): Lot[] => crew(s, ours(s)).map((man) => { const q = bid(s, man.number); return { man, bid: q, ...(typeof q === 'string' && HIS.has(q) && { no: ABOUT[q] }) }; });
+/** Who is looked at until I choose: the cheapest of those somebody would buy. */
+export const cheapest = (l: Lot[]): Lot => { const can = l.filter((q) => typeof q.bid !== 'string'), all = can.length ? can : l.filter((q) => !q.no); return [...(all.length ? all : l)].sort((a, b) => overall(a.man) - overall(b.man))[0]; };
+/** Somebody of mine could go today. */
+export const sellable = (s: Season): boolean => isOpen(s) && !s.buys.some((b) => b.deal === 'sale' && b.day >= 0);
+/** What the sale would leave me with. Nothing is sold: `s` is the season as it would be. `meet`: the day I play against him. */
+export interface After { s: Season; him: Member; boy: Member; chem: [number, number]; wages: [number, number]; locals: number; credits: number; meet: number; /** The boy next to him. */ stats: Gap[] }
+export function afterSale(s: Season, number: number): After | undefined {
+  const t = structuredClone(s), c = ours(s), q = bid(s, number), p = crew(s, c).find((v) => v.number === number); if (!p) return undefined; if (typeof q === 'string' || !sell(t, number)) return undefined; const b = t.buys[t.buys.length - 1]; let meet = s.day; while (meet < DAYS && !fixtures(meet, c)[0].includes(q.club)) meet++;
+  const boy = crew(t, c).find((v) => v.number === b.number)!; return { s: t, him: crew(t, q.club).find((v) => v.number === shirt(number))!, boy, stats: gaps(boy, p), chem: [side(s, c, s.nine).chemistry ?? 0, side(t, c, t.nine).chemistry ?? 0], wages: [payroll(s, c), payroll(t, c)], locals: locals(t, c), credits: t.purse[c], meet };
 }
 
 /** Who is for sale today. Nobody: when somebody will be. */

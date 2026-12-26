@@ -3,20 +3,24 @@ import type { Bone } from './body';
 /** Slow to load, sudden to strike, then held: weight reads in the contrast. A boot or a knee stays on the concrete. Each one ends in a pose of its own. */
 export type Trade = 'hammer' | 'stomp' | 'pound' | 'flex' | 'stare' | 'fist';
 /** Those that belong to one man. */
-export type Signature = 'blows' | 'valve';
+export type Signature = 'blows' | 'valve' | 'anchor' | 'lights' | 'ice' | 'gate';
 export type Celebration = Trade | Signature;
 /** It goes with the man, not with the poster: when he retires, nobody inherits it. */
-export const SIGNATURES: Partial<Record<string, Signature>> = { Mercer: 'valve', Morozov: 'blows' };
+export const SIGNATURES: Partial<Record<string, Signature>> = { Mercer: 'valve', Morozov: 'blows', Reid: 'anchor', Vance: 'lights', Lindqvist: 'ice', Cruz: 'gate' };
+/** Judged on the trial page first: a match does not know them yet. */
+export const ON_TRIAL: Partial<Record<string, Signature>> = {};
 export const CELEBRATIONS: Record<string, Trade[]> = {
   Tank: ['hammer', 'stomp', 'flex'], Enforcer: ['pound', 'stomp', 'hammer'], Disruptor: ['stare', 'fist', 'stomp'],
   Playmaker: ['stare', 'fist', 'flex'], Striker: ['fist', 'pound', 'flex', 'hammer'], Goalkeeper: ['pound', 'hammer', 'stare'],
 };
 /** Instants, in seconds, when something strikes: the floor, or a fist on the chest plate. `by`: what strikes it, each time. `power`: how hard, 1 when it is not said. */
-export const STRIKES: Record<Celebration, { at: number[]; floor: boolean; by: Bone[][]; power?: number[] }> = {
+export const STRIKES: Record<Celebration, { at: number[]; floor: boolean; by: Bone[][]; power?: number[]; /** Where, from his feet, when it is no part of him. */ spot?: [x: number, z: number] }> = {
   hammer: { at: [0.74], floor: true, by: [['handL', 'handR']] }, stomp: { at: [0.62, 1.5], floor: true, by: [['footR'], ['footL']] }, pound: { at: [0.42, 0.78, 1.14, 1.5], floor: false, by: [['handR'], ['handL'], ['handR'], ['handL']] },
   flex: { at: [1.45], floor: false, by: [[]] }, stare: { at: [], floor: false, by: [] }, fist: { at: [], floor: false, by: [] },
   blows: { at: [0.7, 1.3, 2.12], floor: true, by: [['handR'], ['handR'], ['handR']], power: [0.6, 1, 1.6] }, valve: { at: [0.5, 0.98, 1.62], floor: false, by: [[], [], []], power: [0.25, 0.45, 1] },
+  anchor: { at: [0.2, 0.6, 1.04, 2.06], floor: true, by: [[], [], [], []], power: [0.5, 0.6, 0.7, 1.8], spot: [1.05, 0.25] }, lights: { at: [1.25], floor: false, by: [['handR']] }, ice: { at: [0.78], floor: true, by: [['footR']], power: [1.3] }, gate: { at: [0.42, 0.98, 1.62], floor: false, by: [['handL', 'handR'], ['handL', 'handR'], ['handL', 'handR']], power: [0.5, 0.4, 1] },
 };
+const ease = (a: number, b: number, t: number) => { const v = Math.max(0, Math.min(1, (t - a) / (b - a))); return v * v * (3 - 2 * v); };
 type Set = (n: Bone, x: number, z?: number, y?: number) => void;
 /** `feet`: x, z and height of the left boot, then of the right one. `tip`: how far each one points down, for a man on one knee. */
 export interface Stance { drop: number; stiff: number; feet: number[]; tip?: [number, number] }
@@ -24,6 +28,18 @@ export interface Stance { drop: number; stiff: number; feet: number[]; tip?: [nu
 export const STEAM: Partial<Record<Celebration, [from: number, to: number]>> = { valve: [1.62, 2.75] };
 /** When the wheel of the valve gives. */
 export const GIVES = 1.62;
+/** Reid's anchor hangs from the roof on a chain he hauls down, hand over hand. When he lets go, and how high it was. It lands with the last blow; the others are his hauls. */
+export const ANCHOR = { goes: 1.62, lands: 2.06, high: 9 };
+/** Each haul, in seconds: one fist brings the chain down while the other one goes back up for more. Slower and slower, the anchor is heavy. */
+const HAULS = [[0.2, 0.54], [0.6, 0.98], [1.04, 1.5]], TOP = 0.8, LOW = -0.08;
+/** Metres of chain hauled down at that instant. */
+export const hauled = (t: number): number => HAULS.reduce((n, [a, b]) => n + (TOP - LOW) * ease(a, b, t), 0);
+/** How much of the chain the left fist holds, 0 to 1: the other one has let go, on its way back up. */
+export const gripped = (t: number): number => { const i = HAULS.findIndex(([, b]) => t < b); if (i < 0) return 0.5; const k = Math.sin(ease(HAULS[i][0], HAULS[i][1], t) * Math.PI); return 0.5 + (i % 2 ? 0.5 : -0.5) * Math.min(1, k * 4); };
+/** Vance puts the arena out: from one instant to another, in seconds. The light is back before the gesture ends. */
+export const DARK: Partial<Record<Celebration, [from: number, to: number]>> = { lights: [1.25, 2.85] };
+/** How dark it is, 0 to 1. It goes at once, like a switch, and comes back slower. */
+export const dark = (act: Celebration, t: number): number => { const d = DARK[act]; return !d || t < d[0] ? 0 : Math.min(1, (t - d[0]) / 0.05) * (1 - ease(d[1], d[1] + 0.25, t)); };
 /** The wheel of the valve, in the frame of the chest: where it is, and how far from its axis he holds it. */
 export const WHEEL = { y: -0.2, plate: 0.18, z: 0.46, r: 0.24 };
 /** The arm that holds the wheel, every 30 degrees from its fist at the bottom to its fist at the top: x and z of the arm, x and z of the forearm, then how far the shoulder comes forward, for the left one. Solved once for the skeleton of body.ts. */
@@ -32,7 +48,14 @@ const GRIP = [[-0.48, -0.24, -0.15, -0.11, -0.45], [-0.4, -0.18, -0.47, -0.37, -
 function crank(a: number, set: Set): void {
   for (const s of [1, -1]) { const u = Math.max(0, Math.min(3.999, (s * a + 60) / 30)), i = Math.floor(u), k = u - i, [ax, az, fx, fz, cy] = GRIP[i].map((v, j) => v + (GRIP[i + 1][j] - v) * k), l = s > 0 ? 'L' : 'R'; set(`arm${l}`, ax, s * az); set(`fore${l}`, fx, s * fz); set(`clav${l}`, 0, 0, s * cy); }
 }
-const ease = (a: number, b: number, t: number) => { const v = Math.max(0, Math.min(1, (t - a) / (b - a))); return v * v * (3 - 2 * v); };
+
+/** The left arm with its fist on a chain in front of him, every 20 cm from 10 cm under the chest joint: shoulder forward, x, z and turn of the arm, x and z of the forearm. Solved like GRIP. */
+const REACH = [[-0.17, -0.37, -0.36, -0.02, -0.94, -0.63], [-0.01, -0.58, -0.47, 0, -1.09, -0.82], [-0.05, -0.74, -0.64, 0.07, -1.3, -0.73], [-0.07, -1.17, -0.73, 0.1, -1.19, -0.55], [-0.41, -1.63, -0.55, 0.15, -1.12, -0.3], [-0.45, -2.14, -0.45, 0.11, -0.58, -0.1]];
+/** One fist at that height on the chain. `off`: how far it swings wide of it, on its way back up. */
+function reach(s: 1 | -1, y: number, off: number, set: Set): void {
+  const u = Math.max(0, Math.min(4.999, (y + 0.1) / 0.2)), i = Math.floor(u), k = u - i, [cy, ax, az, ay, fx, fz] = REACH[i].map((v, j) => v + (REACH[i + 1][j] - v) * k), l = s > 0 ? 'L' : 'R';
+  set(`clav${l}`, 0, 0, s * cy); set(`arm${l}`, ax, s * (az + off * 0.5), s * ay); set(`fore${l}`, fx, s * (fz + off * 0.5));
+}
 
 export function celebrate(kind: Celebration, t: number, set: Set): Stance {
   const wide = [0.36, 0.08, 0, -0.36, -0.06, 0];
@@ -85,6 +108,43 @@ export function celebrate(kind: Celebration, t: number, set: Set): Stance {
         crank(turn + shake * 60, set); set('hips', -0.02 + 0.03 * strain); set('spine', 0.06, 0, -0.1 * side); set('chest', 0.06 + 0.1 * strain + shake, -0.12 * side, -0.1 * side); set('neck', 0.05); set('head', 0.22 + shake, 0.08 * side); return { drop: 0.08 + 0.06 * strain, stiff: t < 0.4 ? 14 : 24, feet };
       }
       const hiss = Math.sin(t * 46) * 0.018 * (1 - ease(2.4, 2.9, t)); set('hips', 0.02); set('spine', -0.06); set('chest', -0.16 + hiss); set('neck', -0.05); set('head', -0.14 + hiss); set('clavL', 0, 0.1, 0.25); set('clavR', 0, -0.1, -0.25); set('armL', 0.62, 0.5); set('armR', 0.62, -0.5); set('foreL', -0.22, 0.08); set('foreR', -0.22, -0.08); return { drop: 0.1, stiff: t < 1.9 ? 24 : 12, feet };
+    }
+    case 'anchor': {
+      // The shipyard: he hauls the chain down hand over hand, looks up, lets go. What he was holding up there comes down beside him.
+      const feet = [0.4, 0.12, 0, -0.4, -0.14, 0], land = ANCHOR.lands;
+      if (t < ANCHOR.goes) {
+        let right = TOP, left = LOW, off = 0, turn = 0, pull = 0;
+        HAULS.forEach(([a, b], i) => { if (t < a) return; const k = ease(a, b, t), down = TOP + (LOW - TOP) * k, up = LOW + (TOP - LOW) * k, swing = Math.sin(k * Math.PI); [right, left] = i % 2 ? [up, down] : [down, up]; off = (i % 2 ? -1 : 1) * swing; turn = (i % 2 ? 1 : -1) * (k - 0.5); pull = swing; });
+        reach(1, left, Math.max(0, off), set); reach(-1, right, Math.max(0, -off), set); const strain = Math.sin(t * 52) * 0.018 * pull;
+        set('hips', 0.02 + 0.1 * pull); set('spine', 0.04 * pull, 0, 0.1 * turn); set('chest', -0.02 + 0.08 * pull + strain, 0, 0.12 * turn); set('neck', -0.08); set('head', -0.16 + 0.14 * pull); return { drop: 0.07 + 0.13 * pull, stiff: t < 0.2 ? 15 : 26, feet };
+      }
+      if (t < land) { set('spine', -0.1); set('chest', -0.16); set('neck', -0.14); set('head', -0.34, 0, 0.35); set('clavL', 0, 0.15); set('clavR', 0, -0.15); set('armL', -1.25, 0.95); set('armR', -1.25, -0.95); set('foreL', -0.55); set('foreR', -0.55); return { drop: 0.05, stiff: 22, feet }; }
+      if (t < land + 0.3) { set('hips', 0.14); set('spine', 0.1); set('chest', 0.12); set('head', -0.1, 0, 0.3); set('armL', -0.1, 0.62); set('armR', -0.1, -0.62); set('foreL', -0.6); set('foreR', -0.6); return { drop: 0.22, stiff: 34, feet }; }
+      // One hand on it, as on the shoulder of an old friend.
+      set('hips', 0, -0.05); set('spine', -0.02, -0.05); set('chest', -0.08, -0.06, 0.05); set('neck', -0.05); set('head', -0.1, 0.05, -0.1); set('armL', -0.11, 0.3, -0.06); set('foreL', -0.8, 0.67); set('armR', 0.14, -0.5); set('foreR', -0.75, 0.85); return { drop: 0.06, stiff: 12, feet };
+    }
+    case 'lights': {
+      // The night shift: he finds the switch above him, looks at the stands, and puts them out.
+      const feet = [0.34, 0.05, 0, -0.34, -0.05, 0], off = STRIKES.lights.at[0];
+      if (t < off - 0.1) { const up = ease(0.05, 0.6, t); set('chest', -0.08 * up, 0.04, 0.12 * up); set('head', 0.12 - 0.1 * up, 0, -0.1); set('clavR', 0, -0.3 * up); set('armR', -2.75 * up, -0.16); set('foreR', -0.5 + 0.3 * up, 0.05); set('armL', 0.08, 0.22); set('foreL', -0.3); return { drop: 0.04, stiff: 11, feet }; }
+      set('hips', 0.06); set('spine', 0.06); set('chest', 0.1, 0, -0.12); set('neck', 0.04); set('head', t < 2.1 ? 0.3 : 0.06, 0, t < 2.1 ? 0.1 : 0.12); set('clavR', 0, 0.08); set('armR', 0.1, -0.24); set('foreR', -1.0, 0.1); set('armL', 0.08, 0.26); set('foreL', -0.4, -0.05); return { drop: 0.1, stiff: t < off + 0.3 ? 38 : 9, feet };
+    }
+    case 'ice': {
+      // One heel, once. Then nothing moves any more, not even a breath.
+      const hit = STRIKES.ice.at[0];
+      if (t < hit - 0.1) { const up = ease(0.12, 0.45, t); set('hips', -0.04 * up, 0.05 * up); set('chest', -0.06 * up); set('head', 0.16 * up); set('armL', 0.05, 0.2 + 0.15 * up); set('armR', 0.05, -0.2 - 0.15 * up); set('foreL', -0.3); set('foreR', -0.3); return { drop: 0.03, stiff: 15, feet: [0.2, 0, 0, -0.17, 0.3 * up, 0.62 * up] }; }
+      set('spine', -0.03); set('chest', -0.07); set('neck', -0.03); set('head', -0.1); set('clavL', 0, 0, 0.12); set('clavR', 0, 0, -0.12); set('armL', 0.16, 0.17); set('armR', 0.16, -0.17); set('foreL', -0.12); set('foreR', -0.12); return { drop: t < hit + 0.22 ? 0.12 : 0.03, stiff: t < hit + 0.22 ? 34 : 16, feet: [0.2, 0, 0, -0.17, 0.2, 0] };
+    }
+    case 'gate': {
+      // The bastion: both forearms shut in front of the face, two rams on the door, then he throws it open himself.
+      const [shut, ram, open] = STRIKES.gate.at, feet = [0.42, 0.14, 0, -0.42, -0.12, 0];
+      if (t < shut - 0.12) { set('spine', -0.04); set('chest', -0.1); set('head', 0.05); set('armL', -0.7, 0.85); set('armR', -0.7, -0.85); set('foreL', -1.7, 0.2); set('foreR', -1.7, -0.2); return { drop: 0.06, stiff: 14, feet }; }
+      if (t < open - 0.08) {
+        const jolt = Math.max(0, 1 - Math.abs(t - ram) / 0.12), load = ease(open - 0.42, open - 0.12, t), shake = Math.sin(t * 58) * 0.02 * load;
+        for (const s of [1, -1] as const) { const l = s > 0 ? 'L' : 'R'; set(`clav${l}`, 0, 0, -0.48 * s); set(`arm${l}`, -0.94, -0.4 * s, 0.02 * s); set(`fore${l}`, -1.93, -0.42 * s); }
+        set('hips', 0.1 + 0.1 * load - 0.12 * jolt); set('spine', 0.08 + 0.1 * load); set('chest', 0.06 + 0.12 * load - 0.14 * jolt + shake); set('head', 0.14 + 0.1 * load); return { drop: 0.16 + 0.12 * load + 0.05 * jolt, stiff: jolt ? 40 : 26, feet };
+      }
+      const roar = Math.sin(t * 40) * 0.016 * (1 - ease(2.4, 3, t)); set('hips', -0.02); set('spine', -0.08); set('chest', -0.2 + roar); set('neck', -0.1); set('head', -0.2 + roar); set('clavL', 0, 0.12, 0.3); set('clavR', 0, -0.12, -0.3); set('armL', 0.12, 1.4); set('armR', 0.12, -1.4); set('foreL', -0.2, 1.42); set('foreR', -0.2, -1.42); return { drop: 0.14, stiff: t < open + 0.3 ? 40 : 14, feet };
     }
   }
 }

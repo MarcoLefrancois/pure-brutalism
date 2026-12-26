@@ -49,6 +49,8 @@ const ROWS: Row[] = [
   ['land', 'In the game', "Falling body", "A light man, then a heavy one, softer than before.", (s) => { s.land(0.9, 1); setTimeout(() => s.land(1.5, 1), 1000); }, 2],
   ['floored', 'In the game', "Thrown on the slab", "After a wrestling move: a dull mass, then the ground under it answers once.", (s) => s.floored(0.8, 1), 1.6],
   ['steam', 'In the game', "Steam let out", "Pressure that leaves all at once, sharp, with a low breath under it.", (s) => s.steam(), 1.6],
+  ['chain', 'In the game', "The chain of the anchor", "Heavy links that go over each other: three hauls, then the anchor in the floor.", (s) => { [0.5, 0.6, 0.7].forEach((k, i) => setTimeout(() => s.chain(k), i * 420)); setTimeout(() => { s.chain(1); s.floored(1, 1); s.clang(0.8, 1); }, 1860); }, 3.4],
+  ['ice', 'In the game', "The floor splits like ice", "One heel, a dry crack, then smaller ones that run away from it.", (s) => { s.floored(0.5, 1); s.ice(); }, 1.6],
   ['trip', 'In the game', "Legs swept", "A leg goes round, it knocks, and he comes down. Nothing rings.", (s) => s.trip(1, false), 1.4],
   ['slide', 'In the game', "Sliding tackle", "A short slide, as from one screen to the next.", (s) => s.slide(1), 1],
   ['dive', 'In the game', "The goalkeeper dives", "Hardly more than air.", (s) => s.dive(1), 0.6],

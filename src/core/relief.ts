@@ -1,7 +1,7 @@
 import { ALL, ours, table, type Club, type Season } from './season';
 import { PLAYABLE, invited } from './invited';
 import { better, type Member, type Role } from './squads';
-import { crew } from './purse';
+import { crew, shirt } from './purse';
 import { LAST, ageOf, mark } from './years';
 import { roll } from './story';
 import { gearOf, leave, prune } from './gear';
@@ -11,8 +11,8 @@ import { sold } from './underworld';
 
 /** Men leave when they are too old, and a boy of the same trade and the same country takes the place. Rules only: no screen, no sound, no clock. */
 
-/** One place in a club that changed hands. `slot`: the place among the twelve. `other`: the boy who was turned away. */
-export interface Relief { /** The first season he plays. */ year: number; club: Club; slot: number; /** Who left. */ out: string; number: number; other: number; /** What each of the two has in him, from 0 to 3. Nobody is told. */ tops: [number, number]; /** I have not chosen yet: the first of them stands in. */ open?: true }
+/** One place in a club that changed hands. `slot`: the place among the twelve. `other`: the boy who was turned away, or the same one when I sold the man. */
+export interface Relief { /** The first season he plays. */ year: number; club: Club; slot: number; /** Who left. */ out: string; number: number; other: number; /** What each of the two has in him, from 0 to 3. Nobody is told. */ tops: [number, number]; /** I have not chosen yet: the first of them stands in. */ open?: true; /** He came up because I sold the man, in the middle of that season: he had no rival. */ sold?: true }
 
 /** The boys of each club, two for each man who leaves in the first five winters. They wear 26 and up. */
 const BOYS: [string, string, Role][][] = [
@@ -45,7 +45,12 @@ export const boyOf = (c: Club, number: number): Member | undefined => boys(c).fi
 const names = new Set<string>(); /** Whether some club may one day call up a boy of this name. */
 export function isBoy(name: string): boolean { if (!names.size) for (const c of ALL) for (const p of boys(c)) names.add(p.name!); return names.has(name); }
 /** The line of the ledger that brought this man in. */
-export const arrivalOf = (s: Pick<Season, 'relief'>, name: string): Relief | undefined => s.relief?.find((r) => boyOf(r.club, r.number)?.name === name);
+export function arrivalOf(s: Pick<Season, 'relief'> & Partial<Pick<Season, 'buys' | 'year'>>, name: string): Pick<Relief, 'year' | 'tops'> | undefined {
+  // Until the winter, a boy who came up for a man I sold is on the ledger of what was bought and sold.
+  const r = s.relief?.find((q) => boyOf(q.club, q.number)?.name === name); if (r) return r; for (const b of s.buys ?? []) if (b.deal === 'sale' && b.day >= 0 && boyOf(b.club, b.number)?.name === name) return { year: s.year ?? 0, tops: [b.top, b.top] }; return undefined;
+}
+/** What a boy has in him, for a draw between 0 and 1. */
+export const luckOf = (l: number[], draw: number): number => { let v = draw * 10; const i = l.findIndex((w) => (v -= w) < 0); return i < 0 ? 0 : i; };
 
 /** This season is his last: he has said so, or somebody said it for him. Not when I have just asked him for one more. */
 export const leaving = (s: Season, p: Member): boolean => sold(s, p.name) || (((ageOf(s, p.name) ?? 0) >= LAST[p.role] || !!endOf(s, p.name)) && !staying(s, p.name));
@@ -54,8 +59,8 @@ export function relieve(s: Season, n: Season): void {
   const rank = table(s).map((r) => r.club), me = ours(n), dice = roll((s.root ?? s.seed) ^ (n.year! * 7919));
   for (const c of ALL) for (const [slot, p] of crew(n, c).entries()) {
     if (!leaving(s, p)) continue; const used = new Set((n.relief ?? []).filter((r) => r.club === c).flatMap((r) => [r.number, r.other])), [a, b] = boys(c).filter((q) => q.role === p.role && !used.has(q.number)); if (!b) continue;
-    const at = rank.indexOf(c), luck = at < 2 ? LUCK.high : at > 3 ? LUCK.low : LUCK.middle, draw = () => { let v = dice() * 10; const i = luck.findIndex((w) => (v -= w) < 0); return i < 0 ? 0 : i; };
-    leave(n, c, p, a.number); n.buys = n.buys.filter((q) => q.club !== c || q.number !== p.number);
+    const at = rank.indexOf(c), luck = at < 2 ? LUCK.high : at > 3 ? LUCK.low : LUCK.middle, draw = () => luckOf(luck, dice());
+    leave(n, c, p, a.number); n.buys = n.buys.filter((q) => (q.deal === 'sale' ? q.to !== c || shirt(q.out) !== p.number : q.club !== c || q.number !== p.number));
     n.relief = [...(n.relief ?? []), { year: n.year!, club: c, slot, out: p.name!, number: a.number, other: b.number, tops: [draw(), draw()], ...(c === me && { open: true as const }) }];
   }
   prune(n); for (const c of ALL) { const here = new Set(crew(n, c).map((p) => p.number)); n.buys = n.buys.filter((q) => q.club !== c || (q.deal !== 'fit' && q.deal !== 'second') || here.has(q.number)); }
@@ -75,7 +80,7 @@ export function hint(s: Pick<Season, 'root' | 'seed'>, r: Relief, number: number
 export function sound(s: Season): boolean {
   if (s.relief === undefined) return true; const seen = new Set<string>(), int = (v: unknown, lo: number, hi: number) => Number.isInteger(v) && (v as number) >= lo && (v as number) <= hi;
   return Array.isArray(s.relief) && s.relief.every((r) => {
-    if (!r || !int(r.club, 0, 5) || !int(r.year, 1, s.year ?? 0) || !int(r.slot, 0, 11) || typeof r.out !== 'string' || !Array.isArray(r.tops) || r.tops.length !== 2 || !r.tops.every((t) => int(t, 0, 3)) || (r.open !== undefined && (r.open !== true || r.club !== ours(s)))) return false;
-    const a = boyOf(r.club, r.number), b = boyOf(r.club, r.other), k = [`${r.club}/${r.number}`, `${r.club}/${r.other}`]; if (!a || !b || a === b || a.role !== b.role || k.some((q) => seen.has(q))) return false; k.forEach((q) => seen.add(q)); return true;
+    if (!r || !int(r.club, 0, 5) || (r.sold !== undefined && (r.sold !== true || r.open || r.club !== ours(s))) || !int(r.year, r.sold ? 0 : 1, s.year ?? 0) || !int(r.slot, 0, 11) || typeof r.out !== 'string' || !Array.isArray(r.tops) || r.tops.length !== 2 || !r.tops.every((t) => int(t, 0, 3)) || (r.open !== undefined && (r.open !== true || r.club !== ours(s)))) return false;
+    const a = boyOf(r.club, r.number), b = boyOf(r.club, r.other), k = [`${r.club}/${r.number}`, `${r.club}/${r.other}`]; if (!a || !b || (a === b) !== !!r.sold || a.role !== b.role || k.some((q) => seen.has(q))) return false; k.forEach((q) => seen.add(q)); return true;
   });
 }

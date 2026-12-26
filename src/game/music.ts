@@ -13,6 +13,25 @@ export const SONGS = {
 } as const satisfies Record<string, Song>;
 export type Tune = keyof typeof SONGS;
 
+/** `blow`: second of its file where the great blow falls, which is the kick-off. `level`: about 4 dB above the song that follows. `rise`: seconds that song takes to come in under what still rings. */
+export interface Walk { file: string; blow: number; level: Record<'match' | 'great', number>; rise: number }
+/** What the teams walk in on. Cut and faded by hand, see `tools/music/make.py`. */
+export const WALKS = {
+  /** No Whistle: a voice alone, then the blow. A clean cut: its beat is faster than the one that follows (Marco, 2026-12-26). */
+  whistle: { file: 'whistle-walk-in.m4a', blow: 9.7, level: { match: 0.184, great: 0.145 }, rise: 0.02 },
+  /** The Iron Boiler, at home. */
+  boiler: { file: 'boiler-walk-in.m4a', blow: 9.7, level: { match: 0.113, great: 0.089 }, rise: 0.5 },
+} as const satisfies Record<string, Walk>;
+export type Entrance = keyof typeof WALKS;
+/** A walk-in under way. `ends`: when the blow would fall if nothing moved. */
+interface Walking { of: Entrance; tune: 'match' | 'great'; buffer?: AudioBuffer; source?: AudioBufferSourceNode; ends: number; /** The image before. */ seen: number }
+/** By the club of the hall. The final waits for The Cascade. */
+export const walkOf = (hall: string, final: boolean): Entrance | undefined => (final ? undefined : hall === 'BOILERMEN' ? 'boiler' : 'whistle');
+/** Seconds the song may be away from the picture before it is put right. Below, nobody hears it; the correction would be heard. */
+export const DRIFT = 0.25;
+/** Seconds between two images beyond which the picture does not flow: a song started there would soon have to be put right, and it would stammer. */
+const FLOW = 0.1;
+
 /** Which song a match gets: Meltdown Protocol on a Rivalry Night (Heat above 75) and in a final, Gridlock on every other evening. */
 export const songOf = (m: Pick<Match, 'mood' | 'golden'>): Tune => ((m.mood?.risk ?? 0) > 0 || m.golden ? 'great' : 'match');
 /** Seconds on the clock when the bass comes in. */
@@ -46,15 +65,45 @@ export class Music {
   private volume = 0.6; private wanted?: Tune; private away = false; private held = false; private still = false; private opened = false; private loading = false;
   private readonly out: GainNode; /** Between the songs and the way out: it dips under a blow, whatever the level. */ private readonly dip: GainNode; private on: readonly boolean[] = [true];
   private song?: { of: Tune; buffers: (AudioBuffer | undefined)[] }; private now?: { of: Tune; sources: AudioBufferSourceNode[]; layers: (GainNode | undefined)[]; gain: GainNode; since: number };
+  /** Kept packed, 270 KB for both: opened, each weighs 4 MB. */ private readonly packed = new Map<Entrance, ArrayBuffer>(); private stocking = false;
+  private walking?: Walking;
   constructor(private readonly ctx: BaseAudioContext, /** The sounds come first. */ private readonly after: Promise<unknown>) { this.out = ctx.createGain(); this.out.gain.value = this.volume; this.out.connect(ctx.destination); this.dip = ctx.createGain(); this.dip.connect(this.out); }
 
-  /** The song of the moment, or none. What was playing leaves in `fade` seconds. The browser holds it all until the first key or click. */
-  play(tune: Tune | undefined, fade = 1): void { this.wanted = tune; if (this.still) { this.still = false; this.level(); } this.settle(fade); }
+  /** The song of the moment, or none. What was playing leaves in `fade` seconds. The browser holds it all until the first key or click.
+   *  With a `walk`, the song waits for its blow; without its file, it starts at once. */
+  play(tune: Tune | undefined, fade = 1, walk?: Entrance): void {
+    this.quiet(); this.walking = undefined; const packed = walk && this.volume > 0 ? this.packed.get(walk) : undefined;
+    if (walk && packed && (tune === 'match' || tune === 'great')) {
+      const w: Walking = { of: walk, tune, ends: 0, seen: -1 }; this.walking = w;
+      // Opening empties what it is given: it gets a copy.
+      this.ctx.decodeAudioData(packed.slice(0)).then((b) => { w.buffer = b; }, () => { if (this.walking === w) { this.walking = undefined; this.settle(); } });
+    }
+    this.wanted = tune; if (this.still) { this.still = false; this.level(); } this.settle(fade); }
   setVolume(v: number): void { this.volume = v; this.level(); this.settle(); }
   /** The window is behind another one. */
   hide(away: boolean): void { this.away = away; this.level(); }
   /** The match is paused: half as loud. Asked at every image. */
   pause(held: boolean): void { if (held !== this.held) { this.held = held; this.level(); } }
+
+  /** Fetches the songs of the walk-ins ahead: an ordinary one lasts 2.6 s, too short to wait for a file. Asked at every screen. */
+  stock(): void {
+    if (this.stocking || !(this.volume > 0)) return; this.stocking = true;
+    void this.after.catch(() => {}).then(() => Promise.all((Object.keys(WALKS) as Entrance[]).map(async (k) => { try { const r = await fetch(`${import.meta.env.BASE_URL}music/${WALKS[k].file}`); if (r.ok) this.packed.set(k, await r.arrayBuffer()); } catch { /* the match has its music all the same */ } })));
+  }
+  /** The picture leads: `left`, the seconds before play. A key cuts it short, a slow phone stretches it, a pause holds it. Asked at every image. */
+  walk(left: number, held: boolean): void {
+    const w = this.walking; if (!w) return; const t = this.ctx.currentTime, flows = w.seen >= 0 && t - w.seen < FLOW; w.seen = t;
+    if (left <= 0) { this.quiet(); this.walking = undefined; if (w.buffer && this.volume > 0) this.sound(w.of, w.tune, w.buffer, WALKS[w.of].blow); this.settle(1, WALKS[w.of].rise); return; }
+    if (held || !(this.volume > 0)) { this.quiet(); return; }
+    if (!w.buffer || !flows || (w.source && Math.abs(w.ends - t - left) <= DRIFT)) return;
+    this.quiet(); w.source = this.sound(w.of, w.tune, w.buffer, WALKS[w.of].blow - left, left); w.ends = t + left;
+  }
+  /** One stretch of a walk-in, once. */
+  private sound(of: Entrance, tune: 'match' | 'great', buffer: AudioBuffer, from: number, lasts?: number): AudioBufferSourceNode {
+    const source = this.ctx.createBufferSource(), gain = this.ctx.createGain(); source.buffer = buffer; gain.gain.value = WALKS[of].level[tune]; source.connect(gain).connect(this.dip);
+    if (lasts === undefined) source.start(this.ctx.currentTime + 0.02, from); else source.start(this.ctx.currentTime + 0.02, from, lasts); return source;
+  }
+  private quiet(): void { const w = this.walking; if (w?.source) { w.source.stop(this.ctx.currentTime + 0.02); w.source = undefined; } }
 
   /** What the match goes through. Asked at every image. */
   follow(phase: Phase): void { const s = stillOf(this.still, phase); if (s !== this.still) { this.still = s; this.level(); } }
@@ -69,12 +118,12 @@ export class Music {
   }
 
   private level(): void { this.out.gain.setTargetAtTime(this.away || this.still ? 0 : this.volume * (this.held ? 0.5 : 1), this.ctx.currentTime, 0.05); }
-  private settle(fade = 1): void {
+  private settle(fade = 1, rise = 0): void {
     const want = this.volume > 0 ? this.wanted : undefined, n = this.now, t = this.ctx.currentTime;
     if (n && n.of !== want) { if (n.of === 'title' && t - n.since > 2) this.opened = true; this.now = undefined; n.gain.gain.setTargetAtTime(0, t, fade / 5); for (const s of n.sources) s.stop(t + fade * 1.2); }
     // Decoded, a song weighs 18 to 37 MB: one at a time.
     if (this.song && this.song.of !== want) this.song = undefined;
-    if (!want) return; if (!this.song) void this.load(want); else if (!this.now) this.start(this.song);
+    if (!want) return; if (!this.song) void this.load(want); else if (!this.now && !this.walking) this.start(this.song, rise);
   }
   /** At volume 0 nothing is fetched. */
   private async load(of: Tune): Promise<void> {
@@ -86,8 +135,9 @@ export class Music {
     if (first || this.wanted !== of) this.settle();
   }
   /** The voice opens the game once; coming back from a match finds the loop. */
-  private start({ of, buffers }: { of: Tune; buffers: (AudioBuffer | undefined)[] }): void {
+  private start({ of, buffers }: { of: Tune; buffers: (AudioBuffer | undefined)[] }, rise = 0): void {
     const song: Song = SONGS[of], gain = this.ctx.createGain(), sources: AudioBufferSourceNode[] = [], at = this.ctx.currentTime + 0.02; gain.gain.value = song.level; gain.connect(this.dip);
+    if (rise) { gain.gain.setValueAtTime(0, at); gain.gain.linearRampToValueAtTime(song.level, at + rise); }
     const layers = buffers.map((buffer, i) => {
       if (!buffer) return undefined; const source = this.ctx.createBufferSource(), layer = this.ctx.createGain(); source.buffer = buffer; source.loop = true; source.loopStart = song.from; source.loopEnd = song.from + song.lasts; layer.gain.value = i === 0 || this.on[i] ? 1 : 0;
       source.connect(layer).connect(gain); source.start(at, song.opens && !this.opened ? 0 : song.from); sources.push(source); return layer;

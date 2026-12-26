@@ -26,7 +26,7 @@ export const fuel = (energy: number): 'low' | 'tired' | 'fresh' => (energy < 40 
 
 /** What he wears, the first one first. */
 export const worn = (p: Member): string[] => [p.implant, p.second].filter((v) => v !== undefined);
-export function portrait(p: Member, club: number): HTMLElement { const f = el('span', '', 'face'); if (pictured(p, club)) f.style.backgroundImage = `url("${face(p.name!, club)}")`; else f.textContent = String(p.number); f.setAttribute('aria-hidden', 'true'); return f; }
+export function portrait(p: Member, club: number): HTMLElement { const f = el('span', '', 'face'); if (pictured(p, club)) f.style.backgroundImage = `url("${face(p.name!, club)}")`; else { f.textContent = String(p.number); f.dataset.club = String(club); } f.setAttribute('aria-hidden', 'true'); return f; }
 
 /** What a scar costs and gives, in the words of a card. */
 export const toll = (q: Scar): string => `${PLACES[q.place]} −${SCAR.loss}, AGR +${SCAR.gain}`;

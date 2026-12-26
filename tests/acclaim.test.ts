@@ -4,7 +4,7 @@ import { PLAYABLE } from '../src/core/invited';
 import type { Role } from '../src/core/squads';
 import { shooter } from '../src/core/story';
 import { VICTORY, gestureOf, isSigned, litFor, victor, type Scored } from '../src/game/acclaim';
-import { CELEBRATIONS, SIGNATURES, STRIKES, type Celebration } from '../src/game/celebrate';
+import { CELEBRATIONS, ON_TRIAL, SIGNATURES, STRIKES, type Celebration } from '../src/game/celebrate';
 import { SPOT } from '../src/game/spotlight';
 
 const by = (short: string) => PLAYABLE.find((c) => c.short === short)!;
@@ -20,7 +20,7 @@ describe('what the scorer does', () => {
   });
   it('no signature when nobody has a name', () => { for (let n = 0; n < 6; n++) expect(isSigned(gestureOf({ name: 'Mercer', role: 'Striker' }, 'fist', n, true))).toBe(false); });
   it('the lamp waits for the end of a signature, and of nothing else', () => {
-    for (const act of Object.keys(STRIKES) as Celebration[]) { const own = Object.values(SIGNATURES).includes(act as never); expect(isSigned(act)).toBe(own); if (own) expect(litFor(act)).toBeGreaterThan(3); else expect(litFor(act)).toBe(SPOT.lasts); expect(litFor(act)).toBeLessThan(GOAL_TICKS / 60); }
+    for (const act of Object.keys(STRIKES) as Celebration[]) { const own = Object.values({ ...SIGNATURES, ...ON_TRIAL }).includes(act as never); expect(isSigned(act)).toBe(own); if (own) expect(litFor(act)).toBeGreaterThan(3); else expect(litFor(act)).toBe(SPOT.lasts); expect(litFor(act)).toBeLessThan(GOAL_TICKS / 60); }
   });
 });
 
@@ -32,10 +32,10 @@ describe('whose scene the win is', () => {
     const l = [goal(m, men[3].id), goal(m, men[5].id), goal(m, star.id), goal(m, foe.id)]; expect(victor(m, l)).toBe(men[5].id); men[5].out = true; expect(victor(m, l)).toBe(men[3].id);
   });
   it('the same when the star has no signature, and the shooter when nobody scored', () => {
-    const m = ended([10, 0], 'VESPERA'), man = m.players.find((p) => p.team === 0 && !p.star)!; expect(m.players.some((p) => p.team === 0 && p.star && SIGNATURES[p.name ?? ''])).toBe(false);
+    const m = ended([10, 0], 'SHINKURO'), man = m.players.find((p) => p.team === 0 && !p.star)!; expect(m.players.some((p) => p.team === 0 && p.star && SIGNATURES[p.name ?? ''])).toBe(false);
     expect(victor(m, [goal(m, man.id)])).toBe(man.id); expect(m.players[victor(m, [])].number).toBe(shooter(m.squads[0])!.number);
   });
-  it('a man who came on in his shirt number only', () => { const m = ended([10, 0], 'VESPERA'), man = m.players.find((p) => p.team === 0 && !p.star)!, l = [goal(m, man.id)]; man.number = 77; expect(victor(m, l)).not.toBe(man.id); });
+  it('a man who came on in his shirt number only', () => { const m = ended([10, 0], 'SHINKURO'), man = m.players.find((p) => p.team === 0 && !p.star)!, l = [goal(m, man.id)]; man.number = 77; expect(victor(m, l)).not.toBe(man.id); });
   it('nobody when the hero has just scored the point that ended it', () => {
     const m = ended([20, 10], 'BOILERMEN', 'ANVIL', 3), star = named(m, 'Mercer'), other = m.players.find((p) => p.team === 0 && p !== star)!;
     expect(victor(m, [goal(m, star.id)])).toBe(-1); expect(victor(m, [goal(m, star.id), goal(m, other.id)])).toBe(star.id); m.half = 2; expect(victor(m, [goal(m, star.id)])).toBe(star.id);
