@@ -1,5 +1,5 @@
 # Spec: LOCKER ROOM, MARKET, TERMINAL
-Status: LOCKER ROOM and navigation tried and kept by Marco. MARKET tried and kept. TERMINAL built, waiting for his trial.
+Status: LOCKER ROOM and navigation tried and kept by Marco. MARKET tried and kept. TERMINAL tried and kept. Published in 0.6.52.
 
 - **R1 Overall**: 70 % the two numbers of his trade, 30 % the six others, each counted for 99 at most, rounded. Implants count; energy and wounds do not. Written once, in `overall.ts`. No rule reads it.
 - **R2 The man**: Overall, energy, what is wrong with him, eight numbers that take a point when pressed, both implants with what they are worth, SWAP and HEAL. His photo opens his whole card: a frame that breathes around it says so, without a word (Marco, 2026-12-26).
