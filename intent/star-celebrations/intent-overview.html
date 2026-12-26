@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="intent-sha256" content="f0ce7522f80f7f612697b38c6b66f6f50ad87dbbf31cbedf40a748137078b163">
+<meta name="intent-sha256" content="eb7d49f2145d6f23d3bb8d8c6566badbb7eb6972bd1f0800a032baf88f63aa2e">
 <meta name="generator" content="intent-sdlc render_canvas.py">
 <title>One celebration per star</title>
 <style>
@@ -113,10 +113,11 @@ flowchart LR
 - **The verdict on the first slice in a match (R20, 2026-12-26)**, to « Est-ce que la première tranche te convient, sur PC et sur téléphone ? »: « Oui, ça me va ». Publishing it is a separate decision.
 - **The verdict on the second slice, trial page (R13, 2026-12-26)**, to « Est-ce que je mets ces quatre célébrations dans les matchs ? »: « Oui, en match ». Drop Anchor, Lights Out, Break the Ice and Close the Gate go into the match as they are, the ice shards included.
 - **The verdict on the second slice in a match (R20, 2026-12-26)**, to « Est-ce que les quatre célébrations te vont, en match ? »: « Oui, ça me va ». Then: « publie la deuxième tranche quand la mesure est finie ».
-- **Smoothness of the second slice (R18, 2026-12-26)**, same Intel chip: 71 to 72 images a second in play and in the celebrations of Reid, Vance, Lindqvist and Cruz. On the first goal the longest image took 56 to 83 ms, on a machine shared with other sessions; the 50 ms of R18 is not proven. The long image when the result panel opens (330 to 870 ms) is in 0.6.54 too.
+- **Smoothness of the second slice (R18, 2026-12-26)**, same Intel chip: 71 to 72 images a second in play and in the celebrations of Reid, Vance, Lindqvist and Cruz. On the first goal the longest image took 56 to 83 ms, on a machine shared with other sessions; the 50 ms of R18 is not proven. The long image noted here at the result panel was made by the measuring script, see below.
 - **The verdict on the third slice, trial page (R14, 2026-12-26)**, to « Les quatre gestes te vont-ils pour passer en match? »: « Oui, en match ». Shutter, The Angle, Stoke and Dust Off go into the match as they are, the door behind Sato, the steam and the embers of Kowalski included.
 - **Publishing the third slice (R20, 2026-12-26)**, said by Marco while the smoothness was being measured: « publie la troisième tranche quand la mesure est finie ».
-- **Smoothness of the third slice (R18, 2026-12-26)**, same Intel chip: 60 images a second, the median, in play and in the four celebrations. On the first goal the longest image took 20 ms for Sato, Takahashi and Kowalski, 50 ms for Miller, on a machine shared with other sessions. The long image when the result panel opens is still there (380 to 470 ms). No real phone was measured.
+- **Smoothness of the third slice (R18, 2026-12-26)**, same Intel chip: 60 images a second, the median, in play and in the four celebrations. On the first goal the longest image took 20 ms for Sato, Takahashi and Kowalski, 50 ms for Miller, on a machine shared with other sessions. No real phone was measured.
+- **No freeze at the result panel (2026-12-26)**: the 330 to 870 ms noted for the second slice, and the 380 to 470 ms for the third, came from the measuring script. Its last witness sum blocked the page 3.6 s after the whistle, just as the panel opens; run 3 s later, the long image moved with it. Without it the longest image is 44 to 116 ms in five runs: the graphics chip draws the panel for the first time.
 - **"Star"**: the man on the poster of the club, not its best scorer; they are two different men in six clubs out of ten[^4].
 - **Gestures [proposed]**: Mercer, Blow the Valve; Morozov, Three Blows; Reid, Drop Anchor; Vance, Lights Out; Lindqvist, Break the Ice; Cruz, Close the Gate; Sato, Shutter; Takahashi, The Angle; Kowalski, Stoke; Miller, Dust Off.
 - **Goals a match**, 540 matches between AI clubs, 108 per club: Mercer 1.19; Lindqvist 1.02; Sato 1.00; Miller 0.56; Vance 0.52; Kowalski 0.18; Morozov 0.12; Takahashi 0.03; Reid and Cruz 0.00. A human can make anybody score; not measured.
@@ -143,7 +144,7 @@ flowchart LR
 <section class="card"><h2>4 · Constraints</h2><ul><li><strong>Rules untouched</strong>: nothing changes under <code>src/core</code>; the reference matches pass without being recorded again.</li><li><strong>Length</strong>: the stop after a goal stays at 3.5 s.</li><li><strong>Bodies kept</strong>: the present models, which already come from Sculta, are not sculpted again.</li><li><strong>The scorer stays put</strong>: he does not slide and does not float during his gesture.</li><li><strong>Smoothness</strong>: a celebration costs no more than an ordinary image of play. (<em>proposed</em>)</li><li><strong>Original gestures</strong>: nothing is taken from a real work, league or athlete.</li><li><strong>Publication</strong>: no push, no merge into <code>main</code> and nothing online without Marco's agreement.</li><li><strong>Out of scope</strong>: the second slice of the wrestling moves, which will also touch <code>figure.ts</code> and <code>main.ts</code>.</li></ul></section>
 <section class="card"><h2>5 · Open questions</h2><ul><li>Do the ten proposed gestures suit him?</li><li>Does a star who scores twice do the same gesture again, when the present rule forbids the same one twice in a row?</li><li>What is seen at the win if the star is injured or replaced?</li><li>What is seen at the end of a drawn or lost match?</li><li>Does the gesture of the win fit in the 2.6 s before the result panel?</li><li>In a season, who inherits the signature when the star retires?</li><li>Must the lamp, out after 1.8 s, last to the end of the gesture?</li><li>Which gestures ask for a prop, and which sounds go with them?</li><li>Does the game stay smooth on a real phone?</li></ul></section>
 </div>
-<p class="src">Tiré de <code>intent.md</code> (empreinte <code>f0ce7522f80f</code>), la source acceptée : les sources (notes de bas de page) et le détail y restent. Généré par <code>render_canvas.py</code> ; ne pas modifier à la main.</p>
+<p class="src">Tiré de <code>intent.md</code> (empreinte <code>eb7d49f2145d</code>), la source acceptée : les sources (notes de bas de page) et le détail y restent. Généré par <code>render_canvas.py</code> ; ne pas modifier à la main.</p>
 </div>
 <script type="module">
 const source = document.querySelector("pre.mermaid-source");
