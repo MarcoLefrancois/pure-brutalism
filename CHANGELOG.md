@@ -6,6 +6,11 @@ What a player can notice, the newest version first. The game reads this file: WH
 - Five lines at most per version, 110 characters at most per line, so that a version fits on a phone.
 - Versions up to 0.4.5 were numbered afterwards, on 2026-12-23: several publications of the same hours share one.
 
+## 0.6.50 · 2026-12-26 · Close Quarters
+- The Anvil Dome has a floor of its own: its four pylons stand close to the centre.
+- Go between them or go around: there is no room in the middle. KICK OFF and WATCH, when the Anvil is at home.
+- The screen before the match tells you. Seasons and every other arena keep the usual floor.
+
 ## 0.6.49 · 2026-12-26 · Three Throws
 - A shot now goes over the shoulder, as in handball: hold SHOOT and he draws the ball back behind his head.
 - A pass leaves from below, as a softball pitch, with either arm.
