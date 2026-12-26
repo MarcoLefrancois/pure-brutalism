@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { IMPLANTS } from '../core/squads';
+import { implantOn } from './implants';
 import { ANKLE, AT, BONES, HIP_X, HIP_Y, PARENT, SHIN, THIGH, buildBody, lengthen, type Bone, type Kit, type Look, drawIn } from './body';
 import { STRIKES, celebrate, type Celebration } from './celebrate';
 import { badgeOf } from './crest';
@@ -86,12 +86,6 @@ export const CRADLE = { x: 0.38, y: -0.06, z: 0.2, /** Seen from above, the shou
 /** How high the hand is above the shoulder, from -1 hanging to 1 straight up: the shoulder plate starts to turn in one piece, and does so entirely. No stride lifts a hand that high, not even the arm that holds a man off. */
 const RAISED = [0.06, 0.3], /** Under a raised arm the plate comes in toward the neck, in metres. */ SHRUG = 0.05, AHEAD = new THREE.Vector3(0, 0, 1);
 
-/** Which bones an implant lights, and how much. The same amber for every club. */
-const ZONES: Record<string, Record<string, number>> = {
-  [IMPLANTS.Goalkeeper.name]: { arm: 0.5, fore: 1, hand: 1 }, [IMPLANTS.Tank.name]: { spine: 1, hips: 0.8 }, [IMPLANTS.Enforcer.name]: { clav: 1, arm: 1 },
-  [IMPLANTS.Disruptor.name]: { leg: 0.4, shin: 1 }, [IMPLANTS.Playmaker.name]: { visor: 1 }, [IMPLANTS.Striker.name]: { leg: 0.5, shin: 1, foot: 1 },
-};
-
 /**
  * A body with mass. The legs are solved from where the feet stand, so a planted foot does not slide; the pelvis sinks at
  * each step; every joint is a spring, slower and deeper for the heavy ones.
@@ -111,7 +105,7 @@ export class Figure {
   private y = 0; private yv = 0; private lx = 0; private lz = 0; private ax = 0; private az = 0; private planted = 1;
   private readonly feet = [HIP_X, ANKLE, 0, 0, -HIP_X, ANKLE, 0, 0];
 
-  constructor(look: Look, bulk = 1, private readonly mass = 1) {
+  constructor(private readonly look: Look, bulk = 1, private readonly mass = 1) {
     this.clock = look.seed * 1.7; this.phase = (look.seed * 0.37) % 1;
     const legs = (this.legs = legsOf(look.paint ?? look.name)), lift = HIP_Y * (legs - 1), rest = (n: Bone) => { const [x, y, z] = AT[n]; return [x, /^(leg|shin|foot)/.test(n) ? y * legs : y + lift, z]; };
     const list = BONES.map((name) => {
@@ -131,7 +125,7 @@ export class Figure {
     const shade = new THREE.SkinnedMesh(mesh.geometry, UNSEEN); shade.castShadow = true; shade.frustumCulled = false; shade.bind(skeleton, mesh.bindMatrix);
     mesh.visible = this.line.visible = shade.visible = false;
     // A television draws the body made for the shadow: a fifth of the triangles, seen from the couch.
-    const put = (full: THREE.BufferGeometry, rough: THREE.BufferGeometry, map: THREE.Texture) => { const g = TV ? rough : full; this.bare = false; mesh.visible = this.line.visible = shade.visible = true; mesh.geometry = this.line.geometry = g; this.draw = drawIn(g, lift); this.shoulder('L'); this.shoulder('R'); shade.geometry = rough; this.material.map = map; this.material.needsUpdate = true; };
+    const put = (full: THREE.BufferGeometry, rough: THREE.BufferGeometry, map: THREE.Texture) => { const g = TV ? rough : full; this.bare = false; mesh.visible = this.line.visible = shade.visible = true; mesh.geometry = this.line.geometry = g; this.draw = drawIn(g, lift); this.shoulder('L'); this.shoulder('R'); shade.geometry = rough; this.material.map = map; this.material.needsUpdate = true; this.bolt(); };
     this.make = () => {
       const key = `${look.role}|${look.number}|${look.kit.main}|${look.name ?? ''}|${legs}`; let c = cache.get(key);
       if (!c) cache.set(key, (c = { geometry: lengthen(buildBody(look), legs), shade: lengthen(light(look), legs), map: plate(look.number, look.kit, look.name) })); put(c.geometry, c.shade, c.map);
@@ -146,8 +140,19 @@ export class Figure {
   private bare = true; private readonly make: () => void;
   /** Nobody walks out without a body: one made in code stands in for a sculpture still on its way. It takes 80 ms, so only when it is needed. */
   cover(): void { if (this.bare) this.make(); }
-  /** What he wears lights the part of him it was bolted on. */
-  wear(implant?: string): void { const lit = this.paint.lit.value, on = implant ? ZONES[implant] : undefined; BONES.forEach((b, i) => { lit[i] = on?.[b.replace(/[LR]$/, '')] ?? 0; }); lit[BONES.length] = on ? 1 : 0; lit[BONES.length + 1] = on?.visor ?? 0; }
+  private worn?: string; private rig?: { mesh: THREE.SkinnedMesh; line: THREE.SkinnedMesh; paint: Paint };
+  /** What the clinic bolted on him (implants.ts). */
+  wear(implant?: string): void { this.worn = implant; this.bolt(); }
+  /** His implant follows his skeleton. It is forged on the body he has: again when the sculpture arrives. */
+  private bolt(): void {
+    if (this.bare) return; if (!this.worn) { if (this.rig) this.rig.mesh.visible = this.rig.line.visible = false; return; }
+    const g = implantOn(this.worn, this.line.geometry, this.look.kit, this.legs); let r = this.rig;
+    if (!r) {
+      const { material, paint } = playerPaint({ rim: this.look.kit.rim }), on = (m: THREE.Material) => { const s = new THREE.SkinnedMesh(g, m); s.frustumCulled = false; s.bind(this.line.skeleton, this.line.bindMatrix); return s; };
+      paint.rim.value = this.paint.rim.value; paint.pulse.value = this.paint.pulse.value; r = this.rig = { mesh: on(material), line: on(outline), paint }; this.skin.add(r.mesh); if (!TV) this.skin.add(r.line);
+    }
+    r.mesh.geometry = r.line.geometry = g; r.mesh.visible = true; r.line.visible = this.line.visible;
+  }
   /** Where a ball under the arm sits, in the world. `side` runs from -1 to 1: changing arms, it passes in front of the chest. */
   cradle(side: number, out: THREE.Vector3, above = 0): THREE.Vector3 {
     const x = CRADLE.x + (CRADLE.above.x - CRADLE.x) * above, z = CRADLE.z + (CRADLE.above.z - CRADLE.z) * above;
@@ -161,7 +166,7 @@ export class Figure {
   /** After a change in LOOK: what is kept on each man rather than shared. Only the test page needs it. */
   retouch(): void { const { painted, made } = LOOK.rim; if (this.paint.painted.value) wearPainting(this.material, this.paint); this.edge = this.paint.painted.value ? painted : made; this.rim(1); }
   /** 0 to 1: the flash of a blow, over everything he wears. */
-  hit(power: number): void { this.paint.uHitFlash.value = power * LOOK.flash.most; }
+  hit(power: number): void { this.paint.uHitFlash.value = power * LOOK.flash.most; if (this.rig) this.rig.paint.uHitFlash.value = this.paint.uHitFlash.value; }
   /** The pack lights up in its colour. */
   pulse(colour: number, power: number): void { this.paint.pulse.value.setHex(colour).multiplyScalar(power); }
   get cheering(): boolean { return this.was === 'cheer'; }
@@ -171,7 +176,7 @@ export class Figure {
   rest(): void { this.material.map?.dispose(); this.skin.visible = false; }
   wake(): void { this.skin.visible = true; }
   get resting(): boolean { return !this.skin.visible; }
-  set outlined(on: boolean) { this.line.visible = on; }
+  set outlined(on: boolean) { this.line.visible = on; if (this.rig) this.rig.line.visible = on && this.rig.mesh.visible; }
 
   update(dt: number, q: Motion): void {
     if (dt <= 0) return;
