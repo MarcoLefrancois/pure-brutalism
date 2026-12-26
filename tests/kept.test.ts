@@ -15,7 +15,7 @@ describe('the sounds that are kept', () => {
   it('plays the throws, the tackle, the goals and the clock, and nothing else', () => {
     const s = new Sound(), heard: string[] = [], P = Sound.prototype as unknown as Record<string, unknown>, real = { ...Object.fromEntries(VOICES.map((v) => [v, P[v]])) };
     try { for (const v of VOICES) P[v] = () => heard.push(v); s.keep(KEPT); for (const v of VOICES) (s as unknown as Record<string, (x: number, y: number) => void>)[v](1, 1); } finally { Object.assign(P, real); }
-    expect(heard).toEqual(['shot', 'pass', 'lob', 'tackle', 'roll', 'wall', 'post', 'land', 'floored', 'steam', 'slide', 'trip', 'press', 'dive', 'spent', 'goal', 'kickoff', 'clock', 'second', 'injury', 'breaker', 'pylon', 'door', 'gamble', 'meltdown', 'clang', 'overload', 'shock', 'spark', 'loot', 'link', 'linked', 'hurl', 'snapped', 'hush', 'move', 'click']);
+    expect(heard).toEqual(['shot', 'pass', 'lob', 'tackle', 'roll', 'wall', 'post', 'land', 'floored', 'steam', 'chain', 'ice', 'slide', 'trip', 'press', 'dive', 'spent', 'goal', 'kickoff', 'clock', 'second', 'injury', 'breaker', 'pylon', 'door', 'gamble', 'meltdown', 'clang', 'overload', 'shock', 'spark', 'loot', 'link', 'linked', 'hurl', 'snapped', 'hush', 'move', 'click']);
   });
   it('adds what was kept on the page and drops what was removed, and leaves the rest as the game has it', () => {
     expect(trying({ keep: [], out: [] })).toEqual([...KEPT]); expect(trying({ keep: ['packed'], out: ['goal', 'march'] })).toEqual([...KEPT.filter((v) => v !== 'goal'), 'packed']); expect(trying({ keep: ['tackle'], out: ['tackle', 'press'] })).toContain('tackle');

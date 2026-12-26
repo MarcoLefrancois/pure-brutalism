@@ -29,7 +29,7 @@ const cast = shown.map(([act, who, name]) => {
   const f = new Figure({ role: p.role, number: p.number, name: who, paint, crest: club.short, kit, seed: p.number }, BULK[p.role], MASS[p.role]), at = f.root.position;
   f.onStrike = (floor, by, power) => {
     if (!floor) { if (act === 'valve' && power === 1) { f.bones.chest.localToWorld(struck.set(0, WHEEL.y, WHEEL.z)); sparks.burst(struck.x, struck.y, struck.z, 30, 7); } if (act === 'gate') for (const b of by) { f.bones[b].getWorldPosition(struck); sparks.burst(struck.x, struck.y, struck.z, Math.round(22 * power), 8 * power); } return; }
-    const spot = STRIKES[act].spot; if (spot) { f.root.localToWorld(struck.set(spot[0], 0, spot[1])); stage.crack(struck.x, struck.z, 3 * power); stage.dust(struck.x, struck.z, 2.6 * power); sparks.burst(struck.x, 0.1, struck.z, 60, 12); return; }
+    const spot = STRIKES[act].spot; if (spot) { if (power < 1) return; f.root.localToWorld(struck.set(spot[0], 0, spot[1])); stage.crack(struck.x, struck.z, 3 * power); stage.dust(struck.x, struck.z, 2.6 * power); sparks.burst(struck.x, 0.1, struck.z, 60, 12); return; }
     stage.crack(at.x + (act === 'blows' ? 0.1 : 0), at.z + 0.4, 3 * power); stage.dust(at.x, at.z, 3 * power); if (act !== 'ice') for (const b of by) { f.bones[b].getWorldPosition(struck); sparks.burst(struck.x, 0.1, struck.z, (36 * power) / by.length, 9 * Math.sqrt(power)); }
   }; stage.scene.add(f.root);
   const prop: { is?: Valve | Anchor | Ice } = {}; if (act === 'valve') void bring('valve').then((m) => { prop.is = new Valve(m); f.bones.chest.add(prop.is.root); }); if (act === 'anchor') void bring('anchor').then((m) => { prop.is = new Anchor(m); f.root.add(prop.is.root); }); if (act === 'ice') { prop.is = new Ice(); f.root.add(prop.is.root); }

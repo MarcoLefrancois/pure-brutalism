@@ -32,10 +32,10 @@ describe('whose scene the win is', () => {
     const l = [goal(m, men[3].id), goal(m, men[5].id), goal(m, star.id), goal(m, foe.id)]; expect(victor(m, l)).toBe(men[5].id); men[5].out = true; expect(victor(m, l)).toBe(men[3].id);
   });
   it('the same when the star has no signature, and the shooter when nobody scored', () => {
-    const m = ended([10, 0], 'VESPERA'), man = m.players.find((p) => p.team === 0 && !p.star)!; expect(m.players.some((p) => p.team === 0 && p.star && SIGNATURES[p.name ?? ''])).toBe(false);
+    const m = ended([10, 0], 'SHINKURO'), man = m.players.find((p) => p.team === 0 && !p.star)!; expect(m.players.some((p) => p.team === 0 && p.star && SIGNATURES[p.name ?? ''])).toBe(false);
     expect(victor(m, [goal(m, man.id)])).toBe(man.id); expect(m.players[victor(m, [])].number).toBe(shooter(m.squads[0])!.number);
   });
-  it('a man who came on in his shirt number only', () => { const m = ended([10, 0], 'VESPERA'), man = m.players.find((p) => p.team === 0 && !p.star)!, l = [goal(m, man.id)]; man.number = 77; expect(victor(m, l)).not.toBe(man.id); });
+  it('a man who came on in his shirt number only', () => { const m = ended([10, 0], 'SHINKURO'), man = m.players.find((p) => p.team === 0 && !p.star)!, l = [goal(m, man.id)]; man.number = 77; expect(victor(m, l)).not.toBe(man.id); });
   it('nobody when the hero has just scored the point that ended it', () => {
     const m = ended([20, 10], 'BOILERMEN', 'ANVIL', 3), star = named(m, 'Mercer'), other = m.players.find((p) => p.team === 0 && p !== star)!;
     expect(victor(m, [goal(m, star.id)])).toBe(-1); expect(victor(m, [goal(m, star.id), goal(m, other.id)])).toBe(star.id); m.half = 2; expect(victor(m, [goal(m, star.id)])).toBe(star.id);

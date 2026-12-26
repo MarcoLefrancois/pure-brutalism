@@ -299,6 +299,17 @@ export class Sound {
   /** The frame of the goal: stone thud under a long steel note. */
   /** Mercer's valve gives: the pressure leaves in two breaths, a sharp one and a low one under it. */
   steam(): void { if (!this.ctx) return; this.hiss(3400, 0.5, 0.5, 1.1, 0.25); this.hiss(900, 0.6, 0.3, 0.7, 0.2); this.cheer(0.16, 1.2); }
+  /** Reid's chain, one haul of it: heavy links that go over each other. `hard`: 0 to 1, and the last one is the anchor's own. */
+  chain(hard: number): void {
+    if (!this.ctx) return; const out = this.stone(2600, 0.5 * this.weight, 0.35);
+    for (let n = 0; n < 6; n++) { const at = n * (0.05 + 0.02 * hard) + Math.random() * 0.012, k = hard * (1 - n * 0.11); this.voice('triangle', 1050 - n * 60 + Math.random() * 160, 640, 0.22 * k, 0.07, out, 0.002, at); this.thud(1900, 0.6 * k, 0.03, out, at); }
+  }
+  /** The floor splits like ice under Lindqvist: a dry crack, then smaller ones that run away from it. */
+  ice(): void {
+    if (!this.ctx) return; const out = this.stone(6000, 0.7 * this.weight, 0.5); this.thud(5200, 1.6, 0.04, out); this.voice('triangle', 1500, 420, 0.4, 0.12, out);
+    for (let n = 0; n < 8; n++) { const at = 0.05 + n * 0.035 + Math.random() * 0.02, k = 0.85 ** n; this.voice('sine', 2300 + Math.random() * 1500, 1700, 0.2 * k, 0.09, out, 0.002, at); this.thud(4200, 0.7 * k, 0.02, out, at); }
+    this.cheer(0.16, 1.2);
+  }
   post(hard: number): void { if (!this.ctx) return; this.hit('post', 0.5 + 0.5 * hard, { rate: 1.03 - 0.06 * hard, wet: 0.2 }); this.cheer(0.16, 0.6); }
   /** The ball coming down on the floor. */
   bounce(hard: number, near: number): void { if (near > 0.1) this.hit('bounce', (0.16 + 0.5 * hard) * near, { rate: 1.1 - 0.12 * hard, dull: 900 + 8000 * hard, wet: 0.2 }); }

@@ -6,9 +6,9 @@ export type Trade = 'hammer' | 'stomp' | 'pound' | 'flex' | 'stare' | 'fist';
 export type Signature = 'blows' | 'valve' | 'anchor' | 'lights' | 'ice' | 'gate';
 export type Celebration = Trade | Signature;
 /** It goes with the man, not with the poster: when he retires, nobody inherits it. */
-export const SIGNATURES: Partial<Record<string, Signature>> = { Mercer: 'valve', Morozov: 'blows' };
+export const SIGNATURES: Partial<Record<string, Signature>> = { Mercer: 'valve', Morozov: 'blows', Reid: 'anchor', Vance: 'lights', Lindqvist: 'ice', Cruz: 'gate' };
 /** Judged on the trial page first: a match does not know them yet. */
-export const ON_TRIAL: Partial<Record<string, Signature>> = { Reid: 'anchor', Vance: 'lights', Lindqvist: 'ice', Cruz: 'gate' };
+export const ON_TRIAL: Partial<Record<string, Signature>> = {};
 export const CELEBRATIONS: Record<string, Trade[]> = {
   Tank: ['hammer', 'stomp', 'flex'], Enforcer: ['pound', 'stomp', 'hammer'], Disruptor: ['stare', 'fist', 'stomp'],
   Playmaker: ['stare', 'fist', 'flex'], Striker: ['fist', 'pound', 'flex', 'hammer'], Goalkeeper: ['pound', 'hammer', 'stare'],
@@ -18,7 +18,7 @@ export const STRIKES: Record<Celebration, { at: number[]; floor: boolean; by: Bo
   hammer: { at: [0.74], floor: true, by: [['handL', 'handR']] }, stomp: { at: [0.62, 1.5], floor: true, by: [['footR'], ['footL']] }, pound: { at: [0.42, 0.78, 1.14, 1.5], floor: false, by: [['handR'], ['handL'], ['handR'], ['handL']] },
   flex: { at: [1.45], floor: false, by: [[]] }, stare: { at: [], floor: false, by: [] }, fist: { at: [], floor: false, by: [] },
   blows: { at: [0.7, 1.3, 2.12], floor: true, by: [['handR'], ['handR'], ['handR']], power: [0.6, 1, 1.6] }, valve: { at: [0.5, 0.98, 1.62], floor: false, by: [[], [], []], power: [0.25, 0.45, 1] },
-  anchor: { at: [2.06], floor: true, by: [[]], power: [1.8], spot: [1.05, 0.25] }, lights: { at: [1.25], floor: false, by: [['handR']] }, ice: { at: [0.78], floor: true, by: [['footR']], power: [1.3] }, gate: { at: [0.42, 0.98, 1.62], floor: false, by: [['handL', 'handR'], ['handL', 'handR'], ['handL', 'handR']], power: [0.5, 0.4, 1] },
+  anchor: { at: [0.2, 0.6, 1.04, 2.06], floor: true, by: [[], [], [], []], power: [0.5, 0.6, 0.7, 1.8], spot: [1.05, 0.25] }, lights: { at: [1.25], floor: false, by: [['handR']] }, ice: { at: [0.78], floor: true, by: [['footR']], power: [1.3] }, gate: { at: [0.42, 0.98, 1.62], floor: false, by: [['handL', 'handR'], ['handL', 'handR'], ['handL', 'handR']], power: [0.5, 0.4, 1] },
 };
 const ease = (a: number, b: number, t: number) => { const v = Math.max(0, Math.min(1, (t - a) / (b - a))); return v * v * (3 - 2 * v); };
 type Set = (n: Bone, x: number, z?: number, y?: number) => void;
@@ -28,8 +28,8 @@ export interface Stance { drop: number; stiff: number; feet: number[]; tip?: [nu
 export const STEAM: Partial<Record<Celebration, [from: number, to: number]>> = { valve: [1.62, 2.75] };
 /** When the wheel of the valve gives. */
 export const GIVES = 1.62;
-/** Reid's anchor hangs from the roof on a chain he hauls down, hand over hand. When he lets go, and how high it was. It lands with the blow. */
-export const ANCHOR = { goes: 1.62, high: 9 };
+/** Reid's anchor hangs from the roof on a chain he hauls down, hand over hand. When he lets go, and how high it was. It lands with the last blow; the others are his hauls. */
+export const ANCHOR = { goes: 1.62, lands: 2.06, high: 9 };
 /** Each haul, in seconds: one fist brings the chain down while the other one goes back up for more. Slower and slower, the anchor is heavy. */
 const HAULS = [[0.2, 0.54], [0.6, 0.98], [1.04, 1.5]], TOP = 0.8, LOW = -0.08;
 /** Metres of chain hauled down at that instant. */
@@ -111,7 +111,7 @@ export function celebrate(kind: Celebration, t: number, set: Set): Stance {
     }
     case 'anchor': {
       // The shipyard: he hauls the chain down hand over hand, looks up, lets go. What he was holding up there comes down beside him.
-      const feet = [0.4, 0.12, 0, -0.4, -0.14, 0], land = STRIKES.anchor.at[0];
+      const feet = [0.4, 0.12, 0, -0.4, -0.14, 0], land = ANCHOR.lands;
       if (t < ANCHOR.goes) {
         let right = TOP, left = LOW, off = 0, turn = 0, pull = 0;
         HAULS.forEach(([a, b], i) => { if (t < a) return; const k = ease(a, b, t), down = TOP + (LOW - TOP) * k, up = LOW + (TOP - LOW) * k, swing = Math.sin(k * Math.PI); [right, left] = i % 2 ? [up, down] : [down, up]; off = (i % 2 ? -1 : 1) * swing; turn = (i % 2 ? 1 : -1) * (k - 0.5); pull = swing; });

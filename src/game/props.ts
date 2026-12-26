@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { ANCHOR, GIVES, STEAM, STRIKES, WHEEL, gripped, hauled, type Celebration } from './celebrate';
+import { ANCHOR, GIVES, STEAM, STRIKES, WHEEL, gripped, hauled, type Celebration, type Signature } from './celebrate';
 import type { Figure } from './figure';
 import { inked } from './ink';
 import { ramp } from './look';
@@ -77,7 +77,7 @@ export class Anchor {
   leave(): void { this.hide(); this.root.removeFromParent(); }
   update(_dt: number, t: number, f: Figure): void {
     if (t < 0) { this.hide(); return; } if (this.root.parent !== f.root) f.root.add(this.root); this.root.scale.setScalar(1);
-    const land = STRIKES.anchor.at[0], fall = Math.max(0, Math.min(1, (t - ANCHOR.goes) / (land - ANCHOR.goes)));
+    const land = ANCHOR.lands, fall = Math.max(0, Math.min(1, (t - ANCHOR.goes) / (land - ANCHOR.goes)));
     this.iron.visible = fall > 0; this.iron.position.y = ANCHOR.high * (1 - fall ** 1.6);
     // The chain he hauls comes down through his fists; let go, it runs back up to the roof.
     this.rope.visible = fall < 1; if (!this.rope.visible) return;
@@ -112,4 +112,29 @@ export class Ice {
     this.root.scale.setScalar(1); this.root.position.set(-0.17, 0, 0.2); const out = 1 - (1 - Math.min(1, u / 0.28)) ** 3; this.veins.scale.set(out, 1, out);
     this.at.forEach((q, i) => { const k = smooth(0, 0.09, u - q.r * 0.11), o = this.o; o.position.set(q.x, -0.04, q.z); o.rotation.set(Math.sin(Math.atan2(q.z, q.x)) * q.lean, q.turn, -Math.cos(Math.atan2(q.z, q.x)) * q.lean); o.scale.set(q.tall * 0.75, Math.max(1e-3, q.tall * k * (1 + 0.3 * Math.max(0, 1 - Math.abs(u - q.r * 0.11 - 0.1) / 0.06))), q.tall * 0.5); o.updateMatrix(); this.shards.setMatrixAt(i, o.matrix); }); this.shards.instanceMatrix.needsUpdate = true;
   }
+}
+
+/** What a signature brings. `on`: what it hangs from. */
+export interface Prop { readonly root: THREE.Object3D; leave(): void; update(dt: number, t: number, f: Figure): void }
+const MADE: Partial<Record<Signature, { on: (f: Figure) => THREE.Object3D; make: () => Promise<Prop> }>> = {
+  valve: { on: (f) => f.bones.chest, make: async () => new Valve(await bring('valve')) },
+  anchor: { on: (f) => f.root, make: async () => new Anchor(await bring('anchor')) },
+  ice: { on: (f) => f.root, make: async () => new Ice() },
+};
+/** Everybody's props, each on its man as soon as a match has him in a squad: none may be asked for, or compiled, at his first goal. */
+export class Wardrobe {
+  private readonly made = new Map<Signature, Promise<Prop>>(); private readonly ready = new Map<Signature, Prop>(); private worn = new Map<Figure, Signature>();
+  /** Who has a signature tonight. The props of the others are put away. */
+  dress(men: readonly [Figure, Signature][]): void {
+    const now = new Map<Figure, Signature>(); for (const [f, act] of men) if (MADE[act] && ![...now.values()].includes(act)) now.set(f, act);
+    for (const [f, act] of this.worn) if (now.get(f) !== act) this.ready.get(act)?.leave();
+    const before = this.worn; this.worn = now;
+    for (const [f, act] of now) {
+      if (before.get(f) === act && this.made.has(act)) continue; const { on, make } = MADE[act]!; let p = this.made.get(act); if (!p) this.made.set(act, (p = make()));
+      // Without it his hands are empty, and the rest of the gesture is still his. It is asked for again at the next match.
+      p.then((q) => { this.ready.set(act, q); if (this.worn.get(f) === act) on(f).add(q.root); }).catch(() => { this.made.delete(act); });
+    }
+  }
+  /** After the body moved. `act`: the gesture of the moment, whoever makes it. */
+  update(dt: number, f: Figure, act: Celebration): void { const own = this.worn.get(f); if (own) this.ready.get(own)?.update(dt, act === own ? f.cheered : -1, f); }
 }

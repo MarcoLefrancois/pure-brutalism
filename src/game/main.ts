@@ -18,9 +18,9 @@ import { APPS, heroOf, inApp, pickClub, pickTheme, seasonTag, type Theme } from 
 import { writeRules } from './rules';
 import { EMPTY, keeping, unkept as deserted, raging, pressure, dashOf, ARENA, shotOf, bending, onceFor, powerOf, LOB, loftOf, STRIKE, NO_INPUT, synergy, INJURY_TICKS, BREAKER, ENERGY, breathOf, KINDS, OVERLOAD, SPOTS, charged, SHUTTERS, heldBy, multiplier, shutterLift, shutterWarns, BALL_R, TICK, attackDir, createMatch, faceOff, dueling, momentOf, DROP, type GameEvent, type Match, GOAL_TICKS, rivalOf } from '../core/match';
 import { play } from '../core/session';
-import { SIGNATURES, WHEEL, acclaimed, type Celebration } from './celebrate';
+import { SIGNATURES, STRIKES, WHEEL, acclaimed, dark, type Celebration, type Signature } from './celebrate';
 import { VICTORY, gestureOf, litFor, victor, type Scored } from './acclaim';
-import { Valve, bring, vent } from './props';
+import { Wardrobe, vent } from './props';
 import { Contact } from './contact';
 import { Sparks } from './sparks';
 import { SPOT, Spotlight } from './spotlight';
@@ -138,6 +138,13 @@ function join(who: Who): void {
   f.onStrike = (floor, by, power) => {
     if (screens.staged) return;
     if (act === 'valve') { sound.clang(power, 1); if (power === 1) sound.steam(); trauma = Math.max(trauma, 0.5 * power); if (power === 1) { f.bones.chest.localToWorld(struck.set(0, WHEEL.y, WHEEL.z)); sparks.burst(struck.x, struck.y, struck.z, 30, 7); stage.crowd.excite(1.4); controls.rumble(0.7, 0.4, 260); } return; }
+    if (act === 'lights') { sound.breaker(1, 1); trauma = Math.max(trauma, 0.15); controls.rumble(0.3, 0.2, 120); return; }
+    if (act === 'gate') { sound.clang(power, 1); if (power < 1) sound.land(mass, 1); trauma = Math.max(trauma, 0.6 * power); for (const b of by) { f.bones[b].getWorldPosition(struck); sparks.burst(struck.x, struck.y, struck.z, Math.round(22 * power), 8 * power); } if (power === 1) { stage.crowd.excite(1.4); controls.rumble(0.7, 0.4, 220); } return; }
+    if (act === 'ice') { sound.floored(0.5, 1); sound.ice(); trauma = Math.max(trauma, 0.6); stage.crack(at.x, at.z, 3); stage.dust(at.x, at.z, 3.6); debris.burst(at.x, 0.1, at.z, 40, 6, 0xbfe4ff, 0.13); stage.crowd.excite(1.4); controls.rumble(0.7, 0.4, 200); return; }
+    if (act === 'anchor') {
+      sound.chain(Math.min(1, power)); if (power < 1) { trauma = Math.max(trauma, 0.12); return; }
+      const [x, z] = STRIKES.anchor.spot!; f.root.localToWorld(struck.set(x, 0, z)); sound.floored(1, 1); sound.clang(0.8, 1); trauma = 1; stage.crack(struck.x, struck.z, 3 * power); stage.dust(struck.x, struck.z, 2.6 * power); debris.burst(struck.x, 0.1, struck.z, 60, 7, 0x8b8680, 0.18); sparks.burst(struck.x, 0.1, struck.z, 60, 12); stage.crowd.excite(2.1); controls.rumble(1, 0.6, 300); return;
+    }
     if (!floor) { sound.land(mass * 0.7, 0.8); trauma = Math.max(trauma, 0.22); return; }
     if (act === 'blows') sound.floored(power / 1.6, 1); sound.land(mass * 1.3, 1); trauma = Math.min(1, (0.55 + 0.2 * mass) * power); stage.crack(at.x, at.z + 0.3, (2.6 + mass) * power); stage.dust(at.x, at.z, (2.4 + mass) * power); debris.burst(at.x, 0.1, at.z, Math.round(34 * power), 6, 0x8b8680, 0.16); for (const b of by) { f.bones[b].getWorldPosition(struck); sparks.burst(struck.x, 0.1, struck.z, (36 * power) / by.length, 9 * Math.sqrt(power)); } stage.crowd.excite(1.2 * power); controls.rumble(0.8, 0.4, 220);
   };
@@ -157,12 +164,8 @@ let secret: Pair | undefined, answer: ReturnType<typeof verdict> | undefined;
 const lying = () => !!secret && stage.camera.aspect > 1;
 /** Degrees. Wide enough that the camera stays under 120 m on a phone held upright: past 200 nothing is drawn. */
 const WHOLE = 44;
-/** Mercer's valve, on him as soon as a match has him in a squad: it must never be asked for, or compiled, at his first goal. */
-let valve: Valve | undefined, valveOn: Figure | undefined;
-function equip(): void {
-  const man = secret || school ? undefined : crewOf(match).find((p) => SIGNATURES[p.name ?? ''] === 'valve'), f = man && cast.get(keyOf(man)); if (f === valveOn) return;
-  valve?.leave(); valveOn = f; if (f) void bring('valve').then((m) => { valve ??= new Valve(m); if (valveOn) valveOn.bones.chest.add(valve.root); }).catch(() => { /* Without it he turns nothing, and the rest of the gesture is still his. */ });
-}
+const wardrobe = new Wardrobe();
+function equip(): void { wardrobe.dress(secret || school ? [] : crewOf(match).flatMap((p): [Figure, Signature][] => { const act = SIGNATURES[p.name ?? ''], f = cast.get(keyOf(p)); return act && f ? [[f, act]] : []; })); }
 let clubs = ''; const playing = (key: string) => match.squads.some((s) => key.startsWith(s.short + '|'));
 const gather = () => {
   crewOf(match).forEach((p) => { if (!cast.has(keyOf(p))) join(p); cast.get(keyOf(p))!.wear(p.implant); });
@@ -187,7 +190,10 @@ function field(): void {
 const gantry = new Gantry(stage.scene), harness = new THREE.Vector3(), spotlight = new Spotlight(stage.scene, gantry.beam); let hailed: Figure | undefined;
 /** The lamp finds the man who scored; the arena steps back, and his edge burns in the colour of his club. */
 function hail(f: Figure, team: number, beam = true): void { unhail(); hailed = f; spotlight.start(SIDES[team], beam, beam ? litFor(act) : undefined); }
-function unhail(): void { spotlight.stop(); stage.dim(0); hailed?.rim(1); hailed = undefined; }
+function unhail(): void { spotlight.stop(); stage.dim(0); hailed?.rim(1); hailed = undefined; blackout(0); }
+/** With the arena out, nobody but the man of the moment keeps his edge. */
+let night = 0;
+function blackout(k: number): void { if (k === night) return; night = k; figures.forEach((f) => { if (f !== hailed) f.rim(1 - k); }); }
 
 const marker = new THREE.Mesh(new THREE.RingGeometry(0.95, 1.1, 40), new THREE.MeshBasicMaterial({ color: SIDES[0] }));
 marker.rotation.x = -Math.PI / 2;
@@ -437,7 +443,7 @@ function draw(dt: number, a: number, pace = 1): void {
     // In the rules a dive goes along y; here that is left or right of the way the keeper faces.
     const tuck = match.ball.owner === i && pose === 'run' ? arm : 0; if (tuck) tucked = true;
     f.update(fdt, { pose, move: took?.move ?? gave?.move, struck: gave?.t, walled: took?.walled, vx: still || feted ? 0 : p.vx, vz: still || feted ? 0 : p.vy, carrying: match.ball.owner === i && !feted, tuck, kind: cock ?? kindOf[i], arm: cock ? carry.side : armOf[i], wind: cock === 'shot' ? powerOf(p.strikeHeld) : cock === 'lob' ? loftOf(p.fireHeld) : cock ? p.fireHeld / LOB.from : 0, above: tilt, fend: carry.fend, left: smother ? 30 : p.timer, side: smother ? 1 : p.side * (Math.sin(f.root.rotation.y) > 0 ? -1 : 1), reach: smother ? 0 : p.reach, hug: keeping(match, p), set: goalie ? THREE.MathUtils.clamp((17 - Math.hypot(match.ball.x - p.x, match.ball.y - p.y)) / 8, 0, 1) : 0, act, tired: match.phase === 'over' ? (feted && p.team === beaten ? 0.85 : 0) : match.phase === 'goal' && p.team === beaten ? 0.85 : THREE.MathUtils.clamp(1.3 - p.energy / ENERGY.low, 0, 1) * +(p.energy < ENERGY.low), gaze: goalie ? Math.atan2(Math.sin(bear), Math.cos(bear)) : undefined });
-    if (f === valveOn) valve?.update(fdt, act === 'valve' ? f.cheered : -1, f); if (hero) vent(f, act, fdt, (x, y, z) => stage.smoke(x, y, z));
+    wardrobe.update(fdt, f, act); if (hero) vent(f, act, fdt, (x, y, z) => stage.smoke(x, y, z));
     if (gone) { f.root.updateMatrixWorld(true); f.bones.chest.getWorldPosition(harness); if (since < GRAB) harness.y = 0.9; else harness.y += 0.35; gantry.update(since, r.x, r.y, harness); }
     if (p.energy < ENERGY.low && (smoulder[i] -= fdt) <= 0) { smoulder[i] = 0.07 + 0.16 * (p.energy / ENERGY.low) + Math.random() * 0.04; stage.smoke(f.root.position.x + (Math.random() - 0.5) * 0.25, f.root.position.y + (p.mode === 'down' && !gone ? 0.6 : 1.8), f.root.position.z + (Math.random() - 0.5) * 0.25); }
     trails.follow(i, f.root.position.x, f.root.position.z, match.phase === 'play' && p.mode === 'free' && dashOf(match, p) > 1 ? dashing[i] : 0, SIDES[p.team], fdt);
@@ -472,7 +478,7 @@ function draw(dt: number, a: number, pace = 1): void {
   const offer = linkups.update(match, (id) => figures[id].root.position, fdt);
   overloads.update(match, (id) => figures[id].root.position, ball.position, fdt); lootView.update(match, (id) => figures[id].root.position, fdt, stage.camera.up.x > 0.5);
   match.pylons.forEach((p, i) => stage.updatePylon(i, p.hits, dt)); debris.update(fdt); sparks.update(fdt);
-  if (hailed) { const on = spotlight.update(fdt, hailed.root.position.x, hailed.root.position.z); stage.dim(SPOT.dims * on); hailed.rim(1 + 1.2 * on); }
+  if (hailed) { const on = spotlight.update(fdt, hailed.root.position.x, hailed.root.position.z); /* Vance puts the arena out: the lamp goes with it, and only his edge is left. */ blackout(on ? dark(act, hailed.cheered) : 0); if (night) spotlight.shade(1 - night); stage.dim(Math.max(SPOT.dims * on, 0.985 * night)); hailed.rim(1 + 1.2 * on + 4 * night); }
   trauma = Math.max(0, trauma - dt * 2.4); kick.multiplyScalar(Math.exp(-dt * 11));
   // Both views lead toward the ball, pull back when it is far, and never let the player leave the frame.
   // On a phone held upright the men would be specks: the picture comes closer and follows them sideways.
