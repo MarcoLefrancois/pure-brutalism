@@ -94,6 +94,9 @@ export interface Ball {
   /** The button that asked for the shot is still down: it does not bend it. */ curb?: boolean;
 }
 export interface Pylon { x: number; y: number; hits: number; twist: number }
+/** How far from the centre the four pylons stand, lengthwise and across. At 10 m the Anvil wins two matches in three: measure again before moving them. */
+export const LAYOUTS = { usual: [14, 8], tight: [11, 5] } as const;
+export type Layout = keyof typeof LAYOUTS;
 export type Phase = 'kickoff' | 'play' | 'goal' | 'injury' | 'half' | 'over';
 export type GameEvent =
   | { type: 'goal'; team: 0 | 1; by: number; x: number; points: number }
@@ -190,6 +193,8 @@ export interface Match {
   mood?: Mood;
   /** Credits and armour on the floor. Absent in an ordinary match. */
   loot?: Loot;
+  /** Where the pylons stand, when it is not the usual place. */
+  layout?: Layout;
   /** The duel for the ball, at every kickoff. Absent, the ball just hops and the figures decide who is near it. */
   drop?: Drop;
 }
@@ -315,16 +320,17 @@ function spur(m: Match, team: 0 | 1, name: Synergy): void { if (m.squads[team].s
 /** Notebook formula: 12 % at zero energy, plus half of the damage beyond it. */
 export const INJURY = { base: 0.12, excess: 0.005 };
 
-export function createMatch(seed = 2075, squads: [Squad, Squad] = [BOILERMEN, ANVIL], t: Tuning = defaultTuning): Match {
+export function createMatch(seed = 2075, squads: [Squad, Squad] = [BOILERMEN, ANVIL], t: Tuning = defaultTuning, layout: Layout = 'usual'): Match {
   const players = squads.flatMap((s, team) => s.members.map((q) => ({ q, team: team as 0 | 1 }))).map(({ q, team }, id) => { const post = squads[team].style?.posts?.[(id % 9) - 1]; return enlist(post ? { ...q, home: post } : q, team, id); });
   const m: Match = {
     tick: 0, freeze: 0, rng: seed | 0, skill: FULL,
     phase: 'kickoff', timer: 0, clock: t.halfSeconds * 60, half: 1, score: [0, 0], goals: [0, 0],
     players, brains: players.map(() => ({ windup: 0, cooldown: 0, held: 0, cornered: 0, wait: 0, roam: 0, alert: false, legs: false })),
     ball: { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, owner: -1, shooter: -1, aftertouch: 0, chain: 0 },
-    pylons: [[-14, -8, 1], [14, -8, -1], [-14, 8, -1], [14, 8, 1]].map(([x, y, twist]) => ({ x, y, hits: 0, twist })),
+    pylons: [[-1, -1, 1], [1, -1, -1], [-1, 1, -1], [1, 1, 1]].map(([x, y, twist]) => ({ x: x * LAYOUTS[layout][0], y: y * LAYOUTS[layout][1], hits: 0, twist })),
     breakers: [-1, -1, -1], springs: [0, 0, 0], overload: { kind: 0, spot: -1, age: 0, wait: 0 }, power: [[0, 0, 0], [0, 0, 0]], gate: 0, active: -1, activeFor: 0, squads, bench: [[...(squads[0].bench ?? [])], [...(squads[1].bench ?? [])]], hurt: -1, swaps: [[], []], lost: [0, 0], rally: [false, false], burst: [0, 0], links: [undefined, undefined], events: [],
   };
+  if (layout !== 'usual') m.layout = layout;
   if (squads.some((s) => s.synergy === 'Phantom Step')) m.phantom = { left: players.map(() => 0), by: players.map(() => 0), through: SHUTTERS.map(() => []) };
   if (squads.some((s) => s.synergy === 'Meltdown')) m.melt = { falls: [0, 0], left: [0, 0] };
   if (squads.some((s) => s.synergy === 'Nothing to Lose')) m.gamble = { out: [false, false] };
@@ -342,13 +348,21 @@ export function startOf(m: Match, p: Player): number {
   let front = -99, back = 99; for (const [x] of l) { front = Math.max(front, x); back = Math.min(back, x); }
   return (p.home[0] - front) * Math.min(1, 17 / (front - back)) - 3;
 }
+/** A man whose place is inside a pylon waits beside it. On the usual layout nobody moves: matches already played would change. */
+function clear(m: Match, p: Player): void {
+  if (!m.layout) return;
+  for (const q of m.pylons) {
+    const dx = p.x - q.x, dy = p.y - q.y, d = len(dx, dy), r = pylonRadius(q) + PLAYER_R + 0.1; if (d >= r) continue;
+    p.x = q.x + (d ? dx / d : 0) * r; p.y = q.y + (d ? dy / d : Math.sign(q.y)) * r;
+  }
+}
 /** `keep`: play resumes after an injury, so the breakers and overloads stay as they were. */
 function kickoff(m: Match, keep = false): void {
   m.links = [undefined, undefined]; if (m.phantom) { m.phantom.left.fill(0); if (!keep) m.phantom.through = SHUTTERS.map(() => []); }
   for (const p of m.players) {
     if (p.out) continue;
     const d = attackDir(m, p.team);
-    p.x = startOf(m, p) * d; p.y = p.home[1] * d;
+    p.x = startOf(m, p) * d; p.y = p.home[1] * d; clear(m, p);
     Object.assign(p, { vx: 0, vy: 0, fx: d, fy: 0, mode: 'free', timer: 0, buffer: 0, noPickup: 0, fireHeld: 0, strikeHeld: 0, lift: 0, stamina: Math.min(breathOf(p), p.stamina + 0.5) });
   }
   m.ball = { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, owner: -1, shooter: -1, aftertouch: 0, chain: 0 };

@@ -1,4 +1,4 @@
-/** The club at home dresses the arena: its light, its floor, its emblem, its boards, its banners, its scarves. Plan, walls and rules never change. */
+/** The club at home dresses the arena: its light, its floor, its emblem, its boards, its banners, its scarves. Walls and rules never change; where the pylons stand is in layout.ts. */
 export type Club = 'BOILERMEN' | 'ANVIL' | 'IRONPORT' | 'VESPERA' | 'VALKYRION' | 'TARRAGONA' | 'SHINKURO' | 'AETHERIS' | 'CINDERFALL' | 'DUSTHAVEN';
 type Words = [text: string, ink: string, paper: string];
 /** What the floor and the far wall are made of. */

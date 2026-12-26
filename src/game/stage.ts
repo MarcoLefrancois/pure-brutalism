@@ -520,6 +520,8 @@ export class Stage {
     s.lamps.emissive.setHex(lift >= 1 ? COLORS.red : COLORS.amber); s.lamps.emissiveIntensity = lift >= 1 ? 1.5 : warns ? (Math.sin(this.clock * 32) > 0 ? 2.6 : 0.2) : 0.4;
   }
 
+  /** The four of them, where the match has them. */
+  placePylons(at: Pylon[]): void { at.forEach((p, i) => this.pylons[i].group.position.set(p.x, 0, p.y)); }
   updatePylon(i: number, hits: number, dt: number): void {
     const p = this.pylons[i], broken = hits >= 3;
     p.glow = Math.max(0, p.glow - dt * 2.6);
