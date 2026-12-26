@@ -19,7 +19,7 @@ import { LINES, PLAYS, STRENGTHS, face, figure, mottoOf, restOf, starOf } from '
 import { PLOT, charge, ending, memory, page } from './stories';
 import { HOUSES, type Club as House } from './houses';
 import { evening } from './evening';
-import { ABOUT, NO, cheapest, goods, leavers, lots, sellable, spared, wares } from './choices';
+import { ABOUT, NO, cheapest, departed, goods, leavers, legendOf, lots, moves, sellable, spared, wares } from './choices';
 import { lockerRoom } from './locker-room';
 import { marketRoom } from './market';
 import { sellRoom } from './sell';
@@ -48,7 +48,6 @@ const PAID: Record<Line[0], (n: number) => string> = { door: () => 'Gate', goal:
 const PAINTED = new Set(['Kinetic Pauldrons']);
 const points = (l: Partial<Attributes>) => Object.entries(l).map(([k, v]) => `${k}\u00a0${v > 0 ? '+' : '−'}${Math.abs(v)}`).join(', ');
 /** The numbers that are not what they were. */
-const moves = (p: Member, was: Member): [string, number, number][] => (Object.keys(p.attr) as (keyof Attributes)[]).filter((k) => p.attr[k] !== was.attr[k]).map((k) => [k, was.attr[k], p.attr[k]]);
 type View = 'lost' | 'choose' | 'table' | 'calendar' | 'honours' | 'winter' | 'gala' | 'relief' | 'steel' | 'story' | 'case' | 'day' | 'marks' | 'bill' | 'locker' | 'terminal' | 'signed' | 'file';
 export interface Asks { tick(): void; press(): void; /** The cards of these men, open on one of them. */ cards(list: Shown[], at: number, against?: Member): void; changed(): void; play(): void; simulate(): void; /** The final I am not in, from the stand. */ watch(): void; /** On with what was asked for before the news. */ onward(): void; /** A new season, with this club. */ fresh(club: Club): void; /** The year after, with the same men. */ again(): void; honours(): Honour[]; /** Is there a season put aside that can be read? */ older(): boolean; resume(): void; /** The browser refused to keep what was just played. */ unkept(): boolean; /** The season in a file, by the name of it. */ save(): string; /** Another season, from a file. False when no window can open; `no` says why nothing was taken. */ open(no: (why: 'bad' | 'full') => void): boolean; /** The locker room of a single match, as it was before I touched it. */ anew(): Season; /** Back to the two clubs, ready for that match. */ dressed(): void; leave(): void }
 
@@ -313,7 +312,7 @@ export class Table {
   }
   /** My twelve, a year older: who has learned, who has lost his legs. */
   private winters(): void {
-    const s = this.s, was = this.past!, got = harvest(s), before = new Map(crew(was, this.me).map((p) => [p.name, p])), GROUP: Record<Stage, string> = { learning: 'STILL LEARNING', prime: 'AT THEIR BEST', slowing: 'SLOWING DOWN' }, gone = (s.relief ?? []).filter((r) => r.year === s.year && r.club !== this.me).map((r) => `${r.out} (${CLUBS[r.club].short})`);
+    const s = this.s, was = this.past!, got = harvest(s), before = new Map(crew(was, this.me).map((p) => [p.name, p])), GROUP: Record<Stage, string> = { learning: 'STILL LEARNING', prime: 'AT THEIR BEST', slowing: 'SLOWING DOWN' }, away = departed(was, s), gone = (s.relief ?? []).filter((r) => r.year === s.year && r.club !== this.me && !away.some((q) => q.man.name === r.out)).map((r) => `${r.out} (${CLUBS[r.club].short})`);
     this.title(`WINTER ${yearOf(was)}`, `Everybody is a year older.${gone.length ? ` Gone from the other clubs: ${gone.join(', ')}.` : ''}`, 'OFF-SEASON REPORT');
     const all = crew(s, this.me).map((p) => ({ p, age: ageOf(s, p.name)!, moved: moves(p, before.get(p.name) ?? p) }));
     const up = all.filter((q) => q.moved.some(([, a, b]) => b > a)).length, down = all.filter((q) => q.moved.some(([, a, b]) => b < a)).length;
@@ -325,6 +324,8 @@ export class Table {
       const l = all.filter((q) => stageOf(q.age - 1) === g).sort((a, b) => a.age - b.age); if (!l.length) continue; const box = this.plate(GROUP[g], `winter ${g}`); $('season-body').append(box);
       for (const { p, age, moved } of l) { const r = el('div'), what = el('span', moved.length || g !== 'learning' ? '' : s.relief?.some((r) => r.club === this.me && r.year === s.year && boyOf(r.club, r.number)?.name === p.name) ? 'His first season.' : 'He learns while he plays.'), left = ready(s, p, got); if (!moved.length && g === 'prime') what.textContent = 'Nothing changes.'; if (!moved.length && g === 'slowing') what.textContent = 'Nothing lost this time.'; if (g === 'slowing' && crowned(s)?.name === p.name) what.append(el('em', 'The Chrome Sphere keeps him young.')); for (const [k, a, b] of moved) { const q = el('i', `${k} ${a} `, b > a ? 'more' : 'less'); q.append(el('b', `→ ${b}`)); what.append(q); } if (left) what.append(el('em', `${many(left, 'point', 'points')} to place.`)); r.append(portrait(p, this.me), el('b', p.name), el('small', `${p.role}, ${age}`), what); box.append(r); }
     }
+    if (away.length) { const box = this.plate('SOLD BY YOU', 'winter away'); $('season-body').append(box);
+      for (const { man, club, age, moved, done } of away) { const r = tint(el('div'), club), what = el('span', done ? `Hangs up his helmet. ${this.career(man.name).replace(/^.*Career: (.*)$/, '$1.')}`.trim() : moved.length ? '' : 'Nothing changes.'); if (!done && crowned(s)?.name === man.name) what.append(el('em', 'The Chrome Sphere keeps him young.')); for (const [k, a, b] of moved) { const q = el('i', `${k} ${a} `, b > a ? 'more' : 'less'); q.append(el('b', `→ ${b}`)); what.append(q); } r.append(portrait(man, club), el('b', man.name), el('small', `${CLUBS[club].short}, ${age}`), what); box.append(r); } }
     $('season-acts').append(this.button(`START ${yearOf(s)}`, () => { this.past = undefined; this.view = 'table'; this.draw(); }, 'btn-primary go'));
   }
   /** The evening after the final: the best man of all, the two behind him, and the three other trophies. */
@@ -388,7 +389,7 @@ export class Table {
     if (old.length) {
       const list = el('div', '', 'legends');
       for (const g of old) {
-        const card = tint(el('article', '', 'legend'), g.club), p = known(g.club).find((q) => q.name === g.name);
+        const card = tint(el('article', '', 'legend'), g.club), p = legendOf(g);
         const info = el('div', '', 'legend-info'), head = el('div', '', 'legend-head');
         head.append(el('b', g.name), el('span', `${CLUBS[g.club].short} · ${g.role} · UNTIL ${g.year}`, 'who'));
         const stats = el('div', '', 'legend-stats');

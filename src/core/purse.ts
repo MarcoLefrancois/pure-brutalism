@@ -4,7 +4,7 @@ import { FREE, WANTED, doubled, fitted, local, type Member } from './squads';
 import { COIN_WORTH } from './loot';
 import { LAST, ageOf, aged, mark, retired } from './years';
 import { LUCK, boyOf, boys, leaving, luckOf, type Relief } from './relief';
-import { direct, gearOf, handed, inherited, prune, type Gear } from './gear';
+import { direct, gearOf, handed, inherited, type Gear } from './gear';
 import { TOP, overall } from './overall';
 import { SEASONED, standing } from './growth';
 import { endOf } from './scars';
@@ -54,7 +54,7 @@ export const paid = (l: Line[]): number => l.reduce((n, q) => n + q[2], 0);
 export const known = (c: Club, me?: Club): Member[] => [...PLAYABLE[c].members, ...PLAYABLE[c].bench!, ...FREE, ...WANTED.flatMap((w, i) => (i + 1 === c ? (c === me ? [] : [w.boy]) : me === undefined || c === me ? [w.man] : [])), ...boys(c)];
 /** His number over there. Two men never share one: the first twelve take 38 to 49, which nobody wears anywhere, and whoever came later goes past the last of the boys. */
 export const shirt = (number: number): number => (number <= 12 ? 37 : 150) + number;
-const sales = (s: Pick<Season, 'buys'>): Sale[] => s.buys.filter((b): b is Sale => b.deal === 'sale');
+export const sales = (s: Pick<Season, 'buys'>): Sale[] => s.buys.filter((b): b is Sale => b.deal === 'sale');
 /** The men I sold to this club, under the number they wear there. */
 export const hired = (s: Pick<Season, 'buys' | 'club'>, c: Club): Member[] => sales(s).filter((b) => b.to === c).map((b) => ({ ...known(b.club, b.club).find((p) => p.number === b.out)!, number: shirt(b.out), star: false }));
 /** Everybody who may be named in the results of this season. A man I sold comes first: he may have a namesake among those the club could have bought, himself. */
@@ -160,11 +160,11 @@ export function bid(s: Season, number: number): Bid | Kept {
 }
 /** Paid at once and for good: he goes with all he has and all he wears, and a boy of the house takes the place. */
 export function sell(s: Season, number: number): boolean {
-  const q = bid(s, number); if (typeof q === 'string') return false; const me = ours(s), p = crew(s, me).find((v) => v.number === number)!, boy = heirOf(s, me, p)!, n = shirt(number), [here, there] = [s.men[me], s.men[q.club]], kit = [...(p.implant ? ['fit' as const] : []), ...(p.second ? ['second' as const] : [])];
+  const q = bid(s, number); if (typeof q === 'string') return false; const me = ours(s), p = crew(s, me).find((v) => v.number === number)!, boy = heirOf(s, me, p)!, n = shirt(number), [here, there] = [s.men[me], s.men[q.club]], kit = [...(p.implant ? ['fit' as const] : []), ...(p.second && !p.heirloom ? ['second' as const] : [])];
   s.buys.push({ day: s.day, club: me, deal: 'sale', number: boy.number, out: number, to: q.club, gone: q.gone.number, paid: q.price, top: luckOf(LUCK.middle, roll((s.root ?? s.seed) ^ mark(boy.name!))()), ...(kit.length && { kit }) });
   s.purse[me] += q.price; s.purse[q.club] -= q.price; there[n] = here[number]; delete here[number]; delete there[q.gone.number]; here[boy.number] = { energy: 100, miss: 0, grave: false }; if (s.nine) s.nine = s.nine.map((v) => (v === number ? boy.number : v));
-  // Steel that was handed down goes with him. Only my club keeps the names in a second one.
-  if (s.gear) { s.gear = s.gear.filter((g) => g.club !== me || g.number !== number || !g.second); const g = gearOf(s, me, number); if (g) { g.club = q.club; g.number = n; } prune(s); }
+  // Steel that was handed down goes with him, and every name in it. What the man who made room wore stays written until the winter: something may have been bought to go over it.
+  for (const g of [gearOf(s, me, number), gearOf(s, me, number, true)]) if (g) { g.club = q.club; g.number = n; }
   const u = s.under; if (u) { u.worn = u.worn.filter((v) => v !== p.name); if (u.stim === p.name) delete u.stim; if (u.papers === p.name) delete u.papers; if (u.bounty === q.gone.name) delete u.bounty; } return true;
 }
 
@@ -196,14 +196,14 @@ export function honest(s: Season): boolean {
   if (!Array.isArray(s.purse) || s.purse.length !== ALL.length || !s.purse.every((v) => Number.isInteger(v) && v >= 0) || !Array.isArray(s.buys)) return false;
   const twelve = ALL.map((c) => roster(s, c).map((p) => p.number)), fit = new Map<string, number>(), twice = new Set<string>(), signed = new Set<number>(), came = new Set<string>(); let day = s.year ? BEFORE : 0;
   // A second one goes over a first that was there when the season began: bought, handed down, or taken away since. The boy who was handed it with the place wears it alone, for a season at least.
-  const over = (c: Club, number: number, g?: Gear): boolean => { const k = `${c}/${number}`; if (twice.has(k)) return false; twice.add(k); if (g && direct(s, g)) return !handed(s, c, number) || !fit.has(k); return fit.has(k) ? fit.get(k) === BEFORE : !!gearOf(s, c, number) || known(c, ours(s)).some((p) => p.number === number && stripped(s, c, p.name)); };
+  const over = (c: Club, number: number, g?: Gear): boolean => { const k = `${c}/${number}`; if (twice.has(k)) return false; twice.add(k); if (g && direct(s, g)) return !handed(s, c, number) || !fit.has(k); return fit.has(k) ? fit.get(k) === BEFORE : !!gearOf(s, c, number) || /* Sold since, he took it with him. */ sales(s).some((b) => b.club === c && b.out === number && b.day > BEFORE && !!gearOf(s, b.to, shirt(number))) || known(c, ours(s)).some((p) => p.number === number && stripped(s, c, p.name)); };
   return s.buys.every((b) => {
     if (!b || !Number.isInteger(b.day) || b.day < day || b.day > s.day || !ALL.includes(b.club) || (b.deal !== 'sale' && !Object.hasOwn(PRICE, b.deal))) return false; day = b.day; const l = twelve[b.club], k = `${b.club}/${b.number}`;
     if (b.deal === 'sale') return traded(s, b, twelve, fit, twice, came);
     if (b.deal === 'transfer') { const w = WANTED[b.number - 21], i = l.indexOf(b.out!), j = w ? twelve[b.number - 20].indexOf(w.was) : -1; if (b.club !== ours(s) || b.number - 20 === b.club || ![BEFORE, ...WINDOW].includes(b.day) || i < 1 || j < 0) return false; l[i] = b.number; twelve[b.number - 20][j] = b.number; fit.set(k, b.day); return true; }
     if (b.deal !== 'sign') { if (!l.includes(b.number) || b.out !== undefined || (b.deal === 'fit' && fit.has(k))) return false; if (b.deal === 'fit') fit.set(k, b.day); return b.deal !== 'second' || over(b.club, b.number); }
     const i = l.indexOf(b.out!); if (i < 1 || signed.has(b.number) || !FREE.some((p) => p.number === b.number)) return false; signed.add(b.number); l[i] = b.number; return true;
-  }) && s.buys.filter((b) => b.deal === 'sale' && b.day > BEFORE).length < 2 && (s.gear ?? []).every((g) => !g.second || g.open || over(g.club, g.number, g));
+  }) && s.buys.filter((b) => b.deal === 'sale' && b.day > BEFORE).length < 2 && (s.gear ?? []).every((g) => !g.second || g.open || (g.club === ours(s) ? over(g.club, g.number, g) : !twice.has(`${g.club}/${g.number}`)));
 }
 /** One sale on file: a man of mine who could go, a boy of the same trade who had never come up, and somebody over there who made room. In a season already over only his new place is left to look at: the boy is in the ledger of the house. */
 function traded(s: Season, b: Sale, twelve: number[][], fit: Map<string, number>, twice: Set<string>, came: Set<string>): boolean {
