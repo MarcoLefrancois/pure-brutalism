@@ -14,8 +14,8 @@ export const shut = (b: HTMLElement): HTMLElement => { (b as HTMLButtonElement).
 export function gauge(energy: number): HTMLElement { const i = el('i', '', 'gauge-bar'); i.style.setProperty('--now', `${energy}%`); i.dataset.state = fuel(energy); i.setAttribute('role', 'img'); i.setAttribute('aria-label', `Energy ${energy}`); return i; }
 /** His face, with what he is worth on the corner. */
 export function rated(p: Member, club: Club): HTMLElement { const f = el('span', '', 'photo'), n = el('b', String(overall(p)), 'ov'); n.setAttribute('aria-label', `Overall ${overall(p)}`); f.append(portrait(p, club), n); return f; }
-/** The top of a man's panel: his photo, which opens his whole card, who he is, his energy, and what he is worth. */
-export function heading(p: Member, club: Club, energy: number, lines: HTMLElement[], photo: HTMLElement): HTMLElement {
-  const who = el('div', '', 'who'), id = el('div'), big = el('p', '', 'big'), left = el('div', '', 'nrg'); keyed(photo, 'card').setAttribute('aria-label', `${p.name}, his whole card`); photo.append(portrait(p, club));
-  left.append(el('span', 'Energy'), gauge(energy), el('b', String(energy))); id.append(el('h3', p.name), ...lines, left); big.append(el('b', String(overall(p))), el('span', 'Overall')); who.append(photo, id, big); return who;
+/** The top of a man's panel: his photo, which opens his whole card when he is mine, who he is, his energy, and what he is worth. */
+export function heading(p: Member, club: Club, energy: number, lines: HTMLElement[], photo?: HTMLElement): HTMLElement {
+  const who = el('div', '', 'who'), id = el('div'), big = el('p', '', 'big'), left = el('div', '', 'nrg'); const face = photo ? keyed(photo, 'card') : el('span', '', 'bust'); if (photo) face.setAttribute('aria-label', `${p.name}, his whole card`); face.append(portrait(p, club));
+  left.append(el('span', 'Energy'), gauge(energy), el('b', String(energy))); id.append(el('h3', p.name), ...lines, left); big.append(el('b', String(overall(p))), el('span', 'Overall')); who.append(face, id, big); return who;
 }
