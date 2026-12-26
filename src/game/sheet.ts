@@ -7,6 +7,7 @@ import { FREE, MASS, WANTED, type Role } from '../core/squads';
 import { arrival, portrait } from './sculpt';
 import { Ball, IN_HAND } from './ball';
 import { Figure, type Motion, type Pose } from './figure';
+import type { Throw } from './gestures';
 import type { Celebration } from './celebrate';
 import type { Club } from './houses';
 import { lettered } from './lettering';
@@ -27,8 +28,8 @@ for (let i = 0; i < N; i++) {
   if (a === 'run') go(120 + i * 4, () => ({ pose: 'run', ...run(v), carrying: q.has('ball'), tuck: Number(q.get('ball')), above: Number(q.get('above')), fend: q.has('fend') ? Number(q.get('fend')) : undefined }));
   else if (a === 'stop') { go(120, () => ({ pose: 'run', ...run(v) })); go(i * 5, (t) => ({ pose: 'run', ...run(Math.max(0, v - t * 0.55)) })); }
   else if (len) { go(120, () => ({ pose: 'run', ...run(a === 'dive' ? 0 : v), gaze: a === 'dive' ? 0 : undefined })); go(Math.round((i / (N - 1)) * (len - 2)) + 1, (t) => ({ pose: a as Pose, left: len - t, side: 1, reach: Number(q.get('z') ?? 1.2), ...run(a === 'down' ? -Math.max(0, 16 - t * 0.77) : a === 'dive' ? 0 : v) })); }
-  // ?a=overhand&arm=-1&wind=1: wound up in the first two, then the shot. wind=0: a quick one, from under the arm.
-  else if (a === 'overhand') { const arm = Number(q.get('arm') ?? -1), wind = Number(q.get('wind') ?? 1), b = new Ball(stage.scene); go(120, () => ({ pose: 'run', ...run(v), carrying: true, tuck: arm })); if (wind) go([8, 34][i] ?? 34, () => ({ pose: 'cock', ...run(v), arm, wind })); if (i > 1) go([1, 3, 6, 10, 20][i - 2], () => ({ pose: 'overhand', ...run(v), arm })); b.mesh.scale.setScalar(Number(q.get('size') ?? IN_HAND.size)); if (i < 4) f.palm(arm, b.mesh.position); else b.mesh.visible = false; }
+  // ?a=release&kind=shot, pass or lob&arm=-1&wind=1: wound up in the first two, then it leaves. wind=0: a quick one, from under the arm.
+  else if (a === 'release') { const kind = (q.get('kind') ?? 'shot') as Throw, arm = Number(q.get('arm') ?? -1), wind = Number(q.get('wind') ?? 1), b = new Ball(stage.scene); go(120, () => ({ pose: 'run', ...run(v), carrying: true, tuck: arm })); if (wind) go([8, 34][i] ?? 34, () => ({ pose: 'cock', ...run(v), kind, arm, wind })); if (i > 1) go([1, 3, 6, 10, 20][i - 2], () => ({ pose: 'release', ...run(v), kind, arm })); b.mesh.scale.setScalar(Number(q.get('size') ?? IN_HAND.size)); if (i < 4) f.palm(arm, b.mesh.position); else b.mesh.visible = false; }
   else if (a === 'cheer') { go(60, () => ({ pose: 'run' })); go(Math.round(8 + i * Number(q.get('dt') ?? 24)), () => ({ pose: 'cheer', act: (q.get('act') ?? 'hammer') as Celebration })); }
   else go(150, () => ({ pose: a as Pose }));
   stage.scene.add(f.root);

@@ -16,7 +16,7 @@ import { News } from './news';
 import { lettered } from './lettering';
 import { APPS, heroOf, inApp, pickClub, pickTheme, seasonTag, type Theme } from './home';
 import { writeRules } from './rules';
-import { EMPTY, keeping, unkept as deserted, raging, pressure, dashOf, ARENA, shotOf, bending, onceFor, powerOf, STRIKE, NO_INPUT, synergy, INJURY_TICKS, BREAKER, ENERGY, breathOf, KINDS, OVERLOAD, SPOTS, charged, SHUTTERS, heldBy, multiplier, shutterLift, shutterWarns, BALL_R, TICK, attackDir, createMatch, faceOff, dueling, momentOf, DROP, type GameEvent, type Match, GOAL_TICKS, rivalOf } from '../core/match';
+import { EMPTY, keeping, unkept as deserted, raging, pressure, dashOf, ARENA, shotOf, bending, onceFor, powerOf, LOB, loftOf, STRIKE, NO_INPUT, synergy, INJURY_TICKS, BREAKER, ENERGY, breathOf, KINDS, OVERLOAD, SPOTS, charged, SHUTTERS, heldBy, multiplier, shutterLift, shutterWarns, BALL_R, TICK, attackDir, createMatch, faceOff, dueling, momentOf, DROP, type GameEvent, type Match, GOAL_TICKS, rivalOf } from '../core/match';
 import { play } from '../core/session';
 import { CELEBRATIONS, acclaimed, type Celebration } from './celebrate';
 import { Contact } from './contact';
@@ -32,7 +32,7 @@ import { Keys } from './keys';
 import { Lag } from './lag';
 import { handScales, Pace, SCALES } from './pace';
 import { Figure, type Pose } from './figure';
-import { OVERHAND } from './overhand';
+import { THROW, type Throw } from './gestures';
 import { fileName, pick, save } from './season-file';
 import { portrait } from './sculpt';
 import { Debris } from './fx';
@@ -197,7 +197,7 @@ interface Snap { p: { x: number; y: number; lift: number }[]; b: THREE.Vector3 }
 const snap = (): Snap => ({ p: match.players.map(({ x, y, lift }) => ({ x, y, lift })), b: new THREE.Vector3(match.ball.x, match.ball.z, match.ball.y) });
 let prev = snap(), now = snap();
 /** Seconds left of a throw's follow-through, and of the fire on a Showstopper. */
-const hurled = new Float32Array(18), reach = new Float32Array(18), thrown = new Float32Array(18), /** The same for a shot over the shoulder, and the arm it is thrown with. */ shooting = new Float32Array(18), armOf = new Int8Array(18).fill(-1); let blaze = 0, blazeOf = 0;
+const hurled = new Float32Array(18), reach = new Float32Array(18), thrown = new Float32Array(18), /** The same for a throw from the hand, which one it is, and the arm. */ throwing = new Float32Array(18), kindOf = new Array<Throw>(18).fill('shot'), armOf = new Int8Array(18).fill(-1); let blaze = 0, blazeOf = 0;
 const hurt = new Float32Array(18), smoulder = new Float32Array(18);
 const wake = match.players.map(() => 0);
 /** What each man leaves behind him after a shutter: 1 a short trail, 2 a long one. */
@@ -227,7 +227,7 @@ function onEvent(e: GameEvent): void {
     }
     case 'goal': {
       sound.goal(); stage.signal('goal'); trauma = 1; spot = undefined; beaten = 1 - e.team; bump(e.team); scorer = match.players[e.by]?.team === e.team ? e.by : -1; tail.clear();
-      if (scorer >= 0) hurt[scorer] = wake[scorer] = hurled[scorer] = reach[scorer] = thrown[scorer] = shooting[scorer] = 0;
+      if (scorer >= 0) hurt[scorer] = wake[scorer] = hurled[scorer] = reach[scorer] = thrown[scorer] = throwing[scorer] = 0;
       // Never the same gesture twice in a row.
       if (scorer >= 0) { const own = CELEBRATIONS[match.players[scorer].role].filter((a) => a !== act); act = own[party++ % own.length]; }
       if (e.points > tuning.goalPoints) impact.start('goal', match, e.x, match.ball.y, Math.sign(e.x), 0, []);
@@ -324,8 +324,8 @@ function onEvent(e: GameEvent): void {
       firstTime = e.once ? e.by : -1; const hard = match.active === e.by ? THREE.MathUtils.clamp((e.speed / tuning.shotSpeed - 1) / (STRIKE.full - 1), e.once ? 0.45 : 0, 1) : 0; if (hard > 0.3) { trauma = Math.min(1, trauma + 0.3 * hard); controls.rumble(0.7 * hard, 0.5, 110); debris.burst(e.x, 0.8, e.y, Math.round(16 * hard), 6, 0xffe2a0, 0.12); }
       { const by = match.players[e.by]; const n = nearby(e.x, e.y); if (e.lob) sound.lob(by.role, n, e.speed); else if (atGoal(match.ball, attackDir(match, by.team)) || (match.active === e.by && match.ball.to === undefined && hard > 0.3)) sound.shot(e.speed); else sound.pass(by.role, n, e.speed); }
       if (keeping(match, match.players[e.by])) thrown[e.by] = 0.38;
-      // The person's own is a shot when the button was SHOOT, the others' when it goes at the goal. Not a pass, not a lob, and not a ball struck as it comes: that one never was in his hand.
-      else if (!e.lob && !e.once && match.ball.to === undefined && (match.active === e.by ? winder === e.by : atGoal(match.ball, attackDir(match, match.players[e.by].team)))) { shooting[e.by] = OVERHAND.time; armOf[e.by] = carry.side; if (carry.by === e.by) { carry.late = OVERHAND.hold; carry.from = e.by; } }
+      // The person's own is a shot when the button was SHOOT, the others' when it goes at the goal. Not a ball struck as it comes: that one never was in his hand.
+      else if (!e.once) { kindOf[e.by] = e.lob ? 'lob' : match.ball.to === undefined && (match.active === e.by ? shooter === e.by : atGoal(match.ball, attackDir(match, match.players[e.by].team))) ? 'shot' : 'pass'; throwing[e.by] = THROW.time; armOf[e.by] = carry.side; if (carry.by === e.by) { carry.late = THROW.hold; carry.from = e.by; } }
       break;
     }
     case 'call': if (e.by === match.active) controls.rumble(0.1, 0.4, 60); break;
@@ -338,11 +338,12 @@ function onEvent(e: GameEvent): void {
   }
 }
 
-/** Who was winding up a shot before this tick: the rules forget it as the ball leaves. */
-let winder = -1;
-const winding = (i: number) => i >= 0 && match.ball.owner === i && match.players[i].strikeHeld > 0 && match.players[i].mode === 'free' && !keeping(match, match.players[i]);
+/** Who had asked for a shot before this tick, ball in hand or on its way: the rules forget it as the ball leaves. */
+let shooter = -1;
+/** The throw he is winding up. The pass becomes a lob when it is held, and the arm goes from below to over the head. */
+const winding = (i: number): Throw | undefined => { const p = match.players[i]; return !p || match.ball.owner !== i || p.mode !== 'free' || keeping(match, p) ? undefined : p.strikeHeld > 0 ? 'shot' : p.fireHeld >= LOB.from ? 'lob' : p.fireHeld > 0 ? 'pass' : undefined; };
 function tick(): void {
-  winder = winding(match.active) ? match.active : -1;
+  { const p = match.players[match.active]; shooter = p && (winding(p.id) === 'shot' || (p.buffer > 0 && p.first === 'shot')) ? p.id : -1; }
   const raw = controls.read(), input = view === 'classic' ? turned(raw) : raw, pressed = input.curve && !switchHeld; switchHeld = input.curve;
   const was = match.phase; prev = now; const orders = school ? (school.play(input, pressed, tuning), []) : play(match, demo ? undefined : input, pressed, tuning); if (watching && was !== 'over') { watching.by.see(orders); if (match.phase === 'over') record(); } now = snap(); if (was !== 'over') count(told, match); if (season && demo && was !== 'over') follow(log, match); if (season && !demo) { follow(log, match); if (match.phase === 'over' && !season.mine) { enter(season, log, true); keepSeason(); } }
   // Kickoff teleports everyone: do not interpolate across it.
@@ -362,7 +363,7 @@ const crowded = (hero: { x: number; z: number }, q: { x: number; z: number }, st
 /** Last man on the ball: with nobody at the controls, the display and the camera stay with the play. */
 let lastOn = 0;
 /** How the ball is carried, for the eye only: in the rules it stays in front of him. `side` is the arm, `at` its place on the way there, `slack` what is left of the last hold. */
-const carry = { fend: undefined as number | undefined, by: -1, side: 1, at: 1, hold: 0, wait: 0, /** 0 under the arm, 1 in the raised hand. */ grip: 0, /** Seconds a shot still shows in the hand of `from`. */ late: 0, from: -1, off: new THREE.Vector3(), slack: new THREE.Vector3() }, truth = new THREE.Vector3(), under = new THREE.Vector3(), inHand = new THREE.Vector3();
+const carry = { fend: undefined as number | undefined, by: -1, side: 1, at: 1, hold: 0, wait: 0, /** 0 under the arm, 1 in the raised hand. */ grip: 0, /** Seconds the ball still shows in the hand of `from`. */ late: 0, from: -1, off: new THREE.Vector3(), slack: new THREE.Vector3() }, truth = new THREE.Vector3(), under = new THREE.Vector3(), inHand = new THREE.Vector3();
 /** Metres: the free arm comes up inside `near`, and goes down again outside `far`. */
 const FEND = { near: 3.5, far: 4.5, widest: 1.1 };
 /** The arm away from the nearest opponent; 0 when both hands are needed. */
@@ -385,9 +386,9 @@ function draw(dt: number, a: number, pace = 1): void {
     if (p.out) return;
     const f = figures[i], q = prev.p[i], r = now.p[i];
     f.root.position.set(q.x + (r.x - q.x) * a, q.lift + (r.lift - q.lift) * a, q.y + (r.y - q.y) * a);
-    const l = p.mode === 'down' ? undefined : linkOf(match, i); hurled[i] = Math.max(0, hurled[i] - fdt); reach[i] = Math.max(0, reach[i] - fdt); thrown[i] = Math.max(0, thrown[i] - fdt); shooting[i] = Math.max(0, shooting[i] - fdt); const cock = winding(i);
+    const l = p.mode === 'down' ? undefined : linkOf(match, i); hurled[i] = Math.max(0, hurled[i] - fdt); reach[i] = Math.max(0, reach[i] - fdt); thrown[i] = Math.max(0, thrown[i] - fdt); throwing[i] = Math.max(0, throwing[i] - fdt); const cock = winding(i);
     if (p.mode === 'slide' && Math.random() < fdt * 50) debris.burst(p.x - p.fx * 0.3, 0.08, p.y - p.fy * 0.3, 3, 2.5, COLORS.amber, 0.07, p.vx * 0.25, p.vy * 0.25);
-    const stance: Pose | undefined = p.mode === 'air' ? 'air' : hurled[i] > 0 && p.mode !== 'down' ? 'hurl' : l?.kind === TRAP ? 'wall' : l?.kind === SLINGSHOT && l.at === i && !l.step ? 'grip' : p.mode === 'free' && thrown[i] > 0 ? 'throw' : cock ? 'cock' : p.mode === 'free' && shooting[i] > 0 && match.ball.owner !== i ? 'overhand' : p.mode === 'free' && reach[i] > 0 ? 'punch' : undefined;
+    const stance: Pose | undefined = p.mode === 'air' ? 'air' : hurled[i] > 0 && p.mode !== 'down' ? 'hurl' : l?.kind === TRAP ? 'wall' : l?.kind === SLINGSHOT && l.at === i && !l.step ? 'grip' : p.mode === 'free' && thrown[i] > 0 ? 'throw' : cock ? 'cock' : p.mode === 'free' && throwing[i] > 0 && match.ball.owner !== i ? 'release' : p.mode === 'free' && reach[i] > 0 ? 'punch' : undefined;
     const smother = keeping(match, p) && (p.mode === 'slide' || (p.mode === 'recover' && match.ball.owner === i));
     const gone = since >= 0 && i === match.hurt; if (gone && since > GRAB) { f.root.position.y = lifted(since); f.root.rotation.z = Math.sin((since - GRAB) * 3.2) * 0.09 * Math.exp(-(since - GRAB) * 0.4); }
     const want = Math.atan2(p.fx, p.fy), d = Math.atan2(Math.sin(want - f.root.rotation.y), Math.cos(want - f.root.rotation.y));
@@ -397,7 +398,7 @@ function draw(dt: number, a: number, pace = 1): void {
     const goalie = keeping(match, p) && match.ball.owner !== i && match.phase === 'play', bear = Math.atan2(match.ball.x - p.x, match.ball.y - p.y) - f.root.rotation.y;
     // In the rules a dive goes along y; here that is left or right of the way the keeper faces.
     const tuck = match.ball.owner === i && pose === 'run' ? arm : 0; if (tuck) tucked = true;
-    f.update(fdt, { pose, vx: still ? 0 : p.vx, vz: still ? 0 : p.vy, carrying: match.ball.owner === i, tuck, arm: cock ? carry.side : armOf[i], wind: cock ? powerOf(p.strikeHeld) : 0, above: tilt, fend: carry.fend, left: smother ? 30 : p.timer, side: smother ? 1 : p.side * (Math.sin(f.root.rotation.y) > 0 ? -1 : 1), reach: smother ? 0 : p.reach, hug: keeping(match, p), set: goalie ? THREE.MathUtils.clamp((17 - Math.hypot(match.ball.x - p.x, match.ball.y - p.y)) / 8, 0, 1) : 0, act, tired: match.phase === 'over' ? 0 : match.phase === 'goal' && p.team === beaten ? 0.85 : THREE.MathUtils.clamp(1.3 - p.energy / ENERGY.low, 0, 1) * +(p.energy < ENERGY.low), gaze: goalie ? Math.atan2(Math.sin(bear), Math.cos(bear)) : undefined });
+    f.update(fdt, { pose, vx: still ? 0 : p.vx, vz: still ? 0 : p.vy, carrying: match.ball.owner === i, tuck, kind: cock ?? kindOf[i], arm: cock ? carry.side : armOf[i], wind: cock === 'shot' ? powerOf(p.strikeHeld) : cock === 'lob' ? loftOf(p.fireHeld) : cock ? p.fireHeld / LOB.from : 0, above: tilt, fend: carry.fend, left: smother ? 30 : p.timer, side: smother ? 1 : p.side * (Math.sin(f.root.rotation.y) > 0 ? -1 : 1), reach: smother ? 0 : p.reach, hug: keeping(match, p), set: goalie ? THREE.MathUtils.clamp((17 - Math.hypot(match.ball.x - p.x, match.ball.y - p.y)) / 8, 0, 1) : 0, act, tired: match.phase === 'over' ? 0 : match.phase === 'goal' && p.team === beaten ? 0.85 : THREE.MathUtils.clamp(1.3 - p.energy / ENERGY.low, 0, 1) * +(p.energy < ENERGY.low), gaze: goalie ? Math.atan2(Math.sin(bear), Math.cos(bear)) : undefined });
     if (gone) { f.root.updateMatrixWorld(true); f.bones.chest.getWorldPosition(harness); if (since < GRAB) harness.y = 0.9; else harness.y += 0.35; gantry.update(since, r.x, r.y, harness); }
     if (p.energy < ENERGY.low && (smoulder[i] -= fdt) <= 0) { smoulder[i] = 0.07 + 0.16 * (p.energy / ENERGY.low) + Math.random() * 0.04; stage.smoke(f.root.position.x + (Math.random() - 0.5) * 0.25, f.root.position.y + (p.mode === 'down' && !gone ? 0.6 : 1.8), f.root.position.z + (Math.random() - 0.5) * 0.25); }
     trails.follow(i, f.root.position.x, f.root.position.z, match.phase === 'play' && p.mode === 'free' && dashOf(match, p) > 1 ? dashing[i] : 0, SIDES[p.team], fdt);
@@ -419,9 +420,9 @@ function draw(dt: number, a: number, pace = 1): void {
   if (force) { document.body.style.setProperty('--wind', `${Math.round(force.fill * 100)}%`); bar.dataset.kind = force.kind; bar.dataset.full = String(force.fill === 1); bar.dataset.shutter = force.shutter ?? ''; }
   truth.lerpVectors(prev.b, now.b, a); truth.y += BALL_R;
   if (carry.by !== match.ball.owner) { carry.by = match.ball.owner; carry.slack.copy(carry.off); carry.hold = 0; carry.at = carry.side; }
-  const held = !!owner && winding(owner.id); if (owner) carry.late = 0; carry.grip += (+held - carry.grip) * (1 - Math.exp(-fdt * 16)); if (held) tucked = true;
-  carry.hold += (+tucked - carry.hold) * (1 - Math.exp(-fdt * (tucked ? 12 : 26))); carry.at += (carry.side - carry.at) * (1 - Math.exp(-fdt * 11)); { const flat = Math.exp(-fdt * OVERHAND.catch); carry.slack.x *= flat; carry.slack.z *= flat; carry.slack.y *= Math.exp(-fdt * (shooting[carry.from] > 0 && !owner ? OVERHAND.sink : OVERHAND.catch)); }
-  // The shot has left in the rules; the eye still sees the arm whip it.
+  const held = !!owner && !!winding(owner.id); if (owner) carry.late = 0; carry.grip += (+held - carry.grip) * (1 - Math.exp(-fdt * 16)); if (held) tucked = true;
+  carry.hold += (+tucked - carry.hold) * (1 - Math.exp(-fdt * (tucked ? 12 : 26))); carry.at += (carry.side - carry.at) * (1 - Math.exp(-fdt * 11)); { const flat = Math.exp(-fdt * THROW.catch); carry.slack.x *= flat; carry.slack.z *= flat; carry.slack.y *= Math.exp(-fdt * (throwing[carry.from] > 0 && !owner ? THROW.sink[kindOf[carry.from]] : THROW.catch)); }
+  // The ball has left in the rules; the eye still sees the arm whip it.
   if (carry.late > 0) { carry.late -= fdt; carry.slack.copy(figures[carry.from].palm(armOf[carry.from], under)).sub(truth); }
   carry.off.copy(carry.slack); if (owner) { figures[owner.id].cradle(carry.at, under, tilt); if (carry.grip > 0.01) under.lerp(figures[owner.id].palm(carry.side, inHand), carry.grip); carry.off.addScaledVector(under.sub(truth), carry.hold); }
   // The goal is scored: the ball has nothing more to say until the next kickoff.
