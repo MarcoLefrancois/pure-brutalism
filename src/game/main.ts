@@ -8,7 +8,7 @@ import './locker.css'; import './season.css'; import './evening.css'; import './
 import './inspection.css';
 import './news.css';
 import './walkin.css';
-import { flip, layersOf, Music, songOf } from './music';
+import { flip, layersOf, Music, songOf, walkOf } from './music';
 import { KEPT as HEARD_NOW, TRYING, trying, type Trying } from './kept';
 import { atGoal } from './throwing';
 import { WALK, WALK_LASTS, arrow, beatAt, billing, headline, placeOf, recordOf, shotAt, stanceOf, type Words } from './walkin';
@@ -32,6 +32,7 @@ import { Controls, type Setup } from './controls';
 import { defaults, honestBinds, honestPlay, namesOf, type Act } from './bindings';
 import { Keys } from './keys';
 import { Lag } from './lag';
+import { HAND, TV } from './device';
 import { handScales, Pace, SCALES } from './pace';
 import { Figure, type Pose } from './figure';
 import { moveOf, Moves, roar, saidIn, upset, wallward, type Said } from './moves';
@@ -81,7 +82,7 @@ import { Lesson } from './lesson';
 import { Watcher } from '../core/watch-log';
 import { NEWEST, PLAYABLE } from '../core/invited';
 import { Dash } from './dash';
-import { COLORS, GUESTS, HAND, KITS, PLAIN, Stage, type Quality } from './stage';
+import { COLORS, GUESTS, KITS, PLAIN, Stage, type Quality } from './stage';
 import { KEPT, honestCalls, hooded, verdict, type Call, type Hood } from './blind';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -95,7 +96,7 @@ let season: Season | undefined, log: Sheet = sheet();
 let tuning: Tuning = { ...defaultTuning };
 const feel = { shake: 1, volume: 0.8, weight: 1, metal: 1 };
 let view: 'broadcast' | 'classic' = 'classic', tilt = 1, closeUp = 0, scorer = -1, /** Who struck the last ball as it came. */ firstTime = -1, act: Celebration = 'fist', party = 0, /** Every goal of the match, for the end of it. */ scored: Scored[] = [], /** Whose scene the win is, and how long ago the whistle was, in seconds of the screen. */ champ = -1, won = 0, spot: { x: number; z: number } | undefined;
-let quality: Quality = 'high', paused = false, switchHeld = false, demo = new URLSearchParams(location.search).has('demo'), trauma = 0, zoom = 1;
+let quality: Quality = TV ? 'low' : 'high', paused = false, switchHeld = false, demo = new URLSearchParams(location.search).has('demo'), trauma = 0, zoom = 1;
 let lastSecond = 0, beaten = -1;
 const kick = new THREE.Vector2(), focus = new THREE.Vector3();
 
@@ -173,7 +174,7 @@ const gather = () => {
 let arrival = 0; /** What the announcer opens with, on an evening that counts: the teams walk in one after the other. */ let grand: Words | undefined;
 /** The hammer of the Anvil Dome falls on every tenth second. */
 const BEAT = 10;
-const host = () => { const [a, b] = drill >= 0 || secret ? ['BOILERMEN' as House] : season && !over(season) ? today(season)[0].map((c) => CLUBS[c].short as House) : [houseOf(PLAYABLE[pair[0]].short).club]; stage.host(a, season && isFinal(season) ? b : undefined); sound.place(a); };
+let hall: string = 'BOILERMEN'; const host = () => { const [a, b] = drill >= 0 || secret ? ['BOILERMEN' as House] : season && !over(season) ? today(season)[0].map((c) => CLUBS[c].short as House) : [houseOf(PLAYABLE[pair[0]].short).club]; stage.host(a, season && isFinal(season) ? b : undefined); sound.place(a); hall = a; };
 gather(); match.players.forEach((p) => figures.push(cast.get(keyOf(p))!));
 
 /** Puts the right body in each place after a substitution or a new match. */
@@ -605,7 +606,7 @@ const BEHIND = 32, listed = () => (screens.staged ? screens.now !== 'rival' : pa
 function frame(t: number): void {
   requestAnimationFrame(frame); pacer.beat(t - shown0); shown0 = t;
   // A list answers at every refresh, image or not: a press between two images would be lost.
-  music.pause(paused); if (screens.now === 'match') { music.mix(layersOf(match, tuning.goalPoints)); music.follow(match.phase); } menuPad(t); if (stage.busy || (listed() && t - last < BEHIND)) return;
+  music.pause(paused); if (screens.now === 'match') { music.walk(arrival, paused || changes.on || stage.lost); music.mix(layersOf(match, tuning.goalPoints)); music.follow(match.phase); } menuPad(t); if (stage.busy || (listed() && t - last < BEHIND)) return;
   const ms = last ? t - last : 16.7, dt = Math.min(ms / 1000, 0.1); last = t;
   if (meter.frame(t, ms)) $('fps').textContent = `${meter.fps} fps · worst ${meter.worstMs} ms`;
   $('lost').hidden = !stage.lost;
@@ -715,14 +716,14 @@ function open(to: Screen, watch = false, lessonAt = -1): void {
   // The giant board behind him is only written while a match is drawn: it would still name the clubs of the last one.
   if (to === 'rival') { board(); faced = performance.now(); screens.face = match.players.findIndex((p) => p.team === 1 && p.number === match.grudge?.number); sound.land(1.6, 1); }
   if (to === 'match' && match.mood) { const { breath, risk, team = 0 } = match.mood; if (breath > 1) { stage.crowd.excite(2.2); sound.packed(); } if (risk) say('RIVALRY NIGHT', breath > 1 ? `The crowd carries ${match.squads[team].short}` : 'Men break more easily'); else say('FULL HOUSE', `The crowd carries ${match.squads[team].short}`, team); }
-  if (to !== 'match') { unhail(); sparks.clear(); contact.begin(); contact.end(); ball.visible = true; } screens.go(to); sound.doors(to === 'match'); music.play(to === 'title' ? 'title' : to === 'match' ? anthem() : undefined); document.body.classList.toggle('demo', demo); controls.drop(); seat(); if (to === 'season') { if (inside) desk.dress(locker!, pair[1] as Club); else if (season) desk.show(season); else if (shelf.read()) desk.lost(); else desk.choose(); } if (to === 'tale') tale.show(feud(season!)!); if (to === 'title') { stageTitle(); menu.arm(); void news.check(); } if (to === 'lineup') versus.show(pair, watch); if (to === 'log') book.show();
+  if (to !== 'match') { unhail(); sparks.clear(); contact.begin(); contact.end(); ball.visible = true; } screens.go(to); sound.doors(to === 'match'); music.play(to === 'title' ? 'title' : to === 'match' ? anthem() : undefined, 1, arrival > 0 ? walkOf(hall, !!match.golden) : undefined); if (to !== 'match') music.stock(); document.body.classList.toggle('demo', demo); controls.drop(); seat(); if (to === 'season') { if (inside) desk.dress(locker!, pair[1] as Club); else if (season) desk.show(season); else if (shelf.read()) desk.lost(); else desk.choose(); } if (to === 'tale') tale.show(feud(season!)!); if (to === 'title') { stageTitle(); menu.arm(); void news.check(); } if (to === 'lineup') versus.show(pair, watch); if (to === 'log') book.show();
 }
 /** How fast the match is fed. The rules see the same ticks at every speed, so nothing in the balance moves; only the time to read and react does. */
 const SPEEDS = [{ name: 'Slow', rate: 0.8 }, { name: 'Medium', rate: 0.9 }, { name: 'Fast', rate: 1 }] as const;
 /** Kept between visits. A blocked or damaged store falls back to the defaults. */
 paintClubs(document.documentElement); paintCrests(document.documentElement);
-const saved = { /** One bit per drill done. */ drills: 0, /** Blind tests: what it was, what was said. Counted afresh since the clubs have figures (it was `calls`). */ named: [] as Call[], /** The clubs of KICK OFF: what is looked at in WATCH is not kept. */ pair: [0, NEWEST] as Pair, matches: 0, level: 0, speed: 1, volume: 0.8, music: 0.6, /** The last level that was not silence. */ loud: 0.6, shake: 1, view: 'classic' as 'broadcast' | 'classic', quality: 'high' as Quality, slow: !matchMedia('(prefers-reduced-motion: reduce)').matches };
-try { const o = JSON.parse(localStorage.getItem('pure-brutalism') ?? '{}'); if (o.matches > 0) saved.matches = o.matches; if (Number.isInteger(o.drills)) saved.drills = o.drills & ((1 << (DRILLS.length - 1)) - 1); saved.named = honestCalls(o.named); if (LEVELS[o.level]) saved.level = o.level; saved.pair = honestPair(o.pair); pair = opening(saved.pair[0], false); if (SPEEDS[o.speed]) saved.speed = o.speed; if (o.volume >= 0 && o.volume <= 1) saved.volume = o.volume; if (o.music >= 0 && o.music <= 1) saved.music = o.music; if (o.loud > 0 && o.loud <= 1) saved.loud = o.loud; if (o.shake >= 0 && o.shake <= 1.5) saved.shake = o.shake; if (o.view === 'classic') saved.view = 'classic'; if (o.quality === 'low') saved.quality = 'low'; if (typeof o.slow === 'boolean') saved.slow = o.slow; setup.play = honestPlay(o.play); setup.binds = honestBinds(o.binds); } catch { /* defaults */ }
+const saved = { /** One bit per drill done. */ drills: 0, /** Blind tests: what it was, what was said. Counted afresh since the clubs have figures (it was `calls`). */ named: [] as Call[], /** The clubs of KICK OFF: what is looked at in WATCH is not kept. */ pair: [0, NEWEST] as Pair, matches: 0, level: 0, speed: 1, volume: 0.8, music: 0.6, /** The last level that was not silence. */ loud: 0.6, shake: 1, view: 'classic' as 'broadcast' | 'classic', quality: (TV ? 'low' : 'high') as Quality, /** The quality was chosen by hand: a television only draws in high when asked to. */ picked: false, slow: !matchMedia('(prefers-reduced-motion: reduce)').matches };
+try { const o = JSON.parse(localStorage.getItem('pure-brutalism') ?? '{}'); if (o.matches > 0) saved.matches = o.matches; if (Number.isInteger(o.drills)) saved.drills = o.drills & ((1 << (DRILLS.length - 1)) - 1); saved.named = honestCalls(o.named); if (LEVELS[o.level]) saved.level = o.level; saved.pair = honestPair(o.pair); pair = opening(saved.pair[0], false); if (SPEEDS[o.speed]) saved.speed = o.speed; if (o.volume >= 0 && o.volume <= 1) saved.volume = o.volume; if (o.music >= 0 && o.music <= 1) saved.music = o.music; if (o.loud > 0 && o.loud <= 1) saved.loud = o.loud; if (o.shake >= 0 && o.shake <= 1.5) saved.shake = o.shake; if (o.view === 'classic') saved.view = 'classic'; saved.picked = o.picked === true; if (o.quality === 'low' || (o.quality === 'high' && (!TV || saved.picked))) saved.quality = o.quality; if (typeof o.slow === 'boolean') saved.slow = o.slow; setup.play = honestPlay(o.play); setup.binds = honestBinds(o.binds); } catch { /* defaults */ }
 const keep = () => { try { localStorage.setItem('pure-brutalism', JSON.stringify({ ...saved, play: setup.play, binds: JSON.stringify(setup.binds) === JSON.stringify(defaults()) ? undefined : setup.binds })); } catch { /* private window */ } };
 const setQuality = (q: Quality) => { quality = q; stage.setQuality(q); $('quality').textContent = `Quality: ${q === 'high' ? 'high' : 'low'}`; };
 feel.volume = saved.volume; sound.setVolume(saved.volume); music.setVolume(saved.music); feel.shake = saved.shake; view = saved.view; impact.enabled = saved.slow; if (saved.quality !== quality) setQuality(saved.quality);
@@ -741,7 +742,7 @@ const settings: Setting[] = [
   { name: 'Screen shake', value: () => SHAKES.find(([v]) => v === saved.shake)?.[1] ?? 'Full', change: (d) => { saved.shake = SHAKES[cycle(Math.max(0, SHAKES.findIndex(([v]) => v === saved.shake)), d, 3)][0]; feel.shake = saved.shake; keep(); } },
   { name: 'Camera', value: () => (saved.view === 'classic' ? 'Classic' : 'Broadcast'), change: () => { view = saved.view = saved.view === 'classic' ? 'broadcast' : 'classic'; keep(); } },
   { name: 'Impact Cam', value: () => (saved.slow ? 'On' : 'Off'), change: () => { impact.enabled = saved.slow = !saved.slow; keep(); } },
-  { name: 'Graphics', value: () => (quality === 'high' ? 'High' : 'Low'), change: () => { chosen = true; saved.quality = quality === 'high' ? 'low' : 'high'; setQuality(saved.quality); keep(); } },
+  { name: 'Graphics', value: () => (quality === 'high' ? 'High' : 'Low'), change: () => { chosen = saved.picked = true; saved.quality = quality === 'high' ? 'low' : 'high'; setQuality(saved.quality); keep(); } },
 ];
 writeRules($('rules'));
 const news = new News($('news'), $('new'), $('older'), $('newer'), () => localStorage);

@@ -1,5 +1,6 @@
 """Icons of the packaged game, cut from the title picture. Run from the root: python tools/icon/make.py (needs Pillow)."""
-from PIL import Image
+import os
+from PIL import Image, ImageDraw
 
 AMBER = (255, 174, 0, 255)
 man = Image.open('public/title.webp').convert('RGBA')
@@ -16,3 +17,16 @@ head.save('desktop/icon.png')
 head.save('desktop/icon.ico', sizes=[(n, n) for n in (16, 24, 32, 48, 64, 128, 256)])
 # Android cuts its own shape and only promises the middle two thirds.
 cut(462, -260, 1120, 432, (0, 0, 0, 0)).save('android/app/src/main/res/mipmap-xxxhdpi/ic_man.webp', quality=90)
+
+# The banner Google TV shows in its row of apps, in place of the icon: 320 x 180 (xhdpi), with the name readable on it.
+banner = Image.new('RGBA', (1280, 720), AMBER)
+whole = man.resize((1480, round(1480 * man.height / man.width)), Image.LANCZOS)
+banner.alpha_composite(whole.crop((0, 0, 1480 - 480, 700)), (280, 20))
+pen = ImageDraw.Draw(banner)
+pen.polygon([(0, 0), (800, 0), (640, 720), (0, 720)], fill=AMBER)
+pen.line([(800, -10), (640, 730)], fill=(0, 0, 0, 255), width=20)
+name = Image.open('public/name.webp').convert('RGBA')
+name = name.resize((600, round(600 * name.height / name.width)), Image.LANCZOS)
+banner.alpha_composite(name, (36, (720 - name.height) // 2))
+os.makedirs('android/app/src/main/res/drawable-xhdpi', exist_ok=True)
+banner.convert('RGB').resize((320, 180), Image.LANCZOS).save('android/app/src/main/res/drawable-xhdpi/banner.png', optimize=True)

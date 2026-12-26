@@ -44,6 +44,15 @@ Published in 0.6.46, at Marco's word, without the iPhone 11 trial.
 - **iPhone 11**: tried by Marco after the publication ("The music plays well on the iPhone 11"). Memory and images a second are not measured; nothing calls for mono so far.
 - **Not done**: the offline renderings listed under Proof for R6, R7 and R12.
 
+## The walk-in songs, 2026-12-26
+Asked by Marco the same day ("Code both", in a copy apart, not published). Branch `walk-in-song`.
+
+- **What plays**: *No Whistle* in every hall, *The Iron Boiler* in New Sheffield, on an ordinary evening (2.6 s) and on a Rivalry Night (9.2 s). The great blow falls on the kick-off, with every layer of the song of the match. The final has nothing new: it waits for a passage of *The Cascade*.
+- **The picture leads** (`Music.walk`): at each image the game says how many seconds are left. The song is put right only when it is more than 0.25 s away, stops in a pause and jumps ahead when a key cuts the walk-in short. It starts once the picture flows: the first image of a match freezes for about half a second on a Pixel 10, and a song started before it would stammer.
+- **Files**: 0.5 s of lead, 9.2 s, the blow, and what rings after it, already faded (0.6 s for *No Whistle*, a clean cut; 2 s for *The Iron Boiler*). Fetched ahead and kept packed; a missing or late file gives the match its music at once, as before.
+- **Weight**: all the music together is 2.99 MB, for a limit of 3 (R13). Another song means a lighter format or a higher limit.
+- **Not judged yet**: the level (about 4 dB above the song of the match) against the crowd, the boots and the opening siren; the two phones.
+
 ## Risks
 - **Riskiest step**: slice 1, because of the phones. An audible turn or a stuttering image would show there before the rest is built. The image already froze at each touch on Android before 0.6.31, and the iPhone 11 was still to be judged. Both phones have since been tried, and the music plays well on them.
 - **The format**: AAC (`.m4a`) proposed, lighter than MP3 for the same quality. If it fails on one of the devices, every file goes to MP3, with no other change.

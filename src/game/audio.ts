@@ -1,3 +1,4 @@
+import { Pack, RATE } from './made';
 import type { Save } from '../core/match';
 import type { Role } from '../core/squads';
 import { forceOf, throwOf, USUAL } from './throwing';
@@ -59,7 +60,7 @@ export class Sound {
   unlock(): void { if (this.ctx?.state === 'suspended') void this.ctx.resume(); }
 
   /** Built at load time: doing it on the first key press caused a visible hitch. */
-  prepare(into?: BaseAudioContext): void {
+  prepare(into?: BaseAudioContext, ahead?: string): void {
     const c = (this.ctx = (into ?? new AudioContext({ latencyHint: 'interactive' })) as AudioContext);
     const comp = c.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 6; comp.attack.value = 0.002; comp.release.value = 0.12;
     this.master = c.createGain(); this.master.gain.value = this.volume; 
@@ -79,7 +80,18 @@ export class Sound {
     this.under = c.createBiquadFilter(); this.bed = c.createGain(); this.bed.gain.value = 0; crowd.connect(this.under).connect(this.bed).connect(this.stand);
     this.loaded = this.load(c, lp);
     if (into) { this.furnish('BOILERMEN', hall(c.sampleRate)); this.shower('SHINKURO', rain(c.sampleRate)); this.shower('AETHERIS', hum(c.sampleRate)); this.shower('CINDERFALL', blast(c.sampleRate)); this.shower('DUSTHAVEN', buzz(c.sampleRate)); }
-    else { const w = new Worker(new URL('./foundry.worker.ts', import.meta.url), { type: 'module' }); w.onmessage = (e: MessageEvent<{ key: string; waves: Float32Array[] }>) => { if (e.data.key.startsWith('hall ')) this.furnish(e.data.key.slice(5), e.data.waves); else if (e.data.key === 'rain') this.shower('SHINKURO', e.data.waves[0]); else if (e.data.key === 'hum') this.shower('AETHERIS', e.data.waves[0]); else if (e.data.key === 'blast') this.shower('CINDERFALL', e.data.waves[0]); else if (e.data.key === 'buzz') this.shower('DUSTHAVEN', e.data.waves[0]); else this.waves.set(e.data.key, e.data.waves); }; w.postMessage(c.sampleRate); }
+    else if (ahead) this.loaded = Promise.all([this.loaded, this.unpack(ahead).catch(() => this.forge())]).then(() => undefined);
+    else this.forge();
+  }
+  /** Makes every sound away from the frame loop. */
+  private forge(): void { const c = this.ctx!; const w = new Worker(new URL('./foundry.worker.ts', import.meta.url), { type: 'module' }); w.onmessage = (e: MessageEvent<{ key: string; waves: Float32Array[] }>) => { if (e.data.key.startsWith('hall ')) this.furnish(e.data.key.slice(5), e.data.waves); else if (e.data.key === 'rain') this.shower('SHINKURO', e.data.waves[0]); else if (e.data.key === 'hum') this.shower('AETHERIS', e.data.waves[0]); else if (e.data.key === 'blast') this.shower('CINDERFALL', e.data.waves[0]); else if (e.data.key === 'buzz') this.shower('DUSTHAVEN', e.data.waves[0]); else this.waves.set(e.data.key, e.data.waves); }; w.postMessage(c.sampleRate); }
+  private pack?: Pack;
+  /** The sounds made ahead (`made.ts`): nothing is left to compute during a match. */
+  private async unpack(file: string): Promise<void> {
+    const r = await fetch(`${import.meta.env.BASE_URL}${file}`); if (!r.ok || this.ctx!.sampleRate !== RATE) throw new Error('no sounds made ahead'); const p = new Pack(await r.arrayBuffer());
+    for (const n of p.names) if (n.startsWith('hall ')) this.furnish(n.slice(5), p.take(n)!);
+    for (const [n, of] of [['rain', 'SHINKURO'], ['hum', 'AETHERIS'], ['blast', 'CINDERFALL'], ['buzz', 'DUSTHAVEN']] as const) this.shower(of, p.take(n)![0]);
+    this.pack = p;
   }
   /** Settles once the files are in, or known to be missing. The game does not wait for it. */
   loaded: Promise<void> = Promise.resolve();
@@ -121,7 +133,7 @@ export class Sound {
 
   private casting(name: Cast, take: number): AudioBuffer {
     const c = this.ctx!, key = name + take; let b = this.buffers.get(key);
-    if (!b) { const d = this.waves.get(key)?.[0] ?? cast(name, take, c.sampleRate); this.waves.delete(key); b = c.createBuffer(1, d.length, c.sampleRate); b.copyToChannel(d as Float32Array<ArrayBuffer>, 0); this.buffers.set(key, b); } return b;
+    if (!b) { const d = this.waves.get(key)?.[0] ?? this.pack?.take(key)?.[0] ?? cast(name, take, c.sampleRate); this.waves.delete(key); b = c.createBuffer(1, d.length, c.sampleRate); b.copyToChannel(d as Float32Array<ArrayBuffer>, 0); this.buffers.set(key, b); } return b;
   }
   /** Off, the game plays only what it made itself: the listening page lets one hear both. */
   borrow = true;

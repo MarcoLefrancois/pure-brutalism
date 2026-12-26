@@ -6,6 +6,11 @@ What a player can notice, the newest version first. The game reads this file: WH
 - Five lines at most per version, 110 characters at most per line, so that a version fits on a phone.
 - Versions up to 0.4.5 were numbered afterwards, on 2026-12-23: several publications of the same hours share one.
 
+## 0.6.55 · 2026-12-26 · Walk-In
+- The teams walk in on a song, and its great blow falls on the kick-off. New Sheffield has a song of its own.
+- The Android app shows among the apps of a television, and draws a lighter arena there.
+- For a television still too slow, a flat match in 8 or 16 bits: PURE BRUTALISM TV, on the releases page.
+
 ## 0.6.54 · 2026-12-26 · Star Turns
 - Mercer and Morozov have a celebration of their own, at every goal they score.
 - Win a match and the camera goes to the star of the winners. Any key skips it after a second.
