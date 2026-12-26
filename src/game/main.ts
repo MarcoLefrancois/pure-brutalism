@@ -16,7 +16,7 @@ import { News } from './news';
 import { lettered } from './lettering';
 import { APPS, heroOf, inApp, pickClub, pickTheme, seasonTag, type Theme } from './home';
 import { writeRules } from './rules';
-import { EMPTY, keeping, unkept as deserted, raging, pressure, dashOf, ARENA, shotOf, bending, onceFor, powerOf, LOB, loftOf, STRIKE, NO_INPUT, synergy, INJURY_TICKS, BREAKER, ENERGY, breathOf, KINDS, OVERLOAD, SPOTS, charged, SHUTTERS, heldBy, multiplier, shutterLift, shutterWarns, BALL_R, TICK, attackDir, createMatch, faceOff, dueling, momentOf, DROP, type GameEvent, type Match, GOAL_TICKS, rivalOf } from '../core/match';
+import { giveOrder, type Order, EMPTY, keeping, unkept as deserted, raging, pressure, dashOf, ARENA, shotOf, bending, onceFor, powerOf, LOB, loftOf, STRIKE, NO_INPUT, synergy, INJURY_TICKS, BREAKER, ENERGY, breathOf, KINDS, OVERLOAD, SPOTS, charged, SHUTTERS, heldBy, multiplier, shutterLift, shutterWarns, BALL_R, TICK, attackDir, createMatch, faceOff, dueling, momentOf, DROP, type GameEvent, type Match, GOAL_TICKS, rivalOf } from '../core/match';
 import { play } from '../core/session';
 import { SIGNATURES, STRIKES, WHEEL, acclaimed, dark, type Celebration, type Signature } from './celebrate';
 import { VICTORY, gestureOf, litFor, victor, type Scored } from './acclaim';
@@ -30,6 +30,7 @@ import { defaultTuning, type Tuning } from '../core/tuning';
 import { Sound } from './audio';
 import { Controls, type Setup } from './controls';
 import { defaults, honestBinds, honestPlay, namesOf, type Act } from './bindings';
+import { codeOf, orderOf, ORDER_ACTS, ORDER_NAMES } from './orders';
 import { Keys } from './keys';
 import { Lag } from './lag';
 import { HAND, TV } from './device';
@@ -533,6 +534,8 @@ function draw(dt: number, a: number, pace = 1): void {
 }
 
 const feed = new Feed(), feedView = new FeedView($('feed'));
+/** The two orders: what I called for stays lit, and each carries its key. */
+const orders = [...document.querySelectorAll<HTMLButtonElement>('#orders button')];
 function notice(team: number, text: string, bad = false): void { feed.tell(team as 0 | 1, text, performance.now(), bad); }
 /** The keys, for the first ten seconds of play of the first matches. After that they are in CONTROLS. */
 const HINT = { matches: 3, lasts: 10 }; let hintLeft = 0;
@@ -554,6 +557,7 @@ function board(): void {
   for (const team of [0, 1] as const) if (match.gamble?.out[team]) effects.push({ key: `empty${team}`, team, text: 'EMPTY NET', sort: 'effect', left: Math.min(1, match.clock / EMPTY.for), tint: `#${SIDES[team].toString(16).padStart(6, '0')}` });
   (['bench-a', 'bench-b'] as const).forEach((id, team) => { const n = String(match.bench[team].length); if ($(id).dataset.n !== n) $(id).dataset.n = n; });
   const asked = String(match.swaps[0].length), call = String((!demo || led()) && calls(match)); if ($('bench-a').dataset.asked !== asked) $('bench-a').dataset.asked = asked; if (document.body.dataset.call !== call) document.body.dataset.call = call;
+  orders.forEach((b) => { const on = String(match.orders?.[0] === b.dataset.order); if (b.getAttribute('aria-pressed') !== on) b.setAttribute('aria-pressed', on); });
   feed.bench(call === 'true' && !touch.on, `${written('bench')} · Bench`, now); feedView.draw(feed.show(effects, now));
   // The club's own strength: lit while it works, fewer letters with every starter carried off.
   (['syn-a', 'syn-b'] as const).forEach((id, team) => { const hot = match.squads[team].synergy === 'Meltdown', on = raging(match, team as 0 | 1), name = $(team ? 'name-b' : 'name-a'), melt = hot ? (on ? 'on' : 'up') : undefined, at = hot ? `${Math.round(pressure(match, team as 0 | 1) * 100)}%` : ''; if (name.dataset.melt !== melt) { if (melt) name.dataset.melt = melt; else delete name.dataset.melt; } if (hot && name.dataset.at !== at) { name.dataset.at = at; name.style.setProperty('--melt', at); }
@@ -637,8 +641,12 @@ function frame(t: number): void {
 /** The first of the buttons for that, as it is written on what the person holds. */
 const written = (a: Act): string => { const pad = controls.device === 'pad'; return namesOf(setup.binds[pad ? 'pad' : 'keys'][a].slice(0, 1), keys.pad); };
 let holding = ''; const lag = new Lag();
+/** Shouted from the bench, on my match of the season and nowhere else. */
+function shout(o: Order | undefined): void { if (!o || !led() || paused || changes.on || arrival > 0 || match.phase === 'over') return; giveOrder(match, 0, o); sound.click(); notice(0, match.orders![0] ? ORDER_NAMES[o] : 'Orders off'); }
+orders.forEach((b) => { b.addEventListener('pointerdown', (e) => e.preventDefault()); b.addEventListener('mousedown', (e) => e.preventDefault()); b.onclick = () => shout(b.dataset.order as Order); });
 /** The bar of keys follows `hintLeft`, and what the person holds. */
-function hint(): void { const bench = led(), off = hintLeft <= 0 && !bench; if (!off) document.querySelectorAll<HTMLElement>('#hint [data-act]').forEach((k) => { const a = k.dataset.act!, pad = controls.device === 'pad'; k.textContent = a === 'move' ? (pad ? 'Left stick' : [...new Set((['up', 'left', 'down', 'right'] as const).map(written))].join(' ')) : a === 'pause' && !pad ? 'Esc' : written(a as Act); k.parentElement!.hidden = k.textContent === 'Not set' || (bench && !['bench', 'camera', 'pause'].includes(a)); }); $('hint').hidden = off; document.body.classList.toggle('keys', !off); }
+function hint(): void { const bench = led(), off = hintLeft <= 0 && !bench; if (!off) document.querySelectorAll<HTMLElement>('#hint [data-act]').forEach((k) => { const a = k.dataset.act!, pad = controls.device === 'pad'; k.textContent = a === 'move' ? (pad ? 'Left stick' : [...new Set((['up', 'left', 'down', 'right'] as const).map(written))].join(' ')) : a === 'pause' && !pad ? 'Esc' : written(a as Act); k.parentElement!.hidden = k.textContent === 'Not set' || (bench && !['bench', 'camera', 'pause'].includes(a)); }); orders.forEach((b) => { const pad = controls.device === 'pad', code = codeOf(setup.binds[pad ? 'pad' : 'keys'][ORDER_ACTS[b.dataset.order as Order]]), k = b.querySelector('kbd')!; k.textContent = code ? namesOf([code], keys.pad) : ''; k.hidden = !code; });
+  $('hint').hidden = off; document.body.classList.toggle('keys', !off); }
 
 /** His name stays over his head, and swells when he comes. Not over my own man, when he is the one who hunts. */
 function hunted(wide: boolean): void {
@@ -774,15 +782,15 @@ const desk = new Table({ cards: (l, at, against) => card.open(l, at, against), t
   save: () => { const name = fileName(season!); save(name, shelf.pack(season!)); return name; },
   open: (no) => pick((text) => { if (screens.now !== 'season' || !desk.filing) return; const s = shelf.take(text, season); if (typeof s === 'string') no(s); else resume(s); }), anew, dressed: () => open('lineup'), leave: () => open('title') });
 $('foe').parentElement!.addEventListener('pointerdown', stare);
-let padS = true, padA = true, padV = true, padC = true;
+let padS = true, padA = true, padV = true, padC = true, padO = true;
 function menuPad(t: number): void {
-  if (keys.busy(t)) { padS = padA = padV = padC = true; return; }
-  const g = controls.pad(), a = !!g?.buttons[0]?.pressed, v = controls.holds('bench'), s = controls.holds('pause'), c = controls.holds('camera');
+  if (keys.busy(t)) { padS = padA = padV = padC = padO = true; return; }
+  const g = controls.pad(), a = !!g?.buttons[0]?.pressed, v = controls.holds('bench'), s = controls.holds('pause'), c = controls.holds('camera'), o = orderOf((act) => controls.holds(act));
   if (card.pad(g, t)) { /* The card has it. */ } else if (screens.now === 'title') menu.pad(g, t); else if (screens.now === 'lineup') versus.pad(g, t); else if (screens.now === 'log') book.pad(g, t);
   else if (screens.now === 'tale') tale.pad(g, t); else if (screens.now === 'season') desk.pad(g, t); else if (screens.now === 'rival') { if (a && !padA) stare(); } else if (halt.on) halt.pad(g, t); else if (match.phase === 'over') { if (a && !padA) skip(); }
   else if (changes.on) changes.pad(g, t); else if (v && !padV && (!demo || led()) && !school && !paused) changes.open(match, false, told);
-  else if (s && !padS) pause(true); else if (c && !padC) swing();
-  padS = s; padA = a; padV = v; padC = c;
+  else if (s && !padS) pause(true); else if (c && !padC) swing(); else if (!padO) shout(o);
+  padO = !!o; padS = s; padA = a; padV = v; padC = c;
 }
 /** The address bar eats a fifth of a phone lying down. Where the browser refuses, nothing changes. */
 const fill = () => { if (touch.on && !document.fullscreenElement) void document.documentElement.requestFullscreen?.({ navigationUI: 'hide' }).catch(() => {}); };
@@ -812,6 +820,7 @@ addEventListener('keydown', (e) => {
   else if (e.code === 'KeyR' && controls.typed && !controls.bound(e.code)) { paused = true; controls.drop(); halt.restart(scene()); return; }
   if (controls.is(e.code, 'bench') && (!demo || led()) && !school && !paused && match.phase !== 'over') changes.open(match, false, told);
   if (controls.is(e.code, 'camera')) swing();
+  shout(orderOf((a) => controls.is(e.code, a)));
   if (e.code === 'KeyT' && !controls.bound(e.code)) $('fps').hidden = $('panel').hidden = !$('panel').hidden;
 });
 /** The other camera. Not in a blind test. */

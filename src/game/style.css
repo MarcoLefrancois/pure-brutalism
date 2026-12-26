@@ -374,6 +374,13 @@ canvas { height: calc(100% - var(--deck)); touch-action: none; }
 .touch[data-screen="match"] #touch { display: block; } .touch #hint, .touch.demo :is(#deck, #thumb-left, #thumb-right, #stick), .touch.demo:not(.led) #t-bench { display: none; }
 /* Watched from the bench: the key that calls it says when somebody is spent. */
 body.led[data-call="true"] .bench-key { color: var(--amber); }
+/* The orders of the bench: the one that holds is lit. Under a finger they are buttons, elsewhere they show their key. */
+#orders { position: fixed; left: 20px; bottom: 76px; display: none; flex-direction: column; gap: 6px; } body.led[data-screen="match"] #orders { display: flex; }
+#orders button { display: flex; align-items: center; gap: 8px; height: 42px; padding: 0 14px; font: 400 19px/1 var(--heavy); text-transform: uppercase; white-space: nowrap; color: var(--bone); background: rgba(12, 14, 17, .86); border: 0; border-bottom: 5px solid rgba(236, 228, 212, .25); cursor: pointer; }
+#orders button[aria-pressed="true"] { color: var(--soot); background: var(--amber); border-color: var(--bone); } #orders kbd[hidden], .touch #orders kbd { display: none; }
+.touch.led .stamina { bottom: calc(82px + env(safe-area-inset-bottom, 0px)); } .touch #orders { left: 12px; right: 12px; bottom: calc(14px + env(safe-area-inset-bottom, 0px)); flex-direction: row; justify-content: center; } .touch #orders button { flex: 1; max-width: 220px; height: 56px; justify-content: center; }
+@media (orientation: landscape) { .touch.led .stamina { bottom: 12px; } .touch #orders { justify-content: space-between; pointer-events: none; } .touch #orders button { max-width: 170px; pointer-events: auto; } }
+body:is(.goal, .arrival) #orders, body:has(#halt:not([hidden])) #orders, body:has(#change:not([hidden])) #orders { visibility: hidden; }
 #touch { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; } #touch :is(#thumb-left, #thumb-right) { touch-action: none; }
 #deck { position: fixed; inset: auto 0 0; display: none; background: linear-gradient(#1c2026, #101215 40%); border-top: 6px solid #2b3037; }
 #thumb-left { position: fixed; left: 0; bottom: 0; width: 50%; top: 40%; } #thumb-right { position: fixed; right: 0; bottom: 0; width: 50%; top: 40%; }

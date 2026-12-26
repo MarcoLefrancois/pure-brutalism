@@ -167,6 +167,8 @@ export interface Match {
   active: number; activeFor: number;
   /** Nobody plays, but a person runs the bench of team 0: it only changes when told to. Absent in every other match. */
   led?: true;
+  /** What the bench has called for, by team, until it calls for something else. Absent in every other match. */
+  orders?: [Order?, Order?];
   squads: [Squad, Squad];
   /** Who can still come on, and who is being carried off (-1 when nobody is). */
   bench: [Member[], Member[]]; hurt: number;
@@ -520,6 +522,7 @@ export function step(m: Match, inputs: (Input | undefined)[], t: Tuning = defaul
   m.tick++; if (m.gamble) dare(m);
   if (!live && --m.timer <= 0) return nextPhase(m, t);
   if (live) {
+    if (m.orders) toil(m);
     m.gate++; for (const team of [0, 1] as const) if (m.burst[team] > 0) m.burst[team]--; if (m.melt) simmer(m); overloads(m); if (m.loot) loot(m, turnOrder(m)); springs(m); links(m, t);
     // Told once play is on again, so that it never drowns under a goal.
     for (const team of [0, 1] as const) { const name = m.squads[team].synergy, up = (name === 'Pack Mentality' || name === 'Glass Cannon') && synergy(m, team) > 0; if (up && !m.rally[team]) m.events.push({ type: 'rally', team }); m.rally[team] = up; }
@@ -539,6 +542,14 @@ export function step(m: Match, inputs: (Input | undefined)[], t: Tuning = defaul
   moveBall(m, inputs, t);
   if (live && m.phase === 'play') { if (settled(m)) setPhase(m, 'over', 200); else if (--m.clock <= 0) setPhase(m, m.half === 1 || (m.half === 2 && m.golden && m.score[0] === m.score[1]) ? 'half' : 'over', 200); }
 }
+
+/** An order from the bench. `press`: step up and hunt the ball. `fold`: everybody behind it. */
+export type Order = 'press' | 'fold';
+/** `toll`: energy a second of play takes from every outfield player told to press. A club that presses by nature does not pay. */
+export const ORDER = { toll: 0.5 };
+/** The same order twice calls it off; the other one takes its place. */
+export function giveOrder(m: Match, team: 0 | 1, order: Order): void { const l: [Order?, Order?] = m.orders ?? [undefined, undefined]; l[team] = l[team] === order ? undefined : order; m.orders = l; }
+function toil(m: Match): void { for (const p of m.players) if (m.orders![p.team] === 'press' && !p.out && !keeping(m, p)) p.energy = Math.max(0, p.energy - ORDER.toll * TICK); }
 
 /** Ties go to whoever is handled first, so the order flips every tick: neither team is favoured. */
 const turnOrder = (m: Match) => (m.tick % 2 ? m.players : [...m.players].reverse());
