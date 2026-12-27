@@ -5,7 +5,7 @@ One plan, one version of the game, 0.6.74, on the branch `new-faces`. Steps 2 to
 
 ## Files that change
 - `tools/portraits/older.py` [NEW]: the script that makes a face older.
-- `tools/portraits/bank.py` [MODIFY]: 36 faces and two ages.
+- `tools/portraits/bank.py` [MODIFY]: 24 faces and two ages.
 - `src/core/faces.ts` [NEW]: who has which face in a career, and at what age.
 - `src/game/bank.ts` [DELETE]: replaced by `src/core/faces.ts`.
 - `src/game/versus.ts`, `card.ts`, `roster.ts`, `changes.ts`, `tale.ts`, `parts.ts` [MODIFY]: a picture is asked for with the season.
@@ -53,3 +53,8 @@ Nothing is merged between steps 3 and 5: until the 432 portraits are there, one 
 - **The country**: with two faces of a build for each country, at most one recruit in three could have one. The faces of neighbouring countries count too: 43% to 51% by club, measured.
 - **The skin of the father**: the first 72 portraits have nearly the same light, tanned skin. No table for each of them: a son never gets one of the three darkest faces.
 - **Twins after a sale**: 43 teams of 1608 (2.7%), always the buyer's, never mine.
+- **24 faces, not 36** (Marco, 2026-12-27: « we do it with the pictures we have »): the 21 of before and three new ones, a Nordic heavy, a Russian runner and a British woman. 264 portraits instead of 432, 3.4 MB more. The other pictures can join the bank later.
+- **Four faces have one age only** (R2.2, R2.4): a heavy and three runners painted as veterans, whose young pictures are missing. They keep today's painting and come up only when no other face is free: less than 2% of the recruits.
+- **The country** (R2.8): with one northern face of each build, the light-skinned faces of the bank count for the north too. 36% to 63% by club, measured; the two British clubs are the lowest.
+- **The two candidates of a winter** (R2.7): when every face of a build is taken, the two of one place look alike, 2 times in 1344. Only one of them joins, so the team still has no twins.
+- **After a sale**: whoever comes up in mid-season may have the face of somebody I turned away that winter. Twins at the buyer's: 5.8% of the teams in careers with sales, instead of 2.7%. Never mine.
