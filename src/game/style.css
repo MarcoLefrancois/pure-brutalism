@@ -156,6 +156,8 @@ body:is(.goal, .arrival) :is(#hint, .stamina, #panel, #power, #feed) { visibilit
   #title[data-theme="steel"] .menu .modes { background: var(--brushed), linear-gradient(#1f242b, #14181e); border-top: 2px solid var(--steel-highlight); box-shadow: 0 -2px 0 #07080a; }
   .menu .modes button { width: 100%; justify-content: space-between; min-width: 0; font-size: clamp(28px, 4.6vh, 48px); min-height: 46px; }
   .menu .modes button.on { min-width: 0; }
+  /* The badge follows the width: COMPLETE and the longest club stay inside the line, chosen or not. */
+  .menu .modes #season-go { padding-right: .3em; gap: .25em; } .menu .modes #season-tag { font-size: clamp(11px, min(1.85vh, 3.5vw), 20px); letter-spacing: .02em; padding-inline: .5em; }
   #title .sill { position: static; flex-direction: column; align-items: stretch; gap: 8px; padding: 10px 4vw max(12px, env(safe-area-inset-bottom)); }
   #about { white-space: normal; font-size: clamp(13px, 1.8vh, 17px); min-height: 2.5em; color: #c8d0db; }
   #title .util { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }

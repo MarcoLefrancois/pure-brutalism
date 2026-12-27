@@ -6,6 +6,9 @@ What a player can notice, the newest version first. The game reads this file: WH
 - Five lines at most per version, 110 characters at most per line, so that a version fits on a phone.
 - Versions up to 0.4.5 were numbered afterwards, on 2026-12-23: several publications of the same hours share one.
 
+## 0.6.67 · 2026-12-27 · Within the Lines
+- On an upright phone the badge beside CAREER stays inside the menu, whatever your club.
+
 ## 0.6.66 · 2026-12-27 · The Climb
 - Every winter the league gives 1,200 credits to each of its last two clubs. The winter report says so.
 - 288 new names among the recruits. The II, III and IV come back only when all the others are used.
