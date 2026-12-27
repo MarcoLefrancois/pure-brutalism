@@ -9,9 +9,10 @@ One plan, one version of the game. Working copy: branch `career-mode`. Translate
 - `src/core/season.ts` [MODIFY]: the amount of the help, the clubs that get it, and its payment in `next`.
 - `src/game/season.ts` [MODIFY]: the line of the help in the winter report, and "Son of" when a recruit is picked.
 - `src/game/card.ts` [MODIFY]: "Son of" on the card.
+- `src/game/inspection.css` [MODIFY]: a number of three digits fits the frame of the card. Added on the way: 410 was cut on a phone held upright.
 - `src/game/versus.ts` [MODIFY]: the rule that says whether a recruit has a portrait.
 - `tests/names.test.ts` [NEW] and `tests/climb.test.ts` [NEW].
-- `tests/relief.test.ts`, `tests/roster.test.ts` [MODIFY]: only where they take for granted that the II come right after the original names.
+- `tests/second.test.ts` [MODIFY]: one hand-made season forgets what the rivals bought that morning, now that the help lets them buy. `tests/relief.test.ts` and `tests/roster.test.ts` did not need a change.
 - `CHANGELOG.md` [MODIFY]: the note of the version.
 
 ## Order of work
@@ -20,6 +21,7 @@ One plan, one version of the game. Working copy: branch `career-mode`. Translate
 2. **The list of names** [NEW] (R1.4, R1.5, R1.6). Written, checked by the tests, then handed to Marco to read.
 3. **The new names among the recruits** [MODIFY] (R1.6, R1.7, R1.10, R1.11). Numbers 300 to 347, before the II to IX. In the same step, the rule of the portrait: today a name without a space is taken for a painted man, which would show a broken picture.
 4. **The sons** [MODIFY] (R1.8, R1.9, R1.10, R1.11). Numbers 400 to 411, dice of their own, "Son of" in both places.
+   - Added on the way: the end of the season said "with 14 credits" for next year and left the help out. It now says what the league adds.
 5. **The whole proof** (R1.10, R1.12). Full suite, Marco's real career opened and played to the next winter, screens seen at 412×915 and 740×360.
 6. **The version** [MODIFY]. Its note, once the names have been read.
 7. **Merge and publication: only when Marco agrees.**

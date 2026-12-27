@@ -3,7 +3,7 @@ import { PLAYABLE } from './invited';
 import { FREE, WANTED, doubled, fitted, local, type Member } from './squads';
 import { COIN_WORTH } from './loot';
 import { LAST, ageOf, aged, mark, retired } from './years';
-import { LUCK, boyOf, boys, leaving, luckOf, type Relief } from './relief';
+import { LUCK, SON, boyOf, boys, leaving, luckOf, type Relief } from './relief';
 import { direct, gearOf, handed, inherited, type Gear } from './gear';
 import { TOP, overall } from './overall';
 import { SEASONED, standing } from './growth';
@@ -149,7 +149,7 @@ const arrived = (s: Season, c: Club, number: number): boolean => s.buys.some((b)
 /** What the man who leaves in a transfer brings: the same price as in a sale, and nothing when he came this season, or signing a man to sell him on would pay. */
 export const brings = (s: Season, c: Club, number: number): number => { const p = crew(s, c).find((q) => q.number === number); return !p || arrived(s, c, number) ? 0 : worth(p); };
 /** The next boy of that trade who never came up nor was turned away. */
-const heirOf = (s: Season, c: Club, p: Member): Member | undefined => { const used = new Set([...(s.relief ?? []).filter((r) => r.club === c).flatMap((r) => [r.number, r.other]), ...sales(s).filter((b) => b.club === c).map((b) => b.number)]); return boys(c).find((q) => q.role === p.role && !used.has(q.number)); };
+const heirOf = (s: Season, c: Club, p: Member): Member | undefined => { const used = new Set([...(s.relief ?? []).filter((r) => r.club === c).flatMap((r) => [r.number, r.other]), ...sales(s).filter((b) => b.club === c).map((b) => b.number)]); return boys(c).find((q) => q.role === p.role && q.number < SON && !used.has(q.number)); };
 /** Who would buy this man of mine today, or why nobody does. Of the clubs that can pay, the one that gains the most over a man of the same trade, who is never its star, the man everybody wants, nor one I sold it. */
 export function bid(s: Season, number: number): Bid | Kept {
   const me = ours(s), all = crew(s, me), p = all.find((q) => q.number === number), t = asking(s); if (!p || p === all[0] || p.role === 'Goalkeeper') return 'keeper';

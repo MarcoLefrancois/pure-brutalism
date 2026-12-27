@@ -2,8 +2,9 @@ import { IMPLANTS, SECOND, total, type Attributes, type Member, type Role } from
 import { perks } from '../core/gear';
 import { SEASONED, standing } from '../core/growth';
 import { PRICE, crew, refusal } from '../core/purse';
+import { fatherOf } from '../core/relief';
 import { PLACES, SCAR, type Scar } from '../core/scars';
-import { CLUBS, allowed, states, type Club, type Season } from '../core/season';
+import { AID, CLUBS, aided, allowed, states, type Club, type Season } from '../core/season';
 import { face, pictured } from './versus';
 
 /** What the rooms, the card and the choices share about a man: where he plays, who can stand in for him, what he wears. */
@@ -28,6 +29,13 @@ export const fuel = (energy: number): 'low' | 'tired' | 'fresh' => (energy < 40 
 export const worn = (p: Member): string[] => [p.implant, p.second].filter((v) => v !== undefined);
 export function portrait(p: Member, club: number): HTMLElement { const f = el('span', '', 'face'); if (pictured(p, club)) f.style.backgroundImage = `url("${face(p.name!, club)}")`; else { f.textContent = String(p.number); f.dataset.club = String(club); } f.setAttribute('aria-hidden', 'true'); return f; }
 
+/** Whose son he is, in the words of a card. Nothing for the others. */
+export const sonOf = (name?: string): string => { const f = fatherOf(name); return f ? `Son of ${f}` : ''; };
+/** Who got the help of the league when this season ended, for the report of the winter. */
+export function helped(was: Season, me: Club): string {
+  const l = aided(was), at = l.indexOf(me), sum = AID.credits.toLocaleString('en-US'), [a, b] = l.map((c) => CLUBS[c].short);
+  return at < 0 ? `The league gives ${sum} credits to each of its last two clubs: ${a} and ${b}.` : `You finished ${at ? '6th' : '5th'}. The league gives ${sum} credits to each of its last two clubs: you and ${at ? a : b}.`;
+}
 /** What a scar costs and gives, in the words of a card. */
 export const toll = (q: Scar): string => `${PLACES[q.place]} −${SCAR.loss}, AGR +${SCAR.gain}`;
 /** Every scar he carries: where, who, when. */

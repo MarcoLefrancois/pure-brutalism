@@ -1,3 +1,4 @@
+import { NAMES, SONS as FIRSTS } from './names';
 import { ALL, ours, table, type Club, type Season } from './season';
 import { PLAYABLE, invited } from './invited';
 import { better, type Member, type Role } from './squads';
@@ -23,7 +24,9 @@ const BOYS: [string, string, Role][][] = [
   [['Nygaard', 'Holm', 'Disruptor'], ['Berglund', 'Strand', 'Enforcer']],
   [['Roig', 'Medina', 'Striker'], ['Aguirre', 'Salas', 'Enforcer'], ['Llorente', 'Pons', 'Playmaker'], ['Casals', 'Moya', 'Goalkeeper'], ['Valdes', 'Rius', 'Striker']],
 ];
-export const FIRST = 26, /** After them come the sons and nephews of the first twelve, who were never painted. */ KIN = 50;
+export const FIRST = 26, /** The II to IX of the first twelve. They came up before there were enough names, and serve only when all the others are used. */ KIN = 50, /** The names that come after the first boys. */ NEW = 300, /** The sons of the first twelve, by the place of their father. */ SON = 400;
+/** One man in so many who leaves makes room for a son, when there is one: about one recruit in ten in the end. And this many winters between two sons in a club. */
+export const HEIR = { chance: 0.25, wait: 5 };
 const LINEAGE = ['II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX'];
 /** How far under his trade a boy starts, in each of the two numbers it is made of. */
 export const GREEN = 5;
@@ -39,11 +42,20 @@ export function boys(c: Club): Member[] {
   let l = made.get(c); if (l) return l; const club = PLAYABLE[c], boy = (name: string, role: Role, number: number): Member => ({ role, number, name, home: [-5, 0], attr: better(role, -GREEN), from: club.land });
   // A guest is in no season: nobody grows old there, and nobody comes up.
   if (invited(c)) { made.set(c, (l = [])); return l; }
-  l = BOYS[c].flatMap(([a, b, role], i) => [boy(a, role, FIRST + i * 2), boy(b, role, FIRST + i * 2 + 1)]); LINEAGE.forEach((n, g) => [...club.members, ...club.bench!].forEach((p, i) => l!.push(boy(`${p.name} ${n}`, p.role, KIN + g * 12 + i)))); made.set(c, l); return l;
+  l = BOYS[c].flatMap(([a, b, role], i) => [boy(a, role, FIRST + i * 2), boy(b, role, FIRST + i * 2 + 1)]); const first = [...club.members, ...club.bench!]; NAMES[c].forEach((n, i) => l!.push(boy(n, first[Math.floor(i / 4)].role, NEW + i))); LINEAGE.forEach((n, g) => first.forEach((p, i) => l!.push(boy(`${p.name} ${n}`, p.role, KIN + g * 12 + i)))); first.forEach((p, i) => l!.push(boy(`${FIRSTS[c][i]} ${p.name}`, p.role, SON + i))); made.set(c, l); return l;
 }
 export const boyOf = (c: Club, number: number): Member | undefined => boys(c).find((p) => p.number === number);
 const names = new Set<string>(); /** Whether some club may one day call up a boy of this name. */
 export function isBoy(name: string): boolean { if (!names.size) for (const c of ALL) for (const p of boys(c)) names.add(p.name!); return names.has(name); }
+const fathers = new Map<string, string>(); /** Whose son he is. Nothing for anybody else. */
+export function fatherOf(name = ''): string | undefined { if (!fathers.size) for (const c of ALL) for (const p of boys(c)) if (p.number >= SON) fathers.set(p.name!, p.name!.slice(p.name!.indexOf(' ') + 1)); return fathers.get(name); }
+const bare = new Set<string>(); /** He came up after the first boys: nobody painted him. */
+export function unpainted(name = ''): boolean { if (!bare.size) for (const c of ALL) for (const p of boys(c)) if (p.number >= KIN) bare.add(p.name!); return bare.has(name); }
+/** The sons who may come up in this club this winter: the father left an earlier one, and none of his name came since. `l`: its places that changed hands. */
+export function sonsOf(year: number, c: Club, l: Relief[]): Member[] {
+  const used = new Set(l.flatMap((r) => [r.number, r.other])); if (l.some((r) => (r.number >= SON || r.other >= SON) && year - r.year < HEIR.wait)) return [];
+  return boys(c).filter((p) => p.number >= SON && !used.has(p.number) && l.some((r) => r.out === fatherOf(p.name) && !r.sold && r.year < year) && !LINEAGE.some((_, g) => used.has(KIN + g * 12 + p.number - SON)));
+}
 /** The line of the ledger that brought this man in. */
 export function arrivalOf(s: Pick<Season, 'relief'> & Partial<Pick<Season, 'buys' | 'year'>>, name: string): Pick<Relief, 'year' | 'tops'> | undefined {
   // Until the winter, a boy who came up for a man I sold is on the ledger of what was bought and sold.
@@ -56,9 +68,10 @@ export const luckOf = (l: number[], draw: number): number => { let v = draw * 10
 export const leaving = (s: Season, p: Member): boolean => sold(s, p.name) || (((ageOf(s, p.name) ?? 0) >= LAST[p.role] || !!endOf(s, p.name)) && !staying(s, p.name));
 /** The season that ended was the last of some. Changes the new one, `n`, before its first day: a boy in each empty place, and the implant of the man who left is in his hands. */
 export function relieve(s: Season, n: Season): void {
-  const rank = table(s).map((r) => r.club), me = ours(n), dice = roll((s.root ?? s.seed) ^ (n.year! * 7919));
+  const rank = table(s).map((r) => r.club), me = ours(n), dice = roll((s.root ?? s.seed) ^ (n.year! * 7919)), /* Their own, so that a son changes nothing in what the others have in them. */ born = roll((s.root ?? s.seed) ^ (n.year! * 104729) ^ 0x50f5);
   for (const c of ALL) for (const [slot, p] of crew(n, c).entries()) {
-    if (!leaving(s, p)) continue; const used = new Set((n.relief ?? []).filter((r) => r.club === c).flatMap((r) => [r.number, r.other])), [a, b] = boys(c).filter((q) => q.role === p.role && !used.has(q.number)); if (!b) continue;
+    if (!leaving(s, p)) continue; const past = (n.relief ?? []).filter((r) => r.club === c), used = new Set(past.flatMap((r) => [r.number, r.other])), [one, two] = boys(c).filter((q) => q.role === p.role && q.number < SON && !used.has(q.number)); if (!two) continue;
+    const son = born() < HEIR.chance ? sonsOf(n.year!, c, past).find((q) => q.role === p.role) : undefined, [a, b] = son ? [son, one] : [one, two];
     const at = rank.indexOf(c), luck = at < 2 ? LUCK.high : at > 3 ? LUCK.low : LUCK.middle, draw = () => luckOf(luck, dice());
     leave(n, c, p, a.number); n.buys = n.buys.filter((q) => (q.deal === 'sale' ? q.to !== c || shirt(q.out) !== p.number : q.club !== c || q.number !== p.number));
     n.relief = [...(n.relief ?? []), { year: n.year!, club: c, slot, out: p.name!, number: a.number, other: b.number, tops: [draw(), draw()], ...(c === me && { open: true as const }) }];

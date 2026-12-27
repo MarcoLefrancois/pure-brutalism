@@ -55,9 +55,12 @@ export const start = (seed: number, club: Club = 0): Season => { const s = blank
 /** The league was founded that year: the first season of everybody. */
 export const FOUNDED = 2075;
 export const yearOf = (s: Pick<Season, 'year'>): number => FOUNDED + (s.year ?? 0);
+/** What the league gives each winter to the last clubs of the table, the same for all: a club that falls behind can always climb back. */
+export const AID = { credits: 1200, clubs: 2 };
+export const aided = (s: Season): Club[] => table(s).slice(-AID.clubs).map((r) => r.club);
 /** The same club, a year later and a year older: its men but those who were too old, their implants and its credits stay. Everybody is rested and healed, the table is empty, and the quarrels are forgotten. */
 export function next(s: Season, seed: number): Season {
-  const n: Season = { ...blankSeason(seed, ours(s)), year: (s.year ?? 0) + 1, root: s.root ?? s.seed, ...winter(s), lore: ripen(s), ...(s.grown && { grown: structuredClone(s.grown) }), relief: structuredClone(raised(s)), ...(s.gear && { gear: structuredClone(s.gear) }), medals: [...(s.medals ?? []), ...awards(s)], ...(s.scars && { scars: structuredClone(s.scars) }), ...(s.tales?.some((t) => t.said) && { tales: structuredClone(s.tales.filter((t) => t.said)) }), cups: [...(s.cups ?? []), ...(champion(s) === ours(s) ? [s.year ?? 0] : [])], purse: [...s.purse], buys: stay(s) }; strip(s, n); relieve(s, n); thaw(s, n); n.men = ALL.map((c) => Object.fromEntries(crew(n, c).map((p) => [p.number, fresh()])));
+  const help = aided(s), n: Season = { ...blankSeason(seed, ours(s)), year: (s.year ?? 0) + 1, root: s.root ?? s.seed, ...winter(s), lore: ripen(s), ...(s.grown && { grown: structuredClone(s.grown) }), relief: structuredClone(raised(s)), ...(s.gear && { gear: structuredClone(s.gear) }), medals: [...(s.medals ?? []), ...awards(s)], ...(s.scars && { scars: structuredClone(s.scars) }), ...(s.tales?.some((t) => t.said) && { tales: structuredClone(s.tales.filter((t) => t.said)) }), cups: [...(s.cups ?? []), ...(champion(s) === ours(s) ? [s.year ?? 0] : [])], purse: s.purse.map((v, c) => v + (help.includes(c as Club) ? AID.credits : 0)), buys: stay(s) }; strip(s, n); relieve(s, n); thaw(s, n); n.men = ALL.map((c) => Object.fromEntries(crew(n, c).map((p) => [p.number, fresh()])));
   for (const c of rivals(n)) { drill(n, c); spend(n, c); } return n;
 }
 /** One line of the honours: what is remembered of a season once it is over. */
