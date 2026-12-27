@@ -39,6 +39,7 @@ export function rows(t: Tally): { name: string; of: [number, number]; percent?: 
 }
 /** The man of the match. On a tie, the side that won; then whoever did it first. */
 export function best(t: Tally, score: readonly number[]): Line | undefined {
-  const worth = (l: Line) => l.goals * 4 + l.broke * 3 + l.saves * 1.5 + l.won + l.moves + l.hits * 0.2 + (score[l.team] > score[1 - l.team] ? 0.5 : 0);
-  return t.lines.reduce<Line | undefined>((b, l) => (!b || worth(l) > worth(b) ? l : b), undefined);
+  // In tenths: whole numbers, so that two equal evenings are equal.
+  const worth = (l: Line) => l.goals * 40 + l.broke * 30 + l.saves * 15 + (l.won + l.moves) * 10 + l.hits * 2, won = (l: Line) => Number(score[l.team] > score[1 - l.team]);
+  return t.lines.reduce<Line | undefined>((b, l) => (!b || (worth(l) - worth(b) || won(l) - won(b)) > 0 ? l : b), undefined);
 }
