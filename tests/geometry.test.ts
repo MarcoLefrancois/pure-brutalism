@@ -21,7 +21,7 @@ describe('Aetheris Razors', () => {
   });
   it('stands on twelve bodies, none of them that of the rival with the same number, and has a portrait of each', () => {
     const l = twelve.map((p) => bodyOf(p.name!)); expect(l.every(Boolean)).toBe(true); expect(new Set(l).size).toBe(12); const theirs = [...SHINKURO.members, ...SHINKURO.bench!]; for (const p of twelve) expect(bodyOf(p.name!), p.name).not.toBe(bodyOf(theirs.find((q) => q.number === p.number)!.name!));
-    const there = Object.keys(import.meta.glob('../public/portraits/**/*.webp')); for (const p of [...twelve, ...FREE]) expect(there).toContain(`../public${face(p.name!, AT).slice(1)}`);
+    const there = Object.keys(import.meta.glob('../public/portraits/**/*.webp')); for (const p of [...twelve, ...FREE]) expect(there).toContain(`../public${face(p.name!, AT, undefined).slice(1)}`);
   });
   it('is made by the same rules as the others', () => {
     const own = (p: (typeof twelve)[number]) => (Object.keys(p.attr) as (keyof Attributes)[]).map((k) => p.attr[k] - ARCHETYPE[p.role][k]), sum = (p: (typeof twelve)[number]) => own(p).reduce((a, b) => a + b, 0);

@@ -28,7 +28,7 @@ export const fuel = (energy: number): 'low' | 'tired' | 'fresh' => (energy < 40 
 
 /** What he wears, the first one first. */
 export const worn = (p: Member): string[] => [p.implant, p.second].filter((v) => v !== undefined);
-export function portrait(p: Member, club: number): HTMLElement { const f = el('span', '', 'face'); if (pictured(p, club)) f.style.backgroundImage = `url("${face(p.name!, club)}")`; else { f.textContent = String(shirtOf(p)); f.dataset.club = String(club); } f.setAttribute('aria-hidden', 'true'); return f; }
+export function portrait(p: Member, club: number, s: Season | undefined): HTMLElement { const f = el('span', '', 'face'); if (pictured(p, club)) f.style.backgroundImage = `url("${face(p.name!, club, s)}")`; else { f.textContent = String(shirtOf(p)); f.dataset.club = String(club); } f.setAttribute('aria-hidden', 'true'); return f; }
 
 /** Whose son he is, in the words of a card. Nothing for the others. */
 export const sonOf = (name?: string): string => { const f = fatherOf(name); return f ? `Son of ${f}` : ''; };

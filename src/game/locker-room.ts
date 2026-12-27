@@ -29,7 +29,7 @@ function lineup(q: Room, l: Change[]): HTMLElement {
   const { s, me, nine, man } = q, all = crew(s, me), got = harvest(s), box = el('section', '', 'panel-steel lineup'), bench = all.filter((p) => !nine.includes(p.number));
   const card = (p: Member) => {
     const n = p.number, to = q.swapping ? l.find((v) => v.man.number === n) : undefined, mine = man?.number === n, b = keyed(q.button('', () => (to && !to.no ? q.trade(n, to.next) : q.pick(n)), 'mate'), String(n)), t = el('span', '', 'in'), tag = q.badge(n);
-    t.append(el('b', p.name), el('small', p.role)); if (tag) t.append(el('em', tag.text, `mini-tag ${tag.kind}`)); t.append(gauge(s.men[me][n].energy)); b.append(rated(p, me), t);
+    t.append(el('b', p.name), el('small', p.role)); if (tag) t.append(el('em', tag.text, `mini-tag ${tag.kind}`)); t.append(gauge(s.men[me][n].energy)); b.append(rated(s, p, me), t);
     const points = !q.single && !q.swapping ? ready(s, p, got) : 0; if (points) { const d = el('i', '', 'dot'); d.setAttribute('role', 'img'); d.setAttribute('aria-label', `${many(points, 'point', 'points')} to place`); b.append(d); }
     b.setAttribute('aria-pressed', String(mine)); b.classList.toggle('out', stuck(s, me, n)); if (q.swapping && !mine) { b.classList.add(to && !to.no ? 'can' : 'off'); if (!to || to.no) shut(b); } return b;
   };
@@ -58,7 +58,7 @@ function trading(q: Room, l: Change[]): HTMLElement[] {
   const { man, nine, me, s } = q, list = el('div', '', 'waits');
   for (const c of l) {
     const n = c.man.number, b = keyed(q.button('', () => q.trade(n, c.next), 'btn-secondary choice'), `to-${n}`), t = el('span', '', 'in'), end = el('span', '', 'end');
-    t.append(el('b', c.man.name), el('small', `${c.man.role}${c.best && !c.no ? ' · Best fit' : ''}`)); end.append(...(c.no ? [el('small', c.no)] : [el('b', `Chem ${signed(c.chem)}`, tone(c.chem)), el('small', `Energy ${c.energy}`)])); b.append(rated(c.man, me), t, end); if (c.no) shut(b); list.append(b);
+    t.append(el('b', c.man.name), el('small', `${c.man.role}${c.best && !c.no ? ' · Best fit' : ''}`)); end.append(...(c.no ? [el('small', c.no)] : [el('b', `Chem ${signed(c.chem)}`, tone(c.chem)), el('small', `Energy ${c.energy}`)])); b.append(rated(s, c.man, me), t, end); if (c.no) shut(b); list.append(b);
   }
   return [el('h3', nine.includes(man!.number) ? `Who replaces ${man!.name}?` : `Whose place does ${man!.name} take?`, 'head'), el('p', `Team chemistry is ${chemistry(s, me, nine)} now. A change costs nothing.`), list];
 }
@@ -94,7 +94,7 @@ function plaque(q: Room, p: Member, v: Plate): HTMLElement {
 /** Everything about one man, on one panel. A point goes in by pressing the number, an implant by pressing its plate. */
 function dossier(q: Room, l: Change[]): HTMLElement[] {
   const { s, me, single, nine } = q, p = q.man!, n = p.number, m = s.men[me][n], stats = el('div', '', 'stats'), acts = el('div', '', 'jobs');
-  const who = heading(p, me, m.energy, [el('p', [p.role, ageOf(s, p.name), p.from].filter(Boolean).join(', ')), ...notes(q, p)], q.button('', () => q.card(n), 'portrait'));
+  const who = heading(s, p, me, m.energy, [el('p', [p.role, ageOf(s, p.name), p.from].filter(Boolean).join(', ')), ...notes(q, p)], q.button('', () => q.card(n), 'portrait'));
   const free = single ? 0 : ready(s, p), top: HTMLElement[] = []; if (free) { const d = el('div', '', 'free'); d.append(el('b', `${many(free, 'point', 'points')} to place`), keyed(q.button(free === 1 ? 'Place it' : 'Place all', () => q.drill(n)), 'drill')); top.push(d); }
   stats.append(...figures(s, me, p, single).map((f) => figure(q, f)));
   const f = form(s, me, n), learned = single ? '' : [f.last !== undefined && `Last match ${f.last.toFixed(1)}`, f.season !== undefined && `Season ${f.season.toFixed(1)}`, !free && !endOf(s, p.name) && schooling(s, p)].filter(Boolean).join(' · ');

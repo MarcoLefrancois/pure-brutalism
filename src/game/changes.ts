@@ -1,5 +1,6 @@
 import { COACH, canLeave, cancel, closest, order } from '../core/coach';
 import { ENERGY, type Match, type Player } from '../core/match';
+import type { Season } from '../core/season';
 import type { Attributes, Member } from '../core/squads';
 import { shirtOf } from '../core/squads';
 import { PLAYABLE } from '../core/invited';
@@ -49,7 +50,7 @@ export class Changes {
   /** The last starter looked at (defaults to the most worn player on the floor). */
   private last = 0; private since = 0; private readonly stick = new Stick();
 
-  constructor(private readonly told: { tick(): void; press(): void; closed(): void; cards(list: Shown[], at: number): void; /** Is it the button of the bench, as chosen in CONTROLS? */ bench(code: string): boolean }) {
+  constructor(private readonly told: { /** The one being played, if any. */ season(): Season | undefined; tick(): void; press(): void; closed(): void; cards(list: Shown[], at: number): void; /** Is it the button of the bench, as chosen in CONTROLS? */ bench(code: string): boolean }) {
     $('change-cards').onclick = () => this.cards();
     $('change-cards').onpointermove = (e) => { if (e.pointerType === 'mouse') this.go(this.items.indexOf($('change-cards'))); };
     $('change-cards').onfocus = () => this.reach($('change-cards'));
@@ -78,11 +79,11 @@ export class Changes {
   private get items(): HTMLElement[] { return [...document.querySelectorAll<HTMLElement>(this.off < 0 ? '#change-off button, #change-cards, #change-done' : '#change-on button, #change-cards')]; }
   /** Those on the floor, then the reserves. The man going off is the one the others are measured with. */
   private cards(): void {
-    const { m } = this, men = this.men, squad = m.squads[0], club = PLAYABLE.findIndex((c) => c.club === squad.club), known = [...squad.members, ...(squad.bench ?? [])], at = this.off < 0 ? this.last : men.findIndex((p) => p.id === this.off);
+    const { m } = this, men = this.men, squad = m.squads[0], club = PLAYABLE.findIndex((c) => c.club === squad.club), known = [...squad.members, ...(squad.bench ?? [])], season = this.told.season(), at = this.off < 0 ? this.last : men.findIndex((p) => p.id === this.off);
     this.told.press();
     this.told.cards([
-      ...men.map((p) => ({ man: { ...known.find((q) => q.number === p.number), role: p.role, number: p.number, name: p.name, home: p.home, attr: p.bare ?? p.attr, implant: p.implant }, club, energy: p.energy, state: p.hurt ? 'Plays hurt' : '', where: 'On the floor', post: 'On the floor' })),
-      ...m.bench[0].map((q) => ({ man: q, club, energy: ENERGY.full, where: 'On the bench', post: 'Bench' })),
+      ...men.map((p) => ({ man: { ...known.find((q) => q.number === p.number), role: p.role, number: p.number, name: p.name, home: p.home, attr: p.bare ?? p.attr, implant: p.implant }, club, season, energy: p.energy, state: p.hurt ? 'Plays hurt' : '', where: 'On the floor', post: 'On the floor' })),
+      ...m.bench[0].map((q) => ({ man: q, club, season, energy: ENERGY.full, where: 'On the bench', post: 'Bench' })),
     ], Math.max(0, at));
   }
   private go(i: number): void { if (i === this.at || i < 0) return; this.at = i; if (this.off < 0 && i < this.men.length) this.last = i; this.told.tick(); this.draw(); }
@@ -127,7 +128,7 @@ export class Changes {
       b.onfocus = () => this.reach(b);
 
       const pic = el('i', '', 'mini-face');
-      if (club >= 0 && pictured(p, club)) pic.style.backgroundImage = `url("${face(p.name!, club)}")`;
+      if (club >= 0 && pictured(p, club)) pic.style.backgroundImage = `url("${face(p.name!, club, this.told.season())}")`;
       else { pic.classList.add('fallback'); pic.textContent = String(shirtOf(p)); }
 
       const who = el('div', '', 'who');
@@ -166,7 +167,7 @@ export class Changes {
 
       if (club >= 0 && pictured(q, club)) {
         const f = el('i', '', 'face');
-        f.style.backgroundImage = `url("${face(q.name!, club)}")`;
+        f.style.backgroundImage = `url("${face(q.name!, club, this.told.season())}")`;
         b.append(f);
         b.classList.add('faced');
       }

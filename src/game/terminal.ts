@@ -21,7 +21,7 @@ function offers(q: Terminal): HTMLElement {
     b.append(el('b', p.name), el('small', p.does), cost); b.setAttribute('aria-pressed', String(p === pact)); b.setAttribute('aria-label', `${p.name}: ${p.does}. ${money(p.price)} credits, scrutiny +${p.rise}`); if (p.theirs && them === undefined) shut(b); row.append(b);
   }
   for (const m of l) {
-    const n = m.man.number, b = keyed(q.button('', () => q.aim(n), 'mate leaver target'), String(n)), t = el('span', '', 'in'); t.append(el('b', m.man.name), el('small', m.no ?? m.word, m.no ? '' : m.held ? 'due' : m.hurt ? 'loss' : '')); b.append(rated(m.man, pact.theirs ? them! : ours(s)), t);
+    const n = m.man.number, b = keyed(q.button('', () => q.aim(n), 'mate leaver target'), String(n)), t = el('span', '', 'in'); t.append(el('b', m.man.name), el('small', m.no ?? m.word, m.no ? '' : m.held ? 'due' : m.hurt ? 'loss' : '')); b.append(rated(s, m.man, pact.theirs ? them! : ours(s)), t);
     b.setAttribute('aria-pressed', String(whole || on?.man.number === n)); if (pact.theirs) b.dataset.club = String(them); if (m.no || whole) shut(b); men.append(b);
   }
   if (q.greeted) box.append(el('p', 'We saw your last match. You did everything by the book, and look where it got you. We open what the league keeps shut.', 'hail'));
@@ -39,7 +39,7 @@ function settled(q: Terminal): string {
 function price(q: Terminal): HTMLElement {
   const { s, pact, on, done } = q, me = ours(s), them = foe(s), side_ = el('section', '', 'panel-steel dossier terms'), club = pact.theirs ? them ?? me : me;
   if (pact.kind === 'leak') { const who = el('div', '', 'who whole-club'), id = el('div'), big = el('p', '', 'big'); id.append(el('h3', them === undefined ? 'Nobody' : PLAYABLE[them].short), el('p', 'All nine of them')); big.append(el('b', String(them === undefined ? 0 : side(s, them).chemistry ?? 0)), el('span', 'Chemistry')); who.append(id, big); side_.append(who); }
-  else if (on) { const p = on.man; side_.append(heading(p, club, on.energy, [el('p', [p.role, pact.theirs ? PLAYABLE[club].short : ageOf(s, p.name), p.from].filter(Boolean).join(', ')), ...(on.hurt ? [el('p', on.word === 'Hurt' ? 'Hurt' : `Out for ${many(s.men[me][p.number].miss, 'match', 'matches')}`, 'loss')] : [])], pact.theirs ? undefined : q.button('', () => q.card(p.number), 'portrait'))); }
+  else if (on) { const p = on.man; side_.append(heading(s, p, club, on.energy, [el('p', [p.role, pact.theirs ? PLAYABLE[club].short : ageOf(s, p.name), p.from].filter(Boolean).join(', ')), ...(on.hurt ? [el('p', on.word === 'Hurt' ? 'Hurt' : `Out for ${many(s.men[me][p.number].miss, 'match', 'matches')}`, 'loss')] : [])], pact.theirs ? undefined : q.button('', () => q.card(p.number), 'portrait'))); }
   else side_.append(el('h3', 'Nobody can take it', 'head'), el('p', `${pact.rule}.`));
   if (pact.theirs) side_.dataset.club = String(club);
   if (done) { const d = el('div', '', 'made'); d.append(el('b', 'Done'), el('p', settled(q))); side_.append(d); }

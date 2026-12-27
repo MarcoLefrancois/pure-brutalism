@@ -7,7 +7,6 @@ import { STAGES, trap } from '../src/core/underworld';
 import { NEW, SON, boys } from '../src/core/relief';
 import { about, isWoman } from '../src/core/women';
 import { bareOf, read } from '../src/game/card';
-import { faceOf } from '../src/game/bank';
 import { marks, outcome, sent } from '../src/game/deals';
 import { slots } from '../src/game/roster';
 import { charge, ending, page } from '../src/game/stories';
@@ -21,10 +20,6 @@ describe('the women', () => {
     expect(CLUBS.flatMap((c) => [...c.members, ...c.bench!]).filter((p) => isWoman(p.name)).map((p) => p.name)).toEqual(['Lindqvist']);
   });
   it('leave alone a man who carries the name of one of them', () => { for (const n of ['Lindqvist II', 'Nils Lindqvist', '', undefined]) expect(isWoman(n)).toBe(false); });
-  it('have the face of a woman, and nobody else has', () => { for (const p of everyone) expect(faceOf(p.name)?.startsWith('woman') ?? false, p.name).toBe(isWoman(p.name)); });
-  it('changed no face when they were listed', () => {
-    let h = 0x811c9dc5; const all = everyone.map((p) => `${p.name}=${faceOf(p.name)}`).join('\n'); for (let i = 0; i < all.length; i++) h = Math.imul(h ^ all.charCodeAt(i), 0x01000193) >>> 0; expect(h).toBe(3843219255);
-  });
 });
 
 describe('a sentence about a player', () => {

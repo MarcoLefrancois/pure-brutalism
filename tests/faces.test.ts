@@ -1,0 +1,48 @@
+import { describe, expect, it } from 'vitest';
+import { ALL, close, enter, isFinal, mine, next, over, revive, sheet, start, type Club, type Season } from '../src/core/season';
+import { BANK, DARK, HOME, MARKED, buildOf, facesOf, lookOf } from '../src/core/faces';
+import { KIN, SON, boyOf, choose, isBoy, waiting } from '../src/core/relief';
+import { crew, sell } from '../src/core/purse';
+import { ageOf } from '../src/core/years';
+import { isWoman } from '../src/core/women';
+import { PLAYABLE } from '../src/core/invited';
+import { face, pictured } from '../src/game/versus';
+
+const won = { ...sheet(), score: [10, 0] as [number, number] };
+/** Seasons one after the other. `each` sees every one of them as it opens, before and after I choose; `sold` sells a recruit when it can. */
+function career(seed: number, years: number, each: (s: Season, when: 'open' | 'chosen' | 'sold') => void, sold = false): Season {
+  let s = start(seed, (seed % 6) as Club);
+  for (let y = 0; y < years; y++) {
+    while (!over(s)) { if (sold && trade(s, seed + y)) each(s, 'sold'); if (mine(s)) { enter(s, won, true); close(s, ...(isFinal(s) ? [] : [won, won])); } else close(s, won); }
+    s = next(s, seed * 100 + y); each(s, 'open'); let i = 0; for (let r = waiting(s); r; r = waiting(s)) choose(s, r, (seed + y + i++) % 2 ? r.other : r.number); each(s, 'chosen');
+  } return s;
+}
+/** Careers of twenty-five years without a sale, played once for all the tests. */
+const plain = new Map<number, Season>(), quiet = (seed: number): Season => { const s = plain.get(seed) ?? career(seed, 25, () => {}); plain.set(seed, s); return s; };
+/** A recruit of mine goes to the first club that takes him. */
+const trade = (s: Season, k: number): boolean => { const l = crew(s, s.club ?? 0).filter((p) => isBoy(p.name!)), before = s.buys.length; for (let i = 0; i < l.length && s.buys.length === before; i++) sell(s, l[(i + k) % l.length].number); return s.buys.length > before; };
+const twins = (s: Season, c: Club): number => { const l = crew(s, c).map((p) => facesOf(s).get(p.name!)).filter((f) => f); return l.length - new Set(l).size; };
+
+describe('the faces of the recruits', () => {
+  it('are all painted, young and marked, in the colours of the six clubs, and nothing else is', () => {
+    const there = Object.keys(import.meta.glob('../public/portraits/bank/**/*.webp')).sort(), asked = ALL.flatMap((c) => Object.entries(BANK).flatMap(([b, n]) => Array.from({ length: n }, (_, i) => ['', '-old'].map((e) => `../public/portraits/bank/${PLAYABLE[c].short.toLowerCase()}/${b}-${i + 1}${e}.webp`)).flat())).sort(); expect(there).toEqual(asked);
+    const s = quiet(1); for (const c of ALL) for (const p of crew(s, c)) { expect(pictured(p, c), p.name).toBe(true); if (facesOf(s).has(p.name!)) expect(asked).toContain(`../public${face(p.name!, c, s).slice(1)}`); }
+  });
+  it('are never twice in a team, whoever I choose', () => { let all = 0; for (let seed = 1; seed <= 8; seed++) career(seed, 25, (s, when) => { for (const c of ALL) { all++; expect(twins(s, c), `${seed}/${s.year}/${when}/${c}`).toBe(0); } }); expect(all).toBeGreaterThan(2000); });
+  it('stay the same all a career, through a choice and a sale, and when the file is read again', () => {
+    let sold = 0, seen = 0, two = 0;
+    for (let seed = 1; seed <= 6; seed++) { const book = new Map<string, string>(), end = career(seed, 20, (s, when) => { if (when === 'sold') sold++; for (const [name, f] of facesOf(s)) { expect(f, `${name} ${seed}/${s.year}`).toBe(book.get(name) ?? f); book.set(name, f); } for (const c of ALL) { const n = twins(s, c); if (c === (s.club ?? 0)) expect(n, 'mine').toBe(0); seen++; two += n ? 1 : 0; } }, true);
+      const text = JSON.stringify(end), again = revive(text)!; expect(facesOf(again)).toEqual(facesOf(end)); expect(again).toEqual(end); expect(text).not.toMatch(/(heavy|runner|woman)-\d/); }
+    expect(sold).toBeGreaterThan(20); expect(two / seen).toBeLessThan(0.05);
+  });
+  it('are those of the build, of a woman for a woman, and never darker than the father for a son', () => {
+    const local = ALL.map(() => [0, 0]); let sons = 0;
+    for (let seed = 1; seed <= 12; seed++) { const s = quiet(seed); for (const r of s.relief!) for (const n of [r.number, r.other]) { const p = boyOf(r.club, n)!, f = facesOf(s).get(p.name!); if (n < KIN) { expect(f).toBeUndefined(); continue; }
+      expect(f!.split('-')[0]).toBe(buildOf(p.name!, p.role)); expect(f!.startsWith('woman')).toBe(isWoman(p.name)); if (n >= SON) { sons++; expect(DARK).not.toContain(f); } local[r.club][0]++; if (HOME[r.club].includes(f!)) local[r.club][1]++; } }
+    expect(sons).toBeGreaterThan(30); const share = local.map(([n, k]) => k / n); for (const v of share) { expect(v).toBeGreaterThan(0.4); expect(v).toBeLessThan(0.6); }
+  });
+  it('are young until the season he is thirty, then marked for good', () => {
+    let young = 0, old = 0; career(3, 25, (s) => { for (const c of ALL) for (const p of crew(s, c)) { const f = lookOf(s, p.name); if (!f) continue; const age = ageOf(s, p.name)!; expect(f.endsWith('-old'), `${p.name}, ${age}`).toBe(age >= MARKED); if (age >= MARKED) old++; else young++; } }); expect(young).toBeGreaterThan(200); expect(old).toBeGreaterThan(50);
+  });
+  it('are not the same from one career to the other, and each of them serves', () => { const used = new Set<string>(), a = facesOf(quiet(1)), b = facesOf(quiet(7)); expect([...a].some(([n, f]) => b.has(n) && b.get(n) !== f)).toBe(true); for (let seed = 1; seed <= 6; seed++) for (const f of facesOf(quiet(seed)).values()) used.add(f); expect(used.size).toBe(BANK.heavy + BANK.runner + BANK.woman); });
+});

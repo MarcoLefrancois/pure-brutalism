@@ -1,3 +1,4 @@
+import type { Season } from '../core/season';
 import { shirtOf, CLUBS } from '../core/squads';
 import { PRINTED } from '../core/underworld';
 import { LINE, TONES, afterFirst, rival, spoken, starOf, target, type Gauges, type Rival, type Shift, type Story, type Tone } from '../core/story';
@@ -28,12 +29,12 @@ export function threatLevel(hasRival: boolean, heat: number): 0 | 1 | 2 | 3 {
 
 /** The press, before a second match against the same club. */
 export class Tale {
-  private at = 0; private since = 0; /** A first tap on a card only shows where it leads. */ private peek = false; private s!: Story; private readonly stick = new Stick();
+  private at = 0; private since = 0; /** A first tap on a card only shows where it leads. */ private peek = false; private s!: Story; private season!: Season; private readonly stick = new Stick();
   constructor(private readonly told: { tick(): void; press(): void; speak(t: Tone): void; leave(): void }) {
     $('tale-back').onclick = () => { if (this.ready) { this.told.press(); this.told.leave(); } };
   }
 
-  show(s: Story): void { this.s = s; this.since = performance.now(); this.stick.arm(); this.at = 0; this.draw(); $('tale').scrollTop = 0; }
+  show(s: Story, season: Season): void { this.s = s; this.season = season; this.since = performance.now(); this.stick.arm(); this.at = 0; this.draw(); $('tale').scrollTop = 0; }
   private get items(): HTMLElement[] { return [...document.querySelectorAll<HTMLElement>('#tale-acts button')]; }
 
   private draw(): void {
@@ -62,7 +63,7 @@ export class Tale {
     const foeMember = foe ? [...s.squads[1].members, ...(s.squads[1].bench ?? [])].find((q) => q.number === foe.man.number) : undefined;
     if (foe && foeClub >= 0 && foeMember && pictured(foeMember, foeClub)) {
       const pic = el('i', '', 'grudge-face');
-      pic.style.backgroundImage = `url("${face(foe.man.name, foeClub)}")`;
+      pic.style.backgroundImage = `url("${face(foe.man.name, foeClub, this.season)}")`;
       media.append(pic, el('em', `#${shirtOf(foe.man)}`, 'num-tag'));
     } else {
       media.append(el('i', '', 'logo'));

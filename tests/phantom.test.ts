@@ -26,7 +26,7 @@ describe('Shinkuro Phantoms', () => {
   it('stands on twelve bodies, none of them that of the Vesperan with the same number, and has a portrait of each', () => {
     const l = twelve.map((p) => bodyOf(p.name!)); expect(l.every(Boolean)).toBe(true); expect(new Set(l).size).toBe(12);
     const theirs = [...VESPERA.members, ...VESPERA.bench!]; for (const p of twelve) expect(bodyOf(p.name!), p.name).not.toBe(bodyOf(theirs.find((q) => q.number === p.number)!.name!));
-    const there = Object.keys(import.meta.glob('../public/portraits/**/*.webp')); for (const p of [...twelve, ...FREE]) expect(there).toContain(`../public${face(p.name!, 6).slice(1)}`);
+    const there = Object.keys(import.meta.glob('../public/portraits/**/*.webp')); for (const p of [...twelve, ...FREE]) expect(there).toContain(`../public${face(p.name!, 6, undefined).slice(1)}`);
   });
   it('stays out of the season and of the blind test', () => {
     expect(CLUBS).toHaveLength(6); expect(CLUBS as readonly unknown[]).not.toContain(SHINKURO); expect(PLAYABLE.map((_, i) => invited(i))).toEqual([false, false, false, false, false, false, true, true, true, true]);

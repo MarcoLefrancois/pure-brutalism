@@ -1,7 +1,8 @@
 import type { Attributes, Member, Squad, Synergy } from '../core/squads';
 import { NEWEST, PLAYABLE, wordOn } from '../core/invited';
 import { known } from '../core/purse';
-import { faceOf } from './bank';
+import { lookOf } from '../core/faces';
+import type { Season } from '../core/season';
 import type { Club as Index } from '../core/season';
 import { painted } from './crest';
 import { HOUSES, type Club } from './houses';
@@ -51,8 +52,12 @@ export const restOf = (club: number) => PLAYABLE[club].club.replace(new RegExp(`
 export const mottoOf = (club: number): string => houseOf(PLAYABLE[club].short).caps[1];
 /** The arena of a club. */
 export const houseOf = (short: string) => HOUSES[short as Club];
-/** His portrait in the colours of this club. The stars and the Boilermen are at the root, the others in a folder of their club, and the recruits of a long career share those of the bank. */
-export const face = (name: string, club = 0): string => faceOf(name) ? `./portraits/bank/${PLAYABLE[club].short.toLowerCase()}/${faceOf(name)}.webp` : `./portraits/${club && !(name in LINES) ? `${PLAYABLE[club].short.toLowerCase()}/` : ''}${name.toLowerCase()}.webp`;
+/** His portrait in the colours of this club. The stars and the Boilermen are at the root, the others in a folder of their club, and the recruits of a long career share those of the bank: which one, and how old, only the season knows.
+ *  Outside of a season, there is nobody but men who have a portrait of their own. */
+export const face = (name: string, club: number, s: Season | undefined): string => {
+  const f = s && lookOf(s, name);
+  return f ? `./portraits/bank/${PLAYABLE[club].short.toLowerCase()}/${f}.webp` : `./portraits/${club && !(name in LINES) ? `${PLAYABLE[club].short.toLowerCase()}/` : ''}${name.toLowerCase()}.webp`;
+};
 /** Whether there is one: every man who can ever wear them has his. */
 export const pictured = (p: Member, club: number): boolean => known(club as Index).some((q) => q.name === p.name);
 export const starOf = (club: number) => PLAYABLE[club].members.find((p) => p.star)!;
@@ -70,7 +75,7 @@ export class Versus {
     PLAYABLE.forEach((_, i) => { new Image().src = this.poster(i); }); // No blank frame at the first press.
   }
   /** The star of a club, or its logo until he has been painted. */
-  private poster(club: number): string { const { name } = starOf(club); return name! in LINES ? face(name!) : painted(PLAYABLE[club].short as Club); }
+  private poster(club: number): string { const { name } = starOf(club); return name! in LINES ? face(name!, club, undefined) : painted(PLAYABLE[club].short as Club); }
   private get rows(): HTMLElement[] { return ['side-0', 'side-1', 'level', 'dress', 'kick', 'random', 'blind', 'log-open', 'back'].map($).filter((e) => !e.hidden); }
   private get at(): HTMLElement { return this.rows.find((e) => e.classList.contains('on')) ?? $('kick'); }
   show(pair: Pair, watch: boolean): void {

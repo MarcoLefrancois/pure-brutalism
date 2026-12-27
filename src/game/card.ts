@@ -1,3 +1,4 @@
+import type { Season } from '../core/season';
 import { shirtOf, ARCHETYPE, type Attributes, type Member } from '../core/squads';
 import { RATINGS } from '../core/ratings';
 import { PLAYABLE, wordOn } from '../core/invited';
@@ -9,7 +10,7 @@ import { LINES, STATS, face, figure, mottoOf, pictured, restOf } from './versus'
 import { about } from '../core/women';
 
 /** A man as a screen knows him: `club` paints the card, `state` is a word on his health, `where` what he is doing here. */
-export interface Shown { man: Member; club: number; energy: number; state?: string; where: string; /** The same in a word, for the plate beside his name. */ post: string; /** Only a season has birthdays. */ age?: number; /** What he has done since the career began. */ career?: string; scars?: Scar[]; /** What he lived through with my club, a line each. */ stories?: string[]; /** What he has learned, and the points that wait. */ grown?: string; /** What stands between him and a second implant. Only for my men, in a season. */ later?: Later }
+export interface Shown { man: Member; club: number; /** The season he is seen in: it knows the face of a recruit. */ season: Season | undefined; energy: number; state?: string; where: string; /** The same in a word, for the plate beside his name. */ post: string; /** Only a season has birthdays. */ age?: number; /** What he has done since the career began. */ career?: string; scars?: Scar[]; /** What he lived through with my club, a line each. */ stories?: string[]; /** What he has learned, and the points that wait. */ grown?: string; /** What stands between him and a second implant. Only for my men, in a season. */ later?: Later }
 /** What each number does on the floor, as the rules read it and nothing more. */
 export const DOES: Record<keyof Attributes, string> = {
   AGR: 'Hits harder, slides longer', ATT: 'Holds hard passes, slides longer', DEF: 'Loses less when he is hit', SPD: 'Runs faster', THR: 'Throws faster and further', POW: 'Hurts more when he hits', STA: 'Sprints for longer', INT: 'Reads the ball sooner',
@@ -38,8 +39,8 @@ export class Card {
   close(): void { if (!this.on || performance.now() - this.since < 200) return; this.on = false; this.held = true; $('card').hidden = true; this.told.press(); this.from?.focus({ preventScroll: true }); }
   private turn(step: number): void { this.at = (this.at + step + this.list.length) % this.list.length; this.told.tick(); this.draw(); }
   private draw(): void {
-    const { man: p, club, energy, state, where, post, age, career, scars, stories, grown, later } = this.list[this.at], { rows, says } = read(p, this.first), box = $('card'), img = $('card-face') as HTMLImageElement, seen = pictured(p, club), home = PLAYABLE[club], put = (id: string, text = '') => { $(id).textContent = text; };
-    box.dataset.club = String(club); box.dataset.face = String(seen); if (seen) img.src = face(p.name!, club); img.alt = seen ? p.name! : '';
+    const { man: p, club, season, energy, state, where, post, age, career, scars, stories, grown, later } = this.list[this.at], { rows, says } = read(p, this.first), box = $('card'), img = $('card-face') as HTMLImageElement, seen = pictured(p, club), home = PLAYABLE[club], put = (id: string, text = '') => { $(id).textContent = text; };
+    box.dataset.club = String(club); box.dataset.face = String(seen); if (seen) img.src = face(p.name!, club, season); img.alt = seen ? p.name! : '';
     put('card-club', home && `${home.short}\n${restOf(club)}`); put('card-team', home?.short); put('card-motto', home && `${restOf(club)} • ${mottoOf(club)}`); $('card-play').innerHTML = home ? figure(club) : ''; if (home?.synergy) $('card-play').append(el('small', home.synergy));
     put('card-number', String(shirtOf(p))); put('card-name', p.name ?? `Number ${shirtOf(p)}`); put('card-role', `#${shirtOf(p)} • ${p.role}`); put('card-from', [p.from, age && `Age ${age}`, sonOf(p.name)].filter(Boolean).join(' • ')); put('card-line', LINES[p.name ?? ''] ?? RATINGS[p.name ?? '']?.[1] ?? wordOn(p.name ?? '')); put('card-where', where && `${where}.`); put('card-career', career); put('card-grown', grown);
     put('card-post', `${post} • ${state || 'Ready'}`); $('card-post').dataset.well = String(!state);
