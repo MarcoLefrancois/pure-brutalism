@@ -16,6 +16,7 @@ import { airOf, heatOf, hypeOf, moodIn } from './air';
 import { PLAYABLE } from './invited';
 import { CLUBS, local, type Attributes, type Member, type Squad } from './squads';
 import { LIGHT, TONES, blank, headline, kept, roll, second, starOf, target, witness, type Man, type Report, type Story, type Tone } from './story';
+import { REST_FIELD, REST_FILM, applyTactics, canRunFieldTraining, chooseAiTraining, defaultTactics, isFieldTraining, isValidTactics, type Tactics, type TrainingSession } from './tactics';
 
 /** Six clubs, ten match days and a final, tied by what every match leaves in the men. Rules only: no screen, no sound, no clock. */
 export { CLUBS };
@@ -39,7 +40,7 @@ export interface Sheet extends Report { spent: [Record<number, number>, Record<n
 export interface Said { tone: Tone; kept: boolean; promise: string; line: string; /** A lie found out, or a silence too many: the press had its own version. */ burned?: true }
 export interface Result extends Omit<Sheet, 'book'> { day: number; clubs: [Club, Club]; played: boolean; said?: Said; /** Every man's evening, by shirt number. Missing from the matches played before there were marks. */ marks?: Marks; /** What each side paid its twelve. Missing from the seasons played before men were paid. */ wages?: [number, number]; /** What each side had before it was paid: a purse never goes below zero, so the sum cannot be undone afterwards. Missing from the older seasons. */ had?: [number, number] }
 /** `mine`: my match of the day is over, the other one is not in yet. `tone`: my words to the press today. */
-export interface Season { seed: number; /** Seasons played before this one with the same club. */ year?: number; /** The seed of the first of them: what a man has in him is drawn once. */ root?: number; /** What the years have done to the men, and what they did before. */ drift?: Drift; past?: Past; /** What the men had learned when this season began, by name. */ lore?: Record<string, Life>; /** The points placed in each man, by name, for good. */ grown?: Record<string, Partial<Attributes>>; /** The boys who came up when a man grew too old, the first of them first. */ relief?: Relief[]; /** Implants handed down by the men who left, the first of them first. */ gear?: Gear[]; /** Who won what in the seasons before this one, the oldest first. */ medals?: Medal[]; /** What the worst injuries have left for good, the first of them first. */ scars?: Scar[]; /** What I was asked about my men, and what I said, the first of them first. */ tales?: Tale[]; /** Seasons before this one that my club won, from 0. Missing when nobody wrote it down. */ cups?: number[]; /** What I do that the league forbids. Missing until they write to me. */ under?: Under; /** The club I run. Missing from the seasons written before there was a choice: the Boilermen. */ club?: Club; day: number; men: Record<number, Shape>[]; results: Result[]; nine?: number[]; mine?: Result; tone?: Tone; /** Credits of each club, and everything bought since the first day. */ purse: number[]; buys: Entry[] }
+export interface Season { seed: number; /** Seasons played before this one with the same club. */ year?: number; /** The seed of the first of them: what a man has in him is drawn once. */ root?: number; /** What the years have done to the men, and what they did before. */ drift?: Drift; past?: Past; /** What the men had learned when this season began, by name. */ lore?: Record<string, Life>; /** The points placed in each man, by name, for good. */ grown?: Record<string, Partial<Attributes>>; /** The boys who came up when a man grew too old, the first of them first. */ relief?: Relief[]; /** Implants handed down by the men who left, the first of them first. */ gear?: Gear[]; /** Who won what in the seasons before this one, the oldest first. */ medals?: Medal[]; /** What the worst injuries have left for good, the first of them first. */ scars?: Scar[]; /** What I was asked about my men, and what I said, the first of them first. */ tales?: Tale[]; /** Seasons before this one that my club won, from 0. Missing when nobody wrote it down. */ cups?: number[]; /** What I do that the league forbids. Missing until they write to me. */ under?: Under; /** The club I run. Missing from the seasons written before there was a choice: the Boilermen. */ club?: Club; day: number; men: Record<number, Shape>[]; results: Result[]; nine?: number[]; mine?: Result; tone?: Tone; /** Manager-selected formation, strategy, trailing plan and weekly training. */ tactics?: Tactics; /** Weekly Pack Drill sessions completed this season: each adds +1 bond between the nine starters who trained. */ drills?: { club: Club; nine: number[] }[]; /** Credits of each club, and everything bought since the first day. */ purse: number[]; buys: Entry[] }
 
 const fresh = (): Shape => ({ energy: 100, miss: 0, grave: false });
 /** My club, and the five others. */
@@ -60,7 +61,8 @@ export const AID = { credits: 1200, clubs: 2 };
 export const aided = (s: Season): Club[] => table(s).slice(-AID.clubs).map((r) => r.club);
 /** The same club, a year later and a year older: its men but those who were too old, their implants and its credits stay. Everybody is rested and healed, the table is empty, and the quarrels are forgotten. */
 export function next(s: Season, seed: number): Season {
-  const help = aided(s), n: Season = { ...blankSeason(seed, ours(s)), year: (s.year ?? 0) + 1, root: s.root ?? s.seed, ...winter(s), lore: ripen(s), ...(s.grown && { grown: structuredClone(s.grown) }), relief: structuredClone(raised(s)), ...(s.gear && { gear: structuredClone(s.gear) }), medals: [...(s.medals ?? []), ...awards(s)], ...(s.scars && { scars: structuredClone(s.scars) }), ...(s.tales?.some((t) => t.said) && { tales: structuredClone(s.tales.filter((t) => t.said)) }), cups: [...(s.cups ?? []), ...(champion(s) === ours(s) ? [s.year ?? 0] : [])], purse: s.purse.map((v, c) => v + (help.includes(c as Club) ? AID.credits : 0)), buys: stay(s) }; strip(s, n); relieve(s, n); thaw(s, n); n.men = ALL.map((c) => Object.fromEntries(crew(n, c).map((p) => [p.number, fresh()])));
+  const keptTactics = s.tactics ? { formation: s.tactics.formation, strategy: s.tactics.strategy, trailing: s.tactics.trailing } : undefined;
+  const help = aided(s), n: Season = { ...blankSeason(seed, ours(s)), year: (s.year ?? 0) + 1, root: s.root ?? s.seed, ...winter(s), lore: ripen(s), ...(s.grown && { grown: structuredClone(s.grown) }), relief: structuredClone(raised(s)), ...(s.gear && { gear: structuredClone(s.gear) }), medals: [...(s.medals ?? []), ...awards(s)], ...(s.scars && { scars: structuredClone(s.scars) }), ...(s.tales?.some((t) => t.said) && { tales: structuredClone(s.tales.filter((t) => t.said)) }), cups: [...(s.cups ?? []), ...(champion(s) === ours(s) ? [s.year ?? 0] : [])], ...(keptTactics && { tactics: keptTactics }), purse: s.purse.map((v, c) => v + (help.includes(c as Club) ? AID.credits : 0)), buys: stay(s) }; strip(s, n); relieve(s, n); thaw(s, n); n.men = ALL.map((c) => Object.fromEntries(crew(n, c).map((p) => [p.number, fresh()])));
   for (const c of rivals(n)) { drill(n, c); spend(n, c); } return n;
 }
 /** One line of the honours: what is remembered of a season once it is over. */
@@ -139,7 +141,14 @@ export function side(s: Season, c: Club, asked?: number[]): Squad {
   const worn = (p: Member): Member => ({ ...p, energy: s.men[c][p.number].energy, hurt: st[p.number] !== 'fit' });
   const members = nine.map((n, i): Member => { const p = all.find((q) => q.number === n)!; return worn({ ...p, home: club.members[i].home, role: i ? p.role : 'Goalkeeper' }); });
   if (!members.some((p) => p.star)) { const i = members.findIndex((p) => p.role === 'Striker'); if (i >= 0) members[i] = { ...members[i], star: true }; }
-  return { ...club, chemistry: chemistry(s, c, nine), members, bench: all.filter((p) => !nine.includes(p.number) && (st[p.number] === 'fit' || st[p.number] === 'forced')).map(worn) };
+  const base: Squad = { ...club, chemistry: chemistry(s, c, nine), members, bench: all.filter((p) => !nine.includes(p.number) && (st[p.number] === 'fit' || st[p.number] === 'forced')).map(worn) };
+  if (!s.tactics) return base;
+  if (c === ours(s)) {
+    const tr: TrainingSession = s.tactics.training && (!isFieldTraining(s.tactics.training) || canRunFieldTraining(members)) ? s.tactics.training : 'rest';
+    return applyTactics(base, { ...s.tactics, training: tr });
+  }
+  const aiTr = chooseAiTraining(members, base.chemistry!, club.style);
+  return applyTactics(base, { ...defaultTactics(club.style), training: aiTr });
 }
 /** Both sides of a match, mine first when I am in it. */
 export function sides(s: Season, clubs: [Club, Club]): { clubs: [Club, Club]; squads: [Squad, Squad] } {
@@ -199,13 +208,28 @@ export function close(s: Season, ...others: Sheet[]): void {
   if (called(s)) reply(s, 'yes');
   const l: Result[] = [], day = today(s), next = roll(s.seed + s.day * 31 + 5);
   if (s.mine) l.push(s.mine); others.forEach((o, i) => l.push({ ...filed(o), day: s.day, clubs: day[i + (s.mine ? 1 : 0)], played: false }));
+  // Weekly training first, with the men as they walked out this morning: a career ended tonight would leave a nine nobody can fill.
+  // Pack Drill builds bonds, field sessions trade 10 energy of recovery and Film Room 5 (zero injury risk).
+  const trained = new Map<Club, TrainingSession>();
+  if (s.tactics) {
+    for (const c of ALL) {
+      const nine = c === ours(s) && s.nine && allowed(s, c, s.nine) ? s.nine : propose(s, c);
+      const st = states(s, c), all = crew(s, c);
+      const starters = nine.map((n) => { const p = all.find((q) => q.number === n)!; return { energy: s.men[c][n].energy, hurt: st[n] !== 'fit', ...p }; });
+      const tr: TrainingSession = c === ours(s)
+        ? (s.tactics.training && (!isFieldTraining(s.tactics.training) || canRunFieldTraining(starters)) ? s.tactics.training : 'rest')
+        : chooseAiTraining(starters, chemistry(s, c, nine), PLAYABLE[c].style);
+      trained.set(c, tr);
+      if (tr === 'pack-drill') s.drills = [...(s.drills ?? []), { club: c, nine: [...nine] }];
+    }
+  }
   for (const r of l) teach(s, r);
   for (const r of l) for (const h of r.hurt) h.grave = next() >= LIGHT || numb(s, r.clubs[h.team], h.man.name);
   const scars = scarring(s, l); if (scars.length) s.scars = [...(s.scars ?? []), ...scars];
   for (const c of ALL) {
-    const r = l.find((q) => q.clubs.includes(c)), at = r && (r.clubs[0] === c ? 0 : 1);
+    const r = l.find((q) => q.clubs.includes(c)), at = r && (r.clubs[0] === c ? 0 : 1), tr = trained.get(c), rec = isFieldTraining(tr) ? REST_FIELD : tr === 'film-room' ? REST_FILM : REST;
     for (const [n, p] of Object.entries(s.men[c])) {
-      const left = r && r.spent[at as 0 | 1][+n]; p.energy = left === undefined ? rested(p.energy, REST.spared) : rested(left, REST.played);
+      const left = r && r.spent[at as 0 | 1][+n]; p.energy = left === undefined ? rested(p.energy, rec.spared) : rested(left, rec.played);
       p.miss = Math.max(0, p.miss - 1); if (!p.miss) { p.grave = false; delete p.healed; }
       const h = r?.hurt.find((q) => q.team === at && q.man.number === +n); if (h) { delete p.healed; p.grave = h.grave || (p.grave && p.miss > 0); p.miss = Math.max(p.miss, h.grave ? MISS.grave : MISS.light); }
     }
@@ -215,7 +239,7 @@ export function close(s: Season, ...others: Sheet[]): void {
   for (const r of l) r.wages = [payroll(s, r.clubs[0]), payroll(s, r.clubs[1])];
   for (const r of l) r.had = [s.purse[r.clubs[0]], s.purse[r.clubs[1]]];
   for (const r of l) for (const at of [0, 1] as const) s.purse[r.clubs[at]] = Math.max(0, s.purse[r.clubs[at]] + paid(bill(r, at, airOf(s, r.clubs, r.day, r.said?.tone), r.clubs[at] === ours(s) && heel(s, r.day))));
-  watched(s, l); s.results.push(...l); s.day++; delete s.mine; delete s.nine; delete s.tone;
+  watched(s, l); s.results.push(...l); s.day++; delete s.mine; delete s.nine; delete s.tone; if (s.tactics) delete s.tactics.training;
   for (const c of rivals(s)) drill(s, c); if (!over(s)) for (const c of rivals(s)) spend(s, c);
   summon(s); tell(s);
 }
@@ -260,8 +284,11 @@ export function revive(text: string | null): Season | undefined {
       && (r.said === undefined || (Object.hasOwn(TONES, r.said.tone) && typeof r.said.kept === 'boolean' && typeof r.said.promise === 'string' && typeof r.said.line === 'string' && (r.said.burned === undefined || r.said.burned === true)));
     const whole = sane(s) && forged(s) && genuine(s) && healed(s) && written(s) && shady(s) && honest(s) && int(s.seed) && (s.year === undefined || (int(s.year) && s.year >= 0)) && int(s.day) && s.day >= 0 && s.day <= DAYS + 1 && Array.isArray(s.results) && s.results.every(sound) && schooled(s) && s.results.length === Math.min(s.day, DAYS) * (ALL.length / 2) + (s.day > DAYS ? 1 : 0)
       && Array.isArray(s.men) && s.men.length === ALL.length && ALL.every((c) => crew(s, c).every((p) => { const q = s.men[c][p.number]; return int(q.energy) && q.energy >= 0 && q.energy <= 100 && int(q.miss) && q.miss >= 0 && q.miss <= MISS.grave && typeof q.grave === 'boolean' && (q.healed === undefined || q.healed === true); }));
-    if (!whole || (s.mine && (!sound(s.mine) || s.mine.day !== s.day)) || (s.tone !== undefined && !(Object.hasOwn(TONES, s.tone) && s.day >= RETURN && s.day < DAYS)) || (s.nine && !(Array.isArray(s.nine) && s.nine.length === 9 && new Set(s.nine).size === 9 && s.nine.every(int)))) return undefined;
+    // One session a day in a club at most, for nine men it has or had.
+    const validDrills = s.drills === undefined || (Array.isArray(s.drills) && s.drills.every((d) => !!d && typeof d === 'object' && club(d.club) && Array.isArray(d.nine) && d.nine.length === 9 && new Set(d.nine).size === 9 && d.nine.every((n) => everybody(s, d.club, me).some((p) => p.number === n)))
+      && ALL.every((c) => s.drills!.filter((d) => d.club === c).length <= s.day));
+    if (!whole || (s.tactics !== undefined && !isValidTactics(s.tactics)) || !validDrills || (s.mine && (!sound(s.mine) || s.mine.day !== s.day)) || (s.tone !== undefined && !(Object.hasOwn(TONES, s.tone) && s.day >= RETURN && s.day < DAYS)) || (s.nine && !(Array.isArray(s.nine) && s.nine.length === 9 && new Set(s.nine).size === 9 && s.nine.every(int)))) return undefined;
     // The nine I chose may have been fine until I signed somebody: the season is good, only the choice is to be made again.
-    return { seed: s.seed, ...(s.year && { year: s.year, root: s.root, drift: s.drift, past: s.past, ...(s.lore && { lore: s.lore }), relief: s.relief, ...(s.gear && { gear: s.gear }), ...(s.medals && { medals: s.medals }) }), ...(s.grown && { grown: s.grown }), ...(s.scars && { scars: s.scars }), ...(s.tales && { tales: s.tales }), ...(s.cups && { cups: s.cups }), ...(s.under && { under: s.under }), club: me, day: s.day, men: s.men, results: s.results, nine: s.nine && allowed(s, me, s.nine) ? s.nine : undefined, mine: s.mine, tone: s.tone, purse: s.purse, buys: s.buys };
+    return { seed: s.seed, ...(s.year && { year: s.year, root: s.root, drift: s.drift, past: s.past, ...(s.lore && { lore: s.lore }), relief: s.relief, ...(s.gear && { gear: s.gear }), ...(s.medals && { medals: s.medals }) }), ...(s.grown && { grown: s.grown }), ...(s.scars && { scars: s.scars }), ...(s.tales && { tales: s.tales }), ...(s.cups && { cups: s.cups }), ...(s.under && { under: s.under }), ...(s.tactics && { tactics: s.tactics }), ...(s.drills && { drills: s.drills }), club: me, day: s.day, men: s.men, results: s.results, nine: s.nine && allowed(s, me, s.nine) ? s.nine : undefined, mine: s.mine, tone: s.tone, purse: s.purse, buys: s.buys };
   } catch { return undefined; }
 }

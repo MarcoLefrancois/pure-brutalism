@@ -13,7 +13,8 @@ export function tie(s: Season, c: Club, a: number, b: number): number {
   // Whoever was bought in a season before this one has been here for a while: he is nobody's new man any more.
   const old = (n: number) => s.buys.some((q) => q.day < 0 && ((q.deal === 'sale' ? q.to === c && shirt(q.out) === n : q.number === n && (q.deal === 'sign' || q.deal === 'transfer')))) || !!s.relief?.some((r) => r.club === c && r.number === n && r.year < (s.year ?? 0)), top = Math.max(0, ...[a, b].filter((n) => !old(n))), from = top >= FIRST ? ([a, b].every((n) => n < FIRST || old(n) || gearOf(s, c, n) || gearOf(s, c, n, true)) ? BOND.bench : BOND.signed) : top > 20 ? BOND.bench : top > 12 ? BOND.signed : top > PLAYABLE[c].members.length ? BOND.bench : BOND.first;
   const together = s.results.filter((r) => { const at = r.clubs.indexOf(c); return at >= 0 && a in r.spent[at as 0 | 1] && b in r.spent[at as 0 | 1]; }).length;
-  return Math.min(BOND.full, from + together);
+  const drilled = s.drills?.filter((d) => d.club === c && d.nine.includes(a) && d.nine.includes(b)).length ?? 0;
+  return Math.min(BOND.full, from + together + drilled);
 }
 /** 0 to 100, over the 36 pairs of a nine. */
 export function chemistry(s: Season, c: Club, nine: number[]): number {

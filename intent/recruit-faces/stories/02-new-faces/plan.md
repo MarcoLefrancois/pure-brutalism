@@ -58,3 +58,4 @@ Nothing is merged between steps 3 and 5: until the 432 portraits are there, one 
 - **The country** (R2.8): with one northern face of each build, the light-skinned faces of the bank count for the north too. 36% to 63% by club, measured; the two British clubs are the lowest.
 - **The two candidates of a winter** (R2.7): when every face of a build is taken, the two of one place look alike, 2 times in 1344. Only one of them joins, so the team still has no twins.
 - **After a sale**: whoever comes up in mid-season may have the face of somebody I turned away that winter. Twins at the buyer's: 5.8% of the teams in careers with sales, instead of 2.7%. Never mine.
+- **The number**: 0.6.75, for Game Plan went out first as 0.6.74.

@@ -1,9 +1,10 @@
 import { COACH, canLeave, cancel, closest, order } from '../core/coach';
-import { ENERGY, type Match, type Player } from '../core/match';
+import { ENERGY, replan, type Match, type Player } from '../core/match';
 import type { Season } from '../core/season';
 import type { Attributes, Member } from '../core/squads';
 import { shirtOf } from '../core/squads';
 import { PLAYABLE } from '../core/invited';
+import { defaultTactics, type BaseStrategy, type Formation, type Tactics, type TrailingPlan } from '../core/tactics';
 import { rows, type Tally } from '../core/tally';
 import type { Shown } from './card';
 import { Stick, actionOf, type Action } from './menu';
@@ -44,6 +45,20 @@ export function halfSummary(t: Tally): { name: string; of: [number, number]; per
   });
 }
 
+/** The plan of half time: rows of three, between the men and the bar. */
+export const PLAN = { rows: 3, wide: 3 };
+/** Where the mark goes from `at` in a list of `men`, then the plan, then PLAYER CARDS and the way out. Up and down change row, left and right change choice. Undefined when the plan has nothing to say. */
+export function planStep(at: number, men: number, a: Action): number | undefined {
+  const k = at - men, all = PLAN.rows * PLAN.wide, col = k % PLAN.wide;
+  if (k === -1 && a === 'down') return men;
+  if (k === all && a === 'up') return men + all - PLAN.wide;
+  if (k < 0 || k >= all) return undefined;
+  if (a === 'left') return col ? at - 1 : at; if (a === 'right') return col < PLAN.wide - 1 ? at + 1 : at;
+  if (a === 'up') return k < PLAN.wide ? men - 1 : at - PLAN.wide;
+  if (a === 'down') return k >= all - PLAN.wide ? men + all : at + PLAN.wide;
+  return undefined;
+}
+
 /** The bench: who goes off, then who comes on. The match waits behind it. */
 export class Changes {
   on = false; private m!: Match; private half = false; private tally?: Tally; private off = -1; private at = 0;
@@ -69,14 +84,16 @@ export class Changes {
       : `Changes happen at the next stoppage. A reserve enters at ${ENERGY.full} and stays on.`;
     const men = this.men;
     this.last = men.reduce((b, p, i) => (p.energy < men[b].energy ? i : b), 0);
-    this.at = half ? men.length + 1 : this.last;
+    this.at = half ? this.out : this.last;
     this.draw();
   }
   close(): void { if (!this.on) return; this.on = false; $('change').hidden = true; this.told.press(); this.told.closed(); }
 
   private get men(): Player[] { return this.m.players.filter((p) => p.team === 0 && canLeave(this.m, p)); }
-  /** The column being read: the men on the floor and the way out, or the reserves. */
-  private get items(): HTMLElement[] { return [...document.querySelectorAll<HTMLElement>(this.off < 0 ? '#change-off button, #change-cards, #change-done' : '#change-on button, #change-cards')]; }
+  /** The place of the way out in `items`, whether they are drawn yet or not. */
+  private get out(): number { return this.men.length + (this.half ? PLAN.rows * PLAN.wide : 0) + 1; }
+  /** The column being read: the men on the floor, the plan of half time and the way out, or the reserves. */
+  private get items(): HTMLElement[] { return [...document.querySelectorAll<HTMLElement>(this.off < 0 ? '#change-off button, #change-tactics button, #change-cards, #change-done' : '#change-on button, #change-cards')]; }
   /** Those on the floor, then the reserves. The man going off is the one the others are measured with. */
   private cards(): void {
     const { m } = this, men = this.men, squad = m.squads[0], club = PLAYABLE.findIndex((c) => c.club === squad.club), known = [...squad.members, ...(squad.bench ?? [])], season = this.told.season(), at = this.off < 0 ? this.last : men.findIndex((p) => p.id === this.off);
@@ -101,7 +118,7 @@ export class Changes {
     if (this.off < 0) return;
     const ok = order(this.m, 0, { out: this.off, on: q.number }); this.told.press();
     if (!ok) return;
-    this.off = -1; this.at = this.men.length + 1; this.draw();
+    this.off = -1; this.at = this.out; this.draw();
   }
 
   private draw(): void {
@@ -208,6 +225,32 @@ export class Changes {
       statsBox.replaceChildren(el('h4', half ? '1ST HALF' : 'MATCH SO FAR'), list);
     } else statsBox.hidden = true;
 
+    const tacBox = $('change-tactics');
+    if (half) {
+      tacBox.hidden = false;
+      const cur: Tactics = m.squads[0].tactics ?? defaultTactics(m.squads[0].style);
+      const set = (patch: Partial<Tactics>, b: HTMLElement) => { if (this.off < 0) this.at = this.items.indexOf(b); if (Object.entries(patch).some(([k, v]) => cur[k as keyof Tactics] !== v)) replan(m, 0, { ...cur, ...patch }); this.told.press(); this.draw(); };
+      const row = <T extends string>(lbl: string, opts: [T, string][], active: T, pick: (v: T, b: HTMLElement) => void) => {
+        const d = el('div', '', 'ht-row'), g = el('div', '', 'ht-btns');
+        d.append(el('span', lbl), g);
+        for (const [v, name] of opts) {
+          const b = el('button', name, 'ht-btn') as HTMLButtonElement;
+          b.type = 'button'; b.setAttribute('aria-pressed', String(active === v));
+          b.onclick = () => pick(v, b);
+          b.onpointermove = (e) => { if (e.pointerType === 'mouse' && this.off < 0) this.go(this.items.indexOf(b)); };
+          b.onfocus = () => this.reach(b);
+          g.append(b);
+        }
+        return d;
+      };
+      tacBox.replaceChildren(
+        el('h4', '2ND HALF PLAN'),
+        row<Formation>('Formation', [['compact-zone', 'Zone'], ['man-to-man', 'Man'], ['trap-counter', 'Trap']], cur.formation, (formation, b) => set({ formation }, b)),
+        row<BaseStrategy>('Strategy', [['balanced', 'Balanced'], ['tempo', 'Tempo'], ['pack-press', 'Press']], cur.strategy, (strategy, b) => set({ strategy }, b)),
+        row<TrailingPlan>('Trailing', [['hold-shape', 'Hold'], ['unleash-pack', 'Unleash'], ['direct-play', 'Direct']], cur.trailing, (trailing, b) => set({ trailing }, b)),
+      );
+    } else { tacBox.hidden = true; tacBox.replaceChildren(); }
+
     const picking = this.off >= 0, offP = picking ? m.players[this.off] : undefined;
     $('change').dataset.step = picking ? 'on' : 'off';
     $('change-ask').textContent = picking ? `OFF · #${shirtOf(offP!)} ${offP!.name ?? offP!.role}` : 'WHO GOES OFF?';
@@ -228,7 +271,8 @@ export class Changes {
   }
 
   act(a: Action): void {
-    const n = this.items.length;
+    const n = this.items.length, on = this.half && this.off < 0 ? planStep(this.at, this.men.length, a) : undefined;
+    if (on !== undefined) { this.go(on); return; }
     if (a === 'up' || a === 'down') this.go((this.at + (a === 'up' ? n - 1 : 1)) % n);
     else if (a === 'right' && this.off < 0 && this.at < this.men.length) this.items[this.at].click();
     else if (a === 'back' || (a === 'left' && this.off >= 0)) {
