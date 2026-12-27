@@ -11,6 +11,7 @@ import type { Attributes, Member } from '../core/squads';
 import { NO, changes, checks, figures, plates, schooling, stuck, type Change, type Figure, type Plate } from './choices';
 import { NAMES, el, gauge, heading, keyed, many, money, rated, shut, signed, tone } from './parts';
 import { ROWS, toll, type SmallBadge } from './roster';
+import { about } from '../core/women';
 
 /** The locker room: the twelve on one side; on the other, what waits before the match, or everything about the man chosen. Drawn here. What can be done comes from choices.ts, and season.ts does it. */
 export interface Room {
@@ -42,7 +43,7 @@ function before(q: Room): HTMLElement[] {
   const item = (head: string, note: string, b: HTMLElement) => { const d = el('div', '', 'wait'), t = el('div'); t.append(el('b', head), el('small', note)); d.append(t, b); return d; };
   for (const c of l) {
     if (c.kind === 'points') list.append(item(`${many(c.points, 'point', 'points')} to place`, 'Each goes to what the man needs most', keyed(q.button('Place all', () => q.drill()), 'drill')));
-    else if (c.kind === 'heal') { const key = `heal-${c.man.number}`, b = q.ask(key, () => q.heal(c.man.number, ''), 'btn-secondary'); b.textContent = q.sure === key ? `Sure? Pay ${PRICE.heal}` : `Heal, ${PRICE.heal}`; if (c.no) shut(b); list.append(item(`${c.man.name} is hurt`, c.no ?? 'Healed, he is back for the next match', b)); }
+    else if (c.kind === 'heal') { const key = `heal-${c.man.number}`, b = q.ask(key, () => q.heal(c.man.number, ''), 'btn-secondary'); b.textContent = q.sure === key ? `Sure? Pay ${PRICE.heal}` : `Heal, ${PRICE.heal}`; if (c.no) shut(b); list.append(item(`${c.man.name} is hurt`, c.no ?? about(c.man.name, 'Healed, he is back for the next match'), b)); }
     else list.append(item(`${c.man.name} is tired`, `${c.on.man.name} is fresher, same role`, keyed(q.button(`Send in ${c.on.man.name}`, () => q.trade(c.on.man.number, c.on.next)), 'fresh')));
   }
   const least = needed(s, me), facts = el('dl', '', 'facts'), fact = (name: string, v: string) => { const d = el('div'); d.append(el('dt', name), el('dd', v)); facts.append(d); };
@@ -64,7 +65,7 @@ function trading(q: Room, l: Change[]): HTMLElement[] {
 
 /** What is wrong with him, or special about him: a line each, and none for a man like any other. */
 function notes(q: Room, p: Member): HTMLElement[] {
-  const { s, me } = q, n = p.number, m = s.men[me][n], st = states(s, me)[n], l: HTMLElement[] = [], add = (t: string, cls: string) => l.push(el('p', t, cls));
+  const { s, me } = q, n = p.number, m = s.men[me][n], st = states(s, me)[n], l: HTMLElement[] = [], add = (t: string, cls: string) => l.push(el('p', about(p.name, t), cls));
   if (st === 'over') add('His career is over', 'loss'); else if (st === 'banned') add('Suspended for the next match', 'loss'); else if (st === 'grave') add(`Out for ${many(m.miss, 'match', 'matches')}`, 'loss'); else if (numb(s, me, p.name)) add('On Stims. He feels nothing', 'due'); else if (st === 'forced') add('Hurt, and nobody can replace him', 'loss'); else if (st === 'light') add('Hurt. He can still play', 'loss');
   if (!q.single && leaving(s, p) && !endOf(s, p.name)) add('His last season', 'due'); if (p.papers) add('False papers: he counts as a local man', 'due');
   for (const v of scarsOf(s, p.name)) { const d = el('p', `Bad ${v.place}: ${toll(v)}`, 'loss'); d.title = `${v.by}, ${PLAYABLE[v.foe].short}, ${2075 + v.year}`; l.push(d); } return l;
@@ -72,7 +73,7 @@ function notes(q: Room, p: Member): HTMLElement[] {
 
 /** One of his numbers. When a point can go there, the whole line is the button. */
 function figure(q: Room, f: Figure): HTMLElement {
-  const b = f.cost ? keyed(q.button('', () => q.place(f.key), 'stat'), `up-${f.key}`) : el('div', '', 'stat'), more = [f.worn && `${signed(f.worn)} from what he wears`, f.placed && `${many(f.placed, 'point', 'points')} placed`].filter(Boolean).join(', ');
+  const b = f.cost ? keyed(q.button('', () => q.place(f.key), 'stat'), `up-${f.key}`) : el('div', '', 'stat'), more = [f.worn && `${signed(f.worn)} from what ${about(q.man?.name, 'he')} wears`, f.placed && `${many(f.placed, 'point', 'points')} placed`].filter(Boolean).join(', ');
   b.classList.toggle('strong', f.strong); b.append(el('span', f.name)); if (f.cost) b.append(el('u', f.cost === 1 ? '+1' : '+1 for 2')); b.append(el('b', String(f.value), tone(f.worn)));
   if (f.strong) { const i = el('i', '', 'gauge-bar'), top = Math.min(100, f.value); i.style.setProperty('--now', `${top}%`); i.style.setProperty('--man', `${Math.max(0, top - Math.max(0, f.worn))}%`); b.append(i); }
   if (more) b.title = more; if (f.cost) b.setAttribute('aria-label', `${f.name}, ${f.value}${more ? ` (${more})` : ''}: one more for ${many(f.cost, 'point', 'points')}`); return b;
@@ -98,8 +99,8 @@ function dossier(q: Room, l: Change[]): HTMLElement[] {
   stats.append(...figures(s, me, p, single).map((f) => figure(q, f)));
   const f = form(s, me, n), learned = single ? '' : [f.last !== undefined && `Last match ${f.last.toFixed(1)}`, f.season !== undefined && `Season ${f.season.toFixed(1)}`, !free && !endOf(s, p.name) && schooling(s, p)].filter(Boolean).join(' · ');
   const job = (b: HTMLElement, head: string, note: string, end: string, cls = '') => { b.replaceChildren(el('b', head), el('small', note), el('strong', end, cls)); return b; };
-  if (!stuck(s, me, n)) { const some = l.some((c) => !c.no), b = job(keyed(q.button('', () => q.swap(), 'job'), 'swap'), nine.includes(n) ? 'Swap' : 'Send in', !some ? 'Nobody can trade places with him' : nine.includes(n) ? 'Someone from the bench plays' : 'Choose who sits down', '›'); acts.append(some ? b : shut(b)); }
-  if (m.miss) { const no = refusal(s, me, 'heal', n), key = `heal-${n}`, sure = q.sure === key, b = job(q.ask(key, () => q.heal(n, 'swap'), 'job'), sure ? `Sure? Pay ${PRICE.heal}` : 'Heal', no ? (no === 'done' ? 'The clinic has done what it can' : NO[no]) : m.miss > 1 ? 'One match less to sit out' : 'Back for the next match', no === 'done' ? '' : String(PRICE.heal), 'due'); acts.append(no ? shut(b) : b); }
+  if (!stuck(s, me, n)) { const some = l.some((c) => !c.no), b = job(keyed(q.button('', () => q.swap(), 'job'), 'swap'), nine.includes(n) ? 'Swap' : 'Send in', !some ? about(p.name, 'Nobody can trade places with him') : nine.includes(n) ? 'Someone from the bench plays' : 'Choose who sits down', '›'); acts.append(some ? b : shut(b)); }
+  if (m.miss) { const no = refusal(s, me, 'heal', n), key = `heal-${n}`, sure = q.sure === key, b = job(q.ask(key, () => q.heal(n, 'swap'), 'job'), sure ? `Sure? Pay ${PRICE.heal}` : 'Heal', no ? (no === 'done' ? 'The clinic has done what it can' : about(p.name, NO[no])) : m.miss > 1 ? 'One match less to sit out' : 'Back for the next match', no === 'done' ? '' : String(PRICE.heal), 'due'); acts.append(no ? shut(b) : b); }
   return [who, ...top, stats, ...plates(s, me, p, single).map((v) => plaque(q, p, v)), ...(learned ? [el('p', learned, 'learned')] : []), ...(acts.childElementCount ? [acts] : [])];
 }
 
