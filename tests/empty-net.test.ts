@@ -97,7 +97,8 @@ describe('a club with nothing to lose', () => {
   // A wide net, as in meltdown.test.ts. The fine measure is in intent/second-division.
   it('has a fair chance, runs at the loose balls, and leaves its goal in about half of its matches', { timeout: 60_000 }, () => {
     let won = 0, n = 0, left = 0, loose = 0; const at = [0, 0];
-    for (let s = 0; s < 6; s++) for (let c = 0; c < AT; c++) { const side = (s % 2) as 0 | 1, m = faceOff(createMatch(70_000_00 + s * 10 + c, side ? [PLAYABLE[c], DUSTHAVEN] : [DUSTHAVEN, PLAYABLE[c]])); let out = false;
+    // 108 matches: over 864 it wins 63 % (57 % before a club could lose two men at most), and 54 stray past 75 % by luck alone.
+    for (let s = 0; s < 12; s++) for (let c = 0; c < AT; c++) { const side = (s % 2) as 0 | 1, m = faceOff(createMatch(70_000_00 + s * 10 + c, side ? [PLAYABLE[c], DUSTHAVEN] : [DUSTHAVEN, PLAYABLE[c]])); let out = false;
       while (m.phase !== 'over') { play(m); out ||= m.events.some((e) => e.type === 'gamble' && e.move === 'start');
         if (m.phase === 'play' && m.ball.owner < 0) { loose++; for (const p of m.players) { const dx = m.ball.x - p.x, dy = m.ball.y - p.y, d = Math.hypot(dx, dy), v = Math.hypot(p.vx, p.vy); if (!p.out && p.role !== 'Goalkeeper' && (d < 2 || (v > 4 && (dx * p.vx + dy * p.vy) / (d * v) > 0.85))) at[p.team === side ? 0 : 1]++; } } }
       left += +out; won += (1 + Math.sign(m.score[side] - m.score[1 - side])) / 2; n++; }

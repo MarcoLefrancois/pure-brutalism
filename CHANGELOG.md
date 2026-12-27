@@ -6,6 +6,10 @@ What a player can notice, the newest version first. The game reads this file: WH
 - Five lines at most per version, 110 characters at most per line, so that a version fits on a phone.
 - Versions up to 0.4.5 were numbered afterwards, on 2026-12-23: several publications of the same hours share one.
 
+## 0.6.62 · 2026-12-26 · Two Stretchers
+- A club loses two men to injury in a match, at most. It holds for both clubs, Rivalry Nights included.
+- After that a man with no energy left still falls and loses the ball, but he gets up again.
+
 ## 0.6.61 · 2026-12-26 · Inside the Frame
 - The list of the locker room stays in its frame, however many men are hurt.
 - On an upright screen the locker room shows the name of each man, not the top of his helmet.

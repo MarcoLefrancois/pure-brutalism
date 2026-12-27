@@ -176,6 +176,8 @@ export interface Match {
   swaps: [Swap[], Swap[]];
   /** Starters carried off, by team: the synergy goes with them. `rally`: whether the pack was up on the last tick. */
   lost: [number, number]; rally: [boolean, boolean];
+  /** Men carried off, by team, starters or not. */
+  carried: [number, number];
   /** Ticks left of a strength that comes in bursts, by team. */
   burst: [number, number];
   /** Phantom Step: ticks each man still runs faster, how much, and who has already been through each shutter since it opened. Absent when neither club has it. */
@@ -321,8 +323,8 @@ function dashes(m: Match, from: number[]): void {
 }
 /** It starts again from the top each time. Told once, when it lights up. */
 function spur(m: Match, team: 0 | 1, name: Synergy): void { if (m.squads[team].synergy !== name) return; if (!m.burst[team] && m.lost[team] < 3) m.events.push({ type: 'rally', team }); m.burst[team] = BURST[name]!; }
-/** Notebook formula: 12 % at zero energy, plus half of the damage beyond it. */
-export const INJURY = { base: 0.12, excess: 0.005 };
+/** Notebook formula: 12 % at zero energy, plus half of the damage beyond it. `most`: men of one club carried off in one match; after that a spent man still falls and loses the ball, and gets up. */
+export const INJURY = { base: 0.12, excess: 0.005, most: 2 };
 
 export function createMatch(seed = 2075, squads: [Squad, Squad] = [BOILERMEN, ANVIL], t: Tuning = defaultTuning, layout: Layout = 'usual'): Match {
   const players = squads.flatMap((s, team) => s.members.map((q) => ({ q, team: team as 0 | 1 }))).map(({ q, team }, id) => { const post = squads[team].style?.posts?.[(id % 9) - 1]; return enlist(post ? { ...q, home: post } : q, team, id); });
@@ -332,7 +334,7 @@ export function createMatch(seed = 2075, squads: [Squad, Squad] = [BOILERMEN, AN
     players, brains: players.map(() => ({ windup: 0, cooldown: 0, held: 0, cornered: 0, wait: 0, roam: 0, alert: false, legs: false })),
     ball: { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, owner: -1, shooter: -1, aftertouch: 0, chain: 0 },
     pylons: [[-1, -1, 1], [1, -1, -1], [-1, 1, -1], [1, 1, 1]].map(([x, y, twist]) => ({ x: x * LAYOUTS[layout][0], y: y * LAYOUTS[layout][1], hits: 0, twist })),
-    breakers: [-1, -1, -1], springs: [0, 0, 0], overload: { kind: 0, spot: -1, age: 0, wait: 0 }, power: [[0, 0, 0], [0, 0, 0]], gate: 0, active: -1, activeFor: 0, squads, bench: [[...(squads[0].bench ?? [])], [...(squads[1].bench ?? [])]], hurt: -1, swaps: [[], []], lost: [0, 0], rally: [false, false], burst: [0, 0], links: [undefined, undefined], events: [],
+    breakers: [-1, -1, -1], springs: [0, 0, 0], overload: { kind: 0, spot: -1, age: 0, wait: 0 }, power: [[0, 0, 0], [0, 0, 0]], gate: 0, active: -1, activeFor: 0, squads, bench: [[...(squads[0].bench ?? [])], [...(squads[1].bench ?? [])]], hurt: -1, swaps: [[], []], lost: [0, 0], carried: [0, 0], rally: [false, false], burst: [0, 0], links: [undefined, undefined], events: [],
   };
   if (layout !== 'usual') m.layout = layout;
   if (squads.some((s) => s.synergy === 'Phantom Step')) m.phantom = { left: players.map(() => 0), by: players.map(() => 0), through: SHUTTERS.map(() => []) };
@@ -602,7 +604,7 @@ function changes(m: Match): void {
 /** Half a goal: nobody wins by forgetting the ball. */
 export const injuryPoints = (t: Tuning) => t.goalPoints / 2;
 function injure(m: Match, p: Player, by: Player, t: Tuning): void {
-  const points = Math.round(injuryPoints(t) * multiplier(m, by.team)); m.score[by.team] += points;
+  const points = Math.round(injuryPoints(t) * multiplier(m, by.team)); m.score[by.team] += points; m.carried[p.team]++;
   m.events.push({ type: 'injury', victim: p.id, by: by.id, team: by.team, points, x: p.x, y: p.y, on: closest(m, p) });
   // One of theirs on the stretcher: they boil over as soon as play is on again.
   if (m.melt && m.squads[p.team].synergy === 'Meltdown') { if (raging(m, p.team)) { m.melt.left[p.team] = 0; m.events.push({ type: 'meltdown', team: p.team, move: 'end' }); } m.melt.falls[p.team] = MELT.falls; }
@@ -985,7 +987,7 @@ function wear(m: Match, p: Player, o: Player, harm = 1): number {
   return damage - had;
 }
 function risk(m: Match, p: Player, o: Player, excess: number, t: Tuning): void {
-  if (excess !== UNTOUCHED && o.energy === 0 && m.phase === 'play' && random(m) < INJURY.base + excess * INJURY.excess + (o.hurt ? HURT.risk : 0) + (m.mood?.risk ?? 0)) injure(m, o, p, t);
+  if (excess !== UNTOUCHED && o.energy === 0 && m.phase === 'play' && m.carried[o.team] < INJURY.most && random(m) < INJURY.base + excess * INJURY.excess + (o.hurt ? HURT.risk : 0) + (m.mood?.risk ?? 0)) injure(m, o, p, t);
 }
 
 function startLink(m: Match, p: Player, t: Tuning): boolean {

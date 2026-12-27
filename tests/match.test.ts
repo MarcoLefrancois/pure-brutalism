@@ -481,6 +481,12 @@ describe('injuries', () => {
     const m = real(); m.bench[0] = []; break_(m, 6, 16); run(m, INJURY_TICKS + 5, quiet(m)); expect(m.players[6].out).toBe(true);
     let guard = 0; while (m.phase !== 'over' && guard++ < 60000) { play(m); expect(m.ball.owner).not.toBe(6); } expect(m.phase).toBe('over'); expect(m.players[6].y).toBe(-80);
   });
+  it('two men of a club at most: the next one falls, worth nothing, and the other club still has its own two', () => {
+    const m = real(), carry = (id: number, by: number) => { const e = break_(m, id, by); if (e) run(m, INJURY_TICKS + 5, quiet(m)); m.phase = 'play'; return e; };
+    for (let i = 0; i < INJURY.most; i++) expect(carry(6 + i, 16)).toBeDefined();
+    const score = [...m.score]; expect(carry(5, 16)).toBeUndefined(); expect(m.players[5]).toMatchObject({ energy: 0, out: false, mode: 'down' }); expect(m.score).toEqual(score); expect(m.bench[0]).toHaveLength(1);
+    run(m, 200, quiet(m)); expect(m.players[5].mode).toBe('free'); expect(carry(16, 6)).toBeDefined(); expect(m.carried).toEqual([INJURY.most, 1]);
+  });
   it('spares anyone who still has energy', () => { const m = real(); expect(break_(m, 6, 16, 90)).toBeUndefined(); expect(m.players[6].energy).toBeLessThan(90); expect(m.phase).toBe('play'); });
 });
 

@@ -1,5 +1,5 @@
 import { COIN_WORTH } from '../core/loot';
-import { BREAKER, KINDS, MULTIPLIER, OVERLOAD, injuryPoints } from '../core/match';
+import { BREAKER, INJURY, KINDS, MULTIPLIER, OVERLOAD, injuryPoints } from '../core/match';
 import { defaultTuning, type Tuning } from '../core/tuning';
 
 export interface Rules { intro: string; points: { worth: number; name: string; how: string }[]; more: { name: string; says: string }[] }
@@ -12,7 +12,7 @@ export function rules(t: Tuning = defaultTuning): Rules {
     intro: `Nine against nine, two halves of ${half}. No fouls: you can tackle anybody, ball or no ball. Most points wins.`,
     points: [
       { worth: t.goalPoints, name: 'Goal', how: 'The ball in their net' },
-      { worth: injuryPoints(t), name: 'Injury', how: 'Put a man out of the match' },
+      { worth: injuryPoints(t), name: 'Injury', how: `Put a man out of the match, ${INJURY.most} a club at most` },
       { worth: t.pylonPoints, name: 'Pylon', how: 'Hit one with the ball, until it breaks' },
     ],
     more: [
