@@ -2,12 +2,13 @@
 // `npm run package` in this folder, after `npm run build` at the root. Both can be made from any system.
 import { packager } from '@electron/packager';
 import { ZipArchive, TarArchive } from 'archiver';
-import { cpSync, createWriteStream, existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { cpSync, createWriteStream, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { stale } from './stale.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url)), root = join(here, '..'), out = join(root, 'release'), stage = join(here, 'stage');
-if (!existsSync(join(root, 'dist', 'index.html'))) { console.error('Run `npm run build` at the root first.'); process.exit(1); }
+const no = stale(root); if (no) { console.error(no); process.exit(1); }
 const version = /^## (\d+\.\d+\.\d+) · /m.exec(readFileSync(join(root, 'CHANGELOG.md'), 'utf8'))[1];
 const own = JSON.parse(readFileSync(join(here, 'package.json'), 'utf8'));
 
