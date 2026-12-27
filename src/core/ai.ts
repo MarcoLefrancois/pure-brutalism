@@ -1,6 +1,7 @@
 import { bankTo, type Bank } from './bank';
 import { SHOW, SLING } from './combos';
 import { skillOf } from './skill';
+import { longFactor, onceFactor, zonePullFactor } from './tactics';
 import { GUILLOTINE, LINK, costOf, RELAY, SHOWSTOPPER, SLINGSHOT, TRAP, linkFor, linkOf } from './links';
 import { LOOT, PLACES } from './loot';
 import type { Squad, Style } from './squads';
@@ -157,7 +158,8 @@ function gather(m: Match, p: Player): Input | undefined {
 function first(m: Match, p: Player, v: View): boolean {
   if (!v.plan.once || m.ball.once !== undefined || m.ball.aftertouch !== 40 - SEES || onceFor(m) !== p || m.players[m.active]?.team === p.team || sealed(m, v.dir)) return false;
   const gx = v.dir * ARENA.halfX, keeper = v.foes.find((o) => o.role === 'Goalkeeper');
-  return len(gx - p.x, p.y) < rangeOf(p) + 3 && lane(v.foes.filter((o) => o !== keeper || !keeping(m, o)), p.x, p.y, gx, 0) > 0.8 && random(m) < v.plan.once * skillOf(m, p).once;
+  const sq = m.squads[p.team], onceK = sq.tactics ? onceFactor(p.attr.INT, sq.chemistry) : 1;
+  return len(gx - p.x, p.y) < rangeOf(p) + 3 && lane(v.foes.filter((o) => o !== keeper || !keeping(m, o)), p.x, p.y, gx, 0) > 0.8 && random(m) < v.plan.once * onceK * skillOf(m, p).once;
 }
 /** From how far out he fancies a shot. */
 const rangeOf = (p: Player) => 9 + 8 * (p.role === 'Striker' ? 1 : p.role === 'Playmaker' ? 0.75 : 0.6);
@@ -285,7 +287,8 @@ const FORWARD: [number, number] = [14, 0];
 function shape(m: Match, p: Player, v: View): Input {
   if (v.plan.gates && v.ours) { const at = door(m, p, v); if (at) return at; }
   const b = m.ball, bx = b.x * v.dir, [hx, hy] = p.role === 'Goalkeeper' ? FORWARD : p.home, brain = m.brains[p.id];
-  let x = hx * 0.8 + bx * v.plan.pull[0] + (v.ours ? 5 : -5) + v.plan.line, y = hy * v.dir * (v.ours ? 1.1 : 0.8) + b.y * v.plan.pull[1];
+  const zoneK = m.squads[p.team].tactics && v.plan.zone ? zonePullFactor(p.attr.INT) : 1;
+  let x = hx * 0.8 + bx * v.plan.pull[0] * zoneK + (v.ours ? 5 : -5) + v.plan.line, y = hy * v.dir * (v.ours ? 1.1 : 0.8) + b.y * v.plan.pull[1] * zoneK;
   if (v.ours && (p.role === 'Striker' || p.role === 'Playmaker')) {
     if (--brain.roam < -70) brain.roam = 40 + Math.floor(random(m) * 60);
     y += (brain.roam > 0 ? 3.2 : -3.2); if (p.role === 'Striker') x += 3;
@@ -489,7 +492,8 @@ function bestPass(m: Match, p: Player, v: View): { x: number; y: number; d: numb
     if ((clear < 1.3 || shutterAcross(m, p.x, p.y, x, y, Math.round(time * 45)) >= 0) && !lob) continue;
     if (m.pylons.some((q) => { const l2 = d * d, k = clamp(((q.x - p.x) * (x - p.x) + (q.y - p.y) * (y - p.y)) / l2, 0, 1); return len(q.x - p.x - (x - p.x) * k, q.y - p.y - (y - p.y) * k) < pylonRadius(q) + 0.7; })) continue;
     const forward = (x - p.x) * v.dir, open = Math.min(6, nearest(v.foes, x, y));
-    const value = forward * (0.35 + v.plan.long) + open * 0.9 + Math.min(clear, 3) * 0.6 - (lob ? 3 : 0) + (o.role === 'Striker' ? 1 : 0) + random(m) * 1.5 - 3;
+    const longK = m.squads[p.team].tactics ? longFactor(p.attr.INT) : 1;
+    const value = forward * (0.35 + v.plan.long * longK) + open * 0.9 + Math.min(clear, 3) * 0.6 - (lob ? 3 : 0) + (o.role === 'Striker' ? 1 : 0) + random(m) * 1.5 - 3;
     if (!best || value > best.value) best = { x, y, d, lob, value, to: o.id };
   }
   return best;
