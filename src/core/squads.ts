@@ -19,7 +19,7 @@ export interface Style {
   /** Metres the whole team stands further up the floor. */ line?: number; /** Two men go for the carrier, whatever their trade. */ press?: boolean;
   /** How much more a pass forward is worth. */ long?: number; /** How often a man in range strikes a pass as it comes, 0 to 1. Without it, WILL in ai.ts. */ once?: number; /** What changes while they are behind. */ trailing?: { line?: number; press?: boolean; long?: number };
 }
-export interface Squad { club: string; short: string; synergy?: Synergy; /** How much of that strength it has, 1 when absent. */ might?: number; /** Whose men count as local. */ land?: string; style?: Style; /** Team Chemistry of the nine who start, 0 to 100. Absent outside a season. */ chemistry?: number; /** Manager-selected formation, strategy, trailing plan and weekly training. */ tactics?: Tactics; members: Member[]; bench?: Member[] }
+export interface Squad { club: string; short: string; synergy?: Synergy; /** How much of that strength it has, 1 when absent. */ might?: number; /** Whose men count as local. */ land?: string; style?: Style; /** Team Chemistry of the nine who start, 0 to 100. Absent outside a season. */ chemistry?: number; /** Manager-selected formation, strategy, trailing plan and weekly training. */ tactics?: Tactics; /** The club's own style, under those tactics: every new plan starts from it. */ own?: Style; members: Member[]; bench?: Member[] }
 
 const a = (AGR: number, ATT: number, DEF: number, SPD: number, THR: number, POW: number, STA: number, INT: number): Attributes => ({ AGR, ATT, DEF, SPD, THR, POW, STA, INT });
 export const ARCHETYPE: Record<Role, Attributes> = {

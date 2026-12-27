@@ -1,11 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import { chemistry } from '../src/core/bond';
-import { createMatch, faceOff } from '../src/core/match';
-import { REST, bout, close, enter, propose, revive, simulate, start, today } from '../src/core/season';
+import { createMatch, faceOff, giveOrder, replan, type Match } from '../src/core/match';
+import { changes, dressed, room } from '../src/core/friendly';
+import { PLAYABLE } from '../src/core/invited';
+import { PLAN, planStep } from '../src/game/changes';
+import { crew } from '../src/core/purse';
+import { ALL, REST, bout, close, enter, propose, revive, sheet, side, simulate, start, today, type Club, type Sheet } from '../src/core/season';
+import type { Man } from '../src/core/story';
 import { play } from '../src/core/session';
 import { ANVIL, BOILERMEN, type Member } from '../src/core/squads';
 import {
   REST_FIELD,
+  REST_FILM,
   TACTICS,
   TRAP_POSTS,
   applyTactics,
@@ -16,6 +22,7 @@ import {
   longFactor,
   onceFactor,
   pressLoadOf,
+  pressShareOf,
   retuneSquad,
   styleFromTactics,
   zonePullFactor,
@@ -162,5 +169,87 @@ describe('tactics equations and presets', () => {
     expect(chooseAiTraining(healthyNine.map((m, i) => (i === 1 ? { ...m, hurt: true } : m)), 67, BOILERMEN.style)).toBe('film-room');
     expect(chooseAiTraining(healthyNine, 60, BOILERMEN.style)).toBe('pack-drill');
     expect(chooseAiTraining(healthyNine, 85, BOILERMEN.style)).toBe('conditioning');
+  });
+});
+
+describe('a plan and the club under it', () => {
+  const base = { formation: 'compact-zone', strategy: 'balanced', trailing: 'hold-shape' } as const;
+  const half = (a = applyTactics(BOILERMEN, base)): Match => { const m = faceOff(createMatch(11, [a, ANVIL])); while (m.phase !== 'half') play(m); return m; };
+
+  it('leaves every club exactly as it is when its usual plan is kept', () => {
+    for (const c of PLAYABLE) expect(styleFromTactics(c.style, defaultTactics(c.style))).toBe(c.style);
+    expect(PLAYABLE.filter((c) => defaultTactics(c.style).formation === 'compact-zone').map((c) => c.short)).toEqual(['BOILERMEN', 'ANVIL', 'TARRAGONA']);
+  });
+  it('gives the same style at half time as from the kick-off, whatever came before', () => {
+    const l = (['compact-zone', 'man-to-man', 'trap-counter'] as const).flatMap((formation) => (['balanced', 'tempo', 'pack-press'] as const).map((strategy) => ({ ...base, formation, strategy })));
+    for (const a of l) for (const b of l) expect(retuneSquad(applyTactics(BOILERMEN, a), b).style).toEqual(applyTactics(BOILERMEN, b).style);
+  });
+  it('sends the men to the places of the new plan, and back', () => {
+    const m = half(), homes = () => m.players.slice(0, 9).map((p) => p.home), was = homes(), theirs = m.players.slice(9).map((p) => p.home);
+    replan(m, 0, { ...base, formation: 'trap-counter' }); expect(homes().slice(1)).toEqual(TRAP_POSTS); expect(homes()[0]).toEqual(was[0]);
+    replan(m, 0, base); expect(homes()).toEqual(was); expect(m.players.slice(9).map((p) => p.home)).toEqual(theirs);
+  });
+  it('charges the breath for the press of the plan, not for the one called from the bench', () => {
+    const tired = (order: boolean, dressed: boolean) => { const m = faceOff(createMatch(12, [dressed ? applyTactics({ ...BOILERMEN, chemistry: 67 }, base) : { ...BOILERMEN, chemistry: 67 }, ANVIL])); while (m.phase !== 'play') play(m); if (order) giveOrder(m, 0, 'press'); const p = m.players[4]; p.stamina = 0.5; const was = p.stamina; play(m); return p.stamina - was; };
+    expect(tired(true, true)).toBeCloseTo(tired(true, false), 10);
+  });
+  it('takes a plan alone into a single match, for the guests too', () => {
+    for (const me of PLAYABLE.map((_, i) => i as 0)) {
+      const s = room(1, me), foe = (me ? 0 : 1) as 0; s.tactics = defaultTactics(PLAYABLE[me].style); expect(changes(s)).toBe(0); expect(dressed(s, foe)[0]).toBe(PLAYABLE[me]);
+      s.tactics = { ...s.tactics, formation: 'trap-counter' }; expect(changes(s)).toBe(1); expect(dressed(s, foe)[0].style?.posts).toEqual(TRAP_POSTS);
+    }
+  });
+  it('closes the night when a career ends in a club already short of three men', () => {
+    let nights = 0;
+    for (let seed = 0; seed < 150; seed++) {
+      const s = start(seed, 0); s.tactics = defaultTactics(BOILERMEN.style);
+      // Three men of each club are out for two matches, and everybody who walks out tonight is carried off.
+      for (const c of ALL) for (const p of crew(s, c).slice(9)) Object.assign(s.men[c][p.number], { miss: 2, grave: true });
+      const men = (c: Club): Man[] => side(s, c).members.map((p) => ({ number: p.number, name: p.name!, role: p.role }));
+      const sheets = today(s).map((clubs): Sheet => ({ ...sheet(), book: undefined, hurt: ([0, 1] as const).flatMap((team) => men(clubs[team]).map((man) => ({ team, man, by: men(clubs[1 - team])[0], grave: true, starter: true }))) }));
+      enter(s, sheets[0], false); close(s, ...sheets.slice(1)); if (s.scars?.some((q) => q.ended)) nights++;
+    }
+    expect(nights).toBeGreaterThan(10);
+  });
+});
+
+describe('the price of each choice', () => {
+  const by = (short: string) => PLAYABLE.find((c) => c.short === short)!;
+  const press = { formation: 'compact-zone', strategy: 'pack-press', trailing: 'hold-shape' } as const, unleash = { formation: 'man-to-man', strategy: 'balanced', trailing: 'unleash-pack' } as const;
+
+  it('asks the whole price of a chosen press, half of it behind, and little of a club that presses by nature', () => {
+    const share = (short: string, t: typeof press | typeof unleash) => pressShareOf(by(short).style, styleFromTactics(by(short).style, t));
+    expect(share('BOILERMEN', press)).toBe(1); expect(share('BOILERMEN', unleash)).toBe(0.5);
+    expect(PLAYABLE.filter((c) => pressShareOf(c.style, c.style) === 0.15).map((c) => c.short)).toEqual(['VESPERA', 'SHINKURO']);
+    expect(pressLoadOf(67, undefined, 0.5)).toBeCloseTo(1 + TACTICS.alphaPress / 2, 10); expect(pressLoadOf(67, undefined, 0.15)).toBeCloseTo(1 + TACTICS.alphaPress * 0.15, 10);
+  });
+  it('makes the match pay that price, and nothing before the club is behind', () => {
+    /** The breath of one man after one tick of a sprint, one goal down or level. */
+    const breath = (short: string, t: Parameters<typeof applyTactics>[1], score: number) => {
+      const m = faceOff(createMatch(21, [applyTactics({ ...by(short), chemistry: 67 }, t), ANVIL])); while (m.phase !== 'play') play(m);
+      m.score = [0, score]; for (const p of m.players) p.stamina = 0.5; play(m); return m.players.slice(1, 9).reduce((n, p) => n + p.stamina, 0);
+    };
+    const quiet = { ...unleash, trailing: 'hold-shape' } as const;
+    expect(breath('BOILERMEN', unleash, 0)).toBeCloseTo(breath('BOILERMEN', quiet, 0), 10);
+    expect(breath('BOILERMEN', unleash, 10)).not.toBeCloseTo(breath('BOILERMEN', quiet, 10), 10);
+  });
+  it('steps up two metres for Direct Play', () => { expect(styleFromTactics(by('BOILERMEN').style, { ...unleash, trailing: 'direct-play' }).trailing?.line).toBe(2); });
+  it('gives two points of INT for an evening of Film Room, and takes five of rest', () => {
+    const night = (training: 'rest' | 'film-room') => { const s = start(777, 0); s.tactics = { ...defaultTactics(BOILERMEN.style), training: 'rest' }; const l = today(s).map((_, i) => simulate(bout(s, i))); s.tactics.training = training; enter(s, l[0], false); close(s, ...l.slice(1)); return { s, spent: l[0].spent[0] }; };
+    const a = night('rest'), b = night('film-room'); let low = 0;
+    for (const [n, left] of Object.entries(b.spent)) { expect(b.s.men[0][+n].energy).toBe(Math.min(100, left + REST_FILM.played)); expect(a.s.men[0][+n].energy).toBe(Math.min(100, left + REST.played)); if (left < 45) low++; }
+    expect(low).toBeGreaterThan(0); expect(REST.played - REST_FILM.played).toBe(5); expect(TACTICS.filmRoomInt).toBe(2);
+  });
+});
+
+describe('the plan of half time under the arrows', () => {
+  const men = 8, last = men + PLAN.rows * PLAN.wide;
+  it('lies between the men and the bar, both ways', () => {
+    expect(planStep(men - 1, men, 'down')).toBe(men); expect(planStep(men, men, 'up')).toBe(men - 1); expect(planStep(last - 1, men, 'down')).toBe(last); expect(planStep(last, men, 'up')).toBe(last - PLAN.wide);
+    expect(planStep(men - 1, men, 'right')).toBeUndefined(); expect(planStep(last + 1, men, 'up')).toBeUndefined(); expect(planStep(men, men, 'ok')).toBeUndefined();
+  });
+  it('reaches all nine choices, and stays inside a row', () => {
+    const seen = new Set<number>(); for (let r = 0; r < PLAN.rows; r++) for (let c = 0; c < PLAN.wide; c++) { let at = men; for (let i = 0; i < r; i++) at = planStep(at, men, 'down')!; for (let i = 0; i < c; i++) at = planStep(at, men, 'right')!; seen.add(at); }
+    expect(seen.size).toBe(9); expect(planStep(men, men, 'left')).toBe(men); expect(planStep(men + 2, men, 'right')).toBe(men + 2);
   });
 });

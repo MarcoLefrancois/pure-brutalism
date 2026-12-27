@@ -8,6 +8,7 @@ import {
   defaultTactics,
   isFieldTraining,
   pressLoadOf,
+  pressShareOf,
   styleFromTactics,
   zonePullFactor,
   type BaseStrategy,
@@ -146,7 +147,7 @@ export const FORMATION_OPTIONS: Option<Formation>[] = [
     name: 'Compact Zone',
     tag: 'High INT',
     summary: 'Disciplined zone block that slides with the ball.',
-    detail: 'Each player slides faster and doubles his INT interception reading (0.008 vs 0.004) in passing lanes. Best with high-INT Playmakers, Disruptors and Strikers.',
+    detail: 'The smarter a man, the closer he slides with the ball, and the goalkeeper’s INT counts double on his saves. Best with a high-INT keeper, Playmakers, Disruptors and Strikers.',
   },
   {
     value: 'man-to-man',
@@ -184,7 +185,7 @@ export const STRATEGY_OPTIONS: Option<BaseStrategy>[] = [
     name: 'Pack Press',
     tag: 'High Chem',
     summary: 'Two men hunt the carrier from the opening whistle.',
-    detail: 'Pushes the line +2 m and doubles the ball carrier. Costs stamina only (never energy/injury drain), reduced by high Chemistry, Conditioning, and Pack Mentality.',
+    detail: 'Pushes the line +2 m and doubles the ball carrier. Costs stamina only (never energy/injury drain), reduced by high Chemistry, Conditioning, and Pack Mentality. A club that presses by nature pays 15% of it.',
   },
 ];
 
@@ -201,13 +202,13 @@ export const TRAILING_OPTIONS: Option<TrailingPlan>[] = [
     name: 'Unleash Pack',
     tag: 'Pack Synergy',
     summary: 'Step up and double-press the moment you fall behind.',
-    detail: 'Moves the line higher and turns on double-pressing while trailing. Pairs directly with Pack Mentality, which absorbs the extra stamina load and boosts tackle POW.',
+    detail: 'Moves the line higher and turns on double-pressing while trailing, at half the stamina cost of Pack Press. Pairs directly with Pack Mentality, which absorbs the extra stamina load and boosts tackle POW.',
   },
   {
     value: 'direct-play',
     name: 'Direct Play',
     tag: 'Long Balls',
-    summary: 'Push high (+3 m) and fire long passes without double-pressing.',
+    summary: 'Push high (+2 m) and fire long passes without double-pressing.',
     detail: 'Chases quick goals through long forward balls (+0.15) without burning defenders’ stamina. Ideal when one or two starters are already out injured.',
   },
 ];
@@ -223,9 +224,9 @@ export const TRAINING_OPTIONS: Option<TrainingSession>[] = [
   {
     value: 'film-room',
     name: 'Film Room',
-    tag: '+3 INT · Always Open',
-    summary: 'Tactical video study: +3 INT for the next match.',
-    detail: 'Zero physical wear and available even with injured starters. Sharpens Zone reading, one-timers, decision speed and goalkeeper reactions.',
+    tag: '+2 INT · Always Open',
+    summary: 'Tactical video study: +2 INT for the next match.',
+    detail: 'Available even with injured starters. Trades 5 energy of recovery (+50 / +70). Sharpens Zone sliding, one-timers, decision speed and goalkeeper reactions.',
   },
   {
     value: 'pack-drill',
@@ -301,7 +302,7 @@ function brief(q: TacticsRoom, cur: Tactics, fitField: boolean, hurtCount: numbe
   const rawInt = Math.round(nine.reduce((sum, n) => sum + all.find((p) => p.number === n)!.attr.INT, 0) / nine.length);
   const activeTrain: TrainingSession = !single && cur.training && (!isFieldTraining(cur.training) || fitField) ? cur.training : 'rest';
   const effInt = rawInt + (activeTrain === 'film-room' ? TACTICS.filmRoomInt : 0);
-  const load = pressLoadOf(chem, activeTrain);
+  const st = styleFromTactics(club.style, cur), presses = st.press || st.trailing?.press, load = presses ? pressLoadOf(chem, activeTrain, pressShareOf(club.style, st)) : 1;
 
   const formOpt = FORMATION_OPTIONS.find((o) => o.value === cur.formation)!;
   const stratOpt = STRATEGY_OPTIONS.find((o) => o.value === cur.strategy)!;
@@ -315,7 +316,7 @@ function brief(q: TacticsRoom, cur: Tactics, fitField: boolean, hurtCount: numbe
   const fact = (k: string, v: string, cls = '') => { const d = el('div'); d.append(el('dt', k), el('dd', v, cls)); facts.append(d); };
   fact('Team INT', activeTrain === 'film-room' ? `${rawInt} › ${effInt} (+${TACTICS.filmRoomInt})` : String(rawInt), effInt >= 72 ? 'gain' : '');
   fact('Team Chemistry', String(chem), chem >= 80 ? 'gain' : chem < 60 ? 'due' : '');
-  fact('Zone Reading', cur.formation === 'man-to-man' ? 'Direct marking' : '2× INT interception', cur.formation !== 'man-to-man' && effInt >= 72 ? 'gain' : '');
+  fact('Goalkeeper INT', cur.formation === 'man-to-man' ? '×1 on saves' : '×2 on saves', cur.formation !== 'man-to-man' && effInt >= 72 ? 'gain' : '');
   fact('Press Stamina Load', `×${load.toFixed(2)} (0 injury drain)`, load <= 1.45 ? 'gain' : load >= 1.75 ? 'due' : '');
   if (!single) fact('Starting Nine', fitField ? '9/9 Fit · All drills open' : `${hurtCount} Hurt · Film Room / Rest`, fitField ? 'gain' : 'due');
 

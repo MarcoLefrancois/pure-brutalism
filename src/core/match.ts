@@ -1,5 +1,5 @@
 import { FULL, skillOf, type Skill } from './skill';
-import { TACTICS, pressLoadOf } from './tactics';
+import { TACTICS, pressLoadOf, pressShareOf, retuneSquad, type Tactics } from './tactics';
 import { SHOW, SLING, oneTwo, sling, steer, trap } from './combos';
 import { helped } from './bank';
 import { closest, coach, type Swap } from './coach';
@@ -534,12 +534,12 @@ export function step(m: Match, inputs: (Input | undefined)[], t: Tuning = defaul
   // Winding up to strike a pass costs the legs too, and he turns to the goal whichever way he runs.
   const b = m.ball, man = b.once === undefined ? undefined : onceFor(m), was = man && [man.fx, man.fy] as const, heavy = (i: number) => (man?.id === i ? 1 - STRIKE.legs * powerOf(b.once!) : 1);
   const grit = [pack(m, 0), pack(m, 1)], legs = [drive(m, 0), drive(m, 1)], was0 = m.phantom && m.players.map((p) => p.x);
-  // Manager-selected pressing costs stamina (never energy), reduced by Team Chemistry, Conditioning and Pack Mentality.
+  // Pressing chosen in the GAME PLAN costs stamina (never energy). PRESS HIGH from the bench has its own price, in energy: see toil(). The plan's price is reduced by Team Chemistry, Conditioning and Pack Mentality.
   const loadOf = (team: 0 | 1): number => {
     const sq = m.squads[team]; if (!sq.tactics) return 1;
     const behind = m.score[team] < m.score[1 - team], st = sq.style;
-    const isPress = m.orders?.[team] === 'press' || (behind && st?.trailing?.press !== undefined ? st.trailing.press : !!st?.press);
-    return isPress ? pressLoadOf(sq.chemistry, sq.tactics.training) : 1;
+    const isPress = behind && st?.trailing?.press !== undefined ? st.trailing.press : !!st?.press;
+    return isPress ? pressLoadOf(sq.chemistry, sq.tactics.training, pressShareOf(sq.own ?? st, st)) : 1;
   };
   const drain = [loadOf(0), loadOf(1)];
   m.players.forEach((p, i) => movePlayer(p, read(i), m.ball.owner === i, t, (m.power[p.team ? 0 : 1][DEAD_WEIGHT] > 0 ? OVERLOAD.slow : 1) * legs[p.team] * heavy(i) * dashOf(m, p), grit[p.team] / drain[p.team], p.team === (m.mood?.team ?? 0) ? m.mood?.breath ?? 1 : 1, keeping(m, p) ? 1.7 : 1));
@@ -560,6 +560,11 @@ export type Order = 'press' | 'fold';
 export const ORDER = { toll: 0.5 };
 /** The same order twice calls it off; the other one takes its place. */
 export function giveOrder(m: Match, team: 0 | 1, order: Order): void { const l: [Order?, Order?] = m.orders ?? [undefined, undefined]; l[team] = l[team] === order ? undefined : order; m.orders = l; }
+/** Another plan in the middle of a match. Every man takes the place it gives him, reserves included: they stand where the man they replaced did. */
+export function replan(m: Match, team: 0 | 1, tactics: Tactics): void {
+  const s = m.squads[team] = retuneSquad(m.squads[team], tactics);
+  for (const p of m.players) if (p.team === team) p.home = s.style?.posts?.[(p.id % 9) - 1] ?? s.members[p.id % 9].home;
+}
 function toil(m: Match): void { for (const p of m.players) if (m.orders![p.team] === 'press' && !p.out && !keeping(m, p)) p.energy = Math.max(0, p.energy - ORDER.toll * TICK); }
 
 /** Ties go to whoever is handled first, so the order flips every tick: neither team is favoured. */

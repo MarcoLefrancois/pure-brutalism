@@ -16,7 +16,7 @@ import { airOf, heatOf, hypeOf, moodIn } from './air';
 import { PLAYABLE } from './invited';
 import { CLUBS, local, type Attributes, type Member, type Squad } from './squads';
 import { LIGHT, TONES, blank, headline, kept, roll, second, starOf, target, witness, type Man, type Report, type Story, type Tone } from './story';
-import { REST_FIELD, applyTactics, canRunFieldTraining, chooseAiTraining, defaultTactics, isFieldTraining, isValidTactics, type Tactics, type TrainingSession } from './tactics';
+import { REST_FIELD, REST_FILM, applyTactics, canRunFieldTraining, chooseAiTraining, defaultTactics, isFieldTraining, isValidTactics, type Tactics, type TrainingSession } from './tactics';
 
 /** Six clubs, ten match days and a final, tied by what every match leaves in the men. Rules only: no screen, no sound, no clock. */
 export { CLUBS };
@@ -208,11 +208,9 @@ export function close(s: Season, ...others: Sheet[]): void {
   if (called(s)) reply(s, 'yes');
   const l: Result[] = [], day = today(s), next = roll(s.seed + s.day * 31 + 5);
   if (s.mine) l.push(s.mine); others.forEach((o, i) => l.push({ ...filed(o), day: s.day, clubs: day[i + (s.mine ? 1 : 0)], played: false }));
-  for (const r of l) teach(s, r);
-  for (const r of l) for (const h of r.hurt) h.grave = next() >= LIGHT || numb(s, r.clubs[h.team], h.man.name);
-  const scars = scarring(s, l); if (scars.length) s.scars = [...(s.scars ?? []), ...scars];
-  // Resolve weekly training before resting men: Pack Drill builds bonds, field sessions trade 10 energy of recovery (zero injury risk).
-  const trainedField = new Set<Club>();
+  // Weekly training first, with the men as they walked out this morning: a career ended tonight would leave a nine nobody can fill.
+  // Pack Drill builds bonds, field sessions trade 10 energy of recovery and Film Room 5 (zero injury risk).
+  const trained = new Map<Club, TrainingSession>();
   if (s.tactics) {
     for (const c of ALL) {
       const nine = c === ours(s) && s.nine && allowed(s, c, s.nine) ? s.nine : propose(s, c);
@@ -221,12 +219,15 @@ export function close(s: Season, ...others: Sheet[]): void {
       const tr: TrainingSession = c === ours(s)
         ? (s.tactics.training && (!isFieldTraining(s.tactics.training) || canRunFieldTraining(starters)) ? s.tactics.training : 'rest')
         : chooseAiTraining(starters, chemistry(s, c, nine), PLAYABLE[c].style);
-      if (isFieldTraining(tr)) trainedField.add(c);
+      trained.set(c, tr);
       if (tr === 'pack-drill') s.drills = [...(s.drills ?? []), { club: c, nine: [...nine] }];
     }
   }
+  for (const r of l) teach(s, r);
+  for (const r of l) for (const h of r.hurt) h.grave = next() >= LIGHT || numb(s, r.clubs[h.team], h.man.name);
+  const scars = scarring(s, l); if (scars.length) s.scars = [...(s.scars ?? []), ...scars];
   for (const c of ALL) {
-    const r = l.find((q) => q.clubs.includes(c)), at = r && (r.clubs[0] === c ? 0 : 1), rec = trainedField.has(c) ? REST_FIELD : REST;
+    const r = l.find((q) => q.clubs.includes(c)), at = r && (r.clubs[0] === c ? 0 : 1), tr = trained.get(c), rec = isFieldTraining(tr) ? REST_FIELD : tr === 'film-room' ? REST_FILM : REST;
     for (const [n, p] of Object.entries(s.men[c])) {
       const left = r && r.spent[at as 0 | 1][+n]; p.energy = left === undefined ? rested(p.energy, rec.spared) : rested(left, rec.played);
       p.miss = Math.max(0, p.miss - 1); if (!p.miss) { p.grave = false; delete p.healed; }

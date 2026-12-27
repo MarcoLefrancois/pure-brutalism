@@ -19,12 +19,16 @@ export interface Tactics {
 /** Calibrated constants (8,400 simulated matches, 2026-12-27). Pressing costs stamina only, never energy. */
 export const TACTICS = {
   alphaPress: 0.7,
+  /** The part of that price paid by a club that presses by nature, and by one that presses only because it is behind. Measured on 36,000 matches, 2026-12-27. */
+  pressByNature: 0.15,
+  pressBehind: 0.5,
   chemPressSlope: 0.4,
   conditioningCardio: 0.85,
-  filmRoomInt: 3,
+  filmRoomInt: 2,
   tempoOnce: 0.55,
   trapLong: 0.2,
   directLong: 0.15,
+  directLine: 2,
   zonePullSlope: 0.45,
   zonePullMin: 0.7,
   zonePullMax: 1.25,
@@ -53,10 +57,12 @@ export const senseOf = (int: number): number => (int - TACTICS.neutralInt) / 30;
 /** Normalised Team Chemistry, centred on 67 (opening day). */
 export const cohesionOf = (chemistry?: number): number => ((chemistry ?? TACTICS.neutralChem) - TACTICS.neutralChem) / 33;
 
-/** Stamina multiplier while pressing: higher Chemistry and Conditioning lighten the load; Pack Mentality amortises it in match.ts. */
-export function pressLoadOf(chemistry?: number, training?: TrainingSession): number {
+/** How much of the price of pressing a squad pays: `own` is the club's own style, `style` the one its plan gives it. */
+export const pressShareOf = (own: Style | undefined, style: Style | undefined): number => (own?.press ? TACTICS.pressByNature : style?.press ? 1 : TACTICS.pressBehind);
+/** Stamina multiplier while pressing, for a squad that pays `share` of the price: higher Chemistry and Conditioning lighten the load; Pack Mentality amortises it in match.ts. */
+export function pressLoadOf(chemistry?: number, training?: TrainingSession, share = 1): number {
   const cardio = training === 'conditioning' ? TACTICS.conditioningCardio : 1;
-  return Math.max(1, 1 + TACTICS.alphaPress * (1 - TACTICS.chemPressSlope * cohesionOf(chemistry)) * cardio);
+  return Math.max(1, 1 + TACTICS.alphaPress * (1 - TACTICS.chemPressSlope * cohesionOf(chemistry)) * cardio * share);
 }
 
 /** How cleanly one player slides with the ball in a Zone formation. */
@@ -74,6 +80,8 @@ export const isFieldTraining = (t?: TrainingSession): boolean => t === 'pack-dri
 
 /** Energy recovered between matches after a field training session (zero injury risk, slightly less rest). */
 export const REST_FIELD = { played: 45, spared: 75 } as const;
+/** After Film Room: an evening in front of a screen is not a rest. */
+export const REST_FILM = { played: 50, spared: 70 } as const;
 
 const FORMATIONS: readonly Formation[] = ['compact-zone', 'man-to-man', 'trap-counter'];
 const STRATEGIES: readonly BaseStrategy[] = ['balanced', 'tempo', 'pack-press'];
@@ -89,12 +97,12 @@ export function isValidTactics(v: unknown): v is Tactics {
     && (t.training === undefined || TRAININGS.includes(t.training as TrainingSession));
 }
 
-/** Derives a club's natural starting tactics from its default Style. */
+/** The plan that comes closest to how a club plays by itself. Kept whole, it leaves that style untouched: see styleFromTactics. */
 export function defaultTactics(style?: Style): Tactics {
   return {
-    formation: style?.zone === false ? 'man-to-man' : 'compact-zone',
+    formation: !style || style.zone ? 'compact-zone' : 'man-to-man',
     strategy: style?.press ? 'pack-press' : 'balanced',
-    trailing: style?.trailing?.press ? 'unleash-pack' : 'hold-shape',
+    trailing: style?.trailing?.press ? 'unleash-pack' : style?.trailing?.line ? 'direct-play' : 'hold-shape',
   };
 }
 
@@ -108,15 +116,19 @@ export function chooseAiTraining(startingNine: readonly Pick<Member, 'hurt' | 'e
   return 'film-room';
 }
 
-/** Updates a live match squad's Formation / Strategy / Trailing Plan at half time without re-applying Film Room. */
+/** Another Formation / Strategy / Trailing Plan for a squad already dressed: from the club's own style, never from the last plan, and without a second Film Room. In a live match, `replan` in match.ts also moves the men. */
 export function retuneSquad(squad: Squad, tactics: Tactics): Squad {
   const keepTraining = squad.tactics?.training;
   const next: Tactics = { ...tactics, ...(keepTraining && { training: keepTraining }) };
-  return { ...squad, tactics: next, style: styleFromTactics(squad.style, next) };
+  const own = squad.own ?? squad.style;
+  return { ...squad, tactics: next, own, style: styleFromTactics(own, next) };
 }
 
 /** Builds the concrete AI Style from a club's base shape and the manager's tactical choices. */
 export function styleFromTactics(base: Style | undefined, tactics: Tactics): Style {
+  // The club's usual plan is the club itself, to the last number: no preset stands in for it.
+  const usual = defaultTactics(base);
+  if (base && usual.formation === tactics.formation && usual.strategy === tactics.strategy && usual.trailing === tactics.trailing) return base;
   const posts = tactics.formation === 'trap-counter' ? TRAP_POSTS : base?.posts;
   const pull: [number, number] = tactics.formation === 'trap-counter' ? [0.4, 0.15] : (base?.pull ?? [0.5, 0.1]);
   const zone = tactics.formation !== 'man-to-man';
@@ -129,7 +141,7 @@ export function styleFromTactics(base: Style | undefined, tactics: Tactics): Sty
   if (tactics.trailing === 'unleash-pack') {
     trailing = { line: baseLine + (press ? 1 : 2), press: true };
   } else if (tactics.trailing === 'direct-play') {
-    trailing = { line: Math.max(baseLine, 3), press: false, long: long + TACTICS.directLong };
+    trailing = { line: Math.max(baseLine, TACTICS.directLine), press: false, long: long + TACTICS.directLong };
   }
 
   const style: Style = { ...base, posts, pull, zone, line: baseLine, press, trailing };
@@ -142,13 +154,14 @@ export function styleFromTactics(base: Style | undefined, tactics: Tactics): Sty
 const boostInt = (list: Member[], delta: number): Member[] =>
   list.map((m) => ({ ...m, attr: { ...m.attr, INT: Math.min(99, m.attr.INT + delta) } }));
 
-/** Returns a match-ready Squad with the manager's tactics and any match-day Training effect (Film Room +3 INT). */
+/** Returns a match-ready Squad with the manager's tactics and any match-day Training effect (Film Room). */
 export function applyTactics(squad: Squad, tactics: Tactics): Squad {
-  const style = styleFromTactics(squad.style, tactics);
+  const own = squad.own ?? squad.style, style = styleFromTactics(own, tactics);
   const delta = tactics.training === 'film-room' ? TACTICS.filmRoomInt : 0;
   return {
     ...squad,
     tactics,
+    own,
     style,
     members: delta ? boostInt(squad.members, delta) : squad.members,
     bench: delta && squad.bench ? boostInt(squad.bench, delta) : squad.bench,

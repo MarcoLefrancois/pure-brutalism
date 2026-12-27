@@ -12,6 +12,7 @@ import { drill, full, harvest, nightOf, place, ready, standing, stop } from '../
 import { LAW, sold, banned, believed, called, docked, fine, heel, reply, type Case, PRINTED, hunter, hush, numb, silences, stage } from '../core/underworld';
 import { LINE, TONES } from '../core/story';
 import { shirtOf, FREE, IMPLANTS, SECOND, STRONG, WANTED, fitted, type Attributes, type Member } from '../core/squads';
+import { PLAYABLE } from '../core/invited';
 import { defaultTactics } from '../core/tactics';
 import { pace } from './simulate';
 import type { Shown } from './card';
@@ -561,7 +562,7 @@ export class Table {
       again: () => { this.leave(); if (single) { this.s = this.on.anew(); this.draw(); } else { delete s.nine; done(); } },
     });
     $('season-body').append(...shown);
-    const plan = this.button('', () => { this.leave(); this.view = 'tactics'; this.draw(); }); plan.dataset.key = 'tactics'; plan.append(el('span', 'GAME PLAN', 'full-lbl'), el('span', 'PLAN', 'short-lbl'), el('small', shortPlanLabel(s.tactics ?? defaultTactics(CLUBS[me].style), single)));
+    const plan = this.button('', () => { this.leave(); this.view = 'tactics'; this.draw(); }); plan.dataset.key = 'tactics'; plan.append(el('span', 'GAME PLAN', 'full-lbl'), el('span', 'PLAN', 'short-lbl'), el('small', shortPlanLabel(s.tactics ?? defaultTactics(PLAYABLE[me].style), single)));
     const shop = this.button('MARKET', () => this.turn(true)); shop.dataset.key = 'market'; shop.append(sale.count ? el('em', String(sale.count)) : el('small', sale.word)); (shop as HTMLButtonElement).disabled = !sale.count && (single || !sellable(s));
     acts.append(this.back(), plan, shop); if (s.under) acts.append(this.underground());
   }
@@ -576,14 +577,14 @@ export class Table {
       s, me, single, nine,
       button: (text, go, cls) => this.button(text, go, cls),
       set: (patch) => {
-        const cur = s.tactics ?? defaultTactics(CLUBS[me].style);
-        s.tactics = { ...cur, ...patch };
-        const [k, v] = Object.entries(patch)[0] ?? [];
+        const cur = s.tactics ?? defaultTactics(PLAYABLE[me].style), [k, v] = Object.entries(patch)[0] ?? [];
+        // Pressing what is already chosen chooses nothing.
+        if ((cur[k as keyof typeof cur] ?? 'rest') !== v) s.tactics = { ...cur, ...patch };
         const prefix = k === 'formation' ? 'form' : k === 'strategy' ? 'strat' : k === 'trailing' ? 'trail' : 'train';
         done(k ? `${prefix}-${v}` : undefined);
       },
     }));
-    const reset = this.button('RESET DEFAULT', () => { delete s.tactics; done(); }, 'btn-secondary'); reset.dataset.key = 'reset';
+    const reset = this.button('RESET DEFAULT', () => { /* In a career the other clubs keep their plans too: only mine goes back. */ if (single) delete s.tactics; else s.tactics = defaultTactics(PLAYABLE[me].style); done(); }, 'btn-secondary'); reset.dataset.key = 'reset';
     acts.append(this.back(), reset);
   }
   /** The way to those who write without signing. */
