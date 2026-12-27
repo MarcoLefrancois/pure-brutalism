@@ -3,7 +3,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { moodOf } from '../src/core/story';
 import { WALK_LASTS } from '../src/game/walkin';
-import { DIP, DRIFT, FADE, flip, layersOf, Music, seam, SONGS, songOf, stillOf, walkOf, WALKS } from '../src/game/music';
+import { DIP, DRIFT, FADE, flip, layersOf, Music, seam, SONGS, songOf, stillOf, tuneOf, walkOf, WALKS } from '../src/game/music';
 
 const DIR = 'public/music/', files = [...Object.values(SONGS).flatMap((s) => [...s.files] as string[]), ...Object.values(WALKS).map((w) => w.file)];
 type Gain = { gain: Record<'setTargetAtTime' | 'setValueAtTime' | 'linearRampToValueAtTime' | 'cancelScheduledValues', ReturnType<typeof vi.fn>> & { value: number }; connect: unknown };
@@ -20,12 +20,17 @@ afterEach(() => { vi.unstubAllGlobals(); });
 
 describe('the music of the game', () => {
   it('goes silent at one press, and comes back at the level it had', () => { expect(flip(0.3, 0.6)).toBe(0); expect(flip(0, 0.3)).toBe(0.3); expect(flip(0, 0)).toBe(0.6); });
-  it('ships its songs, 3 MB at most together, and says they come from Suno', () => {
-    expect(readdirSync(DIR).sort()).toEqual([...files].sort()); let all = 0; for (const f of files) { const b = readFileSync(DIR + f); all += b.length; expect(b.includes('Suno'), f).toBe(true); } expect(all).toBeLessThan(3_000_000);
+  it('ships its songs, 3.6 MB at most together, and says they come from Suno', () => {
+    expect(readdirSync(DIR).sort()).toEqual([...files].sort()); let all = 0; for (const f of files) { const b = readFileSync(DIR + f); all += b.length; expect(b.includes('Suno'), f).toBe(true); } expect(all).toBeLessThan(3_600_000);
   });
   it('opens with the voice, then comes back on the loop after a match', async () => {
     const { ctx, sources, m } = room(); m.play('title'); await tick(); expect(sources).toHaveLength(1); expect(sources[0].start).toHaveBeenCalledWith(expect.any(Number), 0); expect(sources[0].loopEnd - sources[0].loopStart).toBeCloseTo(SONGS.title.lasts, 6);
     ctx.currentTime = 30; m.play(undefined); expect(sources[0].stop).toHaveBeenCalled(); m.play('title'); await tick(); expect(sources[1].start).toHaveBeenCalledWith(expect.any(Number), SONGS.title.from);
+  });
+  it('plays No Whistle in CAREER and where the clubs are chosen, behind the title, and nothing before the press', () => { expect((['title', 'season', 'lineup', 'tale', 'rival', 'log'] as const).map(tuneOf)).toEqual(['title', 'menu', 'menu', undefined, undefined, undefined]); expect(SONGS.menu.level).toBeLessThan(SONGS.title.level); });
+  it('opens each song with its own voice, once, and does not start again between two screens that share it', async () => {
+    const { ctx, sources, m } = room(); m.play('title'); await tick(); ctx.currentTime = 30; m.play('menu'); await tick(); expect(sources[1].start).toHaveBeenCalledWith(expect.any(Number), 0); m.play('menu'); await tick(); expect(sources).toHaveLength(2);
+    ctx.currentTime = 60; m.play('title'); await tick(); m.play('menu'); await tick(); expect(sources[2].start).toHaveBeenCalledWith(expect.any(Number), SONGS.title.from); expect(sources[3].start).toHaveBeenCalledWith(expect.any(Number), SONGS.menu.from);
   });
   it('plays the base alone until the first point, then the guitars while one goal at most lies between the two', () => {
     const at = (a: number, b: number, half: 1 | 2 | 3 = 1, clock = 60 * 60, phase: 'play' | 'half' = 'play') => layersOf({ score: [a, b], half, clock, phase }, 10).map(Number).join('');
