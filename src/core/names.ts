@@ -39,6 +39,6 @@ export const NAMES: readonly (readonly string[])[] = [
 ].map((c) => c.flatMap((l) => l.split(' ')));
 /** The first name of the son of each of the first twelve, by the place of his father. */
 export const SONS: readonly (readonly string[])[] = [
-  'George Joe Alf Harry Danny Frank Wilf Lenny Jack Stan Ned Ray', 'Oleg Pavel Yuri Zakhar Gleb Roman Ilya Stepan Kirill Maxim Timur Fedor', 'Fergus Hamish Angus Magnus Jago Rory Ewan Lachlan Struan Murdo Blair Gregor',
-  'Cassius Remy Dexter Declan Luc Rafael Jules Nico Wyatt Andre Mateo Clay', 'Sindre Eirik Jonas Aksel Viktor Leif Sondre Emil Nils Mikko Rasmus Steen', 'Pau Ruben Iker Dario Hugo Biel Unai Aitor Lautaro Arnau Nil Tomas',
+  'George Joe Alf Harry Danny Frank Wilf Lenny Jed Stan Ned Ray', 'Oleg Pavel Yuri Zakhar Gleb Roman Ilya Stepan Kirill Maxim Timur Fedor', 'Fergus Hamish Angus Magnus Jago Rory Ewan Lachlan Struan Murdo Blair Gregor',
+  'Cassius Remy Dexter Declan Luc Rafael Jules Nico Wyatt Andre Mateo Clay', 'Sindre Eirik Jonas Aksel Viktor Leif Sondre Sixten Nils Mikko Rasmus Steen', 'Pau Quim Iker Dario Hugo Biel Unai Aitor Lautaro Arnau Nil Tomas',
 ].map((l) => l.split(' '));
