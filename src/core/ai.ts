@@ -175,7 +175,6 @@ function support(m: Match, p: Player, v: View): Input | undefined {
   return undefined;
 }
 
-/** Close in, telegraph, lunge. The warning is longer against a person, so the hit can be read and dodged. */
 /** Given up after this long: a chase across the whole floor is no longer a threat. */
 const CHASE = 300;
 /** A man with a score to settle leaves his place and charges the one the person controls, ball or no ball.
@@ -214,6 +213,7 @@ function rage(m: Match, p: Player, v: View): Input | undefined {
 }
 const nearestMan = (l: Player[], p: Player) => l.filter((q) => q.role !== 'Goalkeeper' && !q.out && q.mode === 'free').reduce<Player | undefined>((b, q) => (b && len(b.x - p.x, b.y - p.y) <= len(q.x - p.x, q.y - p.y) ? b : q), undefined);
 
+/** Close in, telegraph, lunge. The warning is longer against a person, so the hit can be read and dodged. */
 function hunt(m: Match, p: Player, o: Player): Input {
   const brain = m.brains[p.id], d = len(o.x - p.x, o.y - p.y), lead = Math.min(0.35, d / 30), skill = skillOf(m, p);
   // With the goal at their back, defenders stop waiting for a clean chance.
@@ -336,9 +336,9 @@ function keep(m: Match, p: Player, v: View): Input {
       if (time < 0.25) return NO_INPUT;
     }
   }
-  // Reads a shot by projecting it onto the goal line; a sharper mind reads it sooner.
   // On the line from the ball to the middle of the goal: tight to the post for a narrow angle, further out when play is far.
   const out = d > 20 ? 3.2 : 2.4; let y = (b.y / Math.max(d, 1)) * out;
+  // Reads a shot by projecting it onto the goal line; a sharper mind reads it sooner.
   if (seen && b.owner < 0 && b.vx * v.dir < -8) {
     const time = (p.x - b.x) / b.vx;
     if (time > 0 && time < 0.35 + p.attr.INT * 0.006) y = b.y + b.vy * time;
