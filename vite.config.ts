@@ -28,7 +28,7 @@ let out = 'dist'; const flat: Plugin = { name: 'flat', apply: 'build', configRes
 // Only the game is built. The other pages (bench, sounds, sheet, celebrations) run from the dev server.
 export default defineConfig({
   base: './', plugins: [verdicts, flat], define: { __BUILD__: JSON.stringify(build) },
-  // Some rules are proved on whole matches: on a busy machine they need more than the usual five seconds.
+  // Some rules are proved on whole matches. The longest took from 45 to 150 seconds on the same machine, by how busy it was: the limit is set here, for every test.
   // One style sheet is read by a test (tests/compass.test.ts): without this it would come empty.
-  test: { testTimeout: 60_000, css: { include: [/season\.css/] } },
+  test: { testTimeout: 300_000, css: { include: [/season\.css/] } },
 });
