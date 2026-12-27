@@ -6,6 +6,12 @@ What a player can notice, the newest version first. The game reads this file: WH
 - Five lines at most per version, 110 characters at most per line, so that a version fits on a phone.
 - Versions up to 0.4.5 were numbered afterwards, on 2026-12-23: several publications of the same hours share one.
 
+## 0.6.63 · 2026-12-27 · Nothing Lost
+- A career is put aside on the first morning of a year too, when a file or OLD SEASON takes its place.
+- Signing a man from abroad no longer keeps a season from opening: only your choice of nine is forgotten.
+- A season opens again after the last stand of a man you bought.
+- OLD SEASON says so when there is no room for both seasons, and yours stays where it is.
+
 ## 0.6.62 · 2026-12-26 · Two Stretchers
 - A club loses two men to injury in a match, at most. It holds for both clubs, Rivalry Nights included.
 - After that a man with no energy left still falls and loses the ball, but he gets up again.
