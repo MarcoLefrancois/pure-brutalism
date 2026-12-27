@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="spec-sha256" content="a3031ecce825271659a1c2943161760ffddd734abbcdadf3ee20cf034038cbd1">
+<meta name="generator" content="intent-sdlc render_canvas.py">
+<title>new faces, and the age that marks them</title>
+<style>
+:root{--bg:#faf9f5;--card:#efe9de;--ink:#141413;--muted:#5e5d59;--accent:#b5603f;--ok:#2f8f7d;--line:#d8d2c4}
+@media (prefers-color-scheme: dark){:root{--bg:#1f1e1d;--card:#2b2a27;--ink:#f0eee6;--muted:#b7b5ab;--accent:#e0906f;--ok:#6cc5b2;--line:#45433e}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 system-ui,"Segoe UI",sans-serif;padding:24px 16px}
+.wrap{max-width:1100px;margin:0 auto}
+.kicker{color:var(--accent);font-weight:600;letter-spacing:.04em;font-size:12px;text-transform:uppercase}
+h1{font-size:26px;line-height:1.25;margin:4px 0 4px}
+.sub{color:var(--muted);margin:0 0 14px}
+.status{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+.pill{border:1px solid var(--line);border-radius:999px;padding:2px 10px;font-size:13px}
+.pill.ok{border-color:var(--ok)}.pill.warn{border-color:var(--accent)}
+.summary{background:var(--card);border-left:4px solid var(--accent);padding:12px 16px;margin-bottom:18px}
+.summary p{margin:2px 0}.summary strong.k{color:var(--accent)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.card{background:var(--card);border-radius:10px;padding:14px 16px;min-width:0}
+.card h2{font-size:15px;margin:0 0 6px}
+.card ul{margin:0;padding-left:18px}.card li{margin:2px 0}
+.wide{grid-column:1/-1}
+.diagram{overflow-x:auto;margin:4px 0 10px}.diagram svg{max-width:100%;height:auto}
+.diagram-note{color:var(--muted);font-size:12px;margin:0 0 6px}
+pre.mermaid-source{background:var(--bg);border:1px dashed var(--line);border-radius:8px;padding:10px 12px;margin:0 0 10px;overflow-x:auto;font:13px/1.45 ui-monospace,Consolas,monospace}
+code{font:13px ui-monospace,Consolas,monospace;background:var(--bg);padding:0 4px;border-radius:4px}
+.src{color:var(--muted);font-size:12px;margin-top:16px}
+.full{margin:0 0 18px}
+.full summary{cursor:pointer;color:var(--accent);font-weight:600}
+.full .open{color:var(--muted);font-size:13px;margin:8px 0 6px}
+.full .open a{color:var(--accent)}
+pre.markdown{background:var(--card);border-radius:8px;padding:12px 14px;margin:0;overflow-x:auto;white-space:pre-wrap;font:13px/1.5 ui-monospace,Consolas,monospace}
+@media (max-width:720px){.grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="kicker">Spec · 02-new-faces</div>
+<h1>new faces, and the age that marks them</h1>
+<p class="sub">36 faces instead of 21, each of them young then marked by age, and never again the same one twice in a team.</p>
+<div class="status"><span class="pill ok">accepted by Marco on 2026-12-27 (« I accept it »).</span><span class="pill warn">3 reports ou risques</span><span class="pill">From: ../../intent.md (Marco, accepted 2026-12-27). Status: accepted by Marco, 2026-12-27 (« I accept it »).</span><span class="pill">Rules applied: <code>AGENTS.md</code> (rules without display in <code>src/core</code>, English in the repository, the version in <code>CHANGELOG.md</code>).</span></div>
+<details class="full"><summary>Version complète (markdown)</summary><p class="open">Le texte intégral de <code>spec.md</code>, détail et sources compris, tel qu'accepté. <a href="spec.md">Ouvrir spec.md</a> (depuis le dossier du chantier) ; on corrige toujours <code>spec.md</code>, puis on régénère ce canevas.</p><pre class="markdown"># Spec: new faces, and the age that marks them
+From: ../../intent.md (Marco, accepted 2026-12-27). Status: accepted by Marco, 2026-12-27 (« I accept it »).
+Rules applied: `AGENTS.md` (rules without display in `src/core`, English in the repository, the version in `CHANGELOG.md`).
+Format: visual
+
+## At a glance
+- **Delivers**: 36 faces instead of 21, each of them young then marked by age, and never again the same one twice in a team.
+- **Sacrifices**: 25 pictures to generate; about half of the 15 MB allowed; a recruit of the same name may have another face in another career.
+- **Key decision**: the face is chosen when the recruit comes up, from who is in the team then, instead of being fixed by the name.
+- **Status**: accepted by Marco on 2026-12-27 (« I accept it »).
+
+```mermaid
+flowchart LR
+  G[25 pictures,&lt;br/&gt;all young] --&gt; B[36 young faces]
+  B --&gt; S[Script: the same&lt;br/&gt;face, older]
+  B --&gt; C[Chosen on arrival:&lt;br/&gt;nobody in the team has it]
+  C --&gt; F[Card, locker room,&lt;br/&gt;market, next match]
+  S --&gt; A[From the age of 30]
+  A --&gt; F
+```
+
+| Deferred or risk | Owner |
+| :---- | :---- |
+| Pictures out of frame, where the script misses | Claude |
+| A sale that brings a twin to the buyer | Marco |
+| The room left for the match | Claude |
+
+## Requirements
+- **R2.1** The bank has 36 faces: 14 heavy men, 14 runners and 8 women who run. The 15 new ones come from Britain, Russia and the Nordic countries, 5 each: 2 heavies, 2 runners, 1 woman.
+- **R2.2** Each face has two ages, recognisable as the same person. A recruit arrives with the young one.
+- **R2.3** The face changes once, at the start of the season he is 30.
+- **R2.4** The 10 faces that are veterans already get a young one; today's painting becomes their second age.
+- **R2.5** Two recruits of one team never have the same face at the same time, even at two ages. A sale: concern 2.
+- **R2.6** A recruit keeps his face all his career, age aside, also when I sell him.
+- **R2.7** In the winter the two candidates have two different faces, and neither is in the team already. My choice changes the face of neither.
+- **R2.8** About one recruit in two has a face of the country of his club or of its neighbours, as long as one is free.
+- **R2.9** A son has the skin of his father and the build of his trade. He stays a man.
+- **R2.10** A woman has the face of a woman, a man that of a man, by the list of part 1.
+- **R2.11** A career already begun opens as before. Its recruits change face once, in this version, and the note of the version says so.
+- **R2.12** Nothing is added to the save. The same career always gives the same faces, on every device.
+- **R2.13** The added portraits weigh 8 MB at most.
+- **R2.14** Players already painted, the invited clubs and the 8 and 16 bit versions do not change.
+- **R2.15** The same face, at the same age, shows wherever the recruit does: card, locker room, market, arrivals of the winter and stories.
+
+## Design
+- **The choice on arrival**: the game reads the list of arrivals again, already in the save, in order. For each it takes a face nobody wears in the team, the one seen least recently in that club.
+- **The second age**: a script marks the young painting before it takes the colours of the clubs.
+- **The sale**: a recruit who comes up in mid-season moves from one list to the other in the winter. His face does not change; a test keeps it so.
+- **The winter's choice**: taking one of two candidates swaps their order in the list. The face goes by the number of the candidate, never by the order.
+
+## How each constraint in the intent is met
+| Constraint | Met by |
+| :---- | :---- |
+| **15 MB more at most**: menus and match together. | R2.13; about 7 MB are left for part 3 |
+| **One change of face only**: recruits already in a career change in one single version, announced; a man stays a man, a woman stays a woman. | R2.10, R2.11: pictures, second age and choice come out together |
+| **The names are fixed**: the list published in 0.6.66 does not change. | No name touched |
+| **The sons stay men**: their 72 first names are those of men. | R2.9 |
+| **Careers still open**: nothing new in the save. | R2.11, R2.12 |
+| **The rules do not move**: the 200 reference matches stay identical. | A face is in no calculation; the matches are played again |
+| **Players already painted keep their pictures**: they do not age in this work. | R2.14 |
+| **The 8 and 16 bit versions do not change**. | R2.14 |
+| **Nothing from the game of 1990**. | The folder of the paintings is an argument of the script |
+
+## Open questions from the intent
+- « Can the second age of a face be drawn from the first picture by a tool, or does it take a second picture, so up to 36 more? To settle with a trial on one face. » By a tool, for a young face: the 11 already painted were tried. The 10 veterans are the other way round (R2.4).
+- « Does the face in a match fit in the 15 MB, and how long does a team take on the Pixel? To measure. » Deferred, because only part 3 adds bodies to paint. Concern 3 for the weight.
+- « How often are there twins in real careers? To measure. » None in the first eleven seasons, then 63% of the teams.
+- « At what age does the face change? » At 30 (R2.3).
+
+## Areas of concern
+- **1. Pictures out of frame.** Owner: Claude. A generated picture may move the face. *Proposed*: a first picture of each kind, checked with the script, before the others.
+- **2. The sale.** Owner: Marco. I sell a recruit to a club where somebody has his face. Settled: he keeps it, and the twin is accepted over there until one of them leaves.
+- **3. The weight.** Owner: Claude. The menus take about 7.7 MB of the 15. *Proposed*: part 3 measures one body first.
+</pre></details>
+<div class="summary"><p><strong class="k">Delivers</strong> : 36 faces instead of 21, each of them young then marked by age, and never again the same one twice in a team.</p><p><strong class="k">Sacrifices</strong> : 25 pictures to generate; about half of the 15 MB allowed; a recruit of the same name may have another face in another career.</p><p><strong class="k">Key decision</strong> : the face is chosen when the recruit comes up, from who is in the team then, instead of being fixed by the name.</p></div>
+<div class="grid">
+<section class="card wide"><h2>1 · Design</h2><div class="diagram" id="diagram"></div><pre class="mermaid-source" aria-label="Code Mermaid du schéma">flowchart LR
+  G[25 pictures,&lt;br/&gt;all young] --&gt; B[36 young faces]
+  B --&gt; S[Script: the same&lt;br/&gt;face, older]
+  B --&gt; C[Chosen on arrival:&lt;br/&gt;nobody in the team has it]
+  C --&gt; F[Card, locker room,&lt;br/&gt;market, next match]
+  S --&gt; A[From the age of 30]
+  A --&gt; F</pre><p>—</p></section>
+<section class="card wide"><h2>2 · Requirements</h2><ul><li><strong>R2.1</strong> The bank has 36 faces: 14 heavy men, 14 runners and 8 women who run. The 15 new ones come from Britain, Russia and the Nordic countries, 5 each: 2 heavies, 2 runners, 1 woman.</li><li><strong>R2.2</strong> Each face has two ages, recognisable as the same person. A recruit arrives with the young one.</li><li><strong>R2.3</strong> The face changes once, at the start of the season he is 30.</li><li><strong>R2.4</strong> The 10 faces that are veterans already get a young one; today's painting becomes their second age.</li><li><strong>R2.5</strong> Two recruits of one team never have the same face at the same time, even at two ages. A sale: concern 2.</li><li><strong>R2.6</strong> A recruit keeps his face all his career, age aside, also when I sell him.</li><li><strong>R2.7</strong> In the winter the two candidates have two different faces, and neither is in the team already. My choice changes the face of neither.</li><li><strong>R2.8</strong> About one recruit in two has a face of the country of his club or of its neighbours, as long as one is free.</li><li><strong>R2.9</strong> A son has the skin of his father and the build of his trade. He stays a man.</li><li><strong>R2.10</strong> A woman has the face of a woman, a man that of a man, by the list of part 1.</li><li><strong>R2.11</strong> A career already begun opens as before. Its recruits change face once, in this version, and the note of the version says so.</li><li><strong>R2.12</strong> Nothing is added to the save. The same career always gives the same faces, on every device.</li><li><strong>R2.13</strong> The added portraits weigh 8 MB at most.</li><li><strong>R2.14</strong> Players already painted, the invited clubs and the 8 and 16 bit versions do not change.</li><li><strong>R2.15</strong> The same face, at the same age, shows wherever the recruit does: card, locker room, market, arrivals of the winter and stories.</li></ul></section>
+<section class="card"><h2>3 · Deferred or risk</h2><ul><li><strong>Pictures out of frame, where the script misses</strong> : Claude</li><li><strong>A sale that brings a twin to the buyer</strong> : Marco</li><li><strong>The room left for the match</strong> : Claude</li></ul></section>
+<section class="card"><h2>4 · How each constraint in the intent is met</h2><ul><li><strong><em>*15 MB more at most</strong>: menus and match together.*</em> : R2.13; about 7 MB are left for part 3</li><li><strong><em>*One change of face only</strong>: recruits already in a career change in one single version, announced; a man stays a man, a woman stays a woman.*</em> : R2.10, R2.11: pictures, second age and choice come out together</li><li><strong><em>*The names are fixed</strong>: the list published in 0.6.66 does not change.*</em> : No name touched</li><li><strong><em>*The sons stay men</strong>: their 72 first names are those of men.*</em> : R2.9</li><li><strong><em>*Careers still open</strong>: nothing new in the save.*</em> : R2.11, R2.12</li><li><strong><em>*The rules do not move</strong>: the 200 reference matches stay identical.*</em> : A face is in no calculation; the matches are played again</li><li><strong><em>*Players already painted keep their pictures</strong>: they do not age in this work.*</em> : R2.14</li><li><strong><em>*The 8 and 16 bit versions do not change</strong>.*</em> : R2.14</li><li><strong><em>*Nothing from the game of 1990</strong>.*</em> : The folder of the paintings is an argument of the script</li></ul></section>
+</div>
+<p class="src">Tiré de <code>spec.md</code> (empreinte <code>a3031ecce825</code>), la source acceptée : les sources (notes de bas de page) et le détail y restent. Généré par <code>render_canvas.py</code> ; ne pas modifier à la main.</p>
+</div>
+<script type="module">
+const source = document.querySelector("pre.mermaid-source");
+const target = document.getElementById("diagram");
+if (source && target) {
+  try {
+    const { default: mermaid } = await import("https://cdn.jsdelivr.net/npm/mermaid@11.4.1/dist/mermaid.esm.min.mjs");
+    const dark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+    mermaid.initialize({ startOnLoad: false, securityLevel: "strict", theme: dark ? "dark" : "neutral" });
+    const { svg } = await mermaid.render("diagram-svg", source.textContent);
+    target.innerHTML = svg;
+    source.hidden = true;
+  } catch (error) {
+    target.innerHTML = '<p class="diagram-note">Schéma non dessiné (Mermaid indisponible) : son code ci-dessous en tient lieu.</p>';
+  }
+}
+</script>
+</body>
+</html>
