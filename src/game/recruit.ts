@@ -26,7 +26,7 @@ function armour(name: string): Promise<ImageBitmap> {
 /** Where each piece of skin lies in its file, its size, and where it goes: CUT in tools/sculpt/recruits.py. Pixels of a painting 2048 wide, as everything below. */
 const CUT = [[0, 0, 684, 268, 1364, 640], [684, 0, 342, 470, 1706, 0], [0, 268, 136, 118, 110, 790], [136, 268, 262, 76, 130, 0]];
 /** Middle and height of what is stencilled: chest, back, then the name, how wide it may be, and its ink. A name lies on steel in black, on cloth in bone white. */
-const HEAVY = { chest: [256, 197, 94], back: [769, 193, 90], name: [768, 107, 27, 176], ink: '#1c1d1e' }, LIGHT_ARMOUR = { chest: [266, 158, 88], back: [769, 179, 94], name: [761, 46, 40, 170], ink: '#c6cacb' }, BONE = '#d9d5c8';
+const HEAVY = { chest: [256, 197, 94], back: [769, 193, 90], name: [768, 107, 27, 152], ink: '#1c1d1e' }, LIGHT_ARMOUR = { chest: [266, 158, 88], back: [769, 179, 94], name: [761, 46, 36, 144], ink: '#c6cacb' }, BONE = '#d9d5c8';
 function stencil(g: CanvasRenderingContext2D, text: string, [x, y, high]: readonly number[], ink: string, wide = Infinity, cut = 0): void {
   g.save(); g.scale(K, K); g.translate(x, y); g.scale(-1, 1); // The painting of a body is laid out in a mirror.
   g.font = `900 ${high / 0.7}px ${PLAIN}`; g.textAlign = 'left'; g.textBaseline = 'alphabetic'; g.fillStyle = ink; g.globalAlpha = 0.9;

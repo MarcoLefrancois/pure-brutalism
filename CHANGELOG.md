@@ -10,7 +10,7 @@ What a player can notice, the newest version first. The game reads this file: WH
 - In a career, recruits play with the face of their card, in all six clubs.
 - Each has a sculpted body in the colours of his club, with his number and his name.
 - They look older on the pitch too, from the season they turn 30.
-- Careers already begun show it at once. The game takes about 5 MB more on a computer, 3 MB on a phone.
+- Careers already begun show it at once. It takes 7 MB more on a computer, 3 MB on a phone.
 
 ## 0.6.75 · 2026-12-27 · New Faces
 - Three new faces among the recruits: a Nordic heavy, a Russian runner and a British woman.
