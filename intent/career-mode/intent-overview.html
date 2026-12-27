@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="intent-sha256" content="6acd9d083bbd70f735f266cbc023756175976c51a2d2ec35efa4117df9667a5a">
+<meta name="generator" content="intent-sdlc render_canvas.py">
+<title>the career mode</title>
+<style>
+:root{--bg:#faf9f5;--card:#efe9de;--ink:#141413;--muted:#5e5d59;--accent:#b5603f;--ok:#2f8f7d;--line:#d8d2c4}
+@media (prefers-color-scheme: dark){:root{--bg:#1f1e1d;--card:#2b2a27;--ink:#f0eee6;--muted:#b7b5ab;--accent:#e0906f;--ok:#6cc5b2;--line:#45433e}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 system-ui,"Segoe UI",sans-serif;padding:24px 16px}
+.wrap{max-width:1100px;margin:0 auto}
+.kicker{color:var(--accent);font-weight:600;letter-spacing:.04em;font-size:12px;text-transform:uppercase}
+h1{font-size:26px;line-height:1.25;margin:4px 0 4px}
+.sub{color:var(--muted);margin:0 0 14px}
+.status{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+.pill{border:1px solid var(--line);border-radius:999px;padding:2px 10px;font-size:13px}
+.pill.ok{border-color:var(--ok)}.pill.warn{border-color:var(--accent)}
+.summary{background:var(--card);border-left:4px solid var(--accent);padding:12px 16px;margin-bottom:18px}
+.summary p{margin:2px 0}.summary strong.k{color:var(--accent)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.card{background:var(--card);border-radius:10px;padding:14px 16px;min-width:0}
+.card h2{font-size:15px;margin:0 0 6px}
+.card ul{margin:0;padding-left:18px}.card li{margin:2px 0}
+.wide{grid-column:1/-1}
+.diagram{overflow-x:auto;margin:4px 0 10px}.diagram svg{max-width:100%;height:auto}
+.diagram-note{color:var(--muted);font-size:12px;margin:0 0 6px}
+pre.mermaid-source{background:var(--bg);border:1px dashed var(--line);border-radius:8px;padding:10px 12px;margin:0 0 10px;overflow-x:auto;font:13px/1.45 ui-monospace,Consolas,monospace}
+code{font:13px ui-monospace,Consolas,monospace;background:var(--bg);padding:0 4px;border-radius:4px}
+.src{color:var(--muted);font-size:12px;margin-top:16px}
+.full{margin:0 0 18px}
+.full summary{cursor:pointer;color:var(--accent);font-weight:600}
+.full .open{color:var(--muted);font-size:13px;margin:8px 0 6px}
+.full .open a{color:var(--accent)}
+pre.markdown{background:var(--card);border-radius:8px;padding:12px 14px;margin:0;overflow-x:auto;white-space:pre-wrap;font:13px/1.5 ui-monospace,Consolas,monospace}
+@media (max-width:720px){.grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="kicker">Intention · career-mode</div>
+<h1>the career mode</h1>
+<p class="sub">a career in which a club can always climb back, each season has its story and its goal, and one can leave at the top to build everything again.</p>
+<div class="status"><span class="pill ok">accepted by Marco on 2026-12-27. Next step: the specification.</span><span class="pill warn">6 questions ouvertes</span><span class="pill">Author: Marco (« je veux travailler le mode career pour bien le cadrer », 2026-12-27). Status: accepted by Marco, 2026-12-27 (« Je l'accepte »).</span><span class="pill">Translated from the French notes, where Marco's answers and the sources are kept. His words are quoted as he wrote them.</span></div>
+<details class="full"><summary>Version complète (markdown)</summary><p class="open">Le texte intégral de <code>intent.md</code>, détail et sources compris, tel qu'accepté. <a href="intent.md">Ouvrir intent.md</a> (depuis le dossier du chantier) ; on corrige toujours <code>intent.md</code>, puis on régénère ce canevas.</p><pre class="markdown"># Intent: the career mode
+Author: Marco (« je veux travailler le mode career pour bien le cadrer », 2026-12-27). Status: accepted by Marco, 2026-12-27 (« Je l'accepte »).
+Format: visual
+
+Translated from the French notes, where Marco's answers and the sources are kept. His words are quoted as he wrote them.
+
+## At a glance
+- **Delivers**: a career in which a club can always climb back, each season has its story and its goal, and one can leave at the top to build everything again.
+- **Sacrifices**: about twenty stories to write and to measure; selling the club waits for the second division; losing is a little less frightening.
+- **Key decision**: the climb comes first. The help for the last clubs and the new names are out before the stories. (Q1, Q9)
+- **Status**: accepted by Marco on 2026-12-27. Next step: the specification.
+
+```mermaid
+flowchart LR
+  O[Goal, one out of three] --&gt; S[Season and its big story]
+  S --&gt; R[Table]
+  R --&gt;|5th or 6th| A[Help from the league]
+  R --&gt;|title, from the 5th season| V[Offer for the club]
+  A --&gt; H[Winter: new recruits]
+  V --&gt;|no| H
+  V --&gt;|yes| E[Expansion club, at the very bottom]
+  H --&gt; O
+```
+
+## Problem
+- **Name and substance**: « le mode season n,est pas vraiment une saison, c'est une carrière au finale ».
+- **A vicious circle**: « si je ne gagne pas, j'ai pas de crédit pour équiper mon équipe ». His career carried on 12 times, all simulated: not one of the 48 seasons ended in the first two places.
+- **Recruits without a name of their own**: « on reprend le nom du joueur et on y ajout I ou II ou III ». The game has 52 original names for six clubs; after them the first twelve come back with a number[^1].
+- **Few stories**: 5 in 11 seasons of his career, none since 2080. The notebook has eleven, the game has five.
+
+## Proposed outcome
+- **The feeling**: a club that climbs; the story of the men and the dynasty matter as much. (Q1)
+- **The bottom of the table**: it is hard, but a club can always climb back. (Q2)
+- **Help from the league**: 1,200 credits a year to the 5th and the 6th, the same rule for the six clubs. Decided (« Oui, 1 200 »).
+- **Recruits**: new names; a son comes up rarely, mostly when a story calls for him. (Q4)
+- **The big story**: one a season, drawn at random, announced on the first morning, with a hidden turn; it changes what is at stake and never comes back in the same career. (Q5, Q12)
+- **The reserve**: about twenty stories, five at a time, added to careers under way too. After them, seasons live on their own rivalries. (Q6)
+- **Small stories**: beside the big one, some of them grow over several seasons. (Q5, note)
+- **The goal**: the club offers three, the player picks one; a weak club can have a good season without a title. (Q8)
+- **The sale**: after a title, from the fifth season on, an offer comes in. To say yes is to leave and build the expansion club. (Q7, Q10)
+- **The expansion club**: it takes the place of the last club of the second division. (Q11)
+- **Length**: no end. (Q3)
+- **Order**: the help and the names, then the goals, five stories, and the sale last. (Q9)
+
+## Affected users and systems
+- **Marco and his friends**: those who play several seasons with the same club.
+- **The game**: recruits, credits, stories, press, calendar, honours, locker room, saved games.
+
+## Constraints
+- **Saved games**: a career under way still opens, with its men and the names they have today.
+- **One rule for all**: the six clubs follow the same rules for money and recruits.
+- **Match**: the 200 reference matches do not move.
+- **Balance**: each big story is measured before it is out.
+- **Twelve clubs**: decided on 2026-12-25; the expansion club replaces one of them.
+- **Second division**: its accepted intent is not redone here; selling the club waits for it.
+- **Originality**: no name taken from the game of 1990, nor from a real person people know.
+- **Language**: in the game and its repository, everything is in English.
+
+## Open questions
+- With the second division the 6th goes down: who then gets the 1,200 credits?
+- What does a goal bring when it is met, and what does it cost when it is missed?
+- How many new names does each country need, and how are they made?
+- Which are the first five big stories?
+- What does one keep when leaving for the expansion club: honours, money, a man?
+- What becomes of the men of the club it replaces?
+
+## Detail
+Asked in three rounds on 2026-12-27; Marco took the recommended answer to each of the twelve questions. His notes:
+
+- Q1: « B et C sont également important » (the story of the men, the dynasty).
+- Q3: « on pourrait penser à l'introduction d'un club d'expension, à la vente du club de notre saison après x années ».
+- Q4: « parfois selon les story line des saison avoir la famille ».
+- Q5: « mais avec des petites histoires (side quest) au fil du temps qui peuvent se développer sur plusieurs saisons ».
+- Added in round 1: « j'aimerais que les storylines changent de saison en saison, prévoit un bon nombre de storyline choisi de façon aléatoire pour la saison encours, la storyline ne doit pas revenir une fois associée à une saison, elle ne revient pas ».
+
+Average place of his career in 2088 and 2089, all simulated: 5.5 today, 4.5 with 1,200 credits a year. Six rules were compared. A career played by hand has not been measured.
+
+[^1]: `src/core/relief.ts:18`
+</pre></details>
+<div class="summary"><p><strong class="k">Delivers</strong> : a career in which a club can always climb back, each season has its story and its goal, and one can leave at the top to build everything again.</p><p><strong class="k">Sacrifices</strong> : about twenty stories to write and to measure; selling the club waits for the second division; losing is a little less frightening.</p><p><strong class="k">Key decision</strong> : the climb comes first. The help for the last clubs and the new names are out before the stories. (Q1, Q9)</p></div>
+<div class="grid">
+<section class="card"><h2>1 · Problem</h2><ul><li><strong>Name and substance</strong>: « le mode season n,est pas vraiment une saison, c'est une carrière au finale ».</li><li><strong>A vicious circle</strong>: « si je ne gagne pas, j'ai pas de crédit pour équiper mon équipe ». His career carried on 12 times, all simulated: not one of the 48 seasons ended in the first two places.</li><li><strong>Recruits without a name of their own</strong>: « on reprend le nom du joueur et on y ajout I ou II ou III ». The game has 52 original names for six clubs; after them the first twelve come back with a number.</li><li><strong>Few stories</strong>: 5 in 11 seasons of his career, none since 2080. The notebook has eleven, the game has five.</li></ul></section>
+<section class="card"><h2>2 · Proposed outcome</h2><ul><li><strong>The feeling</strong>: a club that climbs; the story of the men and the dynasty matter as much. (Q1)</li><li><strong>The bottom of the table</strong>: it is hard, but a club can always climb back. (Q2)</li><li><strong>Help from the league</strong>: 1,200 credits a year to the 5th and the 6th, the same rule for the six clubs. Decided (« Oui, 1 200 »).</li><li><strong>Recruits</strong>: new names; a son comes up rarely, mostly when a story calls for him. (Q4)</li><li><strong>The big story</strong>: one a season, drawn at random, announced on the first morning, with a hidden turn; it changes what is at stake and never comes back in the same career. (Q5, Q12)</li><li><strong>The reserve</strong>: about twenty stories, five at a time, added to careers under way too. After them, seasons live on their own rivalries. (Q6)</li><li><strong>Small stories</strong>: beside the big one, some of them grow over several seasons. (Q5, note)</li><li><strong>The goal</strong>: the club offers three, the player picks one; a weak club can have a good season without a title. (Q8)</li><li><strong>The sale</strong>: after a title, from the fifth season on, an offer comes in. To say yes is to leave and build the expansion club. (Q7, Q10)</li><li><strong>The expansion club</strong>: it takes the place of the last club of the second division. (Q11)</li><li><strong>Length</strong>: no end. (Q3)</li><li><strong>Order</strong>: the help and the names, then the goals, five stories, and the sale last. (Q9)</li></ul></section>
+<section class="card wide"><h2>3 · Affected users and systems</h2><div class="diagram" id="diagram"></div><pre class="mermaid-source" aria-label="Code Mermaid du schéma">flowchart LR
+  O[Goal, one out of three] --&gt; S[Season and its big story]
+  S --&gt; R[Table]
+  R --&gt;|5th or 6th| A[Help from the league]
+  R --&gt;|title, from the 5th season| V[Offer for the club]
+  A --&gt; H[Winter: new recruits]
+  V --&gt;|no| H
+  V --&gt;|yes| E[Expansion club, at the very bottom]
+  H --&gt; O</pre><ul><li><strong>Marco and his friends</strong>: those who play several seasons with the same club.</li><li><strong>The game</strong>: recruits, credits, stories, press, calendar, honours, locker room, saved games.</li></ul></section>
+<section class="card"><h2>4 · Constraints</h2><ul><li><strong>Saved games</strong>: a career under way still opens, with its men and the names they have today.</li><li><strong>One rule for all</strong>: the six clubs follow the same rules for money and recruits.</li><li><strong>Match</strong>: the 200 reference matches do not move.</li><li><strong>Balance</strong>: each big story is measured before it is out.</li><li><strong>Twelve clubs</strong>: decided on 2026-12-25; the expansion club replaces one of them.</li><li><strong>Second division</strong>: its accepted intent is not redone here; selling the club waits for it.</li><li><strong>Originality</strong>: no name taken from the game of 1990, nor from a real person people know.</li><li><strong>Language</strong>: in the game and its repository, everything is in English.</li></ul></section>
+<section class="card"><h2>5 · Open questions</h2><ul><li>With the second division the 6th goes down: who then gets the 1,200 credits?</li><li>What does a goal bring when it is met, and what does it cost when it is missed?</li><li>How many new names does each country need, and how are they made?</li><li>Which are the first five big stories?</li><li>What does one keep when leaving for the expansion club: honours, money, a man?</li><li>What becomes of the men of the club it replaces?</li></ul></section>
+</div>
+<p class="src">Tiré de <code>intent.md</code> (empreinte <code>6acd9d083bbd</code>), la source acceptée : les sources (notes de bas de page) et le détail y restent. Généré par <code>render_canvas.py</code> ; ne pas modifier à la main.</p>
+</div>
+<script type="module">
+const source = document.querySelector("pre.mermaid-source");
+const target = document.getElementById("diagram");
+if (source && target) {
+  try {
+    const { default: mermaid } = await import("https://cdn.jsdelivr.net/npm/mermaid@11.4.1/dist/mermaid.esm.min.mjs");
+    const dark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+    mermaid.initialize({ startOnLoad: false, securityLevel: "strict", theme: dark ? "dark" : "neutral" });
+    const { svg } = await mermaid.render("diagram-svg", source.textContent);
+    target.innerHTML = svg;
+    source.hidden = true;
+  } catch (error) {
+    target.innerHTML = '<p class="diagram-note">Schéma non dessiné (Mermaid indisponible) : son code ci-dessous en tient lieu.</p>';
+  }
+}
+</script>
+</body>
+</html>
