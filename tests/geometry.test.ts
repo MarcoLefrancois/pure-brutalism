@@ -87,7 +87,7 @@ describe('a club that plays off the walls', () => {
     expect(aiInputs(m)[6].x).toBeGreaterThan(0.5);
   });
   // A wide net, as in phantom.test.ts. The fine measure is in intent/second-division.
-  it('has a fair chance, and finds mates by the wall far more than anybody', { timeout: 60_000 }, () => {
+  it('has a fair chance, and finds mates by the wall far more than anybody', () => {
     let won = 0, n = 0; const mates = [0, 0];
     for (let s = 0; s < 6; s++) for (let c = 0; c < AT; c++) { const side = s % 2, m = faceOff(createMatch(80_000_00 + s * 10 + c, side ? [PLAYABLE[c], AETHERIS] : [AETHERIS, PLAYABLE[c]])); let by = -1, wall = false;
       while (m.phase !== 'over') { play(m); for (const e of m.events) { if (e.type === 'shot') { by = e.by; wall = false; } if (e.type === 'wall') wall = true; if (e.type === 'pickup') { if (wall && by >= 0 && e.by !== by && m.players[by].team === m.players[e.by].team) mates[+(m.players[by].team !== side)]++; by = -1; } } }

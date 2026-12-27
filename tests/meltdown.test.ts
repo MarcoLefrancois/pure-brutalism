@@ -83,7 +83,7 @@ describe('a club in a rage', () => {
   });
   it('leaves my man to me', () => { const m = scene(); boil(m); m.active = 3; const p = m.players[3], x = p.x; for (let i = 0; i < 30; i++) step(m, m.players.map((_, k): Input => (k === 3 ? { ...NO_INPUT, x: -1 } : NO_INPUT))); expect(p.x).toBeLessThan(x - 1); });
   // A wide net, as in phantom.test.ts. The fine measure is in intent/second-division.
-  it('has a fair chance, boils over a few times, and then mostly hits men without the ball', { timeout: 60_000 }, () => {
+  it('has a fair chance, boils over a few times, and then mostly hits men without the ball', () => {
     let won = 0, n = 0, rages = 0, hits = 0, off = 0;
     for (let s = 0; s < 6; s++) for (let c = 0; c < AT; c++) { const side = (s % 2) as 0 | 1, m = faceOff(createMatch(90_000_00 + s * 10 + c, side ? [PLAYABLE[c], CINDERFALL] : [CINDERFALL, PLAYABLE[c]]));
       while (m.phase !== 'over') { const hot = raging(m, side); play(m); for (const e of m.events) { if (e.type === 'meltdown' && e.move === 'start') rages++; if (e.type === 'tackle' && hot && m.players[e.by].team === side && m.players[e.victim].mode === 'down') { hits++; if (!e.stripped) off++; } } }

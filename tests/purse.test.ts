@@ -131,5 +131,5 @@ describe('money on file', () => {
     const text = JSON.stringify(wild(3)), r = roll(9); let back = 0;
     for (let k = 0; k < 40_000; k++) { const at = Math.floor(r() * text.length), cut = Math.floor(r() * 4), t = text.slice(0, at) + '0{]"-9,n}'[Math.floor(r() * 9)] + text.slice(at + cut), q = revive(t); if (q) { back++; for (const c of ALL) if (crew(q, c).length !== 12) throw new Error('short club'); if (!over(q)) side(q, 0); epilogue(q); } }
     expect(back).toBeLessThan(40_000);
-  }, 60_000);
+  });
 });

@@ -5,7 +5,7 @@ import { defaultTuning } from '../src/core/tuning';
 import { rules } from '../src/game/rules';
 
 describe('HOW TO PLAY', () => {
-  it('gives the points a match really counts', { timeout: 30_000 }, () => {
+  it('gives the points a match really counts', () => {
     const worth = Object.fromEntries(rules().points.map((p) => [p.name.toLowerCase(), p.worth])), seen = new Set<string>();
     for (let seed = 0; seed < 30 && seen.size < 3; seed++) {
       const m = createMatch(4000 + seed);

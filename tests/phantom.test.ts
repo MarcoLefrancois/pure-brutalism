@@ -79,7 +79,7 @@ describe('a club that lives round the shutters', () => {
     const n = settled(); n.ball.owner = -1; n.ball.to = 3; n.ball.x = -20; n.ball.y = -8; n.ball.vx = n.ball.vy = 0; const p = n.players[3]; p.x = -14; p.y = -8; n.gate = SHUTTER.open - 100; expect(aiInputs(n)[3].x).toBeLessThan(0);
   });
   // A wide net, as in balance.test.ts. The fine measure is in intent/shinkuro-pilot-club.
-  it('has a fair chance against the six', { timeout: 60_000 }, () => {
+  it('has a fair chance against the six', () => {
     let won = 0, n = 0; for (let s = 0; s < 8; s++) for (let c = 0; c < 6; c++) { const side = s % 2, m = faceOff(createMatch(70_000_00 + s * 10 + c, side ? [CLUBS[c], SHINKURO] : [SHINKURO, CLUBS[c]])); while (m.phase !== 'over') play(m); won += (1 + Math.sign(m.score[side] - m.score[1 - side])) / 2; n++; }
     expect(won / n).toBeGreaterThan(0.28); expect(won / n).toBeLessThan(0.75);
   });
