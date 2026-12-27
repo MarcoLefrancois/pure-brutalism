@@ -6,6 +6,13 @@ What a player can notice, the newest version first. The game reads this file: WH
 - Five lines at most per version, 110 characters at most per line, so that a version fits on a phone.
 - Versions up to 0.4.5 were numbered afterwards, on 2026-12-23: several publications of the same hours share one.
 
+## 0.6.64 · 2026-12-27 · Every Button Counts
+- The ball no longer rolls by ear when you pause, and the game is silent when its page is hidden.
+- The receipts show the purse you really had before the match, and the locker room leads back to them.
+- Enter presses the button you moved to, and the button you chose for the bench closes it too.
+- A man you signed after your last cup may ask for one more season. False papers: one set a season.
+- 8 and 16-bit versions: any button of a gamepad starts the game from the demo.
+
 ## 0.6.63 · 2026-12-27 · Nothing Lost
 - SEASON is now CAREER, and SEASON FILE is CAREER FILE. A season is one year of it. Your files still open.
 - A career is put aside on the first morning of a year too, when a file or OLD CAREER takes its place.
