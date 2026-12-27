@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="spec-sha256" content="6949e41e1a78cce330f15a59110a03e6500a031dc644547d7299f5070849ff3a">
+<meta name="generator" content="intent-sdlc render_canvas.py">
+<title>the climb</title>
+<style>
+:root{--bg:#faf9f5;--card:#efe9de;--ink:#141413;--muted:#5e5d59;--accent:#b5603f;--ok:#2f8f7d;--line:#d8d2c4}
+@media (prefers-color-scheme: dark){:root{--bg:#1f1e1d;--card:#2b2a27;--ink:#f0eee6;--muted:#b7b5ab;--accent:#e0906f;--ok:#6cc5b2;--line:#45433e}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 system-ui,"Segoe UI",sans-serif;padding:24px 16px}
+.wrap{max-width:1100px;margin:0 auto}
+.kicker{color:var(--accent);font-weight:600;letter-spacing:.04em;font-size:12px;text-transform:uppercase}
+h1{font-size:26px;line-height:1.25;margin:4px 0 4px}
+.sub{color:var(--muted);margin:0 0 14px}
+.status{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+.pill{border:1px solid var(--line);border-radius:999px;padding:2px 10px;font-size:13px}
+.pill.ok{border-color:var(--ok)}.pill.warn{border-color:var(--accent)}
+.summary{background:var(--card);border-left:4px solid var(--accent);padding:12px 16px;margin-bottom:18px}
+.summary p{margin:2px 0}.summary strong.k{color:var(--accent)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.card{background:var(--card);border-radius:10px;padding:14px 16px;min-width:0}
+.card h2{font-size:15px;margin:0 0 6px}
+.card ul{margin:0;padding-left:18px}.card li{margin:2px 0}
+.wide{grid-column:1/-1}
+.diagram{overflow-x:auto;margin:4px 0 10px}.diagram svg{max-width:100%;height:auto}
+.diagram-note{color:var(--muted);font-size:12px;margin:0 0 6px}
+pre.mermaid-source{background:var(--bg);border:1px dashed var(--line);border-radius:8px;padding:10px 12px;margin:0 0 10px;overflow-x:auto;font:13px/1.45 ui-monospace,Consolas,monospace}
+code{font:13px ui-monospace,Consolas,monospace;background:var(--bg);padding:0 4px;border-radius:4px}
+.src{color:var(--muted);font-size:12px;margin-top:16px}
+.full{margin:0 0 18px}
+.full summary{cursor:pointer;color:var(--accent);font-weight:600}
+.full .open{color:var(--muted);font-size:13px;margin:8px 0 6px}
+.full .open a{color:var(--accent)}
+pre.markdown{background:var(--card);border-radius:8px;padding:12px 14px;margin:0;overflow-x:auto;white-space:pre-wrap;font:13px/1.5 ui-monospace,Consolas,monospace}
+@media (max-width:720px){.grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="kicker">Spec · 01-climb-back</div>
+<h1>the climb</h1>
+<p class="sub">the last two clubs get 1,200 credits each winter, and recruits have names of their own.</p>
+<div class="status"><span class="pill ok">accepted by Marco on 2026-12-27. Next step: the plan.</span><span class="pill warn">3 reports ou risques</span><span class="pill">From: ../../intent.md (Marco, accepted 2026-12-27). Status: accepted by Marco, 2026-12-27 (« Je l'accepte »).</span><span class="pill">Rules applied: <code>AGENTS.md</code> of this repository; measures on Marco's own career, 2026-12-27.</span><span class="pill">Récit: the climb</span><span class="pill">Responsable: Marco</span><span class="pill">Dépend de: rien</span><span class="pill">Translated from the French specification Marco accepted.</span></div>
+<details class="full"><summary>Version complète (markdown)</summary><p class="open">Le texte intégral de <code>spec.md</code>, détail et sources compris, tel qu'accepté. <a href="spec.md">Ouvrir spec.md</a> (depuis le dossier du chantier) ; on corrige toujours <code>spec.md</code>, puis on régénère ce canevas.</p><pre class="markdown"># Spec: the climb
+From: ../../intent.md (Marco, accepted 2026-12-27). Status: accepted by Marco, 2026-12-27 (« Je l'accepte »).
+Rules applied: `AGENTS.md` of this repository; measures on Marco's own career, 2026-12-27.
+Format: visual
+Récit: the climb
+Responsable: Marco
+Dépend de: rien
+
+Translated from the French specification Marco accepted.
+
+## At a glance
+- **Delivers**: the last two clubs get 1,200 credits each winter, and recruits have names of their own.
+- **Sacrifices**: 288 names and 72 first names to write and read over; a career that has received a new name no longer opens in an older version of the game.
+- **Key decision**: a son has a first name, "Tom Priestley", and never again "Priestley III".
+- **Status**: accepted by Marco on 2026-12-27. Next step: the plan.
+
+```mermaid
+flowchart LR
+  F[End of the season] --&gt; T[Final table]
+  T --&gt;|5th and 6th| A[1,200 credits each]
+  T --&gt; L[Men who retire]
+  L --&gt; C{Son of a former man?}
+  C --&gt;|1 in 10| K[First name and his father's name]
+  C --&gt;|otherwise| N[New name from the country]
+  A --&gt; H[Winter report]
+  K --&gt; H
+  N --&gt; H
+```
+
+| Deferred or risk | Owner |
+| :---- | :---- |
+| Who gets the help once the 6th goes down | Marco, with the second division |
+| A chosen name may be that of a real person people know | Marco reads the list |
+| A number of three digits on a shirt | Claude, to see on screen |
+
+## Requirements
+- **R1.1**: on the way to the next year, the clubs placed 5th and 6th get 1,200 credits each, before the other clubs do their winter buying.
+- **R1.2**: the rule is the same for the six clubs, mine included; the first four get nothing.
+- **R1.3**: the winter report says who got the help and how much, and why when it is my club.
+- **R1.4**: each club has 48 new names, four for each place among the twelve, so 288 in all.
+- **R1.5**: a name serves once in the whole league; none is already worn by a man in the game.
+- **R1.6**: each name comes from the country of the club, and the recruit counts as a local.
+- **R1.7**: the order is fixed: the original names of today, then the new ones. The old names in II to IX serve only when all the rest is used up.
+- **R1.8**: about one recruit in ten is the son of one of the first twelve of his club, of the same trade as his father, after his father has retired. One son for each father, and at most one for each club every five winters.
+- **R1.9**: a son has a first name and his father's name; his card says whose son he is.
+- **R1.10**: a career under way still opens; its men keep their names, even in III or IV, and the new names come the next winter. A father whose II, III or IV has already come up has no son on top of it.
+- **R1.11**: the same career always gives the same recruits; loading it again changes no name.
+- **R1.12**: the 200 reference matches do not move.
+
+## Design
+- **The help**: paid by the final table, just before the passage to the next year (`next`, `src/core/season.ts`). It is exactly the rule that was simulated. Amount and places in one constant; nothing new in the saved game.
+- **The names**: one list for each club in a new file of `src/core`, four names for each place. The Boilermen and Ironport are both British: two separate lists, industrial for one, naval and Scottish for the other, like the names of today.
+- **The numbers**: a saved game finds a recruit by his number in a fixed list. Numbers go up to 295 today, sales included; the new names take 300 to 347 and the sons 400 to 411.
+- **The count**: in Marco's career a club uses at most 18 names in ten winters, since two boys are offered for each man who leaves. 48 more names last about 25 winters, on top of the original ones.
+- **The sons**: a first name written in advance for each of the first 72 men, since the list must be fixed. The draw has dice of its own, from the seed of the career: what recruits have in them does not change. The stories of part 3 may call for a son.
+
+## How each constraint in the intent is met
+| Constraint | Met by |
+| :---- | :---- |
+| **Saved games**: a career under way still opens, with its men and the names they have today. | R1.10, proven with Marco's real career |
+| **One rule for all**: the six clubs follow the same rules for money and recruits. | R1.2, R1.4, R1.8 |
+| **Match**: the 200 reference matches do not move. | R1.12 |
+| **Originality**: no name taken from the game of 1990, nor from a real person people know. | R1.5, and the list read by Marco before the release |
+| **Language**: in the game and its repository, everything is in English. | Every text of this part |
+
+## Open questions from the intent
+- "With the second division the 6th goes down: who then gets the 1,200 credits?" Deferred, because the second division does not exist yet: concern 1.
+- "How many new names does each country need, and how are they made?" 48 for each club, surnames of the country, four for each place (R1.4 to R1.6).
+- The four others belong to parts 2, 3 and 4.
+
+## Areas of concern
+1. **The help and going down.** Owner: Marco. Proposal: keep it for the 5th and 6th of each division, and measure again.
+2. **Finishing 5th rather than 4th.** The 4th gets nothing and may be tempted to lose. Owner: Marco. Proposal: accept it; each match lost already costs the 200 credits of a win.
+3. **A climb that stays slow.** With the help, Marco's simulated career goes from 5.5 to 4.5 in 2088 and 2089, not to the top. Owner: Marco. Proposal: judge by playing before touching the amount.
+4. **Back to an old version.** A career with a new name is refused by earlier versions. Owner: Claude. Proposal: say so in the release note, and update both phones before moving a file.
+5. **The shirt.** Owner: Claude. Numbers of three digits exist already; check on screen that 300 to 411 can be read, and 450 to 561 for a man who was sold.
+</pre></details>
+<div class="summary"><p><strong class="k">Delivers</strong> : the last two clubs get 1,200 credits each winter, and recruits have names of their own.</p><p><strong class="k">Sacrifices</strong> : 288 names and 72 first names to write and read over; a career that has received a new name no longer opens in an older version of the game.</p><p><strong class="k">Key decision</strong> : a son has a first name, "Tom Priestley", and never again "Priestley III".</p></div>
+<div class="grid">
+<section class="card wide"><h2>1 · Design</h2><div class="diagram" id="diagram"></div><pre class="mermaid-source" aria-label="Code Mermaid du schéma">flowchart LR
+  F[End of the season] --&gt; T[Final table]
+  T --&gt;|5th and 6th| A[1,200 credits each]
+  T --&gt; L[Men who retire]
+  L --&gt; C{Son of a former man?}
+  C --&gt;|1 in 10| K[First name and his father's name]
+  C --&gt;|otherwise| N[New name from the country]
+  A --&gt; H[Winter report]
+  K --&gt; H
+  N --&gt; H</pre><p>—</p></section>
+<section class="card wide"><h2>2 · Requirements</h2><ul><li><strong>R1.1</strong>: on the way to the next year, the clubs placed 5th and 6th get 1,200 credits each, before the other clubs do their winter buying.</li><li><strong>R1.2</strong>: the rule is the same for the six clubs, mine included; the first four get nothing.</li><li><strong>R1.3</strong>: the winter report says who got the help and how much, and why when it is my club.</li><li><strong>R1.4</strong>: each club has 48 new names, four for each place among the twelve, so 288 in all.</li><li><strong>R1.5</strong>: a name serves once in the whole league; none is already worn by a man in the game.</li><li><strong>R1.6</strong>: each name comes from the country of the club, and the recruit counts as a local.</li><li><strong>R1.7</strong>: the order is fixed: the original names of today, then the new ones. The old names in II to IX serve only when all the rest is used up.</li><li><strong>R1.8</strong>: about one recruit in ten is the son of one of the first twelve of his club, of the same trade as his father, after his father has retired. One son for each father, and at most one for each club every five winters.</li><li><strong>R1.9</strong>: a son has a first name and his father's name; his card says whose son he is.</li><li><strong>R1.10</strong>: a career under way still opens; its men keep their names, even in III or IV, and the new names come the next winter. A father whose II, III or IV has already come up has no son on top of it.</li><li><strong>R1.11</strong>: the same career always gives the same recruits; loading it again changes no name.</li><li><strong>R1.12</strong>: the 200 reference matches do not move.</li></ul></section>
+<section class="card"><h2>3 · Deferred or risk</h2><ul><li><strong>Who gets the help once the 6th goes down</strong> : Marco, with the second division</li><li><strong>A chosen name may be that of a real person people know</strong> : Marco reads the list</li><li><strong>A number of three digits on a shirt</strong> : Claude, to see on screen</li></ul></section>
+<section class="card"><h2>4 · How each constraint in the intent is met</h2><ul><li><strong><em>*Saved games</strong>: a career under way still opens, with its men and the names they have today.*</em> : R1.10, proven with Marco's real career</li><li><strong><em>*One rule for all</strong>: the six clubs follow the same rules for money and recruits.*</em> : R1.2, R1.4, R1.8</li><li><strong><em>*Match</strong>: the 200 reference matches do not move.*</em> : R1.12</li><li><strong><em>*Originality</strong>: no name taken from the game of 1990, nor from a real person people know.*</em> : R1.5, and the list read by Marco before the release</li><li><strong><em>*Language</strong>: in the game and its repository, everything is in English.*</em> : Every text of this part</li></ul></section>
+</div>
+<p class="src">Tiré de <code>spec.md</code> (empreinte <code>6949e41e1a78</code>), la source acceptée : les sources (notes de bas de page) et le détail y restent. Généré par <code>render_canvas.py</code> ; ne pas modifier à la main.</p>
+</div>
+<script type="module">
+const source = document.querySelector("pre.mermaid-source");
+const target = document.getElementById("diagram");
+if (source && target) {
+  try {
+    const { default: mermaid } = await import("https://cdn.jsdelivr.net/npm/mermaid@11.4.1/dist/mermaid.esm.min.mjs");
+    const dark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+    mermaid.initialize({ startOnLoad: false, securityLevel: "strict", theme: dark ? "dark" : "neutral" });
+    const { svg } = await mermaid.render("diagram-svg", source.textContent);
+    target.innerHTML = svg;
+    source.hidden = true;
+  } catch (error) {
+    target.innerHTML = '<p class="diagram-note">Schéma non dessiné (Mermaid indisponible) : son code ci-dessous en tient lieu.</p>';
+  }
+}
+</script>
+</body>
+</html>
