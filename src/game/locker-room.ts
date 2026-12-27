@@ -5,7 +5,7 @@ import { endOf, scarsOf } from '../core/scars';
 import { QUOTA, isFinal, locals, needed, states, type Club, type Season } from '../core/season';
 import { PLAYABLE } from '../core/invited';
 import { defaultTactics } from '../core/tactics';
-import { shortPlanLabel } from './tactics-room';
+import { fitNine, shortPlanLabel } from './tactics-room';
 import { ageOf } from '../core/years';
 import { leaving } from '../core/relief';
 import { numb } from '../core/underworld';
@@ -50,7 +50,7 @@ function before(q: Room): HTMLElement[] {
   const all = crew(s, me), avgInt = Math.round(nine.reduce((sum, n) => sum + all.find((p) => p.number === n)!.attr.INT, 0) / nine.length);
   const curPlan = s.tactics ?? defaultTactics(PLAYABLE[me].style);
   const least = needed(s, me), facts = el('dl', '', 'facts'), fact = (name: string, v: string) => { const d = el('div'); d.append(el('dt', name), el('dd', v)); facts.append(d); };
-  fact('Game plan', shortPlanLabel(curPlan, single)); fact('Team chemistry', String(chemistry(s, me, nine))); fact('Team INT', String(avgInt)); fact('Local men', `${locals(s, me, nine)}, minimum ${least}`); if (!single) fact('Wages', `${money(payroll(s, me))} a match`);
+  fact('Game plan', shortPlanLabel(curPlan, single, fitNine(s, me, nine))); fact('Team chemistry', String(chemistry(s, me, nine))); fact('Team INT', String(avgInt)); fact('Local men', `${locals(s, me, nine)}, minimum ${least}`); if (!single) fact('Wages', `${money(payroll(s, me))} a match`);
   facts.title = `Local men among your nine: at least ${least}. Among your twelve: at least ${QUOTA.twelve}, and you have ${locals(s, me)}.`;
   const again = single || s.nine ? [keyed(q.button(single ? 'Start again' : 'Proposed nine', () => q.again(), 'btn-secondary quiet'), 'reset')] : [];
   return [el('h3', l.length ? `Before ${isFinal(s) && !single ? 'the final' : foe}` : `Ready for ${isFinal(s) && !single ? 'the final' : foe}`, l.length ? 'head' : 'head well'), ...(single ? [el('p', `For this match only. What you spend, ${foe} spend too.`)] : []), ...(l.length ? [list] : []), facts, el('p', 'Press a man to change something.', 'hint'), ...again];

@@ -1,5 +1,6 @@
 import { chemistry } from '../core/bond';
 import { PLAYABLE } from '../core/invited';
+import { LAYOUTS } from '../core/match';
 import { crew } from '../core/purse';
 import { states, type Club, type Season } from '../core/season';
 import {
@@ -51,7 +52,7 @@ function pitchDiagram(q: TacticsRoom, cur: Tactics, effBonus: number): HTMLEleme
     svgEl('circle', { cx: 0, cy: 0, r: 4, class: 'p-mid' }),
     svgEl('rect', { x: -31.5, y: -4.2, width: 1.5, height: 8.4, class: 'p-goal own' }),
     svgEl('rect', { x: 30, y: -4.2, width: 1.5, height: 8.4, class: 'p-goal foe' }),
-    ...[[-15, -7], [-15, 7], [15, -7], [15, 7]].map(([px, py]) => svgEl('circle', { cx: px, cy: py, r: 1.0, class: 'p-pylon' })),
+    ...[[-1, -1], [-1, 1], [1, -1], [1, 1]].map(([kx, ky]) => [kx * LAYOUTS.usual[0], ky * LAYOUTS.usual[1]]).map(([px, py]) => svgEl('circle', { cx: px, cy: py, r: 1.0, class: 'p-pylon' })),
   );
 
   // Trap & Counter low zone shading + long outlet lines
@@ -147,14 +148,14 @@ export const FORMATION_OPTIONS: Option<Formation>[] = [
     name: 'Compact Zone',
     tag: 'High INT',
     summary: 'Disciplined zone block that slides with the ball.',
-    detail: 'The smarter a man, the closer he slides with the ball, and the goalkeeper’s INT counts double on his saves. Best with a high-INT keeper, Playmakers, Disruptors and Strikers.',
+    detail: 'High-INT players slide closer with the ball, and the goalkeeper’s INT counts double on saves. Best with a high-INT keeper, Playmakers, Disruptors and Strikers.',
   },
   {
     value: 'man-to-man',
     name: 'Man-to-Man',
     tag: 'Low INT / Low Chem',
     summary: 'Direct marking across the floor, zero zone gaps.',
-    detail: 'Each man tracks his opponent directly at neutral line height. Reliable with physical Enforcer/Tank rosters or right after a transfer when Chemistry drops.',
+    detail: 'Every opponent has a marker, at neutral line height. Reliable with physical Enforcer/Tank rosters or right after a transfer when Chemistry drops.',
   },
   {
     value: 'trap-counter',
@@ -244,16 +245,21 @@ export const TRAINING_OPTIONS: Option<TrainingSession>[] = [
   },
 ];
 
-export function shortPlanLabel(t: Tactics, single: boolean): string {
+/** What the men will really do this week: a session on the floor waits for nine healthy starters. */
+export const weekOf = (t: Tactics, fitField: boolean): TrainingSession => (t.training && (!isFieldTraining(t.training) || fitField) ? t.training : 'rest');
+/** The nine who start are all fit. */
+export function fitNine(s: Season, me: Club, nine: number[]): boolean { const st = states(s, me); return nine.every((n) => st[n] === 'fit'); }
+/** The plan in a few words, with the session of the week when there is one to come. */
+export function shortPlanLabel(t: Tactics, single: boolean, fitField: boolean): string {
   const f = FORMATION_OPTIONS.find((o) => o.value === t.formation)!.name;
   const s = STRATEGY_OPTIONS.find((o) => o.value === t.strategy)!.name;
-  const tr = !single && t.training && t.training !== 'rest' ? ` · ${TRAINING_OPTIONS.find((o) => o.value === t.training)!.name}` : '';
+  const week = weekOf(t, fitField), tr = !single && week !== 'rest' ? ` · ${TRAINING_OPTIONS.find((o) => o.value === week)!.name}` : '';
   return `${f} · ${s}${tr}`;
 }
 
 function picker(q: TacticsRoom, cur: Tactics, fitField: boolean, hurtCount: number): HTMLElement {
   const box = el('section', '', 'panel-steel tactics-pick');
-  const activeTrain: TrainingSession = cur.training && (!isFieldTraining(cur.training) || fitField) ? cur.training : 'rest';
+  const activeTrain = weekOf(cur, fitField);
 
   const group = <T extends string>(
     head: string,
@@ -300,7 +306,7 @@ function brief(q: TacticsRoom, cur: Tactics, fitField: boolean, hurtCount: numbe
   const { s, me, nine, single } = q, club = PLAYABLE[me], all = crew(s, me);
   const chem = chemistry(s, me, nine);
   const rawInt = Math.round(nine.reduce((sum, n) => sum + all.find((p) => p.number === n)!.attr.INT, 0) / nine.length);
-  const activeTrain: TrainingSession = !single && cur.training && (!isFieldTraining(cur.training) || fitField) ? cur.training : 'rest';
+  const activeTrain: TrainingSession = single ? 'rest' : weekOf(cur, fitField);
   const effInt = rawInt + (activeTrain === 'film-room' ? TACTICS.filmRoomInt : 0);
   const st = styleFromTactics(club.style, cur), presses = st.press || st.trailing?.press, load = presses ? pressLoadOf(chem, activeTrain, pressShareOf(club.style, st)) : 1;
 

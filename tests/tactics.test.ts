@@ -4,6 +4,7 @@ import { createMatch, faceOff, giveOrder, replan, type Match } from '../src/core
 import { changes, dressed, room } from '../src/core/friendly';
 import { PLAYABLE } from '../src/core/invited';
 import { PLAN, planStep } from '../src/game/changes';
+import { fitNine, shortPlanLabel } from '../src/game/tactics-room';
 import { crew } from '../src/core/purse';
 import { ALL, REST, bout, close, enter, propose, revive, sheet, side, simulate, start, today, type Club, type Sheet } from '../src/core/season';
 import type { Man } from '../src/core/story';
@@ -239,6 +240,22 @@ describe('the price of each choice', () => {
     const a = night('rest'), b = night('film-room'); let low = 0;
     for (const [n, left] of Object.entries(b.spent)) { expect(b.s.men[0][+n].energy).toBe(Math.min(100, left + REST_FILM.played)); expect(a.s.men[0][+n].energy).toBe(Math.min(100, left + REST.played)); if (left < 45) low++; }
     expect(low).toBeGreaterThan(0); expect(REST.played - REST_FILM.played).toBe(5); expect(TACTICS.filmRoomInt).toBe(2);
+  });
+});
+
+describe('the sessions of a career', () => {
+  const played = () => { const s = start(777, 0); s.tactics = { ...defaultTactics(BOILERMEN.style), training: 'pack-drill' }; const l = today(s).map((_, i) => simulate(bout(s, i))); enter(s, l[0], false); close(s, ...l.slice(1)); return s; };
+
+  it('opens a career with its sessions, and refuses those nobody can have held', () => {
+    const s = played(), mine = s.drills!.find((d) => d.club === 0)!, open = (drills: unknown) => revive(JSON.stringify({ ...s, drills }));
+    expect(open(s.drills)).toBeDefined(); expect(open([mine, mine])).toBeUndefined();
+    expect(open([{ club: 0, nine: Array(9).fill(mine.nine[0]) }])).toBeUndefined(); expect(open([{ club: 0, nine: [...mine.nine.slice(0, 8), 999] }])).toBeUndefined();
+  });
+  it('names the session that will take place, not the one a hurt starter has closed', () => {
+    const t = { ...defaultTactics(BOILERMEN.style), training: 'pack-drill' } as const;
+    expect(shortPlanLabel(t, false, true)).toContain('Pack Drill'); expect(shortPlanLabel(t, false, false)).not.toContain('Pack Drill'); expect(shortPlanLabel(t, true, true)).not.toContain('Pack Drill');
+    expect(shortPlanLabel({ ...t, training: 'film-room' }, false, false)).toContain('Film Room');
+    const s = start(777, 0), nine = propose(s, 0); expect(fitNine(s, 0, nine)).toBe(true); s.men[0][nine[3]].miss = 1; expect(fitNine(s, 0, nine)).toBe(false);
   });
 });
 

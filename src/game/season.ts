@@ -24,7 +24,7 @@ import { HOUSES, type Club as House } from './houses';
 import { evening } from './evening';
 import { ABOUT, NO, cheapest, departed, goods, leavers, legendOf, lots, moves, sellable, spared, wares } from './choices';
 import { lockerRoom } from './locker-room';
-import { shortPlanLabel, tacticsRoom } from './tactics-room';
+import { fitNine, shortPlanLabel, tacticsRoom } from './tactics-room';
 import { marketRoom } from './market';
 import { sellRoom } from './sell';
 import { PACTS, closed, first, foe, held, marks, strike, type Kind } from './deals';
@@ -562,7 +562,7 @@ export class Table {
       again: () => { this.leave(); if (single) { this.s = this.on.anew(); this.draw(); } else { delete s.nine; done(); } },
     });
     $('season-body').append(...shown);
-    const plan = this.button('', () => { this.leave(); this.view = 'tactics'; this.draw(); }); plan.dataset.key = 'tactics'; plan.append(el('span', 'GAME PLAN', 'full-lbl'), el('span', 'PLAN', 'short-lbl'), el('small', shortPlanLabel(s.tactics ?? defaultTactics(PLAYABLE[me].style), single)));
+    const plan = this.button('', () => { this.leave(); this.view = 'tactics'; this.draw(); }); plan.dataset.key = 'tactics'; plan.append(el('span', 'GAME PLAN', 'full-lbl'), el('span', 'PLAN', 'short-lbl'), el('small', shortPlanLabel(s.tactics ?? defaultTactics(PLAYABLE[me].style), single, fitNine(s, me, nine))));
     const shop = this.button('MARKET', () => this.turn(true)); shop.dataset.key = 'market'; shop.append(sale.count ? el('em', String(sale.count)) : el('small', sale.word)); (shop as HTMLButtonElement).disabled = !sale.count && (single || !sellable(s));
     acts.append(this.back(), plan, shop); if (s.under) acts.append(this.underground());
   }
