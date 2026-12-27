@@ -7,6 +7,7 @@ import { AGES } from './years';
 import { isBoy, leaving } from './relief';
 import { CLUBS, effect, local, type Attributes, type Member, type Squad } from './squads';
 import type { Grudge } from './match';
+import { about } from './women';
 
 /** What the league forbids, and how closely it looks. Only my club deals with these people. Rules only: no screen, no sound, no clock. */
 
@@ -93,7 +94,7 @@ export const hush = (n: number): number => SILENCE[Math.min(n, SILENCE.length - 
 /** The question of the day, about something I did. Nobody asks anything before the league starts to look. */
 export function trap(s: Season): Trap | undefined {
   const u = s.under; if (!u || u.scrutiny < STAGES.press) return undefined; const me = ours(s), row = silences(s), open = crew(s, me).filter((p) => p.proto), of = open[s.day % Math.max(1, open.length)], papers = crew(s, me).find((p) => p.papers);
-  const what = u.bounty ? `Somebody was paid to hurt ${u.bounty}. Was it you?` : u.stim ? `${u.stim} could hardly stand yesterday. What did you give him?` : u.leak !== undefined ? `Somebody sold us what ${CLUBS[u.leak].short} say in the showers. Was it you?` : papers && (s.day % 2 || !of) ? `${papers.name} was not born here. Who signed his papers?` : of ? `No clinic fits what ${of.name} is wearing. Where did it come from?` : 'The league keeps asking about your club. What are you hiding?';
+  const what = u.bounty ? `Somebody was paid to hurt ${u.bounty}. Was it you?` : u.stim ? `${u.stim} could hardly stand yesterday. What did you give ${about(u.stim, 'him')}?` : u.leak !== undefined ? `Somebody sold us what ${CLUBS[u.leak].short} say in the showers. Was it you?` : papers && (s.day % 2 || !of) ? `${papers.name} was not born here. Who signed ${about(papers.name, 'his')} papers?` : of ? `No clinic fits what ${of.name} is wearing. Where did it come from?` : 'The league keeps asking about your club. What are you hiding?';
   return { ask: `${row >= SILENCE.length - 1 ? 'No comment again? Then we print what we have. ' : ''}${what}`, odds: u.scrutiny, row, fall: Math.min(u.scrutiny, hush(row)), print: row >= SILENCE.length - 1 };
 }
 /** Said once, and for good. */
