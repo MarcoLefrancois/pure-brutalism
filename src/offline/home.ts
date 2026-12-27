@@ -13,14 +13,21 @@ export class Home {
   constructor(private readonly door: HTMLElement, private readonly light: boolean) {}
 
   async start(): Promise<void> {
-    const sw = navigator.serviceWorker; this.say('SAVE OFFLINE', 'The game opens. One moment.'); if (!sw) { this.door.hidden = true; return; }
+    const sw = navigator.serviceWorker; this.say('SAVE OFFLINE', 'Keeps the whole game on this device, to play with no network.'); if (!sw) { this.door.hidden = true; return; }
     sw.addEventListener('controllerchange', () => { if (this.leaving) location.reload(); });
     try {
-      this.reg = await sw.register('./sw.js', { updateViaCache: 'none' });
+      this.reg = await this.wake();
       // A version that came while the last one was played: nothing is open yet, it takes its place now.
       if (this.reg.waiting && sw.controller) { this.go(this.reg.waiting); return; }
-      await sw.ready; await this.look();
-    } catch { this.door.hidden = true; }
+      await this.ready(); if (!this.busy) await this.look();
+    } catch { if (!this.busy) this.say('SAVE OFFLINE', 'Keeps the whole game on this device, to play with no network.'); }
+  }
+  private wake(): Promise<ServiceWorkerRegistration> { return navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }); }
+  /** The worker first brings the title, which takes a moment on a slow network. One that failed is started again. */
+  private async ready(): Promise<void> {
+    if (!this.reg?.active) this.reg = await this.wake(); if (this.reg.active) return;
+    const w = this.reg.installing ?? this.reg.waiting; if (!w) throw new Error('no worker');
+    await new Promise<void>((ok, no) => { const see = () => { if (w.state === 'activated') ok(); else if (w.state === 'redundant') no(new Error('not whole')); }; w.addEventListener('statechange', see); see(); });
   }
   /** What is still missing, on the button. */
   private async look(): Promise<void> {
@@ -30,8 +37,9 @@ export class Home {
   }
   /** Brings the missing files, a few at a time. Stopped halfway, it goes on from there. */
   async save(): Promise<void> {
-    if (this.busy || !this.reg) return; this.busy = true;
+    if (this.busy) return; this.busy = true;
     try {
+      if (!this.reg?.active) { this.say('PREPARING', 'The title first, then the rest.'); await this.ready(); }
       const q = await this.ask<Left>({ do: 'left', light: this.light }), todo = [...q.left]; let done = q.all - todo.reduce((s, [, w]) => s + w, 0), missed = 0;
       if (todo.length) { void navigator.storage?.persist?.().catch(() => {}); const told = () => this.say(`SAVING · ${Math.floor((done / q.all) * 100)}%`, 'Leave the game open until it is done.'); told();
         await Promise.all(Array.from({ length: 6 }, async () => { for (let f = todo.shift(); f && missed < 6; f = todo.shift()) if (await this.ask<boolean>({ do: 'bring', file: f[0] })) { done += f[1]; told(); } else missed++; })); }

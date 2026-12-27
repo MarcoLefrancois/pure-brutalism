@@ -6,6 +6,9 @@ What a player can notice, the newest version first. The game reads this file: WH
 - Five lines at most per version, 110 characters at most per line, so that a version fits on a phone.
 - Versions up to 0.4.5 were numbered afterwards, on 2026-12-23: several publications of the same hours share one.
 
+## 0.6.72 · 2026-12-27 · Early Press
+- On a home screen, SAVE OFFLINE can be pressed at once: it waits its turn, and no longer asks to retry.
+
 ## 0.6.71 · 2026-12-27 · No Signal
 - On an iPhone or an iPad the game goes on the home screen: in Safari, Share, then Add to Home Screen.
 - It has its icon there, and opens full screen.
