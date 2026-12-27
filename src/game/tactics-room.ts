@@ -8,6 +8,8 @@ import {
   defaultTactics,
   isFieldTraining,
   pressLoadOf,
+  styleFromTactics,
+  zonePullFactor,
   type BaseStrategy,
   type Formation,
   type Tactics,
@@ -15,6 +17,118 @@ import {
   type TrainingSession,
 } from '../core/tactics';
 import { el, keyed, shut } from './parts';
+
+const SVG_NS = 'http://www.w3.org/2000/svg';
+function svgEl<K extends keyof SVGElementTagNameMap>(tag: K, attrs: Record<string, string | number> = {}, text?: string): SVGElementTagNameMap[K] {
+  const e = document.createElementNS(SVG_NS, tag);
+  for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, String(v));
+  if (text !== undefined) e.textContent = text;
+  return e;
+}
+
+/** Live top-down arena diagram showing exact player posts, Zone coverage / Man marking, Press / Tempo / Long overlays and Trailing shift. */
+function pitchDiagram(q: TacticsRoom, cur: Tactics, effBonus: number): HTMLElement {
+  const { s, me, nine } = q, club = PLAYABLE[me], all = crew(s, me);
+  const st = styleFromTactics(club.style, cur);
+  const posts = st.posts ?? club.style?.posts ?? [[-17, -6], [-17, 6], [-5, -10.5], [-7, 0], [-5, 10.5], [11, -9.5], [13, 0], [11, 9.5]];
+  const line = st.line ?? 0;
+  const clampX = (x: number) => Math.max(-26, Math.min(26, x));
+  const men = nine.map((n, i) => {
+    const m = all.find((p) => p.number === n)!;
+    const [bx, by] = i === 0 ? [-28, 0] : posts[i - 1];
+    const x = i === 0 ? -28 : clampX(bx + line);
+    return { num: n, role: m.role, int: Math.min(99, m.attr.INT + effBonus), x, y: by };
+  });
+
+  const wrap = el('div', '', 't-pitch');
+  const svg = svgEl('svg', { viewBox: '-32 -18 64 36', role: 'img', 'aria-label': `Arena formation diagram: ${cur.formation}, ${cur.strategy}, trailing ${cur.trailing}` });
+
+  // Arena floor, borders, halfway line, goals and 4 concrete pylons
+  svg.append(
+    svgEl('rect', { x: -30, y: -16, width: 60, height: 32, class: 'p-floor' }),
+    svgEl('line', { x1: 0, y1: -16, x2: 0, y2: 16, class: 'p-mid' }),
+    svgEl('circle', { cx: 0, cy: 0, r: 4, class: 'p-mid' }),
+    svgEl('rect', { x: -31.5, y: -4.2, width: 1.5, height: 8.4, class: 'p-goal own' }),
+    svgEl('rect', { x: 30, y: -4.2, width: 1.5, height: 8.4, class: 'p-goal foe' }),
+    ...[[-15, -7], [-15, 7], [15, -7], [15, 7]].map(([px, py]) => svgEl('circle', { cx: px, cy: py, r: 1.0, class: 'p-pylon' })),
+  );
+
+  // Trap & Counter low zone shading + long outlet lines
+  if (cur.formation === 'trap-counter') {
+    svg.append(svgEl('rect', { x: -24, y: -15, width: 16, height: 30, class: 'p-trap' }));
+    for (const fwd of men.slice(6)) {
+      svg.append(svgEl('line', { x1: men[4].x, y1: men[4].y, x2: fwd.x, y2: fwd.y, class: 'p-long' }));
+    }
+  }
+
+  // Compact Zone coverage rings scaled by each player's INT
+  if (cur.formation === 'compact-zone') {
+    for (const p of men.slice(1)) {
+      const r = 3.2 * zonePullFactor(p.int);
+      svg.append(svgEl('circle', { cx: p.x, cy: p.y, r: r.toFixed(1), class: 'p-zone' }));
+    }
+  }
+
+  // Man-to-Man ghost opponents and direct marking tethers
+  if (cur.formation === 'man-to-man') {
+    for (const p of men.slice(1, 6)) {
+      const ox = clampX(p.x + 3.2), oy = p.y * 0.92;
+      svg.append(
+        svgEl('line', { x1: p.x, y1: p.y, x2: ox, y2: oy, class: 'p-mark' }),
+        svgEl('circle', { cx: ox, cy: oy, r: 1.15, class: 'p-foe' }),
+      );
+    }
+  }
+
+  // Tempo one-timer passing triangles
+  if (cur.strategy === 'tempo') {
+    const links: [number, number][] = [[4, 6], [4, 7], [4, 8], [6, 7], [7, 8]];
+    for (const [a, b] of links) {
+      svg.append(svgEl('line', { x1: men[a].x, y1: men[a].y, x2: men[b].x, y2: men[b].y, class: 'p-tempo' }));
+    }
+  }
+
+  // Pack Press: 2 men hunting a ball carrier high up the floor
+  if (cur.strategy === 'pack-press') {
+    const cx = 8, cy = 0;
+    svg.append(
+      svgEl('circle', { cx, cy, r: 1.4, class: 'p-foe hot' }),
+      svgEl('line', { x1: men[6].x, y1: men[6].y, x2: cx, y2: cy, class: 'p-press' }),
+      svgEl('line', { x1: men[7].x, y1: men[7].y, x2: cx, y2: cy, class: 'p-press' }),
+    );
+  }
+
+  // Trailing Plan indicator (amber shift arrows when behind)
+  if (cur.trailing === 'unleash-pack') {
+    for (const p of [men[3], men[4], men[5]]) {
+      svg.append(svgEl('line', { x1: p.x + 1.5, y1: p.y, x2: clampX(p.x + 6), y2: p.y, class: 'p-trail' }));
+    }
+  } else if (cur.trailing === 'direct-play') {
+    svg.append(
+      svgEl('line', { x1: men[4].x, y1: men[4].y, x2: 26, y2: -3, class: 'p-trail long' }),
+      svgEl('line', { x1: men[4].x, y1: men[4].y, x2: 26, y2: 3, class: 'p-trail long' }),
+    );
+  }
+
+  // Starting Nine dots (cyan ring for high-INT >= 75)
+  for (const p of men) {
+    const g = svgEl('g', { class: p.int >= 75 ? 'p-man hi' : 'p-man' });
+    g.append(
+      svgEl('circle', { cx: p.x, cy: p.y, r: 1.85 }),
+      svgEl('text', { x: p.x, y: p.y + 0.65, 'text-anchor': 'middle' }, String(p.num)),
+    );
+    svg.append(g);
+  }
+
+  const leg = el('div', '', 't-legend');
+  leg.append(
+    el('span', 'ATTACK ›', 'l-atk'),
+    el('span', '● Cyan ring: INT ≥ 75', 'gain'),
+    el('span', cur.trailing === 'hold-shape' ? 'Steady shape' : cur.trailing === 'unleash-pack' ? '━ Amber: Trailing press' : '┅ Amber: Trailing long', 'due'),
+  );
+  wrap.append(svg, leg);
+  return wrap;
+}
 
 export interface TacticsRoom {
   s: Season; me: Club; single: boolean; nine: number[];
@@ -195,7 +309,7 @@ function brief(q: TacticsRoom, cur: Tactics, fitField: boolean, hurtCount: numbe
   const trainOpt = TRAINING_OPTIONS.find((o) => o.value === activeTrain)!;
 
   const panel = el('section', '', 'panel-steel dossier tactics-brief');
-  panel.append(el('h3', 'TACTICAL BRIEF', 'head well'));
+  panel.append(el('h3', 'TACTICAL BRIEF', 'head well'), pitchDiagram(q, cur, activeTrain === 'film-room' ? TACTICS.filmRoomInt : 0));
 
   const facts = el('dl', '', 'facts');
   const fact = (k: string, v: string, cls = '') => { const d = el('div'); d.append(el('dt', k), el('dd', v, cls)); facts.append(d); };

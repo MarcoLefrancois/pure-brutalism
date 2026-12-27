@@ -12,6 +12,7 @@ body[data-screen="season"] #season[data-view="room"] { grid-template: auto minma
 #season[data-view="room"] #season-body > section { min-width: 0; min-height: 0; margin: 0; background: var(--brushed), linear-gradient(#171a1f, #12151a); }
 #season[data-view="room"] #season-acts { grid-column: 1 / -1; flex-wrap: nowrap; padding-block: calc(9 * var(--u)) calc(9 * var(--u) + env(safe-area-inset-bottom, 0px)); }
 #season[data-view="room"] #season-acts button { min-height: var(--tap); font-size: max(16px, calc(23 * var(--u))); white-space: nowrap; }
+#season[data-view="room"] #season-acts .short-lbl { display: none; }
 #season[data-view="room"] #season-acts small { font-size: max(12px, calc(13 * var(--u))); }
 #season[data-view="room"] #season-body :is(p, h3, h4, dl, dd) { margin: 0; } #season[data-view="room"] #season-body :is(p, small, span) { font: 600 var(--small)/1.2 var(--plain); color: var(--text-soft); }
 #season[data-view="room"] #season-body .gain { color: var(--neon-cyan); } #season[data-view="room"] #season-body .loss { color: #ff7468; } #season[data-view="room"] #season-body .due { color: var(--due); }
@@ -61,6 +62,28 @@ body[data-screen="season"] #season[data-view="room"] { grid-template: auto minma
 #season[data-page="tactics"] #season-body .t-note p { font: 600 var(--small)/1.3 var(--plain); color: var(--text-soft); }
 #season[data-page="tactics"] .alert { margin-top: auto; padding: calc(8 * var(--u)) calc(10 * var(--u)); border-radius: var(--radius-panel); }
 #season[data-page="tactics"] .alert h4 { font: 400 max(14px, calc(17 * var(--u)))/1.1 var(--heavy); color: var(--neon-amber); margin-bottom: 3px; }
+#season[data-page="tactics"] .t-pitch { display: grid; gap: 4px; padding: 6px; background: #0d1014; border: 1px solid var(--steel-highlight); border-radius: var(--radius-panel); }
+#season[data-page="tactics"] .t-pitch svg { width: 100%; height: auto; display: block; }
+#season[data-page="tactics"] .p-floor { fill: #151920; stroke: #4b525d; stroke-width: .5; }
+#season[data-page="tactics"] .p-mid { fill: none; stroke: #2b323d; stroke-width: .4; stroke-dasharray: 1.2 1; }
+#season[data-page="tactics"] .p-goal.own { fill: var(--neon-cyan); opacity: .75; }
+#season[data-page="tactics"] .p-goal.foe { fill: #ff7468; opacity: .75; }
+#season[data-page="tactics"] .p-pylon { fill: #3b424d; stroke: #67707e; stroke-width: .3; }
+#season[data-page="tactics"] .p-trap { fill: rgb(0 229 255 / .08); stroke: rgb(0 229 255 / .35); stroke-width: .35; stroke-dasharray: 1.5 1; }
+#season[data-page="tactics"] .p-zone { fill: rgb(0 229 255 / .07); stroke: rgb(0 229 255 / .45); stroke-width: .3; stroke-dasharray: 1 1; }
+#season[data-page="tactics"] .p-mark { stroke: #9aa4b2; stroke-width: .45; stroke-dasharray: 1 .8; }
+#season[data-page="tactics"] .p-foe { fill: #464e5a; stroke: #8d97a6; stroke-width: .3; }
+#season[data-page="tactics"] .p-foe.hot { fill: #ff5a46; stroke: #ffd067; stroke-width: .4; }
+#season[data-page="tactics"] .p-tempo { stroke: var(--neon-cyan); stroke-width: .45; stroke-dasharray: 1.4 1; opacity: .75; }
+#season[data-page="tactics"] .p-press { stroke: var(--neon-amber); stroke-width: .65; opacity: .9; }
+#season[data-page="tactics"] .p-long { stroke: var(--neon-cyan); stroke-width: .45; stroke-dasharray: 2 1.2; opacity: .7; }
+#season[data-page="tactics"] .p-trail { stroke: var(--neon-amber); stroke-width: .6; stroke-dasharray: 1.5 .8; opacity: .85; }
+#season[data-page="tactics"] .p-man circle { fill: #1c242d; stroke: #c3cddb; stroke-width: .45; }
+#season[data-page="tactics"] .p-man.hi circle { fill: #11323c; stroke: var(--neon-cyan); stroke-width: .6; }
+#season[data-page="tactics"] .p-man text { fill: #fff; font: 700 2px/1 var(--plain); }
+#season[data-page="tactics"] .t-legend { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 8px; }
+#season[data-page="tactics"] #season-body .t-legend span { font: 600 max(10.5px, calc(11.5 * var(--u)))/1.1 var(--plain); letter-spacing: .03em; }
+#season[data-page="tactics"] #season-body .t-legend .l-atk { color: var(--text-muted); font-weight: 700; }
 @media (max-aspect-ratio: 1/1) {
   #season[data-page="tactics"] #season-body { display: flex; flex-direction: column; gap: 8px; overflow: hidden auto; }
   #season[data-page="tactics"] #season-body > section { flex: none; overflow: visible; }
@@ -108,11 +131,12 @@ body[data-screen="season"] #season[data-view="room"] { grid-template: auto minma
   #season[data-view="room"] #season-body:has(.open) { grid-template-rows: minmax(0, 1fr); overflow: hidden; } #season[data-view="room"] #season-body:has(.open) .lineup { display: none; } #season[data-view="room"] .dossier.open { padding: 8px 12px; } #season[data-view="room"] .dossier > .jobs:last-child { bottom: -8px; margin-bottom: -8px; padding-bottom: 8px; }
   #season[data-view="room"] .stats .stat { min-height: calc(29 * var(--u)); } #season[data-view="room"] .stats button.stat, #season[data-view="room"] .free button { min-height: 44px; } #season[data-view="room"] .stats { gap: 4px 8px; }
   #season[data-view="room"][data-view] #season-acts { display: flex; gap: 6px; padding-inline: 10px; } #season[data-view="room"] #season-acts button { flex: 1 1 auto; min-width: 0; padding: 2px 6px; font-size: calc(17 * var(--u)); }
+  #season[data-view="room"] #season-acts .full-lbl, #season[data-view="room"] #season-acts small { display: none; } #season[data-view="room"] #season-acts .short-lbl { display: inline; }
 }
 /* A phone on its side: the names and the numbers, no faces, and the panel scrolls. */
 @media (max-height: 480px) and (min-aspect-ratio: 1/1) {
   #season[data-view="room"] { --u: clamp(.8px, 100vh / 390, 1.1px); --gap: 5px; --name: 16px; --head: 19px; --small: 12px; --text: 13.5px; --edge: 14px; }
-  #season[data-view="room"] h2 { padding-block: calc(2px + env(safe-area-inset-top, 0px)) 2px; font-size: 22px; } #season[data-view="room"] #season-line .plate { padding: 1px 9px; font-size: 16px; } #season[data-view="room"] #season-body { grid-template-columns: minmax(0, 1fr) minmax(270px, 42%); gap: 8px; padding-block: 5px; } #season[data-view="room"] #season-acts { gap: 6px; padding-block: 3px calc(3px + env(safe-area-inset-bottom, 0px)); } #season[data-view="room"] #season-acts button { min-height: 44px; padding: 2px 12px; font-size: 17px; } #season[data-view="room"] #season-acts small { display: none; }
+  #season[data-view="room"] h2 { padding-block: calc(2px + env(safe-area-inset-top, 0px)) 2px; font-size: 22px; } #season[data-view="room"] #season-line .plate { padding: 1px 9px; font-size: 16px; } #season[data-view="room"] #season-body { grid-template-columns: minmax(0, 1fr) minmax(270px, 42%); gap: 8px; padding-block: 5px; } #season[data-view="room"] #season-acts { gap: 6px; padding-block: 3px calc(3px + env(safe-area-inset-bottom, 0px)); } #season[data-view="room"] #season-acts button { min-height: 44px; padding: 2px 12px; font-size: 17px; } #season[data-view="room"] #season-acts small, #season[data-view="room"] #season-acts .full-lbl { display: none; } #season[data-view="room"] #season-acts .short-lbl { display: inline; }
   #season[data-view="room"] .lineup { padding: 5px; } #season[data-view="room"] .rank:last-child { padding-top: 4px; } #season[data-view="room"] .rank h4 { position: absolute; clip-path: inset(50%); } #season[data-view="room"] .rank { position: relative; grid-template-columns: repeat(3, minmax(0, 1fr)); }
   #season[data-view="room"] .mate { gap: 7px; min-height: 0; padding: 3px 7px 3px 4px; } #season[data-view="room"] .mate .photo { width: 34px; } #season[data-view="room"] #season-body .mate .ov { font-size: 15px; } #season[data-view="room"] .mate .in small, #season[data-view="room"] .mate .in:has(.mini-tag) .gauge-bar { display: none; } #season[data-view="room"] .mate .mini-tag { position: static; }
   #season[data-view="room"] .dossier { padding: 7px 10px; } #season[data-view="room"] .wait { grid-template-columns: minmax(0, 1fr) auto; align-items: center; padding: 6px 8px; } #season[data-view="room"] #season-body .wait small, #season[data-view="room"] .hint { display: none; } #season[data-view="room"] .wait b { font-size: 16px; } #season[data-view="room"] .wait button { padding-inline: 10px; font-size: 16px; }

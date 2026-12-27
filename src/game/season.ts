@@ -561,7 +561,7 @@ export class Table {
       again: () => { this.leave(); if (single) { this.s = this.on.anew(); this.draw(); } else { delete s.nine; done(); } },
     });
     $('season-body').append(...shown);
-    const plan = this.button('GAME PLAN', () => { this.leave(); this.view = 'tactics'; this.draw(); }); plan.dataset.key = 'tactics'; plan.append(el('small', shortPlanLabel(s.tactics ?? defaultTactics(CLUBS[me].style), single)));
+    const plan = this.button('', () => { this.leave(); this.view = 'tactics'; this.draw(); }); plan.dataset.key = 'tactics'; plan.append(el('span', 'GAME PLAN', 'full-lbl'), el('span', 'PLAN', 'short-lbl'), el('small', shortPlanLabel(s.tactics ?? defaultTactics(CLUBS[me].style), single)));
     const shop = this.button('MARKET', () => this.turn(true)); shop.dataset.key = 'market'; shop.append(sale.count ? el('em', String(sale.count)) : el('small', sale.word)); (shop as HTMLButtonElement).disabled = !sale.count && (single || !sellable(s));
     acts.append(this.back(), plan, shop); if (s.under) acts.append(this.underground());
   }
