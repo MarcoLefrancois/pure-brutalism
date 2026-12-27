@@ -3,11 +3,12 @@ import { PRINTED } from '../core/underworld';
 import { LINE, TONES, afterFirst, rival, spoken, starOf, target, type Gauges, type Rival, type Shift, type Story, type Tone } from '../core/story';
 import { Stick, actionOf, type Action } from './menu';
 import { face, pictured } from './versus';
+import { about } from '../core/women';
 
 const $ = (id: string) => document.getElementById(id)!;
 const el = (tag: string, text = '', cls = '') => { const e = document.createElement(tag); if (text) e.textContent = text; if (cls) e.className = cls; return e; };
 
-export const why = (r: Rival) => r.mark === 'ended' ? `Ended the career of ${r.over!.name}. Nobody here has forgotten.` : r.mark ? `Left his mark on ${r.over!.name}, for good.` : r.why === 'guilty' ? `Put ${r.over!.name} on the crane, and is not finished.` : r.why === 'heir' ? `${r.from!.name} put ${r.over!.name} on the crane. This one takes it from here.` : r.why === 'avenger' ? `You put ${r.over!.name} on the crane. This one wants a word.` : 'Heard every word.';
+export const why = (r: Rival) => r.mark === 'ended' ? `Ended the career of ${r.over!.name}. Nobody here has forgotten.` : r.mark ? `Left ${about(r.man.name, 'his')} mark on ${r.over!.name}, for good.` : r.why === 'guilty' ? `Put ${r.over!.name} on the crane, and is not finished.` : r.why === 'heir' ? `${r.from!.name} put ${r.over!.name} on the crane. This one takes it from here.` : r.why === 'avenger' ? `You put ${r.over!.name} on the crane. This one wants a word.` : 'Heard every word.';
 
 export interface ShiftToken { metric: 'HYPE' | 'HEAT'; delta: number; text: string }
 /** Structured non-zero Hype / Heat deltas for immediate badges and outcome chips. */

@@ -13,6 +13,29 @@ What a player can notice, the newest version first. The game reads this file: WH
 - In CAREER, one free session a week: Rest, Film Room, Pack Drill or Conditioning. The other clubs train too.
 - Pressing costs breath, never energy. Boilermen, once behind, are made for it.
 
+## 0.6.73 · 2026-12-27 · Her Name
+- The game says she to the women: Freya Lindqvist, and 67 of the recruits who can join a club.
+- Card, locker room, market, terminal, stories, press and trophies: each speaks of her as her.
+- Woman of the match, best woman of the season: the titles follow.
+- A recruit you have not met yet is a recruit, no longer a boy.
+- Careers already begun open as before. No face has changed.
+
+## 0.6.72 · 2026-12-27 · Early Press
+- On a home screen, SAVE OFFLINE can be pressed at once: it waits its turn, and no longer asks to retry.
+
+## 0.6.71 · 2026-12-27 · No Signal
+- On an iPhone or an iPad the game goes on the home screen: in Safari, Share, then Add to Home Screen.
+- It has its icon there, and opens full screen.
+- SAVE OFFLINE keeps the whole game on the device, about 50 MB on a phone. It then plays with no network.
+- A new version only brings what changed, and takes over once it is whole.
+- The home screen has its own careers: CAREER FILE carries yours over from Safari.
+
+## 0.6.70 · 2026-12-27 · Last Two Standing
+- On an upright phone or tablet, CAREER opens on the two clubs face to face, then the table, then your alerts.
+- The end of a season shows the two clubs of the final. Only the champions have their light on.
+- Between them, the men it is remembered by, and what the winter brings. WINTER DETAILS tells the rest.
+- When your club is not in the final, the two that are stand on the screen too.
+
 ## 0.6.69 · 2026-12-27 · Same Song, Louder Room
 - No Whistle plays in CAREER, and while you choose the clubs for KICK OFF and WATCH.
 - Its voice opens it once, then it turns without words. MUSIC in SETTINGS turns it down, or off.

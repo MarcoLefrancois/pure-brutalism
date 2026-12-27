@@ -44,8 +44,12 @@ const temp = mkdtempSync(join(tmpdir(), 'pure-brutalism-'));
 let commit;
 try {
   const env = { GIT_DIR: resolve(git('rev-parse', '--absolute-git-dir')), GIT_WORK_TREE: resolve('dist'), GIT_INDEX_FILE: join(temp, 'index') };
-  run('git', ['add', '--all', '--force', '.'], env);
+  // Byte for byte: Git on Windows would change the ends of lines, and the worker of the home screen refuses a file that is not the one it knows.
+  run('git', ['-c', 'core.autocrlf=false', '-c', 'core.safecrlf=false', 'add', '--all', '--force', '.'], env);
   const tree = run('git', ['write-tree'], env);
+  const weights = new Map(git('ls-tree', '-r', '-l', tree).split('\n').map((l) => { const [head, file] = l.split('\t'); return [file, Number(head.split(/ +/)[3])]; }));
+  const odd = Object.entries(JSON.parse(/^const FILES = (.*);$/m.exec(readFileSync('dist/sw.js', 'utf8'))[1])).filter(([f, [, size]]) => weights.get(f) !== size).map(([f]) => f);
+  if (odd.length) stop(`${odd.slice(0, 5).join(', ')} would not be the file the home screen expects.`);
   const [name, email] = git('log', '-1', '--format=%an%n%ae').split('\n');
   const who = { GIT_AUTHOR_NAME: name, GIT_AUTHOR_EMAIL: email, GIT_COMMITTER_NAME: name, GIT_COMMITTER_EMAIL: email };
   commit = run('git', ['commit-tree', tree, ...(last ? ['-p', last] : []), '-m', `Game ${version} built from ${head.slice(0, 7)}`], who);

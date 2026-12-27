@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="intent-sha256" content="86e2d087734eed0da963ad08d2335492fa49acfa9514ed0cd8f42c481cee6133">
+<meta name="generator" content="intent-sdlc render_canvas.py">
+<title>a face for every recruit</title>
+<style>
+:root{--bg:#faf9f5;--card:#efe9de;--ink:#141413;--muted:#5e5d59;--accent:#b5603f;--ok:#2f8f7d;--line:#d8d2c4}
+@media (prefers-color-scheme: dark){:root{--bg:#1f1e1d;--card:#2b2a27;--ink:#f0eee6;--muted:#b7b5ab;--accent:#e0906f;--ok:#6cc5b2;--line:#45433e}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 system-ui,"Segoe UI",sans-serif;padding:24px 16px}
+.wrap{max-width:1100px;margin:0 auto}
+.kicker{color:var(--accent);font-weight:600;letter-spacing:.04em;font-size:12px;text-transform:uppercase}
+h1{font-size:26px;line-height:1.25;margin:4px 0 4px}
+.sub{color:var(--muted);margin:0 0 14px}
+.status{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+.pill{border:1px solid var(--line);border-radius:999px;padding:2px 10px;font-size:13px}
+.pill.ok{border-color:var(--ok)}.pill.warn{border-color:var(--accent)}
+.summary{background:var(--card);border-left:4px solid var(--accent);padding:12px 16px;margin-bottom:18px}
+.summary p{margin:2px 0}.summary strong.k{color:var(--accent)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.card{background:var(--card);border-radius:10px;padding:14px 16px;min-width:0}
+.card h2{font-size:15px;margin:0 0 6px}
+.card ul{margin:0;padding-left:18px}.card li{margin:2px 0}
+.wide{grid-column:1/-1}
+.diagram{overflow-x:auto;margin:4px 0 10px}.diagram svg{max-width:100%;height:auto}
+.diagram-note{color:var(--muted);font-size:12px;margin:0 0 6px}
+pre.mermaid-source{background:var(--bg);border:1px dashed var(--line);border-radius:8px;padding:10px 12px;margin:0 0 10px;overflow-x:auto;font:13px/1.45 ui-monospace,Consolas,monospace}
+code{font:13px ui-monospace,Consolas,monospace;background:var(--bg);padding:0 4px;border-radius:4px}
+.src{color:var(--muted);font-size:12px;margin-top:16px}
+.full{margin:0 0 18px}
+.full summary{cursor:pointer;color:var(--accent);font-weight:600}
+.full .open{color:var(--muted);font-size:13px;margin:8px 0 6px}
+.full .open a{color:var(--accent)}
+pre.markdown{background:var(--card);border-radius:8px;padding:12px 14px;margin:0;overflow-x:auto;white-space:pre-wrap;font:13px/1.5 ui-monospace,Consolas,monospace}
+@media (max-width:720px){.grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="kicker">Intention · recruit-faces</div>
+<h1>a face for every recruit</h1>
+<p class="sub">a recruit who has a face in a match as in the menus, who gets older, whom the game calls he or she, and faces from the country of each club.</p>
+<div class="status"><span class="pill ok">accepted by Marco on 2026-12-27 (« I accept it »).</span><span class="pill warn">4 questions ouvertes</span><span class="pill">Author: Marco. Status: accepted by Marco, 2026-12-27 (« I accept it »).</span><span class="pill">Translated from the French notes, where Marco's answers and the sources are kept.</span></div>
+<details class="full"><summary>Version complète (markdown)</summary><p class="open">Le texte intégral de <code>intent.md</code>, détail et sources compris, tel qu'accepté. <a href="intent.md">Ouvrir intent.md</a> (depuis le dossier du chantier) ; on corrige toujours <code>intent.md</code>, puis on régénère ce canevas.</p><pre class="markdown"># Intent: a face for every recruit
+Author: Marco. Status: accepted by Marco, 2026-12-27 (« I accept it »).
+Format: visual
+
+Translated from the French notes, where Marco's answers and the sources are kept.
+
+## At a glance
+- **Delivers**: a recruit who has a face in a match as in the menus, who gets older, whom the game calls he or she, and faces from the country of each club.
+- **Sacrifices**: 15 faces to make, one change of face for recruits already known, and the match served last.
+- **Key decision**: complete what 0.6.68 began, rather than start again.
+- **Status**: accepted by Marco on 2026-12-27 (« I accept it »).
+
+```mermaid
+flowchart LR
+  B[Out: 21 faces&lt;br/&gt;in the menus] --&gt; S[Texts with he and she]
+  B --&gt; N[Faces of the countries&lt;br/&gt;that recruit]
+  N --&gt; A[A second age&lt;br/&gt;for each face]
+  A --&gt; R[One new sharing out,&lt;br/&gt;without twins]
+  R --&gt; M[The same face&lt;br/&gt;in a match]
+```
+
+## Problem
+- **The face is lost in a match**: since 0.6.68 each recruit has a face in the menus, and still plays in the generic body.
+- **The game says he to a woman**: 67 of the 288 new names have the face of a woman, and no text says she.
+- **Twins in a team**: two recruits of different trades can wear the same face. It happens in about 9 teams out of 10 when all twelve are recruits.
+- **Veterans of 18**: 10 of the 21 faces are those of older players, and a recruit comes in between 18 and 20.
+- **No British, Russian or Nordic face**: those four clubs hold 192 of the 288 new names.
+
+## Proposed outcome
+- **First, the right word**: the game says she for every woman, Freya Lindqvist included.
+- **Then, mixed clubs**: 15 new faces, 5 each for Great Britain, Russia and the Nordic countries; each club brings together people from its country and from elsewhere.
+- **A career that shows**: a recruit comes in young, then the face is marked once by age.
+- **No twins**: never the same face twice in a team at the same time.
+- **A family likeness**: a son has the skin and the build of his father.
+- **Last, the same person in a match**: a sculpted body, with the face of the menus.
+- **Women**: about one recruit in four or five, in the running trades, as today.
+
+## Affected users and systems
+- **The player**: in the menus and in a match, in a career already begun too.
+- **The screens and texts of the game**: portraits, bodies, sentences about a player.
+
+## Constraints
+- **15 MB more at most**: menus and match together.
+- **One change of face only**: recruits already in a career change in one single version, announced; a man stays a man, a woman stays a woman.
+- **The names are fixed**: the list published in 0.6.66 does not change.
+- **The sons stay men**: their 72 first names are those of men.
+- **Careers still open**: nothing new in the save.
+- **The rules do not move**: the 200 reference matches stay identical.
+- **Players already painted keep their pictures**: they do not age in this work.
+- **The 8 and 16 bit versions do not change**.
+- **Nothing from the game of 1990**.
+
+## Open questions
+- Can the second age of a face be drawn from the first picture by a tool, or does it take a second picture, so up to 36 more? To settle with a trial on one face.
+- Does the face in a match fit in the 15 MB, and how long does a team take on the Pixel? To measure.
+- How often are there twins in real careers? To measure.
+- At what age does the face change?
+
+## Detail
+Marco's answers in three rounds, 2026-12-27: real faces first, complete the bank, women with corrected texts; young then marked by age, menus and match, never twice in a team at the same time, a family likeness; texts then faces then match, 15 faces so 36 in all, one change only, 15 MB at most.
+</pre></details>
+<div class="summary"><p><strong class="k">Delivers</strong> : a recruit who has a face in a match as in the menus, who gets older, whom the game calls he or she, and faces from the country of each club.</p><p><strong class="k">Sacrifices</strong> : 15 faces to make, one change of face for recruits already known, and the match served last.</p><p><strong class="k">Key decision</strong> : complete what 0.6.68 began, rather than start again.</p></div>
+<div class="grid">
+<section class="card"><h2>1 · Problem</h2><ul><li><strong>The face is lost in a match</strong>: since 0.6.68 each recruit has a face in the menus, and still plays in the generic body.</li><li><strong>The game says he to a woman</strong>: 67 of the 288 new names have the face of a woman, and no text says she.</li><li><strong>Twins in a team</strong>: two recruits of different trades can wear the same face. It happens in about 9 teams out of 10 when all twelve are recruits.</li><li><strong>Veterans of 18</strong>: 10 of the 21 faces are those of older players, and a recruit comes in between 18 and 20.</li><li><strong>No British, Russian or Nordic face</strong>: those four clubs hold 192 of the 288 new names.</li></ul></section>
+<section class="card"><h2>2 · Proposed outcome</h2><ul><li><strong>First, the right word</strong>: the game says she for every woman, Freya Lindqvist included.</li><li><strong>Then, mixed clubs</strong>: 15 new faces, 5 each for Great Britain, Russia and the Nordic countries; each club brings together people from its country and from elsewhere.</li><li><strong>A career that shows</strong>: a recruit comes in young, then the face is marked once by age.</li><li><strong>No twins</strong>: never the same face twice in a team at the same time.</li><li><strong>A family likeness</strong>: a son has the skin and the build of his father.</li><li><strong>Last, the same person in a match</strong>: a sculpted body, with the face of the menus.</li><li><strong>Women</strong>: about one recruit in four or five, in the running trades, as today.</li></ul></section>
+<section class="card wide"><h2>3 · Affected users and systems</h2><div class="diagram" id="diagram"></div><pre class="mermaid-source" aria-label="Code Mermaid du schéma">flowchart LR
+  B[Out: 21 faces&lt;br/&gt;in the menus] --&gt; S[Texts with he and she]
+  B --&gt; N[Faces of the countries&lt;br/&gt;that recruit]
+  N --&gt; A[A second age&lt;br/&gt;for each face]
+  A --&gt; R[One new sharing out,&lt;br/&gt;without twins]
+  R --&gt; M[The same face&lt;br/&gt;in a match]</pre><ul><li><strong>The player</strong>: in the menus and in a match, in a career already begun too.</li><li><strong>The screens and texts of the game</strong>: portraits, bodies, sentences about a player.</li></ul></section>
+<section class="card"><h2>4 · Constraints</h2><ul><li><strong>15 MB more at most</strong>: menus and match together.</li><li><strong>One change of face only</strong>: recruits already in a career change in one single version, announced; a man stays a man, a woman stays a woman.</li><li><strong>The names are fixed</strong>: the list published in 0.6.66 does not change.</li><li><strong>The sons stay men</strong>: their 72 first names are those of men.</li><li><strong>Careers still open</strong>: nothing new in the save.</li><li><strong>The rules do not move</strong>: the 200 reference matches stay identical.</li><li><strong>Players already painted keep their pictures</strong>: they do not age in this work.</li><li><strong>The 8 and 16 bit versions do not change</strong>.</li><li><strong>Nothing from the game of 1990</strong>.</li></ul></section>
+<section class="card"><h2>5 · Open questions</h2><ul><li>Can the second age of a face be drawn from the first picture by a tool, or does it take a second picture, so up to 36 more? To settle with a trial on one face.</li><li>Does the face in a match fit in the 15 MB, and how long does a team take on the Pixel? To measure.</li><li>How often are there twins in real careers? To measure.</li><li>At what age does the face change?</li></ul></section>
+</div>
+<p class="src">Tiré de <code>intent.md</code> (empreinte <code>86e2d087734e</code>), la source acceptée : les sources (notes de bas de page) et le détail y restent. Généré par <code>render_canvas.py</code> ; ne pas modifier à la main.</p>
+</div>
+<script type="module">
+const source = document.querySelector("pre.mermaid-source");
+const target = document.getElementById("diagram");
+if (source && target) {
+  try {
+    const { default: mermaid } = await import("https://cdn.jsdelivr.net/npm/mermaid@11.4.1/dist/mermaid.esm.min.mjs");
+    const dark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+    mermaid.initialize({ startOnLoad: false, securityLevel: "strict", theme: dark ? "dark" : "neutral" });
+    const { svg } = await mermaid.render("diagram-svg", source.textContent);
+    target.innerHTML = svg;
+    source.hidden = true;
+  } catch (error) {
+    target.innerHTML = '<p class="diagram-note">Schéma non dessiné (Mermaid indisponible) : son code ci-dessous en tient lieu.</p>';
+  }
+}
+</script>
+</body>
+</html>

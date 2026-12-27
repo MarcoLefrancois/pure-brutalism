@@ -13,6 +13,7 @@ import { KEPT as HEARD_NOW, TRYING, trying, type Trying } from './kept';
 import { atGoal } from './throwing';
 import { WALK, WALK_LASTS, arrow, beatAt, billing, headline, placeOf, recordOf, shotAt, stanceOf, type Words } from './walkin';
 import { News } from './news';
+import { Home, apple, installed } from '../offline/home';
 import { lettered } from './lettering';
 import { APPS, heroOf, inApp, pickClub, pickTheme, seasonTag, type Theme } from './home';
 import { writeRules } from './rules';
@@ -33,7 +34,7 @@ import { defaults, honestBinds, honestPlay, namesOf, type Act } from './bindings
 import { codeOf, orderOf, ORDER_ACTS, ORDER_NAMES } from './orders';
 import { Keys } from './keys';
 import { Lag } from './lag';
-import { HAND, TV } from './device';
+import { HAND, TV, LIGHT } from './device';
 import { handScales, Pace, SCALES } from './pace';
 import { Figure, type Pose } from './figure';
 import { moveOf, Moves, roar, saidIn, upset, wallward, type Said } from './moves';
@@ -778,6 +779,9 @@ const lists = { controls: () => keys.rows(), keys: () => { document.querySelecto
 const menu = new Menu(settings, { ...lists, start: () => choose(false), season: () => { const s = held ?? shelf.read(); if (s && s !== 'lost') resume(s); else { season = undefined; open('season'); } }, watch: () => choose(true), train: () => { fill(); const next = DRILLS.findIndex((_, i) => !(saved.drills >> i & 1)); open('match', false, next); }, news, tick: () => { sound.unlock(); sound.move(); }, press: () => { sound.unlock(); sound.click(); } });
 // On the site only: whoever plays the app already has it. A browser that refuses the new tab (a gamepad press) opens it here.
 $('get').hidden = inApp(location); $('get').onclick = () => { sound.unlock(); sound.click(); const tab = window.open(APPS, '_blank'); if (tab) tab.opener = null; else location.assign(APPS); };
+// On a home screen the same button keeps the game for when there is no network. On an iPhone, where none of those apps opens, it says how to get there.
+if (installed()) { const home = new Home($('get'), LIGHT); $('get').hidden = false; $('get').onclick = () => { sound.unlock(); sound.click(); void home.save(); }; news.load = () => { $('new').textContent = 'LOADING'; void home.update(); }; void home.start(); }
+else if (apple()) { const b = $('get'); b.textContent = 'HOME SCREEN'; b.dataset.about = 'In Safari: Share, then Add to Home Screen. It opens full screen, and can play with no network.'; b.onclick = () => { sound.unlock(); sound.click(); $('about').textContent = b.dataset.about!; }; }
 /** The difficulty is set at the kick-off: it is not offered in the middle of a match. */
 const halt = new Halt(settings.filter((s) => s.name !== 'Difficulty'), {
   ...lists, pauses: (code) => controls.is(code, 'pause'),

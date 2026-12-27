@@ -4,6 +4,7 @@ import { ageOf } from '../core/years';
 import { SCRUTINY, STAGES, stage } from '../core/underworld';
 import { PACTS, foe, looked, marks, outcome, sent, type Mark, type Pact } from './deals';
 import { el, heading, keyed, many, money, rated, shut } from './parts';
+import { about } from '../core/women';
 
 /** The terminal: the deal first, then the man, then what it changes and what it risks. Drawn here. What can be done comes from deals.ts, and season.ts does it. */
 export interface Terminal {
@@ -30,8 +31,8 @@ function offers(q: Terminal): HTMLElement {
 /** What holds from now on, once it is paid. */
 function settled(q: Terminal): string {
   const { s, on, pact } = q, name = on?.man.name;
-  if (pact.kind === 'stim') return (s.nine ?? propose(s, ours(s))).includes(on!.man.number) ? `${name} feels nothing. He starts the next match.` : `${name} feels nothing. Send him in if you want him to start.`;
-  if (pact.kind === 'clock') return `${name}'s implant is wide open. Scrutiny +${SCRUTINY.match} every match he plays: leave him out and nobody looks.`; if (pact.kind === 'papers') return `${name} was born here, says his passport. It holds until the winter.`;
+  if (pact.kind === 'stim') return (s.nine ?? propose(s, ours(s))).includes(on!.man.number) ? about(name, `${name} feels nothing. He starts the next match.`) : about(name, `${name} feels nothing. Send him in if you want him to start.`);
+  if (pact.kind === 'clock') return about(name, `${name}'s implant is wide open. Scrutiny +${SCRUTINY.match} every match he plays: leave him out and nobody looks.`); if (pact.kind === 'papers') return about(name, `${name} was born here, says his passport. It holds until the winter.`);
   return pact.kind === 'bounty' ? `${sent(s)?.name ?? 'Nobody'} ${sent(s) ? 'knows what to do' : 'can do it: it takes an Enforcer or a Tank in your nine'}.` : 'It is printed for the morning of the match.';
 }
 

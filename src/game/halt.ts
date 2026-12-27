@@ -5,6 +5,7 @@ import { PLAYABLE } from '../core/invited';
 import { PLAYS, figure, mottoOf } from './versus';
 import { badge } from './crest';
 import { Stick, actionOf, moves, type Action, type Setting } from './menu';
+import { isWoman } from '../core/women';
 
 const $ = (id: string) => document.getElementById(id)!;
 const el = (tag: string, text = '', cls = '') => { const e = document.createElement(tag); e.textContent = text; if (cls) e.className = cls; return e; };
@@ -74,7 +75,7 @@ export class Halt {
     const { match: m, tally: t } = this.s, out: HTMLElement[] = [], who = (l: { name?: string; number?: number }) => l.name ?? (l.number ? `Number ${l.number}` : 'Own goal');
     const did = (l: Line) => ([[l.goals, 'goal'], [l.saves, 'save'], [l.broke, 'man put out', 'men put out'], [l.won, 'ball won', 'balls won'], [l.hits, 'hit']] as [number, string, string?][]).filter(([n]) => n).slice(0, 3).map(([n, one, many]) => `${n} ${n > 1 ? many ?? `${one}s` : one}`).join(', ');
     const top = this.page === 'final' && this.over ? best(t, m.score) : undefined;
-    if (top) { const d = el('div', '', `best panel-steel ${top.team ? 'b' : 'a'}`); d.append(el('span', 'Man of the match'), el('b', who(top)), el('span', did(top))); out.push(d); }
+    if (top) { const d = el('div', '', `best panel-steel ${top.team ? 'b' : 'a'}`); d.append(el('span', isWoman(top.name) ? 'Woman of the match' : 'Man of the match'), el('b', who(top)), el('span', did(top))); out.push(d); }
     const table = el('div', '', 'rows panel-steel');
     for (const r of rows(t)) {
       const [a, b] = r.of, all = a + b, d = el('div', '', !all ? 'none' : a > b ? 'more-a' : b > a ? 'more-b' : ''), bar = el('i'), show = (n: number) => (r.percent ? `${n}%` : String(n));

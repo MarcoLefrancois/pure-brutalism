@@ -1,6 +1,7 @@
 import { WORTH, type Deed, type Deeds, type Mark } from '../core/marks';
 import type { Role } from '../core/squads';
 import { SCHOOL, type Night } from '../core/growth';
+import { isWoman } from '../core/women';
 
 /** YOUR MEN, after a match: what each of them did with his evening, and the mark it earned him. */
 
@@ -29,7 +30,7 @@ export function evening(l: Seen[], night?: Night, waiting = 0): HTMLElement {
   for (const { number, name, role, evening: { mark, share, did, xp, extra } } of ranked(l)) {
     const r = el('tr', '', mark === undefined ? 'none' : mark === top ? 'top' : mark < POOR ? 'poor' : ''), man = el('th'), what = el('td', tell(did)), learned = el('td', xp === undefined ? '' : `+${xp}`, 'learned'), given = el('td', mark === undefined ? '–' : mark.toFixed(1), 'given'); man.setAttribute('scope', 'row');
     man.append(el('span', String(number)), el('b', name), el('small', role)); if (mark === undefined) what.append(el('small', 'Too short a time for a mark')); else if (share < 90) what.append(el('small', `${share}% of the match`));
-    if (extra === SCHOOL.hero) what.append(el('small', 'The man of the story', 'hero')); if (extra && night) learned.append(el('small', `${extra} from ${NIGHTS[night][1]}`)); r.append(man, what, learned, given); body.append(r);
+    if (extra === SCHOOL.hero) what.append(el('small', `The ${isWoman(name) ? 'woman' : 'man'} of the story`, 'hero')); if (extra && night) learned.append(el('small', `${extra} from ${NIGHTS[night][1]}`)); r.append(man, what, learned, given); body.append(r);
   }
   t.append(lid, body); if (night) { const p = el('p', '', 'night'); p.append(el('b', `${NIGHTS[night][0]}.`), ` ${SCHOOL.night} more experience for everybody who played, ${SCHOOL.hero} for the man of the story.`); box.append(p); }
   const key = el('p', 'A mark of 6 is an ordinary evening for a man of his trade.', 'key'); if (waiting) key.append(el('b', ` ${waiting} ${waiting === 1 ? 'man has' : 'men have'} points to place.`)); box.append(t, key); return box;

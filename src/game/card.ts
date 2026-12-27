@@ -6,6 +6,7 @@ import type { Scar } from '../core/scars';
 import { sonOf, carved, socket, type Later } from './roster';
 import { Stick, actionOf, type Action } from './menu';
 import { LINES, STATS, face, figure, mottoOf, pictured, restOf } from './versus';
+import { about } from '../core/women';
 
 /** A man as a screen knows him: `club` paints the card, `state` is a word on his health, `where` what he is doing here. */
 export interface Shown { man: Member; club: number; energy: number; state?: string; where: string; /** The same in a word, for the plate beside his name. */ post: string; /** Only a season has birthdays. */ age?: number; /** What he has done since the career began. */ career?: string; scars?: Scar[]; /** What he lived through with my club, a line each. */ stories?: string[]; /** What he has learned, and the points that wait. */ grown?: string; /** What stands between him and a second implant. Only for my men, in a season. */ later?: Later }
@@ -19,11 +20,11 @@ export interface Row { key: keyof Attributes; name: string; value: number; /** A
 /** His eight numbers beside those of the man the card opened on. That man himself is set against his trade. */
 export function read(p: Member, first: Member): { rows: Row[]; says: string } {
   const self = p.number === first.number && p.name === first.name, base = self ? ARCHETYPE[p.role] : first.attr, rows = STATS.map(([key, name]) => ({ key, name, value: p.attr[key], gap: p.attr[key] - base[key] })), even = rows.every((r) => !r.gap);
-  return { rows, says: self ? (even ? `The usual numbers for his trade.` : `Against an ordinary ${p.role}.`) : even ? `Same numbers as ${first.name}.` : `Against ${first.name}, ${first.role}.` };
+  return { rows, says: self ? (even ? about(p.name, 'The usual numbers for his trade.') : `Against an ordinary ${p.role}.`) : even ? `Same numbers as ${first.name}.` : `Against ${first.name}, ${first.role}.` };
 }
 
 /** The man without what he wears, in the numbers it changes. */
-export function bareOf(p: Member): string { const own = bare(p), l = STATS.filter(([k]) => own[k] !== p.attr[k]); return l.length ? ` Without his ${p.implant && p.second ? 'implants' : 'implant'}: ${l.map(([k]) => `${k} ${own[k]}`).join(', ')}.` : ''; }
+export function bareOf(p: Member): string { const own = bare(p), l = STATS.filter(([k]) => own[k] !== p.attr[k]); return l.length ? `${about(p.name, ' Without his')} ${p.implant && p.second ? 'implants' : 'implant'}: ${l.map(([k]) => `${k} ${own[k]}`).join(', ')}.` : ''; }
 
 const $ = (id: string) => document.getElementById(id)!;
 const el = (tag: string, text = '', cls = '') => { const e = document.createElement(tag); e.textContent = text; if (cls) e.className = cls; return e; };
@@ -46,7 +47,7 @@ export class Card {
     $('card-implant').replaceChildren(...socket(p, undefined, later), ...carved(scars ?? []), ...(stories ?? []).map((t) => el('p', t, 'scar tale')));
     $('card-stats').replaceChildren(...rows.map((r) => {
       const d = el('div', '', r.gap > 0 ? 'more' : r.gap < 0 ? 'less' : ''), i = el('i'), at = (v: number) => `${Math.min(100, (v / MOST) * 100)}%`; d.style.setProperty('--now', at(r.value)); d.style.setProperty('--was', at(r.value - r.gap));
-      const well = el('span'); well.append(i, el('small', p.role === 'Goalkeeper' && r.key === 'DEF' ? 'Stops more shots' : DOES[r.key])); d.append(el('b', r.name), well, el('strong', String(r.value)), el('em', r.gap ? `${r.gap > 0 ? '+' : '−'}${Math.abs(r.gap)}` : '')); return d;
+      const well = el('span'); well.append(i, el('small', p.role === 'Goalkeeper' && r.key === 'DEF' ? 'Stops more shots' : about(p.name, DOES[r.key]))); d.append(el('b', r.name), well, el('strong', String(r.value)), el('em', r.gap ? `${r.gap > 0 ? '+' : '−'}${Math.abs(r.gap)}` : '')); return d;
     }));
     $('card-says').textContent = `${says}${bareOf(p)}`; $('card-at').textContent = `${this.at + 1} of ${this.list.length}`;
   }

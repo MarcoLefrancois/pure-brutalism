@@ -6,6 +6,7 @@ import { fatherOf } from '../core/relief';
 import { PLACES, SCAR, type Scar } from '../core/scars';
 import { AID, CLUBS, aided, allowed, states, type Club, type Season } from '../core/season';
 import { face, pictured } from './versus';
+import { about } from '../core/women';
 
 /** What the rooms, the card and the choices share about a man: where he plays, who can stand in for him, what he wears. */
 const el = (tag: string, text = '', cls = '') => { const e = document.createElement(tag); e.textContent = text; if (cls) e.className = cls; return e; };
@@ -50,13 +51,13 @@ export function later(s: Season, c: Club, p: Member): Later | undefined {
   const no = refusal(s, c, 'second', p.number), locked = (shut: string): Later => ({ word: 'Locked', shut });
   switch (no) {
     case 'done': return undefined; case undefined: return { word: 'Open', price: `${shown(PRICE.second)} CR` }; case 'first': return locked('First implant first'); case 'season': return locked('Next season: one implant a season for each man');
-    case 'green': return locked(`${shown(SEASONED - standing(s, p).total)} more experience`); case 'money': return { word: 'Open', shut: `${shown(PRICE.second - s.purse[c])} credits short of ${shown(PRICE.second)}` }; default: return locked(no === 'watched' ? 'The league took his first one' : 'His career is over');
+    case 'green': return locked(`${shown(SEASONED - standing(s, p).total)} more experience`); case 'money': return { word: 'Open', shut: `${shown(PRICE.second - s.purse[c])} credits short of ${shown(PRICE.second)}` }; default: return locked(about(p.name, no === 'watched' ? 'The league took his first one' : 'His career is over'));
   }
 }
 /** The three places of a man, the same on every screen. A price is written on the place it would fill. */
 export function slots(p: Member, next?: Later, price?: string | HTMLElement): { slot: Slot; state: 'lit' | 'open' | 'shut'; word: string }[] {
   const cost = (word: string, v?: string | HTMLElement) => (typeof v === 'string' ? `${word} · ${v}` : word);
-  return SLOTS.map((slot) => slot === PLACE[p.role] ? { slot, state: p.implant ? 'lit' : 'open', word: !p.implant ? cost('Empty', price) : p.proto ? 'Overclocked' : p.legacy ? 'Legacy' : 'Fitted' } : slot === AFTER[p.role] ? { slot, state: p.second ? 'lit' : next?.word === 'Open' ? 'open' : 'shut', word: p.second ? (p.heirloom ? 'Legacy' : 'Fitted') : next ? cost(next.word, next.price) : 'Not fitted' } : { slot, state: 'shut', word: 'Not his trade' });
+  return SLOTS.map((slot) => slot === PLACE[p.role] ? { slot, state: p.implant ? 'lit' : 'open', word: !p.implant ? cost('Empty', price) : p.proto ? 'Overclocked' : p.legacy ? 'Legacy' : 'Fitted' } : slot === AFTER[p.role] ? { slot, state: p.second ? 'lit' : next?.word === 'Open' ? 'open' : 'shut', word: p.second ? (p.heirloom ? 'Legacy' : 'Fitted') : next ? cost(next.word, next.price) : 'Not fitted' } : { slot, state: 'shut', word: about(p.name, 'Not his trade') });
 }
 /** The three places, a way to pay on the one it opens, then what goes in the first and in the second, each under its own. The second is told only when there is something to say about it. */
 export function socket(p: Member, price?: string | HTMLElement, next?: Later): HTMLElement[] {

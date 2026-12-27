@@ -10,6 +10,7 @@ import { ageOf } from '../core/years';
 import { later, standIn, swapped } from './roster';
 import type { Gap } from './parts';
 import { STATS } from './versus';
+import { about } from '../core/women';
 
 /** What the locker room can offer, and why not. Nothing is drawn here, and no rule is written twice: every refusal is the one the game gives. */
 export const NO: Record<Refusal, string> = { money: 'Not enough credits', done: '', needless: 'Not hurt', keeper: 'The keeper stays', gone: 'Not available', hero: 'The star stays', quota: 'Too few local men', over: 'His career is over', late: 'No time before this match', watched: 'The league took his', first: 'First implant first', season: 'Next season', green: 'Not enough experience' };
@@ -37,7 +38,7 @@ export function plates(s: Season, c: Club, p: Member, single = false): Plate[] {
   const now = overall(p), without = (worn: Member) => overall({ role: p.role, attr: bare(worn) }), one = IMPLANTS[p.role], two = SECOND[p.role], no = refusal(s, c, 'fit', p.number), l: Plate[] = [];
   const first = { deal: 'fit' as const, name: one.name, says: one.says, price: PRICE.fit, effects: pairs(...Object.values(total(p))) };
   l.push(p.implant ? { ...first, state: 'worn', word: p.proto ? 'Overclocked' : p.legacy ? 'Legacy' : 'Fitted', from: without({ ...p, second: undefined }), to: now, ...(p.legacy && { heirs: { names: p.legacy, gives: pairs(perks(p.legacy, p.role, p.glory)) } }) }
-    : { ...first, state: no ? 'shut' : 'open', why: no && NO[no], from: now, to: overall(fitted(p)) });
+    : { ...first, state: no ? 'shut' : 'open', why: no && about(p.name, NO[no]), from: now, to: overall(fitted(p)) });
   if (single) return l;
   const next = later(s, c, p), second = { deal: 'second' as const, name: two.name, says: two.says, price: PRICE.second, effects: pairs(two.gain, two.loss) };
   l.push(p.second ? { ...second, state: 'worn', word: p.heirloom ? 'Legacy' : 'Fitted', from: without({ ...p, implant: undefined }), to: now, ...(p.heirloom && { heirs: { names: p.heirloom.from, gives: pairs(perks(p.heirloom.from, p.role, p.heirloom.cups)) } }) }
@@ -61,7 +62,7 @@ export function checks(s: Season, c: Club, nine: number[], single = false): Chec
   if (single) return []; const l: Check[] = [], all = crew(s, c), got = harvest(s), owed = all.map((p) => ready(s, p, got)).filter((n) => n > 0);
   if (owed.length) l.push({ kind: 'points', points: owed.reduce((a, b) => a + b, 0), men: owed.length });
   // One match to miss is one the clinic can give back. A man out for longer misses the next one all the same.
-  for (const man of all) { const no = refusal(s, c, 'heal', man.number); if (s.men[c][man.number].miss === 1 && (!no || no === 'money')) l.push({ kind: 'heal', man, no: no && NO[no] }); }
+  for (const man of all) { const no = refusal(s, c, 'heal', man.number); if (s.men[c][man.number].miss === 1 && (!no || no === 'money')) l.push({ kind: 'heal', man, no: no && about(man.name, NO[no]) }); }
   // The most tired of the nine, when somebody of his trade is fresher. The keeper has nobody behind him.
   for (const man of nine.map((n) => all.find((p) => p.number === n)!).filter((p) => p.role !== 'Goalkeeper' && s.men[c][p.number].energy < 70).sort((a, b) => s.men[c][a.number].energy - s.men[c][b.number].energy)) {
     const on = changes(s, c, nine, man.number).filter((q) => !q.no && q.man.role === man.role && q.energy >= s.men[c][man.number].energy + FRESHER && !s.men[c][q.man.number].miss).sort((a, b) => b.energy - a.energy)[0]; if (on) { l.push({ kind: 'tired', man, on }); break; }
@@ -70,7 +71,7 @@ export function checks(s: Season, c: Club, nine: number[], single = false): Chec
 }
 
 /** Where his next point comes from, in a few words. */
-export function schooling(s: Season, p: Member): string { const q = standing(s, p); return full(s, p) ? 'As good as he can be before he is 24' : q.free ? '' : `Next point in ${q.next.toLocaleString('en-US')}`; }
+export function schooling(s: Season, p: Member): string { const q = standing(s, p); return full(s, p) ? about(p.name, 'As good as he can be before he is 24') : q.free ? '' : `Next point in ${q.next.toLocaleString('en-US')}`; }
 
 /** A man from outside, as he would come: one sold by a club wears his implant already. */
 export interface Ware { man: Member; /** Who sells him. Nobody, for a man without a club. */ club?: Club; deal: 'sign' | 'transfer'; price: number; energy: number; miss: number }
@@ -79,7 +80,7 @@ export function wares(s: Season): Ware[] {
 }
 /** One of my twelve, and why he cannot make room for this one. */
 export interface Leaver { man: Member; no?: string }
-export const leavers = (s: Season, c: Club, w: Ware): Leaver[] => crew(s, c).map((man) => { const no = refusal(s, c, w.deal, w.man.number, man.number); return { man, no: no && no !== 'money' ? NO[no] : undefined }; });
+export const leavers = (s: Season, c: Club, w: Ware): Leaver[] => crew(s, c).map((man) => { const no = refusal(s, c, w.deal, w.man.number, man.number); return { man, no: no && no !== 'money' ? about(man.name, NO[no]) : undefined }; });
 /** Who should leave unless I say so: a man of the same trade, and the one worth the least. */
 export const spared = (l: Leaver[], w: Ware): Leaver => [...l].sort((a, b) => Number(!!a.no) - Number(!!b.no) || Number(b.man.role === w.man.role) - Number(a.man.role === w.man.role) || overall(a.man) - overall(b.man))[0];
 
@@ -105,7 +106,7 @@ export const SHUT: ReadonlySet<Kept> = new Set<Kept>(['shut', 'sold']);
 const HIS: ReadonlySet<Kept> = new Set<Kept>(['keeper', 'hero', 'over', 'last', 'new', 'banned', 'asked', 'nobody']);
 /** One of my twelve on the market. `no`: he can never go, whoever asks. */
 export interface Lot { man: Member; bid: Bid | Kept; no?: string }
-export const lots = (s: Season): Lot[] => crew(s, ours(s)).map((man) => { const q = bid(s, man.number); return { man, bid: q, ...(typeof q === 'string' && HIS.has(q) && { no: ABOUT[q] }) }; });
+export const lots = (s: Season): Lot[] => crew(s, ours(s)).map((man) => { const q = bid(s, man.number); return { man, bid: q, ...(typeof q === 'string' && HIS.has(q) && { no: about(man.name, ABOUT[q]) }) }; });
 /** Who is looked at until I choose: the cheapest of those somebody would buy. */
 export const cheapest = (l: Lot[]): Lot => { const can = l.filter((q) => typeof q.bid !== 'string'), all = can.length ? can : l.filter((q) => !q.no); return [...(all.length ? all : l)].sort((a, b) => overall(a.man) - overall(b.man))[0]; };
 /** Somebody of mine could go today. */
