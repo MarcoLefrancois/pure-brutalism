@@ -18,7 +18,7 @@ One plan, one version of the game. Working copy: branch `career-mode`. Translate
 ## Order of work
 0. **After the fixes of the code review**, which changed the same files. Done: merged into `main` on 2026-12-27.
 1. **The help** [MODIFY] (R1.1, R1.2, R1.3). A failing test first, then the constant, the payment and the line of the report.
-2. **The list of names** [NEW] (R1.4, R1.5, R1.6). Written, checked by the tests, then handed to Marco to read.
+2. **The list of names** [NEW] (R1.4, R1.5, R1.6). Written, checked by the tests, then handed to Marco to read. Accepted on 2026-12-27 (« Les noms sont bons »): the list is fixed.
 3. **The new names among the recruits** [MODIFY] (R1.6, R1.7, R1.10, R1.11). Numbers 300 to 347, before the II to IX. In the same step, the rule of the portrait: today a name without a space is taken for a painted man, which would show a broken picture.
 4. **The sons** [MODIFY] (R1.8, R1.9, R1.10, R1.11). Numbers 400 to 411, dice of their own, "Son of" in both places.
    - Added on the way: the end of the season said "with 14 credits" for next year and left the help out. It now says what the league adds.

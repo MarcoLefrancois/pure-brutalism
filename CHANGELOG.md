@@ -6,6 +6,13 @@ What a player can notice, the newest version first. The game reads this file: WH
 - Five lines at most per version, 110 characters at most per line, so that a version fits on a phone.
 - Versions up to 0.4.5 were numbered afterwards, on 2026-12-23: several publications of the same hours share one.
 
+## 0.6.66 · 2026-12-27 · The Climb
+- Every winter the league gives 1,200 credits to each of its last two clubs. The winter report says so.
+- 288 new names among the recruits. The II, III and IV come back only when all the others are used.
+- Now and then the son of a man who has retired comes up, in his father's trade.
+- A number of three digits fits on the card of a player.
+- A career with one of the new names no longer opens in an older version of the game.
+
 ## 0.6.65 · 2026-12-27 · Money Well Spent
 - A man you put a bounty on plays that match, whoever his club signs in the morning.
 - Man of the match: being on the side that won only settles a tie.
