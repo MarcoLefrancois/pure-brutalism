@@ -168,7 +168,7 @@ export function sell(s: Season, number: number): boolean {
   s.purse[me] += q.price; s.purse[q.club] -= q.price; there[n] = here[number]; delete here[number]; delete there[q.gone.number]; here[boy.number] = { energy: 100, miss: 0, grave: false }; if (s.nine) s.nine = s.nine.map((v) => (v === number ? boy.number : v));
   // Steel that was handed down goes with him, and every name in it. What the man who made room wore stays written until the winter: something may have been bought to go over it.
   for (const g of [gearOf(s, me, number), gearOf(s, me, number, true)]) if (g) { g.club = q.club; g.number = n; }
-  const u = s.under; if (u) { u.worn = u.worn.filter((v) => v !== p.name); if (u.stim === p.name) delete u.stim; if (u.papers === p.name) delete u.papers; if (u.bounty === q.gone.name) delete u.bounty; } return true;
+  const u = s.under; if (u) { u.worn = u.worn.filter((v) => v !== p.name); if (u.stim === p.name) delete u.stim; /* His papers go with him, but the forger still printed his one set of the season. */ if (u.bounty === q.gone.name) delete u.bounty; } return true;
 }
 
 /** Whom a club gives up for a new man: never its keeper, the name on the poster, a man I sold it, nor the man everybody wants. The one hurt for longest, then the most tired. */

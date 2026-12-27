@@ -1,7 +1,7 @@
 import { heatOf, hypeOf } from '../src/core/air';
 import { describe, expect, it } from 'vitest';
 import { LAW, banned, believed, called, docked, fine, heel, reply, shame, sold, stripped, summon, PRINTED, SILENCE, burned, silences, speak, trap, BOUNTY, LEAK, PAPERS, PROTO, SCRUTINY, STIM, barred, clean, hire, hunter, inject, leak, overclock, quiet, safe, settled, smuggle, stage, type Under } from '../src/core/underworld';
-import { buy, crew, market, offer, refusal } from '../src/core/purse';
+import { WINDOW, bid, buy, crew, market, offer, refusal, sell } from '../src/core/purse';
 import { winter } from '../src/core/years';
 import { bill } from '../src/core/purse';
 import { chemistry } from '../src/core/bond';
@@ -88,6 +88,7 @@ describe('dirty ops', () => {
     const s = open(); s.day = 3; const own = crew(s, 0).filter((p) => p.from === 'Britain' && p.role !== 'Goalkeeper' && !p.star).map((p) => p.number), on = market(s).filter((q) => q.man.from !== 'Britain').map((q) => q.man.number); s.purse[0] = 9000; smuggle(s, crew(s, 0).find((p) => p.from !== 'Britain')!.number);
     while (locals(s, 0) > QUOTA.twelve) expect(buy(s, 0, 'transfer', on.shift()!, own.shift()!)).toBe(true); while (!over(s)) day(s); const n = next(s, 2); expect(n.under!.papers).toBeUndefined(); expect(locals(n, 0)).toBeLessThan(QUOTA.twelve); same(n); expect(side(n, 0).members.length).toBe(9); day(n); same(n);
   });
+  it('are printed once a season, even when the man who got them is sold', () => { const s = start(11); while (s.day < WINDOW[0]) day(s); delete s.tales; s.purse = s.purse.map(() => 3000); s.under = { scrutiny: 0, worn: [] }; const p = crew(s, 0).find((q) => q.from !== 'Britain' && typeof bid(s, q.number) !== 'string')!; expect(smuggle(s, p.number)).toBe(true); expect(sell(s, p.number)).toBe(true); const q = crew(s, 0).find((v) => v.from !== 'Britain')!; expect(crew(s, 0).some((v) => v.papers)).toBe(false); expect(settled(s, q.number)).toBe('done'); same(s); while (!over(s)) day(s); expect(next(s, 2).under!.papers).toBeUndefined(); });
   it('are one deal like the others', () => { const s = open(); leak(s); expect(safe(s, theirs(s)[7].number)).toBe('today'); expect(barred(s, 8)).toBe('today'); s.under = { scrutiny: 0, worn: [] }; s.purse[0] = 0; expect([quiet(s), safe(s, theirs(s)[7].number)]).toEqual(['money', 'money']); for (const u of [{ leak: 0 }, { leak: 9 }, { bounty: 'Nobody' }, { papers: 'Nobody' }]) { const t = open(); t.under = { scrutiny: 0, worn: [], dealt: true, ...u } as Under; expect(revive(JSON.stringify(t))).toBeUndefined(); } });
 });
 describe('a press that knows something', () => {

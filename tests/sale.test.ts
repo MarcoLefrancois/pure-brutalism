@@ -49,7 +49,7 @@ describe('a sale', () => {
     expect(sell(s, a.number)).toBe(true); expect(bid(s, b.number)).toBe('sold');
   });
   it('takes with him whatever was hanging over him', () => {
-    const s = open(), p = can(s)[0], q = bid(s, p.number) as Bid; s.under = { scrutiny: 20, worn: [p.name!], stim: p.name, papers: p.name, bounty: q.gone.name, dealt: true }; expect(sell(s, p.number)).toBe(true); expect(s.under).toEqual({ scrutiny: 20, worn: [], dealt: true }); expect(load(s)).toEqual(s);
+    const s = open(), p = can(s)[0], q = bid(s, p.number) as Bid; s.under = { scrutiny: 20, worn: [p.name!], stim: p.name, papers: p.name, bounty: q.gone.name, dealt: true }; expect(sell(s, p.number)).toBe(true); expect(s.under).toEqual({ scrutiny: 20, worn: [], dealt: true, papers: p.name }); expect(load(s)).toEqual(s);
   });
   it('goes with a purchase of the same morning, whichever comes first', () => {
     for (const first of [true, false]) { const s = open(), man = market(s)[0].man, [a, b] = can(s), deal = () => expect(buy(s, 0, 'transfer', man.number, b.number)).toBe(true); if (first) deal(); expect(sell(s, a.number)).toBe(true); if (!first && !refusal(s, 0, 'transfer', man.number, b.number)) deal(); expect(crew(s, 0)).toHaveLength(12); expect(new Set(names(s)).size).toBe(72); expect(load(s)).toEqual(s); }
