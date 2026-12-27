@@ -15,6 +15,11 @@ def cut(x, y, side, size, back=AMBER):
 head = cut(620, -30, 804, 512)
 head.save('desktop/icon.png')
 head.save('desktop/icon.ico', sizes=[(n, n) for n in (16, 24, 32, 48, 64, 128, 256)])
+# The home screen of a phone: Apple rounds the corners itself, Android may cut a circle and gets the wider view.
+os.makedirs('public/icons', exist_ok=True)
+for n in (180, 192, 512):
+    head.convert('RGB').resize((n, n), Image.LANCZOS).save(f'public/icons/home-{n}.png', optimize=True)
+cut(462, -260, 1120, 512).convert('RGB').save('public/icons/home-mask.png', optimize=True)
 # Android cuts its own shape and only promises the middle two thirds.
 cut(462, -260, 1120, 432, (0, 0, 0, 0)).save('android/app/src/main/res/mipmap-xxxhdpi/ic_man.webp', quality=90)
 

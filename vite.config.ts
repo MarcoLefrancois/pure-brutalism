@@ -1,6 +1,7 @@
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
-import { dirname, resolve } from 'node:path';
+import { createHash } from 'node:crypto';
+import { mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { dirname, relative, resolve } from 'node:path';
 import type { Plugin } from 'vite';
 import { defineConfig } from 'vitest/config';
 import { FILE, honest, merge, VERDICTS, type Answers } from './src/game/verdicts';
@@ -25,9 +26,15 @@ const verdicts: Plugin = {
 };
 /** The pictures of the flat versions weigh 65 MB and only their own apps draw them (`vite.retro.config.ts`): the site and the full apps go without. */
 let out = 'dist'; const flat: Plugin = { name: 'flat', apply: 'build', configResolved(c) { out = resolve(c.root, c.build.outDir); }, closeBundle() { for (const d of ['retro', 'retro16']) rmSync(resolve(out, d), { recursive: true, force: true }); } };
+/** The worker of the home screen (src/offline), with the print and the weight of every file of this build. It comes last: what `flat` takes away is not in the list. */
+const offline: Plugin = { name: 'offline', apply: 'build', closeBundle() {
+  const files = readdirSync(out, { recursive: true, withFileTypes: true }).filter((f) => f.isFile() && f.name !== 'sw.js').map((f) => resolve(f.parentPath, f.name)).sort();
+  const list = Object.fromEntries(files.map((f) => { const b = readFileSync(f); return [relative(out, f).replaceAll('\\', '/'), [createHash('sha256').update(b).digest('hex').slice(0, 16), b.length]]; }));
+  writeFileSync(resolve(out, 'sw.js'), `const FILES = ${JSON.stringify(list)};\n${readFileSync(resolve(import.meta.dirname, 'src/offline/worker.js'), 'utf8')}`);
+} };
 // Only the game is built. The other pages (bench, sounds, sheet, celebrations) run from the dev server.
 export default defineConfig({
-  base: './', plugins: [verdicts, flat], define: { __BUILD__: JSON.stringify(build) },
+  base: './', plugins: [verdicts, flat, offline], define: { __BUILD__: JSON.stringify(build) },
   // Some rules are proved on whole matches. The longest took from 45 to 150 seconds on the same machine, by how busy it was: the limit is set here, for every test.
   // One style sheet is read by a test (tests/compass.test.ts): without this it would come empty.
   test: { testTimeout: 300_000, css: { include: [/season\.css/] } },

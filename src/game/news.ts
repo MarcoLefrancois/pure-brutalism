@@ -37,6 +37,7 @@ const day = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateString('en
 export class News {
   private readonly all = versions(); private readonly fresh: number; private at = 0; private asked = -PAUSE;
   /** A version the site has and this page does not: a tab left open keeps the game of the day it was opened. */ out?: Version;
+  /** How the newer one is loaded: a page of the site only opens again. */ load = (): void => { location.reload(); };
   constructor(private readonly box: HTMLElement, private readonly door: HTMLElement, private readonly older: HTMLElement, private readonly newer: HTMLElement, private readonly store: () => Store) {
     this.fresh = missed(this.all, store);
     if (this.all.length) {
@@ -54,7 +55,7 @@ export class News {
     this.door.textContent = 'UPDATE'; this.door.classList.add('out'); this.door.dataset.about = say; if (this.door.classList.contains('on')) document.getElementById('about')!.textContent = say;
   }
   /** Nothing is lost: settings, season and match log are kept in the browser. False when this page is up to date. */
-  reload(): boolean { if (!this.out) return false; location.reload(); return true; }
+  reload(): boolean { if (!this.out) return false; this.load(); return true; }
   open(): void { look(this.all, this.store); this.door.querySelector('i')?.remove(); this.at = 0; this.draw(); }
   /** One version back in time, or one forward. False at either end. */
   turn(step: number): boolean { const to = this.at + step; if (!this.all[to]) return false; this.at = to; this.draw(); return true; }

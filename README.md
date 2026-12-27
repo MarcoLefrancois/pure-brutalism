@@ -10,6 +10,8 @@ An original arena sport game in the browser: six clubs and four guests, Shinkuro
 
 **Download: [Windows, Steam Deck and Android](https://github.com/MarcoLefrancois/pure-brutalism/releases/latest)** (no browser, no network; the apps can be a version behind the site).
 
+**On an iPhone or an iPad:** from Safari, on the home screen ([how](#on-an-iphone-or-an-ipad)).
+
 **On a television: [the TV versions, 8 and 16 bits](https://github.com/MarcoLefrancois/pure-brutalism/releases/tag/tv-v0.6.54)** (Android TV; the match alone, drawn flat, for a television too slow for the full game).
 
 What changed in each version is in [CHANGELOG.md](CHANGELOG.md), and under WHAT'S NEW on the title screen.
@@ -74,6 +76,11 @@ cd android; .\gradlew assembleRelease           # app/build/outputs/apk/release 
 - Seasons stay with each app: carry one over with CAREER FILE. The number of the game comes from `CHANGELOG.md`.
 - The APK is signed with the debug key of the computer that made it. An update must come from the same computer, or the app has to be uninstalled first, and its seasons with it.
 - On Android a button the game leaves alone would turn into Back and close it: `GameActivity.dispatchKeyEvent` stops that.
+
+### On an iPhone or an iPad
+In Safari, open the game, then Share > Add to Home Screen. It opens full screen. SAVE OFFLINE, on its title screen, keeps every file on the device (about 50 MB on a phone): it then plays with no network. It has its own careers, apart from those of Safari. Any browser that installs web pages does the same.
+
+`src/offline/worker.js` answers in place of the network. The build adds the list of its files, each with its print (`vite.config.ts`), so an update only fetches what changed. It runs from a home screen alone: the site and the packaged apps never start it.
 
 ## Display
 `look-config.ts`: every number of the look, players and effects · `shock.ts`: rings, bolts and smoke of a blow (HIT on `/look.html`) · `ball-trail.ts`: the trail of the ball · `snap.ts`: sparks and debris on a coarse grid · `player-paint.ts`: their shader and their outline (try both on `/look.html`) · `look.ts`: the crowd's paint, the arena's outline, the shapes bodies are made of · `ink.ts`: the same line work on the arena · `body.ts`: bodies and armour by archetype · `controls.ts`: keyboard, mouse, gamepad and thumbs into one input · `bindings.ts`: which button does what, and the curve of the stick · `keys.ts`: the list that changes them · `crest.ts`: the logo of each club · `houses.ts`: what the home club changes, light and colours included · `halls.ts`: the giant of each arena · `ground.ts`: its floor and its far wall · `falls.ts`: rain, frost, sparks, dust · `/sheet.html?a=team&hall=IRONPORT&y=3&d=16&at=8&fov=44`: a hall on its own · `figure.ts`: skeleton, gait, falls, dives · `gestures.ts`: the shot over the shoulder, the pass from below, the lob over the head (`/sheet.html?a=release&kind=pass`, `&view=front`, `&arm=1`, `&wind=0`, `&size=1`) · `moves.ts`: which heavy tackles are shown as a wrestling move, every number of it, and the moves under way; display only, the rules never hear of it · `wrestle.ts`: their gestures, one at a time on `/wrestling.html` · `contact.ts`: the shadow under each man · `sparks.ts`: sparks of the heavy blows · `spotlight.ts`: the lamp on the scorer · `/celebrations.html`: the six celebrations in a loop, `?solo=0` to `5` for one of them under the lamp, `6` and `7` for the signatures of Mercer and Morozov, `8` to `11` for those of Reid, Vance, Lindqvist and Cruz, `12` to `15` for those of Sato, Takahashi, Kowalski and Miller, `&slow` four times slower · `props.ts`: what a star brings to his signature, modelled with Sculta (`node tools/sculpt/props/prop.mjs valve`) · `/sheet.html?a=run&role=Tank`: contact sheet of one action (`run`, `stop`, `tackle`, `down`, `dive`) · `overloads.ts`: hatches, icons and effects of the Overloads · `stage.ts` and `crowd.ts`: The Iron Boiler and its crowd · `logo.ts`, `screens.ts` and `menu.ts`: title, menu, settings and introduction · `C` key: Broadcast or Classic camera.

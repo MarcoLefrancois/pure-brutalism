@@ -6,6 +6,13 @@ What a player can notice, the newest version first. The game reads this file: WH
 - Five lines at most per version, 110 characters at most per line, so that a version fits on a phone.
 - Versions up to 0.4.5 were numbered afterwards, on 2026-12-23: several publications of the same hours share one.
 
+## 0.6.71 · 2026-12-27 · No Signal
+- On an iPhone or an iPad the game goes on the home screen: in Safari, Share, then Add to Home Screen.
+- It has its icon there, and opens full screen.
+- SAVE OFFLINE keeps the whole game on the device, about 50 MB on a phone. It then plays with no network.
+- A new version only brings what changed, and takes over once it is whole.
+- The home screen has its own careers: CAREER FILE carries yours over from Safari.
+
 ## 0.6.70 · 2026-12-27 · Last Two Standing
 - On an upright phone or tablet, CAREER opens on the two clubs face to face, then the table, then your alerts.
 - The end of a season shows the two clubs of the final. Only the champions have their light on.
