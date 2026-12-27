@@ -3,6 +3,7 @@ import { ENERGY, type Match, type Player } from '../core/match';
 import type { Attributes, Member } from '../core/squads';
 import { shirtOf } from '../core/squads';
 import { PLAYABLE } from '../core/invited';
+import { defaultTactics, retuneSquad, type BaseStrategy, type Formation, type Tactics, type TrailingPlan } from '../core/tactics';
 import { rows, type Tally } from '../core/tally';
 import type { Shown } from './card';
 import { Stick, actionOf, type Action } from './menu';
@@ -206,6 +207,30 @@ export class Changes {
       }
       statsBox.replaceChildren(el('h4', half ? '1ST HALF' : 'MATCH SO FAR'), list);
     } else statsBox.hidden = true;
+
+    const tacBox = $('change-tactics');
+    if (half) {
+      tacBox.hidden = false;
+      const cur: Tactics = m.squads[0].tactics ?? defaultTactics(m.squads[0].style);
+      const set = (patch: Partial<Tactics>) => { m.squads[0] = retuneSquad(m.squads[0], { ...cur, ...patch }); this.told.press(); this.draw(); };
+      const row = <T extends string>(lbl: string, opts: [T, string][], active: T, pick: (v: T) => void) => {
+        const d = el('div', '', 'ht-row'), g = el('div', '', 'ht-btns');
+        d.append(el('span', lbl), g);
+        for (const [v, name] of opts) {
+          const b = el('button', name, 'ht-btn') as HTMLButtonElement;
+          b.type = 'button'; b.setAttribute('aria-pressed', String(active === v));
+          b.onclick = () => pick(v);
+          g.append(b);
+        }
+        return d;
+      };
+      tacBox.replaceChildren(
+        el('h4', '2ND HALF PLAN'),
+        row<Formation>('Formation', [['compact-zone', 'Zone'], ['man-to-man', 'Man'], ['trap-counter', 'Trap']], cur.formation, (formation) => set({ formation })),
+        row<BaseStrategy>('Strategy', [['balanced', 'Balanced'], ['tempo', 'Tempo'], ['pack-press', 'Press']], cur.strategy, (strategy) => set({ strategy })),
+        row<TrailingPlan>('Trailing', [['hold-shape', 'Hold'], ['unleash-pack', 'Unleash'], ['direct-play', 'Direct']], cur.trailing, (trailing) => set({ trailing })),
+      );
+    } else tacBox.hidden = true;
 
     const picking = this.off >= 0, offP = picking ? m.players[this.off] : undefined;
     $('change').dataset.step = picking ? 'on' : 'off';

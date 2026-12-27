@@ -12,6 +12,7 @@ import { drill, full, harvest, nightOf, place, ready, standing, stop } from '../
 import { LAW, sold, banned, believed, called, docked, fine, heel, reply, type Case, PRINTED, hunter, hush, numb, silences, stage } from '../core/underworld';
 import { LINE, TONES } from '../core/story';
 import { shirtOf, FREE, IMPLANTS, SECOND, STRONG, WANTED, fitted, type Attributes, type Member } from '../core/squads';
+import { defaultTactics } from '../core/tactics';
 import { pace } from './simulate';
 import type { Shown } from './card';
 import { helped, sonOf, standIn, fuel, portrait, toll, type SmallBadge, later, worn, type Later } from './roster';
@@ -555,6 +556,7 @@ export class Table {
       drill: (n) => { if (drill(s, me, n)) done(n === undefined ? undefined : String(n)); },
       heal: (n, back) => { if (buy(s, me, 'heal', n)) done(back || undefined); },
       fit: (deal, n) => { if (buy(s, me, deal, n)) done(String(n)); },
+      tactic: (patch) => { const cur = s.tactics ?? defaultTactics(CLUBS[me].style); s.tactics = { ...cur, ...patch }; const k = Object.entries(patch)[0]; done(k ? `tac-${k[0] === 'training' ? 'session' : k[0]}-${k[1]}` : undefined); },
       card: (n) => this.inspect([...nine.map((v) => all.find((p) => p.number === v)!), ...all.filter((p) => !nine.includes(p.number))], n),
       again: () => { this.leave(); if (single) { this.s = this.on.anew(); this.draw(); } else { delete s.nine; done(); } },
     });

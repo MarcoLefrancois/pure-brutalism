@@ -70,6 +70,50 @@ export const longFactor = (int: number): number => clamp(1 + TACTICS.longIntSlop
 export const canRunFieldTraining = (startingNine: readonly Pick<Member, 'hurt'>[]): boolean => startingNine.every((m) => !m.hurt);
 export const availableTraining = (startingNine: readonly Pick<Member, 'hurt'>[]): TrainingSession[] =>
   canRunFieldTraining(startingNine) ? ['rest', 'film-room', 'pack-drill', 'conditioning'] : ['rest', 'film-room'];
+export const isFieldTraining = (t?: TrainingSession): boolean => t === 'pack-drill' || t === 'conditioning';
+
+/** Energy recovered between matches after a field training session (zero injury risk, slightly less rest). */
+export const REST_FIELD = { played: 45, spared: 75 } as const;
+
+const FORMATIONS: readonly Formation[] = ['compact-zone', 'man-to-man', 'trap-counter'];
+const STRATEGIES: readonly BaseStrategy[] = ['balanced', 'tempo', 'pack-press'];
+const TRAILINGS: readonly TrailingPlan[] = ['hold-shape', 'unleash-pack', 'direct-play'];
+const TRAININGS: readonly TrainingSession[] = ['rest', 'film-room', 'pack-drill', 'conditioning'];
+
+export function isValidTactics(v: unknown): v is Tactics {
+  if (!v || typeof v !== 'object') return false;
+  const t = v as Record<string, unknown>;
+  return FORMATIONS.includes(t.formation as Formation)
+    && STRATEGIES.includes(t.strategy as BaseStrategy)
+    && TRAILINGS.includes(t.trailing as TrailingPlan)
+    && (t.training === undefined || TRAININGS.includes(t.training as TrainingSession));
+}
+
+/** Derives a club's natural starting tactics from its default Style. */
+export function defaultTactics(style?: Style): Tactics {
+  return {
+    formation: style?.zone === false ? 'man-to-man' : 'compact-zone',
+    strategy: style?.press ? 'pack-press' : 'balanced',
+    trailing: style?.trailing?.press ? 'unleash-pack' : 'hold-shape',
+  };
+}
+
+/** Deterministic weekly Training choice for an AI club, respecting the same selective health rule. */
+export function chooseAiTraining(startingNine: readonly Pick<Member, 'hurt' | 'energy'>[], chemistry: number, style?: Style): TrainingSession {
+  const tired = startingNine.some((m) => (m.energy ?? 100) < 70);
+  if (tired) return 'rest';
+  if (!canRunFieldTraining(startingNine)) return 'film-room';
+  if (chemistry < 72) return 'pack-drill';
+  if (style?.press || style?.trailing?.press) return 'conditioning';
+  return 'film-room';
+}
+
+/** Updates a live match squad's Formation / Strategy / Trailing Plan at half time without re-applying Film Room. */
+export function retuneSquad(squad: Squad, tactics: Tactics): Squad {
+  const keepTraining = squad.tactics?.training;
+  const next: Tactics = { ...tactics, ...(keepTraining && { training: keepTraining }) };
+  return { ...squad, tactics: next, style: styleFromTactics(squad.style, next) };
+}
 
 /** Builds the concrete AI Style from a club's base shape and the manager's tactical choices. */
 export function styleFromTactics(base: Style | undefined, tactics: Tactics): Style {

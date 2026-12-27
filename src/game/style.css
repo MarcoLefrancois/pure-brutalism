@@ -220,6 +220,13 @@ body:not([data-screen="match"]) #change { display: none; } body:has(#change:not(
 #change-off, #change-on { display: grid; gap: 4px; } #change-on { gap: 6px; }
 #change .cols button { position: relative; width: 100%; font: inherit; color: var(--bone); background: var(--brushed), linear-gradient(#262b33, #1a1e24); border: 2px solid var(--steel-highlight); border-radius: var(--radius-panel); outline: 0; cursor: pointer; text-align: left; }
 #change .cols .num { font-style: normal; color: #828d9c; }
+#change .half-tactics { display: grid; gap: 5px; margin-top: 8px; padding-top: 8px; border-top: 1px solid #2b313a; }
+#change .half-tactics h4 { margin: 0; font: 400 14px/1 var(--heavy); letter-spacing: .06em; color: var(--amber); }
+#change .ht-row { display: grid; grid-template-columns: 64px minmax(0, 1fr); align-items: center; gap: 6px; }
+#change .ht-row > span { font: 600 11px/1 var(--plain); text-transform: uppercase; letter-spacing: .05em; color: #8c96a5; }
+#change .ht-btns { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
+#change .cols button.ht-btn { min-height: 28px; padding: 3px 4px; font: 400 12.5px/1 var(--heavy); text-transform: uppercase; text-align: center; border-width: 1px; border-radius: var(--radius-sharp); }
+#change .cols button.ht-btn[aria-pressed="true"] { color: #fff; border-color: var(--neon-cyan); background: var(--brushed), linear-gradient(#17414d, #14272f); box-shadow: var(--glow-cyan); }
 #change-off button { display: grid; grid-template-columns: 32px minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 4px 10px 4px 6px; min-height: 40px; }
 #change-off .mini-face { width: 32px; height: 32px; border-radius: 2px; background: #142430 50% 14% / 178% auto no-repeat; border: 1px solid #07080a; }
 #change-off .mini-face.fallback { display: grid; place-items: center; font: 400 15px/1 var(--heavy); color: var(--side-a); background: #12171e; }

@@ -4,6 +4,16 @@ import { crew, payroll, refusal, PRICE } from '../core/purse';
 import { endOf, scarsOf } from '../core/scars';
 import { QUOTA, isFinal, locals, needed, states, type Club, type Season } from '../core/season';
 import { PLAYABLE } from '../core/invited';
+import {
+  canRunFieldTraining,
+  defaultTactics,
+  isFieldTraining,
+  type BaseStrategy,
+  type Formation,
+  type Tactics,
+  type TrailingPlan,
+  type TrainingSession,
+} from '../core/tactics';
 import { ageOf } from '../core/years';
 import { leaving } from '../core/relief';
 import { numb } from '../core/underworld';
@@ -20,7 +30,7 @@ export interface Room {
   button(text: string, go: () => void, cls?: string): HTMLElement;
   /** The first press asks, the second one goes. */
   ask(key: string, go: () => void, cls?: string): HTMLElement;
-  pick(n: number): void; trade(n: number, next: number[]): void; swap(): void; place(k: keyof Attributes): void; drill(n?: number): void; heal(n: number, back: string): void; fit(deal: Plate['deal'], n: number): void; /** His whole card, over the screen: his career, his stories, the other men. */ card(n: number): void; /** The nine as the staff would send it out, or the room as it was before I touched it. */ again(): void;
+  pick(n: number): void; trade(n: number, next: number[]): void; swap(): void; place(k: keyof Attributes): void; drill(n?: number): void; heal(n: number, back: string): void; fit(deal: Plate['deal'], n: number): void; /** Update formation, base strategy, trailing plan or weekly training. */ tactic(patch: Partial<Tactics>): void; /** His whole card, over the screen: his career, his stories, the other men. */ card(n: number): void; /** The nine as the staff would send it out, or the room as it was before I touched it. */ again(): void;
 }
 
 /** The nine by the place they hold, a line each, and the bench. */
@@ -36,6 +46,50 @@ function lineup(q: Room, l: Change[]): HTMLElement {
   box.append(...ROWS.map((r, i) => line(r, nine.slice(i * 3, i * 3 + 3).map((n) => all.find((p) => p.number === n)!))), line('BENCH', bench)); return box;
 }
 
+const FORM_OPTS: [Formation, string][] = [['compact-zone', 'Compact Zone'], ['man-to-man', 'Man-to-Man'], ['trap-counter', 'Trap & Counter']];
+const STRAT_OPTS: [BaseStrategy, string][] = [['balanced', 'Balanced'], ['tempo', 'Tempo'], ['pack-press', 'Pack Press']];
+const TRAIL_OPTS: [TrailingPlan, string][] = [['hold-shape', 'Hold Shape'], ['unleash-pack', 'Unleash Pack'], ['direct-play', 'Direct Play']];
+const TRAIN_OPTS: [TrainingSession, string, string][] = [
+  ['rest', 'Rest', 'Full energy recovery (+55 / +75)'],
+  ['film-room', 'Film Room', '+3 INT next match · no fatigue'],
+  ['pack-drill', 'Pack Drill', '+1 team bond · +45 recovery'],
+  ['conditioning', 'Conditioning', '-15% press stamina · +45 recovery'],
+];
+
+function planBlock(q: Room): HTMLElement {
+  const { s, me, nine, single } = q, club = PLAYABLE[me], cur: Tactics = s.tactics ?? defaultTactics(club.style);
+  const all = crew(s, me), st = states(s, me), starters = nine.map((n) => ({ ...all.find((p) => p.number === n)!, hurt: st[n] !== 'fit' }));
+  const fitField = canRunFieldTraining(starters), hurtCount = starters.filter((p) => p.hurt).length;
+  const activeTrain: TrainingSession = cur.training && (!isFieldTraining(cur.training) || fitField) ? cur.training : 'rest';
+  const wrap = el('div', '', 'plan');
+  const row = <T extends string>(label: string, opts: [T, string, string?][], active: T, pick: (v: T) => void, locked?: (v: T) => boolean, hideLabel = false) => {
+    const r = el('div', '', hideLabel ? 'plan-row full' : 'plan-row'), btns = el('div', '', 'plan-btns');
+    if (!hideLabel) r.append(el('span', label, 'plan-lbl'));
+    r.append(btns);
+    for (const [val, name, tip] of opts) {
+      const dis = !!locked?.(val);
+      const b = keyed(q.button(name, () => pick(val), 'btn-secondary plan-btn'), `tac-${label.toLowerCase()}-${val}`);
+      b.setAttribute('aria-pressed', String(active === val));
+      if (tip) b.title = dis ? 'Requires 9 healthy starters' : tip;
+      if (dis) shut(b);
+      btns.append(b);
+    }
+    return r;
+  };
+  wrap.append(
+    el('h4', 'GAME PLAN'),
+    row('Formation', FORM_OPTS, cur.formation, (formation) => q.tactic({ formation })),
+    row('Strategy', STRAT_OPTS, cur.strategy, (strategy) => q.tactic({ strategy })),
+    row('Trailing', TRAIL_OPTS, cur.trailing, (trailing) => q.tactic({ trailing })),
+  );
+  if (!single) {
+    const head = el('div', '', 'plan-head');
+    head.append(el('h4', 'WEEKLY TRAINING'), el('small', fitField ? '9/9 FIT' : `${hurtCount} HURT · FILM ROOM OR REST`, fitField ? 'gain' : 'due'));
+    wrap.append(head, row('Session', TRAIN_OPTS, activeTrain, (training) => q.tactic({ training }), (v) => !fitField && isFieldTraining(v), true));
+  }
+  return wrap;
+}
+
 /** Nobody chosen: what is worth doing before the match, each with its button, then the nine in three figures. */
 function before(q: Room): HTMLElement[] {
   const { s, me, nine, single } = q, foe = PLAYABLE[q.foe].short, l = checks(s, me, nine, single), list = el('div', '', 'waits');
@@ -45,11 +99,12 @@ function before(q: Room): HTMLElement[] {
     else if (c.kind === 'heal') { const key = `heal-${c.man.number}`, b = q.ask(key, () => q.heal(c.man.number, ''), 'btn-secondary'); b.textContent = q.sure === key ? `Sure? Pay ${PRICE.heal}` : `Heal, ${PRICE.heal}`; if (c.no) shut(b); list.append(item(`${c.man.name} is hurt`, c.no ?? 'Healed, he is back for the next match', b)); }
     else list.append(item(`${c.man.name} is tired`, `${c.on.man.name} is fresher, same role`, keyed(q.button(`Send in ${c.on.man.name}`, () => q.trade(c.on.man.number, c.on.next)), 'fresh')));
   }
+  const all = crew(s, me), avgInt = Math.round(nine.reduce((sum, n) => sum + all.find((p) => p.number === n)!.attr.INT, 0) / nine.length);
   const least = needed(s, me), facts = el('dl', '', 'facts'), fact = (name: string, v: string) => { const d = el('div'); d.append(el('dt', name), el('dd', v)); facts.append(d); };
-  fact('Team chemistry', String(chemistry(s, me, nine))); fact('Local men', `${locals(s, me, nine)}, minimum ${least}`); if (!single) fact('Wages', `${money(payroll(s, me))} a match`);
+  fact('Team chemistry', String(chemistry(s, me, nine))); fact('Team INT', String(avgInt)); fact('Local men', `${locals(s, me, nine)}, minimum ${least}`); if (!single) fact('Wages', `${money(payroll(s, me))} a match`);
   facts.title = `Local men among your nine: at least ${least}. Among your twelve: at least ${QUOTA.twelve}, and you have ${locals(s, me)}.`;
   const again = single || s.nine ? [keyed(q.button(single ? 'Start again' : 'Proposed nine', () => q.again(), 'btn-secondary quiet'), 'reset')] : [];
-  return [el('h3', l.length ? `Before ${isFinal(s) && !single ? 'the final' : foe}` : `Ready for ${isFinal(s) && !single ? 'the final' : foe}`, l.length ? 'head' : 'head well'), ...(single ? [el('p', `For this match only. What you spend, ${foe} spend too.`)] : []), ...(l.length ? [list] : []), facts, el('p', 'Press a man to change something.', 'hint'), ...again];
+  return [el('h3', l.length ? `Before ${isFinal(s) && !single ? 'the final' : foe}` : `Ready for ${isFinal(s) && !single ? 'the final' : foe}`, l.length ? 'head' : 'head well'), ...(single ? [el('p', `For this match only. What you spend, ${foe} spend too.`)] : []), ...(l.length ? [list] : []), planBlock(q), facts, el('p', 'Press a man to change something.', 'hint'), ...again];
 }
 
 /** Who takes his place, or whose place he takes. */
