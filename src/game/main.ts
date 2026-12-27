@@ -478,7 +478,7 @@ function draw(dt: number, a: number, pace = 1): void {
   carry.off.copy(carry.slack); if (owner) { figures[owner.id].cradle(carry.at, under, tilt); if (carry.grip > 0.01) under.lerp(figures[owner.id].palm(carry.side, inHand), carry.grip); carry.off.addScaledVector(under.sub(truth), carry.hold); }
   // The goal is scored: the ball has nothing more to say until the next kickoff.
   const shut = match.phase === 'goal' || feted; ball.visible = !shut; ball.position.copy(truth).add(carry.off); steel.update(!!owner || carry.late > 0 || shut, match.ball.z, fdt);
-  sound.roll(!frozen && !paused && !owner && match.phase === 'play' ? rolling(Math.hypot(match.ball.vx, match.ball.vy), match.ball.z) * nearby(match.ball.x, match.ball.y) : 0);
+  sound.roll(rolled = !frozen && !paused && !owner && match.phase === 'play' ? rolling(Math.hypot(match.ball.vx, match.ball.vy), match.ball.z) * nearby(match.ball.x, match.ball.y) : 0);
   const live = charged(match) >= 0, lit = match.links.findIndex((l) => l && ((!l.kind && l.bounced) || (l.kind === SHOWSTOPPER && l.step === 1))), relayed = lit < 0 && blaze > 0 ? blazeOf : lit; blaze = match.phase === 'play' && match.ball.owner < 0 ? Math.max(0, blaze - fdt) : 0; ballMat.emissive.setHex(live ? OVERLOAD_COLORS[1] : 0x4a3200); ballMat.emissiveIntensity = live ? 1.6 : 1; mirrored = match.phase === 'play' && match.ball.owner < 0 ? Math.max(0, mirrored - fdt) : 0; if (owner || shut) tail.clear(); else tail.follow(ball.position, stage.camera.position, live ? OVERLOAD_COLORS[1] : relayed >= 0 ? SIDES[relayed] : mirrored > 0 ? SIDES[mirrorOf] : COLORS.amber, live || relayed >= 0 || mirrored > 0, fdt); (holder.material as THREE.MeshBasicMaterial).color.setHex(live ? OVERLOAD_COLORS[1] : COLORS.amber);
   if (live && (sparkIn -= fdt) <= 0) { sparkIn = 0.05 + Math.random() * 0.09; sound.spark(nearby(ball.position.x, ball.position.z)); }
   const offer = linkups.update(match, (id) => figures[id].root.position, fdt);
@@ -617,8 +617,12 @@ function ease(ms: number): void {
 }
 /** Behind a list the arena barely moves: 30 images a second are enough, and the chip is free to show the list. */
 const BEHIND = 32, listed = () => (screens.staged ? screens.now !== 'rival' : paused || changes.on);
+/** How loud the ball rolls, as last asked for. */
+let rolled = 0;
 function frame(t: number): void {
   requestAnimationFrame(frame); pacer.beat(t - shown0); shown0 = t;
+  // Nothing below draws the match while it stands still or once it is left: the ball would go on rolling by ear.
+  if (rolled && (screens.now !== 'match' || paused || changes.on || stage.lost)) sound.roll(rolled = 0);
   // A list answers at every refresh, image or not: a press between two images would be lost.
   music.pause(paused); if (screens.now === 'match') { music.walk(arrival, paused || changes.on || stage.lost); music.mix(layersOf(match, tuning.goalPoints)); music.follow(match.phase); } menuPad(t); if (stage.busy || (listed() && t - last < BEHIND)) return;
   const ms = last ? t - last : 16.7, dt = Math.min(ms / 1000, 0.1); last = t;
