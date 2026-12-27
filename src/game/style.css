@@ -179,7 +179,7 @@ body:is(.goal, .arrival) :is(#hint, .stamina, #panel, #power, #feed) { visibilit
   #season-tag { font-size: 11px; padding: 2px 6px; }
   #title .sill { padding-block: 3px; gap: 10px; }
   #about { font-size: 13px; }
-  @media (max-width: 760px) { #about { font-size: 12px; white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; } }
+  @media (max-width: 760px) { #about { font-size: 11px; line-height: 1.1; white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; } }
   #title .util button { min-height: 32px; font-size: 12px; padding: 2px 8px; }
   .menu section { top: 2vh; bottom: 2vh; width: min(60vw, 640px); max-height: 96vh; padding: 10px 16px; z-index: 4; }
   .menu section p { font-size: 14px; margin-top: 6px; }
@@ -453,7 +453,7 @@ body:not([data-screen="match"]) #halt { display: none; } body:has(#halt:not([hid
 #halt-score strong { font: 400 clamp(32px, 8vh, 76px)/1 var(--heavy); color: #fff; font-variant-numeric: tabular-nums; } #halt-score i { font-size: clamp(15px, 2.8vh, 22px); line-height: 1.2; font-style: normal; color: #c8d0db; text-align: center; }
 #halt .side { min-height: 0; display: flex; flex-direction: column; } #halt h2 { margin: 0 0 clamp(4px, 1.6vh, 16px); font: 400 clamp(32px, 7vh, 72px)/.95 var(--heavy); color: var(--bone); }
 #halt-note { margin: 0 0 14px; font-size: clamp(15px, 2.3vh, 19px); max-width: 38ch; } #halt-note:empty { display: none; }
-#halt-list { display: grid; align-content: start; gap: clamp(4px, 1vh, 10px); padding: 3px; overflow: auto; scrollbar-width: none; } #halt-list button { display: flex; justify-content: space-between; align-items: center; gap: 1em; min-height: 44px; padding: 2px 22px; text-align: left; font: 400 clamp(20px, 3.6vh, 36px)/1.14 var(--heavy); } #halt-list button.btn-secondary { background: var(--brushed), var(--face, linear-gradient(#2a3038, #1c2026)); } #halt-list span { color: var(--neon-cyan); } #halt-list small { flex: 1; text-align: right; font: 600 clamp(13px, 2vh, 17px)/1.2 var(--plain); color: #c8d0db; }
+#halt-list { display: grid; grid-auto-rows: max-content; align-content: start; gap: clamp(4px, 1vh, 10px); padding: 3px; overflow: auto; scrollbar-width: none; } #halt-list button { display: flex; justify-content: space-between; align-items: center; gap: 1em; min-height: 44px; padding: 2px 22px; text-align: left; font: 400 clamp(20px, 3.6vh, 36px)/1.14 var(--heavy); } #halt-list button.btn-secondary { background: var(--brushed), var(--face, linear-gradient(#2a3038, #1c2026)); } #halt-list span { color: var(--neon-cyan); } #halt-list small { flex: 1; text-align: right; font: 600 clamp(13px, 2vh, 17px)/1.2 var(--plain); color: #c8d0db; }
 @media (min-aspect-ratio: 1/1) { #halt:is([data-page="yellow"], [data-page="purple"]) { grid-template-columns: minmax(300px, 7fr) 5fr; } }
 @media (max-height: 480px) and (min-aspect-ratio: 1/1) { #halt:is([data-page="yellow"], [data-page="purple"]) { grid-template-columns: minmax(0, 1fr); } #halt:is([data-page="yellow"], [data-page="purple"]) #halt-body { display: none; } }
 @media (max-aspect-ratio: 1/1) { #halt-list button:has(small) { flex-direction: column; align-items: flex-start; justify-content: center; gap: 0; } #halt-list small { flex: none; text-align: left; } #halt-list button:has(.figure) { position: relative; padding-right: 108px; } #halt-list .figure { position: absolute; right: 18px; top: 50%; translate: 0 -50%; } }
@@ -579,3 +579,6 @@ body.training #board, body.training #t-bench, body.training #teach, body.trainin
 #season .wound.told.won b { color: var(--amber); } #season .wound.told.lost b { color: var(--dim, #aab4c0); } #card .scar.tale { border-color: var(--amber); }
 @media (max-height: 480px) and (orientation: landscape) { #season .choice { grid-template: auto / 1fr; } #season .choice .says { gap: 5px; } #season .choice .says span, #season .choice em { font-size: 13px; line-height: 1.25; } }
 @media (max-aspect-ratio: 1/1) { #season[data-view="story"] .pair { grid-template-columns: minmax(0, 1fr); } }
+
+/* A small phone on its side: the two columns of numbers give the words the room the figures leave. */
+@media (max-height: 480px) and (max-width: 760px) and (min-aspect-ratio: 1/1) { #halt .rows { padding-inline: 12px; column-gap: 16px; } #halt .rows div { grid-template-columns: auto minmax(0, 1fr) auto; font-size: 13px; } #halt .rows b { font-size: 17px; } }

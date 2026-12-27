@@ -6,6 +6,13 @@ What a player can notice, the newest version first. The game reads this file: WH
 - Five lines at most per version, 110 characters at most per line, so that a version fits on a phone.
 - Versions up to 0.4.5 were numbered afterwards, on 2026-12-23: several publications of the same hours share one.
 
+## 0.6.61 · 2026-12-26 · Inside the Frame
+- The list of the locker room stays in its frame, however many men are hurt.
+- On an upright screen the locker room shows the name of each man, not the top of his helmet.
+- The boy who takes over and the second answer to a decision are no longer past the edge of a phone.
+- On a phone on its side: PLAY, the calendar, the market and the list of buttons fit on the screen.
+- The card of a player: long badges, numbers and notes no longer run over anything.
+
 ## 0.6.60 · 2026-12-26 · Bolted On
 - Implants no longer hide the faces: the amber bands are gone.
 - Each one is a piece of steel on the body: rams, a core, shoulder plates, knee motors, an aerial, boosters.

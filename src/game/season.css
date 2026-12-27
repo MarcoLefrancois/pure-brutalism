@@ -301,3 +301,31 @@
 }
 @media (min-aspect-ratio: 1/1) and (max-height: 860px) { #season-body:has(> .unkept) .match .faces { display: none; } #season-body:has(> .unkept) .days :is(td, th) { padding-block: 0; line-height: 1.1; } #season-body:has(> .unkept) .days .status { padding-block: 0; line-height: 1.25; } }
 @media (min-aspect-ratio: 1/1) and (max-height: 480px) { #season-body:is(#season-body) > .unkept { flex-wrap: nowrap; padding: 1px 10px; font-size: 13px; } #season-body:has(> .unkept) .match .air { display: none; } #season-body > .unkept button { white-space: nowrap; } }
+
+/* On its side a plate has the height of the screen and no more: what is too long for it scrolls inside it, and a line under the table never climbs on the table. */
+@media (min-aspect-ratio: 1/1) {
+  #season :is(.league, .today, .days) { overflow: hidden auto; scrollbar-width: thin; scrollbar-color: #59606c transparent; } #season .match > * { flex-shrink: 0; }
+  #season .league { grid-template-rows: auto minmax(min-content, 1fr); } #season .days { grid-template-rows: auto minmax(min-content, 1fr); }
+}
+@media (max-height: 480px) and (min-aspect-ratio: 1/1) {
+  #season .league { grid-template-rows: minmax(min-content, 1fr); }
+  /* The line is transparent here, all but SCRUTINY: it goes beside the purse, not under it. */
+  #season[data-view="table"] #season-line:has(.eyes):has(.end) { flex-wrap: nowrap; align-items: center; justify-content: flex-end; gap: 6px; font-size: 0; padding-left: 6px; } #season[data-view="table"] #season-line:has(.eyes) > span:not(.end) { display: none; } #season[data-view="table"] #season-line:has(.eyes) .end { position: static; } #season[data-view="table"] #season-line .eyes { font-size: 13px; white-space: nowrap; }
+}
+@media (max-height: 480px) and (max-width: 760px) and (min-aspect-ratio: 1/1) {
+  #season[data-view="table"][data-view] #season-acts { gap: 4px; padding-inline: 10px; } #season[data-view="table"][data-view] #season-acts button { padding-inline: 6px; font-size: 14px; }
+  #season .days table { padding-inline: 2px; } #season .days :is(td, th) { padding-inline: 3px; } #season .duel b { font-size: 14px; }
+}
+
+/* Two cards to choose from share the width there is: a long name wraps, and the second card is never past the edge of the screen. */
+#season:is([data-view="story"], [data-view="relief"]) .pair { grid-template-columns: repeat(2, minmax(0, 1fr)); } #season:is([data-view="story"], [data-view="relief"]) .pair > * { min-width: 0; } #season:is([data-view="story"], [data-view="relief"]) .choice-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; } #season .faces .face-btn small { overflow: clip visible; text-overflow: ellipsis; } #season:is([data-view="story"], [data-view="relief"]) #season-body .pair b { min-width: 0; white-space: normal; overflow-wrap: anywhere; }
+@media (max-aspect-ratio: 1/1) {
+  #season[data-view="relief"] #season-body { grid-template-columns: minmax(0, 1fr); align-content: start; } #season[data-view="relief"] .farewell .face { width: auto; margin: 10px 0 10px 10px; } #season[data-view="relief"] .farewell p { margin: 10px 10px 10px 0; }
+  #season[data-view="story"] .pair { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-height: 480px) and (min-aspect-ratio: 1/1) {
+  #season:is([data-view="story"], [data-view="relief"]) #season-body { grid-template-columns: minmax(190px, 1fr) minmax(0, 2fr); gap: 12px; padding-block: 8px; } #season[data-view="relief"] .boy { grid-template-columns: 64px minmax(0, 1fr); gap: 8px; } #season[data-view="relief"] .farewell .face { max-height: 92px; max-width: 92px; }
+}
+@media (max-width: 480px), (max-width: 760px) and (max-height: 480px) { #season[data-view="honours"] .honours :is(th, td) { padding-inline: 5px; } #season[data-view="honours"] .honours td { font-size: 16px; } #season[data-view="honours"] .honours table { padding-inline: 5px; } }
+/* On its side the line is beside the title, not under it: what is lit at its end stays on it, and does not go up past the top of the screen. */
+@media (max-height: 480px) and (min-aspect-ratio: 1/1) { #season:is([data-view="day"], [data-view="marks"], [data-view="bill"], [data-view="honours"], [data-view="story"], [data-view="signed"], [data-view="gala"], [data-view="relief"], [data-view="winter"]) #season-line .end { bottom: 5px; } }
