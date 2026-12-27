@@ -22,7 +22,7 @@
 /* One height for the three of them. `on` is the mouse, the arrows and the stick alike: cyan says where I am, amber what goes ahead. */
 button:is(.btn-primary, .btn-secondary, .btn-danger) { --edge-c: var(--steel-highlight); border: 2px solid var(--edge-c); border-radius: var(--radius-panel); outline: 0; cursor: pointer; text-transform: uppercase; color: var(--text-main); background: var(--rivet) 5px 5px / 10px 10px no-repeat, var(--rivet) calc(100% - 5px) 5px / 10px 10px no-repeat, var(--rivet) 5px calc(100% - 5px) / 10px 10px no-repeat, var(--rivet) calc(100% - 5px) calc(100% - 5px) / 10px 10px no-repeat, var(--brushed), var(--face, linear-gradient(#313842, #20252c)); }
 button.btn-primary { --face: linear-gradient(#ffc13b, #e89a00); --edge-c: #7a5608; color: #14161a; } button.btn-danger { --face: linear-gradient(#2b1a1c, #1d1214); --edge-c: #7d2222; color: #ff9d94; }
-button.btn-secondary:is(.on, :focus-visible) { --edge-c: var(--neon-cyan); --face: linear-gradient(#1c4550, #142a31); color: #fff; box-shadow: var(--glow-cyan); }
+button.btn-secondary:is(.on, :focus-visible, [aria-expanded="true"]) { --edge-c: var(--neon-cyan); --face: linear-gradient(#1c4550, #142a31); color: #fff; box-shadow: var(--glow-cyan); }
 button.btn-primary:is(.on, :focus-visible) { --edge-c: #fff2d0; --face: linear-gradient(#ffd067, #ffae00); box-shadow: var(--glow-amber); } button.btn-danger:is(.on, :focus-visible) { --edge-c: var(--neon-red); color: #fff; box-shadow: var(--glow-red); }
 button:is(.btn-primary, .btn-secondary, .btn-danger):disabled { opacity: .5; cursor: default; }
 
@@ -41,6 +41,8 @@ body[data-screen="season"] #season[data-view] { gap: 0; }
 #season-line .plate { position: absolute; right: var(--r); bottom: clamp(12px, 3vh, 30px); padding: clamp(3px, .9vh, 9px) 18px; font: 400 clamp(19px, 3.4vh, 34px)/1.1 var(--heavy); color: var(--neon-amber); background: #14130f; border: 2px solid #8a6414; border-radius: var(--radius-panel); box-shadow: var(--glow-amber); }
 #season[data-view] #season-acts { --band: linear-gradient(#20252b, #171b20); max-width: none; gap: 10px; padding-block: clamp(8px, 1.5vh, 16px) calc(clamp(8px, 1.5vh, 16px) + env(safe-area-inset-bottom, 0px)); border-top: 2px solid var(--steel-highlight); box-shadow: 0 -2px 0 #07080a; }
 #season[data-view] #season-acts button { flex: 0 0 auto; min-height: clamp(44px, 6.4vh, 64px); padding: 4px clamp(12px, 1.8vw, 24px); font-size: clamp(16px, min(2.8vh, 2.1vw), 32px); } #season[data-view] #season-acts .btn-primary { min-width: 200px; margin-left: auto; }
+/* How many things wait behind a button: MARKET, LOCKER ROOM, MESSAGES. */
+#season[data-view] #season-acts em { margin-left: .5em; padding: 0 .4em; font-style: normal; color: #14161a; background: var(--neon-amber); border-radius: var(--radius-sharp); } #season[data-view] #season-acts em.hurt { background: var(--neon-red); }
 #season h4 { grid-column: 1 / -1; display: flex; align-items: center; gap: 12px; margin: 0; font: 600 clamp(12px, 1.7vh, 18px)/1.1 var(--plain); letter-spacing: .05em; color: var(--text-muted); } #season h4::after { content: ''; flex: 1; height: 1px; background: var(--steel-highlight); }
 #season .face { display: grid; place-items: center; font: 400 26px/1 var(--heavy); color: var(--neon-cyan); background: #142430 50% 14% / 178% auto no-repeat; border: 1px solid #07080a; }
 /* A man nobody painted is his number, in the colour of the club he plays for. */

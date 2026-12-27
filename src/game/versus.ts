@@ -1,7 +1,7 @@
 import type { Attributes, Member, Squad, Synergy } from '../core/squads';
 import { NEWEST, PLAYABLE, wordOn } from '../core/invited';
 import { known } from '../core/purse';
-import { unpainted } from '../core/relief';
+import { faceOf } from './bank';
 import type { Club as Index } from '../core/season';
 import { painted } from './crest';
 import { HOUSES, type Club } from './houses';
@@ -51,10 +51,10 @@ export const restOf = (club: number) => PLAYABLE[club].club.replace(new RegExp(`
 export const mottoOf = (club: number): string => houseOf(PLAYABLE[club].short).caps[1];
 /** The arena of a club. */
 export const houseOf = (short: string) => HOUSES[short as Club];
-/** His portrait in the colours of this club. The stars and the Boilermen are at the root, the others in a folder of their club. */
-export const face = (name: string, club = 0): string => `./portraits/${club && !(name in LINES) ? `${PLAYABLE[club].short.toLowerCase()}/` : ''}${name.toLowerCase()}.webp`;
-/** Whether there is one: every man who can ever wear them has his, but those who come up once the first boys are used. */
-export const pictured = (p: Member, club: number): boolean => known(club as Index).some((q) => q.name === p.name) && !unpainted(p.name);
+/** His portrait in the colours of this club. The stars and the Boilermen are at the root, the others in a folder of their club, and the recruits of a long career share those of the bank. */
+export const face = (name: string, club = 0): string => faceOf(name) ? `./portraits/bank/${PLAYABLE[club].short.toLowerCase()}/${faceOf(name)}.webp` : `./portraits/${club && !(name in LINES) ? `${PLAYABLE[club].short.toLowerCase()}/` : ''}${name.toLowerCase()}.webp`;
+/** Whether there is one: every man who can ever wear them has his. */
+export const pictured = (p: Member, club: number): boolean => known(club as Index).some((q) => q.name === p.name);
 export const starOf = (club: number) => PLAYABLE[club].members.find((p) => p.star)!;
 
 const $ = (id: string) => document.getElementById(id)!;

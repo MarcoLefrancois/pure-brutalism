@@ -1,0 +1,70 @@
+# UI design system
+
+What the screens of PURE BRUTALISM are made of. Read it before drawing or changing one.
+
+The direction comes from Marco's style sheet of the menus and from `design/13-ui-design-system.md` in the project folder. This page lists what the game really has, and where. It gives names, not values: the values live in the CSS.
+
+## Rules
+
+1. **Look here first.** A new screen is put together from the pieces below. If one is almost right, widen it; do not draw a second one beside it.
+2. **Colours, glows and radii come from the tokens** at the top of `src/game/neon-brutalism.css`.
+3. **Dark and matt by default.** Light is for what is alive: a selection, a gauge, an alert.
+4. **Corners are square:** `--radius-sharp` or `--radius-panel`. No pills, no round badges.
+5. **Nothing is said by colour alone.** A word or a number says it too.
+6. **English on every screen**, titles and buttons in capitals, digits of one width (`tabular-nums`).
+
+## What a colour means
+
+| Token | Means |
+| :--- | :--- |
+| `--neon-cyan` | Where I am: selected, focused, open. Also Crowd Hype, Team Chemistry and the quota |
+| `--neon-amber` | What goes ahead (PLAY) and what waits for me. Also Heat, credits, the final |
+| `--neon-red` | Danger: an injury, the terminal, high Scrutiny, a button that destroys |
+| `--ok` | A win |
+| `--club` | Whatever belongs to a club. Set by `data-club`, never written by hand |
+| `--text-main`, `--text-soft`, `--text-muted` | Titles, sentences, labels |
+
+A lost match is not a danger: it gets the LOSS plate, not a red alert.
+
+## Lettering
+
+| Token | For |
+| :--- | :--- |
+| `--heavy` | Titles, names, numbers, buttons |
+| `--plain` | Sentences and small labels |
+| `--terminal` | The terminal only |
+
+The files are named in `src/game/lettering.css`. In the locker room, words stop at 12 px and what a finger presses at 44 px.
+
+## Pieces
+
+| Piece | Class | In | Use |
+| :--- | :--- | :--- | :--- |
+| Panel | `.panel-steel`, its title in a direct `h3` | `neon-brutalism.css` | Every block of a screen |
+| Main action | `.btn-primary` | `neon-brutalism.css` | One per screen, at the right end of the bar |
+| Other action | `.btn-secondary` | `neon-brutalism.css` | `aria-expanded="true"` lights it while what it opens is open |
+| Destructive action | `.btn-danger` | `neon-brutalism.css` | Away from BACK |
+| Count | `em` inside a button of `#season-acts` | `neon-brutalism.css` | How many things wait behind it. `.hurt` turns it red. The label never changes |
+| Gauge | `.gauge-bar`, `.mark` for the line at 75 | `neon-brutalism.css` | Energy, Crowd Hype, Heat |
+| Section title | `h4` | `neon-brutalism.css` | A label and its line, inside a panel |
+| Alert | `.alert`, with `.ward` or `.calm` | `season.css` | Amber by default, red for an injury, grey for the rest |
+| Result plate | `.status` with `data-is` | `season.css` | WIN, LOSS, DRAW, NEXT, UPCOMING |
+| Tag | `.mini-tag` with `.hurt`, `.bad`, `.bond`, `.warn` or `.info` | `season.css` | The state of a man, on his card |
+| Club plate | `.club-card`, with `.plate`, `.tube` and `.logo` | `steel.css`, `clubs.css` | Two clubs face to face, or the choice of one |
+| Man of the room | `.mate` | `rooms.css` | The twelve, the men of the market |
+| Portrait | `portrait(man, club)` | `roster.ts` | Never an image by hand: it knows the club, and who has no painting |
+| Man with his Overall, gauge, compared numbers | `rated`, `gauge`, `compared`, `heading` | `parts.ts` | LOCKER ROOM and MARKET |
+
+## A screen of the season
+
+Three bands: a steel lintel (title, line of the day, plates of credits and quota), the panels, a steel sill with the buttons. BACK is first, the main action last.
+
+The terminal is the same room in another light: `data-dark="true"` changes the tokens, not the pieces.
+
+## Windows to try
+
+1280×720, 1600×900 and 1920×1080; 390×844 upright; 844×390 and 667×375 lying down. No word cut, no button out of the bar, no scroll bar on the day of a career. Then the arrows and Escape, and a pad when there is one.
+
+## Waiting for Marco
+
+Drawn on 2026-12-27 and not judged yet: the red count on LOCKER ROOM, and MESSAGES as a list of alerts.

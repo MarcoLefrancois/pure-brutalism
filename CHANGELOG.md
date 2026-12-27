@@ -6,6 +6,13 @@ What a player can notice, the newest version first. The game reads this file: WH
 - Five lines at most per version, 110 characters at most per line, so that a version fits on a phone.
 - Versions up to 0.4.5 were numbered afterwards, on 2026-12-23: several publications of the same hours share one.
 
+## 0.6.67 · 2026-12-27 · Face to Face
+- CAREER opens on two clubs face to face, on the steel plates of CHOOSE YOUR CLUB, each behind one of its men.
+- The table, the crowd, the heat and your nine stand between them. Phones keep the plates they had.
+- Every recruit has a face, in the colours of his club, in careers already under way too. The floor comes later.
+- MESSAGES: what waits for you this morning, and the highlights of your season, day by day.
+- LOCKER ROOM and MESSAGES carry the count of MARKET when there is something to see, red when a man plays hurt.
+
 ## 0.6.66 · 2026-12-27 · The Climb
 - Every winter the league gives 1,200 credits to each of its last two clubs. The winter report says so.
 - 288 new names among the recruits. The II, III and IV come back only when all the others are used.

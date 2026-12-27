@@ -1,0 +1,34 @@
+/* The day of a career, with the room for it: the two clubs on the plates of CHOOSE YOUR CLUB (steel.css, clubs.css), and between them the table,
+   the two gauges and the nine. Everywhere else the plates are away, and NEXT MATCH shows the duel and its alerts as before (season.css). */
+#season-body .corner { display: none; }
+@media (min-width: 1100px) and (min-height: 600px) and (min-aspect-ratio: 4/3) {
+  #season[data-view="table"] #season-body:has(.corner) { --top: 1; grid-template: minmax(0, 1fr) auto / minmax(0, 1fr) minmax(0, 1.72fr) minmax(0, 1fr); gap: clamp(8px, 1.4vh, 18px) clamp(12px, 1.3vw, 28px); }
+  #season[data-view="table"] #season-body:has(.corner):has(> .unkept) { --top: 2; grid-template-rows: auto minmax(0, 1fr) auto; } #season-body:has(.corner) > .unkept { grid-area: 1 / 1 / 2 / 4; }
+  #season-body:has(.corner) > .league { grid-area: var(--top) / 2; } #season-body:has(.corner) > .match { grid-area: calc(var(--top) + 1) / 2; }
+  #season-body .corner.club-card { --lintel: 27cqw; --well: 84cqw; display: grid; grid-area: var(--top) / 1 / span 2; grid-template: auto auto minmax(0, 1fr) auto auto / 8% minmax(0, 1fr) 8%; min-width: 0; min-height: 0; margin: 0; } #season-body .corner.foe { grid-column: 3; }
+  /* Both have their light on: they are the two who play. */
+  #season-body .corner.club-card:not([aria-pressed]) .tube { background: linear-gradient(90deg, var(--club), color-mix(in srgb, var(--club) 55%, #fff) 50%, var(--club)); box-shadow: 0 0 0 2px #0a0b0e, 0 0 4cqw var(--club), 0 0 10cqw color-mix(in srgb, var(--club) 45%, transparent); }
+  #season .corner.club-card .face { height: auto; min-height: 0; border-color: var(--club); background-position: 50% 10%; } #season .corner.club-card .face.bare { background: var(--logo) center / 60% no-repeat, #14161a; }
+  #season-body .corner .file { position: relative; grid-area: 5 / 2; display: grid; gap: clamp(4px, .9vh, 12px); margin: -3cqw 0 5.5cqw; padding: 0 3cqw; }
+  #season .corner dl { display: grid; grid-template-columns: repeat(3, 1fr); margin: 0; text-align: center; } #season .corner dl div + div { border-left: 1px solid var(--steel-highlight); }
+  #season .corner dt { font: 600 clamp(11px, 1.5vh, 16px)/1.2 var(--plain); text-transform: uppercase; color: var(--text-muted); } #season .corner dd { margin: 0; font: 400 clamp(18px, 3vh, 36px)/1.1 var(--heavy); color: var(--text-main); }
+  #season-body .corner .known { margin: 0; font: 400 clamp(15px, 2.3vh, 28px)/1.1 var(--heavy); text-transform: uppercase; color: var(--club); }
+  #season-body .corner .alert { text-align: left; } #season-body:has(.corner) .match :is(.duel, .alerts) { display: none; }
+  #season-body:has(.corner) .match > .air { border-top: 0; } #season-body:has(.corner) .match > .faces { flex: 1; align-content: center; }
+  /* Six clubs, whole, over the nine: the rows of the table give way first. */
+  #season-body:has(.corner) > .league table { border-spacing: 0 clamp(2px, .5vh, 9px); } #season-body:has(.corner) > .league td { padding-block: 0; font-size: clamp(18px, 3.1vh, 44px); line-height: 1.15; } #season-body:has(.corner) > .league th { font-size: clamp(11px, 1.5vh, 19px); }
+  /* SCOUT DETAILS takes the whole middle: read, then closed, and the table is back. */
+  #season-body:has(.corner):has(.all) > .league { display: none; } #season-body:has(.corner):has(.all) > .match { grid-row: var(--top) / span 2; }
+}
+/* A low window, when LOCKER ROOM has something to say and its bar grows: my own line must not leave the table. */
+@media (min-width: 1100px) and (min-height: 600px) and (max-height: 800px) and (min-aspect-ratio: 4/3) {
+  #season-body:has(.corner) > .league td { font-size: clamp(16px, 2.7vh, 21px); line-height: 1.05; } #season-body:has(.corner) > .league table { border-spacing: 0 2px; }
+  #season-body:has(.corner) .match > :is(.air, .faces) { padding-block: 5px; } #season-body:has(.corner) .match > h3 { padding-block: 2px; }
+}
+
+/* MESSAGES: the alerts of the day (season.css), one under the other, with the result plates of CALENDAR. */
+#season .inbox { display: flex; flex-direction: column; gap: clamp(5px, .8vh, 12px); } #season .inbox > * { flex: none; margin: 0; } #season .inbox > .alert + h4 { margin-top: clamp(6px, 1vh, 16px); }
+#season .match .inbox .alert h4 { display: flex; align-items: center; gap: .5em; } #season .inbox .alert h4 b { font: inherit; } #season .inbox .alert h4 small { margin-left: auto; font: 600 clamp(12px, 1.5vh, 16px)/1 var(--plain); letter-spacing: .05em; white-space: nowrap; color: var(--text-muted); }
+#season .inbox .calm h4 { color: var(--text-main); } #season .inbox .status { min-width: 3.6em; font-size: .85em; text-align: center; } #season-body .inbox .alert p { margin: 0; font: 600 clamp(12px, min(1.85vh, 1.05vw), 20px)/1.3 var(--plain); color: var(--text-soft); }
+/* On a phone held upright: PLAY, then the six others in two rows of three. */
+@media (max-width: 700px) and (max-aspect-ratio: 1/1) { #season[data-view][data-view="table"] #season-acts:has(> :nth-child(7)) > button:not(.btn-primary) { grid-column: span 2; order: 0; } }

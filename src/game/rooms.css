@@ -11,7 +11,7 @@ body[data-screen="season"] #season[data-view="room"] { grid-template: auto minma
 #season[data-view="room"] #season-body { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 1fr) clamp(280px, 35.5%, 1040px); gap: calc(16 * var(--u)); width: auto; max-width: none; margin: 0; padding: calc(12 * var(--u)) var(--r) calc(12 * var(--u)) var(--l); overflow: hidden; }
 #season[data-view="room"] #season-body > section { min-width: 0; min-height: 0; margin: 0; background: var(--brushed), linear-gradient(#171a1f, #12151a); }
 #season[data-view="room"] #season-acts { grid-column: 1 / -1; flex-wrap: nowrap; padding-block: calc(9 * var(--u)) calc(9 * var(--u) + env(safe-area-inset-bottom, 0px)); }
-#season[data-view="room"] #season-acts button { min-height: var(--tap); font-size: max(16px, calc(23 * var(--u))); white-space: nowrap; } #season[data-view="room"] #season-acts em { margin-left: .5em; padding: 0 .4em; font-style: normal; color: #14161a; background: var(--due); border-radius: var(--radius-sharp); }
+#season[data-view="room"] #season-acts button { min-height: var(--tap); font-size: max(16px, calc(23 * var(--u))); white-space: nowrap; }
 #season[data-view="room"] #season-acts small { font-size: max(12px, calc(13 * var(--u))); }
 #season[data-view="room"] #season-body :is(p, h3, h4, dl, dd) { margin: 0; } #season[data-view="room"] #season-body :is(p, small, span) { font: 600 var(--small)/1.2 var(--plain); color: var(--text-soft); }
 #season[data-view="room"] #season-body .gain { color: var(--neon-cyan); } #season[data-view="room"] #season-body .loss { color: #ff7468; } #season[data-view="room"] #season-body .due { color: var(--due); }

@@ -49,8 +49,6 @@ const names = new Set<string>(); /** Whether some club may one day call up a boy
 export function isBoy(name: string): boolean { if (!names.size) for (const c of ALL) for (const p of boys(c)) names.add(p.name!); return names.has(name); }
 const fathers = new Map<string, string>(); /** Whose son he is. Nothing for anybody else. */
 export function fatherOf(name = ''): string | undefined { if (!fathers.size) for (const c of ALL) for (const p of boys(c)) if (p.number >= SON) fathers.set(p.name!, p.name!.slice(p.name!.indexOf(' ') + 1)); return fathers.get(name); }
-const bare = new Set<string>(); /** He came up after the first boys: nobody painted him. */
-export function unpainted(name = ''): boolean { if (!bare.size) for (const c of ALL) for (const p of boys(c)) if (p.number >= KIN) bare.add(p.name!); return bare.has(name); }
 /** The sons who may come up in this club this winter: the father left an earlier one, and none of his name came since. `l`: its places that changed hands. */
 export function sonsOf(year: number, c: Club, l: Relief[]): Member[] {
   const used = new Set(l.flatMap((r) => [r.number, r.other])); if (l.some((r) => (r.number >= SON || r.other >= SON) && year - r.year < HEIR.wait)) return [];

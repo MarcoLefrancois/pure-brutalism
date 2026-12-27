@@ -7,7 +7,8 @@ import { give, unclaimed } from '../src/core/gear';
 import { createMatch } from '../src/core/match';
 import { shirtOf } from '../src/core/squads';
 import { LAST, ageOf } from '../src/core/years';
-import { pictured } from '../src/game/versus';
+import { face, pictured } from '../src/game/versus';
+import { faceOf } from '../src/game/bank';
 import { sonOf } from '../src/game/roster';
 
 const score = (o: Partial<Sheet> = {}): Sheet => ({ ...sheet(), score: [10, 0], ...o });
@@ -46,7 +47,15 @@ describe('the recruits of a long career', () => {
   it('are the same when the winter is played again, and when the file is read again', () => {
     const was = year(long(2, 14), true), a = settle(next(was, 5)), b = settle(next(revive(JSON.stringify(was))!, 5)); expect(b).toEqual(a); expect(revive(JSON.stringify(a))).toEqual(a); expect(crew(revive(JSON.stringify(a))!, 0).map((p) => p.name)).toEqual(crew(a, 0).map((p) => p.name));
   });
-  it('have no portrait to look for, whatever their name', () => { for (const c of ALL) for (const p of boys(c)) expect(pictured(p, c), p.name).toBe(p.number < KIN); });
+  it('have a face each in the colours of all six clubs, and it is the face of their build', () => {
+    const there = new Set(Object.keys(import.meta.glob('../public/portraits/bank/**/*.webp'))), used = new Set<string>();
+    for (const c of ALL) for (const p of boys(c)) { expect(pictured(p, c), p.name).toBe(true); const f = faceOf(p.name); if (p.number < KIN) { expect(f, p.name).toBeUndefined(); continue; } expect(f!.startsWith('heavy'), p.name).toBe(['Goalkeeper', 'Tank', 'Enforcer'].includes(p.role)); if (p.number < NEW || p.number >= SON) expect(f, p.name).not.toContain('woman'); for (const o of ALL) { const file = `../public${face(p.name!, o).slice(1)}`; expect(there.has(file), file).toBe(true); used.add(file); } }
+    expect([...there].filter((f) => !used.has(f))).toEqual([]);
+  });
+  it('are seldom two with the same face in a club', () => {
+    let twins = 0, all = 0; for (let seed = 1; seed <= 2; seed++) long(seed, 25, (n) => { for (const c of ALL) { const l = crew(n, c).map((p) => faceOf(p.name)).filter((f) => f); all += l.length; twins += l.length - new Set(l).size; } });
+    expect(all).toBeGreaterThan(500); expect(twins / all).toBeLessThan(0.15);
+  });
 });
 describe('a son', () => {
   it('comes up one time in ten, after his father, of the same trade, once in five winters', () => {
