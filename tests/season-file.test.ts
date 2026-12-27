@@ -33,7 +33,7 @@ describe('the season in a file', () => {
     for (const t of ['', ' ', 'null', '[]', '7', '{}', good.slice(0, -20), JSON.stringify(now), JSON.stringify({ ...odd, game: 'another' }), JSON.stringify({ ...odd, season: null }), JSON.stringify(cut)]) expect(here.shelf.take(t, now)).toBe('bad');
     expect([...here.kept]).toEqual(before);
   });
-  it('puts the season it replaces aside, for OLD SEASON', () => {
+  it('puts the season it replaces aside, for OLD CAREER', () => {
     const now = played(6), other = here.shelf.pack(played(7, 3)); here.shelf.keep(now); const s = here.shelf.take(other, now) as Season;
     expect(s.seed).toBe(7); expect((here.shelf.read() as Season).seed).toBe(7); expect(here.shelf.older()?.seed).toBe(6); expect(here.shelf.swap(s)?.seed).toBe(6);
   });
@@ -55,7 +55,7 @@ describe('the season in a file', () => {
     here.shelf.keep(now); here.shelf.take(there.shelf.pack(played(32, 3)), now); expect(here.shelf.older()?.seed).toBe(31);
     there.shelf.keep(now); there.kept.set(ASIDE, JSON.stringify([JSON.stringify(played(33, 3))])); expect(there.shelf.swap(now)?.seed).toBe(33); expect(there.shelf.older()?.seed).toBe(31);
   });
-  it('leaves the season in play where it is when OLD SEASON finds no room for both', () => {
+  it('leaves the season in play where it is when OLD CAREER finds no room for both', () => {
     const now = played(22); enter(now, { ...sheet(), score: [10, 0] }, true); close(now, sheet(), sheet()); here.shelf.keep(now); here.kept.set(ASIDE, JSON.stringify([JSON.stringify(played(23, 3))])); const before = [...here.kept];
     here.room = [...here.kept.values()].join('').length; expect(here.shelf.swap(now)).toBeUndefined(); expect([...here.kept]).toEqual(before);
     here.room = Infinity; expect(here.shelf.swap(now)?.seed).toBe(23); expect(here.shelf.older()?.seed).toBe(22);

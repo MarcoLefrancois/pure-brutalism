@@ -48,7 +48,7 @@ const PAID: Record<Line[0], (n: number) => string> = { door: () => 'Gate', goal:
 const PAINTED = new Set(['Kinetic Pauldrons']);
 const points = (l: Partial<Attributes>) => Object.entries(l).map(([k, v]) => `${k}\u00a0${v > 0 ? '+' : '−'}${Math.abs(v)}`).join(', ');
 /** The numbers that are not what they were. */
-const FULL = 'There is no room in this browser for both seasons. Nothing has changed.';
+const FULL = 'There is no room in this browser for both careers. Nothing has changed.';
 type View = 'lost' | 'choose' | 'table' | 'calendar' | 'honours' | 'winter' | 'gala' | 'relief' | 'steel' | 'story' | 'case' | 'day' | 'marks' | 'bill' | 'locker' | 'terminal' | 'signed' | 'file';
 export interface Asks { tick(): void; press(): void; /** The cards of these men, open on one of them. */ cards(list: Shown[], at: number, against?: Member): void; changed(): void; play(): void; simulate(): void; /** My match with my bench and nobody on the stick, or the final I am not in, from the stand. */ watch(): void; /** On with what was asked for before the news. */ onward(): void; /** A new season, with this club. */ fresh(club: Club): void; /** The year after, with the same men. */ again(): void; honours(): Honour[]; /** Is there a season put aside that can be read? */ older(): boolean; /** Back to it. False when there is no room for both. */ resume(): boolean; /** The browser refused to keep what was just played. */ unkept(): boolean; /** The season in a file, by the name of it. */ save(): string; /** Another season, from a file. False when no window can open; `no` says why nothing was taken. */ open(no: (why: 'bad' | 'full') => void): boolean; /** The locker room of a single match, as it was before I touched it. */ anew(): Season; /** Back to the two clubs, ready for that match. */ dressed(): void; leave(): void }
 
@@ -102,7 +102,7 @@ export class Table {
     if (this.view !== 'table') this.told = false;
     const box = $('season'); box.dataset.page = this.view === 'terminal' ? 'terminal' : this.rooming && this.stall ? 'market' : ''; const slid = document.querySelector('#season .strip .row')?.scrollLeft ?? 0; box.dataset.view = this.rooming ? 'room' : this.view === 'case' ? 'story' : this.view; box.dataset.dark = String(this.view === 'terminal' || this.view === 'case'); box.dataset.busy = 'false'; $('season-body').replaceChildren(); $('season-acts').replaceChildren();
     if (this.view === 'lost') this.gone(); else if (this.view === 'choose') this.clubs(); else if (this.view === 'file') this.file(); else if (this.view === 'table') this.table(); else if (this.view === 'calendar') this.calendar(); else if (this.view === 'honours') this.honours(); else if (this.view === 'winter') this.winters(); else if (this.view === 'gala') this.gala(); else if (this.view === 'relief') this.relief(waiting(this.s)!); else if (this.view === 'steel') this.steel(unclaimed(this.s)!); else if (this.view === 'story') this.story(asking(this.s)!); else if (this.view === 'case') this.league(called(this.s)!); else if (this.view === 'locker' && this.stall) this.market(); else if (this.view === 'locker') this.room(); else if (this.view === 'terminal') this.terminal(); else if (this.view === 'signed') this.signed(); else if (this.view === 'bill') this.paid(); else this.day();
-    if ((this.view === 'table' || this.view === 'calendar' || this.view === 'day') && this.on.unkept()) { const p = el('p', 'Your browser is not keeping this season. Close the page and it is gone. ', 'unkept'); p.append(this.filed('SAVE IT TO A FILE')); $('season-body').prepend(p); }
+    if ((this.view === 'table' || this.view === 'calendar' || this.view === 'day') && this.on.unkept()) { const p = el('p', 'Your browser is not keeping this career. Close the page and it is gone. ', 'unkept'); p.append(this.filed('SAVE IT TO A FILE')); $('season-body').prepend(p); }
     const l = this.items; l.forEach((b) => this.wire(b)); const row = document.querySelector('#season .strip .row'); if (row) row.scrollLeft = slid;
     const drawn = (b?: HTMLElement | null) => (b?.getClientRects().length ? b : undefined), to = (focus === undefined ? undefined : l.find((b) => b.dataset.key === focus && (!this.rooming || drawn(b)))) ?? /* On a phone, the man chosen covers the card that was pressed. */ (this.rooming ? l.filter((b) => drawn(b)).find((b) => (this.view === 'terminal' ? b.dataset.key === this.kind : this.stall || this.picked < 0 ? b.matches('.mate') : b.dataset.key === 'swap')) : undefined) ?? $(this.view === 'file' ? 'season' : 'season-acts').querySelector<HTMLElement>('.btn-primary:not([disabled])') ?? $('season-acts').querySelector<HTMLElement>('button:not([disabled])') ?? l[0]; if (to) this.mark(to, false);
   }
@@ -134,30 +134,30 @@ export class Table {
   private eyes(): HTMLElement[] { const v = this.s.under?.scrutiny; if (!v) return []; const e = el('b', `SCRUTINY ${v}`, 'eyes'); e.dataset.stage = stage(v); return [e]; }
 
   private gone(): void {
-    this.title('YOUR SEASON DID NOT OPEN', 'The game has changed since you last played, and this version cannot read it.');
-    const box = this.plate('NOTHING IS LOST', 'alone'); box.append(el('p', 'Nothing has been erased. Start a new season and the old one is put aside in this browser. If a later version can read it, OLD SEASON will bring it back.', 'news')); $('season-body').append(box);
-    $('season-acts').append(this.button('BACK', this.on.leave), this.filed(), this.button('NEW SEASON', () => this.choose('lost'), 'btn-primary'));
+    this.title('YOUR CAREER DID NOT OPEN', 'The game has changed since you last played, and this version cannot read it.');
+    const box = this.plate('NOTHING IS LOST', 'alone'); box.append(el('p', 'Nothing has been erased. Start a new career and the old one is put aside in this browser. If a later version can read it, OLD CAREER will bring it back.', 'news')); $('season-body').append(box);
+    $('season-acts').append(this.button('BACK', this.on.leave), this.filed(), this.button('NEW CAREER', () => this.choose('lost'), 'btn-primary'));
   }
-  private filed(text = 'SEASON FILE'): HTMLElement { return this.button(text, () => { this.from = this.view; this.view = 'file'; this.heard = ''; this.draw(); }); }
+  private filed(text = 'CAREER FILE'): HTMLElement { return this.button(text, () => { this.from = this.view; this.view = 'file'; this.heard = ''; this.draw(); }); }
   private unfile(): void { this.view = this.from; this.draw(this.from === 'choose' ? `c${this.chosen}` : undefined); }
   /** A season lives in one browser only. In a file, it survives that browser and goes to another. */
   private file(): void {
     const s = this.from === 'lost' || (this.from === 'choose' && this.before !== 'calendar' && this.before !== 'table') ? undefined : this.s, body = $('season-body'), say = (of: 'save' | 'open', t: string) => { this.of = of; this.heard = t; this.draw(of); };
     /** What the card is for, until there is something to report. */
     const word = (of: 'save' | 'open', text: string) => { const here = this.heard && this.of === of, p = el('p', here ? this.heard : text, here ? 'word heard' : 'word'); if (here) p.setAttribute('role', 'status'); return p; };
-    const kept = el('span', this.on.unkept() ? 'LOCAL STORAGE • BLOCKED' : 'LOCAL STORAGE • ACTIVE', this.on.unkept() ? 'pill alarm' : 'pill'); this.title('SEASON FILE', this.on.unkept() ? 'This browser keeps nothing. Save a file, or the season is gone when you close the page.' : 'Stored locally in this browser. Export a file to back up or move devices.'); this.end(kept);
+    const kept = el('span', this.on.unkept() ? 'LOCAL STORAGE • BLOCKED' : 'LOCAL STORAGE • ACTIVE', this.on.unkept() ? 'pill alarm' : 'pill'); this.title('CAREER FILE', this.on.unkept() ? 'This browser keeps nothing. Save a file, or the career is gone when you close the page.' : 'Stored locally in this browser. Export a file to back up or move devices.'); this.end(kept);
     if (s) {
-      const c = CLUBS[this.me], card = tint(this.plate('SAVE CURRENT SEASON', 'saving'), this.me), who = el('div', '', 'who'), facts = el('dl'); who.append(el('i', '', 'logo'), el('b', c.club));
+      const c = CLUBS[this.me], card = tint(this.plate('SAVE CURRENT CAREER', 'saving'), this.me), who = el('div', '', 'who'), facts = el('dl'); who.append(el('i', '', 'logo'), el('b', c.club));
       for (const [k, v] of [['Year', String(yearOf(s))], ['Day', over(s) ? 'SEASON OVER' : isFinal(s) ? 'THE FINAL' : `${s.day + 1} OF ${DAYS}`], ['Record', this.record()], ['Funds', `${money(s.purse[this.me])} CREDITS`]]) { const d = el('div'); d.append(el('dt', k), el('dd', v)); facts.append(d); }
       const save = this.button('SAVE TO A FILE', () => say('save', `Sent to your downloads: ${this.on.save()}`), 'btn-primary go'); save.dataset.key = 'save'; card.append(who, facts, word('save', 'Exports roster, credits, calendar and honours to one file.'), save); body.append(card);
     }
-    const card = this.plate('OPEN A FILE', 'opening'), open = this.button('OPEN A FILE', () => { if (!this.on.open((why) => { if (this.filing) say('open', why === 'bad' ? 'This version cannot read a season in that file. Nothing has changed.' : FULL); })) say('open', 'Your browser only opens a file for a finger, a mouse or a key. Press OPEN A FILE with one of them.'); }, s ? 'btn-secondary' : 'btn-primary'); open.dataset.key = 'open';
-    card.append(el('i', '', 'folder'), el('b', 'LOAD PREVIOUS SEASON', 'what'), word('open', s ? 'Replaces the active session. Your current season is automatically kept as OLD SEASON in the Calendar.' : 'Brings back a season you saved, here or on another device.'), open); body.append(card);
+    const card = this.plate('OPEN A FILE', 'opening'), open = this.button('OPEN A FILE', () => { if (!this.on.open((why) => { if (this.filing) say('open', why === 'bad' ? 'This version cannot read a career in that file. Nothing has changed.' : FULL); })) say('open', 'Your browser only opens a file for a finger, a mouse or a key. Press OPEN A FILE with one of them.'); }, s ? 'btn-secondary' : 'btn-primary'); open.dataset.key = 'open';
+    card.append(el('i', '', 'folder'), el('b', 'LOAD PREVIOUS CAREER', 'what'), word('open', s ? 'Replaces the active session. Your current career is automatically kept as OLD CAREER in the Calendar.' : 'Brings back a career you saved, here or on another device.'), open); body.append(card);
     $('season-acts').append(this.button('BACK', () => this.unfile(), 'btn-secondary back'));
   }
   /** The six clubs, each behind its star. All of them are free to take. */
   private clubs(): void {
-    this.title('CHOOSE YOUR CLUB', this.before === 'calendar' ? `START ends your season with ${CLUBS[this.me].short}, on day ${this.s.day + 1}. It is not kept.` : this.before === 'table' ? `You leave ${CLUBS[this.me].short}: men, implants and credits stay behind. The honours are kept.` : 'Yours for ten matches, and the final if you earn it.');
+    this.title('CHOOSE YOUR CLUB', this.before === 'calendar' ? `START ends your career with ${CLUBS[this.me].short}, on day ${this.s.day + 1}. It is not kept.` : this.before === 'table' ? `You leave ${CLUBS[this.me].short}: men, implants and credits stay behind. The honours are kept.` : 'Yours for ten matches, and the final if you earn it.');
     const row = el('div', '', 'clubs'), about = el('section', '', 'panel-steel club-about'), start = this.button('', () => this.on.fresh(this.chosen), 'btn-primary'), l = CLUBS.map((c, i) => {
       const b = tint(this.button('', () => { this.chosen = i as Club; this.regard(); this.mark(start); }, 'club-card'), i as Club), f = el('span', '', 'face'); f.style.backgroundImage = `url("${face(starOf(i).name!)}")`; const steel = ['plate', 'tube top', 'tube', 'tube', 'logo'].map((n) => el('i', '', n)); steel[0].append(el('b')); steel.forEach((e) => e.setAttribute('aria-hidden', 'true')); b.append(...steel, f, el('b', c.short, 'name'), el('small', restOf(i)), el('em', starOf(i).name!)); b.dataset.key = `c${i}`; return b; });
     this.regard = () => { const c = CLUBS[this.chosen], p = starOf(this.chosen); l.forEach((b, i) => b.setAttribute('aria-pressed', String(i === this.chosen))); tint(about, this.chosen); start.textContent = `START WITH ${c.short}`;
@@ -434,7 +434,7 @@ export class Table {
     $('season-body').append(box, sideCol);
     $('season-acts').append(this.back());
   }
-  private older(): HTMLElement[] { return this.on.older() ? [this.button('OLD SEASON', () => { if (!this.on.resume()) { const l = $('season-line'); l.setAttribute('role', 'status'); l.textContent = FULL; } }, 'btn-secondary')] : []; }
+  private older(): HTMLElement[] { return this.on.older() ? [this.button('OLD CAREER', () => { if (!this.on.resume()) { const l = $('season-line'); l.setAttribute('role', 'status'); l.textContent = FULL; } }, 'btn-secondary')] : []; }
 
   /** The nine who start, face by face, each over what he has left. Clicking a face opens his Player Card. */
   private faces(nine: number[]): HTMLElement {

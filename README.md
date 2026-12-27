@@ -71,7 +71,7 @@ npm --prefix desktop run package                # Windows and Linux
 cd android; .\gradlew assembleRelease           # app/build/outputs/apk/release (needs the Android SDK)
 ```
 
-- Seasons stay with each app: carry one over with SEASON FILE. The number of the game comes from `CHANGELOG.md`.
+- Seasons stay with each app: carry one over with CAREER FILE. The number of the game comes from `CHANGELOG.md`.
 - The APK is signed with the debug key of the computer that made it. An update must come from the same computer, or the app has to be uninstalled first, and its seasons with it.
 - On Android a button the game leaves alone would turn into Back and close it: `GameActivity.dispatchKeyEvent` stops that.
 

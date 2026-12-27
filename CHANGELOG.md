@@ -7,10 +7,11 @@ What a player can notice, the newest version first. The game reads this file: WH
 - Versions up to 0.4.5 were numbered afterwards, on 2026-12-23: several publications of the same hours share one.
 
 ## 0.6.63 · 2026-12-27 · Nothing Lost
-- A career is put aside on the first morning of a year too, when a file or OLD SEASON takes its place.
+- SEASON is now CAREER, and SEASON FILE is CAREER FILE. A season is one year of it. Your files still open.
+- A career is put aside on the first morning of a year too, when a file or OLD CAREER takes its place.
 - Signing a man from abroad no longer keeps a season from opening: only your choice of nine is forgotten.
 - A season opens again after the last stand of a man you bought.
-- OLD SEASON says so when there is no room for both seasons, and yours stays where it is.
+- OLD CAREER says so when there is no room for both careers, and yours stays where it is.
 
 ## 0.6.62 · 2026-12-26 · Two Stretchers
 - A club loses two men to injury in a match, at most. It holds for both clubs, Rivalry Nights included.
