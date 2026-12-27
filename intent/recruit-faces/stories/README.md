@@ -6,9 +6,7 @@ Status: accepted by Marco, 2026-12-27 (« Three parts »).
 | :---- | :---- | :---- | :---- | :---- | :---- |
 | `01-she-in-the-texts` | The texts: the game says she for every woman | Marco | R1.1 to R1.10 | `plan.md` | nothing |
 | `02-new-faces` | The faces: 15 more, the second age, no more twins, the family likeness | Marco | R2.1 to R2.15 | `plan.md` | nothing |
-| `03-faces-in-match` | The match: a sculpted body and the same face as in the menus | Marco | R3.x, to write | to write | `02-new-faces` |
-
-The third folder does not exist yet.
+| `03-faces-in-match` | The match: a sculpted body and the same face as in the menus | Marco | R3.1 to R3.12 | `plan.md` | `02-new-faces` |
 
 ## Order of work
 In the order of the folders. Each part has its own specification and plan, accepted one at a time, and comes out in its own version.

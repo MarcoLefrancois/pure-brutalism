@@ -41,6 +41,8 @@ import { moveOf, Moves, roar, saidIn, upset, wallward, type Said } from './moves
 import { THROW, type Throw } from './gestures';
 import { fileName, pick, save } from './season-file';
 import { portrait } from './sculpt';
+import { recruit } from './recruit';
+import { lookOf } from '../core/faces';
 import { Debris } from './fx';
 import { GRAB, Gantry, lifted } from './gantry';
 import { Ball } from './ball';
@@ -123,11 +125,11 @@ type Who = { team: 0 | 1; role: Role; number: number; back?: number; name?: stri
 const build = (p: Who, i: number) => {
   // One body for all: how many Tanks a club sends out would give it away.
   if (p.club in PLAIN) return new Figure({ role: p.role === 'Goalkeeper' ? p.role : 'Disruptor', number: shirtOf(p), kit: PLAIN[p.club as Hood], seed: i }, p.role === 'Goalkeeper' ? BULK.Goalkeeper : 1, 1);
-  const gk = p.role === 'Goalkeeper', kit = p.club in GUESTS ? GUESTS[p.club as keyof typeof GUESTS] : p.club === 'ANVIL' ? (gk ? KITS.anvilKeeper : KITS.anvil) : gk ? KITS.boilermenKeeper : KITS.boilermen;
-  return new Figure({ role: p.role, number: shirtOf(p), name: p.name, paint: portrait(p.name, p.club), crest: p.club, kit, seed: i }, BULK[p.role], MASS[p.role]);
+  const look = season && lookOf(season, p.name), gk = p.role === 'Goalkeeper', kit = p.club in GUESTS ? GUESTS[p.club as keyof typeof GUESTS] : p.club === 'ANVIL' ? (gk ? KITS.anvilKeeper : KITS.anvil) : gk ? KITS.boilermenKeeper : KITS.boilermen;
+  return new Figure({ role: p.role, number: shirtOf(p), name: p.name, paint: look ? recruit(look, p.club, shirtOf(p), p.name!) : portrait(p.name, p.club), crest: p.club, kit, seed: i }, BULK[p.role], MASS[p.role]);
 };
-/** Everyone who has appeared, the bench included, each built once. `figures` holds who stands in each place right now. */
-const cast = new Map<string, Figure>(), keyOf = (p: { team: 0 | 1; number: number; back?: number }) => `${match.squads[p.team].short}|${p.number}|${shirtOf(p)}`;
+/** Everyone who has appeared, the bench included, each built once. `figures` holds who stands in each place right now. A recruit is known by his face too: it changes when he is thirty, and another career has another man under his number. */
+const cast = new Map<string, Figure>(), keyOf = (p: { team: 0 | 1; number: number; back?: number; name?: string }) => `${match.squads[p.team].short}|${p.number}|${shirtOf(p)}|${(season && lookOf(season, p.name)) ?? ''}`;
 const crewOf = (m: Match): Who[] => [...m.players, ...m.bench.flatMap((l, team) => l.map((q) => ({ ...q, team: team as 0 | 1 })))].map((p) => ({ ...p, club: m.squads[p.team].short }));
 const figures: Figure[] = [];
 const struck = new THREE.Vector3();
@@ -172,11 +174,13 @@ const lying = () => !!secret && stage.camera.aspect > 1;
 const WHOLE = 44;
 const wardrobe = new Wardrobe();
 function equip(): void { wardrobe.dress(secret || school ? [] : crewOf(match).flatMap((p): [Figure, Signature][] => { const act = SIGNATURES[p.name ?? ''], f = cast.get(keyOf(p)); return act && f ? [[f, act]] : []; })); }
-let clubs = ''; const playing = (key: string) => match.squads.some((s) => key.startsWith(s.short + '|'));
+let clubs = ''; const playing = (key: string) => match.squads.some((s) => key.startsWith(s.short + '|')), /** Not painted whole: his face is in his key. */ raw = (key: string) => !key.endsWith('|');
 /** The bodies of both clubs are there before anybody walks out. */
 const gather = () => {
-  crewOf(match).forEach((p) => { if (!cast.has(keyOf(p))) join(p); cast.get(keyOf(p))!.wear(p.implant); });
-  const now = match.squads.map((s) => s.short).join(); if (now !== clubs) { clubs = now; for (const [k, f] of cast) if (!playing(k)) { f.root.visible = false; f.rest(); } else if (f.resting) stage.bring(f.material.map, () => { if (playing(k)) f.wake(); }); }
+  const crew = new Set(crewOf(match).map((p) => { const k = keyOf(p); if (!cast.has(k)) join(p); cast.get(k)!.wear(p.implant); return k; }));
+  // A long career has hundreds of recruits: one who is not here tonight leaves for good, and is put together again if he comes back.
+  const here = (key: string) => (raw(key) ? crew.has(key) : playing(key));
+  const now = [...match.squads.map((s) => s.short), ...[...crew].filter(raw)].join(); if (now !== clubs) { clubs = now; for (const [k, f] of cast) if (here(k)) { if (f.resting) stage.bring(f.material.map, () => { if (clubs === now) f.wake(); }); } else { f.root.visible = false; f.rest(); if (raw(k)) { f.leave(); cast.delete(k); } } }
 };
 /** Seconds of the walk-in still to come. */
 let arrival = 0; /** What the announcer opens with, on an evening that counts: the teams walk in one after the other. */ let grand: Words | undefined;

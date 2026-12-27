@@ -175,6 +175,8 @@ export class Figure {
   /** His club is not in this match: his painting leaves the graphics memory, and comes back by itself if he does. */
   rest(): void { this.material.map?.dispose(); this.skin.visible = false; }
   wake(): void { this.skin.visible = true; }
+  /** He does not come back: nothing of his own stays behind. The body is shared, and stays. */
+  leave(): void { this.root.removeFromParent(); this.rest(); this.material.dispose(); this.line.skeleton.dispose(); }
   get resting(): boolean { return !this.skin.visible; }
   set outlined(on: boolean) { this.line.visible = on; if (this.rig) this.rig.line.visible = on && this.rig.mesh.visible; }
 

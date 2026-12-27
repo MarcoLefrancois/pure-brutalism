@@ -6,6 +6,12 @@ What a player can notice, the newest version first. The game reads this file: WH
 - Five lines at most per version, 110 characters at most per line, so that a version fits on a phone.
 - Versions up to 0.4.5 were numbered afterwards, on 2026-12-23: several publications of the same hours share one.
 
+## 0.6.76 · 2026-12-27 · Same Face on the Pitch
+- In a career, recruits play with the face of their card, in all six clubs.
+- Each has a sculpted body in the colours of his club, with his number and his name.
+- They look older on the pitch too, from the season they turn 30.
+- Careers already begun show it at once. The game takes about 5 MB more on a computer, 3 MB on a phone.
+
 ## 0.6.75 · 2026-12-27 · New Faces
 - Three new faces among the recruits: a Nordic heavy, a Russian runner and a British woman.
 - Recruits arrive young. From the season they turn 30, most wear the marks of their years.

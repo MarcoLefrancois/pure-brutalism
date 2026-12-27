@@ -38,6 +38,9 @@ describe('the game with no network', () => {
     await saved(true); expect(asked).toContain('sculpt/m.s.webp'); expect(asked).not.toContain('sculpt/m.webp');
     shelf.clear(); asked = []; await saved(false); expect(asked).toContain('sculpt/m.webp'); expect(asked).not.toContain('sculpt/m.s.webp'); expect(asked).toContain('sculpt/m.bin');
   });
+  it('keeps the recruits as it keeps the others: one size of each', async () => {
+    const files = Object.keys(import.meta.glob('../public/sculpt/bank/*.webp')).map((f) => f.replace('../public/', '')); for (const light of [true, false]) { shelf.clear(); asked = []; const w = await worker(Object.fromEntries(['index.html', ...files].map((f) => [f, f]))); site = Object.fromEntries(['index.html', ...files].map((f) => [f, f])); await w.install(); const q = (await w.ask({ do: 'left', light })) as { left: [string, number][] }; const l = q.left.map(([f]) => f); expect(l).toHaveLength(62); expect(l.every((f) => f.endsWith('.s.webp') === light)).toBe(true); }
+  });
   it('refuses a file that is not the one of this version', async () => {
     const w = await worker(GAME); await w.install(); site['heroes/h.webp'] = 'hotel wifi'; expect(await w.ask({ do: 'bring', file: 'heroes/h.webp' })).toBe(false); await w.open('heroes/h.webp'); site['heroes/h.webp'] = 'hero'; expect(await w.open('heroes/h.webp')).toBe('hero');
   });
