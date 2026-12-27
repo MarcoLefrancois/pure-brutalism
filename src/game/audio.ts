@@ -58,6 +58,9 @@ export class Sound {
 
   /** Browsers only allow audio after a key press or a click. */
   unlock(): void { if (this.ctx?.state === 'suspended') void this.ctx.resume(); }
+  private hidden = false;
+  /** The page went away, or came back: silence in between, the crowd and the hall included. What was silent before stays silent. */
+  away(on: boolean): void { const c = this.ctx; if (!c) return; if (!on) { if (this.hidden) void c.resume(); this.hidden = false; } else if (c.state === 'running') { this.hidden = true; void c.suspend(); } }
 
   /** Built at load time: doing it on the first key press caused a visible hitch. */
   prepare(into?: BaseAudioContext, ahead?: string): void {

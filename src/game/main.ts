@@ -846,7 +846,7 @@ document.addEventListener('pointerup', (e) => { if (!touch.on || (e.target as HT
 // A call, a message, another app: the match waits.
 // Another window in front: the gamepad is not ours any more, and nobody plays on without it.
 addEventListener('blur', () => { if (!demo && controls.device === 'pad') pause(true); });
-document.addEventListener('visibilitychange', () => { music.hide(document.hidden); if (document.hidden) pause(true); else if (screens.now === 'title') void news.check(); });
+document.addEventListener('visibilitychange', () => { sound.away(document.hidden); music.hide(document.hidden); if (document.hidden) pause(true); else if (screens.now === 'title') void news.check(); });
 addEventListener('gamepaddisconnected', () => { if (holding === 'pad') pause(true); });
 
 type Row = [string, keyof Tuning, number, number, number];
