@@ -218,7 +218,7 @@ const CASTS = {
   /** The lob: a pass that goes up, and the breath climbs with the ball. */
   loft: () => { const d = blank(0.5); drag(d, 0, 0.48, 170, 900, 1.6, 1, (u) => Math.sin(Math.PI * u ** 0.8) ** 2); return push(d, 1); },
   /** The siren of a goal, when its file is missing: a chord that holds. */
-  siren: (n: number) => { const d = blank(1.75); for (const f of [110, 165, 220]) horn(d, 0, 1.7, f * [1, 0.75, 0.6, 0.89, 1.06, 0.84, 1.12, 0.94][n], 0.7, 1500, 0.35, 0.01, 0.05); return push(d, 1.8); },
+  siren: (n: number) => { const d = blank(1.75); for (const f of [110, 165, 220]) horn(d, 0, 1.7, f * [1, 0.75, 0.6, 0.89, 1.06, 0.84, 1.12, 0.94, 0.8, 0.67][n], 0.7, 1500, 0.35, 0.01, 0.05); return push(d, 1.8); },
   /** A save that is held: a heavy ball stops against a chest, and that is all. */
   stop: () => { const d = blank(0.4); thump(d, 0, 230, 90, 0.03, 0.07, 1.4); drag(d, 0, 0.12, 700, 260, 1.4, 0.7, (u) => (1 - u) ** 2); return push(d, 1.4); },
   /** A save beaten away: the same blow, and the ball leaves again. */
