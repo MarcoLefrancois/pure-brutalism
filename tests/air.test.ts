@@ -46,5 +46,5 @@ describe('the air of a match', () => {
     const s = loud(0), was = [...s.purse], d = s.day, foe = foeOf(s), air = airOf(s, [0, foe]); day(s, score(0, 0)); expect(s.purse[0] - was[0]).toBe(paid(bill(s.results.find((r) => r.day === d)!, 0, air)));
   });
   it('never weighs on a rival match with my words', () => { const s = start(5); while (s.day < RETURN) day(s, score(0, 0)); s.tone = 'Aggressive'; const [, b] = today(s); expect(airOf(s, b, s.day, s.tone)).toEqual(airOf(s, b)); });
-  it('comes back the same from the shelf', { timeout: 60_000 }, () => { const s = loud(0); expect(simulate(bout(revive(JSON.stringify(s))!, 0))).toEqual(simulate(bout(s, 0))); });
+  it('comes back the same from the shelf', () => { const s = loud(0); expect(simulate(bout(revive(JSON.stringify(s))!, 0))).toEqual(simulate(bout(s, 0))); });
 });

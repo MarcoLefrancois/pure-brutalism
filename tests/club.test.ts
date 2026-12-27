@@ -41,7 +41,7 @@ describe('a season with any of the six clubs', () => {
     });
   }
   it('is the Boilermen when nothing says otherwise, as in every season written before', () => { const s = start(4); delete s.club; expect(ours(s)).toBe(0); expect(back(s)!.club).toBe(0); expect(back({ ...s, club: 6 as Club })).toBeUndefined(); expect(back({ ...s, club: null as never })).toEqual({ ...back(s)! }); });
-  it('counts the goals of the man the press names', { timeout: 30_000 }, () => {
+  it('counts the goals of the man the press names', () => {
     const s = start(2, 2), b = bout(s, 0), l = simulate(b), him = shooter(b.squads[0])!; expect(him.role).toBe('Striker'); expect(b.squads[0].members[0].star).toBe(true); expect(l.star).toBe(l.scorers.find((q) => q.team === 0 && q.number === him.number)?.goals ?? 0);
   });
 });

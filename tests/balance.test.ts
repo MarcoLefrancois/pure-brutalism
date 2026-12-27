@@ -18,7 +18,7 @@ describe('the balance of the clubs', () => {
   it('takes half of Pack Mentality from the Boilermen, and nothing from anybody else', () => { for (const c of CLUBS) expect(c.might, c.short).toBe(c === BOILERMEN ? 0.5 : undefined); });
   it('leaves two men on the carrier to Vespera alone, unless a club trails', () => { for (const c of CLUBS) expect(!!c.style!.press, c.short).toBe(c === VESPERA); expect(VALKYRION.style!.trailing!.press).toBeUndefined(); });
   // A wide net, for 80 matches a club leave a margin of eleven points: it catches a club that breaks, not one that drifts. The fine measure is in intent/club-balance/plan.md.
-  it('leaves every club a fair chance', { timeout: 60_000 }, async () => {
+  it('leaves every club a fair chance', async () => {
     const won = CLUBS.map(() => 0); let n = 0;
     for (const r of await rounds(8)) { r.won.forEach((w, i) => { won[i] += w; }); n += r.n; }
     expect(n).toBe(240);
