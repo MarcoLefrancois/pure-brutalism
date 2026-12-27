@@ -6,6 +6,13 @@ What a player can notice, the newest version first. The game reads this file: WH
 - Five lines at most per version, 110 characters at most per line, so that a version fits on a phone.
 - Versions up to 0.4.5 were numbered afterwards, on 2026-12-23: several publications of the same hours share one.
 
+## 0.6.73 · 2026-12-27 · Her Name
+- The game says she to the women: Freya Lindqvist, and 67 of the recruits who can join a club.
+- Card, locker room, market, terminal, stories, press and trophies: each speaks of her as her.
+- Woman of the match, best woman of the season: the titles follow.
+- A recruit you have not met yet is a recruit, no longer a boy.
+- Careers already begun open as before. No face has changed.
+
 ## 0.6.72 · 2026-12-27 · Early Press
 - On a home screen, SAVE OFFLINE can be pressed at once: it waits its turn, and no longer asks to retry.
 
