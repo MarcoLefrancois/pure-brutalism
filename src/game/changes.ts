@@ -51,7 +51,9 @@ export class Changes {
   constructor(private readonly told: { tick(): void; press(): void; closed(): void; cards(list: Shown[], at: number): void }) {
     $('change-cards').onclick = () => this.cards();
     $('change-cards').onpointermove = (e) => { if (e.pointerType === 'mouse') this.go(this.items.indexOf($('change-cards'))); };
+    $('change-cards').onfocus = () => this.reach($('change-cards'));
     $('change-done').onclick = () => this.close();
+    $('change-done').onfocus = () => this.reach($('change-done'));
     $('change-done').onpointermove = () => { if (this.off < 0) this.go(this.items.length - 1); };
   }
 
@@ -83,6 +85,8 @@ export class Changes {
     ], Math.max(0, at));
   }
   private go(i: number): void { if (i === this.at || i < 0) return; this.at = i; if (this.off < 0 && i < this.men.length) this.last = i; this.told.tick(); this.draw(); }
+  /** Tab moves the mark too. Not a finger or the mouse: the list is drawn again, and the button under them would be gone before the click. */
+  private reach(b: HTMLElement): void { if (b.matches(':focus-visible')) this.go(this.items.indexOf(b)); }
   private pick(p: Player): void {
     this.told.press();
     if (this.m.swaps[0].some((s) => s.out === p.id)) { cancel(this.m, 0, p.id); this.draw(); return; }
@@ -119,6 +123,7 @@ export class Changes {
       const b = document.createElement('button');
       b.onclick = () => { this.off = -1; this.at = this.last = i; this.pick(p); };
       b.onpointermove = (e) => { if (e.pointerType === 'mouse' && this.off < 0) this.go(i); };
+      b.onfocus = () => this.reach(b);
 
       const pic = el('i', '', 'mini-face');
       if (club >= 0 && pictured(p, club)) pic.style.backgroundImage = `url("${face(p.name!, club)}")`;
@@ -156,6 +161,7 @@ export class Changes {
       const b = document.createElement('button');
       b.onclick = () => this.send(q);
       b.onpointermove = (e) => { if (e.pointerType === 'mouse' && this.off >= 0) this.go(i); };
+      b.onfocus = () => this.reach(b);
 
       if (club >= 0 && pictured(q, club)) {
         const f = el('i', '', 'face');
@@ -233,7 +239,9 @@ export class Changes {
   }
   key(e: KeyboardEvent): void {
     if (e.code === 'KeyB') { if (!e.repeat) this.close(); return; }
-    const a = actionOf(e); if (a) this.act(a);
+    const a = actionOf(e), here = document.activeElement as HTMLElement | null;
+    // Tab also reaches the column that is not being read: what has the focus is what is pressed.
+    if (a === 'ok' && here && !this.items.includes(here) && here.matches('#change button')) here.click(); else if (a) this.act(a);
   }
   pad(g: Gamepad | undefined, now: number): void { const a = this.stick.read(g, now); if (a) this.act(a); }
 }

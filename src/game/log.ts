@@ -41,7 +41,7 @@ export class Log {
       two.append(left, right); body.push(two);
     }
     $('log-body').replaceChildren(...body);
-    const b = (name: string, act: () => void, cls = '') => { const e = el('button', name, cls) as HTMLButtonElement; e.onclick = () => { this.on.press(); act(); }; e.onpointermove = (p) => { if (p.pointerType === 'mouse') this.mark([...$('log-acts').children].indexOf(e)); }; return e; };
+    const b = (name: string, act: () => void, cls = '') => { const e = el('button', name, cls) as HTMLButtonElement; e.onclick = () => { this.on.press(); act(); }; e.onpointermove = (p) => { if (p.pointerType === 'mouse') this.mark([...$('log-acts').children].indexOf(e)); }; e.onfocus = () => { const i = [...$('log-acts').children].indexOf(e); if (i >= 0 && i !== this.at) this.mark(i); }; return e; };
     $('log-acts').replaceChildren(...(all.length ? [b('EXPORT', () => this.save(all), 'btn-primary'), b(this.sure ? 'SURE? ERASE' : 'ERASE', () => { if (this.sure) { try { localStorage.removeItem(KEY); } catch { /* nothing was kept */ } this.at = 0; } this.sure = !this.sure; this.draw(); }, 'btn-danger')] : []), b('BACK', () => this.on.leave(), 'btn-secondary'));
     this.mark(Math.min(this.at, $('log-acts').children.length - 1));
   }
