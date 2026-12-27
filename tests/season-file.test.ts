@@ -50,6 +50,16 @@ describe('the season in a file', () => {
     const now = played(15); here.shelf.keep(now); here.shelf.engrave(ended(start(16))); const before = [here.kept.get(LEDGER), here.kept.get(HONOURS)], used = [...here.kept.values()].join('').length; here.room = used + 200;
     expect(here.shelf.take(there.shelf.pack(played(17)), now)).toBe('full'); expect([here.kept.get(LEDGER), here.kept.get(HONOURS)]).toEqual(before); expect(here.shelf.older()).toBeUndefined();
   });
+  it('puts aside a career on the first morning of a new year, whatever takes its place', () => {
+    const now = next(ended(start(30)), 31); expect([now.day, now.year]).toEqual([0, 1]);
+    here.shelf.keep(now); here.shelf.take(there.shelf.pack(played(32, 3)), now); expect(here.shelf.older()?.seed).toBe(31);
+    there.shelf.keep(now); there.kept.set(ASIDE, JSON.stringify([JSON.stringify(played(33, 3))])); expect(there.shelf.swap(now)?.seed).toBe(33); expect(there.shelf.older()?.seed).toBe(31);
+  });
+  it('leaves the season in play where it is when OLD SEASON finds no room for both', () => {
+    const now = played(22); enter(now, { ...sheet(), score: [10, 0] }, true); close(now, sheet(), sheet()); here.shelf.keep(now); here.kept.set(ASIDE, JSON.stringify([JSON.stringify(played(23, 3))])); const before = [...here.kept];
+    here.room = [...here.kept.values()].join('').length; expect(here.shelf.swap(now)).toBeUndefined(); expect([...here.kept]).toEqual(before);
+    here.room = Infinity; expect(here.shelf.swap(now)?.seed).toBe(23); expect(here.shelf.older()?.seed).toBe(22);
+  });
   it('still opens where nothing can be kept, if no season is lost for it', () => { const none = new Shelf(() => { throw new Error('blocked'); }), t = here.shelf.pack(played(18)); expect((none.take(t) as Season).seed).toBe(18); expect(none.take(t, played(19))).toBe('full'); });
   it('has a name that says which one', () => { expect(fileName(played(20))).toBe('pure-brutalism-boilermen-2075-day-2.json'); expect(fileName(ended(start(21)))).toBe('pure-brutalism-boilermen-2075-end.json'); });
 });

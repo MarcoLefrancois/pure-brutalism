@@ -4,7 +4,7 @@ import { hypeOf } from '../src/core/air';
 import { chemistry } from '../src/core/bond';
 import { legends } from '../src/core/awards';
 import { gearOf, perks, unclaimed, give } from '../src/core/gear';
-import { buy, crew, refusal } from '../src/core/purse';
+import { buy, crew, market, refusal } from '../src/core/purse';
 import { harvest } from '../src/core/growth';
 import { choose, leaving, waiting } from '../src/core/relief';
 import { ageOf, winter } from '../src/core/years';
@@ -23,6 +23,11 @@ const whole = (s: Season) => expect(revive(JSON.stringify(s))).toEqual(JSON.pars
 const put = (s: Season, t: Tale): Season => { s.tales = [t]; return s; };
 
 describe('the last stand', () => {
+  it('may be asked by a man I bought: the year he stays for still opens', () => {
+    let s = start(5), bought = false; const lose = () => { enter(s, score(LOSS), true); close(s, ...(isFinal(s) ? [] : [score(), score()])); };
+    for (let y = 0; !asking(s) && y < 15; y++) { if (y) s = next(s, 100 + y); while (!over(s)) { s.purse[0] = 9999; const m = bought ? undefined : market(s).find((q) => q.man.name === 'Lockhart'); if (m) bought = buy(s, 0, 'transfer', m.man.number, crew(s, 0).slice(1).find((p) => !p.star)!.number); if (mine(s)) lose(); else close(s, score()); } s.tales = s.tales?.filter((t) => t.name === 'Lockhart'); if (!s.tales?.length) delete s.tales; }
+    expect(asking(s)).toMatchObject({ plot: 'stand', name: 'Lockhart' }); answer(s, 'yes'); const n = next(s, 200); expect(man(n, 'Lockhart')).toBeDefined(); expect(revive(JSON.stringify(n))?.seed).toBe(200);
+  });
   const asked = (o: Partial<Sheet> = LOSS) => quiet(start(1), DAYS + 1, o);
   it('is asked by a man of the country who leaves without a cup, once the final is over', () => {
     const s = asked(), t = asking(s)!; expect(champion(s)).not.toBe(0); expect(t).toMatchObject({ plot: 'stand', year: 0, day: DAYS + 1 }); expect(man(s, t.name).from).toBe('Britain'); expect(leaving(s, man(s, t.name))).toBe(true); whole(s);
