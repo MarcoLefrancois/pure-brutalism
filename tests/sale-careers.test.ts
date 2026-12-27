@@ -47,6 +47,6 @@ describe('six seasons with a sale every year', () => {
       for (const [name, c] of gone) { const now = crew(n, c).find((p) => p.name === name); if (bye.has(name)) { expect(now, name).toBeUndefined(); expect(ALL.some((k) => crew(n, k).some((p) => p.name === name)), `${name} came back`).toBe(false); gone.delete(name); seen.left++; } else { expect(now, `${name}, year ${y + 1}`).toBeDefined(); expect(ageOf(n, name)!).toBe(ageOf(s, name)! + 1); expect(ageOf(n, name)!).toBeLessThanOrEqual(LAST[now!.role]); } }
       s = n;
     }
-  }, 60000);
+  });
   it('have shown everything that can happen to him', () => { expect(seen.sold).toBeGreaterThan(130); expect(seen.left).toBeGreaterThan(10); expect(seen.steel).toBeGreaterThan(0); expect(seen.second).toBeGreaterThan(0); expect(seen.legends + seen.wins).toBeGreaterThan(0); });
 });

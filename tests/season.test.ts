@@ -86,12 +86,12 @@ describe('the local men', () => {
 });
 
 describe('a whole season', () => {
-  it('plays itself to the final, and tells the same story from the same seed', { timeout: 60_000 }, () => {
+  it('plays itself to the final, and tells the same story from the same seed', () => {
     const run = (stop: boolean) => { let s = start(77); while (!over(s)) { const again = stop ? revive(JSON.stringify(s))! : s; expect(again).toBeDefined(); s = again; const l = simulate(bout(s, 0)); if (mine(s)) enter(s, l, false); if (isFinal(s)) close(s, ...(mine(s) ? [] : [l])); else { if (stop) s = revive(JSON.stringify(s))!; close(s, simulate(bout(s, 1)), simulate(bout(s, 2))); } } return s; };
     const a = run(false), b = run(true); expect(JSON.stringify(b.results)).toBe(JSON.stringify(a.results)); expect(a.results).toHaveLength(31); expect(table(a).every((r) => r.played === 10)).toBe(true);
     expect(a.results[30].clubs.slice().sort()).toEqual(table(a).slice(0, 2).map((r) => r.club).sort());
   });
-  it('writes a sheet that agrees with the match', { timeout: 60_000 }, () => {
+  it('writes a sheet that agrees with the match', () => {
     const s = start(4), b = bout(s, 0), m = kickOff(b), l = sheet(), own = [0, 0], hurt: string[] = [];
     while (m.phase !== 'over') { play(m); follow(l, m); for (const e of m.events) { if (e.type === 'goal' && m.players[e.by]?.team === e.team) own[e.team]++; if (e.type === 'injury') hurt.push(m.players[e.victim].name!); } }
     expect(l.score).toEqual(m.score); expect(l.goals).toEqual(m.goals); expect([0, 1].map((t) => l.scorers.filter((q) => q.team === t).reduce((n, q) => n + q.goals, 0))).toEqual(own); expect(l.hurt.map((h) => h.man.name)).toEqual(hurt);

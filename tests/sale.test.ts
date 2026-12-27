@@ -67,7 +67,7 @@ describe('a man I sold', () => {
       const again = mine(s) && today(s)[0].includes(to); if (again && s.day > WINDOW[1]) { const squad = side(s, to); if ([...squad.members, ...squad.bench!].some((m) => m.name === p.name)) met++; } expect(load(s)).toEqual(s); day(s); if (asking(s)) answer(s, 'no');
     }
     expect(met).toBeGreaterThan(0); const played = s.results.filter((r) => { const at = r.clubs.indexOf(to); return at >= 0 && n in r.spent[at as 0 | 1]; }).length; expect(played).toBeGreaterThan(0); expect(deeds(s)[p.name!][0]).toBe(before + played); expect(load(s)).toEqual(s);
-  }, 60000);
+  });
   it('is always met again: every other club is, after the window', () => { for (const me of ALL) expect([5, 6, 7, 8, 9].map((d) => fixtures(d, me)[0].find((c) => c !== me)).sort()).toEqual(ALL.filter((c) => c !== me)); });
   it('is never the one a club lets go', () => { const s = open(), p = can(s)[0]; sell(s, p.number); const { to, out } = last(s); s.men[to][shirt(out)] = { energy: 5, miss: 2, grave: true }; expect(spare(s, to)).not.toBe(shirt(out)); });
   it('knows nobody there, and leaves a boy who knows nobody here', () => { const s = open(), p = can(s).find((q) => crew(s, 0).slice(0, 9).includes(q)) ?? can(s)[0], was = chemistry(s, 0, crew(s, 0).slice(0, 9).map((q) => q.number)), i = crew(s, 0).indexOf(crew(s, 0).find((q) => q.number === p.number)!); sell(s, p.number); if (i < 9) expect(chemistry(s, 0, crew(s, 0).slice(0, 9).map((q) => q.number))).toBeLessThan(was); });
@@ -77,7 +77,7 @@ describe('a man I sold', () => {
       const n = next(s, 5); expect(sound(n)).toBe(true); expect(honest(n)).toBe(true); expect(load(n)).toEqual(n); expect(new Set(names(n)).size).toBe(72); for (const k of ALL) expect(crew(n, k)).toHaveLength(12); expect(crew(n, c).some((q) => q.name === boy)).toBe(true); expect(ageOf(n, boy)).toBe(ageOf(s, boy)! + 1);
       const him = crew(n, b.to).find((q) => q.name === p.name); expect(him, p.name).toBeDefined(); if (rich) expect(him!.implant).toBeDefined(); expect(n.buys.find((q) => q.deal === 'sale')).toMatchObject({ day: BEFORE, to: b.to });
     }
-  }, 60000);
+  });
 });
 
 describe('a sale on file', () => {
