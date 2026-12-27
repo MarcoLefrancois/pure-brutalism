@@ -9,7 +9,7 @@ import { ramp } from './look';
 export interface Made { parts: Record<string, THREE.BufferGeometry> }
 const base = import.meta.env.BASE_URL, made = new Map<string, Promise<Made>>();
 export function bring(name: string): Promise<Made> {
-  let p = made.get(name); if (!p) made.set(name, (p = read(name))); return p;
+  let p = made.get(name); if (!p) { made.set(name, (p = read(name))); /* A failed read is not kept: the next man who needs it asks again. */ p.catch(() => made.delete(name)); } return p;
 }
 async function read(name: string): Promise<Made> {
   const b = await fetch(`${base}props/${name}.bin`).then((r) => { if (!r.ok || !r.body) throw new Error(`${name}: ${r.status}`); return new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(); });
