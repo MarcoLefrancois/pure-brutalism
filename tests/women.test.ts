@@ -2,11 +2,13 @@ import { parseSync } from 'rolldown/experimental';
 import { describe, expect, it } from 'vitest';
 import { ARCHETYPE, CLUBS } from '../src/core/squads';
 import { fitted } from '../src/core/squads';
-import { ALL } from '../src/core/season';
+import { ALL, start } from '../src/core/season';
+import { STAGES, trap } from '../src/core/underworld';
 import { NEW, SON, boys } from '../src/core/relief';
 import { about, isWoman } from '../src/core/women';
 import { bareOf, read } from '../src/game/card';
 import { faceOf } from '../src/game/bank';
+import { marks, outcome, sent } from '../src/game/deals';
 import { slots } from '../src/game/roster';
 import { charge, ending, page } from '../src/game/stories';
 import { why } from '../src/game/tale';
@@ -48,6 +50,14 @@ describe('the stories', () => {
   });
   it('and so does the league', () => { for (const kind of ['raid', 'scandal'] as const) for (const took of ['Core', undefined]) { const c = (name: string) => WORDS(charge({ kind, name, took, odds: 80 } as Parameters<typeof charge>[0], { cost: 1, have: 2, points: 3 })); expect(c(HER)).not.toMatch(HIM); expect(c(MAN)).toMatch(HIM); expect(c(MAN)).not.toMatch(/\b(she|her)\b/i); } });
   it('and a rival who left a mark', () => { const r = (name: string) => why({ man: { name }, mark: 'marked', over: { name: MAN } } as unknown as Parameters<typeof why>[0]); expect(r(HER)).toBe('Left her mark on Mercer, for good.'); expect(r(MAN)).toBe('Left his mark on Mercer, for good.'); });
+});
+
+describe('two people in one sentence', () => {
+  it('the hunted has the word, never the hunter', () => {
+    const s = start(3); s.under = { scrutiny: 20, worn: [] }; const m = marks(s, 'bounty')[0], risk = (name: string) => outcome(s, 'bounty', { ...m, man: { ...m.man, name } }).risk; expect(isWoman(sent(s)?.name)).toBe(false);
+    expect(risk(HER)).toContain(`${sent(s)!.name} hunts her all match`); expect(risk(MAN)).toContain(`${sent(s)!.name} hunts him all match`);
+  });
+  it('and the press asks about the right one', () => { const ask = (stim: string) => { const s = start(3); s.under = { scrutiny: STAGES.press, worn: [], stim }; return trap(s)!.ask; }; expect(ask(HER)).toContain('What did you give her?'); expect(ask(MAN)).toContain('What did you give him?'); });
 });
 
 describe('the card', () => {
