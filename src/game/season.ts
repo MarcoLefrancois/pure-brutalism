@@ -55,11 +55,11 @@ export interface Asks { tick(): void; press(): void; /** The cards of these men,
 /** What the scout says of a boy, from the least to the most. He is not always right. */
 const SCOUT = ['A pair of hands, no more.', 'He will hold his place.', 'There is a player in there.', 'They already talk about him.'];
 
-/** Everything between two matches of a season: the table, the nine, and what the day left behind. */
 /** What a club did with its money today, a man of mine included. */
 const spentBy = (s: Season, c: Club): Entry[] => s.buys.filter((b) => b.day === s.day && (b.deal === 'sale' ? b.to === c : b.club === c)), costs = (b: Entry): number => (b.deal === 'sale' ? b.paid : PRICE[b.deal]);
 const soldTo = (s: Season, c: Club): Sale[] => s.buys.filter((b): b is Sale => b.deal === 'sale' && b.to === c && b.day >= 0);
 
+/** Everything between two matches of a season: the table, the nine, and what the day left behind. */
 export class Table {
   private s!: Season; private view: View = 'table'; private since = 0; private picked = -1; /** The last man the arrows went over, by number. */ private seen = 0; /** On the market: the man from outside I am looking at, by number. */ private wanted = 0; /** The market, and not my men. */ private stall = false; /** On the market: my own men, and not theirs. */ private selling = false; /** The button pressed once, that wants a second press. */ private sure = ''; private busy = false; private readonly stick = new Stick(); /** The man chosen is trading places: the next one pressed takes his, or gives him his own. */ private swapping = false; /** Where HONOURS was opened from, or where the locker room leads back to. */ private came: View = 'table'; /** Draws the man looked at again. */ private regard = (): void => {};
   /** CHOOSE YOUR CLUB: the one looked at, and what BACK goes back to. */ private chosen: Club = 0; private before?: View; /** The season that has just ended, while its winter is shown. */ private past?: Season; /** The boy I am about to take, by number. */ private taken = 0; /** Of the two implants a man leaves, the second is on the pedestal. */ private second = false;
