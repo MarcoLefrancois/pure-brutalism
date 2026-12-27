@@ -16,7 +16,7 @@ import { LINE, START, roll, type Gauges } from './story';
 export const PRICE = { heal: 300, fit: 600, second: 1200, sign: 900, transfer: 1500 } as const;
 export type Deal = keyof typeof PRICE;
 /** `day`: the match it was bought before, or -1 in a season already over. `out`: the man who left to make room. */
-export interface Buy { day: number; club: Club; deal: Deal; number: number; out?: number }
+export interface Buy { day: number; club: Club; deal: Deal; number: number; out?: number; /** The season I signed him in, once it is over. Missing from the files written before it was kept. */ year?: number }
 /** A man of mine, sold. `out`: who left, by his number here. `number`: the boy who took the place, with `top` in him, from 0 to 3. `to`: who bought him, and `gone`: the man of theirs who made room. `kit`: what he wore, and still wears over there. */
 export interface Sale { day: number; club: Club; deal: 'sale'; number: number; out: number; to: Club; gone: number; paid: number; top: number; kit?: ('fit' | 'second')[] }
 /** Everything on the ledger, in the order it was done. */
@@ -79,11 +79,14 @@ export function crew(s: Season, c: Club): Member[] {
   return l;
 }
 
+/** The season I signed this man in. Nothing for a man of the house, nor for one whose file does not say. */
+export const signedIn = (s: Season, number: number): number | undefined => { const b = s.buys.find((q): q is Buy => q.club === ours(s) && (q.deal === 'sign' || q.deal === 'transfer') && q.number === number); return b && (b.day > BEFORE ? s.year ?? 0 : b.year); };
+
 /** What is left of all the buying when a season ends, as if bought in one morning. My men stay, and so does every implant still worn. The free agents the others signed leave them, and a man I bought and let go is back where he came from. */
 export function stay(s: Season): Entry[] {
   // The boys who came up for the men I sold are of the house by now.
   const me = ours(s), base = { ...s, relief: raised(s) }, old = roster(base, me), l: Entry[] = [];
-  crew(s, me).forEach((p, i) => { const out = old[i].number; if (p.number === out) return; l.push({ day: BEFORE, club: me, deal: FREE.every((q) => q.number !== p.number) ? 'transfer' : 'sign', number: p.number, out }); });
+  crew(s, me).forEach((p, i) => { const out = old[i].number; if (p.number === out) return; const year = signedIn(s, p.number); l.push({ day: BEFORE, club: me, deal: FREE.every((q) => q.number !== p.number) ? 'transfer' : 'sign', number: p.number, out, ...(year !== undefined && { year }) }); });
   // Whoever I sold is at home where he went, over the man who was there before him.
   for (const b of sales(s)) { const i = crew(s, b.to).findIndex((p) => p.number === shirt(b.out)); if (i >= 0) l.push({ ...b, day: BEFORE, gone: roster(base, b.to)[i].number }); }
   const after = { ...base, buys: l };
@@ -199,6 +202,7 @@ export function honest(s: Season): boolean {
   const over = (c: Club, number: number, g?: Gear): boolean => { const k = `${c}/${number}`; if (twice.has(k)) return false; twice.add(k); if (g && direct(s, g)) return !handed(s, c, number) || !fit.has(k); return fit.has(k) ? fit.get(k) === BEFORE : !!gearOf(s, c, number) || /* Sold since, he took it with him. */ sales(s).some((b) => b.club === c && b.out === number && b.day > BEFORE && !!gearOf(s, b.to, shirt(number))) || known(c, ours(s)).some((p) => p.number === number && stripped(s, c, p.name)); };
   return s.buys.every((b) => {
     if (!b || !Number.isInteger(b.day) || b.day < day || b.day > s.day || !ALL.includes(b.club) || (b.deal !== 'sale' && !Object.hasOwn(PRICE, b.deal))) return false; day = b.day; const l = twelve[b.club], k = `${b.club}/${b.number}`;
+    if (b.deal !== 'sale' && b.year !== undefined && !(b.day === BEFORE && b.club === ours(s) && (b.deal === 'sign' || b.deal === 'transfer') && Number.isInteger(b.year) && b.year >= 0 && b.year < (s.year ?? 0))) return false;
     if (b.deal === 'sale') return traded(s, b, twelve, fit, twice, came);
     if (b.deal === 'transfer') { /* Too old for his first club, he may still be here for a last stand: over there the boy has the place already. */ const w = WANTED[b.number - 21], i = l.indexOf(b.out!), there = w ? twelve[b.number - 20] : [], j = w ? Math.max(there.indexOf(w.was), there.indexOf(w.boy.number)) : -1; if (b.club !== ours(s) || b.number - 20 === b.club || ![BEFORE, ...WINDOW].includes(b.day) || i < 1 || j < 0) return false; l[i] = b.number; twelve[b.number - 20][j] = b.number; fit.set(k, b.day); return true; }
     if (b.deal !== 'sign') { if (!l.includes(b.number) || b.out !== undefined || (b.deal === 'fit' && fit.has(k))) return false; if (b.deal === 'fit') fit.set(k, b.day); return b.deal !== 'second' || over(b.club, b.number); }

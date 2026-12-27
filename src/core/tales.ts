@@ -1,6 +1,6 @@
 import { DAYS, champion, isFinal, mine, ours, over, propose, allowed, states, table, type Club, type Season } from './season';
 import { CLUBS, STRONG, local, type Attributes, type Member } from './squads';
-import { crew, known } from './purse';
+import { crew, known, signedIn } from './purse';
 import { AGES, ageOf, deeds } from './years';
 import { boyOf, isBoy, leaving } from './relief';
 import { gearOf, heirs } from './gear';
@@ -64,7 +64,7 @@ const crowns = (s: Season): number[] => [...(s.cups ?? []), ...(over(s) && champ
 
 /** An old man of the country leaves, and never won anything with me. */
 function stand(s: Season): Tale | undefined {
-  const me = ours(s), did = deeds(s), life = (p: Member) => (s.past?.[p.name!]?.[0] ?? 0) + (did[p.name!]?.[0] ?? 0), came = (p: Member) => s.relief?.find((r) => boyOf(r.club, r.number)?.name === p.name)?.year ?? 0;
+  const me = ours(s), did = deeds(s), life = (p: Member) => (s.past?.[p.name!]?.[0] ?? 0) + (did[p.name!]?.[0] ?? 0), came = (p: Member) => s.relief?.find((r) => boyOf(r.club, r.number)?.name === p.name)?.year ?? signedIn(s, p.number) ?? 0;
   const p = crew(s, me).filter((q) => leaving(s, q) && !endOf(s, q.name) && !sold(s, q.name) && local(q, CLUBS[me]) && !q.papers && !s.tales?.some((t) => t.plot === 'stand' && t.name === q.name) && !crowns(s).some((y) => y >= came(q))).sort((a, b) => life(b) - life(a))[0];
   return p && { plot: 'stand', year: now(s), day: s.day, name: p.name! };
 }

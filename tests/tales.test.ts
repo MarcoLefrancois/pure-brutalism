@@ -28,6 +28,11 @@ describe('the last stand', () => {
     for (let y = 0; !asking(s) && y < 15; y++) { if (y) s = next(s, 100 + y); while (!over(s)) { s.purse[0] = 9999; const m = bought ? undefined : market(s).find((q) => q.man.name === 'Lockhart'); if (m) bought = buy(s, 0, 'transfer', m.man.number, crew(s, 0).slice(1).find((p) => !p.star)!.number); if (mine(s)) lose(); else close(s, score()); } s.tales = s.tales?.filter((t) => t.name === 'Lockhart'); if (!s.tales?.length) delete s.tales; }
     expect(asking(s)).toMatchObject({ plot: 'stand', name: 'Lockhart' }); answer(s, 'yes'); const n = next(s, 200); expect(man(n, 'Lockhart')).toBeDefined(); expect(revive(JSON.stringify(n))?.seed).toBe(200);
   });
+  it('is asked by a man I bought after my cup, and not by one who was there to win it', () => {
+    const career = (won: number) => { let s = start(5), bought = false; for (let y = 0; y < 12; y++) { if (y) s = settle(next(s, 100 + y)); while (!over(s)) { s.purse[0] = 9999; const m = bought || !y ? undefined : market(s).find((q) => q.man.name === 'Lockhart'); if (m) bought = buy(s, 0, 'transfer', m.man.number, crew(s, 0).slice(1).find((p) => !p.star)!.number); day(s, y === won ? {} : LOSS); } if (s.tales) { s.tales = s.tales.filter((t) => t.name === 'Lockhart' && t.plot === 'stand'); if (!s.tales.length) delete s.tales; } if (asking(s)) break; } expect(bought).toBe(true); expect(s.cups).toEqual([won]); whole(s); return s; };
+    const s = career(0); expect(asking(s)).toMatchObject({ plot: 'stand', name: 'Lockhart' }); expect(asking(career(3))).toBeUndefined();
+    const b = s.buys.find((q) => q.deal === 'transfer')! as { year?: number }; expect(b.year).toBe(1); b.year = 99; expect(revive(JSON.stringify(s))).toBeUndefined(); delete b.year; whole(s);
+  });
   const asked = (o: Partial<Sheet> = LOSS) => quiet(start(1), DAYS + 1, o);
   it('is asked by a man of the country who leaves without a cup, once the final is over', () => {
     const s = asked(), t = asking(s)!; expect(champion(s)).not.toBe(0); expect(t).toMatchObject({ plot: 'stand', year: 0, day: DAYS + 1 }); expect(man(s, t.name).from).toBe('Britain'); expect(leaving(s, man(s, t.name))).toBe(true); whole(s);
