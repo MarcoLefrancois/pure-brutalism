@@ -43,13 +43,13 @@ export class Sound {
   metal = 1;
 
   private club: Club = 'BOILERMEN'; private readonly rooms = new Map<string, AudioBuffer>(); private bed!: GainNode; private under!: BiquadFilterNode;
-  /** The match moves to the hall of this club: its echo, its horn, what it hums. */
   /** The rain of the Neon Circuit Arena, the hum of The Chrome Spire, the furnace of The Smelter Pit, the lamps of The Scrapyard Bowl: they never stop, and each is let in at home only. */
   private shower(of: Club, d: Float32Array): void {
     const c = this.ctx!, b = c.createBuffer(1, d.length, c.sampleRate), s = c.createBufferSource(); b.copyToChannel(d as Float32Array<ArrayBuffer>, 0); s.buffer = b; s.loop = true;
     const g = c.createGain(); g.gain.value = this.club === of ? AIRS[of]! : 0; this.airs.set(of, g); s.connect(g).connect(this.stand); s.start();
   }
   private readonly airs = new Map<Club, GainNode>();
+  /** The match moves to the hall of this club: its echo, its horn, what it hums. */
   place(club: Club): void {
     if (club === this.club) return; this.club = club; if (!this.ctx) return; this.settle(); const b = this.loops.foundry && club === 'TARRAGONA' ? undefined : BEDS[club], t = this.ctx.currentTime;
     if (b) { this.under.type = b[0]; this.under.frequency.value = b[1]; this.under.Q.value = b[2]; } this.bed.gain.setTargetAtTime(b?.[3] ?? 0, t, 0.4); this.loops.foundry?.gain.setTargetAtTime(club === 'TARRAGONA' ? LEVELS.foundry : 0, t, 0.4); for (const [of, g] of this.airs) g.gain.setTargetAtTime(club === of ? AIRS[of]! : 0, t, 0.4);
@@ -111,8 +111,8 @@ export class Sound {
     if (foundry) { const here = this.club === 'TARRAGONA'; turn('foundry', foundry, here ? LEVELS.foundry : 0, this.stand); if (here) this.bed.gain.setTargetAtTime(0, c.currentTime, 0.4); }
     if (ball) { this.rolling?.disconnect(); turn('ball', ball, 0, this.master); this.rolling = this.loops.ball; }
   }
-  /** The shock takes the whole foreground: the stand loses its top end, then it all comes back at once. */
   private rolling?: GainNode;
+  /** The shock takes the whole foreground: the stand loses its top end, then it all comes back at once. */
   hush(on: boolean): void {
     if (!this.ctx) return; const f = this.stand.frequency, t = this.ctx.currentTime; f.cancelScheduledValues(t); f.setValueAtTime(f.value, t); f.exponentialRampToValueAtTime(on ? 170 : 18000, t + (on ? 0.05 : 0.45));
     if (on) this.hit('deep', 0.4, { at: 0.1, wet: 0.2 });
@@ -257,23 +257,23 @@ export class Sound {
   trip(near: number, clean: boolean): void { if (!this.ctx || near < 0.08) return; this.hit('legs', 0.5 * near, { rate: clean ? 0.96 : 1.04, wet: 0.05 }); this.cheer(0.1 * near, 0.5); }
   /** The throw: a cable let go, and a body cutting the air. */
   hurl(near: number): void { if (!this.ctx || near < 0.08) return; this.hit('sling', 0.66 * near); this.cheer(0.13 * near, 0.7); }
-  /** Broken Link: a chain parts, and the air goes out of the stand. */
   /** Through a shutter as it closes: the sling, short and high. */
   dash(near: number): void { if (near >= 0.08) this.hit('sling', 0.5 * near, { rate: 1.45, take: 0 }); }
+  /** Broken Link: a chain parts, and the air goes out of the stand. */
   snapped(near: number): void {
     if (!this.ctx || near < 0.08) return; const out = this.stone(760, 0.6 * this.weight, 0.5);
     this.thud(2000, 1.1 * near, 0.03, out); for (const [i, at] of [0.05, 0.11, 0.2].entries()) this.voice('triangle', 250 - i * 45, 120, 0.4 * near, 0.08, out, 0.002, at);
     this.voice('sine', 120, 52, 0.6 * near, 0.6, out, 0.02, 0.08); this.thud(330, 0.6 * near, 0.9, out, 0.1);
   }
-  /** The pack wakes: the drums of the terrace, and the whole stand on the last stroke. */
   /** A full house before the whistle. */
   packed(): void { if (!this.ctx) return; this.hit('roar', 0.45, { crowd: true, wet: 0.4 }); this.cheer(0.2, 3); }
+  /** The pack wakes: the drums of the terrace, and the whole stand on the last stroke. */
   rally(): void { if (!this.ctx) return; this.hit('drums', 1.1, { wet: 0.4 }); this.cheer(0.14, 2.4); }
-  /** Heavy Impact: something big gives way a moment after the hit. */
   /** Nothing to Lose, made of sounds already here: the gate of the goal thrown open, boots, and the stand that gets up. */
   gamble(): void { if (!this.ctx) return; if (this.lend('gamble', 1)) { this.cheer(0.16, 3); return; } this.hit('plate', 0.6, { rate: 0.8, wet: 0.35 }); this.hit('quake', 0.3, { at: 0.1, wet: 0.35 }); this.hit('drums', 0.7, { at: 0.2, rate: 1.2, wet: 0.4 }); this.cheer(0.16, 3); }
   /** Meltdown, made of sounds already here: the weight of a press, steam let go, and the drums behind. */
   meltdown(): void { if (!this.ctx) return; if (this.lend('meltdown', 1)) { this.cheer(0.1, 2); return; } this.hit('sink', 0.7, { rate: 0.8, wet: 0.35 }); this.hiss(500, 0.5, 0.5, 0.7, 0.1); this.hit('drums', 0.8, { at: 0.15, wet: 0.4 }); this.cheer(0.1, 2); }
+  /** Heavy Impact: something big gives way a moment after the hit. */
   press(near: number): void { if (near >= 0.08) this.hit('sink', 0.24 * near, { at: 0.05, wet: 0.25 }); }
   /** The boots of a club that walks in. Apart from Heavy Impact, so that one can be kept without the other. */
   march(): void { this.hit('quake', 0.18, { at: 0.05, wet: 0.35 }); }
@@ -311,7 +311,6 @@ export class Sound {
   }
   /** Steel ball into armour. */
   body(hard: number, near: number): void { if (near > 0.1) this.hit('chest', (0.2 + 0.36 * hard) * near, { rate: 1.12 - 0.14 * hard, dull: 1100 + 5000 * hard }); }
-  /** The frame of the goal: stone thud under a long steel note. */
   /** Mercer's valve gives: the pressure leaves in two breaths, a sharp one and a low one under it. */
   steam(): void { if (!this.ctx) return; this.hiss(3400, 0.5, 0.5, 1.1, 0.25); this.hiss(900, 0.6, 0.3, 0.7, 0.2); this.cheer(0.16, 1.2); }
   /** Reid's chain, one haul of it: heavy links that go over each other. `hard`: 0 to 1, and the last one is the anchor's own. */
@@ -332,6 +331,7 @@ export class Sound {
   }
   /** Miller brushes a shoulder off: a glove over a plate. */
   brush(): void { if (!this.ctx) return; this.hiss(2600, 0.6, 0.3, 0.16, 0.15); this.thud(900, 0.35, 0.05, this.stone(1800, 0.5 * this.weight, 0.2)); }
+  /** The frame of the goal: stone thud under a long steel note. */
   post(hard: number): void { if (!this.ctx) return; this.hit('post', 0.5 + 0.5 * hard, { rate: 1.03 - 0.06 * hard, wet: 0.2 }); this.cheer(0.16, 0.6); }
   /** The ball coming down on the floor. */
   bounce(hard: number, near: number): void { if (near > 0.1) this.hit('bounce', (0.16 + 0.5 * hard) * near, { rate: 1.1 - 0.12 * hard, dull: 900 + 8000 * hard, wet: 0.2 }); }
@@ -362,8 +362,8 @@ export class Sound {
   }
   wall(speed: number, near = 1, lift = 1): void { if (speed <= 5) return; const k = Math.min(1, speed / 34); this.hit('wall', (0.08 + 0.5 * k * k) * (0.35 + 0.65 * near), { rate: lift * (1.12 - 0.14 * k) * (0.97 + Math.random() * 0.06), dull: 900 + 4000 * k, wet: 0.16 }); }
   shot(speed = USUAL.shot): void { const f = forceOf('shot', speed); this.hit('launch', 0.62 * f.level, { rate: f.rate * (0.98 + Math.random() * 0.04), wet: 0.14 }); }
-  /** The breath of the last shot or lob stops dead: the ball is in somebody's hands. */
   private flying: GainNode[] = [];
+  /** The breath of the last shot or lob stops dead: the ball is in somebody's hands. */
   stopped(): void { if (!this.ctx) return; const t = this.ctx.currentTime; for (const g of this.flying) { g.gain.cancelScheduledValues(t); g.gain.setTargetAtTime(0, t, 0.012); } this.flying = []; }
   /** A lob: a pass whose breath climbs with the ball. */
   lob(role: Role, near: number, speed = USUAL.lob): void { const f = forceOf('lob', speed); this.hit('loft', 0.17 * f.level * (0.45 + 0.55 * near), { rate: throwOf(role).rate * f.rate, wet: 0.08 }); }

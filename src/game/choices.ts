@@ -85,7 +85,6 @@ export const spared = (l: Leaver[], w: Ware): Leaver => [...l].sort((a, b) => Nu
 
 /** What the exchange would do, before a credit is spent. Pairs are now, then after. */
 export interface Bargain { overall: [number, number]; /** Not known when the exchange breaks a rule of the league. */ chem?: [number, number]; /** What the two of them ask a match. None in a single match. */ wage?: [number, number]; /** Local men among the twelve after it. */ locals: number; left: number; /** His eight numbers, and how far they are from those of the man who leaves. */ stats: Gap[] }
-/** The eight numbers of a man next to those of another, the two of his trade first. */
 /** What a year changed in him. */
 export const moves = (p: Member, was: Member): [string, number, number][] => (Object.keys(p.attr) as (keyof Attributes)[]).filter((k) => p.attr[k] !== was.attr[k]).map((k) => [k, was.attr[k], p.attr[k]]);
 /** The men I have sold, over one winter: who they play for, what the year changed, and who stops there. */

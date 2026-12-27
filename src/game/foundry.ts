@@ -251,7 +251,6 @@ const CASTS = {
     for (let i = 0; i < 5; i++) { const at = 0.07 + i * 0.05 + rnd() * 0.02, k = 0.7 ** i; ring(d, at, steel(190 + rnd() * 120, 0.035), 0.5 * k); grit(d, at, 250, 1700, 0.007, 0.5 * k); }
     return push(d, 2);
   },
-  /** Legs taken: the knock only, he falls after. */
   /** Legs swept: a leg goes round, it knocks, and the man comes down on his back. No plate, nothing that rings (Marco, 2026-12-25). */
   legs: () => { const d = blank(0.85); drag(d, 0, 0.2, 260, 620, 1.6, 0.9, (u) => Math.sin(Math.PI * u ** 1.5) ** 2); thump(d, 0.15, 210, 95, 0.02, 0.035, 1.1); grit(d, 0.15, 250, 1600, 0.008, 0.6); thump(d, 0.46, 120, 44, 0.035, 0.08, 1.6); grit(d, 0.46, 80, 700, 0.03, 0.9); return push(d, 1.5); },
   /** A sliding tackle: down, then along the ground, and it stops. Short: nothing here may roll. */
