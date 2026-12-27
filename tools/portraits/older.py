@@ -41,7 +41,11 @@ def aged(im,body,scar):
     if beard:
         rng=np.random.default_rng(3); b=np.zeros((h,w),np.float32); cv2.fillPoly(b,[np.array([(100,500),(165,545),(215,540),(262,528),(293,536),(325,528),(378,540),(425,545),(498,500),(478,585),(385,655),(200,655),(108,585)],np.int32)],1); b=cv2.GaussianBlur(b,(0,0),9); lip=np.zeros((h,w),np.float32); cv2.ellipse(lip,(293,585),(94,30),0,0,360,1,-1); b*=(1-cv2.GaussianBlur(lip,(0,0),6))*skin
         n=lambda: (lambda q:q/q.std())(cv2.GaussianBlur(rng.normal(0,1,(h,w)).astype(np.float32),(0,0),1.5))
-        for a,c in ((b*.36,.38),(b*np.clip(n()-.2,0,1)*.3,.2)): f=f*(1-a[...,None])+base*c*a[...,None]
+        # the beard is that of his brows: what is there in place of dark hair says that he is blond
+        z=np.zeros((h,w),np.uint8)
+        for q in ([(110,285),(150,262),(245,295),(245,318),(140,292)],[(328,295),(440,258),(480,285),(440,290),(330,318)]): cv2.fillPoly(z,[np.array(q,np.int32)],1)
+        blond=(z*(f.mean(2)<base.mean()*.5)).sum()/z.sum()<.12; tint=np.array([.55,.78,.92],np.float32) if blond else np.ones(3,np.float32)
+        for a,c in ((b*.36,.72 if blond else .38),(b*np.clip(n()-.2,0,1)*.3,.5 if blond else .2)): f=f*(1-a[...,None])+base*tint*c*a[...,None]
         a=b*np.clip(n()-1.2,0,1)*.42; f=f*(1-a[...,None])+(base*.45+np.array([85,88,92],np.float32))*a[...,None]
     # grey hairs in the brows
     rng=np.random.default_rng(5); lum=f.mean(2); br=np.zeros((h,w),np.uint8)
