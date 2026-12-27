@@ -20,8 +20,10 @@ export interface Drill { name: string; tasks: readonly Task[] }
 
 const KEEPER: Spot = [9, 28, 0];
 const pair: readonly Spot[] = [[4, 2, 0], [7, 8, -6], [8, 8, 6], KEEPER];
+/** From one side to the other in straight lines, once every 284 ticks: a sine is not the same number in every browser. */
+export const weave = (tick: number): number => { const k = (tick / 71) % 4; return k < 1 ? k : k < 3 ? 2 - k : k - 4; };
 /** He walks to my goal, weaving a little, and never lets go of the ball. */
-const stroll = (m: Match, id: number): Input => (m.ball.owner === id ? { ...NO_INPUT, x: -0.5, y: Math.sin(m.tick / 45) * 0.3 } : NO_INPUT);
+const stroll = (m: Match, id: number): Input => (m.ball.owner === id ? { ...NO_INPUT, x: -0.5, y: weave(m.tick) * 0.3 } : NO_INPUT);
 const walker: readonly Spot[] = [[2, -7, 2], [15, 9, 0]];
 const lit: readonly Spot[] = [[7, 9, -4], KEEPER];
 /** One on each side of their goal, clear of the pylons. */
