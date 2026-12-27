@@ -17,7 +17,8 @@ export class Controls {
   /** Two thumbs on a phone, the third way to play. */
   touch?: Touch;
   private held: 'keys' | 'pad' = 'keys'; private index = -1;
-  constructor(onAny: () => void, readonly setup: Setup) {
+  /** `onAny`: a key, a button of the mouse or one of the gamepad was just pressed. */
+  constructor(private readonly onAny: () => void, readonly setup: Setup) {
     addEventListener('keydown', (e) => {
       if (e.target instanceof HTMLInputElement && e.code !== 'KeyT') return;
       if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code) || (this.playing && !e.ctrlKey && !e.metaKey && this.bound(e.code))) e.preventDefault();
@@ -48,6 +49,8 @@ export class Controls {
   bound(code: string): boolean { return Object.values(this.setup.binds.keys).some((l) => l.includes(code)); }
   /** Does this key call for that, now? */
   is(code: string, act: Act): boolean { return this.setup.binds.keys[act].includes(code) && (act === 'pause' || this.typed); }
+  /** Is this key down, whatever it plays? Let go when the window loses the keyboard: the page is never told of the release. */
+  keyed(code: string): boolean { return this.keys.has(code); }
   /** Is that held on the gamepad? */
   holds(act: Act): boolean { const g = this.pad(); return this.setup.binds.pad[act].some((c) => !!g?.buttons[Number(c.slice(1))]?.pressed); }
   /** Leaves a menu: whatever is still held down there does not shoot here. */
@@ -55,9 +58,10 @@ export class Controls {
   /** Once per image, even when no tick is due: a slowed-down match must not lose a tap. */
   poll(): void {
     const g = this.pad(), now = new Set<string>(); g?.buttons.forEach((b, n) => { if (b.pressed) now.add(`B${n}`); });
-    for (const c of now) if (!this.down.has(c)) this.tapped.add(c);
+    let fresh = false; for (const c of now) if (!this.down.has(c)) { this.tapped.add(c); fresh = true; }
     for (const c of this.spent) if (!now.has(c)) this.spent.delete(c);
     this.down = now; if (now.size || Math.hypot(g?.axes[0] ?? 0, g?.axes[1] ?? 0) > 0.5) { this.held = 'pad'; this.touch?.away(); }
+    if (fresh) this.onAny();
   }
   read(): Input {
     this.poll(); const g = this.pad(), { keys, pad } = this.setup.binds, typed = this.typed;

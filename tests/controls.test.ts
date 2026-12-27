@@ -40,5 +40,7 @@ describe('one of the two, or both', () => {
     front = true; expect(c.read().fire).toBe(false); b.pressed = false; expect(c.read().x).toBe(1); b.pressed = true; expect(c.read().fire).toBe(true);
   });
   it('keeps the same gamepad in hand after a look at another window', () => { pads.push(pad(2)); const c = make('auto'); pads[2]!.buttons[3].pressed = true; c.poll(); pads[2]!.buttons[3].pressed = false; front = false; c.poll(); front = true; expect(c.pad()!.index).toBe(2); });
+  it('says that a button of the gamepad was pressed, once, as it does for a key', () => { let n = 0; const c = new Controls(() => { n++; }, { play: 'auto', binds: defaults() }), b = pads[1]!.buttons[0]; press('KeyH'); expect(n).toBe(1); b.pressed = true; c.poll(); c.poll(); c.read(); expect(n).toBe(2); b.pressed = false; c.poll(); expect(n).toBe(2); b.pressed = true; c.poll(); expect(n).toBe(3); });
+  it('lets go of a key when the window loses the keyboard', () => { const c = make('auto'); press('Enter'); expect(c.keyed('Enter')).toBe(true); on.blur.forEach((f) => f({})); expect(c.keyed('Enter')).toBe(false); });
   it('moves with the cross, unless the cross was given something else', () => { const c = make('auto'); pads[1]!.buttons[15].pressed = true; expect(c.read().x).toBe(1); c.setup.binds.pad = rebind(c.setup.binds.pad, 'link', 'B15')!; expect(c.read()).toMatchObject({ x: 0, link: true }); });
 });

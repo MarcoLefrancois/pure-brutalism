@@ -52,7 +52,7 @@ const setup = { play: 'auto' as const, binds: defaults() };
 /** False while two clubs play alone: the first button then leads to the choice of the clubs. */
 let person = false, alone = false; const controls = new Controls(() => { ears.any(); if (alone && !away) void menu(); }, setup);
 const fresh = (): Match => createMatch((Math.random() * 1e9) | 0, [PAIR[0], PAIR[1]], undefined, layoutOf(PAIR[0].short));
-let match = fresh(), /** At the choice of the clubs, or loading them: nothing moves. */ away = true, over = 0, held = false, ok = false; addEventListener('keydown', (e) => { if (e.code === 'Enter') ok = true; }); addEventListener('keyup', (e) => { if (e.code === 'Enter') ok = false; });
+let match = fresh(), /** At the choice of the clubs, or loading them: nothing moves. */ away = true, over = 0, held = false;
 interface Spot { x: number; y: number; z: number } const seen = (): { p: Spot[]; b: Spot } => ({ p: match.players.map((p) => ({ x: p.x, y: p.y, z: p.lift })), b: { x: match.ball.x, y: match.ball.y, z: match.ball.z } });
 let prev = seen(), now = prev; const stride = new Float32Array(40), freed = new Float32Array(40);
 interface Bit { x: number; y: number; z: number; vx: number; vy: number; vz: number; left: number; ink: string; size: number } const bits: Bit[] = []; const tail: { x: number; y: number }[] = [];
@@ -72,7 +72,7 @@ function onEvent(e: GameEvent): void {
 function tick(): void {
   const raw = controls.read(), input = turned(raw), pressed = input.curve && !held; held = input.curve;
   // A remote has one button: close to the goal it shoots, elsewhere it passes.
-  if (ok) { const m = match.players[match.active]; if (m && match.ball.owner === m.id && attackDir(match, 0) * m.x > ARENA.halfX - 13) input.strike = true; else input.fire = true; }
+  if (controls.keyed('Enter')) { const m = match.players[match.active]; if (m && match.ball.owner === m.id && attackDir(match, 0) * m.x > ARENA.halfX - 13) input.strike = true; else input.fire = true; }
   prev = now; const was = match.phase; play(match, person ? input : undefined, pressed); now = seen(); match.events.forEach(onEvent); ears.tick(match, cam, 0);
   if (match.phase === 'kickoff' && was !== 'kickoff') { prev = now; tail.length = 0; }
   match.players.forEach((p, i) => { stride[i] = (stride[i] + Math.hypot(p.vx, p.vy) * TICK / (2 + Math.hypot(p.vx, p.vy) * 0.33)) % 1; freed[i] = Math.max(0, freed[i] - TICK); });
@@ -110,7 +110,7 @@ const put = (id: string, v: string) => { const e = $(id); if (e.textContent !== 
 /** The clubs, then their match. It comes back here at the end, or at any time with Escape. */
 async function menu(): Promise<void> { away = true; ears.menu(); await enter(await choose(ears)); }
 async function enter(c: Chosen): Promise<void> {
-  away = true; put('say', 'LOADING'); $('say').style.color = '#e8e6df'; await Promise.all([dress(c.pair), ears.ready()]); alone = c.alone; person = !alone; match = fresh(); over = 0; held = ok = false; prev = now = seen(); bits.length = tail.length = 0; shake = 0; cam = 0; stride.fill(0); controls.drop();
+  away = true; put('say', 'LOADING'); $('say').style.color = '#e8e6df'; await Promise.all([dress(c.pair), ears.ready()]); alone = c.alone; person = !alone; match = fresh(); over = 0; held = false; prev = now = seen(); bits.length = tail.length = 0; shake = 0; cam = 0; stride.fill(0); controls.drop();
   PAIR.forEach((p, t) => { const e = $(t ? 'b' : 'a'); e.textContent = p.short; e.style.borderColor = INK[t]; }); say(NOTICE[layoutOf(PAIR[0].short)], '#e8e6df', 3); ears.enter(match); away = false;
 }
 addEventListener('keydown', (e) => { if (e.code === 'Escape' && !away) void menu(); });
