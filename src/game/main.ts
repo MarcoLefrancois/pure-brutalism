@@ -221,7 +221,7 @@ const lootView = new LootView(stage.scene, match.players.length);
 const overloads = new Overloads(stage.scene, stage.shutters[0].slab.material as THREE.MeshStandardMaterial, match.players.length); let sparkIn = 0;
 const linkups = new LinkUps(stage.scene), impact = new ImpactCam($('flash'), (on) => sound.hush(on));
 const card = new Card({ tick: () => sound.move(), press: () => sound.click() });
-const changes = new Changes({ cards: (l, at) => card.open(l, at), tick: () => sound.move(), press: () => sound.click(), closed: () => { controls.drop(); if (recall) { recall = false; pause(true); } } });
+const changes = new Changes({ bench: (code) => controls.is(code, 'bench'), cards: (l, at) => card.open(l, at), tick: () => sound.move(), press: () => sound.click(), closed: () => { controls.drop(); if (recall) { recall = false; pause(true); } } });
 
 interface Snap { p: { x: number; y: number; lift: number }[]; b: THREE.Vector3 }
 const snap = (): Snap => ({ p: match.players.map(({ x, y, lift }) => ({ x, y, lift })), b: new THREE.Vector3(match.ball.x, match.ball.z, match.ball.y) });

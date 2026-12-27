@@ -48,7 +48,7 @@ export class Changes {
   /** The last starter looked at (defaults to the most worn player on the floor). */
   private last = 0; private since = 0; private readonly stick = new Stick();
 
-  constructor(private readonly told: { tick(): void; press(): void; closed(): void; cards(list: Shown[], at: number): void }) {
+  constructor(private readonly told: { tick(): void; press(): void; closed(): void; cards(list: Shown[], at: number): void; /** Is it the button of the bench, as chosen in CONTROLS? */ bench(code: string): boolean }) {
     $('change-cards').onclick = () => this.cards();
     $('change-cards').onpointermove = (e) => { if (e.pointerType === 'mouse') this.go(this.items.indexOf($('change-cards'))); };
     $('change-cards').onfocus = () => this.reach($('change-cards'));
@@ -238,7 +238,7 @@ export class Changes {
     else if (a === 'ok' && performance.now() - this.since > 450) this.items[this.at].click();
   }
   key(e: KeyboardEvent): void {
-    if (e.code === 'KeyB') { if (!e.repeat) this.close(); return; }
+    if (this.told.bench(e.code)) { if (!e.repeat) this.close(); return; }
     const a = actionOf(e), here = document.activeElement as HTMLElement | null;
     // Tab also reaches the column that is not being read: what has the focus is what is pressed.
     if (a === 'ok' && here && !this.items.includes(here) && here.matches('#change button')) here.click(); else if (a) this.act(a);
