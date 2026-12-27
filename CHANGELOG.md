@@ -6,6 +6,12 @@ What a player can notice, the newest version first. The game reads this file: WH
 - Five lines at most per version, 110 characters at most per line, so that a version fits on a phone.
 - Versions up to 0.4.5 were numbered afterwards, on 2026-12-23: several publications of the same hours share one.
 
+## 0.6.70 · 2026-12-27 · Last Two Standing
+- On an upright phone or tablet, CAREER opens on the two clubs face to face, then the table, then your alerts.
+- The end of a season shows the two clubs of the final. Only the champions have their light on.
+- Between them, the men it is remembered by, and what the winter brings. WINTER DETAILS tells the rest.
+- When your club is not in the final, the two that are stand on the screen too.
+
 ## 0.6.69 · 2026-12-27 · Same Song, Louder Room
 - No Whistle plays in CAREER, and while you choose the clubs for KICK OFF and WATCH.
 - Its voice opens it once, then it turns without words. MUSIC in SETTINGS turns it down, or off.

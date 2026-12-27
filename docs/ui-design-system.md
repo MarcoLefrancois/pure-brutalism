@@ -50,8 +50,9 @@ The files are named in `src/game/lettering.css`. In the locker room, words stop 
 | Alert | `.alert`, with `.ward` or `.calm` | `season.css` | Amber by default, red for an injury, grey for the rest |
 | Result plate | `.status` with `data-is` | `season.css` | WIN, LOSS, DRAW, NEXT, UPCOMING |
 | Tag | `.mini-tag` with `.hurt`, `.bad`, `.bond`, `.warn` or `.info` | `season.css` | The state of a man, on his card |
-| Club plate | `.club-card`, with `.plate`, `.tube` and `.logo` | `steel.css`, `clubs.css` | Two clubs face to face, or the choice of one |
+| Club plate | `.club-card`, with `.plate`, `.tube` and `.logo` | `steel.css`, `clubs.css` | Two clubs face to face, or the choice of one. `.out` puts its light out: the club beaten in the final |
 | Man of the room | `.mate` | `rooms.css` | The twelve, the men of the market |
+| Honoured man | `honoured`, in a `.medals` | `season.ts` | His face, his name, the reason: the trophies, the end of a season |
 | Portrait | `portrait(man, club)` | `roster.ts` | Never an image by hand: it knows the club, and who has no painting |
 | Man with his Overall, gauge, compared numbers | `rated`, `gauge`, `compared`, `heading` | `parts.ts` | LOCKER ROOM and MARKET |
 
@@ -67,4 +68,4 @@ The terminal is the same room in another light: `data-dark="true"` changes the t
 
 ## Waiting for Marco
 
-Drawn on 2026-12-27 and not judged yet: the red count on LOCKER ROOM, and MESSAGES as a list of alerts.
+Drawn on 2026-12-27 and not judged yet: the red count on LOCKER ROOM, MESSAGES as a list of alerts, the two club plates on an upright phone, and the end of a season between its two finalists.

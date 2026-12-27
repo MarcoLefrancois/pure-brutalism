@@ -194,12 +194,7 @@ export class Table {
       t.append(tr);
     });
     const league = this.plate('LEAGUE TABLE', 'league'); league.append(t); if (docked(s)) league.append(el('p', `The Raid: ${docked(s)} points taken from ${CLUBS[this.me].short}.`, 'docked')); body.append(league);
-    if (last) {
-      const e = epilogue(s), best = (b: typeof e.scorer, what: string, one: string, more: string) => (b ? tint(el('p', `${what}: ${b.man.name}, ${CLUBS[b.club].short}, ${b.count} ${b.count > 1 ? more : one}.`, 'best'), b.club) : el('p', `${what}: nobody.`, 'best'));
-      const end = this.plate('THE SEASON', 'today'); body.append(end); end.append(el('blockquote', e.line), best(e.scorer, 'Top scorer', 'goal', 'goals'), ...awards(s).filter((m) => !m.trophy).map((m) => tint(el('p', `The Chrome Sphere: ${m.name}, ${CLUBS[m.club].short}.`, 'best'), m.club)), best(e.broken, 'Most often on the crane', 'time', 'times'));
-      const on = this.plate(`NEXT, ${yearOf(s) + 1}`, 'today'), geared = crew(s, this.me).filter((p) => !leaving(s, p)).flatMap(worn).length, old = crew(s, this.me).filter((p) => leaving(s, p)).map((p) => p.name); on.append(el('p', `${old.length ? `${old.join(' and ')} ${old.length > 1 ? 'leave' : 'leaves'}. The others` : 'Your twelve'} stay with you, a year older, with ${geared ? many(geared, 'implant', 'implants') : 'no implant yet'} and ${money(s.purse[this.me])} credits.${aided(s).includes(this.me) ? ` The league adds ${money(AID.credits)} for its last two clubs.` : ''}${crew(s, this.me).some((p) => p.implant && leaving(s, p)) ? ' The implant of a man who leaves goes to one of them.' : ''} Everybody comes back rested and healed.${payroll(s, this.me, 1) > payroll(s, this.me) ? ` They ask for more, too: ${money(payroll(s, this.me, 1))} a match instead of ${money(payroll(s, this.me))}.` : ''}`, 'news'), el('p', 'The table, the Crowd Hype and the quarrels start again. The free agents the others signed leave them.', 'small')); end.after(on);
-    }
-    if (last) { $('season-acts').append(this.button('BACK TO THE TITLE', this.on.leave, 'btn-secondary back'), this.dates(), ...(runners(s).length ? [this.button('TROPHIES', () => { this.view = 'gala'; this.draw(); })] : []), this.annals(), this.button('NEW CLUB', () => this.choose('table')), this.button('NEXT SEASON', this.on.again, 'btn-primary go')); return; }
+    if (last) { this.finale(); return; }
     const back = this.button('BACK', this.on.leave, 'btn-secondary back');
     if (mine(s)) {
       const st = states(s, this.me), nine = s.nine ?? propose(s, this.me), all = crew(s, this.me), out = all.filter((p) => st[p.number] === 'light' || st[p.number] === 'grave'), done = all.filter((p) => st[p.number] === 'over'), rest = all.slice(0, 9).filter((p) => !nine.includes(p.number) && !out.includes(p) && !done.includes(p) && st[p.number] !== 'banned'), risen = nine.map((n) => all.find((p) => p.number === n)!.name!).filter((n) => awaited(s, this.me, n));
@@ -218,12 +213,12 @@ export class Table {
         const alerts = el('div', '', 'alerts'), theirs = this.bought(prey && s.under!.bounty, king && bout(s, 0).grudge?.on !== undefined && nine.some((n) => all.find((p) => p.number === n)?.name === king.name) ? king.name : undefined), ill = report.filter(([, l]) => l.length), ward = el('section', '', ill.length ? 'alert ward' : 'alert calm'), list = el('ul', '', 'facts');
         ill.forEach(([k, l]) => { const li = el('li'); li.append(el('span', k), el('b', l.join(', '))); list.append(li); }); if (!ill.length) list.append(el('li', 'Everybody is fit to play.')); ward.append(el('h4', ill.length ? 'INJURY REPORT' : 'FULL SQUAD FIT'), list); alerts.append(theirs, ward); next.append(this.duel(nine), this.air(), alerts, this.faces(nine)); reports = [ward, theirs];
       }
-      body.append(this.corner(this.me, nine, reports[0]), this.corner(foeOf(s), propose(s, foeOf(s)), reports[1]));
+      body.append(this.rival(this.me, nine, reports[0]), this.rival(foeOf(s), propose(s, foeOf(s)), reports[1]));
       const quota = this.quotaPill(locals(s, this.me), QUOTA.twelve, `Local men among your twelve. The league asks for at least ${QUOTA.twelve}.`); $('season-line').append(...this.eyes()); this.end(this.purse(), quota);
       const locker = this.button('LOCKER ROOM', () => { this.leave(); this.stall = false; this.view = 'locker'; this.draw(); }), inboxed = this.button('MESSAGES', () => { this.told = this.told === 'messages' ? '' : 'messages'; this.opened = morning; this.draw('messages'); }); inboxed.dataset.key = 'messages'; inboxed.setAttribute('aria-expanded', String(this.told === 'messages'));
       if (due.length) badge(locker, due.length, due.map((q) => q.head.toLowerCase()).join(', '), worn.length ? 'hurt' : ''); if (unread) badge(inboxed, unread, `${unread} new`);
       $('season-acts').append(back, this.dates(), this.twice('simulate', 'SIMULATE', this.on.simulate), this.button('WATCH', this.on.watch), inboxed, locker, this.button('PLAY', this.on.play, 'btn-primary go'));
-    } else $('season-acts').append(back, this.dates(), this.button('SEE THE RESULT', this.on.simulate), this.button('WATCH THE FINAL', this.on.watch, 'btn-primary go'));
+    } else { body.append(...today(s)[0].map((c, i) => this.rival(c, propose(s, c), undefined, !i))); $('season-acts').append(back, this.dates(), this.button('SEE THE RESULT', this.on.simulate), this.button('WATCH THE FINAL', this.on.watch, 'btn-primary go')); }
   }
 
   private dates(): HTMLElement { return this.button('CALENDAR', () => { this.view = 'calendar'; this.draw(); }); }
@@ -353,10 +348,9 @@ export class Table {
     const plinth = tint(this.plate(String(year), 'sphere'), first.club), ball = el('div', '', 'chrome'), says = el('div', '', 'says'), votes = el('div', '', 'votes'); ball.append(el('b', first.name.toUpperCase()), el('small', String(year)));
     for (const k of Object.keys(PARTS) as (keyof Vote)[]) { const i = el('i', '', 'gauge-bar'); i.style.setProperty('--now', `${(first.vote[k] / VOTE[k]) * 100}%`); votes.append(el('span', PARTS[k]), i, el('strong', String(Math.round(first.vote[k])))); }
     says.append(el('b', first.name.toUpperCase()), el('small', did(first)), votes); plinth.append(portrait(numbered(s, first.club, who(first)), first.club), ball, says);
-    const line = (head: string, q: { name: string; club: Club }, what: string) => { const r = tint(el('div'), q.club), t = el('span'); t.append(el('em', head), el('b', q.name), el('small', what)); r.append(portrait(numbered(s, q.club, who(q)), q.club), t); return r; };
-    const next = this.plate('BEHIND HIM', 'medals'); next.append(...top.slice(1).map((q) => line(`${Math.round(q.total)} against ${Math.round(first.total)}`, q, `${CLUBS[q.club].short}. ${did(q)}`)));
-    const rest = this.plate('THE OTHER TROPHIES', 'medals'); rest.append(...won.filter((m) => m.trophy).map((m) => { const q = l.find((v) => v.name === m.name && v.club === m.club)!; return line(TROPHIES[m.trophy], m, `${CLUBS[m.club].short}. ${m.trophy === 1 ? `${many(q.blows, 'man', 'men')} sent to the crane` : m.trophy === 2 ? `${rate(s, q).toFixed(1)} goals let in each match` : `The best under 24. ${did(q)}`}`); }));
-    const side = el('section', '', 'side'); side.append(next, rest); if (hall.length) { const h = this.plate('INTO THE HALL OF FAME', 'medals'); h.append(...hall.map((g) => line(g.role, g, this.life(g)))); side.append(h); } body.append(plinth, side);
+    const next = this.plate('BEHIND HIM', 'medals'); next.append(...top.slice(1).map((q) => this.honoured(`${Math.round(q.total)} against ${Math.round(first.total)}`, q, `${CLUBS[q.club].short}. ${did(q)}`)));
+    const rest = this.plate('THE OTHER TROPHIES', 'medals'); rest.append(...won.filter((m) => m.trophy).map((m) => { const q = l.find((v) => v.name === m.name && v.club === m.club)!; return this.honoured(TROPHIES[m.trophy], m, `${CLUBS[m.club].short}. ${m.trophy === 1 ? `${many(q.blows, 'man', 'men')} sent to the crane` : m.trophy === 2 ? `${rate(s, q).toFixed(1)} goals let in each match` : `The best under 24. ${did(q)}`}`); }));
+    const side = el('section', '', 'side'); side.append(next, rest); if (hall.length) { const h = this.plate('INTO THE HALL OF FAME', 'medals'); h.append(...hall.map((g) => this.honoured(g.role, g, this.life(g)))); side.append(h); } body.append(plinth, side);
     $('season-acts').append(this.button('GO ON', () => { this.view = 'table'; this.draw(); }, 'btn-primary go'));
   }
   /** A whole career in a line. */
@@ -475,14 +469,40 @@ export class Table {
     }
     return l;
   }
-  /** With the room for it, each club stands behind a man of its own, on the plate of CHOOSE YOUR CLUB (career-home.css). Smaller screens keep `duel` and the alerts, which say the same. */
-  private corner(c: Club, nine: number[], alert?: HTMLElement): HTMLElement {
-    const s = this.s, me = c === this.me, rows = table(s), at = rows.findIndex((r) => r.club === c), r = rows[at], man = poster(s, c, nine), box = tint(el('section', '', `club-card corner ${me ? 'home' : 'foe'}`), c), steel = ['plate', 'tube top', 'tube', 'tube', 'logo'].map((n) => el('i', '', n)), file = el('div', '', 'file'), facts = el('dl');
+  /** A club behind a man of its own, on the plate of CHOOSE YOUR CLUB (career-home.css). A low screen has no room for it: it keeps `duel` and the alerts, which say the same. */
+  private corner(c: Club, o: { left: boolean; man?: Member; facts: [string, string][]; known: string; alert?: HTMLElement; out?: boolean }): HTMLElement {
+    const box = tint(el('section', '', `club-card corner ${o.left ? 'home' : 'foe'}${o.out ? ' out' : ''}`), c), steel = ['plate', 'tube top', 'tube', 'tube', 'logo'].map((n) => el('i', '', n)), file = el('div', '', 'file'), facts = el('dl');
     steel[0].append(el('b')); steel.forEach((e) => e.setAttribute('aria-hidden', 'true'));
-    for (const [k, v] of [['Rank', ['1st', '2nd', '3rd', '4th', '5th', '6th'][at]], ['Points', String(r.points).replace('-', '−')], ['Chem', String(me ? chemistry(s, c, nine) : side(s, c).chemistry)]]) { const d = el('div'); d.append(el('dt', k), el('dd', v)); facts.append(d); }
-    file.append(facts, el('p', CLUBS[c].synergy!, 'known')); if (alert) file.append(alert.cloneNode(true));
-    box.append(...steel, el('b', CLUBS[c].short, 'name'), el('small', restOf(c)), man ? portrait(man, c) : el('span', '', 'face bare'), el('em', man?.name ?? mottoOf(c)), file); return box;
+    for (const [k, v] of o.facts) { const d = el('div'); d.append(el('dt', k), el('dd', v)); facts.append(d); }
+    file.append(facts, el('p', o.known, 'known')); if (o.alert) file.append(o.alert.cloneNode(true));
+    box.append(...steel, el('b', CLUBS[c].short, 'name'), el('small', restOf(c)), o.man ? portrait(o.man, c) : el('span', '', 'face bare'), el('em', o.man?.name ?? mottoOf(c)), file); return box;
   }
+  /** Where a club stands in the table, for its plate. */
+  private standing(c: Club): [string, string][] { const rows = table(this.s), at = rows.findIndex((r) => r.club === c); return [['Rank', ['1st', '2nd', '3rd', '4th', '5th', '6th'][at]], ['Points', String(rows[at].points).replace('-', '−')]]; }
+  /** One of the two who play today. */
+  private rival(c: Club, nine: number[], alert?: HTMLElement, left = c === this.me): HTMLElement {
+    const s = this.s; return this.corner(c, { left, man: poster(s, c, nine), facts: [...this.standing(c), ['Chem', String(c === this.me ? chemistry(s, c, nine) : side(s, c).chemistry)]], known: CLUBS[c].synergy!, alert });
+  }
+  /** The season is over: the two of the final, the champions first and with their light on, and between them what is left of the year and what the next one brings. */
+  private finale(): void {
+    const s = this.s, e = epilogue(s), f = s.results[s.results.length - 1], body = $('season-body'), cup = e.champion, at = f.clubs[0] === cup ? 0 : 1, goals = leaders(s).scorers;
+    const plate = (i: number, won: boolean) => { const c = f.clubs[i], best = goals.find((g) => g.club === c)?.man.name; return this.corner(c, { left: won, out: !won, man: everybody(s, c).find((p) => p.name === best) ?? poster(s, c, crew(s, c).map((p) => p.number)), facts: [...this.standing(c), ['Final', String(f.score[i])]], known: won ? 'CHAMPIONS' : 'RUNNERS-UP' }); };
+    const mine = crew(s, this.me), gone = mine.filter((p) => leaving(s, p)), old = gone.map((p) => p.name!), geared = mine.filter((p) => !leaving(s, p)).flatMap(worn).length, aid = aided(s).includes(this.me), now = payroll(s, this.me), then = payroll(s, this.me, 1);
+    const end = this.plate('THE SEASON', 'today match ended'), tell = this.button(this.told ? 'CLOSE' : 'WINTER DETAILS', () => { this.told = this.told ? '' : 'scout'; this.draw('details'); }, 'btn-secondary details'); tell.dataset.key = 'details'; end.firstElementChild!.append(tell);
+    if (this.told) {
+      const all = el('div', '', 'all'); all.append(el('p', `${old.length ? `${old.join(' and ')} ${old.length > 1 ? 'leave' : 'leaves'}. The others` : 'Your twelve'} stay with you, a year older, with ${geared ? many(geared, 'implant', 'implants') : 'no implant yet'} and ${money(s.purse[this.me])} credits.${aid ? ` The league adds ${money(AID.credits)} for its last two clubs.` : ''}${gone.some((p) => p.implant) ? ' The implant of a man who leaves goes to one of them.' : ''} Everybody comes back rested and healed.${then > now ? ` They ask for more, too: ${money(then)} a match instead of ${money(now)}.` : ''}`, 'news'), el('p', 'The table, the Crowd Hype and the quarrels start again. The free agents the others signed leave them.', 'news')); end.append(all);
+    } else {
+      const men = el('div', '', 'medals'), best = (head: string, b: typeof e.scorer, one: string, more: string) => (b ? [this.honoured(head, { name: b.man.name, club: b.club }, `${CLUBS[b.club].short}. ${many(b.count, one, more).replace(' ', '\u00a0')}`)] : []);
+      men.append(...best('Top scorer', e.scorer, 'goal', 'goals'), ...awards(s).filter((m) => !m.trophy).map((m) => this.honoured('Best man', m, `${CLUBS[m.club].short}. The Chrome Sphere`)), ...best('Most often on the crane', e.broken, 'time', 'times'));
+      const next = el('section', '', 'alert'), facts = el('ul', '', 'facts');
+      for (const [k, v] of [[old.length ? 'LEAVING' : 'STAYING', old.join(', ') || 'All twelve'], ['PURSE', `${money(s.purse[this.me])} credits${aid ? `, +${money(AID.credits)} aid` : ''}`], ['IMPLANTS', geared ? String(geared) : 'None yet'], ['WAGES', `${money(then)} a match${then > now ? `, up from ${money(now)}` : ''}`]]) { const li = el('li'); li.append(el('span', k), el('b', v)); facts.append(li); }
+      next.append(el('h4', `NEXT, ${yearOf(s) + 1}`), facts); end.append(el('blockquote', e.line.replace(/(\d)-(\d)/, '$1\u2060-\u2060$2')), men, next); // The score stays on one line.
+    }
+    body.append(end, plate(at, true), plate(1 - at, false));
+    $('season-acts').append(this.button('BACK TO THE TITLE', this.on.leave, 'btn-secondary back'), this.dates(), ...(runners(s).length ? [this.button('TROPHIES', () => { this.view = 'gala'; this.draw(); })] : []), this.annals(), this.button('NEW CLUB', () => this.choose('table')), this.button('NEXT SEASON', this.on.again, 'btn-primary go'));
+  }
+  /** A man and what he is honoured for: his face, his name, the reason. */
+  private honoured(head: string, q: { name: string; club: Club }, what: string): HTMLElement { const s = this.s, r = tint(el('div'), q.club), t = el('span'); t.append(el('em', head), el('b', q.name), el('small', what)); r.append(portrait(numbered(s, q.club, everybody(s, q.club).find((p) => p.name === q.name)!), q.club), t); return r; }
   /** Mine against theirs: the paintings, the chemistry of the two nines and what each club is known for. */
   private duel(nine: number[]): HTMLElement {
     const s = this.s, foe = foeOf(s), box = el('section', '', 'duel'), corner = (c: Club) => { const d = tint(el('div'), c); d.append(el('i', '', 'logo'), el('b', CLUBS[c].short)); return d; }, p = el('p'), chem = el('span', 'TEAM CHEM '), plays = el('span', `${CLUBS[this.me].synergy!.toUpperCase()} vs ${CLUBS[foe].synergy!.toUpperCase()}`);

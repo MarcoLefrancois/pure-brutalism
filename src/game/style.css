@@ -430,7 +430,7 @@ body[data-screen="season"] #season { display: grid; grid-template-rows: auto aut
 @media (max-width: 640px), (max-width: 1100px) and (min-aspect-ratio: 1/1) { #season :is(th, td).more { display: none; } }
 @media (max-width: 640px) { #season .own .score :is(b, strong) { grid-column: 1 / -1; } }
 @media (max-height: 430px) { #season-body p { margin-top: 4px; font-size: 14px; } #season td { padding-block: 2px; } #season-acts [data-key] > span { display: none; } #season .own .score strong { font-size: 44px; } }
-#season .said b { font: 400 26px/1.1 var(--heavy); color: var(--red); } #season .said[data-kept="true"] b { color: var(--amber); } #season .said p { margin: 4px 0; } #season .best { margin: 4px 0 0; color: var(--club); }
+#season .said b { font: 400 26px/1.1 var(--heavy); color: var(--red); } #season .said[data-kept="true"] b { color: var(--amber); } #season .said p { margin: 4px 0; }
 @media (max-width: 640px), (max-height: 430px) { #season blockquote { max-width: none; margin: 8px 0; padding: 8px 12px; font-size: 22px; } }
 
 
@@ -538,7 +538,6 @@ body.training #board, body.training #t-bench, body.training #teach, body.trainin
 @media (orientation: landscape) { .touch #lesson { top: 0; bottom: auto; width: max-content; max-width: calc(100vw - 150px); display: grid; grid-template-columns: auto auto; justify-content: center; gap: 2px 14px; align-items: center; padding: 4px 14px 5px; border-width: 3px; } .touch #lesson[hidden] { display: none; } .touch #lesson-have { margin: 0; order: 1; } .touch #lesson-say { grid-column: 1 / -1; order: 2; margin: 0; font-size: 14px; } }
 /* The card of a man, over the screen that asked for him. */
 /* A season that is over: the table on the left, what was and what comes on the right. */
-@media (min-aspect-ratio: 1/1) { #season[data-view="table"] #season-body:has(.today + .today) { grid-template-rows: minmax(0, 1fr) auto; } #season[data-view="table"] #season-body:has(.today + .today) > .league { grid-row: 1 / 3; } }
 /* Whoever may wear what a man leaves behind: one line each, up to five of them. */
 #season .pair.heirs { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; align-content: start; } #season .heirs .boy:only-child { grid-column: 1 / -1; } #season .heirs .boy, #season .heirs .boy.on { grid-template: auto / clamp(56px, 11vh, 84px) 1fr; gap: 14px; padding: 7px 10px; margin: 0; align-items: center; } #season .heirs .boy .face { height: auto; aspect-ratio: 1; background-position: 50% 12%; } #season .heirs .says { gap: 1px; }
 /* Honours styling lives in season.css under #season[data-view="honours"]. */
