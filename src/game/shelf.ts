@@ -33,6 +33,8 @@ export class Shelf {
   engrave(s: Season): boolean { if (!over(s)) return true; const h = honour(s), l = this.honours(); const at = l.findIndex((o) => o.seed === h.seed && o.year === h.year); if (at >= 0) l[at] = h; else l.push(h); try { this.store().setItem(HONOURS, JSON.stringify(l.slice(-YEARS))); return true; } catch { return false; } }
   /** Before a new season: one that cannot be read is put aside. */
   clear(): void { const t = this.text(); if (t && !revive(t)) try { this.old = [...this.old.filter((o) => o !== t), t]; } catch { /* no room, and the person asked for a new season */ } }
+  /** Would anything be lost with it? Not with a first season before its first match. A later one brings its men, its credits and its cups to its first morning. */
+  private lived(s: Season): boolean { return !!(s.day || s.mine || s.year); }
   /** The season and the honours, as one text to keep outside the browser. */
   pack(s: Season): string { return JSON.stringify({ game: GAME, season: s, honours: this.honours() }); }
   /** The season of such a text takes the place of this one, which is put aside. All of it is written, or nothing is.
@@ -41,7 +43,7 @@ export class Shelf {
     let s: Season | undefined, more: Honour[] = [];
     try { const f = JSON.parse(text) as { game?: unknown; season?: unknown; honours?: unknown } | null; if (f?.game === GAME && f.season) { s = revive(JSON.stringify(f.season)); more = this.sound(f.honours); } } catch { /* not a text of ours */ }
     if (!s) return 'bad';
-    const coming = JSON.stringify(s), here = this.text(), left = now ? (now.day || now.mine ? JSON.stringify(now) : undefined) : here ?? undefined, gone = !!left && JSON.stringify(revive(left)) !== coming, was: [string, string][] = [];
+    const coming = JSON.stringify(s), here = this.text(), left = now ? (this.lived(now) ? JSON.stringify(now) : undefined) : here ?? undefined, gone = !!left && JSON.stringify(revive(left)) !== coming, was: [string, string][] = [];
     const put = (key: string, v: string) => { const old = this.store().getItem(key) ?? (key === LEDGER ? '' : '[]'); this.store().setItem(key, v); was.unshift([key, old]); };
     try {
       if (gone) put(ASIDE, JSON.stringify([...this.old.filter((o) => o !== left), left].slice(-ROOM)));
@@ -51,10 +53,10 @@ export class Shelf {
   }
   /** The last season put aside that this version can read. */
   older(): Season | undefined { for (const t of this.old.reverse()) { const s = revive(t); if (s) return s; } return undefined; }
-  /** Back to that one. The season it replaces takes its place, unless not one match of it was played. */
+  /** Back to that one. The season it replaces takes its place, unless there is nothing in it to lose. */
   swap(now: Season): Season | undefined {
     const l = this.old, at = l.map((t) => !!revive(t)).lastIndexOf(true); if (at < 0) return undefined;
-    const s = revive(l[at])!, rest = l.filter((_, i) => i !== at); if (now.day || now.mine) rest.push(JSON.stringify(now));
+    const s = revive(l[at])!, rest = l.filter((_, i) => i !== at); if (this.lived(now)) rest.push(JSON.stringify(now));
     try { this.store().setItem(LEDGER, l[at]); this.old = rest; return s; } catch { return undefined; }
   }
 }
