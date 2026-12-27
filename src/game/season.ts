@@ -48,8 +48,9 @@ const PAID: Record<Line[0], (n: number) => string> = { door: () => 'Gate', goal:
 const PAINTED = new Set(['Kinetic Pauldrons']);
 const points = (l: Partial<Attributes>) => Object.entries(l).map(([k, v]) => `${k}\u00a0${v > 0 ? '+' : '−'}${Math.abs(v)}`).join(', ');
 /** The numbers that are not what they were. */
+const FULL = 'There is no room in this browser for both seasons. Nothing has changed.';
 type View = 'lost' | 'choose' | 'table' | 'calendar' | 'honours' | 'winter' | 'gala' | 'relief' | 'steel' | 'story' | 'case' | 'day' | 'marks' | 'bill' | 'locker' | 'terminal' | 'signed' | 'file';
-export interface Asks { tick(): void; press(): void; /** The cards of these men, open on one of them. */ cards(list: Shown[], at: number, against?: Member): void; changed(): void; play(): void; simulate(): void; /** My match with my bench and nobody on the stick, or the final I am not in, from the stand. */ watch(): void; /** On with what was asked for before the news. */ onward(): void; /** A new season, with this club. */ fresh(club: Club): void; /** The year after, with the same men. */ again(): void; honours(): Honour[]; /** Is there a season put aside that can be read? */ older(): boolean; resume(): void; /** The browser refused to keep what was just played. */ unkept(): boolean; /** The season in a file, by the name of it. */ save(): string; /** Another season, from a file. False when no window can open; `no` says why nothing was taken. */ open(no: (why: 'bad' | 'full') => void): boolean; /** The locker room of a single match, as it was before I touched it. */ anew(): Season; /** Back to the two clubs, ready for that match. */ dressed(): void; leave(): void }
+export interface Asks { tick(): void; press(): void; /** The cards of these men, open on one of them. */ cards(list: Shown[], at: number, against?: Member): void; changed(): void; play(): void; simulate(): void; /** My match with my bench and nobody on the stick, or the final I am not in, from the stand. */ watch(): void; /** On with what was asked for before the news. */ onward(): void; /** A new season, with this club. */ fresh(club: Club): void; /** The year after, with the same men. */ again(): void; honours(): Honour[]; /** Is there a season put aside that can be read? */ older(): boolean; /** Back to it. False when there is no room for both. */ resume(): boolean; /** The browser refused to keep what was just played. */ unkept(): boolean; /** The season in a file, by the name of it. */ save(): string; /** Another season, from a file. False when no window can open; `no` says why nothing was taken. */ open(no: (why: 'bad' | 'full') => void): boolean; /** The locker room of a single match, as it was before I touched it. */ anew(): Season; /** Back to the two clubs, ready for that match. */ dressed(): void; leave(): void }
 
 /** What the scout says of a boy, from the least to the most. He is not always right. */
 const SCOUT = ['A pair of hands, no more.', 'He will hold his place.', 'There is a player in there.', 'They already talk about him.'];
@@ -115,7 +116,7 @@ export class Table {
     if (sound) { b.scrollIntoView({ block: 'nearest' }); this.on.tick(); }
   }
   /** `pills` are lit beside the title; strings become cyan pills, elements keep their own styling. */
-  private title(text: string, line: string, ...pills: (string | HTMLElement)[]): void { const h = $('season-title'); h.textContent = text; for (const p of pills) h.append(' ', typeof p === 'string' ? el('span', p, 'pill') : p); $('season-line').textContent = line; }
+  private title(text: string, line: string, ...pills: (string | HTMLElement)[]): void { const h = $('season-title'); h.textContent = text; for (const p of pills) h.append(' ', typeof p === 'string' ? el('span', p, 'pill') : p); const l = $('season-line'); l.removeAttribute('role'); l.textContent = line; }
   /** Local men against the least the league takes, on the table and in the locker room. */
   private quotaPill(have: number, min: number, title: string, name = 'DOMESTIC QUOTA'): HTMLElement {
     const q = el('span', `${name} `, have < min ? 'pill alarm' : 'pill');
@@ -150,7 +151,7 @@ export class Table {
       for (const [k, v] of [['Year', String(yearOf(s))], ['Day', over(s) ? 'SEASON OVER' : isFinal(s) ? 'THE FINAL' : `${s.day + 1} OF ${DAYS}`], ['Record', this.record()], ['Funds', `${money(s.purse[this.me])} CREDITS`]]) { const d = el('div'); d.append(el('dt', k), el('dd', v)); facts.append(d); }
       const save = this.button('SAVE TO A FILE', () => say('save', `Sent to your downloads: ${this.on.save()}`), 'btn-primary go'); save.dataset.key = 'save'; card.append(who, facts, word('save', 'Exports roster, credits, calendar and honours to one file.'), save); body.append(card);
     }
-    const card = this.plate('OPEN A FILE', 'opening'), open = this.button('OPEN A FILE', () => { if (!this.on.open((why) => { if (this.filing) say('open', why === 'bad' ? 'This version cannot read a season in that file. Nothing has changed.' : 'There is no room in this browser for both seasons. Nothing has changed.'); })) say('open', 'Your browser only opens a file for a finger, a mouse or a key. Press OPEN A FILE with one of them.'); }, s ? 'btn-secondary' : 'btn-primary'); open.dataset.key = 'open';
+    const card = this.plate('OPEN A FILE', 'opening'), open = this.button('OPEN A FILE', () => { if (!this.on.open((why) => { if (this.filing) say('open', why === 'bad' ? 'This version cannot read a season in that file. Nothing has changed.' : FULL); })) say('open', 'Your browser only opens a file for a finger, a mouse or a key. Press OPEN A FILE with one of them.'); }, s ? 'btn-secondary' : 'btn-primary'); open.dataset.key = 'open';
     card.append(el('i', '', 'folder'), el('b', 'LOAD PREVIOUS SEASON', 'what'), word('open', s ? 'Replaces the active session. Your current season is automatically kept as OLD SEASON in the Calendar.' : 'Brings back a season you saved, here or on another device.'), open); body.append(card);
     $('season-acts').append(this.button('BACK', () => this.unfile(), 'btn-secondary back'));
   }
@@ -433,7 +434,7 @@ export class Table {
     $('season-body').append(box, sideCol);
     $('season-acts').append(this.back());
   }
-  private older(): HTMLElement[] { return this.on.older() ? [this.button('OLD SEASON', this.on.resume, 'btn-secondary')] : []; }
+  private older(): HTMLElement[] { return this.on.older() ? [this.button('OLD SEASON', () => { if (!this.on.resume()) { const l = $('season-line'); l.setAttribute('role', 'status'); l.textContent = FULL; } }, 'btn-secondary')] : []; }
 
   /** The nine who start, face by face, each over what he has left. Clicking a face opens his Player Card. */
   private faces(nine: number[]): HTMLElement {

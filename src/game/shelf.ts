@@ -53,10 +53,11 @@ export class Shelf {
   }
   /** The last season put aside that this version can read. */
   older(): Season | undefined { for (const t of this.old.reverse()) { const s = revive(t); if (s) return s; } return undefined; }
-  /** Back to that one. The season it replaces takes its place, unless there is nothing in it to lose. */
+  /** Back to that one. The season it replaces takes its place, unless there is nothing in it to lose. Undefined: no room for both, and nothing has moved. */
   swap(now: Season): Season | undefined {
     const l = this.old, at = l.map((t) => !!revive(t)).lastIndexOf(true); if (at < 0) return undefined;
     const s = revive(l[at])!, rest = l.filter((_, i) => i !== at); if (this.lived(now)) rest.push(JSON.stringify(now));
-    try { this.store().setItem(LEDGER, l[at]); this.old = rest; return s; } catch { return undefined; }
+    const was = this.text();
+    try { this.store().setItem(LEDGER, l[at]); this.old = rest; return s; } catch { if (was !== null) try { this.store().setItem(LEDGER, was); } catch { /* it was there a moment ago */ } return undefined; }
   }
 }
