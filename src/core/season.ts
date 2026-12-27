@@ -1,6 +1,6 @@
 import { createMatch, faceOff, type Grudge, type Match, type Mood } from './match';
 import { play } from './session';
-import { OPENING, bill, crew, everybody, honest, opened, paid, payroll, raised, spend, stay, type Entry } from './purse';
+import { OPENING, bill, crew, everybody, honest, hunted, opened, paid, payroll, raised, spend, stay, type Entry } from './purse';
 import { chemistry } from './bond';
 import { COIN, stock } from './loot';
 import { book, fair, marks, note, type Book, type Marks } from './marks';
@@ -112,11 +112,13 @@ export function propose(s: Season, c: Club): number[] {
   const nine = first.map((p) => (free.includes(p) ? p : take(best(p)!)));
   [...nine].sort((p, q) => men[p.number].energy - men[q.number].energy).forEach((p) => {
     const on = bench.filter((q) => q.role === p.role).sort((a, b) => men[b.number].energy - men[a.number].energy)[0];
-    if (on && men[on.number].energy - men[p.number].energy >= TIRED) { nine[nine.indexOf(p)] = take(on); bench.push(p); }
+    if (on && !hunted(s, c, p) && men[on.number].energy - men[p.number].energy >= TIRED) { nine[nine.indexOf(p)] = take(on); bench.push(p); }
   });
+  // I paid for a man who was to play: whoever came since does not take his place.
+  const prey = bench.find((p) => hunted(s, c, p)); if (prey) { const p = nine.slice(1).reduce((a, b) => (gap(prey, b) < gap(prey, a) ? b : a)); nine[nine.indexOf(p)] = take(prey); bench.push(p); }
   // Two men of the country at least: the nearest thing to a local reserve goes in for somebody from abroad.
   while (nine.filter((p) => local(p, PLAYABLE[c])).length < needed(s, c)) {
-    const on = bench.filter((p) => local(p, PLAYABLE[c])), l = nine.slice(1).filter((p) => !local(p, PLAYABLE[c])).flatMap((p) => on.map((q) => ({ p, q, far: gap(p, q) }))).sort((a, b) => a.far - b.far)[0]; if (!l) break;
+    const on = bench.filter((p) => local(p, PLAYABLE[c])), l = nine.slice(1).filter((p) => !local(p, PLAYABLE[c]) && !hunted(s, c, p)).flatMap((p) => on.map((q) => ({ p, q, far: gap(p, q) }))).sort((a, b) => a.far - b.far)[0]; if (!l) break;
     nine[nine.indexOf(l.p)] = take(l.q); bench.push(l.p);
   }
   return nine.map((p) => p.number);
@@ -175,7 +177,7 @@ export const RETURN = 5;
 export function feud(s: Season): Story | undefined {
   if (s.day < RETURN || !mine(s)) return undefined;
   const { clubs, squads } = sides(s, today(s)[0]), first = s.results.filter((r) => r.clubs[0] === ours(s) && r.clubs[1] === clubs[1]).pop(); if (!first) return undefined; const mark = markOn(s, clubs[1], first.day);
-  return { ...(mark && { mark }), first, squads, tone: s.tone, gauges: { hype: hypeOf(s, ours(s)), heat: heatOf(s, ours(s), clubs[1]) }, away: airOf(s, clubs).home !== ours(s), ...(!s.tone && trap(s) && { trap: trap(s) }) };
+  return { ...(mark && { mark }), first, squads, tone: s.tone, gauges: { hype: hypeOf(s, ours(s)), heat: heatOf(s, ours(s), clubs[1]) }, away: airOf(s, clubs).home !== ours(s), ...(!s.tone && trap(s) && { trap: trap(s) }), ...(s.under?.bounty && { prey: s.under.bounty }) };
 }
 /** The press waits before a return match, once. Never before a final. */
 export const press = (s: Season): boolean => !isFinal(s) && !s.tone && !!feud(s);

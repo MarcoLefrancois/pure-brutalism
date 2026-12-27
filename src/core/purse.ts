@@ -171,9 +171,11 @@ export function sell(s: Season, number: number): boolean {
   const u = s.under; if (u) { u.worn = u.worn.filter((v) => v !== p.name); if (u.stim === p.name) delete u.stim; /* His papers go with him, but the forger still printed his one set of the season. */ if (u.bounty === q.gone.name) delete u.bounty; } return true;
 }
 
-/** Whom a club gives up for a new man: never its keeper, the name on the poster, a man I sold it, nor the man everybody wants. The one hurt for longest, then the most tired. */
+/** The man of the other club somebody was paid to hurt: he plays, whatever his club does that morning. */
+export const hunted = (s: Season, c: Club, p: Member): boolean => c !== ours(s) && !!s.under?.bounty && s.under.bounty === p.name;
+/** Whom a club gives up for a new man: never its keeper, the name on the poster, a man I sold it, the man everybody wants, nor one I paid to have hurt. The one hurt for longest, then the most tired. */
 export function spare(s: Season, c: Club): number {
-  const men = s.men[c], mine = hired(s, c).map((p) => p.number); return crew(s, c).slice(1).filter((p) => !p.star && !mine.includes(p.number) && p.number !== WANTED[c - 1]?.was).sort((p, q) => men[q.number].miss - men[p.number].miss || men[p.number].energy - men[q.number].energy)[0].number;
+  const men = s.men[c], mine = hired(s, c).map((p) => p.number); return crew(s, c).slice(1).filter((p) => !p.star && !mine.includes(p.number) && p.number !== WANTED[c - 1]?.was && !hunted(s, c, p)).sort((p, q) => men[q.number].miss - men[p.number].miss || men[p.number].energy - men[q.number].energy)[0].number;
 }
 /** Implants a club buys before it starts saving for a man: this many at first, one more every three days. Money that sleeps makes a season flat. */
 export const GEARED = 3;
@@ -189,6 +191,8 @@ export function spend(s: Season, c: Club): void {
 const ORDER = ['Striker', 'Enforcer', 'Goalkeeper', 'Disruptor', 'Tank', 'Playmaker'];
 /** I leave the free man alone: the club I am about to meet takes him, if it can pay. In a final nobody had time to paint him another armour. */
 export function pass(s: Season, foe: Club): Buy | undefined {
+  // A man with a price on him who plays hurt, for want of anybody else, would rest as soon as somebody came.
+  if (crew(s, foe).some((p) => hunted(s, foe, p) && s.men[foe][p.number].miss)) return undefined;
   const p = offer(s); return s.day < DAYS && p && buy(s, foe, 'sign', p.number, spare(s, foe)) ? (s.buys[s.buys.length - 1] as Buy) : undefined;
 }
 

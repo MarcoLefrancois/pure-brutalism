@@ -11,7 +11,7 @@ export type Tone = 'Respectful' | 'Cocky' | 'Aggressive' | 'Deflect';
 /** A question about what I did in the dark. `odds`: how many times in a hundred a lie is found out. `row`: silences in a row before this one. `fall`: what one more takes off the League Scrutiny. */
 export interface Trap { ask: string; odds: number; row: number; fall: number; /** They print their own version this time. */ print: boolean }
 /** `squads`: who can walk out for the second match, mine first. */
-export interface Story { /** Who left his mark on one of mine, for good: he comes before anybody else. */ mark?: { over: Man; by: Man; ended: boolean }; first: Report; squads: [Squad, Squad]; tone?: Tone; second?: Report; /** Where a season stands that morning, instead of what the first match alone would say. */ gauges?: Gauges; /** Played at theirs: my crowd is not there to carry anybody. */ away?: boolean; /** The press has something on me. */ trap?: Trap }
+export interface Story { /** Who left his mark on one of mine, for good: he comes before anybody else. */ mark?: { over: Man; by: Man; ended: boolean }; first: Report; squads: [Squad, Squad]; tone?: Tone; second?: Report; /** Where a season stands that morning, instead of what the first match alone would say. */ gauges?: Gauges; /** Played at theirs: my crowd is not there to carry anybody. */ away?: boolean; /** The press has something on me. */ trap?: Trap; /** Somebody was paid to hurt this man of theirs: nobody takes his place. */ prey?: string }
 
 /** What the words do at once, then what the promise brings or costs. Crowd Hype first, Heat second. */
 export type Shift = readonly [hype: number, heat: number];
@@ -45,9 +45,9 @@ export function roll(seed: number): () => number {
 }
 const gap = (a: Member, b: Member) => (Object.keys(a.attr) as (keyof Attributes)[]).reduce((n, k) => n + Math.abs(a.attr[k] - b.attr[k]), a.role === b.role ? -1000 : 0);
 /** A reserve who made himself an enemy has earned a start. */
-function promote(q: Squad, n?: number): Squad {
+function promote(q: Squad, n?: number, prey?: string): Squad {
   const on = q.bench?.find((r) => r.number === n); if (!on) return q;
-  const off = q.members.filter((p) => p.role !== 'Goalkeeper' && !p.star).reduce((b, p) => (gap(on, p) < gap(on, b) ? p : b));
+  const off = q.members.filter((p) => p.role !== 'Goalkeeper' && !p.star && !(prey && p.name === prey)).reduce((b, p) => (gap(on, p) < gap(on, b) ? p : b));
   return { ...q, members: q.members.map((p) => (p === off ? { ...on, home: p.home } : p)), bench: q.bench!.map((r) => (r === on ? { ...off, home: on.home } : r)) };
 }
 export const starOf = (s: Story): string => shooter(s.squads[0])?.name ?? 'Your striker';
@@ -89,7 +89,7 @@ export function grudgeOf(r: Rival, heat: number): Grudge {
 }
 /** Everything the first match and the words change in the second. */
 export function second(s: Story): { squads: [Squad, Squad]; mood: Mood; grudge?: Grudge } {
-  const g = spoken(s), r = rival(s); return { squads: [s.squads[0], promote(s.squads[1], r?.man.number)], mood: moodOf(g), grudge: r && grudgeOf(r, g.heat) };
+  const g = spoken(s), r = rival(s); return { squads: [s.squads[0], promote(s.squads[1], r?.man.number, s.prey)], mood: moodOf(g), grudge: r && grudgeOf(r, g.heat) };
 }
 
 /** The man an Aggressive promise names. Nobody in particular when it is the words alone that brought him. */
