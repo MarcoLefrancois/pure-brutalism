@@ -2,6 +2,7 @@ import { WINDOW, everybody, worth, type Sale } from '../core/purse';
 import { PLAYABLE } from '../core/invited';
 import { QUOTA, type Club, type Season } from '../core/season';
 import type { Member } from '../core/squads';
+import { shirtOf } from '../core/squads';
 import { ageOf } from '../core/years';
 import { overall } from '../core/overall';
 import { ABOUT, SHUT, afterSale, type Lot } from './choices';
@@ -36,7 +37,7 @@ function deal(q: Selling): HTMLElement {
   const say = (text: string, price: number) => { const d = el('div', '', 'against'); d.append(el('b', text), el('b', money(price), 'pay')); return d; };
   if (typeof bid === 'string') { side.append(say(SHUT.has(bid) ? 'Worth today' : ABOUT[bid], worth(p)), el('p', bid === 'poor' ? `Somebody wants him, but nobody has the credits.${s.day < WINDOW[1] ? ' The clubs are paid tonight: ask again tomorrow.' : ''}` : bid === 'useless' ? 'Every club has men as good as him.' : gone && bid === 'sold' ? `${everybody(s, me).find((v) => v.number === gone.out)!.name} went to ${PLAYABLE[gone.to].short} for ${money(gone.paid)}.` : 'His price follows his Overall, implant included.')); return side; }
   const a = afterSale(s, p.number)!, { short } = PLAYABLE[bid.club], better = overall(p) - overall(bid.gone), gap = overall(a.boy) - overall(p); side.dataset.club = String(bid.club); side.append(say(`${short} pay`, bid.price));
-  const moves = el('div', '', 'moves'), kit = worn(p); moves.append(move(a.him, bid.club, `${short}, No. ${a.him.number}`, `${bid.gone.name} makes room${kit.length ? `. Takes his ${kit.join(' and ')}` : ''}`, `${signed(better)} for them`, 'away'), move(a.boy, me, 'Takes his place', [a.boy.role, ageOf(a.s, a.boy.name)].join(', '), signed(gap), 'in-place')); side.append(moves, compared(a.stats));
+  const moves = el('div', '', 'moves'), kit = worn(p); moves.append(move(a.him, bid.club, `${short}, No. ${shirtOf(a.him)}`, `${bid.gone.name} makes room${kit.length ? `. Takes his ${kit.join(' and ')}` : ''}`, `${signed(better)} for them`, 'away'), move(a.boy, me, 'Takes his place', [a.boy.role, ageOf(a.s, a.boy.name)].join(', '), signed(gap), 'in-place')); side.append(moves, compared(a.stats));
   const facts = el('dl', '', 'facts'), fact = (name: string, v: string, cls = '') => { const d = el('div'); d.append(el('dt', name), el('dd', v, cls)); facts.append(d); };
   fact('Team chemistry', `${a.chem[0]} › ${a.chem[1]}`, tone(a.chem[1] - a.chem[0])); fact('Wages a match', `${a.wages[0]} › ${a.wages[1]}`, tone(a.wages[0] - a.wages[1])); fact(`Local men, min ${QUOTA.twelve}`, String(a.locals)); fact('Credits after', money(a.credits), 'gain'); side.append(facts);
   const again = el('p', q.sure ? `${p.name} leaves for good.` : `You meet ${p.name} again ${a.meet === s.day ? 'tonight' : `on day ${a.meet + 1}`}.`, q.sure ? 'due' : 'again'); moves.before(again); return side;

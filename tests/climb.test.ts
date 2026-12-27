@@ -2,7 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { AID, ALL, CLUBS, aided, close, enter, isFinal, mine, next, over, revive, sheet, start, table, type Club, type Season, type Sheet } from '../src/core/season';
 import { helped } from '../src/game/roster';
 import { HEIR, KIN, NEW, SON, boyOf, boys, choose, fatherOf, sonsOf, waiting, type Relief } from '../src/core/relief';
-import { crew } from '../src/core/purse';
+import { buy, crew, isOpen, numbered, offer, sell } from '../src/core/purse';
+import { give, unclaimed } from '../src/core/gear';
+import { createMatch } from '../src/core/match';
+import { shirtOf } from '../src/core/squads';
 import { LAST, ageOf } from '../src/core/years';
 import { pictured } from '../src/game/versus';
 import { sonOf } from '../src/game/roster';
@@ -64,4 +67,26 @@ describe('a son', () => {
     const chance = HEIR.chance; HEIR.chance = 0; const none = winters(); HEIR.chance = 1; const many = winters(); HEIR.chance = chance; expect(many).toEqual(none);
   });
   it('is told on his card and when he is picked, and nobody else is', () => { expect(sonOf('Wilf Priestley')).toBe('Son of Priestley'); for (const n of ['Priestley', 'Priestley III', 'Hartley', 'Ackroyd', undefined]) expect(sonOf(n)).toBe(''); });
+});
+
+describe('a very long career', () => {
+  it('still opens after forty winters', () => { let n = 0; long(4, 40, (s) => { n++; expect(revive(JSON.stringify(s)), `year ${s.year}`).toEqual(s); }); expect(n).toBe(40); });
+});
+
+describe('the number on his back', () => {
+  const settle = (s: Season, k: number): Season => { for (let r = waiting(s), i = k; r; r = waiting(s), i++) { for (const n of [r.number, r.other]) { const v = shirtOf(numbered(s, r.club, boyOf(r.club, n)!)); expect(v).toBeGreaterThan(0); expect(v).toBeLessThan(100); } choose(s, r, i % 2 ? r.other : r.number); } for (let g = unclaimed(s); g; g = unclaimed(s)) give(s, g, g.number); return s; };
+  it('is from 1 to 99, his own in the twelve, and the same as long as he stays', () => {
+    let high = 0, sold = 0, signed = 0, home = 0; for (const [seed, me] of [[1, 0], [2, 3], [3, 5]] as [number, Club][]) {
+      let s = start(seed, me); const wore = new Map<string, number>(), look = () => { for (const c of ALL) { const l = crew(s, c), worn = l.map(shirtOf); expect(new Set(worn).size, `${seed}/${s.year}/${c}: ${worn}`).toBe(12); l.forEach((p, i) => { const k = `${c}/${p.number}/${p.name}`; expect(worn[i]).toBeGreaterThan(0); expect(worn[i]).toBeLessThan(100); expect(wore.get(k) ?? worn[i], k).toBe(worn[i]); wore.set(k, worn[i]); if (p.number > 99) { high++; if (p.number < NEW) home++; expect(shirtOf(numbered(s, c, boyOf(c, p.number) ?? p))).toBe(worn[i]); } else expect(worn[i]).toBe(p.number); }); } };
+      for (let y = 0; y < 22; y++) {
+        s.purse[me] = 99999; const on = offer(s), out = crew(s, me)[8]; if (on && y % 3 === 0 && buy(s, me, 'sign', on.number, out.number)) signed++; look();
+        while (!over(s)) { if (isOpen(s)) for (const p of [...crew(s, me)].reverse()) if (sell(s, p.number)) { sold++; look(); break; } if (mine(s)) { enter(s, score(), true); close(s, ...(isFinal(s) ? [] : [score(), score()])); } else close(s, score()); delete s.tales; }
+        look(); s = settle(next(s, y), y); look(); expect(revive(JSON.stringify(s))).toEqual(s);
+      }
+    }
+    expect(high).toBeGreaterThan(100); expect(sold).toBeGreaterThan(3); expect(signed).toBeGreaterThan(2); expect(home).toBeGreaterThan(0);
+  });
+  it('goes on the floor with him, and into the feud', () => {
+    const p = { ...crew(start(1), 0)[3], number: 410, back: 6 }, m = createMatch(1, [{ ...CLUBS[0], members: CLUBS[0].members.map((q, i) => (i === 3 ? p : q)) }, CLUBS[1]]); const q = m.players.find((v) => v.number === 410)!; expect(shirtOf(q)).toBe(6); expect(shirtOf({ number: 410 })).toBeLessThan(100); expect(shirtOf({ number: 99 })).toBe(99);
+  });
 });

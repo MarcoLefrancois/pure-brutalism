@@ -2,7 +2,7 @@ import type { Grudge, Match, Mood } from './match';
 import type { Attributes, Member, Role, Squad } from './squads';
 
 /** Two matches against the same club, whichever it is, tied by what happened in the first. Rules only: no screen, no sound, no clock. */
-export interface Man { name: string; number: number; role: Role }
+export interface Man { name: string; number: number; back?: number; role: Role }
 /** `grave`: he misses the next match, whatever anybody says. */
 export interface Hurt { team: 0 | 1; man: Man; by: Man; starter: boolean; grave: boolean }
 /** What a match leaves behind. `star`: goals of the club's shooter. */
@@ -24,7 +24,7 @@ export const TONES: Record<Tone, { now: Shift; kept: Shift; broken: Shift; quote
 
 /** Whose goals the crowd counts, and the press: the name on the poster, unless he is there to stop goals or to break men. */
 export const shooter = (q: Squad): Member | undefined => q.members.find((p) => p.star && p.role === 'Striker') ?? q.members.find((p) => p.role === 'Striker') ?? q.members.find((p) => p.star);
-const man = (p: { name?: string; number: number; role: Role }): Man => ({ name: p.name ?? `Number ${p.number}`, number: p.number, role: p.role });
+const man = (p: { name?: string; number: number; back?: number; role: Role }): Man => ({ name: p.name ?? `Number ${p.number}`, number: p.number, ...(p.back && { back: p.back }), role: p.role });
 export const blank = (): Report => ({ score: [0, 0], goals: [0, 0], star: 0, hurt: [] });
 /** Called every tick. Names are taken at the moment of the blow: a minute later another man stands in that place. */
 export function witness(r: Report, m: Match): void {

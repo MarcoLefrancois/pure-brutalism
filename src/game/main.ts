@@ -24,7 +24,7 @@ import { Wardrobe, dusted, vent } from './props';
 import { Contact } from './contact';
 import { Sparks } from './sparks';
 import { SPOT, Spotlight } from './spotlight';
-import { MASS, type Role, type Squad } from '../core/squads';
+import { shirtOf, MASS, type Role, type Squad } from '../core/squads';
 import { rival } from '../core/story';
 import { defaultTuning, type Tuning } from '../core/tuning';
 import { Sound } from './audio';
@@ -118,15 +118,15 @@ function seat(): void { const deck = $('deck').offsetHeight; document.body.style
 addEventListener('resize', () => seat());
 /** Silhouettes tell the roles apart before any label does. */
 const BULK: Record<Role, number> = { Goalkeeper: 1.12, Tank: 1.24, Enforcer: 1.1, Disruptor: 1, Playmaker: 0.93, Striker: 0.93 };
-type Who = { team: 0 | 1; role: Role; number: number; name?: string; club: string; implant?: string };
+type Who = { team: 0 | 1; role: Role; number: number; back?: number; name?: string; club: string; implant?: string };
 const build = (p: Who, i: number) => {
   // One body for all: how many Tanks a club sends out would give it away.
-  if (p.club in PLAIN) return new Figure({ role: p.role === 'Goalkeeper' ? p.role : 'Disruptor', number: p.number, kit: PLAIN[p.club as Hood], seed: i }, p.role === 'Goalkeeper' ? BULK.Goalkeeper : 1, 1);
+  if (p.club in PLAIN) return new Figure({ role: p.role === 'Goalkeeper' ? p.role : 'Disruptor', number: shirtOf(p), kit: PLAIN[p.club as Hood], seed: i }, p.role === 'Goalkeeper' ? BULK.Goalkeeper : 1, 1);
   const gk = p.role === 'Goalkeeper', kit = p.club in GUESTS ? GUESTS[p.club as keyof typeof GUESTS] : p.club === 'ANVIL' ? (gk ? KITS.anvilKeeper : KITS.anvil) : gk ? KITS.boilermenKeeper : KITS.boilermen;
-  return new Figure({ role: p.role, number: p.number, name: p.name, paint: portrait(p.name, p.club), crest: p.club, kit, seed: i }, BULK[p.role], MASS[p.role]);
+  return new Figure({ role: p.role, number: shirtOf(p), name: p.name, paint: portrait(p.name, p.club), crest: p.club, kit, seed: i }, BULK[p.role], MASS[p.role]);
 };
 /** Everyone who has appeared, the bench included, each built once. `figures` holds who stands in each place right now. */
-const cast = new Map<string, Figure>(), keyOf = (p: { team: 0 | 1; number: number }) => `${match.squads[p.team].short}|${p.number}`;
+const cast = new Map<string, Figure>(), keyOf = (p: { team: 0 | 1; number: number; back?: number }) => `${match.squads[p.team].short}|${p.number}|${shirtOf(p)}`;
 const crewOf = (m: Match): Who[] => [...m.players, ...m.bench.flatMap((l, team) => l.map((q) => ({ ...q, team: team as 0 | 1 })))].map((p) => ({ ...p, club: m.squads[p.team].short }));
 const figures: Figure[] = [];
 const struck = new THREE.Vector3();
@@ -232,7 +232,7 @@ const hurt = new Float32Array(18), smoulder = new Float32Array(18);
 const wake = match.players.map(() => 0);
 /** What each man leaves behind him after a shutter: 1 a short trail, 2 a long one. */
 const dashing = new Uint8Array(18), trails = new Dash(stage.scene, 18);
-const label = (id: number) => { const p = match.players[id]; if (secret) return `Number ${p.number}`; return `${p.number} ${p.name ? `${p.name} · ` : ''}${p.role}`; };
+const label = (id: number) => { const p = match.players[id]; if (secret) return `Number ${shirtOf(p)}`; return `${shirtOf(p)} ${p.name ? `${p.name} · ` : ''}${p.role}`; };
 function say(big: string, small: string, team?: 0 | 1): void {
   $('banner').hidden = !big; $('banner-big').textContent = big; $('banner-small').textContent = small;
   $('banner').dataset.team = team === undefined ? '' : String(team);
@@ -301,7 +301,7 @@ function onEvent(e: GameEvent): void {
     case 'injury': {
       { const by = match.players[e.by], n = Math.hypot(e.x - by.x, e.y - by.y) || 1; impact.start('injury', match, e.x, e.y, (e.x - by.x) / n, (e.y - by.y) / n, [e.by, e.victim]); }
       sound.injury(); stage.signal('injury'); trauma = 1; spot = undefined; stage.crowd.excite(2.2); hurt[e.victim] = 1; sparks.burst(e.x, 1.2, e.y, 44, 10); stage.shock.strike(e.x, 1.2, e.y, SIDES[e.team], 1.25); controls.rumble(1, 1, 700);
-      say(`${(match.players[e.victim].name ?? label(e.victim)).toUpperCase()} IS OUT`, `+${e.points} points ${match.squads[e.team].short} · ${e.on ? `${e.on.number} ${e.on.name ?? e.on.role} comes on` : 'Bench empty'}`, e.team); break;
+      say(`${(match.players[e.victim].name ?? label(e.victim)).toUpperCase()} IS OUT`, `+${e.points} points ${match.squads[e.team].short} · ${e.on ? `${shirtOf(e.on)} ${e.on.name ?? e.on.role} comes on` : 'Bench empty'}`, e.team); break;
     }
     case 'spent': { const n = nearby(e.x, e.y); sound.spent(n); debris.burst(e.x, 1.5, e.y, 26, 8, COLORS.amber, 0.09); for (let i = 0; i < 4; i++) stage.smoke(e.x + Math.random() - 0.5, 1 + i * 0.3, e.y + Math.random() - 0.5); if (e.victim === match.active) controls.rumble(1, 0.5, 420); break; }
     case 'spring': sound.spring(nearby(e.x, e.y)); debris.burst(e.x, 1.7, e.y * 0.97, 8, 5, 0xe9e2d2, 0.08); break;
@@ -348,7 +348,7 @@ function onEvent(e: GameEvent): void {
     case 'bank': mirrored = 0.45; mirrorOf = match.players[e.by].team; debris.burst(e.x, 0.9, e.y, 34, 10, SIDES[mirrorOf], 0.16, -Math.sign(e.x) * 4 * +(Math.abs(e.x) > 29), -Math.sign(e.y) * 4 * +(Math.abs(e.y) > 16)); if (e.by === match.active) controls.rumble(0.2, 0.6, 90); break;
     case 'swap': {
       const all = match.events.filter((q) => q.type === 'swap' && q.team === e.team); if (all[0] !== e) break;
-      notice(e.team, all.length > 1 ? `${all.length} changes` : `${e.on.number} ${e.on.name ?? e.on.role} on`); sound.land(1.2, 0.6); break;
+      notice(e.team, all.length > 1 ? `${all.length} changes` : `${shirtOf(e.on)} ${e.on.name ?? e.on.role} on`); sound.land(1.2, 0.6); break;
     }
     case 'shot': {
       // Wound up well past a tap: it leaves with a kick.
@@ -589,7 +589,7 @@ function parade(dt: number, beat: 'away' | 'home', t: number): void {
   if (told0 !== beat) { boot = mist = 0; unhail(); if (beat === 'home') { sound.packed(); stage.crowd.excite(2.4); } }
   const clubIdx = CLUBS.findIndex((c) => c.short === squad.short);
   const meta = season && clubIdx >= 0 ? recordOf(season, clubIdx as Club) : '';
-  announce(beat, { pill: billing(squad, man.number, beat === 'home'), meta, big: squad.club, small: `#${man.number} ${(man.name ?? man.role).toUpperCase()} · ${man.role.toUpperCase()}`, synergy: squad.synergy }, team);
+  announce(beat, { pill: billing(squad, man.number, beat === 'home'), meta, big: squad.club, small: `#${shirtOf(man)} ${(man.name ?? man.role).toUpperCase()} · ${man.role.toUpperCase()}`, synergy: squad.synergy }, team);
   match.players.forEach((_, i) => { figures[i].root.visible = false; }); contact.begin();
   line.forEach((p, k) => {
     const q = placeOf(k, t), f = figures[p.id]; f.root.visible = true; f.root.position.set(q.x, 0, q.z); f.root.rotation.set(0, q.vz ? 0 : q.yaw, 0);
@@ -683,7 +683,7 @@ function reset(): void { champ = -1; won = 0; scored = []; unhail(); arrival = 0
 /** Onto the floor of the day, played or watched: the one way there, from every screen before it. */
 const floor = () => open('match', going === 'watch');
 /** Into the match, past the face of the man who waits for us in it. */
-function face(): void { const f = season && feud(season), r = f && rival(f); if (!r) { floor(); return; } $('foe-name').textContent = r.man.name.toUpperCase(); $('foe-role').textContent = `${r.man.role}, number ${r.man.number}, ${f.squads[1].club}`; $('foe-why').textContent = why(r); open('rival'); }
+function face(): void { const f = season && feud(season), r = f && rival(f); if (!r) { floor(); return; } $('foe-name').textContent = r.man.name.toUpperCase(); $('foe-role').textContent = `${r.man.role}, number ${shirtOf(r.man)}, ${f.squads[1].club}`; $('foe-why').textContent = why(r); open('rival'); }
 let faced = 0;
 const stare = () => { if (screens.now === 'rival' && performance.now() - faced > 450) floor(); };
 /** A season the browser refused to keep stays in hand, even on the title screen. */

@@ -1,4 +1,4 @@
-import { CLUBS } from '../core/squads';
+import { shirtOf, CLUBS } from '../core/squads';
 import { PRINTED } from '../core/underworld';
 import { LINE, TONES, afterFirst, rival, spoken, starOf, target, type Gauges, type Rival, type Shift, type Story, type Tone } from '../core/story';
 import { Stick, actionOf, type Action } from './menu';
@@ -48,7 +48,7 @@ export class Tale {
     const pills: HTMLElement[] = [];
     const lastPill = el('span', `LAST MEETING · ${resultWord} ${a}–${b}`, 'pill');
     pills.push(lastPill);
-    if (foe) pills.push(el('span', `RIVAL · #${foe.man.number} ${foe.man.name.toUpperCase()}`, 'pill feud-pill'));
+    if (foe) pills.push(el('span', `RIVAL · #${shirtOf(foe.man)} ${foe.man.name.toUpperCase()}`, 'pill feud-pill'));
     if (trap) pills.push(el('span', 'PRESS TRAP', 'pill alarm'));
     $('tale-pills').replaceChildren(...pills);
 
@@ -62,7 +62,7 @@ export class Tale {
     if (foe && foeClub >= 0 && foeMember && pictured(foeMember, foeClub)) {
       const pic = el('i', '', 'grudge-face');
       pic.style.backgroundImage = `url("${face(foe.man.name, foeClub)}")`;
-      media.append(pic, el('em', `#${foe.man.number}`, 'num-tag'));
+      media.append(pic, el('em', `#${shirtOf(foe.man)}`, 'num-tag'));
     } else {
       media.append(el('i', '', 'logo'));
     }

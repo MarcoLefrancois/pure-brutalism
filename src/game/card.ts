@@ -1,4 +1,4 @@
-import { ARCHETYPE, type Attributes, type Member } from '../core/squads';
+import { shirtOf, ARCHETYPE, type Attributes, type Member } from '../core/squads';
 import { RATINGS } from '../core/ratings';
 import { PLAYABLE, wordOn } from '../core/invited';
 import { bare } from '../core/gear';
@@ -40,7 +40,7 @@ export class Card {
     const { man: p, club, energy, state, where, post, age, career, scars, stories, grown, later } = this.list[this.at], { rows, says } = read(p, this.first), box = $('card'), img = $('card-face') as HTMLImageElement, seen = pictured(p, club), home = PLAYABLE[club], put = (id: string, text = '') => { $(id).textContent = text; };
     box.dataset.club = String(club); box.dataset.face = String(seen); if (seen) img.src = face(p.name!, club); img.alt = seen ? p.name! : '';
     put('card-club', home && `${home.short}\n${restOf(club)}`); put('card-team', home?.short); put('card-motto', home && `${restOf(club)} • ${mottoOf(club)}`); $('card-play').innerHTML = home ? figure(club) : ''; if (home?.synergy) $('card-play').append(el('small', home.synergy));
-    put('card-number', String(p.number)); $('card-number').dataset.long = String(p.number > 99); put('card-name', p.name ?? `Number ${p.number}`); put('card-role', `#${p.number} • ${p.role}`); put('card-from', [p.from, age && `Age ${age}`, sonOf(p.name)].filter(Boolean).join(' • ')); put('card-line', LINES[p.name ?? ''] ?? RATINGS[p.name ?? '']?.[1] ?? wordOn(p.name ?? '')); put('card-where', where && `${where}.`); put('card-career', career); put('card-grown', grown);
+    put('card-number', String(shirtOf(p))); put('card-name', p.name ?? `Number ${shirtOf(p)}`); put('card-role', `#${shirtOf(p)} • ${p.role}`); put('card-from', [p.from, age && `Age ${age}`, sonOf(p.name)].filter(Boolean).join(' • ')); put('card-line', LINES[p.name ?? ''] ?? RATINGS[p.name ?? '']?.[1] ?? wordOn(p.name ?? '')); put('card-where', where && `${where}.`); put('card-career', career); put('card-grown', grown);
     put('card-post', `${post} • ${state || 'Ready'}`); $('card-post').dataset.well = String(!state);
     const bar = $('card-energy'); bar.style.setProperty('--left', `${energy}%`); bar.dataset.state = energy < 40 ? 'low' : energy < 70 ? 'tired' : 'fresh'; $('card-left').replaceChildren('Energy ', el('span', `${Math.round(energy)} / 100`)); put('card-state', state && `[ ${state} ]`);
     $('card-implant').replaceChildren(...socket(p, undefined, later), ...carved(scars ?? []), ...(stories ?? []).map((t) => el('p', t, 'scar tale')));

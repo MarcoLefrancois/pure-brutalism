@@ -62,9 +62,17 @@ function roster(s: Season, c: Club): Member[] {
   const all: Member[] = [...PLAYABLE[c].members, ...PLAYABLE[c].bench!], w = WANTED[c - 1]; if (w) all[w.was - 1] = c !== ours(s) && retired(s, w.man) ? { ...w.boy, home: all[w.was - 1].home, star: false } : { ...w.man, number: w.was };
   for (const r of s.relief ?? []) if (r.club === c) all[r.slot] = { ...boyOf(c, r.number)!, home: all[r.slot].home }; return all;
 }
+/** The shirt of each of the twelve places. A boy whose number goes past 99 wears the one of the man he follows, so that no two are the same. `until`: before that line of the ledger. */
+function shirts(s: Pick<Season, 'relief'>, c: Club, until?: Relief): number[] {
+  const l = Array.from({ length: 12 }, (_, i) => i + 1); for (const r of s.relief ?? []) { if (r === until) break; if (r.club === c && r.number <= 99) l[r.slot] = r.number; } return l;
+}
+/** The same man with the shirt he wears in this club, or wore there. */
+export function numbered(s: Season, c: Club, p: Member): Member {
+  if (p.number <= 99) return p; const r = s.relief?.find((q) => q.club === c && (q.number === p.number || q.other === p.number)), back = r ? shirts(s, c, r)[r.slot] : crew(s, c).find((q) => q.number === p.number)?.back; return back ? { ...p, back } : p;
+}
 /** The twelve of a club today: nine who start, then three on the bench. A man signed takes the place of the one who left. */
 export function crew(s: Season, c: Club): Member[] {
-  const all = roster(s, c);
+  const all = roster(s, c), place = shirts(s, c);
   for (const b of s.buys) if (b.club === c && b.deal === 'sign') { const i = all.findIndex((p) => p.number === b.out), on = FREE.find((p) => p.number === b.number); if (i >= 0 && on) all[i] = { ...on, home: all[i].home }; }
     else if (b.deal === 'sale') {
       const i = all.findIndex((p) => p.number === (c === b.club ? b.out : c === b.to ? b.gone : -1)); if (i >= 0) all[i] = { ...(c === b.club ? boyOf(c, b.number)! : hired(s, c).find((p) => p.number === shirt(b.out))!), home: all[i].home };
@@ -73,7 +81,7 @@ export function crew(s: Season, c: Club): Member[] {
     }
     else if (b.deal === 'transfer') { const q = WANTED[b.number - 21], [out, on] = c === ours(s) ? [b.out, q.man] : [c === b.number - 20 ? q.was : -1, q.boy], i = all.findIndex((p) => p.number === out); if (i >= 0) all[i] = { ...on, home: all[i].home, star: false }; }
   // The years count first, then the implant: a transfer comes with his. The second one goes on last, out of reach of whatever is done to the first.
-  const worn = s.buys.filter((b) => b.club === c && (b.deal === 'fit' || b.deal === 'transfer')).map((b) => b.number), both = s.buys.filter((b) => b.club === c && b.deal === 'second').map((b) => b.number); for (const b of sales(s)) if (b.to === c) { if (b.kit?.includes('fit')) worn.push(shirt(b.out)); if (b.kit?.includes('second')) both.push(shirt(b.out)); } const l = all.map((p) => { const q = aged(s, p); if (stripped(s, c, p.name)) return q; const g = gearOf(s, c, p.number), w = g ? inherited(fitted(q), g) : worn.includes(p.number) ? fitted(q) : q; return w.implant && c === ours(s) && tuned(s, p.name) ? overclocked(w) : w; }).map((p) => { const g = gearOf(s, c, p.number, true); return g && !g.open ? inherited(doubled(p), g) : both.includes(p.number) ? doubled(p) : p; }).map((p) => (c === ours(s) && s.under?.papers && s.under.papers === p.name ? { ...p, from: PLAYABLE[c].land, papers: true as const } : p));
+  const worn = s.buys.filter((b) => b.club === c && (b.deal === 'fit' || b.deal === 'transfer')).map((b) => b.number), both = s.buys.filter((b) => b.club === c && b.deal === 'second').map((b) => b.number); for (const b of sales(s)) if (b.to === c) { if (b.kit?.includes('fit')) worn.push(shirt(b.out)); if (b.kit?.includes('second')) both.push(shirt(b.out)); } const l = all.map((p) => { const q = aged(s, p); if (stripped(s, c, p.name)) return q; const g = gearOf(s, c, p.number), w = g ? inherited(fitted(q), g) : worn.includes(p.number) ? fitted(q) : q; return w.implant && c === ours(s) && tuned(s, p.name) ? overclocked(w) : w; }).map((p) => { const g = gearOf(s, c, p.number, true); return g && !g.open ? inherited(doubled(p), g) : both.includes(p.number) ? doubled(p) : p; }).map((p) => (c === ours(s) && s.under?.papers && s.under.papers === p.name ? { ...p, from: PLAYABLE[c].land, papers: true as const } : p)).map((p, i) => (p.number > 99 ? { ...p, back: place[i] } : p));
   // The name on the poster has left: the best of the nine takes it over.
   if (!l.some((p) => p.star)) { const sum = (p: Member) => Object.values(p.attr).reduce((n, v) => n + v, 0), best = l.slice(0, 9).reduce((a, b) => (sum(b) > sum(a) ? b : a)); l[l.indexOf(best)] = { ...best, star: true }; }
   return l;

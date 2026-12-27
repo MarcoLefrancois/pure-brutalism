@@ -67,5 +67,3 @@
 #card #card-post { max-width: 100%; box-sizing: border-box; white-space: normal; text-align: center; } @media (min-aspect-ratio: 1/1) and (min-height: 481px) { #card .file { grid-template-columns: minmax(0, 1fr) fit-content(48%); } }
 /* No portrait yet: the number stands in for him, whole, in the narrow frame of an upright screen. */
 @media (max-aspect-ratio: 1/1) { #card .frame span { font-size: clamp(60px, min(26vh, 34vw), 300px); } }
-/* Three digits, for the men who came up late: they fit the frame, whatever its width. */
-#card .frame { container-type: size; } #card .frame span[data-long="true"] { font-size: min(62cqw, 80cqh); }

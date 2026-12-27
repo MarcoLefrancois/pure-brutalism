@@ -1,7 +1,7 @@
 import { ALL, DAYS, RETURN, ours, type Club, type Result, type Season } from './season';
 import { AGES, LAST, ageOf } from './years';
 import { isBoy } from './relief';
-import { crew, everybody } from './purse';
+import { numbered, crew, everybody } from './purse';
 import { BACK, returning } from './tales';
 import { PROTO, STIM, numb, tuned } from './underworld';
 import { roll, type Man } from './story';
@@ -50,7 +50,7 @@ export const awaited = (s: Season, c: Club, name: string): boolean => !!s.scars?
 export interface Mark { over: Man; by: Man; ended: boolean }
 export function markOn(s: Season, foe: Club, last: number): Mark | undefined {
   const me = ours(s), year = s.year ?? 0, l = (s.scars ?? []).filter((q) => q.club === me && q.foe === foe), q = l.filter((v) => v.year === year && v.day === last).pop() ?? (s.day < DAYS ? l.filter((v) => v.year === year - 1 && v.day >= RETURN).pop() : undefined); if (!q) return undefined;
-  const man = (c: Club, name: string): Man | undefined => { const p = everybody(s, c).find((v) => v.name === name); return p && { name, number: p.number, role: p.role }; }, over = man(me, q.name), by = man(foe, q.by); return over && by && (q.ended || crew(s, me).some((p) => p.name === q.name)) ? { over, by, ended: !!q.ended } : undefined;
+  const man = (c: Club, name: string): Man | undefined => { const q = everybody(s, c).find((v) => v.name === name), p = q && numbered(s, c, q); return p && { name, number: p.number, ...(p.back && { back: p.back }), role: p.role }; }, over = man(me, q.name), by = man(foe, q.by); return over && by && (q.ended || crew(s, me).some((p) => p.name === q.name)) ? { over, by, ended: !!q.ended } : undefined;
 }
 /** A file from the shelf: blows that can have been, to men who exist. */
 export function healed(s: Season): boolean {

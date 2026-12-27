@@ -66,7 +66,7 @@ export const ENERGY = { full: 100, tires: 40, slow: 0.12, weak: 0.05, soft: 0.2,
 
 export type Mode = 'free' | 'tackle' | 'recover' | 'down' | 'dive' | 'air' | 'slide';
 export interface Player {
-  id: number; team: 0 | 1; role: Role; attr: Attributes; number: number; name?: string; home: [number, number];
+  id: number; team: 0 | 1; role: Role; attr: Attributes; number: number; /** See Member. */ back?: number; name?: string; home: [number, number];
   mass: number; x: number; y: number; vx: number; vy: number; fx: number; fy: number;
   mode: Mode; timer: number; heavy: boolean;
   /** Breath for sprinting, 0 to 1, never above what the energy left allows. */
@@ -220,7 +220,7 @@ export const paidMan = (m: Match, p: Pick<Player, 'team' | 'number'>): boolean =
 /** A man who plays hurt starts worn, and breaks sooner. */
 export const HURT = { energy: 60, risk: 0.1 };
 const enlist = (m: Member, team: 0 | 1, id: number): Player => ({
-  id, team, role: m.role, attr: m.attr, number: m.number, name: m.name, home: m.home, mass: MASS[m.role],
+  id, team, role: m.role, attr: m.attr, number: m.number, ...(m.back && { back: m.back }), name: m.name, home: m.home, mass: MASS[m.role],
   x: 0, y: 0, vx: 0, vy: 0, fx: 1, fy: 0, mode: 'free', timer: 0, heavy: false,
   stamina: 1, energy: Math.min(m.energy ?? ENERGY.full, m.hurt ? HURT.energy : ENERGY.full), hurt: !!m.hurt, out: false, fireHeld: 0, strikeHeld: 0, buffer: 0, first: 'pass', noPickup: 0, linkHeld: false, star: !!m.star, implant: m.implant, lift: 0, side: 1, reach: 0,
 });

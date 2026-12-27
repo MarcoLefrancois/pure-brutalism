@@ -1,6 +1,7 @@
 import { COACH, canLeave, cancel, closest, order } from '../core/coach';
 import { ENERGY, type Match, type Player } from '../core/match';
 import type { Attributes, Member } from '../core/squads';
+import { shirtOf } from '../core/squads';
 import { PLAYABLE } from '../core/invited';
 import { rows, type Tally } from '../core/tally';
 import type { Shown } from './card';
@@ -127,12 +128,12 @@ export class Changes {
 
       const pic = el('i', '', 'mini-face');
       if (club >= 0 && pictured(p, club)) pic.style.backgroundImage = `url("${face(p.name!, club)}")`;
-      else { pic.classList.add('fallback'); pic.textContent = String(p.number); }
+      else { pic.classList.add('fallback'); pic.textContent = String(shirtOf(p)); }
 
       const who = el('div', '', 'who');
-      const name = el('b'); name.append(el('em', String(p.number), 'num'), document.createTextNode(` ${p.name ?? p.role}`));
+      const name = el('b'); name.append(el('em', String(shirtOf(p)), 'num'), document.createTextNode(` ${p.name ?? p.role}`));
       const meta = el('span', '', 'sub');
-      if (on) meta.append(el('em', `→ #${on.number} ${on.name ?? on.role}`, 'swap-tag'));
+      if (on) meta.append(el('em', `→ #${shirtOf(on)} ${on.name ?? on.role}`, 'swap-tag'));
       else {
         meta.append(document.createTextNode(p.role));
         if (p.hurt) meta.append(el('mark', 'HURT', 'hurt'));
@@ -171,13 +172,13 @@ export class Changes {
       }
       const info = el('div', '', 'info');
       const top = el('div', '', 'top');
-      const name = el('b'); name.append(el('em', String(q.number), 'num'), document.createTextNode(` ${q.name ?? q.role}`));
+      const name = el('b'); name.append(el('em', String(shirtOf(q)), 'num'), document.createTextNode(` ${q.name ?? q.role}`));
       top.append(name, el('em', q.role, 'role-tag'));
       info.append(top);
 
       if (s) {
         const outP = m.players[s.out];
-        info.append(el('span', `ON FOR #${outP.number} ${outP.name ?? outP.role}`, 'swap-tag'));
+        info.append(el('span', `ON FOR #${shirtOf(outP)} ${outP.name ?? outP.role}`, 'swap-tag'));
       } else if (seen) {
         const deltas = tradeDiff(seen, q), row = el('div', '', 'deltas');
         if (deltas.length) {
@@ -208,10 +209,10 @@ export class Changes {
 
     const picking = this.off >= 0, offP = picking ? m.players[this.off] : undefined;
     $('change').dataset.step = picking ? 'on' : 'off';
-    $('change-ask').textContent = picking ? `OFF · #${offP!.number} ${offP!.name ?? offP!.role}` : 'WHO GOES OFF?';
+    $('change-ask').textContent = picking ? `OFF · #${shirtOf(offP!)} ${offP!.name ?? offP!.role}` : 'WHO GOES OFF?';
     $('change-off-meta').textContent = half ? `+${ENERGY.rest} REST` : 'ENERGY';
     $('change-bench-title').textContent = picking ? 'PICK REPLACEMENT' : 'RESERVES';
-    $('change-on-meta').textContent = seen ? `VS #${seen.number} ${(seen.name ?? seen.role).toUpperCase()}` : `${ENERGY.full} ENERGY`;
+    $('change-on-meta').textContent = seen ? `VS #${shirtOf(seen)} ${(seen.name ?? seen.role).toUpperCase()}` : `${ENERGY.full} ENERGY`;
 
     const doneLabel = half ? '2ND HALF' : 'PLAY ON';
     $('change-done').textContent = swaps ? `${doneLabel} · ${swaps} ${swaps > 1 ? 'SUBS' : 'SUB'}` : doneLabel;

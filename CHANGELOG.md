@@ -10,8 +10,8 @@ What a player can notice, the newest version first. The game reads this file: WH
 - Every winter the league gives 1,200 credits to each of its last two clubs. The winter report says so.
 - 288 new names among the recruits. The II, III and IV come back only when all the others are used.
 - Now and then the son of a man who has retired comes up, in his father's trade.
-- A number of three digits fits on the card of a player.
-- A career with one of the new names no longer opens in an older version of the game.
+- Numbers go from 1 to 99: a recruit without his own wears the one of the man he replaces.
+- A career opens again after its 22nd year. One with a new name does not open in an older version.
 
 ## 0.6.65 · 2026-12-27 · Money Well Spent
 - A man you put a bounty on plays that match, whoever his club signs in the morning.

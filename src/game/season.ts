@@ -1,5 +1,5 @@
 import { AID, aided, CLUBS, DAYS, FOUNDED, QUOTA, RETURN, bout, calendar, champion, epilogue, foeOf, isFinal, leaders, locals, mine, ours, over, propose, side, states, table, streak, today, yearOf, type Club, type Honour, type Result, type Season, type State } from '../core/season';
-import { PRICE, bill, buy, crew, everybody, isOpen, known, market, offer, paid, payroll, sell, type Buy, type Entry, type Line, type Sale } from '../core/purse';
+import { numbered, PRICE, bill, buy, crew, everybody, isOpen, known, market, offer, paid, payroll, sell, type Buy, type Entry, type Line, type Sale } from '../core/purse';
 import { chemistry } from '../core/bond';
 import { HYPE, airOf, hypeOf } from '../core/air';
 import { boyOf, choose, hint, leaving, waiting, type Relief } from '../core/relief';
@@ -11,7 +11,7 @@ import { ageOf, deeds, greenAge, stageOf, type Stage } from '../core/years';
 import { drill, full, harvest, nightOf, place, ready, standing, stop } from '../core/growth';
 import { LAW, sold, banned, believed, called, docked, fine, heel, reply, type Case, PRINTED, hunter, hush, numb, silences, stage } from '../core/underworld';
 import { LINE, TONES } from '../core/story';
-import { FREE, IMPLANTS, SECOND, STRONG, WANTED, fitted, type Attributes, type Member } from '../core/squads';
+import { shirtOf, FREE, IMPLANTS, SECOND, STRONG, WANTED, fitted, type Attributes, type Member } from '../core/squads';
 import { pace } from './simulate';
 import type { Shown } from './card';
 import { helped, sonOf, standIn, fuel, portrait, toll, type SmallBadge, later, worn, type Later } from './roster';
@@ -240,14 +240,14 @@ export class Table {
   }
   /** A man of mine was too old. What he did, and the two boys who want his place. */
   private relief(r: Relief): void {
-    const s = this.s, old = known(this.me).find((p) => p.name === r.out)!, did = this.career(r.out).replace('Career: ', ''), two = [r.number, r.other].sort((a, b) => a - b).map((n) => boyOf(this.me, n)!), body = $('season-body');
+    const s = this.s, old = numbered(s, this.me, known(this.me).find((p) => p.name === r.out)!), did = this.career(r.out).replace('Career: ', ''), two = [r.number, r.other].sort((a, b) => a - b).map((n) => numbered(s, this.me, boyOf(this.me, n)!)), body = $('season-body');
     const end = endOf(s, r.out); this.title(end ? `${r.out.toUpperCase()} WILL NOT PLAY AGAIN` : `${r.out.toUpperCase()} HANGS UP HIS HELMET`, `${old.role}, ${ageOf(s, r.out)! - 1} years old. ${did ? `With you: ${did}.` : 'He never set foot on the floor for you.'}`);
     this.end(el('span', 'PICK HIS REPLACEMENT', 'pill cup-pill'));
     if (!two.some((p) => p.number === this.taken)) this.taken = two[0].number;
     const bye = this.plate('GOODBYE', 'farewell'); bye.append(portrait(old, this.me), el('p', `${end ? `${end.by}, ${CLUBS[end.foe].short}, day ${end.day + 1}: he never came back from it. ` : ''}${r.out} leaves with his armour${['', '. His implant stays with you', '. He wore two implants, and one of them stays with you'][s.gear?.filter((g) => g.open && g.from[g.from.length - 1].name === r.out).length ?? 0]}. One of these two takes his place. Neither has played with your men, and both have everything to learn.`, 'news')); body.append(bye);
     const take = this.button('', () => { choose(s, r, this.taken); this.on.changed(); this.taken = 0; this.view = this.due(this.past ? 'winter' : 'table'); this.draw(); }, 'btn-primary go'), l = two.map((p) => {
       const b = this.button('', () => { this.taken = p.number; look(); this.mark(take); }, 'boy panel-steel'), head = el('div', '', 'choice-head'), says = el('span', '', 'says');
-      head.append(el('b', `${p.number} ${p.name!.toUpperCase()}`), el('i', 'SELECTED', 'picked-tag'));
+      head.append(el('b', `${shirtOf(p)} ${p.name!.toUpperCase()}`), el('i', 'SELECTED', 'picked-tag'));
       says.append(head, el('small', [p.role, greenAge(p.name!), p.from, sonOf(p.name)].filter(Boolean).join(', ')), el('em', `“${SCOUT[hint(s, r, p.number)]}”`)); b.append(portrait(p, this.me), says); b.dataset.key = `b${p.number}`; return b;
     });
     const look = () => { l.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.key === `b${this.taken}`))); take.textContent = `TAKE ${two.find((p) => p.number === this.taken)!.name!.toUpperCase()}`; };
@@ -256,21 +256,21 @@ export class Table {
   /** The implant he leaves behind, and the men of his trade who may wear it. He leaves two: I say which one stays. */
   private steel(open: Gear): void {
     const s = this.s, two = twin(s, open); if (!two) this.second = false;
-    const g = two && this.second ? two : open, names = g.from.map((w) => w.name), last = names[names.length - 1], old = known(this.me).find((p) => p.name === last)!, l = heirs(s, g), kind = (q: Gear) => (q.second ? SECOND : IMPLANTS)[old.role], what = kind(g).name, worn = this.plate('PASSING OF THE STEEL', 'farewell'), body = $('season-body');
+    const g = two && this.second ? two : open, names = g.from.map((w) => w.name), last = names[names.length - 1], old = numbered(s, this.me, known(this.me).find((p) => p.name === last)!), l = heirs(s, g), kind = (q: Gear) => (q.second ? SECOND : IMPLANTS)[old.role], what = kind(g).name, worn = this.plate('PASSING OF THE STEEL', 'farewell'), body = $('season-body');
     const fits = g.second ? `goes over a first implant, or to ${crew(s, this.me).find((p) => p.number === g.number)!.name}.` : `fits ${old.role === 'Enforcer' ? 'an' : 'a'} ${old.role}, and nobody else.`; if (two) this.title(`${last.toUpperCase()} LEAVES TWO IMPLANTS`, `One stays with you, the other goes with him. This one ${fits}`);
     else this.title(`${last.toUpperCase()} LEAVES HIS ${what.toUpperCase()}`, `Who wears it now? It ${fits}`); if (!l.some((p) => p.number === this.taken)) this.taken = g.number;
     // The piece on its pedestal, the man who leaves it on the left, what it does on the right.
     const stand = el('figure', '', 'relic'), art = el('img') as HTMLImageElement, spec = el('div', '', two ? 'spec two' : 'spec'), bye = el('div', '', 'says'), did = this.career(last).replace('Career: ', '');
     // Only a painted piece lies there. The others have their name on a plate, on the bare pedestal.
     const painted = PAINTED.has(what); art.src = `./relics/${painted ? what.toLowerCase().replace(/ /g, '-') : 'pedestal'}.webp`; art.alt = ''; stand.append(art, ...(painted ? [] : [el('b', what.toUpperCase())]), el('figcaption', `EX-${last.toUpperCase()} · ${yearOf(s) - 1}`));
-    bye.append(el('b', last.toUpperCase()), el('small', `${old.role}, number ${old.number}`), el('span', 'CAREER OVER', 'over')); worn.append(portrait(old, this.me), bye); if (did) worn.append(el('p', did, 'news'));
+    bye.append(el('b', last.toUpperCase()), el('small', `${old.role}, number ${shirtOf(old)}`), el('span', 'CAREER OVER', 'over')); worn.append(portrait(old, this.me), bye); if (did) worn.append(el('p', did, 'news'));
     const tells = (q: Gear, small: string) => { const { name, gain, loss } = kind(q), by = q.from.map((w) => w.name); return [el('small', small), el('b', name.toUpperCase()), el('strong', `${points(gain)}, ${points(loss)}`), el('em', `${points(perks(by, old.role, q.from.filter((w) => w.cup).map((w) => w.name)))} left in the steel by ${by.join(', ')}`)]; };
     const piece = (q: Gear) => { const which = q.second ? 'SECOND IMPLANT' : 'FIRST IMPLANT', key = q.second ? 'second' : 'first';
       const b = this.button('', () => { this.second = !!q.second; this.taken = 0; this.draw(key); }, 'piece'); b.append(...tells(q, which), el('i', 'STAYS', 'picked-tag')); b.dataset.key = key; b.setAttribute('aria-pressed', String(q === g)); return b; };
     spec.append(...(two ? [piece(open), piece(two)] : tells(g, `LEGACY GEAR, WORN BY ${names.join(', THEN ').toUpperCase()}`)), el('span', `A man who is still learning learns ${Math.round((LEGACY.learn - 1) * 100)}% faster in it.`));
     body.append(stand, worn, spec);
     const pass = this.button('', () => { give(s, g, this.taken); this.on.changed(); this.taken = 0; this.second = false; this.view = this.due(this.past ? 'winter' : 'table'); this.draw(); }, 'btn-primary'), cards = l.map((p) => {
-      const b = this.button('', () => { this.taken = p.number; look(); this.mark(pass); }, 'boy panel-steel'), says = el('span', '', 'says'), age = ageOf(s, p.name); says.append(el('b', `${p.number} ${p.name!.toUpperCase()}`), el('small', `${p.role}, ${age}${leaving(s, p) ? ', his last season' : ''}`), el('em', g.second && p.number === g.number ? 'New here. Wears it alone this season.' : g.second ? `Goes over his ${p.implant}.` : p.number === g.number ? 'New here, but they all know the steel.' : p.implant ? 'His own implant is scrapped.' : 'Has no implant.')); b.append(portrait(p, this.me), says); b.dataset.key = `h${p.number}`; return b; });
+      const b = this.button('', () => { this.taken = p.number; look(); this.mark(pass); }, 'boy panel-steel'), says = el('span', '', 'says'), age = ageOf(s, p.name); says.append(el('b', `${shirtOf(p)} ${p.name!.toUpperCase()}`), el('small', `${p.role}, ${age}${leaving(s, p) ? ', his last season' : ''}`), el('em', g.second && p.number === g.number ? 'New here. Wears it alone this season.' : g.second ? `Goes over his ${p.implant}.` : p.number === g.number ? 'New here, but they all know the steel.' : p.implant ? 'His own implant is scrapped.' : 'Has no implant.')); b.append(portrait(p, this.me), says); b.dataset.key = `h${p.number}`; return b; });
     const look = () => { cards.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.key === `h${this.taken}`))); pass.textContent = `GIVE IT TO ${l.find((p) => p.number === this.taken)!.name!.toUpperCase()}`; };
     const row = el('section', '', 'pair heirs'); row.style.setProperty('--n', String(l.length)); row.append(...cards); body.append(row); look(); $('season-acts').append(pass);
   }
@@ -280,7 +280,7 @@ export class Table {
     const s = this.s, p = crew(s, this.me).find((q) => q.name === t.name)!, age = ageOf(s, t.name)!, says = page(t, { role: p.role, age, old: age >= 30, steel: worn(p).length > 0, final: isFinal(s) }), body = $('season-body'), who = this.plate(PLOT[t.plot], 'farewell teller'), ways = ['yes', 'no'] as const; this.word ??= 'yes';
     this.title(says.title, says.line);
     this.end(el('span', 'DECISION REQUIRED', 'pill cup-pill'));
-    const id = el('div', '', 'teller-id'); id.append(el('b', p.name!.toUpperCase()), el('span', `#${p.number} · ${p.role.toUpperCase()} · AGE ${age}`));
+    const id = el('div', '', 'teller-id'); id.append(el('b', p.name!.toUpperCase()), el('span', `#${shirtOf(p)} · ${p.role.toUpperCase()} · AGE ${age}`));
     who.append(portrait(p, this.me), id, el('p', says.text, 'news')); body.append(who);
     const go = this.button('', () => { answer(s, this.word!); this.word = undefined; this.did = undefined; this.on.changed(); this.view = this.then; this.draw(); }, 'btn-primary'), l = ways.map((k) => {
       const w = says[k], b = this.button('', () => { this.word = k; look(); this.mark(go); }, `boy choice panel-steel opt-${k}`), head = el('div', '', 'choice-head'), text = el('span', '', 'says');
@@ -297,7 +297,7 @@ export class Table {
     this.title(says.title, says.line);
     this.end(el('span', 'LEAGUE INQUIRY', 'pill alarm'));
     if (p) {
-      const id = el('div', '', 'teller-id'); id.append(el('b', p.name!.toUpperCase()), el('span', `#${p.number} · ${p.role.toUpperCase()}`));
+      const id = el('div', '', 'teller-id'); id.append(el('b', p.name!.toUpperCase()), el('span', `#${shirtOf(p)} · ${p.role.toUpperCase()}`));
       who.append(portrait(p, this.me), id);
     }
     who.append(el('p', says.text, 'news')); body.append(who); this.word ??= broke ? 'no' : 'yes';
@@ -338,8 +338,8 @@ export class Table {
     const PARTS: Record<keyof Vote, string> = { stats: 'Goals and blows', team: 'His club', big: 'Big moments', steady: 'Always there' }, did = (q: Runner) => [`${q.role}, ${q.age}`, q.goals ? many(q.goals, 'goal', 'goals') : '', q.blows ? `${q.blows} sent to the crane` : '', q.role === 'Goalkeeper' ? `${rate(s, q).toFixed(1)} let in each match` : ''].filter(Boolean).join(' · ');
     const plinth = tint(this.plate(String(year), 'sphere'), first.club), ball = el('div', '', 'chrome'), says = el('div', '', 'says'), votes = el('div', '', 'votes'); ball.append(el('b', first.name.toUpperCase()), el('small', String(year)));
     for (const k of Object.keys(PARTS) as (keyof Vote)[]) { const i = el('i', '', 'gauge-bar'); i.style.setProperty('--now', `${(first.vote[k] / VOTE[k]) * 100}%`); votes.append(el('span', PARTS[k]), i, el('strong', String(Math.round(first.vote[k])))); }
-    says.append(el('b', first.name.toUpperCase()), el('small', did(first)), votes); plinth.append(portrait(who(first), first.club), ball, says);
-    const line = (head: string, q: { name: string; club: Club }, what: string) => { const r = tint(el('div'), q.club), t = el('span'); t.append(el('em', head), el('b', q.name), el('small', what)); r.append(portrait(who(q), q.club), t); return r; };
+    says.append(el('b', first.name.toUpperCase()), el('small', did(first)), votes); plinth.append(portrait(numbered(s, first.club, who(first)), first.club), ball, says);
+    const line = (head: string, q: { name: string; club: Club }, what: string) => { const r = tint(el('div'), q.club), t = el('span'); t.append(el('em', head), el('b', q.name), el('small', what)); r.append(portrait(numbered(s, q.club, who(q)), q.club), t); return r; };
     const next = this.plate('BEHIND HIM', 'medals'); next.append(...top.slice(1).map((q) => line(`${Math.round(q.total)} against ${Math.round(first.total)}`, q, `${CLUBS[q.club].short}. ${did(q)}`)));
     const rest = this.plate('THE OTHER TROPHIES', 'medals'); rest.append(...won.filter((m) => m.trophy).map((m) => { const q = l.find((v) => v.name === m.name && v.club === m.club)!; return line(TROPHIES[m.trophy], m, `${CLUBS[m.club].short}. ${m.trophy === 1 ? `${many(q.blows, 'man', 'men')} sent to the crane` : m.trophy === 2 ? `${rate(s, q).toFixed(1)} goals let in each match` : `The best under 24. ${did(q)}`}`); }));
     const side = el('section', '', 'side'); side.append(next, rest); if (hall.length) { const h = this.plate('INTO THE HALL OF FAME', 'medals'); h.append(...hall.map((g) => line(g.role, g, this.life(g)))); side.append(h); } body.append(plinth, side);
@@ -391,7 +391,7 @@ export class Table {
     if (old.length) {
       const list = el('div', '', 'legends');
       for (const g of old) {
-        const card = tint(el('article', '', 'legend'), g.club), p = legendOf(g);
+        const card = tint(el('article', '', 'legend'), g.club), q = legendOf(g), p = q && numbered(this.s, g.club, q);
         const info = el('div', '', 'legend-info'), head = el('div', '', 'legend-head');
         head.append(el('b', g.name), el('span', `${CLUBS[g.club].short} · ${g.role} · UNTIL ${g.year}`, 'who'));
         const stats = el('div', '', 'legend-stats');
@@ -483,7 +483,7 @@ export class Table {
     const s = this.s, c = foeOf(s), b = [...s.buys].reverse().find((q) => q.club === c && q.deal === 'sign') as Buy, p = FREE.find((q) => q.number === b.number)!;
     this.title(`${CLUBS[c].short} SIGN ${p.name!.toUpperCase()}`, `You passed on him. ${CLUBS[c].club} did not.`, 'TRANSFER WIRE');
     this.end(tint(el('span', CLUBS[c].short, 'pill away'), c));
-    const box = tint(this.plate('ON THE WIRE', 'alone wire'), c), man = el('div', '', 'offer'), says = el('div'); man.append(portrait(p, c), says); box.append(man); says.append(el('b', `${p.number} ${p.name!.toUpperCase()}, ${p.role.toUpperCase()}`), el('p', `He takes the place of ${named(s, c, b.out!)}, and ${propose(s, c).includes(b.number) ? 'starts today against you' : 'waits on their bench today'}.`)); $('season-body').append(box);
+    const box = tint(this.plate('ON THE WIRE', 'alone wire'), c), man = el('div', '', 'offer'), says = el('div'); man.append(portrait(p, c), says); box.append(man); says.append(el('b', `${shirtOf(p)} ${p.name!.toUpperCase()}, ${p.role.toUpperCase()}`), el('p', `He takes the place of ${named(s, c, b.out!)}, and ${propose(s, c).includes(b.number) ? 'starts today against you' : 'waits on their bench today'}.`)); $('season-body').append(box);
     $('season-acts').append(this.button('GO ON', this.on.onward, 'btn-primary go'));
   }
   /** What the crowd paid, line by line. */
@@ -685,10 +685,10 @@ export class Table {
     }
     for (const q of (s.scars ?? []).filter((v) => v.club === this.me && v.day === d && v.year === (s.year ?? 0))) {
       const p = known(this.me).find((v) => v.name === q.name)!, w = this.plate(q.ended ? 'A CAREER ENDS' : 'MARKED FOR GOOD', `wound${q.ended ? ' ended' : ''}`), t = el('div'), carries = this.career(q.name).replace(/^.*Career: /, '');
-      t.append(el('b', q.name.toUpperCase()), el('p', q.ended ? `${q.by} did it${q.stims ? ', and the Stims hid it' : ''}. ${q.name} will not play again. With you: ${carries}. He sits with the others until the winter, then a boy takes his place${['', ' and his implant goes to a team-mate', ' and one of his two implants goes to a team-mate'][worn(crew(s, this.me).find((v) => v.name === q.name) ?? p).length]}.` : `${q.by} did it. A bad ${q.place}, and it stays: ${toll(q)}. The crowd rises for a man who comes back: Hype +${HYPE.back} after his next match.`)); w.append(portrait(p, this.me), t); events.push(w);
+      t.append(el('b', q.name.toUpperCase()), el('p', q.ended ? `${q.by} did it${q.stims ? ', and the Stims hid it' : ''}. ${q.name} will not play again. With you: ${carries}. He sits with the others until the winter, then a boy takes his place${['', ' and his implant goes to a team-mate', ' and one of his two implants goes to a team-mate'][worn(crew(s, this.me).find((v) => v.name === q.name) ?? p).length]}.` : `${q.by} did it. A bad ${q.place}, and it stays: ${toll(q)}. The crowd rises for a man who comes back: Hype +${HYPE.back} after his next match.`)); w.append(portrait(numbered(s, this.me, p), this.me), t); events.push(w);
     }
     for (const t of (s.tales ?? []).filter((v) => v.end && v.closed === d && v.year === (s.year ?? 0) - (v.plot === 'stand' ? 1 : 0))) {
-      const about = t.plot === 'heir' && t.said === 'yes' ? t.other! : t.name, p = known(this.me).find((v) => v.name === about)!, says = ending(t), w = this.plate(says.title, `wound told ${t.end}`), text = el('div'); text.append(el('b', about.toUpperCase()), el('p', says.text)); w.append(portrait(p, this.me), text); events.push(w);
+      const about = t.plot === 'heir' && t.said === 'yes' ? t.other! : t.name, p = known(this.me).find((v) => v.name === about)!, says = ending(t), w = this.plate(says.title, `wound told ${t.end}`), text = el('div'); text.append(el('b', about.toUpperCase()), el('p', says.text)); w.append(portrait(numbered(s, this.me, p), this.me), text); events.push(w);
     }
     if (events.length) { const ev = el('div', '', 'day-events'); ev.append(...events); body.append(ev); }
 

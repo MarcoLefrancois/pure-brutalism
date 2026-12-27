@@ -9,7 +9,8 @@ One plan, one version of the game. Working copy: branch `career-mode`. Translate
 - `src/core/season.ts` [MODIFY]: the amount of the help, the clubs that get it, and its payment in `next`.
 - `src/game/season.ts` [MODIFY]: the line of the help in the winter report, and "Son of" when a recruit is picked.
 - `src/game/card.ts` [MODIFY]: "Son of" on the card.
-- `src/game/inspection.css` [MODIFY]: a number of three digits fits the frame of the card. Added on the way: 410 was cut on a phone held upright.
+- `src/core/squads.ts`, `purse.ts`, `match.ts` and the screens that show a number [MODIFY]: added on 2026-12-27, on Marco's word (« les numéros sont seulement double digits et jamais plus grand de 99 »). The number in the file stays the rank of the recruit; past 99, his back shows the shirt of the place he takes.
+- `src/core/years.ts` [MODIFY]: found on the way. Men long gone went on ageing past the limit of the file check, and every career was refused at its 22nd winter.
 - `src/game/versus.ts` [MODIFY]: the rule that says whether a recruit has a portrait.
 - `tests/names.test.ts` [NEW] and `tests/climb.test.ts` [NEW].
 - `tests/second.test.ts` [MODIFY]: one hand-made season forgets what the rivals bought that morning, now that the help lets them buy. `tests/relief.test.ts` and `tests/roster.test.ts` did not need a change.

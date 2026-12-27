@@ -79,13 +79,15 @@ export function winter(s: Season): { drift: Drift; past: Past } {
   const best = awards(s).find((m) => !m.trophy)?.name;
   for (const [name, p] of men) {
     const d = drift[name] ?? {}, v = round(wear(p.role, ageOf(s, name)!, aged(s, p).attr.STA) * (name === best ? SHIELD : 1) * (staying(s, name) ? STAND.wear : 1) * (tuned(s, name) ? PROTO.wear : 1)); if (!v) continue;
-    for (const k of LEGS) d[k] = round((d[k] ?? 0) - v); drift[name] = d;
+    for (const k of LEGS) d[k] = Math.max(-WORN, round((d[k] ?? 0) - v)); drift[name] = d;
   }
   return { drift, past };
 }
+/** A man who left long ago goes on ageing in the file. It stops here: past it, the whole career was refused. */
+const WORN = 200;
 /** A file from the shelf: only men who exist, only numbers that can be. */
 export function sane(s: Season): boolean {
   const book = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v) && Object.keys(v).every((n) => Object.hasOwn(AGES, n) || isBoy(n)); if (!s.year) return !s.relief && !s.drift && !s.past && s.root === undefined;
-  return sound(s) && (s.root === undefined || Number.isInteger(s.root)) && (s.drift === undefined || (book(s.drift) && Object.values(s.drift).every((d) => !!d && typeof d === 'object' && Object.entries(d).every(([k, v]) => ['AGR', 'ATT', 'DEF', 'SPD', 'THR', 'POW', 'STA', 'INT'].includes(k) && Number.isFinite(v) && Math.abs(v) <= 200))))
+  return sound(s) && (s.root === undefined || Number.isInteger(s.root)) && (s.drift === undefined || (book(s.drift) && Object.values(s.drift).every((d) => !!d && typeof d === 'object' && Object.entries(d).every(([k, v]) => ['AGR', 'ATT', 'DEF', 'SPD', 'THR', 'POW', 'STA', 'INT'].includes(k) && Number.isFinite(v) && /* Twice as much is let in: files written before there was a limit. */ Math.abs(v) <= 2 * WORN))))
     && (s.past === undefined || (book(s.past) && Object.values(s.past).every((q) => Array.isArray(q) && q.length === 3 && q.every((v) => Number.isInteger(v) && v >= 0))));
 }
