@@ -14,6 +14,8 @@ def roll():
     l = re.findall(r"(\w+): '(\w+)(?::(\w+))?'", re.search(r'SCULPTED.*?\{(.*?)\}', open(os.path.join(HERE, '..', '..', 'src', 'game', 'sculpt.ts'), encoding='utf8').read(), re.S)[1]); return {f: (n, b) for n, f, b in l}
 WHO, BODY = roll().get(NAME, (NAME, None)); WHO = WHO.split('_')[0]; COAT = {}
 if BODY: import guests; COAT = guests.dress(NAME, sys.argv[2], BODY)
+# A recruit is painted for recruits.py: 'recruit-<face>-<whose body>', his picture in FACE (none for the bare armour), and the painting goes to TO.
+if NAME.startswith('recruit-'): import guests; BODY = NAME.rsplit('-', 1)[1]; COAT = guests.recruit(os.environ.get('FACE'), BODY)
 globals().update({k: v for k, v in vars(importlib.import_module((BODY or NAME) + '_marks')).items() if not k.startswith('__')}); globals().update(COAT)
 IM, MASK = {}, {}
 hide_edges = lambda m: cv2.dilate(m, np.ones((3, 3), np.uint8))
@@ -259,5 +261,5 @@ def main():
     # A club may lay its own colours over the finished painting, and a smaller one saves memory.
     if 'KIT' in globals(): KIT(atlas, CELL)
     if 'SIZE' in globals(): atlas = cv2.resize(atlas, SIZE, interpolation=cv2.INTER_AREA)
-    print(base, 'vertices', len(idx), 'triangles', pos.min(0), pos.max(0)); cv2.imencode('.webp', atlas, [cv2.IMWRITE_WEBP_QUALITY, 90])[1].tofile(os.path.join(OUT, NAME + '.webp'))
+    print(base, 'vertices', len(idx), 'triangles', pos.min(0), pos.max(0)); cv2.imencode('.png', atlas)[1].tofile(os.environ['TO']) if NAME.startswith('recruit-') else cv2.imencode('.webp', atlas, [cv2.IMWRITE_WEBP_QUALITY, 90])[1].tofile(os.path.join(OUT, NAME + '.webp'))
 main()

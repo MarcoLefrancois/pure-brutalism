@@ -57,3 +57,25 @@ def coat(club):
     c = CLUB[club]; kit = A.kit(strip=c['strip'], dye=c['dye'], cloth=np.array(c['cloth'], np.float32))
     def lay(atlas, cell): x, y, w, h = cell['face']; face = atlas[y:y + h, x:x + w].copy(); kit(atlas, cell); atlas[y:y + h, x:x + w] = face
     return lay
+# Where the skin of the upper arm is painted, on the picture of each body and on those of the bank: the women of the bank have thinner arms than the body they stand on.
+UPPER = {'forge_two': ((1200, 1290, 760, 880),) * 2, 'neon_eight': ((1190, 1270, 830, 930),) * 2, 'frost_eight': ((1190, 1270, 830, 930), (1050, 1110, 810, 880))}
+def skin(im, box):
+    """The middle colour of the skin inside this box."""
+    k = im.shape[1] / 1659; x0, x1, y0, y1 = (int(v * k) for v in box); q = im[y0:y1, x0:x1].reshape(-1, 3).astype(np.float32); m = (q[:, 2] - q[:, 0] > 25) & (q[:, 2] > 60)
+    if m.mean() < .3: raise SystemExit(f'No skin in {box}: is the arm painted somewhere else?')
+    return np.median(q[m], 0)
+HERS = [(745,370),(907,370),(908,470),(893,530),(862,545),(795,545),(765,530),(746,470)]
+def recruit(face, body):
+    """A body with no number and no name, in the first colours: recruits.py paints it for each club. With a face of the bank, he has that skin too. The outline stays that of the
+    body, whatever the picture: another one would move the solid by a hair. A man's picture was painted in that outline; a woman's is thinner, so only her face is taken."""
+    marks = importlib.import_module(body + '_marks'); blank = B.figure(88); blank = blank[0], blank[1] * 0; R.name = lambda *_: None
+    def retouch(IM, folder):
+        own, stencil = skin(IM['front'], UPPER[body][0]), R.number; R.number = lambda *_: None; getattr(marks, 'RETOUCH', lambda *_: None)(IM, folder); R.number = stencil
+        if face:
+            pic = R.picture('', face); tone = tuple(np.clip(skin(pic, UPPER[body][1]) / own, .3, 1.8)); h, w = IM['front'].shape[:2]; k = pic.shape[1] / 1659; eyes = ((782,417),(870,415),(826,505))
+            if body == 'frost_eight': IM['front'][:] = tan(IM['front'], tone); R.face(IM, pic, [(x * k, y * k) for x, y in eyes], to=eyes, hole=HERS)
+            else: IM['front'][:] = cv2.resize(pic, (w, h), interpolation=cv2.INTER_CUBIC)
+            for v in ('back', 'side'): IM[v][:] = tan(IM[v], tone)
+        if body == 'forge_two': R.number(IM, 'front', (778, 650, 882, 854), blank, (829, 745), 155, 128); R.number(IM, 'back', (768, 572, 888, 826), blank, (829, 698), 180, 128)
+        else: R.number(IM, 'front', (722, 672, 846, 855), blank, (800, 760), 138); R.number(IM, 'back', (758, 652, 900, 862), blank, (829, 757), 160)
+    return dict(RETOUCH=retouch, KIT=lambda *_: None, SIZE=(3072, 1536))
