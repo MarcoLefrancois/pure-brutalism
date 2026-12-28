@@ -6,6 +6,12 @@ What a player can notice, the newest version first. The game reads this file: WH
 - Five lines at most per version, 110 characters at most per line, so that a version fits on a phone.
 - Versions up to 0.4.5 were numbered afterwards, on 2026-12-23: several publications of the same hours share one.
 
+## 0.6.90 · 2026-12-28 · The Whole Manual
+- HOW TO PLAY now has four parts: MATCH, KICK OFF, CAREER and TRAINING.
+- CAREER explains the table, tired and hurt men, credits, MARKET, GAME PLAN, the terminal and the winter.
+- TRAINING says what each of its five drills teaches, and how to pick one.
+- Left and right change part, up and down read on. On a phone, press the name of a part.
+
 ## 0.6.89 · 2026-12-28 · Know Your Rival
 - In a career, GAME PLAN shows what your next opponent was last seen playing. It is a clue, not a promise.
 - A club that loses twice in a row may turn to PACK PRESS. Two more defeats, and it gives it up.
