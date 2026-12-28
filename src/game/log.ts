@@ -23,7 +23,7 @@ export interface Asks { tick(): void; press(): void; leave(): void }
 export class Log {
   private at = 0; private sure = false; private readonly stick = new Stick();
   constructor(private readonly on: Asks, private readonly build: string) {}
-  show(): void { this.at = 0; this.sure = false; this.stick.arm(); this.draw(); $('log-body').scrollTop = 0; }
+  show(): void { this.at = 1; this.sure = false; this.stick.arm(); this.draw(); $('log-body').scrollTop = 0; }
   private draw(): void {
     const all = read(), done = all.filter((e) => e.over).length, bad = all.filter((e) => e.faults.length).length, builds = new Set(all.map((e) => e.build)).size, { clubs, fixtures } = totals(all);
     $('log-line').textContent = all.length ? `${done} ${done === 1 ? 'match' : 'matches'} watched to the end. ${bad ? `Something went wrong in ${bad}.` : 'Nothing went wrong.'}${builds > 1 ? ` Played on ${builds} versions of the game.` : ''}` : 'Watch a match to the end and it is written here, on this device only.';
@@ -42,7 +42,7 @@ export class Log {
     }
     $('log-body').replaceChildren(...body);
     const b = (name: string, act: () => void, cls = '') => { const e = el('button', name, cls) as HTMLButtonElement; e.onclick = () => { this.on.press(); act(); }; e.onpointermove = (p) => { if (p.pointerType === 'mouse') this.mark([...$('log-acts').children].indexOf(e)); }; e.onfocus = () => { const i = [...$('log-acts').children].indexOf(e); if (i >= 0 && i !== this.at) this.mark(i); }; return e; };
-    $('log-acts').replaceChildren(...(all.length ? [b('EXPORT', () => this.save(all), 'btn-primary'), b(this.sure ? 'SURE? ERASE' : 'ERASE', () => { if (this.sure) { try { localStorage.removeItem(KEY); } catch { /* nothing was kept */ } this.at = 0; } this.sure = !this.sure; this.draw(); }, 'btn-danger')] : []), b('BACK', () => this.on.leave(), 'btn-secondary'));
+    $('log-acts').replaceChildren(b('BACK', () => this.on.leave(), 'btn-secondary back'), ...(all.length ? [b('EXPORT', () => this.save(all), 'btn-primary'), b(this.sure ? 'SURE? ERASE' : 'ERASE', () => { if (this.sure) { try { localStorage.removeItem(KEY); } catch { /* nothing was kept */ } this.at = 0; } this.sure = !this.sure; this.draw(); }, 'btn-danger')] : []));
     this.mark(Math.min(this.at, $('log-acts').children.length - 1));
   }
   private mark(i: number): void { this.at = i; const l = [...$('log-acts').children] as HTMLElement[]; l.forEach((e, n) => e.classList.toggle('on', n === i)); l[i]?.focus({ preventScroll: true }); }

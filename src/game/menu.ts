@@ -15,10 +15,12 @@ export const moves = (code: string): boolean => code in KEYS;
 export function actionOf(e: KeyboardEvent): Action | undefined { const a = KEYS[e.code]; if (!a || (e.repeat && (a === 'ok' || a === 'back'))) return undefined; e.preventDefault(); return a; }
 /** Once per frame: a held stick repeats, a held button does not. */
 export class Stick {
-  private held = ''; private repeat = 0;
-  arm(): void { this.held = 'ok'; }
+  private held = ''; private repeat = 0; private stale = false;
+  /** Another screen: the button that led here, A or B, must be let go before it counts again. One press is one step. */
+  arm(): void { this.stale = true; }
   read(g: Gamepad | undefined, now: number): Action | undefined {
     const b = (i: number) => !!g?.buttons[i]?.pressed, x = g?.axes[0] ?? 0, y = g?.axes[1] ?? 0;
+    if (!b(0) && !b(1)) this.stale = false; if (this.stale) return undefined;
     const a = b(0) ? 'ok' : b(1) ? 'back' : b(12) || y < -0.6 ? 'up' : b(13) || y > 0.6 ? 'down' : b(14) || x < -0.6 ? 'left' : b(15) || x > 0.6 ? 'right' : undefined;
     if (!a) { this.held = ''; return undefined; }
     if (a === this.held && (a === 'ok' || a === 'back' || now <= this.repeat)) return undefined;
@@ -27,10 +29,10 @@ export class Stick {
 }
 
 export class Menu {
-  private page: Page = 'root'; private readonly stick = new Stick();
+  private page: Page = 'root'; /** The mode last chosen: the cursor is there again on the way back. */ private left?: string; private readonly stick = new Stick();
   constructor(private readonly settings: Setting[], private readonly on: { /** The list of CONTROLS, as it stands. */ controls(): Setting[]; /** CONTROLS opens. */ keys(): void; start(): void; season(): void; watch(): void; train(): void; news: { open(): void; turn(step: number): boolean; reload(): boolean }; tick(): void; press(): void }) {
     this.lay('settings-list', settings);
-    $('go').onclick = () => { on.press(); on.start(); }; $('season-go').onclick = () => { on.press(); on.season(); }; $('watch').onclick = () => { on.press(); on.watch(); }; $('train').onclick = () => { on.press(); on.train(); };
+    for (const [id, go] of [['go', on.start], ['season-go', on.season], ['watch', on.watch], ['train', on.train]] as const) $(id).onclick = () => { this.left = id; on.press(); go(); };
     for (const [page, id] of Object.entries(DOOR) as [keyof typeof DOOR, string][]) $(id).onclick = () => { on.press(); if (page !== 'news' || !on.news.reload()) this.open(page); };
     $('older').onclick = () => this.turn(1); $('newer').onclick = () => this.turn(-1);
     document.querySelectorAll<HTMLElement>('#title [data-back]').forEach((b) => { b.onclick = () => this.back(); });
@@ -64,7 +66,7 @@ export class Menu {
     this.refresh(); // The pause may have changed them.
     if (page === 'news') this.on.news.open(); if (page === 'controls') { this.on.keys(); this.lay('controls-list', this.on.controls()); }
     this.page = page; document.querySelectorAll<HTMLElement>('#title [data-page]').forEach((p) => { p.hidden = p.dataset.page !== page; });
-    this.items.forEach((b) => b.classList.remove('on')); this.focus((from && $(from)) || this.items[0], false);
+    this.items.forEach((b) => b.classList.remove('on')); this.focus((from && $(from)) || (this.items.find((b) => b.dataset.back === undefined) ?? this.items[0]), false);
   }
   /** On the first list: BACK has nowhere to go. */
   get home(): boolean { return this.page === 'root'; }
@@ -98,5 +100,5 @@ export class Menu {
   key(e: KeyboardEvent): void { const a = actionOf(e); if (a) this.act(a); }
   pad(g: Gamepad | undefined, now: number): void { const a = this.stick.read(g, now); if (a) this.act(a); }
   /** The button that opened the menu must be let go before it counts here. */
-  arm(): void { this.stick.arm(); this.open('root'); }
+  arm(): void { this.stick.arm(); this.open('root', this.left); }
 }

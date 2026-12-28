@@ -49,6 +49,8 @@ export function nameOf(code: string, pad = ''): string {
   if (code.startsWith('Mouse')) return MOUSE[Number(code.slice(5))] ?? code;
   return code.replace(/^(Key|Digit)/, '').replace(/^Numpad/, 'Num ').replace(/^Arrow(.+)/, '$1 arrow').replace(/(Left|Right)$/, (s, _, at) => (at ? '' : s)).replace(/([a-z])([A-Z])/g, '$1 $2');
 }
+/** What goes back in every menu, as short as it is printed: it fits on the button. */
+export const backMark = (pad = ''): string => (isSony(pad) ? '○' : 'B');
 export const namesOf = (l: readonly string[], pad = ''): string => [...new Set(l.map((c) => nameOf(c, pad)))].join(' or ') || 'Not set';
 
 /** Rest, and the tilt that is already full speed: a thumb that has gone three quarters of the way means "run". Closer to an axis than `straight`, it is on it. */

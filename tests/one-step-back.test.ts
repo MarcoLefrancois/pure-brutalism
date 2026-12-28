@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { backMark } from '../src/game/bindings';
+import { Stick } from '../src/game/menu';
 import { longest, pushed } from '../src/game/reader';
 import { DEEP, WayBack } from '../src/game/way-back';
 
@@ -33,4 +35,14 @@ describe('a text longer than its panel', () => {
   const panel = (clientWidth: number, clientHeight: number, scrollHeight: number) => ({ scrollTop: 0, clientWidth, clientHeight, scrollHeight });
   it('is the largest of those that do not fit', () => { const brief = panel(500, 600, 1191), strip = panel(300, 90, 200); expect(longest([panel(1900, 900, 902), strip, brief])).toBe(brief); expect(longest([panel(1900, 900, 900)])).toBeUndefined(); });
   it('does not move under a thumb at rest', () => { expect(pushed(0.2)).toBe(0); expect(pushed(-0.8)).toBe(-0.8); expect(pushed(undefined)).toBe(0); });
+});
+
+describe('a gamepad in the menus', () => {
+  const pad = (...down: number[]) => ({ axes: [0, 0], buttons: Array.from({ length: 17 }, (_, i) => ({ pressed: down.includes(i) })) }) as unknown as Gamepad;
+  it.each([[0, 'ok'], [1, 'back']] as const)('button %i held through a change of screen is one step, not two', (n, act) => {
+    const s = new Stick(); s.arm(); expect(s.read(pad(n), 0)).toBeUndefined(); expect(s.read(pad(n), 5000)).toBeUndefined();
+    s.read(pad(), 5100); expect(s.read(pad(n), 5200)).toBe(act); expect(s.read(pad(n), 9000)).toBeUndefined();
+  });
+  it('moves at once when nothing was held', () => { const s = new Stick(); s.arm(); expect(s.read(pad(13), 0)).toBe('down'); });
+  it('names the button that goes back as it is printed', () => { expect(backMark('Xbox Wireless Controller')).toBe('B'); expect(backMark('DualSense Wireless Controller')).toBe('○'); });
 });

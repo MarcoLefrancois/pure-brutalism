@@ -67,20 +67,20 @@ export interface Asks { tick(): void; press(): void; /** Another club on one sid
 
 /** Two clubs face to face, each behind its star. Every row answers to the arrows, a stick or a finger. */
 export class Versus {
-  watch = false; private pair: Pair = [0, NEWEST]; private readonly stick = new Stick();
+  watch = false; /** The door taken last, LOCKER ROOM or MATCH LOG: the cursor is there again on the way back. */ private door?: 'dress' | 'log-open'; private pair: Pair = [0, NEWEST]; private readonly stick = new Stick();
   constructor(private readonly on: Asks) {
     ([0, 1] as const).forEach((side) => { const s = $(`side-${side}`); s.querySelectorAll('button').forEach((b, i) => { b.onclick = () => { this.mark(s); this.other(side, i ? 1 : -1); }; }); s.onfocus = () => this.mark(s); });
-    $('level').onclick = () => { this.mark($('level')); this.harder(1); }; $('kick').onclick = () => { on.press(); on.go(this.watch); }; $('random').onclick = () => this.shuffle(); $('blind').onclick = () => { on.press(); on.blind(); }; $('dress').onclick = () => { on.press(); on.dress(); }; $('log-open').onclick = () => { on.press(); on.log(); }; $('back').onclick = () => { on.press(); on.leave(); };
-    for (const id of ['level', 'dress', 'kick', 'random', 'blind', 'log-open', 'back']) { const b = $(id); b.onfocus = () => this.mark(b); b.onpointermove = (e) => { if (e.pointerType === 'mouse') this.mark(b); }; }
+    $('level').onclick = () => { this.mark($('level')); this.harder(1); }; $('kick').onclick = () => { on.press(); on.go(this.watch); }; $('random').onclick = () => this.shuffle(); $('blind').onclick = () => { on.press(); on.blind(); }; $('dress').onclick = () => { this.door = 'dress'; on.press(); on.dress(); }; $('log-open').onclick = () => { this.door = 'log-open'; on.press(); on.log(); }; $('back').onclick = () => { on.press(); on.leave(); };
+    for (const id of ['level', 'dress', 'kick', 'random', 'blind', 'back', 'log-open']) { const b = $(id); b.onfocus = () => this.mark(b); b.onpointermove = (e) => { if (e.pointerType === 'mouse') this.mark(b); }; }
     PLAYABLE.forEach((_, i) => { new Image().src = this.poster(i); }); // No blank frame at the first press.
   }
   /** The star of a club, or its logo until he has been painted. */
   private poster(club: number): string { const { name } = starOf(club); return name! in LINES ? face(name!, club, undefined) : painted(PLAYABLE[club].short as Club); }
-  private get rows(): HTMLElement[] { return ['side-0', 'side-1', 'level', 'dress', 'kick', 'random', 'blind', 'log-open', 'back'].map($).filter((e) => !e.hidden); }
+  private get rows(): HTMLElement[] { return ['side-0', 'side-1', 'level', 'dress', 'kick', 'random', 'blind', 'back', 'log-open'].map($).filter((e) => !e.hidden); }
   private get at(): HTMLElement { return this.rows.find((e) => e.classList.contains('on')) ?? $('kick'); }
   show(pair: Pair, watch: boolean): void {
     this.pair = [...pair]; this.watch = watch; $('level').hidden = watch; $('random').hidden = $('blind').hidden = $('log-open').hidden = !watch; $('kick').textContent = watch ? 'WATCH' : 'KICK OFF'; $('you').textContent = watch ? '' : 'YOU'; this.stick.arm();
-    $('level').querySelector('span')!.textContent = this.on.level(0); this.draw(); this.mark($('kick')); $('lineup').scrollTop = 0;
+    $('level').querySelector('span')!.textContent = this.on.level(0); this.draw(); const door = $(this.door ?? 'kick'); this.door = undefined; $('lineup').scrollTop = 0; this.mark(door.hidden ? $('kick') : door);
   }
   private draw(): void {
     $('dress').hidden = this.watch;
@@ -106,7 +106,7 @@ export class Versus {
     if (a === 'back') { this.on.press(); this.on.leave(); }
     else if (a === 'up' || a === 'down') go(l[(i + (a === 'up' ? l.length - 1 : 1)) % l.length]);
     else if (a === 'ok') { if (side >= 0) go(l[i + 1]); else c.click(); }
-    else { const step = a === 'left' ? -1 : 1; if (side >= 0) this.other(side as 0 | 1, step); else if (c.id === 'level') this.harder(step); else go($(step < 0 ? 'side-0' : 'side-1')); }
+    else { const step = a === 'left' ? -1 : 1; if (side >= 0) this.other(side as 0 | 1, step); else if (c.id === 'level') this.harder(step); else if (this.watch && c.id === (step < 0 ? 'log-open' : 'back')) go($(step < 0 ? 'back' : 'log-open')); else go($(step < 0 ? 'side-0' : 'side-1')); }
   }
   key(e: KeyboardEvent): void { const a = actionOf(e); if (a) this.act(a); }
   pad(g: Gamepad | undefined, now: number): void { const a = this.stick.read(g, now); if (a) this.act(a); }

@@ -8,6 +8,7 @@ import './locker.css'; import './season.css'; import './career-home.css'; import
 import './inspection.css';
 import './news.css';
 import './walkin.css';
+import './foot.css';
 import { flip, layersOf, Music, songOf, walkOf, tuneOf } from './music';
 import { KEPT as HEARD_NOW, TRYING, trying, type Trying } from './kept';
 import { atGoal } from './throwing';
@@ -30,7 +31,7 @@ import { rival } from '../core/story';
 import { defaultTuning, type Tuning } from '../core/tuning';
 import { Sound } from './audio';
 import { Controls, type Setup } from './controls';
-import { defaults, honestBinds, honestPlay, namesOf, type Act } from './bindings';
+import { defaults, honestBinds, honestPlay, backMark, namesOf, type Act } from './bindings';
 import { codeOf, orderOf, ORDER_ACTS, ORDER_NAMES } from './orders';
 import { Keys } from './keys';
 import { Lag } from './lag';
@@ -807,7 +808,10 @@ const way = new WayBack(history, () => screens.now === 'title' && menu.home && !
 addEventListener('popstate', (e) => way.moved(e.state));
 let readAt = 0;
 let padS = true, padA = true, padV = true, padC = true, padO = true;
+/** With a gamepad in hand, BACK says which button it is. */
+function letter(): void { const s = document.body; const mark = controls.device === 'pad' && controls.pad() ? backMark(keys.pad) : ''; if ((s.dataset.back ?? '') === mark) return; if (mark) s.dataset.back = mark; else delete s.dataset.back; s.style.setProperty('--back', `"${mark}"`); }
 function menuPad(t: number): void {
+  controls.grip(); letter();
   way.look(); const since = t - readAt, y = pushed(controls.pad()?.axes[3]); readAt = t; if (y) { const p = page(); if (p) glide(p, y, since); }
   if (keys.busy(t)) { padS = padA = padV = padC = padO = true; return; }
   const g = controls.pad(), a = !!g?.buttons[0]?.pressed, v = controls.holds('bench'), s = controls.holds('pause'), c = controls.holds('camera'), o = orderOf((act) => controls.holds(act));
