@@ -3,8 +3,9 @@ import { perks } from '../core/gear';
 import { SEASONED, standing } from '../core/growth';
 import { PRICE, crew, refusal } from '../core/purse';
 import { fatherOf } from '../core/relief';
+import { PRIZE, SAD, goalOf, met, missedAfter, reached, type Goal } from '../core/goals';
 import { PLACES, SCAR, type Scar } from '../core/scars';
-import { AID, CLUBS, aided, allowed, states, type Club, type Season } from '../core/season';
+import { AID, CLUBS, aided, allowed, over, rivals, states, type Club, type Season } from '../core/season';
 import { face, pictured } from './versus';
 import { about } from '../core/women';
 
@@ -36,6 +37,43 @@ export const sonOf = (name?: string): string => { const f = fatherOf(name); retu
 export function helped(was: Season, me: Club): string {
   const l = aided(was), at = l.indexOf(me), sum = AID.credits.toLocaleString('en-US'), [a, b] = l.map((c) => CLUBS[c].short);
   return at < 0 ? `The league gives ${sum} credits to each of its last two clubs: ${a} and ${b}.` : `You finished ${at ? '6th' : '5th'}. The league gives ${sum} credits to each of its last two clubs: you and ${at ? a : b}.`;
+}
+const NTH = ['1st', '2nd', '3rd', '4th', '5th', '6th'], of = (n: number, one: string, more: string) => `${n} ${n === 1 ? one : more}`;
+/** What a goal asks for, in the words of the club. */
+export function wish(g: Goal): string {
+  switch (g.kind) {
+    case 'wins': return `Win ${of(g.need, 'match', 'matches')}`;
+    case 'place': return `Finish ${NTH[g.need - 1]} or better`;
+    case 'final': return 'Play in the final';
+    case 'title': return 'Win the cup';
+    case 'row': return `Win ${g.need} matches in a row`;
+    case 'home': return `Win ${of(g.need, 'match', 'matches')} at home`;
+    case 'beat': return `Beat ${CLUBS[g.foe!].short}${g.need > 1 ? ' twice' : ''}`;
+    case 'margin': return `Win a match by ${g.need} points or more`;
+    case 'crane': return `Send ${g.need} men to the crane`;
+    case 'young': return `${g.need} goals from one player of 24 or less`;
+    case 'trophy': return `Bring home ${g.need > 1 ? `${g.need} of the four trophies` : 'one of the four trophies'}`;
+    case 'crowd': return `End the season with a Crowd Hype of ${g.need}`;
+  }
+}
+/** How far my club is with it, in a few words. */
+export function sofar(s: Season, c: Club, g: Goal): string {
+  if (met(s, c, g)) return 'Reached'; if (over(s)) return 'Missed'; const n = reached(s, c, g);
+  switch (g.kind) {
+    case 'place': return s.day ? `${NTH[n - 1]} now` : 'Not started'; case 'final': return s.day ? `${NTH[reached(s, c, { kind: 'place', need: 1, risk: 0 }) - 1]} now, the first 2 play it` : 'Not started'; case 'title': case 'trophy': return 'Decided after the final';
+    case 'wins': case 'home': return `${n} of ${of(g.need, 'win', 'wins')}`; case 'beat': return `${n} of ${of(g.need, 'win', 'wins')}`; case 'row': return `Best run: ${n} of ${g.need}`;
+    case 'margin': return `Best: ${n} of ${g.need} points`; case 'crane': return `${n} of ${g.need} men`; case 'young': return `Best: ${n} of ${g.need} goals`; case 'crowd': return `${n} now`;
+  }
+}
+export const prizeOf = (g: Goal): string => `${PRIZE[g.risk].toLocaleString('en-US')} credits`;
+/** What became of the goals when this season ended, for the report of the winter: mine, then theirs. Nothing for a season without goals. */
+export function judged(was: Season, me: Club): string[] {
+  if (!was.aims) return []; const g = goalOf(was, me), l = rivals(was).filter((c) => { const q = goalOf(was, c); return !!q && met(was, c, q); }).map((c) => CLUBS[c].short), n = missedAfter(was, me);
+  return [
+    g ? `${wish(g)}: ${met(was, me, g) ? `reached. The club gives you ${prizeOf(g)}.` : 'missed. You lose no credits.'}` : '',
+    g && n >= SAD.after ? `That is ${n} in a row. The crowd has had enough: Crowd Hype starts at ${SAD.hype}.` : g && n === SAD.after - 1 ? `That is ${n} in a row. One more and the crowd starts the season at ${SAD.hype}.` : '',
+    l.length ? `${l.length > 1 ? `${l.slice(0, -1).join(', ')} and ${l[l.length - 1]}` : l[0]} reached ${l.length > 1 ? 'theirs' : 'its own'}.` : 'None of the other clubs reached its own.',
+  ].filter(Boolean);
 }
 /** What a scar costs and gives, in the words of a card. */
 export const toll = (q: Scar): string => `${PLACES[q.place]} −${SCAR.loss}, AGR +${SCAR.gain}`;
