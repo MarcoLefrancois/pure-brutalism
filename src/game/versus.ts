@@ -26,7 +26,7 @@ export function drawn(now: Pair, roll: () => number = Math.random, among = PLAYA
 /** What the star is known for, one short line each. The portrait is public/portraits/<name>.webp. */
 export const LINES: Record<string, string> = {
   Mercer: 'Learned to shoot between the pipes.', Morozov: 'Doors open for him, or they come off.', Reid: 'Nothing gets into the yard after dark.',
-  Vance: 'The smile is the only warning.', Lindqvist: 'Gone before the ice cracks.', Cruz: 'Hit him. He has been waiting for it.', Sato: 'The door closes behind him.', Takahashi: 'Sees the arena twice: once in the steel.', Kowalski: 'Drop him, and nobody goes home early.', Miller: 'First season. Nobody told him they were losing.', Novak: 'Still breathing through his nose.',
+  Vance: 'The smile is the only warning.', Lindqvist: 'Gone before the ice cracks.', Cruz: 'Hit him. He has been waiting for it.', Sato: 'The door closes behind him.', Takahashi: 'Sees the arena twice: once in the steel.', Kowalski: 'Drop him, and nobody goes home early.', Miller: 'First season. Nobody told him they were losing.', Novak: 'Still breathing through his nose.', Ravok: 'Falls first. Finishes last.',
 };
 export const STRENGTHS: Record<Synergy, string> = {
   'Pack Mentality': 'When they trail, they run longer, hit harder and take more.', 'Heavy Impact': 'Every tackle wears you down faster, and breaks more of you.',
@@ -63,7 +63,7 @@ export const face = (name: string, club: number, s: Season | undefined): string 
   return f ? `./portraits/bank/${PLAYABLE[club].short.toLowerCase()}/${f}.webp` : `./portraits/${club && !(name in LINES) ? `${PLAYABLE[club].short.toLowerCase()}/` : ''}${name.toLowerCase()}.webp`;
 };
 /** Whether there is one: every man who can ever wear them has his. */
-export const pictured = (p: Member, club: number): boolean => /* Nobody has painted them yet. */ PLAYABLE[club] !== MANIACS && known(club as Index).some((q) => q.name === p.name);
+export const pictured = (p: Member, club: number): boolean => /* Of the Maniacs, only the star has been painted. */ (PLAYABLE[club] !== MANIACS || p.name! in LINES) && known(club as Index).some((q) => q.name === p.name);
 export const starOf = (club: number) => PLAYABLE[club].members.find((p) => p.star)!;
 
 const $ = (id: string) => document.getElementById(id)!;

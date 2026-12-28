@@ -68,7 +68,7 @@ const APART: typeof RATINGS = {
   Voss: [{ AGR: 6, INT: 4, POW: -4, DEF: -6 }, 'Is up before the man who hit him.'],
   Krieg: [{ AGR: 10, STA: 4, DEF: -8, THR: -6 }, 'Put him down again. He likes the view.'],
   Corvin: [{ AGR: 6, THR: 4, POW: -6, DEF: -4 }, 'Passes from one knee.'],
-  Draeger: [{ AGR: 6, ATT: 8, STA: 6, POW: 4, SPD: -6, DEF: -6 }, 'Falls first. Finishes last.'],
+  Ravok: [{ AGR: 6, ATT: 8, STA: 6, POW: 4, SPD: -6, DEF: -6 }, 'Falls first. Finishes last.'],
   Lazar: [{ STA: 6, AGR: 4, THR: -6, INT: -4 }, 'Runs through the hit as if it were rain.'],
   Riggs: [{ STA: 8, POW: 2, INT: -8, DEF: -2 }, 'The lights come back on, and he is already running.'],
   Quint: [{ THR: 6, AGR: 4, SPD: -2, DEF: -8 }, 'Shoots before both feet are under him.'],
@@ -117,7 +117,7 @@ export const OAKHAVEN: Squad = {
 export const MANIACS: Squad = {
   club: 'Cyber Maniacs', short: 'MANIACS', synergy: 'Reboot', land: 'Unknown',
   style: { posts: [[-18, 0], [-12, -8], [-12, 8], [-4, -11], [-4, 11], [3, -7.5], [7.5, 0], [3, 7.5]], pull: [0.6, 0.5] },
-  members: build('Unknown', ['Goalkeeper', 'Tank', 'Disruptor', 'Enforcer', 'Playmaker', 'Enforcer', 'Striker', 'Disruptor', 'Striker'], ['Hexley', 'Brandt', 'Voss', 'Krieg', 'Corvin', 'Draeger', 'Lazar', 'Riggs', 'Quint'], 5, {}, APART),
+  members: build('Unknown', ['Goalkeeper', 'Tank', 'Disruptor', 'Enforcer', 'Playmaker', 'Enforcer', 'Striker', 'Disruptor', 'Striker'], ['Hexley', 'Brandt', 'Voss', 'Krieg', 'Corvin', 'Ravok', 'Lazar', 'Riggs', 'Quint'], 5, {}, APART),
   bench: reserve('Unknown', ['Striker', 'Disruptor', 'Enforcer'], ['Tasker', 'Nemeth', 'Marrow'], {}, APART),
 };
 /** Everybody a single match may be played with: the six of the season first, under the same numbers. */

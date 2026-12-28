@@ -8,7 +8,7 @@ What a player can notice, the newest version first. The game reads this file: WH
 
 ## 0.6.79 · 2026-12-28 · Two New Clubs
 - Oakhaven Sentinels, in KICK OFF and WATCH: they hardly tire, and their wall moves up every thirty seconds.
-- Cyber Maniacs, there too: floored, they get up twice as fast. Their star has no portrait yet.
+- Cyber Maniacs, there too: floored, they get up twice as fast. Their star, Ravok, never takes his helmet off.
 - Two arenas: Bunker 09, behind three slabs, and The Assembly Hall, where a colossus stands up for a goal.
 - A second song for ordinary matches, Feed the Crane, in turns with Gridlock.
 - In a career, LOCKER ROOM counts your local men, among the nine who start and among the twelve.

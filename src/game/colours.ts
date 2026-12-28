@@ -13,7 +13,7 @@ const HOODED: Record<Hood, number> = { YELLOW: 0xffd21f, PURPLE: 0xb45cff };
 export const SIDES: [number, number] = [CLUB_COLOURS.BOILERMEN, CLUB_COLOURS.ANVIL];
 export const css = (c: number): string => `#${c.toString(16).padStart(6, '0')}`;
 
-/** For style.css: --club-0 to --club-10, in the order of PLAYABLE. */
+/** For style.css: --club-0 to --club-11, in the order of PLAYABLE. */
 export function paintClubs(root: HTMLElement): void { PLAYABLE.forEach((c, i) => root.style.setProperty(`--club-${i}`, css(CLUB_COLOURS[c.short]))); }
 /** For style.css: --side-a and --side-b. */
 export function paintSides(root: HTMLElement, a: string, b: string): void {
