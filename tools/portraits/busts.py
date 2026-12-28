@@ -2,7 +2,7 @@
 
 uv run --with pillow --with numpy --with opencv-python-headless python tools/portraits/busts.py <folder> [contact sheet or -] [clubs to write, the six when absent]
 then open sheet.html?a=busts&club=<0 to 5>&to=http://127.0.0.1:5299 on the dev server, six times, in a tab 1100 by 1100. It stops by itself after the sixth club. A folder that already holds the pictures is used as it is.
-For one club only, name it, and open the page twice: club=0, whose pictures dye the men without a club, then his own (Shinkuro is club=6, Aetheris club=7, Cinderfall club=8, Dusthaven club=9).
+For one club only, name it, and open the page twice: club=0, whose pictures dye the men without a club, then his own (Shinkuro is club=6, Aetheris club=7, Cinderfall club=8, Dusthaven club=9, Oakhaven club=10).
 Add &boys=1 to the address for the boys who come up when a man grows too old, in a folder of their own: nobody else is touched.
 The Boilermen's portraits are in public/portraits, the others' in a folder of their club. A man with no paint of his own in a club is our portrait of him, dyed with the formulas of portraits.py."""
 import os, re, sys, cv2, numpy as np
@@ -11,9 +11,9 @@ from PIL import Image
 import portraits as P
 OUT = os.path.join(P.PUBLIC, 'portraits'); SIZE = P.SIZE
 # Their paint in portraits.py. Red is that of tools/sculpt/anvil.py: the only portrait of an Anvil painted by hand was red already.
-PAINT = {'boilermen': 'boiler', 'anvil': 'anvil', 'ironport': 'iron', 'vespera': 'night', 'valkyrion': 'frost', 'tarragona': 'forge', 'shinkuro': 'neon', 'aetheris': 'mint', 'cinderfall': 'coral', 'dusthaven': 'sodium'}
+PAINT = {'boilermen': 'boiler', 'anvil': 'anvil', 'ironport': 'iron', 'vespera': 'night', 'valkyrion': 'frost', 'tarragona': 'forge', 'shinkuro': 'neon', 'aetheris': 'mint', 'cinderfall': 'coral', 'dusthaven': 'sodium', 'oakhaven': 'moss'}
 P.CLUB['anvil'] = ((.42, .38, 1.36), (.40, .42, .52), 135, (.62, .78, 1.06), P.CLUB['anvil'][4])
-STARS = {'mercer', 'morozov', 'reid', 'vance', 'lindqvist', 'cruz', 'sato', 'takahashi', 'kowalski', 'miller'}
+STARS = {'mercer', 'morozov', 'reid', 'vance', 'lindqvist', 'cruz', 'sato', 'takahashi', 'kowalski', 'miller', 'novak'}
 # Without a club, then the man each of the five others may sell.
 FREE = ['corrigan', 'adeyemi', 'steenkamp', 'quarles', 'moreau', 'takeda', 'holloway']; SOLD = {'gromov': 'anvil', 'lockhart': 'ironport', 'delacroix': 'vespera', 'dahl': 'valkyrion', 'olmos': 'tarragona'}
 class Take(BaseHTTPRequestHandler):
@@ -30,14 +30,14 @@ def shot(club, name):
 def bust(club, name, own=True):
     f, a = shot(club if own else 'boilermen', name)
     if not own:
-        dyed = P.dress(f, PAINT[club], .5, .36)
+        yy, xx = np.mgrid[0:SIZE[1], 0:SIZE[0]]; far = abs(xx / SIZE[0] - .5); dyed = P.dress(f, PAINT[club], .5, .36, (yy > .38 * SIZE[1]) & (far > np.where(yy < .6 * SIZE[1], .19, .36)))
         if club == 'valkyrion' and name == 'adeyemi':  # War paint takes the colour of the club, and theirs is blue, not white.
             yy, xx = np.mgrid[0:SIZE[1], 0:SIZE[0]]; face = cv2.GaussianBlur((np.hypot((xx - .5 * SIZE[0]) / (.125 * SIZE[0]), (yy - .365 * SIZE[1]) / (.09 * SIZE[1])) < 1).astype(np.float32), (0, 0), 2)[..., None]; dyed = f * face + dyed * (1 - face)
         f = dyed
     y, x = np.mgrid[0:SIZE[1], 0:SIZE[0]] / np.array(SIZE[::-1], np.float32)[:, None, None]; glow = np.clip(1 - 1.35 * np.hypot((x - .5) * 1.1, y - .36), 0, 1)[..., None] ** 1.3
     return Image.fromarray((f + (np.array([24, 21, 19]) + np.array(P.CLUB[PAINT[club]][4]) * glow) * (1 - a)).clip(0, 255).astype(np.uint8)[..., ::-1])
 if __name__ == '__main__':
-    os.makedirs(sys.argv[1], exist_ok=True); ONLY = sys.argv[3:] or [c for c in PAINT if c not in ('shinkuro', 'aetheris', 'cinderfall', 'dusthaven')]
+    os.makedirs(sys.argv[1], exist_ok=True); ONLY = sys.argv[3:] or [c for c in PAINT if c not in ('shinkuro', 'aetheris', 'cinderfall', 'dusthaven', 'oakhaven')]
     if not os.listdir(sys.argv[1]):
         s = HTTPServer(('127.0.0.1', 5299), Take); s.clubs = 0; s.timeout = 120
         while s.clubs < (len({'boilermen', *ONLY})): s.handle_request()

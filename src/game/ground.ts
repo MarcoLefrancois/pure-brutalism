@@ -21,7 +21,7 @@ function creep(g: G, W: number, H: number, S: number, rnd: Dice, c: string, n: n
 }
 /** How far the lanes of the shutters are from the middle, in metres. */
 const LANE = Math.abs(SHUTTERS[0].y);
-const CONCRETE: Stuff['tone'] = [1.02, 1.03, 1.07], HULL: Stuff['tone'] = [0.72, 0.95, 0.95], VAULT: Stuff['tone'] = [0.74, 0.71, 0.88], ICE: Stuff['tone'] = [0.68, 0.9, 1.12], BRICKS: Stuff['tone'] = [0.98, 0.83, 0.76], GLASS: Stuff['tone'] = [0.76, 0.88, 0.98], ALLOY: Stuff['tone'] = [0.92, 0.99, 1.02], SAND: Stuff['tone'] = [1.02, 0.97, 0.93], SCRAP: Stuff['tone'] = [1.02, 0.98, 0.9];
+const CONCRETE: Stuff['tone'] = [1.02, 1.03, 1.07], HULL: Stuff['tone'] = [0.72, 0.95, 0.95], VAULT: Stuff['tone'] = [0.74, 0.71, 0.88], ICE: Stuff['tone'] = [0.68, 0.9, 1.12], BRICKS: Stuff['tone'] = [0.98, 0.83, 0.76], GLASS: Stuff['tone'] = [0.76, 0.88, 0.98], ALLOY: Stuff['tone'] = [0.92, 0.99, 1.02], SAND: Stuff['tone'] = [1.02, 0.97, 0.93], SCRAP: Stuff['tone'] = [1.02, 0.98, 0.9], BUNKER: Stuff['tone'] = [1.05, 1.02, 0.94];
 /** What was left of the paint on the containers: rust, blue, green, bare steel. Nearly grey, or a man would be lost on one of them. */
 const FADED: Stuff['tone'][] = [[1.24, 0.86, 0.68], [0.78, 0.97, 1.16], [0.84, 1.04, 0.86], [1, 0.99, 0.95], [1.1, 0.92, 0.8]];
 
@@ -31,6 +31,8 @@ function sheets(W: number, H: number): [number, number, number, number][] {
   for (const [h, cuts] of [[0.27, [0.17, 0.44, 0.71, 0.9, 1]], [0.22, [0.09, 0.31, 0.6, 0.83, 1]], [0.29, [0.22, 0.4, 0.68, 0.93, 1]], [0.22, [0.13, 0.36, 0.53, 0.8, 1]]] as [number, number[]][]) { let x = 0; for (const c of cuts) { l.push([x * W, y * H, (c - x) * W, h * H]); x = c; } y += h; }
   return l;
 }
+/** How many frames the floor of the bunker is cast in, from a wall to the middle. */
+const FRAMES = 6;
 
 export const STUFF: Record<Exclude<Matter, 'plate'>, Stuff> = {
   /** Poured in long lifts, the grain of the boards still in it, frost along the walls. */
@@ -181,6 +183,28 @@ export const STUFF: Record<Exclude<Matter, 'plate'>, Stuff> = {
     },
     glow: (g, W, H, S, rnd) => creep(g, W, H, S, rnd, '224,142,26', 260, 1.2, 0.1),
   },
+  /** One pour, no joint: frame inside frame, each a little smaller, down to the middle. The boards of the mould left their grain along all four sides, and it turns at every corner. */
+  bunker: {
+    tone: BUNKER, hollow: '#4a4842', seams: false,
+    lay: (g, W, H, S, rnd) => {
+      const deep = H / 2 / FRAMES, plank = deep / 5;
+      for (let i = 0; i < FRAMES; i++) {
+        const o = i * deep, v = i % 2 ? 70 : 84; g.fillStyle = tint(BUNKER, v); g.fillRect(o, o, W - 2 * o, H - 2 * o);
+        for (let b = 0; b < 5; b++) { const q = o + (b + 0.5) * plank; if (H - 2 * q <= 0) break; g.strokeStyle = rnd() < 0.5 ? `rgba(22,21,18,${0.05 + rnd() * 0.09})` : `rgba(214,210,196,${0.02 + rnd() * 0.05})`; g.lineWidth = plank * 0.9; g.strokeRect(q, q, W - 2 * q, H - 2 * q); }
+      }
+      for (let i = 0; i < 170; i++) blot(g, rnd() * W, rnd() * H, S * (0.7 + rnd() * 3), rnd() < 0.6 ? '30,29,25' : '196,192,178', 0.04 + rnd() * 0.08);
+    },
+    finish: (g, W, H, S, rnd) => {
+      const deep = H / 2 / FRAMES;
+      // The edge of each frame: a finger's depth, dark on the side of the lamps, pale on the other
+      for (let i = 1; i < FRAMES; i++) { const o = i * deep, l = 0.09 * S, x = W - o, y = H - o; for (const [c, d] of [['rgba(16,15,12,.5)', 0], ['rgba(222,218,202,.16)', l]] as const) { g.strokeStyle = c; g.lineWidth = l; g.strokeRect(o + d, o + d, x - o - 2 * d, y - o - 2 * d); } }
+      // Where the boards met, cut on the slant, at the four corners
+      g.strokeStyle = 'rgba(16,15,12,.34)'; g.lineWidth = 0.06 * S; for (const [x, y] of [[0, 0], [W, 0], [0, H], [W, H]]) { g.beginPath(); g.moveTo(x, y); g.lineTo(x ? W - H / 2 : H / 2, H / 2); g.stroke(); }
+      for (let i = 0; i < 240; i++) { const x = rnd() * W, y = rnd() * H, a = rnd() * 7, l = S * (0.3 + rnd() * 1.4); g.strokeStyle = `rgba(${rnd() < 0.5 ? '214,210,194' : '16,15,12'},${0.05 + rnd() * 0.09})`; g.lineWidth = 0.8 + rnd() * 1.2; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); g.stroke(); }
+      // Lime that sweats out along the walls
+      creep(g, W, H, S, rnd, '214,210,192', 420, 2.6, 0.13);
+    },
+  },
 };
 /** A grey of the paint, as this floor turns it. */
 export const greyOf = (m: Matter) => (v: number, a: number) => (m === 'plate' ? `rgba(${v},${v},${v - 2},${a})` : tint(STUFF[m].tone, v, a));
@@ -198,6 +222,8 @@ export const MASONRY: Record<Exclude<Matter, 'plate'>, { tiles: [number, number]
   alloy: { tiles: [8, 2], draw: (g, rnd) => { for (let x = 0; x < 512; x += 128) { const v = 34 + rnd() * 9, d = g.createLinearGradient(x, 0, x + 128, 0); d.addColorStop(0, `rgb(${v + 44},${v + 50},${v + 53})`); d.addColorStop(0.16, `rgb(${v + 6},${v + 10},${v + 12})`); d.addColorStop(0.7, `rgb(${v - 10},${v - 7},${v - 5})`); d.addColorStop(1, `rgb(${v + 10},${v + 14},${v + 16})`); g.fillStyle = d; g.fillRect(x, 0, 128, 512); g.fillStyle = '#06080a'; g.fillRect(x, 0, 6, 512); } g.fillStyle = '#06080a'; g.fillRect(0, 0, 512, 5); } },
   /** Panes from floor to roof, and the furnaces behind them: a dull red that rises from below. */
   sand: { tiles: [9, 1], draw: (g, rnd) => { const d = g.createLinearGradient(0, 512, 0, 40); d.addColorStop(0, '#8a2412'); d.addColorStop(0.35, '#4a140d'); d.addColorStop(1, '#140a0a'); g.fillStyle = d; g.fillRect(0, 0, 512, 512); for (let i = 0; i < 5; i++) { const x = i * 110 + rnd() * 40, w = 46 + rnd() * 34, y = 120 + rnd() * 150; g.fillStyle = 'rgba(10,7,7,.72)'; g.fillRect(x, y, w, 512 - y); g.fillRect(x + w * 0.3, y - 60, w * 0.4, 70); } for (let i = 0; i < 9; i++) { const x = rnd() * 512; g.fillStyle = 'rgba(226,206,196,.05)'; g.beginPath(); g.moveTo(x, 0); g.lineTo(x + 34, 0); g.lineTo(x - 90, 512); g.lineTo(x - 124, 512); g.fill(); } g.fillStyle = '#0c0a0a'; for (let x = 0; x < 512; x += 128) g.fillRect(x, 0, 11, 512); for (let y = 0; y < 512; y += 102) g.fillRect(0, y, 512, 9); g.fillStyle = 'rgba(214,190,176,.22)'; for (let x = 0; x < 512; x += 128) g.fillRect(x + 11, 0, 2, 512); } },
+  /** The boards of the mould, upright, and one loophole that looks out on nothing. */
+  bunker: { tiles: [7, 1], draw: (g, rnd) => { for (let x = 0; x < 512; x += 32) { const v = 66 + rnd() * 16; g.fillStyle = `rgb(${v + 3},${v + 1},${v - 6})`; g.fillRect(x, 0, 32, 512); g.fillStyle = 'rgba(14,13,10,.4)'; g.fillRect(x, 0, 2, 512); } for (let i = 0; i < 60; i++) { const x = rnd() * 512, y = rnd() * 460, l = 40 + rnd() * 130, d = g.createLinearGradient(0, y, 0, y + l); d.addColorStop(0, rnd() < 0.5 ? 'rgba(212,208,190,.15)' : 'rgba(18,17,14,.24)'); d.addColorStop(1, 'rgba(60,58,50,0)'); g.fillStyle = d; g.fillRect(x, y, 5 + rnd() * 22, l); } for (const [m, c] of [[0, '#55534b'], [14, '#34332e'], [30, '#0c0c0a']] as const) { g.fillStyle = c; g.fillRect(156 + m * 1.6, 236 + m, 200 - m * 3.2, 74 - 2 * m); } g.fillStyle = 'rgba(226,222,206,.2)'; g.fillRect(156, 308, 200, 3); } },
   /** Containers stacked by a drunk: their doors, their bars, rust that runs, and sodium from above. */
   scrap: { tiles: [8, 1], draw: (g, rnd) => {
     g.fillStyle = '#0b0a08'; g.fillRect(0, 0, 512, 512); const skin = [[92, 48, 28], [38, 60, 76], [44, 66, 46], [78, 70, 56], [104, 62, 34], [32, 50, 60]];

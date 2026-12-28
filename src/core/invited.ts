@@ -51,6 +51,18 @@ const APART: typeof RATINGS = {
   Pike: [{ SPD: 4, THR: -4, STA: -4 }, 'Quicker than the bus that brought him.'],
   Sosa: [{ STA: 4, ATT: -4, POW: -4 }, 'Fifteen kilometres on foot to every training.'],
   Burdette: [{ AGR: 4, DEF: -4, INT: -4 }, 'Guarded the yard at night. With the dogs.'],
+  Steiner: [{ DEF: 6, INT: 2, SPD: -8 }, 'Has not been moved yet. Several have tried.'],
+  Hruby: [{ DEF: 6, STA: 4, SPD: -8, THR: -2 }, 'Pours the first wall, and stands in it.'],
+  Brunner: [{ DEF: 8, INT: 2, SPD: -6, AGR: -4 }, 'Never in a hurry. Never late.'],
+  Horvath: [{ STA: 8, DEF: 4, SPD: -8, THR: -4 }, 'Breathes four times a minute.'],
+  Novak: [{ STA: 23, INT: 6, DEF: 6, SPD: -10, POW: -6, ATT: -6 }, 'Runs the last minute exactly like the first.'],
+  Kovar: [{ STA: 6, ATT: 4, SPD: -8, AGR: -2 }, 'Takes one step. Then the next one.'],
+  Zelenka: [{ DEF: 6, STA: 6, SPD: -6, THR: -4 }, 'Closes doors for a living.'],
+  Gruber: [{ POW: 6, STA: 6, SPD: -10, INT: -2 }, 'Arrives last, with the ball.'],
+  Toman: [{ STA: 8, POW: 4, SPD: -8, AGR: -4 }, 'Waits an hour for one shot.'],
+  Hofer: [{ STA: 6, SPD: -6, AGR: -4 }, 'Dug the bunker. Lives in it.'],
+  Varga: [{ DEF: 4, STA: 4, SPD: -8, THR: -4 }, 'Counts to thirty, all night.'],
+  Bartos: [{ DEF: 6, SPD: -6, AGR: -4 }, 'Knocks once.'],
 };
 /** What is said of a man who is in no season. */
 export const wordOn = (name: string): string | undefined => APART[name]?.[1];
@@ -82,8 +94,15 @@ export const DUSTHAVEN: Squad = {
   members: build('USA', ['Goalkeeper', 'Tank', 'Disruptor', 'Disruptor', 'Playmaker', 'Disruptor', 'Striker', 'Enforcer', 'Striker'], ['Purvis', 'Boone', 'Delgado', 'Ochoa', 'Weldon', 'Trejo', 'Miller', 'Dawkins', 'Lomax'], 6, {}, APART),
   bench: reserve('USA', ['Striker', 'Disruptor', 'Enforcer'], ['Pike', 'Sosa', 'Burdette'], {}, APART),
 };
+/** Bunker builders from Central Europe. Slow, and hard to wear out: they hold a wall, and every thirty seconds the wall stands higher up the floor. */
+export const OAKHAVEN: Squad = {
+  club: 'Oakhaven Sentinels', short: 'OAKHAVEN', synergy: 'Outlast', land: 'Central Europe',
+  style: { posts: [[-16, -4], [-16, 4], [-8, -10], [-8, 0], [-8, 10], [2, -6], [9, 0], [2, 6]], pull: [0.5, 0.15], zone: true, door: { line: [0, 4, 8], stay: 0 } },
+  members: build('Central Europe', ['Goalkeeper', 'Tank', 'Tank', 'Disruptor', 'Playmaker', 'Disruptor', 'Enforcer', 'Striker', 'Striker'], ['Steiner', 'Hruby', 'Brunner', 'Horvath', 'Novak', 'Kovar', 'Zelenka', 'Gruber', 'Toman'], 4, {}, APART),
+  bench: reserve('Central Europe', ['Striker', 'Disruptor', 'Enforcer'], ['Hofer', 'Varga', 'Bartos'], {}, APART),
+};
 /** Everybody a single match may be played with: the six of the season first, under the same numbers. */
-export const PLAYABLE: readonly Squad[] = [...CLUBS, SHINKURO, AETHERIS, CINDERFALL, DUSTHAVEN];
+export const PLAYABLE: readonly Squad[] = [...CLUBS, SHINKURO, AETHERIS, CINDERFALL, DUSTHAVEN, OAKHAVEN];
 /** The club to show off: the first opponent on offer, and the first star of the title screen. */
 export const NEWEST = PLAYABLE.indexOf(DUSTHAVEN);
 export const invited = (club: number): boolean => club >= CLUBS.length;

@@ -1,6 +1,6 @@
 import type * as THREE from 'three';
 import { describe, expect, it, vi } from 'vitest';
-import { blast, buzz, cast, hall, hum, rain, ROOMS } from '../src/game/foundry';
+import { blast, buzz, cast, hall, hum, rain, ROOMS, stomp } from '../src/game/foundry';
 import { Sound } from '../src/game/audio';
 import { STUFF } from '../src/game/ground';
 import { raise } from '../src/game/halls';
@@ -42,6 +42,17 @@ describe('an arena for each club', () => {
   it('does not take The Scrapyard Bowl for the pit of its rival, nor for the dry dock: other ground, other light, another giant', () => {
     const a = HOUSES.DUSTHAVEN; for (const b of [HOUSES.CINDERFALL, HOUSES.IRONPORT]) { expect(a.air.matter).not.toBe(b.air.matter); expect(a.air.fire[0]).not.toBe(b.air.fire[0]); expect(raise(b.club, []).group.getObjectByName('magnet')).toBeUndefined(); } const [r, , b] = [16, 8, 0].map((k) => (a.air.sun[0] >> k) & 255); expect(r - b, 'the light on the play stays white').toBeLessThan(24);
   });
+  it('walls up the bunker of Oakhaven, a bay at each notch, and opens it again', () => {
+    const h = raise('OAKHAVEN', []), l = h.group.children.filter((o) => o.name === 'slab').sort((a, b) => a.position.x - b.position.x), run = (n: number) => { for (let i = 0; i < n; i++) h.move(1 / 60, i / 60); }, open = Math.max(...l.map((o) => o.position.y)), shut = Math.min(...l.map((o) => o.position.y)), down = () => l.map((o) => +(Math.abs(o.position.y - shut) < 0.01)).join('');
+    expect(l).toHaveLength(3); run(60); expect(down()).toBe('100'); h.shut!(2); run(120); expect(down()).toBe('110'); h.shut!(3); run(120); expect(down()).toBe('111');
+    const at = l.map((o) => o.position.y); h.on('injury'); run(6); expect(l.map((o) => o.position.y)).toEqual(at); h.on('beat'); run(6); expect(l.map((o) => o.position.y)).toEqual(at);
+    h.on('goal'); run(6); for (const o of l) expect(o.position.y).toBeGreaterThan(shut + 0.3); run(120); expect(down()).toBe('111');
+    h.shut!(1); run(300); expect(down()).toBe('100'); expect(l[2].position.y).toBeCloseTo(open, 5); h.on('goal'); run(6); expect(l[2].position.y, 'a bay that is open has nothing to drop').toBeCloseTo(open, 5);
+  });
+  it('does not take Bunker 09 for The Anvil Dome, concrete too, nor its slabs for a hammer or a vault', () => {
+    const a = HOUSES.OAKHAVEN; for (const c of CLUBS) if (c !== 'OAKHAVEN') { expect(a.air.matter).not.toBe(HOUSES[c].air.matter); expect(raise(c, []).group.getObjectByName('slab'), c).toBeUndefined(); }
+    for (const hex of [a.air.sun[0], a.air.lamp]) { const [r, , b] = [16, 8, 0].map((k) => (hex >> k) & 255); expect(r - b, 'the light on the play stays white').toBeLessThan(24); } const [r, g, b] = STUFF.bunker.tone; expect(g, 'no moss on the floor').toBeLessThan((r + b) / 2 + 0.05);
+  });
   it('carries no hook and no finger: the crane of the injured keeps them to itself', () => { expect(raise('DUSTHAVEN', []).group.getObjectByName('claw')).toBeUndefined(); });
   it('does not take The Smelter Pit for La Fundición: other ground, other light, another giant', () => {
     const [a, b] = [HOUSES.CINDERFALL, HOUSES.TARRAGONA]; expect(a.air.matter).not.toBe(b.air.matter); expect(light(a.air.fire[0])).toBeLessThan(light(b.air.fire[0]) * 0.7); expect(a.air.falls).not.toBe(b.air.falls); expect(raise('TARRAGONA', []).group.getObjectByName('metal')).toBeUndefined();
@@ -66,6 +77,10 @@ describe('an arena for each club', () => {
   it('buzzes in the lamps of Dusthaven: never shrill, and it closes without a click', () => {
     const d = buzz(RATE), top = d.reduce((m, v) => Math.max(m, Math.abs(v)), 0); let step = 0; for (let i = 1; i < d.length; i++) step = Math.max(step, Math.abs(d[i] - d[i - 1]));
     expect(d.every(Number.isFinite)).toBe(true); expect(top).toBeLessThan(0.95); expect(sharp(d, 2000)).toBeLessThan(0.12); expect(Math.abs(d[0] - d[d.length - 1])).toBeLessThanOrEqual(step);
+  });
+  it('stamps in the stand of Oakhaven: low, never shrill, quiet between two rounds, and it closes without a click', () => {
+    const d = stomp(RATE), top = d.reduce((m, v) => Math.max(m, Math.abs(v)), 0), loud = (a: number, b: number) => Math.sqrt(d.slice(a * RATE, b * RATE).reduce((n, v) => n + v * v, 0) / ((b - a) * RATE)); let step = 0; for (let i = 1; i < d.length; i++) step = Math.max(step, Math.abs(d[i] - d[i - 1]));
+    expect(d.every(Number.isFinite)).toBe(true); expect(top).toBeLessThan(0.95); expect(sharp(d, 2000)).toBeLessThan(0.02); expect(loud(5.5, 8)).toBeLessThan(loud(0.5, 3.5) / 10); expect(Math.abs(d[0] - d[d.length - 1])).toBeLessThanOrEqual(step);
   });
   it('gives the shutters of Shinkuro a short note, heard in its arena only', () => {
     const d = cast('door', 0, RATE); expect(d.length / RATE).toBeLessThan(1); expect(sharp(d, 2000)).toBeLessThan(0.12);

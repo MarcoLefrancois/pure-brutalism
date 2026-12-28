@@ -37,6 +37,7 @@ export const GUESTS = {
   AETHERIS: { main: 0x4fb98a, dark: 0x0f1614, trim: 0xb4beb8, rim: 0x87f0b4, steel: 0x5a6068 },
   CINDERFALL: { main: 0xb84a56, dark: 0x181010, trim: 0xb8aca4, rim: 0xff8796, steel: 0x58524f },
   DUSTHAVEN: { main: 0xb0a82c, dark: 0x15140d, trim: 0x8f8672, rim: 0xe1e14b, steel: 0x5c584c },
+  OAKHAVEN: { main: 0x5f6c3b, dark: 0x12140f, trim: 0xa8aca0, rim: 0x9fb068, steel: 0x5c6064 },
 } as const;
 /** A blind test, Marco's choice of 2026-12-23: yellow against purple. Drawn by lot, so the purple of Vespera says nothing. */
 export const PLAIN = {
@@ -307,6 +308,8 @@ export class Stage {
   }
   /** Something the whole arena answers: its giant moves, its fires flare. */
   signal(what: Signal): void { this.hall.on(what); if (what !== 'beat' && HOUSES[this.home].air.falls !== undefined) this.flare = 1; if (what === 'injury' && this.home === 'VESPERA') this.alarm = ALARM; }
+  /** The closing door of Oakhaven, as its own arena shows it. */
+  shut(n: number): void { this.hall.shut?.(n); }
   private alarm = 0;
   private work(): void { clearTimeout(this.brush); this.brush = window.setTimeout(() => { (this.arriving.shift() ?? this.todo.shift())?.(); if (this.arriving.length + this.todo.length) this.work(); }, 60); }
   /** A painting goes back to the graphics memory, each in its turn: a whole club at once would freeze the picture. */
