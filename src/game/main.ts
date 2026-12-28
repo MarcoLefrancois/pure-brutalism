@@ -693,6 +693,8 @@ const floor = () => open('match', going === 'watch');
 /** Into the match, past the face of the man who waits for us in it. */
 function face(): void { const f = season && feud(season), r = f && rival(f); if (!r) { floor(); return; } $('foe-name').textContent = r.man.name.toUpperCase(); $('foe-role').textContent = `${r.man.role}, number ${shirtOf(r.man)}, ${f.squads[1].club}`; $('foe-why').textContent = why(r); open('rival'); }
 let faced = 0;
+/** Not yet: one step back, to the table and the button that led here. */
+const flinch = () => { sound.click(); open('season'); };
 const stare = () => { if (screens.now === 'rival' && performance.now() - faced > 450) floor(); };
 /** A season the browser refused to keep stays in hand, even on the title screen. */
 let unkept = false, held: Season | undefined;
@@ -807,19 +809,19 @@ const page = (): HTMLElement | undefined => (card.on ? $('card') : halt.on ? $('
 const way = new WayBack(history, () => screens.now === 'title' && menu.home && !card.on, () => { for (const type of ['keydown', 'keyup']) document.body.dispatchEvent(new KeyboardEvent(type, { code: 'Escape', key: 'Escape', bubbles: true, cancelable: true })); });
 addEventListener('popstate', (e) => way.moved(e.state));
 let readAt = 0;
-let padS = true, padA = true, padV = true, padC = true, padO = true;
+let padS = true, padA = true, padB = true, padV = true, padC = true, padO = true;
 /** With a gamepad in hand, BACK says which button it is. */
 function letter(): void { const s = document.body; const mark = controls.device === 'pad' && controls.pad() ? backMark(keys.pad) : ''; if ((s.dataset.back ?? '') === mark) return; if (mark) s.dataset.back = mark; else delete s.dataset.back; s.style.setProperty('--back', `"${mark}"`); }
 function menuPad(t: number): void {
   controls.grip(); letter();
   way.look(); const since = t - readAt, y = pushed(controls.pad()?.axes[3]); readAt = t; if (y) { const p = page(); if (p) glide(p, y, since); }
-  if (keys.busy(t)) { padS = padA = padV = padC = padO = true; return; }
-  const g = controls.pad(), a = !!g?.buttons[0]?.pressed, v = controls.holds('bench'), s = controls.holds('pause'), c = controls.holds('camera'), o = orderOf((act) => controls.holds(act));
+  if (keys.busy(t)) { padS = padA = padB = padV = padC = padO = true; return; }
+  const g = controls.pad(), a = !!g?.buttons[0]?.pressed, b = !!g?.buttons[1]?.pressed, v = controls.holds('bench'), s = controls.holds('pause'), c = controls.holds('camera'), o = orderOf((act) => controls.holds(act));
   if (card.pad(g, t)) { /* The card has it. */ } else if (screens.now === 'title') menu.pad(g, t); else if (screens.now === 'lineup') versus.pad(g, t); else if (screens.now === 'log') book.pad(g, t);
-  else if (screens.now === 'tale') tale.pad(g, t); else if (screens.now === 'season') desk.pad(g, t); else if (screens.now === 'rival') { if (a && !padA) stare(); } else if (halt.on) halt.pad(g, t); else if (match.phase === 'over') { if (a && !padA) skip(); }
+  else if (screens.now === 'tale') tale.pad(g, t); else if (screens.now === 'season') desk.pad(g, t); else if (screens.now === 'rival') { if (b && !padB) flinch(); else if (a && !padA) stare(); } else if (halt.on) halt.pad(g, t); else if (match.phase === 'over') { if ((a && !padA) || (b && !padB)) skip(); }
   else if (changes.on) changes.pad(g, t); else if (v && !padV && (!demo || led()) && !school && !paused) changes.open(match, false, told);
   else if (s && !padS) pause(true); else if (c && !padC) swing(); else if (!padO) shout(o);
-  padO = !!o; padS = s; padA = a; padV = v; padC = c;
+  padO = !!o; padS = s; padA = a; padB = b; padV = v; padC = c;
 }
 /** The address bar eats a fifth of a phone lying down. Where the browser refuses, nothing changes. */
 const fill = () => { if (touch.on && !document.fullscreenElement) void document.documentElement.requestFullscreen?.({ navigationUI: 'hide' }).catch(() => {}); };
@@ -840,7 +842,7 @@ addEventListener('keydown', (e) => {
   if (screens.now === 'log') { book.key(e); return; }
   if (screens.now === 'tale') { tale.key(e); return; }
   if (screens.now === 'season') { desk.key(e); return; }
-  if (screens.now === 'rival') { if (e.code === 'Escape') open('title'); else if (!e.repeat && (e.code === 'Space' || e.code === 'Enter')) { e.preventDefault(); stare(); } return; }
+  if (screens.now === 'rival') { if (!e.repeat && (e.code === 'Escape' || e.code === 'Backspace')) { e.preventDefault(); flinch(); } else if (!e.repeat && (e.code === 'Space' || e.code === 'Enter')) { e.preventDefault(); stare(); } return; }
   if (changes.on) { changes.key(e); return; }
   if (halt.on) { halt.key(e); return; }
   if (e.repeat) return;

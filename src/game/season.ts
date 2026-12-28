@@ -81,7 +81,7 @@ const soldTo = (s: Season, c: Club): Sale[] => s.buys.filter((b): b is Sale => b
 export class Table {
   private s!: Season; private view: View = 'table'; private since = 0; private picked = -1; /** The last man the arrows went over, by number. */ private seen = 0; /** On the market: the man from outside I am looking at, by number. */ private wanted = 0; /** The market, and not my men. */ private stall = false; /** On the market: my own men, and not theirs. */ private selling = false; /** The button pressed once, that wants a second press. */ private sure = ''; private busy = false; private readonly stick = new Stick(); /** The man chosen is trading places: the next one pressed takes his, or gives him his own. */ private swapping = false; /** Where HONOURS was opened from, or where the locker room leads back to. */ private came: View = 'table'; /** Draws the man looked at again. */ private regard = (): void => {};
   /** CHOOSE YOUR CLUB: the one looked at, and what BACK goes back to. */ private chosen: Club = 0; private before?: View; /** The season that has just ended, while its winter is shown. */ private past?: Season; /** The boy I am about to take, by number. */ private taken = 0; /** Of the two implants a man leaves, the second is on the pedestal. */ private second = false;
-  /** The button each of these pages was opened by: the cursor is there again on the way back. */ private doors: Partial<Record<View, string>> = {};
+  /** The button each of these pages was opened by: the cursor is there again on the way back. */ private doors: Partial<Record<View, string>> = {}; /** WATCH was pressed: the same, when the match is left before its end. */ private watched = false;
   /** Where the page of the file was opened from, and what it has to say. */ private from: View = 'table'; private heard = '';
   /** Which card of that page says it. */ private of: 'save' | 'open' = 'open';
   /** What takes the place of the four blocks of NEXT MATCH: all the scout knows, or my messages. */ private told: '' | 'scout' | 'messages' = ''; /** The morning whose messages I have opened. */ private opened = '';
@@ -97,7 +97,7 @@ export class Table {
   private opens(view: View, text: string, go: () => void, cls?: string): HTMLElement { const b = this.button(text, () => { this.doors[view] = view; go(); }, cls); b.dataset.key = view; return b; }
   /** What to light on the way back from there: nothing when the page came by itself. */
   private door(view: View): string | undefined { const k = this.doors[view]; delete this.doors[view]; return k; }
-  show(s: Season, view: View = 'table', single?: Club): void { this.single = single; if (single === undefined && view === 'table' && !s.aims && !s.day && !s.mine) { begin(s); this.on.changed(); } this.stall = false; this.came = 'table'; this.s = s; this.view = view === 'table' || view === 'winter' ? this.due(view) : view; this.taken = 0; this.told = ''; this.did = undefined; this.doors = {}; this.busy = false; this.sure = ''; this.leave(); this.since = performance.now(); this.stick.arm(); this.draw(); $('season').scrollTop = 0; }
+  show(s: Season, view: View = 'table', single?: Club): void { this.single = single; if (single === undefined && view === 'table' && !s.aims && !s.day && !s.mine) { begin(s); this.on.changed(); } this.stall = false; this.came = 'table'; this.s = s; this.view = view === 'table' || view === 'winter' ? this.due(view) : view; this.taken = 0; this.told = ''; this.did = undefined; this.doors = {}; this.busy = false; this.sure = ''; this.leave(); this.since = performance.now(); this.stick.arm(); this.draw(this.watched ? 'watch' : undefined); this.watched = false; $('season').scrollTop = 0; }
   /** What still waits for my word goes first: who takes the place, then who takes the implant. */
   private due(view: View): View { return waiting(this.s) ? 'relief' : unclaimed(this.s) ? 'steel' : view; }
   /** What the winter did to my men, before the first day of the new season. */
@@ -229,8 +229,9 @@ export class Table {
       body.append(this.rival(this.me, nine, reports[0]), this.rival(foeOf(s), propose(s, foeOf(s)), reports[1]));
       const quota = this.quotaPill(locals(s, this.me), QUOTA.twelve, `Local men among your twelve. The league asks for at least ${QUOTA.twelve}.`); $('season-line').append(...this.eyes()); this.end(this.purse(), quota);
       const locker = this.opens('locker', 'LOCKER ROOM', () => { this.leave(); this.stall = false; this.view = 'locker'; this.draw(); }), inboxed = this.button('MESSAGES', () => { this.told = this.told === 'messages' ? '' : 'messages'; this.opened = morning; this.draw('messages'); }); inboxed.dataset.key = 'messages'; inboxed.setAttribute('aria-expanded', String(this.told === 'messages'));
+      const view = this.button('WATCH', () => { this.watched = true; this.on.watch(); }); view.dataset.key = 'watch';
       if (due.length) badge(locker, due.length, due.map((q) => q.head.toLowerCase()).join(', '), worn.length ? 'hurt' : ''); if (unread) badge(inboxed, unread, `${unread} new`);
-      $('season-acts').append(back, this.dates(), this.twice('simulate', 'SIMULATE', this.on.simulate), this.button('WATCH', this.on.watch), inboxed, locker, this.button('PLAY', this.on.play, 'btn-primary go'));
+      $('season-acts').append(back, this.dates(), this.twice('simulate', 'SIMULATE', this.on.simulate), view, inboxed, locker, this.button('PLAY', this.on.play, 'btn-primary go'));
     } else { body.append(...today(s)[0].map((c, i) => this.rival(c, propose(s, c), undefined, !i))); $('season-acts').append(back, this.dates(), this.button('SEE THE RESULT', this.on.simulate), this.button('WATCH THE FINAL', this.on.watch, 'btn-primary go')); }
   }
 

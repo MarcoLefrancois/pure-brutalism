@@ -10,7 +10,7 @@ import { isWoman } from '../core/women';
 const $ = (id: string) => document.getElementById(id)!;
 const el = (tag: string, text = '', cls = '') => { const e = document.createElement(tag); e.textContent = text; if (cls) e.className = cls; return e; };
 type Page = 'root' | 'settings' | 'controls' | 'restart' | 'quit' | 'final' | 'drills' | 'yellow' | 'purple';
-type Item = { name: string; act?: () => void; setting?: Setting; /** The way out of this page: at the foot of the screen, as everywhere. */ back?: boolean; /** A line under the name. */ says?: string };
+type Item = { name: string; act?: () => void; setting?: Setting; /** The way out of this page: at the foot of the screen, as everywhere. */ back?: boolean; /** On the page of the result: where B goes on to. */ next?: boolean; /** A line under the name. */ says?: string };
 /** `season`: leaving goes back to the table. `watching`: nobody plays, so there is no bench to call, unless it is `led`: my own match of the season, with my bench. */
 export interface Scene { match: Match; tally: Tally; season: boolean; watching: boolean; led: boolean; /** Two clubs in yellow and purple, and the answer once they have been named. */ blind?: { answer?: { title: string; note: string } }; /** A word under the result. */ note?: string; /** The number of a newer version of the game. */ update?: string; /** No score here, only drills. */ training?: { drills: { name: string; done: boolean }[]; at: number } }
 interface Told { /** The list of CONTROLS, as it stands. */ controls(): Setting[]; /** CONTROLS opens. */ keys(): void; /** Is this the key that pauses? */ pauses(code: string): boolean; tick(): void; press(): void; resume(): void; bench(): void; restart(): void; /** Another match to watch, with two clubs out of the hat. */ random(): void; /** As it stands now. */ scene(): Scene; /** Which clubs the yellow and the purple side were, for the person: a blind test asks before it tells. */ call(said: [number, number]): void; leave(): void; onward(): void; title(): void; /** Loads the newer version. */ update(): void; drill(index: number): void }
@@ -47,8 +47,8 @@ export class Halt {
       : page === 'restart' ? [{ name: 'KEEP PLAYING', act: t.resume }, { name: 'RESTART', act: t.restart }]
       : page === 'quit' ? [{ name: 'KEEP PLAYING', act: t.resume }, { name: 'QUIT', act: t.leave }]
       : page === 'yellow' || page === 'purple' ? [...CLUBS.map((c, i) => ({ name: c.short, says: PLAYS[c.short], i })).filter(({ i }) => page === 'yellow' || i !== this.yellow).map(({ i, ...c }) => ({ ...c, act: () => { if (page === 'purple') this.name(i); else { this.yellow = i; this.go('purple'); } } })), ...(page === 'yellow' && this.over ? [] : [{ name: 'BACK', back: true, act: () => this.back() }])]
-      : blind ? [{ name: 'ANOTHER BLIND TEST', act: t.random }, ...(this.over ? [] : [{ name: 'WATCH THE REST', act: t.resume }]), { name: 'MAIN MENU', act: t.title }]
-      : season ? [{ name: 'CONTINUE', act: t.onward }] : [{ name: watching ? 'WATCH ANOTHER' : 'REMATCH', act: t.restart }, ...(watching ? [{ name: 'WATCH RANDOM CLUBS', act: t.random }] : []), { name: 'MAIN MENU', act: t.title }, ...(this.s.update ? [{ name: 'GET NEW VERSION', act: t.update }] : [])];
+      : blind ? [{ name: 'ANOTHER BLIND TEST', act: t.random }, ...(this.over ? [] : [{ name: 'WATCH THE REST', next: true, act: t.resume }]), { name: 'MAIN MENU', next: this.over, act: t.title }]
+      : season ? [{ name: 'CONTINUE', next: true, act: t.onward }] : [{ name: watching ? 'WATCH ANOTHER' : 'REMATCH', act: t.restart }, ...(watching ? [{ name: 'WATCH RANDOM CLUBS', act: t.random }] : []), { name: 'MAIN MENU', next: true, act: t.title }, ...(this.s.update ? [{ name: 'GET NEW VERSION', act: t.update }] : [])];
     $('halt').dataset.page = page;
     $('halt-title').textContent = { root: 'PAUSED', drills: 'DRILLS', settings: 'SETTINGS', controls: 'CONTROLS', restart: 'RESTART?', quit: 'QUIT?', yellow: 'WHO IS YELLOW?', purple: 'WHO IS PURPLE?', final: blind?.answer ? blind.answer.title : a === b ? 'DRAW' : watching && !led ? `${match.squads[a > b ? 0 : 1].short} WIN` : a > b ? 'VICTORY' : 'DEFEAT' }[page];
     const won = page === 'final' && !blind && a !== b ? PLAYABLE.findIndex((c) => c.short === match.squads[a > b ? 0 : 1].short) : -1;
@@ -94,7 +94,9 @@ export class Halt {
   private keys(): HTMLElement[] { return [...document.querySelectorAll<HTMLElement>('#title [data-page="controls"] table')].map((t) => t.cloneNode(true) as HTMLElement); }
 
   back(): void {
-    if (!this.ready || this.page === 'final') return;
+    if (!this.ready) return;
+    // B is also the sprint: a little longer than for A before it turns the page of a result.
+    if (this.page === 'final') { if (performance.now() - this.since > 1200) this.buttons[this.items.findIndex((i) => i.next)]?.click(); return; }
     if (this.page === 'purple') { this.told.tick(); this.go('yellow', this.yellow); return; }
     if (this.page === 'yellow') { if (!this.over) { this.told.tick(); this.go('root', 1); } return; }
     if (this.page === 'root') { this.told.press(); this.told.resume(); return; }
