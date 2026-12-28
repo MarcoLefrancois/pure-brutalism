@@ -6,6 +6,29 @@ What a player can notice, the newest version first. The game reads this file: WH
 - Five lines at most per version, 110 characters at most per line, so that a version fits on a phone.
 - Versions up to 0.4.5 were numbered afterwards, on 2026-12-23: several publications of the same hours share one.
 
+## 0.6.82 · 2026-12-28 · Know the Price
+- GAME PLAN fits on one screen: every choice shows what it brings and what it costs.
+- Changing one choice no longer erases the other habits of your club.
+- Film Room still gives 2 INT, but your men come back with 25 less energy than after Rest. Pick your night.
+- Tempo: loose passes when Chemistry is low. Hold Shape: a club that chooses it saves breath when behind.
+- The press in two moves: pick an answer, read what it does, then say it.
+
+## 0.6.81 · 2026-12-28 · Chin Up
+- The faces of your recruits are no longer cut below the eyes: runners and women show their whole face.
+- See it on the card of each in LOCKER ROOM, and everywhere else a small portrait is shown.
+
+## 0.6.80 · 2026-12-28 · Strapped Back Together
+- Ravok, the star of the Cyber Maniacs, plays in his own armour: a split helmet strapped shut, one eye lit.
+- From above, look for his amber skull and his torn steel shoulder.
+- He opens the title screen, and his club is the first opponent on offer in KICK OFF and WATCH.
+
+## 0.6.79 · 2026-12-28 · Two New Clubs
+- Oakhaven Sentinels, in KICK OFF and WATCH: they hardly tire, and their wall moves up every thirty seconds.
+- Cyber Maniacs, there too: floored, they get up twice as fast. Their star, Ravok, never takes his helmet off.
+- Two arenas: Bunker 09, behind three slabs, and The Assembly Hall, where a colossus stands up for a goal.
+- A second song for ordinary matches, Feed the Crane, in turns with Gridlock.
+- In a career, LOCKER ROOM counts your local men, among the nine who start and among the twelve.
+
 ## 0.6.78 · 2026-12-28 · One Step Back
 - BACK, B, Escape and the Back of the browser do the same thing everywhere: one step back.
 - BACK is always first at the bottom left. With a gamepad, it shows the button to press.

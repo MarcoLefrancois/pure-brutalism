@@ -10,18 +10,20 @@ import { THROW, cocked, released, type Throw } from './gestures';
 import { outline, playerPaint, wearPainting, type Paint } from './player-paint';
 import { TV } from './device';
 import { arrival, isSculpted, legsOf } from './sculpt';
+import { closed } from './suit';
 import { given, taken, type Move } from './wrestle';
 
 /** The cuirass, painted: dented steel, a stencilled number in front, the name over it on the back. The left strip stays white for plain paint. */
-function plate(number: number, kit: Kit, name = ''): THREE.CanvasTexture {
+function plate(number: number, kit: Kit, name = '', shut = false): THREE.CanvasTexture {
   const c = document.createElement('canvas'); c.width = 768; c.height = 384; const g = c.getContext('2d')!, css = (n: number) => `#${n.toString(16).padStart(6, '0')}`;
-  let r = number * 977 + name.length * 131 + 7; const rnd = () => (r = (r * 16807) % 2147483647) / 2147483647;
-  g.fillStyle = css(kit.steel); g.fillRect(0, 0, 768, 384); g.fillStyle = '#fff'; g.fillRect(0, 0, 80, 384);
+  // Sealed armour (suit.ts) carries a number and never a name. Left, the number on paint; right, the same on bare steel, but for the keeper, who is painted all over.
+  if (kit.sealed) name = ''; const ink = kit.sealed && !shut ? 0xd9d4c6 : kit.trim, grounds = kit.sealed ? [kit.main, shut ? kit.main : kit.steel] : [kit.steel, kit.steel]; let r = number * 977 + name.length * 131 + 7; const rnd = () => (r = (r * 16807) % 2147483647) / 2147483647;
+  grounds.forEach((c, i) => { g.fillStyle = css(c); g.fillRect(i * 434, 0, 434, 384); }); g.fillStyle = '#fff'; g.fillRect(0, 0, 80, 384);
   g.save(); g.beginPath(); g.rect(80, 0, 688, 384); g.clip();
   // Pectorals: one keel down the middle, a hard shadow under each.
-  g.strokeStyle = 'rgba(12, 13, 16, .8)'; g.lineWidth = 5; for (const x of [261, 607]) { g.beginPath(); g.moveTo(x - 130, 236); g.quadraticCurveTo(x - 60, 300, x, 262); g.quadraticCurveTo(x + 60, 300, x + 130, 236); g.stroke(); g.lineWidth = 3; g.beginPath(); g.moveTo(x, 262); g.lineTo(x, 330); g.stroke(); g.lineWidth = 5; }
-  g.fillStyle = css(kit.trim); g.textAlign = 'center'; g.textBaseline = 'middle';
-  const digits = (x: number, y: number, size: number) => { g.font = `900 ${size}px ${PLAIN}`; const t = String(number); g.save(); g.translate(x, y); g.scale(t.length > 1 ? 0.8 : 1.05, 1.12); g.fillText(t, 0, 0); g.restore(); g.fillStyle = css(kit.steel); g.fillRect(x - 3, y - size * 0.55, 6, size * 1.1); g.fillStyle = css(kit.trim); };
+  if (!kit.sealed) { g.strokeStyle = 'rgba(12, 13, 16, .8)'; g.lineWidth = 5; for (const x of [261, 607]) { g.beginPath(); g.moveTo(x - 130, 236); g.quadraticCurveTo(x - 60, 300, x, 262); g.quadraticCurveTo(x + 60, 300, x + 130, 236); g.stroke(); g.lineWidth = 3; g.beginPath(); g.moveTo(x, 262); g.lineTo(x, 330); g.stroke(); g.lineWidth = 5; } }
+  g.fillStyle = css(ink); g.textAlign = 'center'; g.textBaseline = 'middle';
+  const digits = (x: number, y: number, size: number) => { g.font = `900 ${size}px ${PLAIN}`; const t = String(number); g.save(); g.translate(x, y); g.scale(t.length > 1 ? 0.8 : 1.05, 1.12); g.fillText(t, 0, 0); g.restore(); g.fillStyle = css(grounds[+(x > 434)]); g.fillRect(x - 3, y - size * 0.55, 6, size * 1.1); g.fillStyle = css(ink); };
   digits(261, 188, 196); digits(607, name ? 206 : 200, name ? 112 : 170); if (name) { g.font = `400 42px ${HEAVY}`; g.fillText(name.toUpperCase(), 607, 128, 180); }
   // Wear goes over the paint: flakes, scratches, a few dents.
   for (let i = 0; i < 150; i++) { g.globalAlpha = 0.35 + 0.4 * rnd(); g.fillStyle = css(kit.steel); g.fillRect(80 + rnd() * 688, rnd() * 384, 1 + rnd() * 5, 1 + rnd() * 3); }
@@ -128,7 +130,7 @@ export class Figure {
     const put = (full: THREE.BufferGeometry, rough: THREE.BufferGeometry, map: THREE.Texture) => { const g = TV ? rough : full; this.bare = false; mesh.visible = this.line.visible = shade.visible = true; mesh.geometry = this.line.geometry = g; this.draw = drawIn(g, lift); this.shoulder('L'); this.shoulder('R'); shade.geometry = rough; this.material.map = map; this.material.needsUpdate = true; this.bolt(); };
     this.make = () => {
       const key = `${look.role}|${look.number}|${look.kit.main}|${look.name ?? ''}|${legs}`; let c = cache.get(key);
-      if (!c) cache.set(key, (c = { geometry: lengthen(buildBody(look), legs), shade: lengthen(light(look), legs), map: plate(look.number, look.kit, look.name) })); put(c.geometry, c.shade, c.map);
+      if (!c) cache.set(key, (c = { geometry: lengthen(buildBody(look), legs), shade: lengthen(light(look), legs), map: plate(look.number, look.kit, look.name, closed(look.role)) })); put(c.geometry, c.shade, c.map);
     };
     // The painting already holds its shadows: the lamps only tint it.
     if (!isSculpted(look.paint ?? look.name)) this.make(); else void arrival(look.paint ?? look.name).then((s) => { if (!s) { this.cover(); return; } put(s.geometry, s.shade, s.map); wearPainting(this.material, this.paint); });
@@ -347,11 +349,14 @@ export class Figure {
   private land(): void { if (!this.landed) { this.landed = true; this.yv = -1.4 * this.mass; this.onLand?.(); } }
 
   /** Knocked off the feet, a flight, the floor, a dead stop, then the climb back up. */
+  private span = 0;
   private fallen(left: number, set: (n: Bone, x: number, z?: number, y?: number) => void, fl: number[], fr: number[]): [number, boolean, number, number] {
     const t = this.since, air = 0.2 + 0.05 / this.mass, sway = Math.sin(this.clock * 3 + this.mass * 9) > 0 ? 1 : -1;
-    if (left < 26) {
+    // Somebody who is up again in half the time climbs faster too, or nobody would see him fall.
+    if (!t) this.span = left; const rise = this.span < 40 ? this.span / 2 : 26;
+    if (left < rise) {
       // Up through one knee, a hand on the ground, head last.
-      const p = 1 - left / 26, e = smooth(0.25, 1, p); fl[0] = 0.24; fl[1] = 0.22; fr[0] = -0.24; fr[1] = -0.3 * (1 - e) - 0.05;
+      const p = 1 - left / rise, e = smooth(0.25, 1, p); fl[0] = 0.24; fl[1] = 0.22; fr[0] = -0.24; fr[1] = -0.3 * (1 - e) - 0.05;
       set('hips', 0.55 * (1 - e) + 0.1); set('spine', 0.35 * (1 - e)); set('chest', 0.25 * (1 - e)); set('head', 0.3 * (1 - e) - 0.1);
       set('armL', -0.75 * (1 - e), 0.25); set('foreL', -0.8); set('armR', -0.5 * (1 - e), -0.3); set('foreR', -0.25 - 0.4 * e); return [0.5 * (1 - e) + 0.09, true, 12 / Math.sqrt(this.mass), 0.95];
     }

@@ -1,4 +1,4 @@
-import { attackDir, SHUTTERS, SPOTS, STRIKE, type GameEvent, type Match } from '../core/match';
+import { attackDir, GOAL_TICKS, TICK, SHUTTERS, SPOTS, STRIKE, type GameEvent, type Match } from '../core/match';
 import { COIN } from '../core/loot';
 import { Sound } from './audio';
 import type { Club } from './houses';
@@ -6,13 +6,14 @@ import { KEPT } from './kept';
 import { MADE } from './made';
 import { layersOf, Music, other, songOf, type Usual } from './music';
 import { rolling } from './rolling';
+import { PAYS, RISES } from './salute';
 import { atGoal } from './throwing';
 import { defaultTuning as tuning } from '../core/tuning';
 
 /** The sounds and the music of the game, for the flat versions: the same calls as `main.ts`, without its pictures. */
 const sound = new Sound(); sound.doors(false); sound.prepare(undefined, MADE); sound.keep(KEPT);
 const music = new Music(sound.ctx!, sound.loaded), BEAT = 10;
-let x = 0, y = 0, second = -1, usual: Usual | undefined; const near = (ex: number, ey: number, reach = 26) => Math.max(0, 1 - Math.hypot(ex - x, ey - y) / reach);
+let x = 0, y = 0, second = -1, usual: Usual | undefined, played = 0; const near = (ex: number, ey: number, reach = 26) => Math.max(0, 1 - Math.hypot(ex - x, ey - y) / reach);
 // Away from the game, silence: the match stands still too.
 document.addEventListener('visibilitychange', () => { if (document.hidden) void sound.ctx!.suspend(); else void sound.ctx!.resume(); });
 
@@ -28,6 +29,8 @@ export const ears = {
     x = fx; y = fy; m.events.forEach((e) => this.event(m, e)); const b = m.ball;
     sound.roll(m.ball.owner === undefined || !m.players[m.ball.owner] ? (m.phase === 'play' ? rolling(Math.hypot(b.vx, b.vy), b.z) * near(b.x, b.y) : 0) : 0);
     const s = Math.ceil(m.clock / 60); if (s !== second) { second = s; if (m.phase === 'play' && s > 0) { if (s <= 5) sound.second(s); else if (s % BEAT === 0) sound.beat(); } }
+    // The game show of the Maniacs, at the times it has in the full game.
+    const since = m.phase === 'goal' ? (GOAL_TICKS - m.timer) * TICK : 0, due = since >= RISES ? 2 : since >= PAYS ? 1 : 0; if (due > played) sound.show(due === 2 ? 'music' : 'money'); played = due;
     music.mix(layersOf(m, tuning.goalPoints)); music.follow(m.phase);
   },
   event(m: Match, e: GameEvent): void {
@@ -45,6 +48,7 @@ export const ears = {
       case 'rally': sound.rally(); break;
       case 'gamble': if (e.move !== 'end') sound.gamble(); break;
       case 'meltdown': if (e.move !== 'end') sound.meltdown(); break;
+      case 'notch': if (e.to) sound.notch(e.to); break;
       case 'injury': sound.injury(); break;
       case 'spent': sound.spent(near(e.x, e.y)); break;
       case 'spring': sound.spring(near(e.x, e.y)); break;

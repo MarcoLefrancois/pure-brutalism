@@ -182,7 +182,7 @@ describe('a plan and the club under it', () => {
 
   it('leaves every club exactly as it is when its usual plan is kept', () => {
     for (const c of PLAYABLE) expect(styleFromTactics(c.style, defaultTactics(c.style))).toBe(c.style);
-    expect(PLAYABLE.filter((c) => defaultTactics(c.style).formation === 'compact-zone').map((c) => c.short)).toEqual(['BOILERMEN', 'ANVIL', 'TARRAGONA']);
+    expect(PLAYABLE.filter((c) => defaultTactics(c.style).formation === 'compact-zone').map((c) => c.short)).toEqual(['BOILERMEN', 'ANVIL', 'TARRAGONA', 'OAKHAVEN']);
   });
   it('gives the same style at half time as from the kick-off, whatever came before', () => {
     const l = (['compact-zone', 'man-to-man', 'trap-counter'] as const).flatMap((formation) => (['balanced', 'tempo', 'pack-press'] as const).map((strategy) => ({ ...base, formation, strategy })));

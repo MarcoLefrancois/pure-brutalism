@@ -18,7 +18,7 @@ const digits = new Map<string, THREE.MeshBasicMaterial>();
 const stencil = (n: number, ink: string) => { const key = n + ink; let m = digits.get(key); if (!m) { const c = document.createElement('canvas'), g = c.getContext('2d')!; c.width = c.height = 128; g.fillStyle = ink; g.font = "900 122px 'Pure Heavy', sans-serif"; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(String(n), 64, 70, 120); m = new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, alphaTest: 0.5, polygonOffset: true, polygonOffsetFactor: -2 }); m.map!.colorSpace = THREE.SRGBColorSpace; digits.set(key, m); } return m; };
 
 export function armoured(p: { role: Role; number: number }, club: string, bulk: number, mass: number): Figure {
-  const suit = SUITS[club], f = new Figure({ role: p.role, number: p.number, seed: p.number, kit: { main: suit.main, dark: 0, trim: 0, rim: 0, steel: 0 } }, bulk, mass);
+  const shut = !!SUITS[club].sealed && p.role === 'Goalkeeper', suit = shut ? { ...SUITS[club], helmet: 'main', eyes: 0x161a22, glow: false, ink: '#14110b' } : SUITS[club], f = new Figure({ role: p.role, number: p.number, seed: p.number, kit: { main: suit.main, dark: 0, trim: 0, rim: 0, steel: 0 } }, bulk, mass);
   // The body made in code only lends its bones.
   // A plate is stiff: it follows the arm part of the way, about the joint. (The figure's own shoulder bone only holds a correction for a soft skin.)
   const rides = { L: new THREE.Group(), R: new THREE.Group() }, update = f.update.bind(f), still = new THREE.Quaternion(), follow = () => { for (const k of ['L', 'R'] as const) { rides[k].position.copy(f.bones[`arm${k}`].position); rides[k].quaternion.copy(still).slerp(f.bones[`arm${k}`].quaternion, 0.3); } };
@@ -29,8 +29,8 @@ export function armoured(p: { role: Role; number: number }, club: string, bulk: 
     if (line) { g.computeBoundingBox(); const s = g.boundingBox!.getSize(new THREE.Vector3()), o = new THREE.Mesh(g, black); o.scale.set(1 + (2 * line) / s.x, 1 + (2 * line) / s.y, 1 + (2 * line) / s.z); m.add(o); } return m;
   };
   const box = (x: number, y: number, z: number, r = 0.04) => new RoundedBoxGeometry(x, y, z, 2, Math.min(r, x / 2.1, y / 2.1, z / 2.1)), ball = (r: number) => new THREE.SphereGeometry(r, 16, 12);
-  const number = (host: THREE.Object3D, size: number, at: V3, turn: V3) => { const q = new THREE.Mesh(new THREE.PlaneGeometry(size, size), stencil(p.number, suit.ink)); q.position.set(...at); q.rotation.set(...turn); q.rotation.order = 'YXZ'; host.add(q); };
-  const { main } = suit, big = p.role === 'Tank' || p.role === 'Goalkeeper', taped = [1, 3, 6, 9].includes(p.number) && suit.taped, skin = SKIN[p.number % 4], W = big ? 1.12 : 1, chestInk = taped ? STEEL : main;
+  const number = (host: THREE.Object3D, size: number, at: V3, turn: V3, ink = suit.ink) => { const q = new THREE.Mesh(new THREE.PlaneGeometry(size, size), stencil(p.number, ink)); q.position.set(...at); q.rotation.set(...turn); q.rotation.order = 'YXZ'; host.add(q); };
+  const { main } = suit, big = p.role === 'Tank' || p.role === 'Goalkeeper', taped = suit.sealed ? !shut : [1, 3, 6, 9].includes(p.number) && suit.taped, skin = SKIN[p.number % 4], W = big ? 1.12 : 1, chestInk = taped ? STEEL : main;
 
   // Trunk: a dark suit, a breastplate, a back plate, three bands on the belly, a belt with pouches.
   add('spine', box(0.36 * W, 0.34, 0.27), [0, 1.2, 0], DARK); add('spine', box(0.3 * W, 0.08, 0.05), [0, 1.26, 0.15], chestInk); add('spine', box(0.26 * W, 0.07, 0.05), [0, 1.16, 0.15], IRON);
@@ -48,12 +48,13 @@ export function armoured(p: { role: Role; number: number }, club: string, bulk: 
   else if (suit.crest === 'crown') { crest(box(0.36, 0.07, 0.36, 0.03), [0, 2.06, 0]); for (const [x, z] of [[0, 1], [0, -1], [1, 0], [-1, 0]]) crest(box(0.09, 0.09, 0.09, 0.02), [0.14 * x, 2.12, 0.14 * z]); }
   else if (suit.crest === 'moon') for (const s of [1, -1]) crest(box(0.05, 0.22, 0.05, 0.02), [0.09 * s, 2.17, 0.13], [0.35, 0, -0.6 * s]);
   else if (suit.crest === 'blade') crest(box(0.035, 0.15, 0.42, 0.015), [0, 2.13, -0.06]);
+  else if (suit.crest === 'band') { crest(box(0.15, 0.07, 0.37, 0.03), [0, 2.12, -0.01], undefined, main); for (const z of [0.1, -0.12]) crest(ball(0.022), [0, 2.158, z], undefined, IRON); }
   else for (const s of [1, -1]) crest(new THREE.CylinderGeometry(0.045, 0.045, 0.24, 8), [0.1 * s, 2.08, -0.17], [-0.5, 0, 0], IRON);
   add('head', box(0.2, 0.15, 0.12), [0, 1.86, 0.15], shell === STEEL ? IRON : main); const eyes = add('head', box(0.24, 0.07, 0.08, 0.02), [0, 1.965, 0.155], suit.eyes); if (suit.glow) eyes.material = new THREE.MeshBasicMaterial({ color: suit.eyes });
   for (const s of [1, -1] as const) {
     const k = s === 1 ? 'L' : 'R', disc = new THREE.CylinderGeometry(0.065, 0.065, 0.05, 12); disc.rotateZ(Math.PI / 2); add('head', disc, [0.18 * s, 1.93, 0.01], IRON);
     // Shoulder: a big plate, its steel rim, the number where a camera above reads it.
-    add(`ride${k}`, box(0.29, 0.06, 0.4, 0.03), [0.46 * s, 1.55, 0], STEEL, [0, 0, -0.3 * s]); const pad = add(`ride${k}`, box(0.27, 0.17, 0.37, 0.07), [0.44 * s, 1.63, 0], main, [0, 0, -0.3 * s]); add(`ride${k}`, box(0.06, 0.12, 0.2, 0.02), [0.3 * s, 1.68, 0], IRON); number(pad, 0.23, [0, 0.0865, 0], [-Math.PI / 2, 0, 0]);
+    add(`ride${k}`, box(0.29, 0.06, 0.4, 0.03), [0.46 * s, 1.55, 0], STEEL, [0, 0, -0.3 * s]); const pad = add(`ride${k}`, box(0.27, 0.17, 0.37, 0.07), [0.44 * s, 1.63, 0], suit.pads ?? main, [0, 0, -0.3 * s]); add(`ride${k}`, box(0.06, 0.12, 0.2, 0.02), [0.3 * s, 1.68, 0], IRON); number(pad, 0.23, [0, 0.0865, 0], [-Math.PI / 2, 0, 0], suit.padInk);
     // Arm: from the shoulder to the elbow to the wrist.
     const tube = (bone: Bone, a: V3, b: V3, r0: number, r1: number, c: number) => { const u = new THREE.Vector3(...a), v = new THREE.Vector3(...b), d = v.clone().sub(u), g = new THREE.CylinderGeometry(r0, r1, d.length(), 10); const m = add(bone, g, u.add(v).multiplyScalar(0.5).toArray() as V3, c); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, -1, 0), d.normalize()); };
     tube(`arm${k}`, [0.42 * s, 1.56, 0], [0.51 * s, 1.26, 0], 0.085, 0.075, taped ? skin : DARK); tube(`fore${k}`, [0.51 * s, 1.24, 0], [0.55 * s, 0.98, 0], 0.095, 0.075, taped ? TAPE : main); add(`fore${k}`, ball(0.075), [0.51 * s, 1.25, -0.02], taped ? TAPE : IRON); if (!taped) add(`fore${k}`, box(0.19, 0.05, 0.19), [0.545 * s, 1.0, 0], STEEL); else tube(`fore${k}`, [0.525 * s, 1.14, 0], [0.532 * s, 1.1, 0], 0.092, 0.09, 0x8f7c5c);

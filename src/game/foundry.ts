@@ -218,7 +218,7 @@ const CASTS = {
   /** The lob: a pass that goes up, and the breath climbs with the ball. */
   loft: () => { const d = blank(0.5); drag(d, 0, 0.48, 170, 900, 1.6, 1, (u) => Math.sin(Math.PI * u ** 0.8) ** 2); return push(d, 1); },
   /** The siren of a goal, when its file is missing: a chord that holds. */
-  siren: (n: number) => { const d = blank(1.75); for (const f of [110, 165, 220]) horn(d, 0, 1.7, f * [1, 0.75, 0.6, 0.89, 1.06, 0.84, 1.12, 0.94, 0.8, 0.67][n], 0.7, 1500, 0.35, 0.01, 0.05); return push(d, 1.8); },
+  siren: (n: number) => { const d = blank(1.75); for (const f of [110, 165, 220]) horn(d, 0, 1.7, f * [1, 0.75, 0.6, 0.89, 1.06, 0.84, 1.12, 0.94, 0.8, 0.67, 0.71, 1.19][n], 0.7, 1500, 0.35, 0.01, 0.05); return push(d, 1.8); },
   /** A save that is held: a heavy ball stops against a chest, and that is all. */
   stop: () => { const d = blank(0.4); thump(d, 0, 230, 90, 0.03, 0.07, 1.4); drag(d, 0, 0.12, 700, 260, 1.4, 0.7, (u) => (1 - u) ** 2); return push(d, 1.4); },
   /** A save beaten away: the same blow, and the ball leaves again. */
@@ -298,11 +298,15 @@ const CASTS = {
   },
   /** In the manner of an old arcade, with the steel of the game under it (Marco, 2026-12-26): five steps up a chord, then the piece locks on the shoulder. */
   gear: () => { const d = blank(0.75); [294, 440, 587, 740, 880].forEach((f, i) => pulse(d, i * 0.055, i < 4 ? 0.05 : 0.2, 0.25, 0.75, () => f, (u) => 1 - 0.7 * u)); thump(d, 0.3, 190, 105, 0.02, 0.06, 1); ring(d, 0.3, steel(320, 0.09), 0.5); grit(d, 0.3, 500, 3200, 0.008, 0.6); return push(d, 1); },
+  /** The game show of the Maniacs, when its files are missing: the second siren, three stabs and a chord, a drawer that rings. */
+  onair: () => { const d = blank(1.75); for (const [at, sec, k] of [[0, 0.15, 0.67], [0.19, 0.15, 0.67], [0.38, 1.3, 1]]) for (const f of [110, 165, 220]) horn(d, at, sec, f * k, 0.6, 1500, 0.35, 0.01, 0.05); return push(d, 1.8); },
+  jingle: (n: number) => { const d = blank(2.3); for (const [at, sec, k] of [[0, 0.13, 1], [0.19, 0.13, 1], [0.38, 0.3, n ? 0.89 : 1.33], [1.15, 1.1, 1]]) for (const f of [110, 165, 277]) horn(d, at, sec, f * k, 0.5, 1700, 0.35, 0.01, 0.05); return push(d, 1.6); },
+  till: () => { const d = blank(1); thump(d, 0, 190, 105, 0.02, 0.06, 0.7); ring(d, 0.26, steel(440, 0.3), 0.6); thump(d, 0.5, 170, 95, 0.02, 0.08, 0.7); return push(d, 1); },
 } satisfies Record<string, (n: number) => Wave>;
 export type Cast = keyof typeof CASTS;
 export const CAST_NAMES = Object.keys(CASTS) as Cast[];
 /** Sounds heard often come in several castings, so that no two in a row are the same. */
-export const TAKES: Partial<Record<Cast, number>> = { shot: 3, catch: 3, wall: 1, post: 1, chest: 2, step: 4, fall: 3, slide: 2, trip: 2, slam: 2, buzzer: 2, siren: 10, stop: 1, parry: 1, one: 1, two: 1, three: 1, pylon: 1, crumble: 1, prize: 1, second: 1, bounce: 2, sheet: 2, call: 3, drums: 2, sweep: 3, magnet: 3, launch: 1, loft: 1, cry: 2 };
+export const TAKES: Partial<Record<Cast, number>> = { shot: 3, catch: 3, wall: 1, post: 1, chest: 2, step: 4, fall: 3, slide: 2, trip: 2, slam: 2, buzzer: 2, siren: 12, onair: 1, jingle: 2, till: 1, stop: 1, parry: 1, one: 1, two: 1, three: 1, pylon: 1, crumble: 1, prize: 1, second: 1, bounce: 2, sheet: 2, call: 3, drums: 2, sweep: 3, magnet: 3, launch: 1, loft: 1, cry: 2 };
 /** One casting only, but played a little higher or lower each time: a man falls eighty times a match. */
 export const LOOSE: ReadonlySet<Cast> = new Set<Cast>(['tumble', 'legs', 'skid', 'leap', 'drained', 'sink', 'deep', 'broken', 'lift', 'lamps', 'swipe', 'cry']);
 /** Rain on glass, five seconds that close on themselves: a soft sheet of water, and drops that tap the panes. Neon Circuit Arena only. */
@@ -346,6 +350,14 @@ export function floored(kind: Floor, rate = 48000): Wave { R = rate; seed = 3571
 /** What is random in a cast comes from its place in the list. The bell was cast on another branch, in the place `move` has here: it keeps the draw Marco heard. */
 const PLACE: Partial<Record<Cast, number>> = { door: CAST_NAMES.indexOf('move') };
 export function cast(name: Cast, take = 0, rate = 48000): Wave { R = rate; seed = 7919 * ((PLACE[name] ?? CAST_NAMES.indexOf(name)) + 1) + take * 104729 + 1; return pour(CASTS[name](take)); }
+/** A stand that stamps together, eight seconds that close on themselves: four steps, then the bunker gives them back and it is quiet again. Many boots, never quite at once, so that it is a soft weight and not a hammer. Bunker 09 only. */
+export function stomp(rate = 48000): Wave {
+  R = rate; seed = 90901; const n = 8 * R, dry = new Float32Array(n), d = new Float32Array(n);
+  for (const [at, k] of [[0.6, 0.9], [1.4, 0.8], [2.2, 0.9], [3, 1]]) for (let b = 0; b < 26; b++) { const s = Math.floor((at + (rnd() + rnd() - 1) * 0.05) * R), f = 54 + 34 * rnd(), l = k * (0.3 + 0.7 * rnd()); let w = 0, x = 0, y = 0; for (let i = 0; i < 0.5 * R; i++) { const t = i / R; w += (TAU * f * (1 + 0.7 * Math.exp(-t / 0.03))) / R; x += 0.06 * (white() - x); y += 0.06 * (x - y); dry[(s + i) % n] += l * Math.min(1, t / 0.012) * (Math.sin(w) * Math.exp(-t / 0.09) + y * 3 * Math.exp(-t / 0.05)); } }
+  // The walls: each echo later, softer and duller. It turns with the loop, so the seam is not heard.
+  let from = dry; for (let i = 0; i < n; i++) d[i] = dry[i]; for (const [late, k] of [[0.19, 0.42], [0.31, 0.4], [0.47, 0.42]]) { const o = Math.floor(late * R), next = new Float32Array(n), a = 1 - Math.exp((-TAU * 420) / R); let y = 0; for (let i = -o; i < n; i++) { y += a * (from[(i - o + 2 * n) % n] - y); if (i >= 0) d[i] += next[i] = y * k; } from = next; }
+  let top = 0; for (const v of d) top = Math.max(top, Math.abs(v)); return d.map((v) => (v * 0.9) / top);
+}
 /** Sodium lamps that were never changed, six seconds that close on themselves: the buzz of the mains and what rides on it, and one tube that gives up and comes back. The Scrapyard Bowl only. */
 export function buzz(rate = 48000): Wave {
   R = rate; seed = 71993; const n = 6 * R, d = new Float32Array(n);
@@ -356,7 +368,7 @@ export function buzz(rate = 48000): Wave {
   let top = 0; for (const v of d) top = Math.max(top, Math.abs(v)); return d.map((v) => (v * 0.9) / top);
 }
 /** How a room answers: how long it goes on, how bright it starts, how far apart its walls are. The first is brick; then raw concrete, wet plate, a steel box, ice, firebrick, wet glass, polished alloy, sand that swallows half of it, and a bowl of sheet metal. */
-export const ROOMS: Record<string, [tail: number, bright: number, apart: number]> = { BOILERMEN: [0.42, 3600, 0.013], ANVIL: [0.8, 2500, 0.021], IRONPORT: [0.5, 6200, 0.016], VESPERA: [0.24, 5200, 0.007], VALKYRION: [0.66, 6800, 0.018], TARRAGONA: [0.46, 2100, 0.011], SHINKURO: [0.34, 7400, 0.009], AETHERIS: [0.58, 8200, 0.024], CINDERFALL: [0.38, 2900, 0.014], DUSTHAVEN: [0.7, 4600, 0.019] };
+export const ROOMS: Record<string, [tail: number, bright: number, apart: number]> = { BOILERMEN: [0.42, 3600, 0.013], ANVIL: [0.8, 2500, 0.021], IRONPORT: [0.5, 6200, 0.016], VESPERA: [0.24, 5200, 0.007], VALKYRION: [0.66, 6800, 0.018], TARRAGONA: [0.46, 2100, 0.011], SHINKURO: [0.34, 7400, 0.009], AETHERIS: [0.58, 8200, 0.024], CINDERFALL: [0.38, 2900, 0.014], DUSTHAVEN: [0.7, 4600, 0.019], OAKHAVEN: [0.92, 1900, 0.008], MANIACS: [0.74, 3300, 0.017] };
 /** The hall: a few hard walls, then a tail that loses its top end first, as stone does. */
 export function hall(rate: number, of = 'BOILERMEN'): [Wave, Wave] {
   const [tail, bright, apart] = ROOMS[of]; R = rate; seed = 4242; return [0, 1].map(() => { const d = blank(Math.max(2.4, tail * 4.6)); for (let n = 0; n < 9; n++) { const i = Math.floor((0.011 + n * apart + rnd() * 0.012) * R); d[i] += (rnd() > 0.5 ? 1 : -1) * 0.75 * 0.82 ** n; } let x = 0, y = 0; for (let i = 0; i < d.length; i++) { const t = i / R, a = 1 - Math.exp((-TAU * (350 + bright * Math.exp(-t / 0.35))) / R); x += a * (white() - x); y += a * (x - y); d[i] += y * Math.exp(-t / tail) * 0.55 * Math.min(1, t / 0.03); } return d; }) as [Wave, Wave];

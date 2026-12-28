@@ -1,7 +1,6 @@
 import { choose, type Chosen } from './retro-front';
 import { ears } from './retro-sound';
-import { SUITS } from './retro-clubs';
-import { PLAYABLE } from '../core/invited';
+import { FLAT, SUITS } from './retro-clubs';
 import { ARENA, attackDir, BREAKERS, BREAKER_HALF, createMatch, GOAL, keeping, LOB, SHUTTER, SHUTTERS, shutterLift, SPOTS, TICK, type GameEvent, type Match, type Player } from '../core/match';
 import { play } from '../core/session';
 import { defaults } from './bindings';
@@ -16,7 +15,7 @@ const cv = $('view') as HTMLCanvasElement, g = cv.getContext('2d', { alpha: fals
 const fit = () => { const d = devicePixelRatio, k = Math.max(1, Math.floor(Math.min((innerWidth * d) / W, (innerHeight * d) / H))) / d; cv.style.width = `${W * k}px`; cv.style.height = `${H * k}px`; }; fit(); addEventListener('resize', fit);
 const load = async (name: string): Promise<ImageBitmap | undefined> => { try { const r = await fetch(`./retro16/${name}.png`); return r.ok ? await createImageBitmap(await r.blob()) : undefined; } catch { return undefined; } };
 
-let PAIR: Chosen['pair'] = [PLAYABLE[0], PLAYABLE[PLAYABLE.length - 1]], INK = PAIR.map((c) => SUITS[c.short].light); const rgb = (c: string): string => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16)).join();
+let PAIR: Chosen['pair'] = [FLAT[0], FLAT[FLAT.length - 1]], INK = PAIR.map((c) => SUITS[c.short].light); const rgb = (c: string): string => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16)).join();
 /** For each man, each pose, each way he can face: where it is on his sheet, and how far from his middle. */
 type Cut = [number, number, number, number, number, number]; type Book = Record<string, Record<string, Cut[]>>;
 const book = (await (await fetch('./retro16/sheets.json')).json()) as Book, sheets = new Map<string, { im: ImageBitmap; cuts: Record<string, Cut[]> }>();
@@ -102,7 +101,7 @@ const step = (t: number, ...ends: number[]): number => { const i = ends.findInde
 function poseOf(p: Player, i: number): string {
   const t = since[i], has = match.ball.owner === i, still = Math.hypot(p.vx, p.vy) < 0.7;
   if (match.hurt === i) return 'down4'; if (p.mode === 'air') return 'down1'; if (p.mode === 'tackle') return `tackle${step(t, 4, 7, 12)}`; if (p.mode === 'slide') return `slide${step(t, 6, 12)}`;
-  if (p.mode === 'down') return `down${p.timer < 26 && t > 20 ? 5 + step(26 - p.timer, 8, 17) : step(t, 4, 8, 14, 26)}`;
+  if (p.mode === 'down') { /* Up again in half the time (Reboot): he climbs faster too, as in figure.ts. */ const whole = p.timer + t, rise = whole < 40 ? whole / 2 : 26; return `down${p.timer < rise && (rise < 26 || t > 20) ? 5 + step(26 - (p.timer * 26) / rise, 8, 17) : step(t, 4, 8, 14, 26)}`; }
   if (p.mode === 'dive') return `${(p.fx > 0 ? -p.side : p.side) > 0 ? 'left' : 'right'}${step(t, 6, 11, 18, 31)}`;
   if (p.mode === 'recover' && !has && !keeping(match, p)) return `recover${step(t, 8)}`;
   if (match.phase === 'goal' && p.team === scored && still) return `cheer${Math.floor(match.tick / 11 + i) & 3}`;
@@ -151,5 +150,5 @@ function frame(t: number): void {
   count++; worst = Math.max(worst, ms); if (t - from > 1000) { put('fps', `${Math.round((count * 1000) / (t - from))} fps · worst ${Math.round(worst)} ms`); count = worst = 0; from = t; }
 }
 // `?watch`: no choice, the first and the last club play alone. For the measures.
-if (new URLSearchParams(location.search).has('watch')) void enter({ pair: [PLAYABLE[0], PLAYABLE[PLAYABLE.length - 1]], alone: true }); else void menu();
+if (new URLSearchParams(location.search).has('watch')) void enter({ pair: [FLAT[0], FLAT[FLAT.length - 1]], alone: true }); else void menu();
 requestAnimationFrame(frame); Object.assign(window, { __retro: { get match() { return match; }, sheets, ears } });

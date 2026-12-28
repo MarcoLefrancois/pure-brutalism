@@ -9,7 +9,7 @@ PUBLIC = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'p
 # file to write, painting, bottom of the frame (fraction of the painting): above the line that closes the drawing
 HEROES = [('shinkuro', 'Shinkuro-8-KaitoSato.jpeg', .943)]
 # file to write, painting, paint of the club, middle of his face, bottom of the frame: for a man who has no painting in action yet
-STANDING = [('aetheris', 'Ren Takahashi (#5).jpeg', 'mint', .5, .165, .492), ('cinderfall', 'Jax Kowalski.jpg', 'coral', .5, .18, .5), ('dusthaven', 'ColeDustMiller7.jpeg', 'sodium', .5, .205, .5)]
+STANDING = [('aetheris', 'Ren Takahashi (#5).jpeg', 'mint', .5, .165, .492), ('cinderfall', 'Jax Kowalski.jpg', 'coral', .5, .18, .5), ('dusthaven', 'ColeDustMiller7.jpeg', 'sodium', .5, .205, .5), ('oakhaven', '5-Tomas-Novak-front.jpeg', 'moss', .5, .205, .5), ('maniacs', '6-front-ravok.jpeg', 'amber', .5, .136, .478)]
 # Their blue is duller than the others'. On Miller, whose blue is right, the same help would paint his shirt too.
 PALE = {'Ren Takahashi (#5).jpeg', 'Jax Kowalski.jpg'}
 def framed(f, a):
