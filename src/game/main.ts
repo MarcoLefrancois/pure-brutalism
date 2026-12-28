@@ -16,7 +16,8 @@ import { WALK, WALK_LASTS, arrow, beatAt, billing, headline, placeOf, recordOf, 
 import { News } from './news';
 import { Home, apple, installed } from '../offline/home';
 import { lettered } from './lettering';
-import { APPS, heroOf, inApp, pickClub, pickTheme, seasonTag, type Theme } from './home';
+import { APPS, inApp, pickClub, pickTheme, seasonTag, type Theme } from './home';
+import { TitleHero } from './title-hero';
 import { writeRules } from './rules';
 import { giveOrder, type Order, EMPTY, keeping, unkept as deserted, raging, notchOf, pressure, dashOf, ARENA, shotOf, bending, onceFor, powerOf, LOB, loftOf, STRIKE, NO_INPUT, synergy, INJURY_TICKS, BREAKER, ENERGY, breathOf, KINDS, OVERLOAD, SPOTS, charged, SHUTTERS, heldBy, multiplier, shutterLift, shutterWarns, BALL_R, TICK, attackDir, createMatch, faceOff, dueling, momentOf, DROP, type GameEvent, type Match, GOAL_TICKS, rivalOf } from '../core/match';
 import { play } from '../core/session';
@@ -736,18 +737,15 @@ function onward(): void {
 /** From the menu to the page of the two clubs. */
 const choose = (watch: boolean) => { pair = opening(saved.pair[0], watch); open('lineup', watch); };
 let titleTheme: Theme | undefined, titleClub: number | undefined;
+const titleHero = new TitleHero($<HTMLImageElement>('hero'), () => screens.now === 'title' && !document.querySelector<HTMLElement>('#title nav')!.hidden, (h) => { titleClub = h.club; screens.dress(titleTheme!, h.colour); });
 /** Applies the chosen title look, season status badge and club hero art. */
 function stageTitle(forceTheme?: Theme, forceClub?: number): void {
   const savedSeason = held ?? (() => { const s = shelf.read(); return s && s !== 'lost' ? s : undefined; })();
   titleTheme = forceTheme ?? pickTheme(titleTheme);
-  titleClub = forceClub ?? pickClub(savedSeason, titleClub);
-  const hero = heroOf(titleClub);
-  const root = $('title'), img = $<HTMLImageElement>('hero'), tag = $('season-tag');
-  root.dataset.theme = titleTheme; root.dataset.club = String(titleClub);
-  img.src = hero.src; img.alt = hero.alt; img.dataset.shape = hero.shape;
+  const tag = $('season-tag'); $('title').dataset.theme = titleTheme;
   const label = seasonTag(savedSeason);
   tag.textContent = label ?? ''; tag.hidden = !label;
-  screens.dress(titleTheme, hero.colour);
+  titleHero.show(forceClub ?? pickClub(savedSeason, titleClub));
 }
 /** Every match has its music, played or watched. TRAINING has none: there, one listens. */
 let usual: Usual | undefined;

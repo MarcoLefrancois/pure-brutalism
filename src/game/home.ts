@@ -37,12 +37,13 @@ export function pickTheme(previous?: Theme, roll: () => number = Math.random): T
   return roll() < 0.5 ? 'poster' : 'steel';
 }
 
-/** The star of the newest club when the game opens. After that, the star of the season under way, or any club but the last one shown. */
-export function pickClub(season: Season | undefined, previous?: number, roll: () => number = Math.random): number {
+/** The stars take turns from the newest club back to the first one, then again: PLAYABLE is in the order the clubs came. */
+export const nextClub = (shown: number): number => (shown + PLAYABLE.length - 1) % PLAYABLE.length;
+
+/** The star of the newest club when the game opens. After that, the star of the season under way, or the next in turn. */
+export function pickClub(season: Season | undefined, previous?: number): number {
   if (previous === undefined) return NEWEST;
-  if (season) return ours(season);
-  const pool = PLAYABLE.map((_, i) => i).filter((c) => c !== previous && PLAYABLE[c].short in ART);
-  return pool[Math.floor(roll() * pool.length) % pool.length];
+  return season ? ours(season) : nextClub(previous);
 }
 
 /** Where the apps are downloaded: always the latest release. */
