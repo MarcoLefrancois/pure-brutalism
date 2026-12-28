@@ -821,9 +821,9 @@ export class Table {
     if (!c) { this.mark(l.find((b) => b.matches('#season-acts .btn-primary')) ?? l[0]); return; } if (a === 'ok') return;
     const flat = a === 'left' || a === 'right', bar = $('season-acts'), at = new Map<HTMLElement, Box>(l.map((b) => [b, b.getBoundingClientRect()])), of = (inside: boolean) => l.filter((b) => bar.contains(b) === inside).map((b) => at.get(b)!), by = below(of(false), of(true));
     for (const [b, { left, right, top, bottom }] of at) if (by && bar.contains(b)) at.set(b, { left, right, top: top + by, bottom: bottom + by });
-    // Among the clubs, left and right stay in their row: from START, left is BACK, not a club.
+    // Among the clubs and the goals, left and right stay in their row: from START, left is BACK, not a club.
     const club = (b: HTMLElement) => b.classList.contains('club-card'), apart = (b: HTMLElement) => this.view === 'choose' && club(c) !== club(b);
-    const all = l.filter((b) => b !== c && !(flat && apart(b))), go = (k: HTMLElement[]) => k[nearest(at.get(c)!, k.map((b) => at.get(b)!), a)];
+    const all = l.filter((b) => b !== c && !(flat && (apart(b) || (this.view === 'goal' && bar.contains(b) !== bar.contains(c))))), go = (k: HTMLElement[]) => k[nearest(at.get(c)!, k.map((b) => at.get(b)!), a)];
     // In the bar, left and right stay in the bar as long as there is a button that way: PLAY stands far from the others, and a photo above it was nearer.
     const to = (flat && bar.contains(c) && go(all.filter((b) => bar.contains(b)))) || go(all); if (!to) return;
     // From the clubs to the buttons under them, the choice is kept: down goes to START, never to BACK, and up goes back to the club chosen.

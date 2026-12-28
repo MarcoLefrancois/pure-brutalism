@@ -6,6 +6,13 @@ What a player can notice, the newest version first. The game reads this file: WH
 - Five lines at most per version, 110 characters at most per line, so that a version fits on a phone.
 - Versions up to 0.4.5 were numbered afterwards, on 2026-12-23: several publications of the same hours share one.
 
+## 0.6.77 · 2026-12-27 · Season Goals
+- In a career, pick a goal before the first match: careful, fair or bold, for 400, 600 or 1,500 credits.
+- Twelve kinds: wins in a row, a named club to beat, men sent to the crane, a trophy and more.
+- The goal and how far you are stay under the league table. It is paid in the winter.
+- The five other clubs have one too. Miss three in a row, and the crowd starts the season at 35.
+- A season already under way gets its goals next year.
+
 ## 0.6.76 · 2026-12-27 · Same Face on the Pitch
 - In a career, recruits play with the face of their card, in all six clubs.
 - Each has a sculpted body in the colours of his club, with his number and his name.

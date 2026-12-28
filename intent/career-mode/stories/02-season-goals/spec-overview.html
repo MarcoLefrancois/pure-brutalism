@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="spec-sha256" content="7d8bbbdb27b51f4657d95bbec15ace71732cbd3ff56ed62c999ee59bf69a61a6">
+<meta name="generator" content="intent-sdlc render_canvas.py">
+<title>the goals of the season</title>
+<style>
+:root{--bg:#faf9f5;--card:#efe9de;--ink:#141413;--muted:#5e5d59;--accent:#b5603f;--ok:#2f8f7d;--line:#d8d2c4}
+@media (prefers-color-scheme: dark){:root{--bg:#1f1e1d;--card:#2b2a27;--ink:#f0eee6;--muted:#b7b5ab;--accent:#e0906f;--ok:#6cc5b2;--line:#45433e}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 system-ui,"Segoe UI",sans-serif;padding:24px 16px}
+.wrap{max-width:1100px;margin:0 auto}
+.kicker{color:var(--accent);font-weight:600;letter-spacing:.04em;font-size:12px;text-transform:uppercase}
+h1{font-size:26px;line-height:1.25;margin:4px 0 4px}
+.sub{color:var(--muted);margin:0 0 14px}
+.status{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+.pill{border:1px solid var(--line);border-radius:999px;padding:2px 10px;font-size:13px}
+.pill.ok{border-color:var(--ok)}.pill.warn{border-color:var(--accent)}
+.summary{background:var(--card);border-left:4px solid var(--accent);padding:12px 16px;margin-bottom:18px}
+.summary p{margin:2px 0}.summary strong.k{color:var(--accent)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.card{background:var(--card);border-radius:10px;padding:14px 16px;min-width:0}
+.card h2{font-size:15px;margin:0 0 6px}
+.card ul{margin:0;padding-left:18px}.card li{margin:2px 0}
+.wide{grid-column:1/-1}
+.diagram{overflow-x:auto;margin:4px 0 10px}.diagram svg{max-width:100%;height:auto}
+.diagram-note{color:var(--muted);font-size:12px;margin:0 0 6px}
+pre.mermaid-source{background:var(--bg);border:1px dashed var(--line);border-radius:8px;padding:10px 12px;margin:0 0 10px;overflow-x:auto;font:13px/1.45 ui-monospace,Consolas,monospace}
+code{font:13px ui-monospace,Consolas,monospace;background:var(--bg);padding:0 4px;border-radius:4px}
+.src{color:var(--muted);font-size:12px;margin-top:16px}
+.full{margin:0 0 18px}
+.full summary{cursor:pointer;color:var(--accent);font-weight:600}
+.full .open{color:var(--muted);font-size:13px;margin:8px 0 6px}
+.full .open a{color:var(--accent)}
+pre.markdown{background:var(--card);border-radius:8px;padding:12px 14px;margin:0;overflow-x:auto;white-space:pre-wrap;font:13px/1.5 ui-monospace,Consolas,monospace}
+@media (max-width:720px){.grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="kicker">Spec · 02-season-goals</div>
+<h1>the goals of the season</h1>
+<p class="sub">before the first match the club offers a careful goal, a fair one and a bold one; I pick one, and it pays 400, 600 or 1,500 credits when I reach it.</p>
+<div class="status"><span class="pill ok">accepted by Marco on 2026-12-27, the plan the same day.</span><span class="pill warn">2 reports ou risques</span><span class="pill">From: ../../intent.md (Marco, accepted 2026-12-27). Status: accepted by Marco, 2026-12-27 (« Je l'accepte »).</span><span class="pill">Rules applied: <code>AGENTS.md</code> of this repository; measures on simulated seasons, 2026-12-27.</span><span class="pill">Récit: the goals</span><span class="pill">Responsable: Marco</span><span class="pill">Dépend de: 01-climb-back</span><span class="pill">Translated from the French specification Marco accepted.</span></div>
+<details class="full"><summary>Version complète (markdown)</summary><p class="open">Le texte intégral de <code>spec.md</code>, détail et sources compris, tel qu'accepté. <a href="spec.md">Ouvrir spec.md</a> (depuis le dossier du chantier) ; on corrige toujours <code>spec.md</code>, puis on régénère ce canevas.</p><pre class="markdown"># Spec: the goals of the season
+From: ../../intent.md (Marco, accepted 2026-12-27). Status: accepted by Marco, 2026-12-27 (« Je l'accepte »).
+Rules applied: `AGENTS.md` of this repository; measures on simulated seasons, 2026-12-27.
+Format: visual
+Récit: the goals
+Responsable: Marco
+Dépend de: 01-climb-back
+
+Translated from the French specification Marco accepted.
+
+## At a glance
+- **Delivers**: before the first match the club offers a careful goal, a fair one and a bold one; I pick one, and it pays 400, 600 or 1,500 credits when I reach it.
+- **Sacrifices**: the rivals earn that money too; a goal that has become impossible stays missed; twelve kinds of goals to write and to measure.
+- **Key decision**: how hard they are follows the wins of the season before, not the ratings of the men.
+- **Status**: accepted by Marco on 2026-12-27, the plan the same day.
+
+```mermaid
+flowchart LR
+  W[Wins of last season] --&gt; L[Level of the club]
+  L --&gt; P[Three goals offered]
+  P --&gt; C[One picked before the first match]
+  C --&gt; S[Season played]
+  S --&gt;|reached| M[400, 600 or 1,500 credits]
+  S --&gt;|missed three times in a row| F[The crowd starts at 35]
+  M --&gt; H[Winter report]
+  F --&gt; H
+```
+
+| Deferred or risk | Owner |
+| :---- | :---- |
+| Playing by hand may make a goal much easier | Marco, after a season played |
+| The league grows richer | Claude, measured with the whole rule |
+
+## Requirements
+- **R2.1**: each season starts with three goals: a careful one, a fair one, a bold one.
+- **R2.2**: I pick one before the first match; no match is played or simulated without it, and it does not change afterwards.
+- **R2.3**: a goal reached pays 400, 600 or 1,500 credits, in the winter, before the other clubs do their buying.
+- **R2.4**: a goal missed costs nothing more.
+- **R2.5**: after three goals missed in a row, the crowd starts the next season at 35 instead of 50, and the papers say so. One goal reached wipes the count.
+- **R2.6**: how hard they are depends on the wins of the season before: 2 or less, 3, 4 or more. A first season counts as 4 or more.
+- **R2.7**: at least one of the three is about the table or the wins; the three are of different kinds, so "win matches" is there only once.
+- **R2.8**: the goal I picked is not offered the next season; the same kind may come back with another figure.
+- **R2.9**: the six clubs follow the same rule: goals, pay and crowd. The five others pick at random, with dice of the career itself.
+- **R2.10**: during the season, the career screen shows the goal, what it pays and how far I am ("3 of 5 wins").
+- **R2.11**: the winter report says whether my goal was reached and what it pays, and which other clubs reached theirs. The history of the club keeps my past goals.
+- **R2.12**: a career already started still opens; if its season is under way, the goals come with the next one.
+- **R2.13**: the same career always offers the same goals; loading it again does not change them.
+- **R2.14**: the 200 reference matches do not move.
+- **R2.15**: before the release, the whole rule is simulated: at each level, new leagues and Marco's career together, a careful goal is reached at least 2 times in 3 and a bold one at most 2 in 5, and the clubs placed 5th and 6th stay there no more often than today (44 %).
+- **R2.16**: a goal that is impossible from the start is never offered, for instance the goals of a young man when the club has nobody of 24 or less.
+
+## Design
+- **Where**: `src/core/goals.ts`, without a screen or a clock. It offers, follows and judges; everything is read in the results the season already keeps.
+- **What the saved game adds**: the three goals offered, my pick, the goals of the five others, and the misses in a row of each club. The past goals go with the honours.
+- **The pay**: on the way to the next year, where the help of the league is paid (`next`, `src/core/season.ts`).
+- **The crowd**: the start of 50 becomes 35 for a club that let it down (`src/core/air.ts`).
+- **The goals about results**, by level:
+
+| Wins last season | Careful | Fair | Bold |
+| :--- | :--- | :--- | :--- |
+| 2 or less | win 2 matches | win 3 matches | finish 4th or better |
+| 3 | win 3 matches | win 4 matches | play the final |
+| 4 or more | win 4 matches | win 5 matches | win the cup |
+
+- **The other kinds**, which always take the place of one or two of these three: wins in a row, wins at home, a named club beaten once or twice, a win by a wide margin, men sent to the crane, goals from a man of 24 or less, a trophy, a crowd at 80. With the wins, the place, the final and the cup: twelve kinds. Their figures are in `STYLES`, set by R2.15.
+
+## How each constraint in the intent is met
+| Constraint | Met by |
+| :---- | :---- |
+| Saved games: a career already started still opens | R2.12, R2.13, shown with Marco's real career |
+| Same rule for all | R2.9 |
+| Match: the 200 reference matches do not move | R2.14 |
+| Language: English in the game and its repository | the words of the game and this translation |
+
+## Open questions from the intent
+- "What does a goal bring when it is met, and what does it cost when it is missed?" 400, 600 or 1,500 credits; nothing but the lost reward, then a crowd let down after three misses in a row (R2.3 to R2.5).
+
+## Areas of concern
+1. **Playing by hand.** Owner: Marco. Every chance comes from simulated matches. Proposal: play a season, then set the figures again if the bold goal falls too easily.
+2. **The money of the league.** Owner: Claude. Proposal: lower the three amounts together if the gap grows.
+3. **Losing on purpose.** Owner: Claude. A strong club that falls to 2 wins would get easy goals. Proposal: accept it; each win given up already costs 200 credits.
+4. **A bold goal close to impossible.** Owner: Marco. After 3 wins, Marco's simulated career never reached the final in 12 seasons. Proposal: keep it; the two others stay within reach.
+5. **Back to an old version.** Owner: Claude. An earlier version opens the career and forgets the goals: tried with 0.6.76.
+</pre></details>
+<div class="summary"><p><strong class="k">Delivers</strong> : before the first match the club offers a careful goal, a fair one and a bold one; I pick one, and it pays 400, 600 or 1,500 credits when I reach it.</p><p><strong class="k">Sacrifices</strong> : the rivals earn that money too; a goal that has become impossible stays missed; twelve kinds of goals to write and to measure.</p><p><strong class="k">Key decision</strong> : how hard they are follows the wins of the season before, not the ratings of the men.</p></div>
+<div class="grid">
+<section class="card wide"><h2>1 · Design</h2><div class="diagram" id="diagram"></div><pre class="mermaid-source" aria-label="Code Mermaid du schéma">flowchart LR
+  W[Wins of last season] --&gt; L[Level of the club]
+  L --&gt; P[Three goals offered]
+  P --&gt; C[One picked before the first match]
+  C --&gt; S[Season played]
+  S --&gt;|reached| M[400, 600 or 1,500 credits]
+  S --&gt;|missed three times in a row| F[The crowd starts at 35]
+  M --&gt; H[Winter report]
+  F --&gt; H</pre><p>—</p></section>
+<section class="card wide"><h2>2 · Requirements</h2><ul><li><strong>R2.1</strong>: each season starts with three goals: a careful one, a fair one, a bold one.</li><li><strong>R2.2</strong>: I pick one before the first match; no match is played or simulated without it, and it does not change afterwards.</li><li><strong>R2.3</strong>: a goal reached pays 400, 600 or 1,500 credits, in the winter, before the other clubs do their buying.</li><li><strong>R2.4</strong>: a goal missed costs nothing more.</li><li><strong>R2.5</strong>: after three goals missed in a row, the crowd starts the next season at 35 instead of 50, and the papers say so. One goal reached wipes the count.</li><li><strong>R2.6</strong>: how hard they are depends on the wins of the season before: 2 or less, 3, 4 or more. A first season counts as 4 or more.</li><li><strong>R2.7</strong>: at least one of the three is about the table or the wins; the three are of different kinds, so "win matches" is there only once.</li><li><strong>R2.8</strong>: the goal I picked is not offered the next season; the same kind may come back with another figure.</li><li><strong>R2.9</strong>: the six clubs follow the same rule: goals, pay and crowd. The five others pick at random, with dice of the career itself.</li><li><strong>R2.10</strong>: during the season, the career screen shows the goal, what it pays and how far I am ("3 of 5 wins").</li><li><strong>R2.11</strong>: the winter report says whether my goal was reached and what it pays, and which other clubs reached theirs. The history of the club keeps my past goals.</li><li><strong>R2.12</strong>: a career already started still opens; if its season is under way, the goals come with the next one.</li><li><strong>R2.13</strong>: the same career always offers the same goals; loading it again does not change them.</li><li><strong>R2.14</strong>: the 200 reference matches do not move.</li><li><strong>R2.15</strong>: before the release, the whole rule is simulated: at each level, new leagues and Marco's career together, a careful goal is reached at least 2 times in 3 and a bold one at most 2 in 5, and the clubs placed 5th and 6th stay there no more often than today (44 %).</li><li><strong>R2.16</strong>: a goal that is impossible from the start is never offered, for instance the goals of a young man when the club has nobody of 24 or less.</li></ul></section>
+<section class="card"><h2>3 · Deferred or risk</h2><ul><li><strong>Playing by hand may make a goal much easier</strong> : Marco, after a season played</li><li><strong>The league grows richer</strong> : Claude, measured with the whole rule</li></ul></section>
+<section class="card"><h2>4 · How each constraint in the intent is met</h2><ul><li><strong>Saved games: a career already started still opens</strong> : R2.12, R2.13, shown with Marco's real career</li><li><strong>Same rule for all</strong> : R2.9</li><li><strong>Match: the 200 reference matches do not move</strong> : R2.14</li><li><strong>Language: English in the game and its repository</strong> : the words of the game and this translation</li></ul></section>
+</div>
+<p class="src">Tiré de <code>spec.md</code> (empreinte <code>7d8bbbdb27b5</code>), la source acceptée : les sources (notes de bas de page) et le détail y restent. Généré par <code>render_canvas.py</code> ; ne pas modifier à la main.</p>
+</div>
+<script type="module">
+const source = document.querySelector("pre.mermaid-source");
+const target = document.getElementById("diagram");
+if (source && target) {
+  try {
+    const { default: mermaid } = await import("https://cdn.jsdelivr.net/npm/mermaid@11.4.1/dist/mermaid.esm.min.mjs");
+    const dark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+    mermaid.initialize({ startOnLoad: false, securityLevel: "strict", theme: dark ? "dark" : "neutral" });
+    const { svg } = await mermaid.render("diagram-svg", source.textContent);
+    target.innerHTML = svg;
+    source.hidden = true;
+  } catch (error) {
+    target.innerHTML = '<p class="diagram-note">Schéma non dessiné (Mermaid indisponible) : son code ci-dessous en tient lieu.</p>';
+  }
+}
+</script>
+</body>
+</html>
