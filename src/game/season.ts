@@ -51,8 +51,6 @@ function turning(s: Season, r: Result): string {
 }
 const money = (n: number) => n.toLocaleString('en-US'), many = (n: number, one: string, more: string) => `${n} ${n === 1 ? one : more}`;
 const PAID: Record<Line[0], (n: number) => string> = { door: () => 'Gate', goal: (n) => many(n, 'goal', 'goals'), hurt: (n) => many(n, 'man carried off', 'men carried off'), late: () => 'Decided in the last 30 seconds', win: () => 'Win', promise: () => 'Promise kept', rivalry: () => 'Rivalry Night', heel: () => 'They came to see you lose', coins: (n) => `${many(n, 'coin', 'coins')} picked up`, wages: (n) => `Wages, ${n} men` };
-/** The implants that have a picture in `public/relics`. */
-const PAINTED = new Set(['Kinetic Pauldrons']);
 const points = (l: Partial<Attributes>) => Object.entries(l).map(([k, v]) => `${k}\u00a0${v > 0 ? '+' : '−'}${Math.abs(v)}`).join(', ');
 /** The numbers that are not what they were. */
 const FULL = 'There is no room in this browser for both careers. Nothing has changed.';
@@ -278,7 +276,7 @@ export class Table {
     // The piece on its pedestal, the man who leaves it on the left, what it does on the right.
     const stand = el('figure', '', 'relic'), art = el('img') as HTMLImageElement, spec = el('div', '', two ? 'spec two' : 'spec'), bye = el('div', '', 'says'), did = this.career(last).replace('Career: ', '');
     // Only a painted piece lies there. The others have their name on a plate, on the bare pedestal.
-    const painted = PAINTED.has(what); art.src = `./relics/${painted ? what.toLowerCase().replace(/ /g, '-') : 'pedestal'}.webp`; art.alt = ''; stand.append(art, ...(painted ? [] : [el('b', what.toUpperCase())]), el('figcaption', `EX-${last.toUpperCase()} · ${yearOf(s) - 1}`));
+    art.src = `./relics/${what.toLowerCase().replace(/ /g, '-')}.webp`; art.alt = ''; stand.append(art, el('figcaption', `EX-${last.toUpperCase()} · ${yearOf(s) - 1}`));
     bye.append(el('b', last.toUpperCase()), el('small', `${old.role}, number ${shirtOf(old)}`), el('span', 'CAREER OVER', 'over')); worn.append(portrait(old, this.me, this.s), bye); if (did) worn.append(el('p', did, 'news'));
     const tells = (q: Gear, small: string) => { const { name, gain, loss } = kind(q), by = q.from.map((w) => w.name); return [el('small', small), el('b', name.toUpperCase()), el('strong', `${points(gain)}, ${points(loss)}`), el('em', `${points(perks(by, old.role, q.from.filter((w) => w.cup).map((w) => w.name)))} left in the steel by ${by.join(', ')}`)]; };
     const piece = (q: Gear) => { const which = q.second ? 'SECOND IMPLANT' : 'FIRST IMPLANT', key = q.second ? 'second' : 'first';

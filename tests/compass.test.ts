@@ -27,7 +27,7 @@ describe('the arrows on a season screen', () => {
 
 describe('the decision screen on a phone held upright', () => {
   // `season.css` comes last: what it lays out side by side for a wide screen, it has to stack again itself.
-  const css = sheet.replace(/\r/g, ''), upright = css.slice(css.indexOf('@media (max-aspect-ratio: 1/1) {')).split('\n}')[0], rule = (what: string) => upright.split(`#season[data-view="story"] ${what} {`)[1]?.split('}')[0] ?? '';
+  const css = sheet.replace(/\r/g, ''), upright = css.slice(css.indexOf('@media --tablet, --phone {')).split('\n}')[0], rule = (what: string) => upright.split(`#season[data-view="story"] ${what} {`)[1]?.split('}')[0] ?? '';
   it('puts one answer under the other', () => { expect(rule('.pair')).toContain('grid-template-columns: minmax(0, 1fr)'); });
   it('gives his words the whole width, not the column of his face', () => { expect(rule('.teller p')).toContain('grid-column: 1 / -1'); });
 });

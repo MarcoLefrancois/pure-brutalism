@@ -61,9 +61,15 @@ The files are named in `src/game/lettering.css`. In the locker room, words stop 
 | Portrait | `portrait(man, club)` | `roster.ts` | Never an image by hand: it knows the club, and who has no painting |
 | Man with his Overall, gauge, compared numbers | `rated`, `gauge`, `compared`, `heading` | `parts.ts` | LOCKER ROOM and MARKET |
 
+## Sizes and windows
+
+- **Six sizes**, in `src/game/type.css`: `--size-label`, `--size-text`, `--size-button`, `--size-subtitle`, `--size-number`, `--size-title`. Nothing goes under 12 px. A piece may take a share of its parent (`em`, `cqw`). Lettering drawn with its picture (a shirt number, a score, the goal across the screen) has its own size: the short list is in `tests/palette.test.ts`.
+- **Four windows**, in `src/game/formats.ts`: `@media --desk`, `--tablet`, `--phone`, `--flat` (a phone lying down). `vite.config.ts` puts the real conditions in their place. A screen too full on a small television adds one limit: `@media --desk and (max-width: 1100px)`.
+- The test refuses a size or a condition written by hand.
+
 ## Passing of the Steel
 
-After Marco's drawing: the piece under two lamps, the veteran on the left, what the piece does on the right, the men who may have it below. The sides of the hall are `public/relics/hall.webp`, the same picture turned over on the left. A piece nobody has painted yet is its name on a plate: put its picture in `public/relics/` and its name in `PAINTED` (`season.ts`).
+After Marco's drawing: the piece under two lamps, the veteran on the left, what the piece does on the right, the men who may have it below. The sides of the hall are `public/relics/hall.webp`, the same picture turned over on the left. Each implant has its picture in `public/relics/`, under its own name; `tests/relics.test.ts` asks for one whenever an implant is added.
 
 ## A screen of the season
 

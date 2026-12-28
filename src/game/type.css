@@ -1,0 +1,18 @@
+/* The six sizes of the game's words. A style sheet takes one of them, or a share of its parent (em, cqw), never a number of its own: tests/palette.test.ts refuses it.
+   On a wide window two thirds of a size follow the screen, one third does not: 1080 lines read a third larger than 720. The other three windows have fixed sizes. Nothing goes under 12 px. */
+:root {
+  --screen: clamp(.75px, min(100vw / 1280, 100vh / 720), 2.6px);
+  /* A tag, a unit, a column's head. */ --size-label: max(12px, calc(4.2px + 8.3 * var(--screen)));
+  /* A sentence. */ --size-text: max(13px, calc(5px + 10 * var(--screen)));
+  /* What a button says, the title of a panel. */ --size-button: max(15px, calc(6px + 12 * var(--screen)));
+  /* A name, the head of a block. */ --size-subtitle: max(18px, calc(7.5px + 15 * var(--screen)));
+  /* A figure one looks for. */ --size-number: max(24px, calc(10px + 20 * var(--screen)));
+  /* The name of the screen. */ --size-title: max(34px, calc(15px + 31 * var(--screen)));
+}
+@media --tablet { :root { --size-label: 13px; --size-text: 16px; --size-button: 20px; --size-subtitle: 24px; --size-number: 32px; --size-title: 46px; } }
+@media --phone { :root { --size-label: 12px; --size-text: 14px; --size-button: 17px; --size-subtitle: 20.5px; --size-number: 27px; --size-title: 38px; } }
+@media --flat { :root { --size-label: 12px; --size-text: 14px; --size-button: 16.5px; --size-subtitle: 20px; --size-number: 26px; --size-title: 36px; } }
+/* The smallest phones: the same six, a little closer together. */
+@media --phone and (max-width: 385px) { :root { --size-text: 13px; --size-button: 15.5px; --size-subtitle: 19px; --size-number: 25px; --size-title: 34px; } }
+@media --flat and (max-width: 860px) { :root { --size-text: 13px; --size-button: 15.5px; --size-subtitle: 18px; --size-number: 24px; --size-title: 32px; } }
+@media --flat and (max-width: 760px) { :root { --size-button: 14px; --size-subtitle: 16px; --size-number: 21px; --size-title: 26px; } }

@@ -4,6 +4,7 @@ import { mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync
 import { dirname, relative, resolve } from 'node:path';
 import type { Plugin } from 'vite';
 import { defineConfig } from 'vitest/config';
+import { spelled } from './src/game/formats';
 import { FILE, honest, merge, VERDICTS, type Answers } from './src/game/verdicts';
 
 const git = (...a: string[]) => { try { return execFileSync('git', a, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim(); } catch { return ''; } };
@@ -32,9 +33,11 @@ const offline: Plugin = { name: 'offline', apply: 'build', closeBundle() {
   const list = Object.fromEntries(files.map((f) => { const b = readFileSync(f); return [relative(out, f).replaceAll('\\', '/'), [createHash('sha256').update(b).digest('hex').slice(0, 16), b.length]]; }));
   writeFileSync(resolve(out, 'sw.js'), `const FILES = ${JSON.stringify(list)};\n${readFileSync(resolve(import.meta.dirname, 'src/offline/worker.js'), 'utf8')}`);
 } };
+/** `@media --phone` in a style sheet: the name gives way to its condition (src/game/formats.ts), in development and in the build. */
+const formats = { postcssPlugin: 'formats', AtRule: { media(rule: { params: string }) { const p = spelled(rule.params); if (p !== rule.params) rule.params = p; } } };
 // Only the game is built. The other pages (bench, sounds, sheet, celebrations) run from the dev server.
 export default defineConfig({
-  base: './', plugins: [verdicts, flat, offline], define: { __BUILD__: JSON.stringify(build) },
+  base: './', plugins: [verdicts, flat, offline], css: { postcss: { plugins: [formats] } }, define: { __BUILD__: JSON.stringify(build) },
   // Some rules are proved on whole matches. The longest took from 45 to 150 seconds on the same machine, by how busy it was: the limit is set here, for every test.
   // The style sheets are read by tests (tests/compass.test.ts, tests/palette.test.ts): without this they would come empty.
   test: { testTimeout: 300_000, css: { include: [/src\/game\/[\w-]+\.css/] } },

@@ -29,31 +29,31 @@
 #walk .copy { min-width: 0; }
 #walk .kicker { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin-bottom: 4px; }
 #walk:not([data-team="0"]):not([data-team="1"]) .kicker { justify-content: center; }
-#walk .pill { display: inline-block; padding: 2px 9px; font: 400 clamp(12px, 1.35vw, 15px)/1.15 var(--heavy); letter-spacing: .04em; text-transform: uppercase; color: var(--steel-2); background: var(--neon-amber); border-radius: var(--radius-sharp); }
+#walk .pill { display: inline-block; padding: 2px 9px; font: 400 var(--size-text)/1.15 var(--heavy); letter-spacing: .04em; text-transform: uppercase; color: var(--steel-2); background: var(--neon-amber); border-radius: var(--radius-sharp); }
 #walk .pill:empty, #walk .meta:empty, #walk .syn:empty { display: none; }
-#walk .meta { font: 700 clamp(12px, 1.35vw, 15px)/1.1 var(--plain); letter-spacing: .05em; text-transform: uppercase; color: var(--text-soft); font-variant-numeric: tabular-nums; }
-#walk h2 { margin: 0; font: 400 clamp(24px, 4vw, 48px)/.98 var(--heavy); color: var(--text-main); text-transform: uppercase; letter-spacing: .01em; }
-#walk:not([data-team="0"]):not([data-team="1"]) h2 { font-size: clamp(32px, 5.2vw, 62px); }
-#walk p { margin: 6px 0 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; font-size: clamp(14px, 1.65vw, 19px); line-height: 1.25; color: var(--text-main); }
+#walk .meta { font: 700 var(--size-text)/1.1 var(--plain); letter-spacing: .05em; text-transform: uppercase; color: var(--text-soft); font-variant-numeric: tabular-nums; }
+#walk h2 { margin: 0; font: 400 var(--size-title)/.98 var(--heavy); color: var(--text-main); text-transform: uppercase; letter-spacing: .01em; }
+#walk:not([data-team="0"]):not([data-team="1"]) h2 { font-size: var(--size-title); }
+#walk p { margin: 6px 0 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; font-size: var(--size-button); line-height: 1.25; color: var(--text-main); }
 #walk:not([data-team="0"]):not([data-team="1"]) p { justify-content: center; color: var(--text-soft); }
 #walk .lead { font-weight: 700; letter-spacing: .02em; }
-#walk .syn { font: 400 clamp(14px, 1.65vw, 19px)/1.1 var(--heavy); letter-spacing: .03em; text-transform: uppercase; color: var(--accent); }
+#walk .syn { font: 400 var(--size-button)/1.1 var(--heavy); letter-spacing: .03em; text-transform: uppercase; color: var(--accent); }
 #walk .syn::before { content: '·'; margin-right: 10px; color: var(--steel-highlight); }
 
 body.grand :is(#banner, #rival, #touch) { visibility: hidden; }
 /* Nothing to press while they walk in: on a phone held upright the arena goes down to the bottom of the screen. */
 body.full.touch[data-screen="match"] #deck { display: none; }
-@media (max-width: 560px) {
+@media --phone {
   #walk { bottom: max(12px, env(safe-area-inset-bottom)); width: calc(100vw - 16px); padding: 11px 16px 12px 26px; gap: 0 11px; }
   #walk::after { background-position: 8px 50%, -18px 50%, calc(100% - 5px) 5px, calc(100% - 5px) calc(100% - 5px), calc(100% - 14px) 50%, 0 0, 0 0; }
   #walk .logo { width: 52px; height: 52px; }
-  #walk h2 { font-size: clamp(21px, 6.2vw, 30px); }
-  #walk p { font-size: 14px; gap: 2px 8px; }
-  #walk .syn { font-size: 14px; }
+  #walk h2 { font-size: var(--size-number); }
+  #walk p { font-size: var(--size-text); gap: 2px 8px; }
+  #walk .syn { font-size: var(--size-text); }
 }
-@media (max-height: 480px) {
+@media --flat {
   #walk { padding: 7px 18px 8px 28px; bottom: 8px; }
   #walk .logo { width: 44px; height: 44px; }
-  #walk h2 { font-size: 24px !important; }
-  #walk p { margin-top: 3px; font-size: 13px; }
+  #walk h2 { font-size: var(--size-number) !important; }
+  #walk p { margin-top: 3px; font-size: var(--size-text); }
 }
