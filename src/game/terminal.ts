@@ -8,7 +8,7 @@ import { about } from '../core/women';
 
 /** The terminal: the deal first, then the man, then what it changes and what it risks. Drawn here. What can be done comes from deals.ts, and season.ts does it. */
 export interface Terminal {
-  s: Season; pact: Pact; /** The man looked at. Nobody for a deal about a whole team, or when it can be nobody. */ on?: Mark; done: boolean; sure: boolean; /** Just let in: their message is still on the screen. */ greeted: boolean;
+  s: Season; pact: Pact; /** The man looked at. Nobody for a deal about a whole team, or when it can be nobody. */ on?: Mark; done: boolean; /** Just let in: their message is still on the screen. */ greeted: boolean;
   button(text: string, go: () => void, cls?: string): HTMLElement;
   choose(k: Pact['kind']): void; aim(n: number): void; card(n: number): void;
 }
@@ -46,7 +46,7 @@ function price(q: Terminal): HTMLElement {
   else if (on || pact.kind === 'leak') {
     const o = outcome(s, pact.kind, on), l = el('dl', '', 'gets'), risk = el('div', '', 'risk'); side_.append(el('h4', 'What changes'));
     for (const v of o.shifts) { const d = el('div'); d.append(el('dt', v.name), el('dd', `${v.from} › ${v.to}`, v.good ? 'gain' : 'loss')); l.append(d); } if (o.shifts.length > 3) l.classList.add('two');
-    risk.append(el('b', pact.kind === 'leak' ? 'Limit' : 'Risk'), el('p', q.sure ? `${o.risk} Nothing is paid back.` : o.risk)); side_.append(l, risk);
+    risk.append(el('b', pact.kind === 'leak' ? 'Limit' : 'Risk'), el('p', o.risk)); side_.append(l, risk);
   }
   const g = looked(s, pact, done), box = el('div', '', 'watch'), head = el('p', '', 'level'), track = el('i', '', 'track'), at = el('div', '', 'stages'); head.append(el('b', 'League scrutiny'), el('strong', g.to > g.now ? `${g.now} › ${g.to}` : String(g.now))); box.dataset.stage = stage(g.to);
   track.style.setProperty('--now', `${g.now}%`); track.style.setProperty('--to', `${g.to}%`); for (const [v, name] of [[STAGES.press, 'Press'], [STAGES.league, 'League']] as const) { const m = el('span', `${name} ${v}`); m.style.left = `${v}%`; at.append(m); }

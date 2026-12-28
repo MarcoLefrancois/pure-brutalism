@@ -61,6 +61,9 @@
   #season .ended .medals em, #season .ended .medals small { font-size: clamp(12px, 1.6vh, 18px); line-height: 1.15; } #season .ended .medals b { font-size: clamp(17px, 2.5vh, 30px); line-height: 1.1; } #season .ended .facts { grid-template-columns: 1fr 1fr; }
   #season .ended blockquote { padding-block: clamp(5px, 1vh, 14px); font-size: clamp(17px, 2.5vh, 32px); }
 }
+/* Lying down, the bar is one line: PLAY gives up its width before it would go under the others. */
+@media (min-width: 701px) and (min-aspect-ratio: 1/1) { #season[data-view][data-view="table"] #season-acts { flex-wrap: nowrap; } #season[data-view][data-view="table"] #season-acts button { white-space: nowrap; } #season[data-view][data-view="table"] #season-acts .btn-primary { flex: 0 1 200px; min-width: min-content; } }
+@media (min-width: 701px) and (max-width: 1099px) and (min-aspect-ratio: 1/1) { #season[data-view][data-view="table"] #season-acts { gap: 5px; } #season[data-view][data-view="table"] #season-acts button { padding-inline: 7px; font-size: clamp(13px, 1.75vw, 19px); } }
 /* A tablet held upright has the width for three buttons in a row, and the height goes to the clubs. */
 @media (min-width: 701px) and (max-aspect-ratio: 1/1) { #season[data-view][data-view="table"] #season-acts { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 

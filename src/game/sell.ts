@@ -1,3 +1,4 @@
+import type { Question } from './ask';
 import { WINDOW, everybody, worth, type Sale } from '../core/purse';
 import { PLAYABLE } from '../core/invited';
 import { QUOTA, type Club, type Season } from '../core/season';
@@ -12,7 +13,7 @@ import { about } from '../core/women';
 
 /** The other side of the market: one of my men, the club that wants him, and what I am left with. Drawn here. What can be done comes from choices.ts, and season.ts does it. */
 export interface Selling {
-  s: Season; me: Club; lots: Lot[]; /** The one looked at. */ on: Lot; sure: boolean;
+  s: Season; me: Club; lots: Lot[]; /** The one looked at. */ on: Lot;
   button(text: string, go: () => void, cls?: string): HTMLElement;
   look(n: number): void; card(): void;
 }
@@ -41,6 +42,9 @@ function deal(q: Selling): HTMLElement {
   const moves = el('div', '', 'moves'), kit = worn(p); moves.append(move(s, a.him, bid.club, `${short}, No. ${shirtOf(a.him)}`, `${bid.gone.name} makes room${kit.length ? `. Takes ${about(p.name, 'his')} ${kit.join(' and ')}` : ''}`, `${signed(better)} for them`, 'away'), move(s, a.boy, me, about(p.name, 'Takes his place'), [a.boy.role, ageOf(a.s, a.boy.name)].join(', '), signed(gap), 'in-place')); side.append(moves, compared(a.stats));
   const facts = el('dl', '', 'facts'), fact = (name: string, v: string, cls = '') => { const d = el('div'); d.append(el('dt', name), el('dd', v, cls)); facts.append(d); };
   fact('Team chemistry', `${a.chem[0]} › ${a.chem[1]}`, tone(a.chem[1] - a.chem[0])); fact('Wages a match', `${a.wages[0]} › ${a.wages[1]}`, tone(a.wages[0] - a.wages[1])); fact(`Local men, min ${QUOTA.twelve}`, String(a.locals)); fact('Credits after', money(a.credits), 'gain'); side.append(facts);
-  const again = el('p', q.sure ? `${p.name} leaves for good.` : `You meet ${p.name} again ${a.meet === s.day ? 'tonight' : `on day ${a.meet + 1}`}.`, q.sure ? 'due' : 'again'); moves.before(again); return side;
+  const again = el('p', `You meet ${p.name} again ${a.meet === s.day ? 'tonight' : `on day ${a.meet + 1}`}.`, 'again'); moves.before(again); return side;
+}
+export function parting(s: Season, me: Club, p: Member, bid: { club: Club; price: number }, then: () => void): Question {
+  const a = afterSale(s, p.number)!; return { head: `Sell ${p.name}?`, text: `${about(p.name, 'He leaves for good')}, for ${PLAYABLE[bid.club].short}. ${a.boy.name} takes ${about(p.name, 'his')} place.`, facts: [['Price', money(bid.price)], ['Credits', `${money(s.purse[me])} › ${money(a.credits)}`]], go: `Sell, ${money(bid.price)}`, lost: true, then };
 }
 export const sellRoom = (q: Selling): HTMLElement[] => [men(q), deal(q)];

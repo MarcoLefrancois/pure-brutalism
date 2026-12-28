@@ -1,6 +1,7 @@
 import { FAULTS, totals, type Entry, type Fault } from '../core/watch-log';
 import { PLAYABLE } from '../core/invited';
 import { actionOf, Stick, type Action } from './menu';
+import type { Question } from './ask';
 
 const KEY = 'pure-brutalism-watch-log', MOST = 1000;
 const $ = (id: string) => document.getElementById(id)!;
@@ -17,13 +18,13 @@ const clock = (f: Fault) => `${f.half === 3 ? 'overtime' : f.half === 2 ? '2nd h
 const told = (f: Fault) => `${FAULTS[f.kind] ?? f.kind}${f.who ? `, ${f.who}` : ''}, ${clock(f)}${f.note ? `. ${f.note}` : ''}`;
 const cell = (text: string, cls = '') => el('td', text, cls), one = (n: number | undefined) => (n ?? 0).toFixed(1);
 const clubOf = (e: HTMLElement, name: string) => { e.dataset.club = String(PLAYABLE.findIndex((c) => c.short === name)); return e; };
-export interface Asks { tick(): void; press(): void; leave(): void }
+export interface Asks { ask(q: Question): void; tick(): void; press(): void; leave(): void }
 
 /** What the matches nobody played add up to, and whatever went wrong in them. */
 export class Log {
-  private at = 0; private sure = false; private readonly stick = new Stick();
+  private at = 0; private readonly stick = new Stick();
   constructor(private readonly on: Asks, private readonly build: string) {}
-  show(): void { this.at = 1; this.sure = false; this.stick.arm(); this.draw(); $('log-body').scrollTop = 0; }
+  show(): void { this.at = 1; this.stick.arm(); this.draw(); $('log-body').scrollTop = 0; }
   private draw(): void {
     const all = read(), done = all.filter((e) => e.over).length, bad = all.filter((e) => e.faults.length).length, builds = new Set(all.map((e) => e.build)).size, { clubs, fixtures } = totals(all);
     $('log-line').textContent = all.length ? `${done} ${done === 1 ? 'match' : 'matches'} watched to the end. ${bad ? `Something went wrong in ${bad}.` : 'Nothing went wrong.'}${builds > 1 ? ` Played on ${builds} versions of the game.` : ''}` : 'Watch a match to the end and it is written here, on this device only.';
@@ -42,7 +43,7 @@ export class Log {
     }
     $('log-body').replaceChildren(...body);
     const b = (name: string, act: () => void, cls = '') => { const e = el('button', name, cls) as HTMLButtonElement; e.onclick = () => { this.on.press(); act(); }; e.onpointermove = (p) => { if (p.pointerType === 'mouse') this.mark([...$('log-acts').children].indexOf(e)); }; e.onfocus = () => { const i = [...$('log-acts').children].indexOf(e); if (i >= 0 && i !== this.at) this.mark(i); }; return e; };
-    $('log-acts').replaceChildren(b('BACK', () => this.on.leave(), 'btn-secondary back'), ...(all.length ? [b('EXPORT', () => this.save(all), 'btn-primary'), b(this.sure ? 'SURE? ERASE' : 'ERASE', () => { if (this.sure) { try { localStorage.removeItem(KEY); } catch { /* nothing was kept */ } this.at = 0; } this.sure = !this.sure; this.draw(); }, 'btn-danger')] : []));
+    $('log-acts').replaceChildren(b('BACK', () => this.on.leave(), 'btn-secondary back'), ...(all.length ? [b('EXPORT', () => this.save(all), 'btn-primary'), b('ERASE', () => this.on.ask({ head: 'Erase the match log?', text: `${all.length} ${all.length === 1 ? 'match is' : 'matches are'} written on this device. Erased, they cannot be brought back. EXPORT keeps a copy.`, go: 'Erase', lost: true, then: () => { try { localStorage.removeItem(KEY); } catch { /* nothing was kept */ } this.at = 0; this.draw(); } }), 'btn-danger')] : []));
     this.mark(Math.min(this.at, $('log-acts').children.length - 1));
   }
   private mark(i: number): void { this.at = i; const l = [...$('log-acts').children] as HTMLElement[]; l.forEach((e, n) => e.classList.toggle('on', n === i)); l[i]?.focus({ preventScroll: true }); }
@@ -54,9 +55,9 @@ export class Log {
   act(a: Action): void {
     const n = $('log-acts').children.length;
     if (a === 'up' || a === 'down') $('log-body').scrollBy({ top: (a === 'up' ? -1 : 1) * Math.max(80, $('log-body').clientHeight * 0.4) });
-    else if (a === 'left' || a === 'right') { this.on.tick(); if (this.sure) { this.sure = false; this.draw(); } this.mark((this.at + (a === 'left' ? n - 1 : 1)) % n); }
+    else if (a === 'left' || a === 'right') { this.on.tick(); this.mark((this.at + (a === 'left' ? n - 1 : 1)) % n); }
     else if (a === 'ok') ($('log-acts').children[this.at] as HTMLElement).click();
-    else { this.on.press(); if (this.sure) { this.sure = false; this.draw(); } else this.on.leave(); }
+    else { this.on.press(); this.on.leave(); }
   }
   key(e: KeyboardEvent): void { const a = actionOf(e); if (a) this.act(a); }
   pad(g: Gamepad | undefined, now: number): void { const a = this.stick.read(g, now); if (a) this.act(a); }
