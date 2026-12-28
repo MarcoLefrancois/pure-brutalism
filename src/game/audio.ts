@@ -6,6 +6,7 @@ import { blast, buzz, cast, floored, hall, hum, rain, stomp, LOOSE, TAKES, type 
 import type { Club } from './houses';
 import { VOICES, voiceOf } from './kept';
 import { LENT, loudest } from './lent';
+import { LENT_PACK, openLent } from './lent-pack';
 import { LOOPS, ONCE, sirenOf, type Loop } from './samples';
 /** Sound is synthesised, except the few files of `samples.ts`, made from the game's own songs, and what `lent.ts` borrows. Heavy ones are cast in `foundry.ts`, the rest is built live here. Three layers per impact (see the audio sheet). */
 /** Plate modes: [Hz, level]. Deliberately not multiples of one another, which is what makes them sound like steel. */
@@ -104,7 +105,9 @@ export class Sound {
     const turn = (name: Loop, b: AudioBuffer, level: number, out: AudioNode) => { const s = c.createBufferSource(), g = c.createGain(); s.buffer = b; s.loop = true; g.gain.value = level; s.connect(g).connect(out); s.start(); this.loops[name] = g; };
     const names = Object.keys(LOOPS) as Loop[], once = Object.entries(ONCE).flatMap(([n, l]) => l.map((file, i) => ({ key: `${n}${i}`, file }))), [beds, takes] = await Promise.all([Promise.all(names.map((n) => get(LOOPS[n]))), Promise.all(once.map((o) => get(o.file)))]), of = (n: Loop) => beds[names.indexOf(n)];
     takes.forEach((b, i) => { if (b) this.buffers.set(once[i].key, b); });
-    await Promise.all([...new Set(Object.values(LENT).flatMap((l) => l.from))].filter((f) => f.startsWith('mix-')).map(async (f) => { const b = await get(`../lent/${f}.mp3`); if (b) this.buffers.set(f, b); }));
+    // The dev server reads the loose files; a built game has them all in one.
+    const lent = import.meta.env.DEV ? undefined : await fetch(`${import.meta.env.BASE_URL}sounds/${LENT_PACK}`).then(async (r) => r.ok ? openLent(await r.arrayBuffer()) : undefined).catch(() => undefined);
+    await Promise.all([...new Set(Object.values(LENT).flatMap((l) => l.from))].filter((f) => f.startsWith('mix-')).map(async (f) => { const own = lent?.get(f), b = import.meta.env.DEV ? await get(`../lent/${f}.mp3`) : own && await c.decodeAudioData(own).catch(() => undefined); if (b) this.buffers.set(f, b); }));
     const calm = of('calm'), lively = of('lively'), foundry = of('foundry'), ball = of('ball');
     // Voices take the place of the filtered noise, all or nothing.
     if (calm && lively) { hiss.disconnect(); turn('calm', calm, LEVELS.calm, this.stand); turn('lively', lively, LEVELS.lively, this.crowd); }
