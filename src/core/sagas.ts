@@ -14,7 +14,7 @@ import { roll } from './story';
 export const SAGAS = ['son'] as const;
 export type Plot = (typeof SAGAS)[number];
 /** `turn`: the first morning it may turn. `name`: whose story it is. `told`: I have read how it begins. `day`: the morning it turned. `said`: my answer, for good. `end`: how it turned out, on the evening of day `closed`; void when there was nobody left to tell it about. */
-export interface Saga { plot: Plot; year: number; turn: number; name?: string; told?: true; day?: number; said?: 'yes' | 'no'; end?: 'won' | 'lost' | 'void'; closed?: number }
+export interface Saga { plot: Plot; year: number; turn: number; name?: string; told?: true; day?: number; said?: 'yes' | 'no'; end?: 'won' | 'lost' | 'void'; closed?: number; /** I have read how it ended. */ seen?: true }
 /** A boy of the country the city believes in. `days`: when it turns. `rest`: matches he misses when I protect him. `need`: goals and men on the crane, by answer: a protected boy has fewer matches left. `boo`: the crowd, when he faces it. `gain`: points in each of the two numbers of his trade. `slow`: how fast he learns the year after, when he never answered. */
 export const SON = { young: 24, days: [3, 5], rest: 2, need: { yes: 2, no: 3 }, boo: -8, gain: 2, slow: 0.5 } as const;
 
@@ -26,6 +26,9 @@ export const sagaOf = (s: Told): Saga | undefined => s.sagas?.find((g) => g.year
 export const pending = (s: Told): Saga | undefined => { const g = sagaOf(s); return g && g.day !== undefined && !g.said && !g.end ? g : undefined; };
 /** Have I read how it begins? */
 export const heralded = (s: Told): boolean => { const g = sagaOf(s); return !g || !!g.told; };
+
+/** It is over, and I have not read how. */
+export const unread = (s: Told): boolean => { const g = sagaOf(s); return !!g?.end && !g.seen; };
 
 /** What a story needs to be told, when it turns, and how it stands on the evening of a day: nothing while it goes on. */
 interface Rules { cast: (s: Season) => Pick<Saga, 'name'> | undefined; days: readonly [number, number]; ends: (s: Season, g: Saga) => 'won' | 'lost' | undefined }
@@ -71,6 +74,10 @@ export const resting = (s: Season, c: Club, name = ''): boolean => { const g = c
 export const stir = (s: Season, c: Club, day: number): number => { const g = c === ours(s) ? sagaOf(s) : undefined; return g?.plot === 'son' && g.said === 'no' && g.day === day ? SON.boo : 0; };
 /** Points a story has put in a man, for good. */
 export function raisedBy(s: Pick<Season, 'sagas'>, p: Member): Partial<Attributes> { return s.sagas?.some((g) => g.plot === 'son' && g.end === 'won' && g.name === p.name) ? Object.fromEntries(STRONG[p.role].map((k) => [k, SON.gain])) : {}; }
+/** What a good end puts in him, in the figures he has today, or had before it. */
+export function stakes(s: Season): { stat: keyof Attributes; from: number; to: number }[] {
+  const g = sagaOf(s)!, as = (end: 'won' | 'void') => manOf({ ...s, sagas: s.sagas!.map((q) => (q === g ? { ...q, end } : q)) }, g), a = as('void'), b = as('won'); return a && b ? STRONG[a.role].map((k) => ({ stat: k, from: a.attr[k], to: b.attr[k] })) : [];
+}
 /** How fast he learns: a boy who never answered the crowd doubts for a year. */
 export const doubt = (s: Told, name: string): number => (s.sagas?.some((g) => g.plot === 'son' && g.end === 'lost' && g.name === name && g.year === now(s) - 1) ? SON.slow : 1);
 
@@ -84,7 +91,7 @@ export const livedBig = (s: Pick<Season, 'sagas'>, name = ''): Saga[] => s.sagas
 export function chronicled(s: Season): boolean {
   const l = s.sagas, int = (v: unknown, lo: number, hi: number) => Number.isInteger(v) && (v as number) >= lo && (v as number) <= hi, real = (v: unknown) => typeof v === 'string' && (Object.hasOwn(AGES, v) || isBoy(v)); if (l === undefined) return true;
   return Array.isArray(l) && l.length > 0 && l.every((g, i) => {
-    if (!g || !SAGAS.includes(g.plot) || !int(g.year, 0, now(s)) || !real(g.name) || !int(g.turn, ...RULES[g.plot].days) || (g.told !== undefined && g.told !== true) || l.slice(0, i).some((q) => q.plot === g.plot || q.year >= g.year)) return false;
+    if (!g || !SAGAS.includes(g.plot) || !int(g.year, 0, now(s)) || !real(g.name) || !int(g.turn, ...RULES[g.plot].days) || (g.told !== undefined && g.told !== true) || (g.seen !== undefined && (g.seen !== true || !g.end)) || l.slice(0, i).some((q) => q.plot === g.plot || q.year >= g.year)) return false;
     const last = g.year === now(s) ? s.day : DAYS + 1; if (g.day !== undefined && !int(g.day, g.turn, last)) return false; if (g.said !== undefined && (g.day === undefined || (g.said !== 'yes' && g.said !== 'no'))) return false;
     if (g.end === undefined ? g.closed !== undefined || g.year !== now(s) : !['won', 'lost', 'void'].includes(g.end) || !int(g.closed, g.day ?? 0, last - 1) || (g.end !== 'void' && !g.said)) return false; return g.day === undefined || !!g.said || !!g.end || g.day === s.day;
   });
