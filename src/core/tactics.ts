@@ -30,6 +30,11 @@ export const TACTICS = {
   tempoRush: 0.6,
   /** What the legs spend, and how slowly breath comes back, while a club that chose to hold its shape is behind. One that always does gains nothing: measured on 2026-12-28, Anvil went from 53 to 66 wins in a hundred with it. */
   holdBreath: 0.8,
+  /** The chase: how much more breath a side that presses spends against Tempo. The ball has left when the second man gets there. */
+  chase: 1.75,
+  /** Tempo against a side that does not press: the part of its one-timers that is left, and how much wider its passes fly. */
+  calmOnce: 0.5,
+  calmSpread: 3,
   trapLong: 0.2,
   directLong: 0.15,
   directLine: 2,
@@ -69,6 +74,10 @@ export function pressLoadOf(chemistry?: number, training?: TrainingSession, shar
   return Math.max(1, 1 + TACTICS.alphaPress * (1 - TACTICS.chemPressSlope * cohesionOf(chemistry)) * cardio * share);
 }
 
+/** Whether a side sends two men on the carrier right now. `behind`: on the scoreboard. */
+export const pressesNow = (style: Style | undefined, behind: boolean): boolean => (behind ? style?.trailing?.press : undefined) ?? !!style?.press;
+/** What a side that presses pays on top when the other one plays Tempo. A club that presses by nature pays the same small part of it as of the press itself. */
+export const chaseOf = (own: Style | undefined, foe: Tactics | undefined): number => (foe?.strategy === 'tempo' ? 1 + (TACTICS.chase - 1) * (own?.press ? TACTICS.pressByNature : 1) : 1);
 /** What holding the shape saves, for a club whose habit is something else. */
 export const holdOf = (own: Style | undefined, t: Tactics): number => (t.trailing === 'hold-shape' && defaultTactics(own).trailing !== 'hold-shape' ? TACTICS.holdBreath : 1);
 /** How cleanly one player slides with the ball in a Zone formation. */

@@ -1,5 +1,5 @@
 import { FULL, skillOf, type Skill } from './skill';
-import { TACTICS, holdOf, pressLoadOf, pressShareOf, retuneSquad, type Tactics } from './tactics';
+import { TACTICS, chaseOf, holdOf, pressLoadOf, pressShareOf, pressesNow, retuneSquad, type Tactics } from './tactics';
 import { SHOW, SLING, oneTwo, sling, steer, trap } from './combos';
 import { helped } from './bank';
 import { closest, coach, type Swap } from './coach';
@@ -563,8 +563,7 @@ export function step(m: Match, inputs: (Input | undefined)[], t: Tuning = defaul
   const loadOf = (team: 0 | 1): number => {
     const sq = m.squads[team]; if (!sq.tactics) return 1;
     const behind = m.score[team] < m.score[1 - team], st = sq.style;
-    const isPress = behind && st?.trailing?.press !== undefined ? st.trailing.press : !!st?.press;
-    const load = isPress ? pressLoadOf(sq.chemistry, sq.tactics.training, pressShareOf(sq.own ?? st, st)) : 1;
+    const own = sq.own ?? st, load = pressesNow(st, behind) ? pressLoadOf(sq.chemistry, sq.tactics.training, pressShareOf(own, st)) * chaseOf(own, m.squads[1 - team].tactics) : 1;
     return behind ? load * holdOf(sq.own ?? st, sq.tactics) : load;
   };
   const drain = [loadOf(0), loadOf(1)], saved = [spare(m, 0, OUTLAST.breath), spare(m, 1, OUTLAST.breath)];

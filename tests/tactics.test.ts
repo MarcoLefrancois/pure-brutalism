@@ -19,6 +19,7 @@ import {
   applyTactics,
   availableTraining,
   canRunFieldTraining,
+  chaseOf,
   chooseAiTraining,
   defaultTactics,
   holdOf,
@@ -26,6 +27,7 @@ import {
   onceFactor,
   pressLoadOf,
   pressShareOf,
+  pressesNow,
   retuneSquad,
   rushOf,
   styleFromTactics,
@@ -304,4 +306,25 @@ describe('the plan of half time under the arrows', () => {
     const seen = new Set<number>(); for (let r = 0; r < PLAN.rows; r++) for (let c = 0; c < PLAN.wide; c++) { let at = men; for (let i = 0; i < r; i++) at = planStep(at, men, 'down')!; for (let i = 0; i < c; i++) at = planStep(at, men, 'right')!; seen.add(at); }
     expect(seen.size).toBe(9); expect(planStep(men, men, 'left')).toBe(men); expect(planStep(men + 2, men, 'right')).toBe(men + 2);
   });
+});
+
+describe('Tempo against a press', () => {
+  const plan = (b: typeof BOILERMEN, strategy: 'balanced' | 'tempo' | 'pack-press') => applyTactics({ ...b, chemistry: 67 }, { ...defaultTactics(b.style), strategy });
+  it('knows who presses right now', () => {
+    const boil = styleFromTactics(BOILERMEN.style, defaultTactics(BOILERMEN.style)); expect([pressesNow(boil, false), pressesNow(boil, true)]).toEqual([false, true]);
+    const pack = styleFromTactics(ANVIL.style, { ...defaultTactics(ANVIL.style), strategy: 'pack-press' }); expect(pressesNow(pack, false)).toBe(true);
+    const direct = styleFromTactics(BOILERMEN.style, { formation: 'compact-zone', strategy: 'pack-press', trailing: 'direct-play' }); expect([pressesNow(direct, false), pressesNow(direct, true)]).toEqual([true, false]);
+    expect(pressesNow(undefined, true)).toBe(false);
+  });
+  it('makes the pressers pay for the chase, and a club that presses by nature only a little', () => {
+    const tempo = { ...defaultTactics(ANVIL.style), strategy: 'tempo' as const }; expect(chaseOf(ANVIL.style, tempo)).toBe(TACTICS.chase); expect(chaseOf(ANVIL.style, defaultTactics(ANVIL.style))).toBe(1); expect(chaseOf(ANVIL.style, undefined)).toBe(1);
+    expect(chaseOf(PLAYABLE[3].style, tempo)).toBeCloseTo(1 + (TACTICS.chase - 1) * TACTICS.pressByNature, 5);
+  });
+  it('leaves them shorter of breath, on either side, and from half-time on', () => {
+    const breath = (mine: 'balanced' | 'tempo', side: 0 | 1, late = false) => {
+      let sum = 0, n = 0; for (let seed = 1; seed <= 6; seed++) { const me = plan(BOILERMEN, late ? 'balanced' : mine), foe = plan(ANVIL, 'pack-press'), m = createMatch(seed, side ? [foe, me] : [me, foe]); let done = !late;
+        while (m.phase !== 'over') { play(m); if (!done && m.half === 2) { replan(m, side, { ...defaultTactics(BOILERMEN.style), strategy: mine }); done = true; } if (m.phase === 'play' && (!late || m.half === 2)) for (const p of m.players) if (p.team !== side && !p.out && p.role !== 'Goalkeeper') { sum += p.stamina; n++; } } } return sum / n; };
+    for (const side of [0, 1] as const) expect(breath('tempo', side)).toBeLessThan(breath('balanced', side) - 0.03);
+    expect(breath('tempo', 0, true)).toBeLessThan(breath('balanced', 0, true) - 0.03);
+  }, 90_000);
 });

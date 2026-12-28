@@ -1,7 +1,7 @@
 import { bankTo, type Bank } from './bank';
 import { SHOW, SLING } from './combos';
 import { skillOf } from './skill';
-import { longFactor, onceFactor, rushOf, zonePullFactor } from './tactics';
+import { TACTICS, longFactor, onceFactor, pressesNow, rushOf, zonePullFactor } from './tactics';
 import { GUILLOTINE, LINK, costOf, RELAY, SHOWSTOPPER, SLINGSHOT, TRAP, linkFor, linkOf } from './links';
 import { LOOT, PLACES } from './loot';
 import type { Squad, Style } from './squads';
@@ -154,11 +154,13 @@ function gather(m: Match, p: Player): Input | undefined {
   return go(m, p, clamp(b.x + ux * along, -28, 28), clamp(b.y + uy * along, -15.8, 15.8), true);
 }
 
+/** A club in Tempo that nobody presses: there is no second man to leave behind, and its hurry only costs. */
+const calm = (m: Match, team: 0 | 1): boolean => m.squads[team].tactics?.strategy === 'tempo' && !pressesNow(m.squads[1 - team].style, m.score[1 - team] < m.score[team]);
 /** The pass is for him, near their goal: does he strike it as it comes? One look at each pass, once he has seen it leave. My team-mates wait for my word. */
 function first(m: Match, p: Player, v: View): boolean {
   if (!v.plan.once || m.ball.once !== undefined || m.ball.aftertouch !== 40 - SEES || onceFor(m) !== p || m.players[m.active]?.team === p.team || sealed(m, v.dir)) return false;
   const gx = v.dir * ARENA.halfX, keeper = v.foes.find((o) => o.role === 'Goalkeeper');
-  const sq = m.squads[p.team], onceK = sq.tactics ? onceFactor(p.attr.INT, sq.chemistry) : 1;
+  const sq = m.squads[p.team], onceK = sq.tactics ? onceFactor(p.attr.INT, sq.chemistry) * (calm(m, p.team) ? TACTICS.calmOnce : 1) : 1;
   return len(gx - p.x, p.y) < rangeOf(p) + 3 && lane(v.foes.filter((o) => o !== keeper || !keeping(m, o)), p.x, p.y, gx, 0) > 0.8 && random(m) < v.plan.once * onceK * skillOf(m, p).once;
 }
 /** From how far out he fancies a shot. */
@@ -363,7 +365,7 @@ function lane(foes: Player[], x: number, y: number, tx: number, ty: number): num
 }
 
 function aimed(m: Match, p: Player, tx: number, ty: number, speed: number, lob: boolean, pass = false, to?: number): Input {
-  const sq = m.squads[p.team], rush = pass && sq.tactics?.strategy === 'tempo' ? rushOf(sq.chemistry) : 1;
+  const sq = m.squads[p.team], rush = pass && sq.tactics?.strategy === 'tempo' ? rushOf(sq.chemistry) * (calm(m, p.team) ? TACTICS.calmSpread : 1) : 1;
   const spread = (100 - p.attr.THR) * 0.0032 * rush, dx = tx - p.x, dy = ty - p.y, d = len(dx, dy) || 1;
   const e = (random(m) + random(m) - 1) * spread, x = dx / d - (dy / d) * e, y = dy / d + (dx / d) * e, n = len(x, y);
   const kick: Kick = { x: x / n, y: y / n, speed: speed * (1 + (p.attr.THR - 70) * 0.005) * (pass ? gripOf(m, p.team, SYNERGY.throw) : cannon(m, p.team)), lob, to };
