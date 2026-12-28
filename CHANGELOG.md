@@ -6,6 +6,12 @@ What a player can notice, the newest version first. The game reads this file: WH
 - Five lines at most per version, 110 characters at most per line, so that a version fits on a phone.
 - Versions up to 0.4.5 were numbered afterwards, on 2026-12-23: several publications of the same hours share one.
 
+## 0.6.89 · 2026-12-28 · Know Your Rival
+- In a career, GAME PLAN shows what your next opponent was last seen playing. It is a clue, not a promise.
+- A club that loses twice in a row may turn to PACK PRESS. Two more defeats, and it gives it up.
+- TEMPO wears out a club that presses. Against the others, it tires your own men a little.
+- In a career, the plans of all six clubs count from the first day.
+
 ## 0.6.88 · 2026-12-28 · Twelve Faces
 - The stars take turns on the title screen: a new one every nine seconds, from the newest club to the first.
 - The game always opens on the star of the newest club: today, Ravok of the Cyber Maniacs.

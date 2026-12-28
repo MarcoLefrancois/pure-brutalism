@@ -3,6 +3,8 @@ import { readFileSync } from 'node:fs';
 // @ts-expect-error no types for Node
 import { gunzipSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
+import { PLAYABLE } from '../src/core/invited';
+import { defaultTactics } from '../src/core/tactics';
 import { createMatch } from '../src/core/match';
 import { play } from '../src/core/session';
 import { USUAL, book, marks, note, rate, type Deeds, type Mark } from '../src/core/marks';
@@ -76,7 +78,7 @@ describe('the marks of a season', () => {
 describe('a career that began before the marks', () => {
   // Written by 0.6.28: every morning of a first season, my match of one day already played, then three mornings of the next three seasons.
   const old = JSON.parse(gunzipSync(readFileSync(new URL('./saves/before-marks.json.gz', import.meta.url))).toString()) as Record<string, Season>;
-  it('opens, every one of them, exactly as it was', () => { expect(Object.keys(old)).toHaveLength(25); for (const [name, s] of Object.entries(old)) expect([name, JSON.parse(JSON.stringify(revive(JSON.stringify(s)) ?? null))]).toEqual([name, s]); });
+  it('opens, every one of them, exactly as it was, with the usual plan of its club', () => { expect(Object.keys(old)).toHaveLength(25); for (const [name, s] of Object.entries(old)) expect([name, JSON.parse(JSON.stringify(revive(JSON.stringify(s)) ?? null))]).toEqual([name, { ...s, tactics: defaultTactics(PLAYABLE[s.club ?? 0].style) }]); });
   it('goes on with marks from today, and none for the days gone by', () => {
     for (const name of ['1-03-played', '2-05', '4-10']) {
       const s = revive(JSON.stringify(old[name]))!, before = s.results.length; if (s.mine) close(s, simulate(bout(s, 1)), simulate(bout(s, 2))); else day(s);

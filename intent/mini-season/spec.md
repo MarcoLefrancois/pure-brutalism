@@ -1,6 +1,6 @@
 # Spec: The Season, the mini-season
 From: intent.md (Marco, accepted 2026-12-22). Status: accepted by Marco, 2026-12-22 ("Yes, I accept").
-Rules applied: `AGENTS.md` of the SpeedBall project (nothing is decided without Marco), rules of The Match, spec of the first Blood Feud.
+Rules applied: `AGENTS.md` of the PURE BRUTALISM project (nothing is decided without Marco), rules of The Match, spec of the first Blood Feud.
 Format: visual
 
 ## At a glance
@@ -117,5 +117,5 @@ All values are *proposed* and are tuned in play.
 5. **Colours during a match**: the trial was done on still images. Proposal: compare the four clubs in play before painting the substitutes. Owner: Marco.
 6. **Weight**: the 24 current players weigh 18 MB, phone versions included. Proposal: repaint from the same files whenever possible. Owner: Claude.
 
-[^4]: `C:/git/projects/SpeedBall/analyse/roadmap.md:43`
-[^5]: `C:/git/projects/SpeedBall/design/05-franchises-rivalries.md:10`
+[^4]: `design-notes:analyse/roadmap.md:43`
+[^5]: `design-notes:design/05-franchises-rivalries.md:10`

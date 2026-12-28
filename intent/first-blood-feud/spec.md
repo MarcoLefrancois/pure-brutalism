@@ -1,6 +1,6 @@
 # Spec: The Season, first Blood Feud
 From: intent.md (Marco, accepted 2026-12-22). Status: accepted by Marco, 2026-12-22 ("Yes, I accept").
-Rules applied: `AGENTS.md` of the SpeedBall project (nothing is decided without Marco), narrative matrix, rules of The Match.
+Rules applied: `AGENTS.md` of the PURE BRUTALISM project (nothing is decided without Marco), narrative matrix, rules of The Match.
 Format: visual
 
 ## At a glance
@@ -109,8 +109,8 @@ All values are *proposed* and are tuned in play.
 
 [^1]: `src/core/match.ts:175`
 [^2]: `src/core/ai.ts:154`
-[^3]: `C:/git/projects/SpeedBall/analyse/narrative-matrix.md:3`
-[^4]: `C:/git/projects/SpeedBall/design/02-career.md:28`
-[^5]: `C:/git/projects/SpeedBall/design/08-balancing-economy.md:18`
+[^3]: `design-notes:analyse/narrative-matrix.md:3`
+[^4]: `design-notes:design/02-career.md:28`
+[^5]: `design-notes:design/08-balancing-economy.md:18`
 [^6]: `src/core/ai.ts:135`
 [^7]: `src/core/coach.ts:7`

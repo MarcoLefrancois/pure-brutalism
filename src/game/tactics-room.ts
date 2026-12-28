@@ -2,7 +2,8 @@ import { chemistry } from '../core/bond';
 import { PLAYABLE } from '../core/invited';
 import { LAYOUTS } from '../core/match';
 import { crew } from '../core/purse';
-import { REST, states, type Club, type Season } from '../core/season';
+import { lastSeen } from '../core/rival-plan';
+import { CLUBS, REST, foeOf, ours, states, today, type Club, type Season } from '../core/season';
 import type { Style } from '../core/squads';
 import {
   REST_FIELD,
@@ -146,7 +147,7 @@ export const FORMATION_OPTIONS: Option<Formation>[] = [
 
 export const STRATEGY_OPTIONS: Option<BaseStrategy>[] = [
   { value: 'balanced', name: 'Balanced', say: 'One man goes to the carrier.', up: 'No cost, no bonus.' },
-  { value: 'tempo', name: 'Tempo', say: 'We shoot the pass as it comes.', up: 'More often with INT, Chemistry.', down: 'Low Chemistry: loose passes.' },
+  { value: 'tempo', name: 'Tempo', say: 'We shoot the pass as it comes.', up: 'Wears out a press.', down: 'Tires us otherwise.' },
   { value: 'pack-press', name: 'Pack Press', say: 'Two men on the carrier, always.', up: 'More tackles.', down: 'Costs a lot of breath.' },
 ];
 
@@ -208,6 +209,19 @@ function picker(q: TacticsRoom, cur: Tactics, fitField: boolean): HTMLElement {
   return box;
 }
 
+/** The rival of the day: what he played last, never what he plays tonight. */
+function rivalSheet(s: Season): HTMLElement {
+  const c = foeOf(s), { plan, day, mood } = lastSeen(s, c), press = plan.strategy === 'pack-press';
+  const [says, tone] = mood === 'trouble' ? ['Two defeats in a row: they may start to press.', 'warn']
+    : mood === 'over' ? ['Pressing failed them twice: they may give it up.', 'warn']
+    : press ? ['Two men on the carrier. Tempo wears them out.', 'hot']
+    : day === undefined ? ['Their usual plan, until somebody sees them.', '']
+    : ['One man on the carrier. Tempo would tire us.', ''];
+  const box = el('section', '', `r-sheet ${tone}`), head = el('h4'); box.setAttribute('aria-label', `${CLUBS[c].short}, last known plan`);
+  head.append(el('span', CLUBS[c].short), el('small', day === undefined ? 'NOT SEEN YET' : `LAST SEEN DAY ${day + 1}`));
+  box.append(head, el('b', shortPlanLabel(plan, true, true)), el('p', says)); return box;
+}
+
 /** The floor, and what the plan does to the nine who start. */
 function brief(q: TacticsRoom, cur: Tactics, fitField: boolean, hurtCount: number): HTMLElement {
   const { s, me, nine, single } = q, own = PLAYABLE[me].style, all = crew(s, me), chem = chemistry(s, me, nine), usual = defaultTactics(own);
@@ -226,13 +240,16 @@ function brief(q: TacticsRoom, cur: Tactics, fitField: boolean, hurtCount: numbe
 
   const away = [cur.formation !== usual.formation, cur.strategy !== usual.strategy, cur.trailing !== usual.trailing].filter(Boolean).length;
   const [says, warn] = !single && !fitField ? [`${hurtCount} hurt in your nine: only REST and FILM ROOM are open.`, true]
-    : week === 'conditioning' && when === 'never' ? ['CONDITIONING changes nothing here: this plan never presses.', true]
-    : when === 'always' && high ? ['Two men on the carrier all night: they will be short of breath.', true]
+    : week === 'conditioning' && when === 'never' ? ['No press here: CONDITIONING changes nothing.', true]
+    : when === 'always' && high ? ['Two men all night: short of breath.', true]
     : week === 'film-room' ? ['Sharper for this match, tired for the next one.', false]
     : !away ? ['This is how your club plays by itself.', false]
     : [`${away} of 3 choices leave the habits of your club.`, false];
-  box.append(el('p', says as string, `t-verdict${warn ? ' warn' : ''}`));
-  panel.append(pitchDiagram(q, cur, film), key, box);
+  // In a career the rival takes the room of what the amber corners already say. A warning always has its place.
+  const sheet = !single && today(s)[0].includes(ours(s)) ? rivalSheet(s) : undefined;
+  if (warn || !sheet) box.append(el('p', says as string, `t-verdict${warn ? ' warn' : ''}`));
+  if (sheet) panel.classList.add('sheeted');
+  panel.append(...(sheet ? [sheet] : []), pitchDiagram(q, cur, film), ...(sheet && warn ? [] : [key]), box);
   return panel;
 }
 

@@ -85,7 +85,7 @@ Everything is done in a throwaway copy, on the `second-implant` branch. Each ste
 | "The screens can wait until the end" | A rule you cannot see cannot be judged. Each slice ends on screen. |
 
 [^1]: `src/core/season.ts:250`
-[^2]: `SpeedBall:analyse/match-health-2026-12-24.md:68`
+[^2]: `design-notes:analyse/match-health-2026-12-24.md:68`
 [^3]: `src/game/season.ts:520`
 [^4]: `src/core/years.ts:81`
 [^5]: `src/core/squads.ts:93`

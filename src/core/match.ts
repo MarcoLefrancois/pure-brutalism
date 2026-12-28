@@ -1,5 +1,5 @@
 import { FULL, skillOf, type Skill } from './skill';
-import { TACTICS, holdOf, pressLoadOf, pressShareOf, retuneSquad, type Tactics } from './tactics';
+import { TACTICS, chaseOf, holdOf, pressLoadOf, pressShareOf, pressesNow, retuneSquad, type Tactics } from './tactics';
 import { SHOW, SLING, oneTwo, sling, steer, trap } from './combos';
 import { helped } from './bank';
 import { closest, coach, type Swap } from './coach';
@@ -563,9 +563,8 @@ export function step(m: Match, inputs: (Input | undefined)[], t: Tuning = defaul
   const loadOf = (team: 0 | 1): number => {
     const sq = m.squads[team]; if (!sq.tactics) return 1;
     const behind = m.score[team] < m.score[1 - team], st = sq.style;
-    const isPress = behind && st?.trailing?.press !== undefined ? st.trailing.press : !!st?.press;
-    const load = isPress ? pressLoadOf(sq.chemistry, sq.tactics.training, pressShareOf(sq.own ?? st, st)) : 1;
-    return behind ? load * holdOf(sq.own ?? st, sq.tactics) : load;
+    const own = sq.own ?? st, load = pressesNow(st, behind) ? pressLoadOf(sq.chemistry, sq.tactics.training, pressShareOf(own, st)) * chaseOf(own, m.squads[1 - team].tactics) : 1;
+    return (behind ? load * holdOf(own, sq.tactics) : load) * (calm(m, team) ? TACTICS.calmBreath : 1);
   };
   const drain = [loadOf(0), loadOf(1)], saved = [spare(m, 0, OUTLAST.breath), spare(m, 1, OUTLAST.breath)];
   m.players.forEach((p, i) => movePlayer(p, read(i), m.ball.owner === i, t, (m.power[p.team ? 0 : 1][DEAD_WEIGHT] > 0 ? OVERLOAD.slow : 1) * legs[p.team] * heavy(i) * dashOf(m, p), grit[p.team] / drain[p.team], p.team === (m.mood?.team ?? 0) ? m.mood?.breath ?? 1 : 1, keeping(m, p) ? 1.7 : 1, saved[p.team]));
@@ -591,6 +590,8 @@ export function replan(m: Match, team: 0 | 1, tactics: Tactics): void {
   const s = m.squads[team] = retuneSquad(m.squads[team], tactics);
   for (const p of m.players) if (p.team === team) p.home = s.style?.posts?.[(p.id % 9) - 1] ?? s.members[p.id % 9].home;
 }
+/** A club in Tempo that nobody presses: there is no second man to leave behind, and its hurry only costs. */
+export const calm = (m: Match, team: 0 | 1): boolean => m.squads[team].tactics?.strategy === 'tempo' && !pressesNow(m.squads[1 - team].style, m.score[1 - team] < m.score[team]);
 function toil(m: Match): void { for (const p of m.players) if (m.orders![p.team] === 'press' && !p.out && !keeping(m, p)) p.energy = Math.max(0, p.energy - ORDER.toll * TICK); }
 
 /** Ties go to whoever is handled first, so the order flips every tick: neither team is favoured. */
