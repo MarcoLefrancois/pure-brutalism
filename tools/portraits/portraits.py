@@ -8,6 +8,7 @@ HERE = os.path.dirname(os.path.abspath(__file__)); PUBLIC = os.path.join(HERE, '
 light = lambda f: f @ np.array([.114, .587, .299], np.float32)
 # dye, highlight, where the highlight starts, cloth, glow behind him (all BGR)
 CLUB = {
+    'amber': (None, None, 0, None, (20, 64, 92)),  # Painted in his own colours already.
     'boiler': (None, None, 0, None, (92, 66, 24)), 'anvil': (None, None, 0, None, (26, 24, 88)),
     'iron': ((.24, .93, 1.42), (.36, .46, .52), 150, (.66, .8, .98), (20, 58, 88)), 'night': ((2.0, .5, 1.12), (.62, .38, .52), 130, (1.16, .78, .98), (92, 30, 62)),
     'neon': ((1.16, .4, 1.82), (.62, .5, .62), 135, (1.0, .74, 1.08), (70, 22, 96)),
@@ -26,7 +27,7 @@ STARS = [
     ('stannard', '1-front.jpg', 'boiler', .5, .225, .53, .36), ('garrick', 'defenseman1.jpeg', 'boiler', .507, .205, .53, .36), ('thackray', 'defenseman2.jpeg', 'boiler', .476, .235, .53, .36), ('boothroyd', 'LeftWingMidfield.jpeg', 'boiler', .56, .232, .50, .36),
     ('quill', 'CenterMidfield.jpeg', 'boiler', .493, .175, .47, .34), ('ludlam', '6-front.jpeg', 'boiler', .5, .205, .47, .33), ('priestley', 'RightWingMidFiler.jpeg', 'boiler', .55, .235, .50, .36), ('ramsden', '9-front.jpg', 'boiler', .5, .205, .47, .33),
     ('vance', 'Dante Vance.jpeg', 'night', .5, .225, .53, .36), ('lindqvist', '8-front.jpeg', 'frost', .5, .205, .47, .33), ('cruz', '2-front.jpeg', 'forge', .5, .225, .53, .36), ('sato', 'Kaito Sato.jpg', 'neon', .5, .205, .47, .33), ('takahashi', 'Ren Takahashi (#5).jpeg', 'mint', .5, .165, .47, .33), ('kowalski', 'Jax Kowalski.jpg', 'coral', .5, .18, .53, .27),
-    ('miller', 'ColeDustMiller7.jpeg', 'sodium', .5, .205, .47, .33),
+    ('miller', 'ColeDustMiller7.jpeg', 'sodium', .5, .205, .47, .33), ('ravok', '6-front-ravok.jpeg', 'amber', .5, .136, .45, .32),
 ]
 def cut(im, fx, fy, name):
     """Who is him and what is behind him: a pale sheet is flooded from its corners, an arena is told apart by its colours."""

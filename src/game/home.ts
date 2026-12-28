@@ -27,6 +27,7 @@ const ART: Record<Short, { src: string; alt: string; shape: Shape }> = {
   CINDERFALL: { src: './heroes/cinderfall.webp', alt: 'Jax Kowalski, Cinderfall Furnace', shape: 'tall' },
   AETHERIS: { src: './heroes/aetheris.webp', alt: 'Ren Takahashi, Aetheris Razors', shape: 'tall' },
   DUSTHAVEN: { src: './heroes/dusthaven.webp', alt: 'Cole Miller, Dusthaven Strays', shape: 'tall' },
+  MANIACS: { src: './heroes/maniacs.webp', alt: 'Ravok, Cyber Maniacs', shape: 'tall' },
 };
 
 /** Random on first visit, then alternates on every return to the title screen. */
@@ -35,7 +36,7 @@ export function pickTheme(previous?: Theme, roll: () => number = Math.random): T
   return roll() < 0.5 ? 'poster' : 'steel';
 }
 
-/** The star of the newest club when the game opens. After that, the star of the season under way, or any club but the last one shown. A star nobody has painted yet waits. */
+/** The star of the newest club when the game opens. After that, the star of the season under way, or any club but the last one shown. */
 export function pickClub(season: Season | undefined, previous?: number, roll: () => number = Math.random): number {
   if (previous === undefined) return NEWEST;
   if (season) return ours(season);
