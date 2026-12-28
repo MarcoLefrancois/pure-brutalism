@@ -36,8 +36,8 @@ export const RESULTS: readonly (readonly Ask[])[] = [
 ];
 /** The other kinds, by level, then by risk. Every figure was measured over simulated seasons. */
 export const STYLES: readonly (readonly (readonly Ask[])[])[] = [
-  [[['crane', 12], ['home', 2]], [['row', 2], ['home', 3], ['margin', 20], ['beat', 1]], [['row', 3], ['beat', 2], ['margin', 30], ['young', 3]]],
-  [[['crane', 12], ['row', 2]], [['home', 3], ['row', 3], ['margin', 30], ['trophy', 1]], [['beat', 2], ['margin', 40], ['young', 5], ['crane', 16]]],
+  [[['crane', 12], ['home', 1]], [['row', 2], ['home', 2], ['margin', 20], ['beat', 1]], [['row', 3], ['beat', 2], ['margin', 30], ['young', 4]]],
+  [[['crane', 11], ['row', 2]], [['home', 3], ['row', 3], ['margin', 30], ['trophy', 1]], [['beat', 2], ['margin', 40], ['young', 5], ['crane', 16]]],
   [[['row', 2], ['margin', 20], ['beat', 1]], [['row', 3], ['home', 3], ['margin', 30], ['crane', 12], ['trophy', 1], ['crowd', 80]], [['beat', 2], ['margin', 40], ['young', 5], ['crane', 16], ['row', 4]]],
 ];
 const boys = (s: Season, c: Club): boolean => crew(s, c).some((p) => p.role !== 'Goalkeeper' && (ageOf(s, p.name) ?? 99) <= YOUNG);
