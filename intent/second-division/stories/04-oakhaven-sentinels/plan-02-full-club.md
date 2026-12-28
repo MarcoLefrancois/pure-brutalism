@@ -1,5 +1,5 @@
 # Plan: Oakhaven Sentinels, the full club (from spec.md)
-Status: accepted by Marco, 2026-12-28 ("I accept the plan / I code the arena, the twelve men, the locker room and the sounds, locally, without publishing"). Steps 1 to 9 are done on the branch; the trial app is built, not yet installed; the word to release is to come.
+Status: accepted by Marco, 2026-12-28 ("I accept the plan / I code the arena, the twelve men, the locker room and the sounds, locally, without publishing"). Steps 1 to 9 are done on the branch; the trial app is on Marco's Pixel 10, for him to play; the word to release is to come.
 
 The branch `oakhaven-closing-door` stays out of `main` until the club is complete and accepted.
 
@@ -25,7 +25,7 @@ The keeper aside, nobody stands on the body of the man of Shinkuro, Aetheris, Ci
 
 ## Measured, 2026-12-28
 - **Readability**, how far men stand out from the floor: 44 from above (41 to 58 elsewhere), 59 from the side (59 to 78 elsewhere: level with the lowest). The ball: 38 and 27 (36 to 46, 26 to 30 elsewhere).
-- **A frame** takes 4.8 ms on Marco's PC, the others 4.3 to 5.1 ms, with 290 draw calls (260 to 306 elsewhere). Not measured on a phone.
+- **A frame** takes 4.8 ms on Marco's PC, the others 4.3 to 5.1 ms, with 290 draw calls (260 to 306 elsewhere). On the Pixel 10, a watched match in Bunker 09 runs at about 59 frames a second (1,188 in 20 s, 1.4 % late). No clean comparison with another arena: the phone was turned meanwhile.
 - **Sirens**: with one measure for all eleven clubs, A is 0.52 alike at most (Dusthaven) and B 0.42 (Dusthaven). The two closest sirens of the game, New Sheffield and Valkyrion, are 0.67 alike.
 - **In a watched match in Bunker 09**: one, two, three slabs at 1:30, 1:00 and 0:30, then one again in the second half; the siren at a goal. The nine men are drawn in both flat versions.
 - **1,218 tests**, the 200 reference matches untouched.
