@@ -1,7 +1,6 @@
 import { choose, type Chosen } from './retro-front';
 import { ears } from './retro-sound';
-import { SUITS } from './retro-clubs';
-import { PLAYABLE } from '../core/invited';
+import { FLAT, SUITS } from './retro-clubs';
 import { ARENA, attackDir, BREAKERS, BREAKER_HALF, createMatch, GOAL, keeping, PYLON_R, SHUTTER, SHUTTERS, shutterLift, SPOTS, TICK, type GameEvent, type Match, type Player } from '../core/match';
 import { play } from '../core/session';
 import { defaults } from './bindings';
@@ -16,7 +15,7 @@ const cv = $('view') as HTMLCanvasElement, g = cv.getContext('2d', { alpha: fals
 const fit = () => { const d = devicePixelRatio, k = Math.max(1, Math.floor(Math.min((innerWidth * d) / W, (innerHeight * d) / H))) / d; cv.style.width = `${W * k}px`; cv.style.height = `${H * k}px`; }; fit(); addEventListener('resize', fit);
 const load = async (name: string): Promise<ImageBitmap | undefined> => { try { const r = await fetch(`./retro/${name}.png`); return r.ok ? await createImageBitmap(await r.blob()) : undefined; } catch { return undefined; } };
 
-let PAIR: Chosen['pair'] = [PLAYABLE[0], PLAYABLE[PLAYABLE.length - 1]], INK = PAIR.map((c) => SUITS[c.short].light);
+let PAIR: Chosen['pair'] = [FLAT[0], FLAT[FLAT.length - 1]], INK = PAIR.map((c) => SUITS[c.short].light);
 const sheets = new Map<string, ImageBitmap>();
 const [floor, lines, pylon] = await Promise.all([load('floor'), load('lines'), load('pylon')]);
 /** A man from the bench has no sheet of his own in this trial: he borrows the one of his role. */
@@ -122,5 +121,5 @@ function frame(t: number): void {
   count++; worst = Math.max(worst, ms); if (t - from > 1000) { put('fps', `${Math.round((count * 1000) / (t - from))} fps · worst ${Math.round(worst)} ms`); count = worst = 0; from = t; }
 }
 // `?watch`: no choice, the first and the last club play alone. For the measures.
-if (new URLSearchParams(location.search).has('watch')) void enter({ pair: [PLAYABLE[0], PLAYABLE[PLAYABLE.length - 1]], alone: true }); else void menu();
+if (new URLSearchParams(location.search).has('watch')) void enter({ pair: [FLAT[0], FLAT[FLAT.length - 1]], alone: true }); else void menu();
 requestAnimationFrame(frame); Object.assign(window, { __retro: { get match() { return match; }, sheets, ears } });

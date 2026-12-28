@@ -1,12 +1,11 @@
 import * as THREE from 'three';
 import { BALL_R } from '../core/match';
-import { PLAYABLE } from '../core/invited';
 import { MASS, type Role } from '../core/squads';
 import { IN_HAND } from './ball';
 import type { Motion } from './figure';
 import { lettered } from './lettering';
 import { armoured, steelBall } from './retro-armour';
-import { SUITS } from './retro-clubs';
+import { FLAT, SUITS } from './retro-clubs';
 
 /** Draws every man of the flat games once, in every pose, seen from above. `/bake16.html?to=<address>`: tools/retro/sprites16.py receives the pictures and makes the sheets of both, 8 and 16 bits. `&only=boilermen-1`: those men, or those clubs, alone. `?look=1`: only shows a few men, large. */
 const q = new URLSearchParams(location.search), to = q.get('to')!, CELL = 360, SPAN = 5, cv = document.getElementById('view') as HTMLCanvasElement;
@@ -20,13 +19,13 @@ const row = async (name: string, cols: number, show: (col: number) => void) => {
 
 const bm = steelBall(BALL_R); s.add(bm);
 const BULK: Record<Role, number> = { Goalkeeper: 1.12, Tank: 1.24, Enforcer: 1.1, Disruptor: 1, Playmaker: 0.93, Striker: 0.93 };
-if (q.has('look')) { bm.visible = false; const c = PLAYABLE.at(Number(q.get('look')))!; r.setSize(1500, 500, false); r.setClearColor(0x55585a, 1); r.setScissor(0, 0, 1500, 500); c.members.slice(0, 6).forEach((p, i) => { const f = armoured(p, c.short, BULK[p.role], MASS[p.role]); for (let t = 0; t < 90 + i * 7; t++) f.update(1 / 60, q.has('up') && t > 60 ? ([{ pose: 'cheer', act: 'hammer' }, { pose: 'cock', kind: 'shot', arm: -1, wind: 1 }, { pose: 'dive', left: 30, side: 1, reach: 1.2 }, { pose: 'down', left: 60 }, { pose: 'tackle', left: 8, vz: 8 }, { pose: 'cheer', act: 'fist' }] as Motion[])[i] : { pose: 'run', vx: 0, vz: i === 0 ? 0 : 8 }); f.root.rotation.y = i < 3 ? Math.PI * 1.5 + i * 0.6 : (i * Math.PI) / 3; f.root.position.set(0, 0, (i - 2.5) * 1.9); s.add(f.root); }); const near = new THREE.OrthographicCamera(-5.7, 5.7, 1.9, -1.9, 0.1, 60); near.up.set(1, 0, 0); near.position.copy(cam.position); near.quaternion.copy(cam.quaternion); r.setViewport(0, 0, 1500, 500); r.render(s, near); document.title = 'look'; await new Promise(() => {}); }
+if (q.has('look')) { bm.visible = false; const c = FLAT.at(Number(q.get('look')))!; r.setSize(1500, 500, false); r.setClearColor(0x55585a, 1); r.setScissor(0, 0, 1500, 500); c.members.slice(0, 6).forEach((p, i) => { const f = armoured(p, c.short, BULK[p.role], MASS[p.role]); for (let t = 0; t < 90 + i * 7; t++) f.update(1 / 60, q.has('up') && t > 60 ? ([{ pose: 'cheer', act: 'hammer' }, { pose: 'cock', kind: 'shot', arm: -1, wind: 1 }, { pose: 'dive', left: 30, side: 1, reach: 1.2 }, { pose: 'down', left: 60 }, { pose: 'tackle', left: 8, vz: 8 }, { pose: 'cheer', act: 'fist' }] as Motion[])[i] : { pose: 'run', vx: 0, vz: i === 0 ? 0 : 8 }); f.root.rotation.y = i < 3 ? Math.PI * 1.5 + i * 0.6 : (i * Math.PI) / 3; f.root.position.set(0, 0, (i - 2.5) * 1.9); s.add(f.root); }); const near = new THREE.OrthographicCamera(-5.7, 5.7, 1.9, -1.9, 0.1, 60); near.up.set(1, 0, 0); near.position.copy(cam.position); near.quaternion.copy(cam.quaternion); r.setViewport(0, 0, 1500, 500); r.render(s, near); document.title = 'look'; await new Promise(() => {}); }
 const only = q.get('only')?.split(',');
 bm.position.set(0, 0.9, 0); if (!only || only.includes('things')) await row('things~ball', 8, (i) => { bm.rotation.set(0.4, 0.3, (-i / 8) * Math.PI * 2); }); bm.rotation.set(0.4, 0.3, 0); bm.visible = false; bm.scale.setScalar(IN_HAND.size); if (!only || only.includes('things')) await post(`things~end`, 'end');
 const RUN: Motion = { pose: 'run', vx: 0, vz: 8 }, CARRY: Motion = { ...RUN, carrying: true, tuck: -1, above: 1 }, STILL: Motion = { pose: 'run', vx: 0, vz: 0 };
-for (const c of PLAYABLE) await post(`${c.short.toLowerCase()}~suit`, JSON.stringify([SUITS[c.short].main, SUITS[c.short].eyes, parseInt(SUITS[c.short].ink.slice(1), 16)]));
-for (const at of PLAYABLE.keys()) for (const p of PLAYABLE[at].members) {
-  const club = PLAYABLE[at], id = `${club.short.toLowerCase()}-${p.number}`;
+for (const c of FLAT) await post(`${c.short.toLowerCase()}~suit`, JSON.stringify([SUITS[c.short].main, SUITS[c.short].eyes, parseInt(SUITS[c.short].ink.slice(1), 16)]));
+for (const at of FLAT.keys()) for (const p of FLAT[at].members) {
+  const club = FLAT[at], id = `${club.short.toLowerCase()}-${p.number}`;
   if (only && !only.includes(id) && !only.includes(club.short.toLowerCase())) continue;
   const f = armoured(p, club.short, BULK[p.role], MASS[p.role]); s.add(f.root);
   const go = (n: number, m: Motion | ((t: number) => Motion)) => { f.root.rotation.y = 0; for (let t = 0; t < n; t++) f.update(1 / 60, typeof m === 'function' ? m(t) : m); };

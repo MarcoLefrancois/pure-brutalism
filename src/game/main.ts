@@ -459,6 +459,8 @@ function draw(dt: number, a: number, pace = 1): void {
     if (p.energy < ENERGY.low && (smoulder[i] -= fdt) <= 0) { smoulder[i] = 0.07 + 0.16 * (p.energy / ENERGY.low) + Math.random() * 0.04; stage.smoke(f.root.position.x + (Math.random() - 0.5) * 0.25, f.root.position.y + (p.mode === 'down' && !gone ? 0.6 : 1.8), f.root.position.z + (Math.random() - 0.5) * 0.25); }
     trails.follow(i, f.root.position.x, f.root.position.z, match.phase === 'play' && p.mode === 'free' && dashOf(match, p) > 1 ? dashing[i] : 0, SIDES[p.team], fdt);
     // The pack lights up in its colour, twice, in time with the stand.
+    // Reboot: his light comes on while he climbs back up.
+    if (p.mode === 'down' && p.timer < 14 && !p.out && match.squads[p.team].synergy === 'Reboot' && synergy(match, p.team) > 0) wake[i] = Math.max(wake[i], 0.62);
     hurt[i] = Math.max(0, hurt[i] - (pace < 1 ? dt : fdt) * 7); wake[i] = Math.max(0, wake[i] - fdt / 1.7); const beat = wake[i] * Math.abs(Math.cos((1 - wake[i]) * Math.PI * 2)) * 0.36;
     f.hit(hurt[i]); f.pulse(SIDES[p.team], beat);
   });
