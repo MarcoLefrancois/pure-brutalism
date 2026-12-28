@@ -30,8 +30,8 @@ The keeper aside, nobody stands on the body of the man of Shinkuro, Aetheris, Ci
 - **In a watched match in Bunker 09**: one, two, three slabs at 1:30, 1:00 and 0:30, then one again in the second half; the siren at a goal. The nine men are drawn in both flat versions.
 - **1,218 tests**, the 200 reference matches untouched.
 
-## Open
-- **Oakhaven against Tarragona, from above**: two greens, and the clubs are hard to tell apart. Against Dusthaven they can be told. The choice is Marco's before any release. (R4.18)
+## Bone-grey shoulder plates
+From above, Oakhaven and Tarragona were two greens that could not be told apart. On 2026-12-28 Marco chose bone-grey shoulder plates; the green stays everywhere else (R4.18). `pads` in `tools/sculpt/guests.py`, `PADS` in `tools/portraits/portraits.py`, and `pads` in `src/game/retro-clubs.ts` for the flat versions. Seen in a match against Tarragona and against Valkyrion, the white club. The men stand out from the floor of Bunker 09 as before: 45 from above, 59 from the side.
 
 ## Departures from the plan
 - **The pieces of song the sirens come from were not found** on this PC. The siren of New Sheffield is the same chord as it was cut: the two sirens are made from it (`python tools/sounds/goals.py - siren-oakhaven`).

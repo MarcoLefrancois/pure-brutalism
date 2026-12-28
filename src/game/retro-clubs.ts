@@ -3,6 +3,7 @@ export interface Suit {
   /** The paint of the plates, and the light of its lines, its lamps and its name on the screen. */ main: number; light: string;
   helmet: 'steel' | 'main'; crest: 'fin' | 'ridge' | 'horns' | 'bolts' | 'twins' | 'wings' | 'crown' | 'moon' | 'blade' | 'pipes';
   eyes: number; /** Eyes that shine, or a dark visor. */ glow: boolean; /** The stencils. */ ink: string; /** Some of its men play with bare arms and bandages, under a steel breastplate. */ taped: boolean;
+  /** Shoulder plates in a paint of their own, and the ink of their numbers: from above they are most of a man. */ pads?: number; padInk?: string;
 }
 export const SUITS: Record<string, Suit> = {
   BOILERMEN: { main: 0x1f97a5, light: '#4fe0f2', helmet: 'steel', crest: 'fin', eyes: 0x8ff6ff, glow: true, ink: '#f2f4ee', taped: true },
@@ -15,5 +16,5 @@ export const SUITS: Record<string, Suit> = {
   AETHERIS: { main: 0x5ccb9b, light: '#87f0b4', helmet: 'main', crest: 'blade', eyes: 0x161a22, glow: false, ink: '#10241c', taped: false },
   CINDERFALL: { main: 0xe57b80, light: '#ff9aa4', helmet: 'steel', crest: 'pipes', eyes: 0xffb45a, glow: true, ink: '#2a1214', taped: true },
   DUSTHAVEN: { main: 0xe3a013, light: '#ffb02e', helmet: 'main', crest: 'ridge', eyes: 0x161a22, glow: false, ink: '#17150f', taped: false },
-  OAKHAVEN: { main: 0x6d7a42, light: '#a9ba74', helmet: 'steel', crest: 'bolts', eyes: 0x161a22, glow: false, ink: '#eef0e2', taped: false },
+  OAKHAVEN: { main: 0x6d7a42, light: '#a9ba74', helmet: 'steel', crest: 'bolts', eyes: 0x161a22, glow: false, ink: '#eef0e2', taped: false, pads: 0xb4b0a2, padInk: '#1a1e12' },
 };

@@ -30,7 +30,7 @@ def shot(club, name):
 def bust(club, name, own=True):
     f, a = shot(club if own else 'boilermen', name)
     if not own:
-        dyed = P.dress(f, PAINT[club], .5, .36)
+        yy, xx = np.mgrid[0:SIZE[1], 0:SIZE[0]]; far = abs(xx / SIZE[0] - .5); dyed = P.dress(f, PAINT[club], .5, .36, (yy > .38 * SIZE[1]) & (far > np.where(yy < .6 * SIZE[1], .19, .36)))
         if club == 'valkyrion' and name == 'adeyemi':  # War paint takes the colour of the club, and theirs is blue, not white.
             yy, xx = np.mgrid[0:SIZE[1], 0:SIZE[0]]; face = cv2.GaussianBlur((np.hypot((xx - .5 * SIZE[0]) / (.125 * SIZE[0]), (yy - .365 * SIZE[1]) / (.09 * SIZE[1])) < 1).astype(np.float32), (0, 0), 2)[..., None]; dyed = f * face + dyed * (1 - face)
         f = dyed

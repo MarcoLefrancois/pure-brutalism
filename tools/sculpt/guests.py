@@ -14,8 +14,17 @@ CLUB = {'iron': dict(dye=paint((.24, .93, 1.42), (.36, .46, .52), 150), cloth=(.
         'mint': dict(dye=paint((1.04, 1.34, .74), (.86, .96, .8), 125), cloth=(.92, .96, .86), strip=True, mark=(.8, 1.35, .42)),
         'coral': dict(dye=paint((.92, .98, 1.98), (.82, .86, 1.0), 122), cloth=(.92, .86, 1.06), strip=True, mark=(.5, .44, 1.45)),
         'sodium': dict(dye=paint((.36, 1.46, 1.54), (.5, .84, .9), 128), cloth=(.7, .92, .98), strip=True, mark=(.2, 1.1, 1.25)),
-        'moss': dict(dye=paint((.66, .99, .95), (.78, .88, .86), 125), cloth=(.78, .86, .86), strip=False, mark=(.4, .95, .7)),
+        'moss': dict(dye=paint((.66, .99, .95), (.78, .88, .86), 125), cloth=(.78, .86, .86), strip=False, mark=(.4, .95, .7), pads=paint((1.2, 1.36, 1.42), (.82, .9, .94), 125)),
         'free': dict(kit=A.kit(ours=True), mark=(1.3, 1.1, .4)), 'anvil': dict(kit=A.kit(), mark=(.3, .28, 1.25))}
+def armour(club):
+    """The last coat of a club. Its shoulder plates may have a paint of their own: from above they are most of a man, and Oakhaven's green was taken for Tarragona's."""
+    c = CLUB[club]; cloth = np.array(c['cloth'], np.float32); kit = A.kit(strip=c['strip'], dye=c['dye'], cloth=cloth)
+    if 'pads' not in c: return kit
+    other = A.kit(strip=c['strip'], dye=c['pads'], cloth=cloth)
+    def lay(atlas, cell):
+        pads = atlas.copy(); kit(atlas, cell); other(pads, cell)
+        for x, y, w, h in (cell[k] for k in ('pad', 'padL') if k in cell): atlas[y:y + h, x:x + w] = pads[y:y + h, x:x + w]
+    return lay
 NUMBER = 'zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty twentyone twentytwo twentythree twentyfour twentyfive twentysix twentyseven twentyeight twentynine thirty thirtyone thirtytwo thirtythree thirtyfour thirtyfive thirtysix thirtyseven'.split()
 # Some are darker than the painting they borrow: three men without a club, by number, and a few of the boys, by file.
 SKIN = {'sodium_three': (.74, .78, .84), 'sodium_four': (.84, .87, .91), 'sodium_six': (.78, .82, .87), 'sodium_eight': (.5, .55, .61), 'sodium_eleven': (.72, .76, .82), 'sodium_twelve': (.6, .65, .7), 'coral_two': (.55, .6, .66), 'coral_seven': (.5, .55, .61), 'coral_three': (.84, .87, .91), 'mint_two': (.72, .76, .82), 'mint_six': (.72, .76, .82), 'mint_nine': (.74, .78, .84), 'mint_one': (.84, .87, .91), 'mint_eleven': (.84, .87, .91), 'mint_twelve': (.84, .87, .91), 'free_twentynine': (.55, .6, .66), 'free_thirtytwo': (.44, .48, .54), 'iron_thirtyone': (.46, .5, .56), 'night_twentysix': (.44, .48, .54), 'night_thirty': (.55, .6, .66), 'night_thirtyfour': (.46, .5, .56), 'forge_thirtyfive': (.6, .65, .7), 14: (.42, .46, .52), 16: (.55, .6, .66), 19: (.46, .5, .56)}
@@ -48,14 +57,14 @@ def dress(name, folder, body):
             if not (tone and body in ('nine', 'anvil_nine')): KEEPS[body](IM, n)
         more['RETOUCH'] = renumber
     if 'kit' in club: return dict(KIT=club['kit'], SIZE=(2048, 1024), **more)
-    return dict(**more, KIT=A.kit(strip=club['strip'], dye=club['dye'], cloth=np.array(club['cloth'], np.float32)), SIZE=(2048, 1024))
+    return dict(**more, KIT=armour(name.split('_')[0]), SIZE=(2048, 1024))
 CLAMP = [(778,290),(784,283),(876,283),(882,290),(882,338),(858,338),(856,317),(803,317),(800,338),(778,338)]
 def star(IM, folder):
     """The two stars were painted without a cage: the goalkeeper's clamps, which hold it to the helmet, come from his picture."""
     own, im = R.picture(folder, '1-front.jpg'), IM['front']; k = im.shape[1] / 1659; a = np.zeros(im.shape[:2], np.float32); cv2.fillPoly(a, [(np.array(CLAMP) * k).astype(np.int32)], 1, cv2.LINE_AA); R.lay(im, own, a, 0, 0)
 def coat(club):
     """The club's paint, everywhere but on the face: a steel tooth and grey eyes are as blue as the armour was."""
-    c = CLUB[club]; kit = A.kit(strip=c['strip'], dye=c['dye'], cloth=np.array(c['cloth'], np.float32))
+    kit = armour(club)
     def lay(atlas, cell): x, y, w, h = cell['face']; face = atlas[y:y + h, x:x + w].copy(); kit(atlas, cell); atlas[y:y + h, x:x + w] = face
     return lay
 # Where the skin of the upper arm is painted, on the picture of each body and on those of the bank: the women of the bank have thinner arms than the body they stand on.

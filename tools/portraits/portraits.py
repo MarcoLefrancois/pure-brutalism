@@ -16,6 +16,8 @@ CLUB = {
     'moss': ((.66, .99, .95), (.78, .88, .86), 125, (.78, .86, .86), (44, 78, 68)),
     'frost': ((2.7, 2.62, 2.5), (1.1, 1.1, 1.08), 120, (.95, .62, .42), (98, 90, 78)), 'forge': ((.34, 1.16, .92), (.4, .56, .5), 145, (.6, .74, .8), (24, 74, 54)),
 }
+# Shoulder plates painted apart from the rest, as in guests.py: dye, highlight, where it starts.
+PADS = {'moss': ((1.2, 1.36, 1.42), (.82, .9, .94), 125)}
 # name, painting, club, centre of the face (fractions of the painting), width of the frame, how far down the frame the face sits
 # Mercer stands in front of an arena: the buckles and the glove that are his, and the fence seen between his arm and his side.
 HIS = [[(.66, .322), (.7, .328), (.7, .385), (.66, .378)], [(.468, .488), (.547, .491), (.596, .47), (.6, .5), (.605, .53), (.46, .53)],
@@ -61,15 +63,18 @@ def ripe(im):
     """A painting whose blue is duller than the others' gets theirs, or half of it would be taken for steel."""
     f = im.astype(np.float32); b, r = f[..., 0], f[..., 2]; t = cv2.GaussianBlur(np.clip(((b - r) / np.maximum(b, 1) - .14) / .08, 0, 1) * np.clip((b - 40) / 30, 0, 1), (0, 0), .8); f[..., 2] = r * (1 - .5 * t); return f.astype(np.uint8)
 DULL = {'takahashi'}
-def dress(im, club, fx, fy):
-    """The blue of the armour becomes the club's. The light of the painting stays, so every scratch does. Eyes keep their colour."""
+def dress(im, club, fx, fy, pads=None):
+    """The blue of the armour becomes the club's. The light of the painting stays, so every scratch does. Eyes keep their colour.
+    `pads`: where the shoulder plates are, for a club that paints them apart. On a painting, whose helmet is steel, that is all the blue above the ribs."""
     dye, pale, start, cloth, _ = CLUB[club]
     if dye is None: return im.astype(np.float32)
     f = im.astype(np.float32); H, W = im.shape[:2]; b, r, l = f[..., 0], f[..., 2], light(f); low = 3 if club == 'frost' else 9
     a = np.clip((b - r - low) / 16, 0, 1); blue = np.clip(((b - r) / np.maximum(b, 1) - (.12 if club == 'frost' else .3)) / .16, 0, 1)[..., None]
     if club == 'frost': blue = np.maximum(blue, np.clip((l - 85) / 30, 0, 1)[..., None])  # On white paint a half-blue scratch shows.
     yy, xx = np.mgrid[0:H, 0:W]; a[np.hypot((xx - fx * W) / (.055 * W), (yy - fy * H) / (.04 * H)) < 1] = 0; a = cv2.GaussianBlur(a, (0, 0), .8)[..., None]
-    dye, pale = np.array(dye, np.float32), np.array(pale, np.float32); shine = np.clip((l - start) / 110, 0, 1)[..., None]; coat = l[..., None] * dye * (1 - shine) + (l[..., None] * dye * .55 + l[..., None] * pale) * shine
+    def paint(dye, pale, start): dye, pale = np.array(dye, np.float32), np.array(pale, np.float32); shine = np.clip((l - start) / 110, 0, 1)[..., None]; return l[..., None] * dye * (1 - shine) + (l[..., None] * dye * .55 + l[..., None] * pale) * shine
+    coat = paint(dye, pale, start)
+    if club in PADS: on = (yy < fy * H + .27 * W if pads is None else pads)[..., None]; coat = np.where(on, paint(*PADS[club]), coat)
     return f * (1 - a) + (coat * blue + l[..., None] * np.array(cloth, np.float32) * (1 - blue)) * a
 def portrait(folder, name, file, club, fx, fy, wide, down):
     if file: im = cv2.imdecode(np.fromfile(os.path.join(folder, file), np.uint8), 1); alpha = cut(im, fx, fy, name); f = dress(ripe(im) if name in DULL else im, club, fx, fy)
