@@ -44,7 +44,7 @@ export const closed = (role: Look['role']): boolean => role === 'Goalkeeper';
 
 const RUST = 0x6b4128, HOLE = 0x050506;
 /** The star of the Maniacs, as Marco painted him: he was broken once, and strapped back together. */
-const MENDED = 'Ravok';
+export const MENDED = 'Ravok';
 /** Turns the flat side (+z) of a part to `n`, then rolls it by `spin` about it. */
 const facing = (n: THREE.Vector3, spin = 0): V3 => { const e = new THREE.Euler().setFromQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), n).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), spin))); return [e.x, e.y, e.z]; };
 

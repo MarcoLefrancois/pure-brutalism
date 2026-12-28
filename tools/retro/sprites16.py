@@ -29,6 +29,16 @@ def small(px, n):
 def sixteen(px, tones):
     d = ((px[..., None, :3].astype(int) - tones[None, None].astype(int)) ** 2 * (3, 4, 2)).sum(-1); out = px.copy(); out[..., :3] = tones[d.argmin(-1)]; return out
 
+def honest(dots, px, tones, n=6):
+    """Steel beside orange paint averages to the colour of skin: a dot only keeps a skin tone (5 to 8) when there is some under it, else it takes the tone it covers most."""
+    near = lambda c: ((c[..., None, :].astype(int) - tones.astype(int)) ** 2 * (3, 4, 2)).sum(-1).argmin(-1)
+    warm = np.isin(near(dots[..., :3]), (5, 6, 7, 8)) & (dots[..., 3] > 0); ys, xs = np.where(warm)
+    if not len(ys): return dots
+    h, w = dots.shape[:2]; under = px[:h * n, :w * n].reshape(h, n, w, n, 4).transpose(0, 2, 1, 3, 4)[ys, xs].reshape(len(ys), n * n, 4)
+    votes = np.stack([((near(under[..., :3]) == t) & (under[..., 3] > 127)).sum(1) for t in range(16)], 1); false = votes[:, 5:9].sum(1) < 0.2 * votes.sum(1)
+    # The black lines do not win a dot that was a mix of two paints.
+    votes[:, [0, 5, 6, 7, 8]] = 0; false &= votes.sum(1) > 0; out = dots.copy(); out[ys[false], xs[false], :3] = tones[votes[false].argmax(1)]; return out
+
 def save(sheet, path, colours):
     solid = sheet[..., 3] > 0; flat = sheet[..., :3].copy(); flat[~solid] = LINE
     few = Image.fromarray(flat).quantize(colours, dither=Image.Dither.NONE); pal = few.getpalette()[:colours * 3]; idx = np.asarray(few).copy(); idx[~solid] = 255
@@ -88,7 +98,7 @@ class Take(BaseHTTPRequestHandler):
         man, pose, *rest = name.split('~')
         if pose == 'suit': suit(man, *json.loads(body)); return
         if pose == 'end': pack(man); return
-        px = np.asarray(Image.open(io.BytesIO(body)).convert('RGBA')).astype(float); half = sixteen(small(px, 6), SIXTEEN[man.split('-')[0]]) if pose in GRID else None; px = small(px, 3)
+        px = np.asarray(Image.open(io.BytesIO(body)).convert('RGBA')).astype(float); tones = SIXTEEN.get(man.split('-')[0]); half = honest(sixteen(small(px, 6), tones), px, tones) if pose in GRID else None; px = small(px, 3)
         for i in range(int(rest[0])):
             fine.setdefault(man, {})[pose, i] = px[:, i * CELL:(i + 1) * CELL]
             if half is not None: plain.setdefault(man, {})[pose, i] = half[:, i * 60:(i + 1) * 60]
