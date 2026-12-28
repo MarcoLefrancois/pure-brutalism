@@ -16,7 +16,7 @@ import { about } from '../core/women';
 export const NO: Record<Refusal, string> = { money: 'Not enough credits', done: '', needless: 'Not hurt', keeper: 'The keeper stays', gone: 'Not available', hero: 'The star stays', quota: 'Too few local men', over: 'His career is over', late: 'No time before this match', watched: 'The league took his', first: 'First implant first', season: 'Next season', green: 'Not enough experience' };
 
 /** He cannot play the next match, whatever I do with the nine. */
-export const stuck = (s: Season, c: Club, n: number): boolean => ['grave', 'banned', 'over'].includes(states(s, c)[n]);
+export const stuck = (s: Season, c: Club, n: number): boolean => ['grave', 'banned', 'kept', 'over'].includes(states(s, c)[n]);
 
 /** A man on the other side, and what trading places with him would do. */
 export interface Change { man: Member; energy: number; /** The nine after it. */ next: number[]; /** Points of Team Chemistry. */ chem: number; /** Why it cannot be done. */ no?: string; best: boolean }

@@ -1,5 +1,6 @@
 import { TROPHIES, type Legend } from '../core/awards';
 import { fairGoal } from '../core/goals';
+import { fairEnd } from '../core/sagas';
 import { ALL, FOUNDED, honour, over, revive, type Honour, type Season } from '../core/season';
 
 /** The season has its own shelf, and those this version cannot read have another one next to it. */
@@ -23,7 +24,7 @@ export class Shelf {
   private sound(l: unknown): Honour[] {
     const int = (v: unknown, a: number, z: number) => Number.isInteger(v) && (v as number) >= a && (v as number) <= z, club = (v: unknown) => int(v, 0, ALL.length - 1);
     const legend = (g: Legend) => !!g && typeof g.name === 'string' && typeof g.role === 'string' && club(g.club) && int(g.year, FOUNDED, FOUNDED + 9999) && [g.matches, g.goals, g.blows].every((v) => int(v, 0, 99999)) && Array.isArray(g.medals) && g.medals.every((m) => !!m && int(m.trophy, 0, TROPHIES.length - 1) && int(m.year, FOUNDED, FOUNDED + 9999));
-    return Array.isArray(l) ? (l as Honour[]).filter((h) => h && int(h.seed, -(2 ** 31), 2 ** 31) && int(h.year, FOUNDED, FOUNDED + 9999) && club(h.club) && club(h.champion) && int(h.place, 1, ALL.length) && (h.scorer === undefined || (typeof h.scorer.name === 'string' && club(h.scorer.club) && int(h.scorer.goals, 1, 9999))) && (h.sphere === undefined || (!!h.sphere && typeof h.sphere.name === 'string' && club(h.sphere.club))) && (h.hall === undefined || (Array.isArray(h.hall) && h.hall.every(legend))) && (h.aim === undefined || (fairGoal(h.aim) && typeof h.aim.met === 'boolean'))) : [];
+    return Array.isArray(l) ? (l as Honour[]).filter((h) => h && int(h.seed, -(2 ** 31), 2 ** 31) && int(h.year, FOUNDED, FOUNDED + 9999) && club(h.club) && club(h.champion) && int(h.place, 1, ALL.length) && (h.scorer === undefined || (typeof h.scorer.name === 'string' && club(h.scorer.club) && int(h.scorer.goals, 1, 9999))) && (h.sphere === undefined || (!!h.sphere && typeof h.sphere.name === 'string' && club(h.sphere.club))) && (h.hall === undefined || (Array.isArray(h.hall) && h.hall.every(legend))) && (h.aim === undefined || (fairGoal(h.aim) && typeof h.aim.met === 'boolean')) && (h.saga === undefined || fairEnd(h.saga))) : [];
   }
   /** Seasons this career has won, for one written before they were kept: the honours that follow its first season, year after year, with the same club. */
   cups(s: Season): number[] {

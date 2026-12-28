@@ -70,7 +70,7 @@ function trading(q: Room, l: Change[]): HTMLElement[] {
 /** What is wrong with him, or special about him: a line each, and none for a man like any other. */
 function notes(q: Room, p: Member): HTMLElement[] {
   const { s, me } = q, n = p.number, m = s.men[me][n], st = states(s, me)[n], l: HTMLElement[] = [], add = (t: string, cls: string) => l.push(el('p', about(p.name, t), cls));
-  if (st === 'over') add('His career is over', 'loss'); else if (st === 'banned') add('Suspended for the next match', 'loss'); else if (st === 'grave') add(`Out for ${many(m.miss, 'match', 'matches')}`, 'loss'); else if (numb(s, me, p.name)) add('On Stims. He feels nothing', 'due'); else if (st === 'forced') add('Hurt, and nobody can replace him', 'loss'); else if (st === 'light') add('Hurt. He can still play', 'loss');
+  if (st === 'over') add('His career is over', 'loss'); else if (st === 'banned') add('Suspended for the next match', 'loss'); else if (st === 'kept') add('Out of the lights, as you promised', 'due'); else if (st === 'grave') add(`Out for ${many(m.miss, 'match', 'matches')}`, 'loss'); else if (numb(s, me, p.name)) add('On Stims. He feels nothing', 'due'); else if (st === 'forced') add('Hurt, and nobody can replace him', 'loss'); else if (st === 'light') add('Hurt. He can still play', 'loss');
   if (!q.single && leaving(s, p) && !endOf(s, p.name)) add('His last season', 'due'); if (p.papers) add('False papers: he counts as a local man', 'due');
   for (const v of scarsOf(s, p.name)) { const d = el('p', `Bad ${v.place}: ${toll(v)}`, 'loss'); d.title = `${v.by}, ${PLAYABLE[v.foe].short}, ${2075 + v.year}`; l.push(d); } return l;
 }

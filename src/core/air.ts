@@ -3,6 +3,7 @@ import { LINE, START, TONES, blood, clamp, moodOf, type Gauges, type Tone } from
 import type { Mood } from './match';
 import { returns } from './scars';
 import { swing } from './tales';
+import { stir } from './sagas';
 import { SAD, sad } from './goals';
 import { LAW, PRINTED, heel } from './underworld';
 
@@ -25,9 +26,9 @@ export function hypeOf(s: Season, c: Club, day = s.day): number {
   let v: number = sad(s, c) ? SAD.hype : START.hype;
   for (const r of s.results) if (r.day < day && r.clubs.includes(c)) {
     const at = r.clubs[0] === c ? 0 : 1, d = r.score[at] - r.score[1 - at], hot = clamp(heatOf(s, r.clubs[0], r.clubs[1], r.day) + (r.said ? TONES[r.said.tone].now[1] : 0)) > LINE, blows = hot ? r.hurt.filter((h) => h.team !== at).length : 0;
-    v = clamp(v + swing(s, c, r.day)); v = clamp(START.hype + (v - START.hype) * HYPE.keep + (d > 0 ? HYPE.win : d < 0 ? HYPE.loss : 0) + HYPE.goal * Math.min(HYPE.goals, r.goals[at]) + HYPE.move * Math.min(HYPE.moves, r.moves?.[at] ?? 0) + HYPE.blow * Math.min(HYPE.blows, blows) + HYPE.back * returns(s, c, r).length + words(r, 0, at));
+    v = clamp(v + swing(s, c, r.day) + stir(s, c, r.day)); v = clamp(START.hype + (v - START.hype) * HYPE.keep + (d > 0 ? HYPE.win : d < 0 ? HYPE.loss : 0) + HYPE.goal * Math.min(HYPE.goals, r.goals[at]) + HYPE.move * Math.min(HYPE.moves, r.moves?.[at] ?? 0) + HYPE.blow * Math.min(HYPE.blows, blows) + HYPE.back * returns(s, c, r).length + words(r, 0, at));
   }
-  return Math.round(clamp(v + swing(s, c, day)));
+  return Math.round(clamp(v + swing(s, c, day) + stir(s, c, day)));
 }
 /** The air of one match: the hype of whoever opens the doors, and the heat between the two. My words to the press count at once. */
 export function airOf(s: Season, clubs: [Club, Club], day = s.day, tone?: Tone): Gauges & { home: Club } {

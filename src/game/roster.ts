@@ -22,7 +22,7 @@ export const ROWS = ['DEFENSE', 'MIDFIELD', 'ATTACK'] as const;
 export function swapped(nine: number[], a: number, b: number): number[] { const [off, on] = nine.includes(a) ? [a, b] : [b, a]; return nine.map((q) => (q === off ? on : q)); }
 /** Who trades places with him best: same trade first, then the freshest to come in, or the most tired to go out. Nobody when no change is allowed. */
 export function standIn(s: Season, c: Club, nine: number[], n: number): number | undefined {
-  const all = crew(s, c), st = states(s, c), role = all.find((p) => p.number === n)?.role, starts = nine.includes(n); if (st[n] === 'grave' || st[n] === 'banned' || st[n] === 'over') return undefined;
+  const all = crew(s, c), st = states(s, c), role = all.find((p) => p.number === n)?.role, starts = nine.includes(n); if (st[n] === 'grave' || st[n] === 'banned' || st[n] === 'kept' || st[n] === 'over') return undefined;
   return all.filter((p) => nine.includes(p.number) !== starts && allowed(s, c, swapped(nine, n, p.number))).sort((p, q) => Number(q.role === role) - Number(p.role === role) || (s.men[c][q.number].energy - s.men[c][p.number].energy) * (starts ? 1 : -1))[0]?.number;
 }
 export const fuel = (energy: number): 'low' | 'tired' | 'fresh' => (energy < 40 ? 'low' : energy < 70 ? 'tired' : 'fresh');

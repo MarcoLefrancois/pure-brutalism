@@ -6,6 +6,7 @@ import { boyOf, isBoy, leaving } from './relief';
 import { gearOf, heirs } from './gear';
 import { endOf } from './scars';
 import { sold } from './underworld';
+import { pending } from './sagas';
 
 /** What happens to a man of mine becomes a question with two answers, and each of them costs something. Rules only: no screen, no sound, no clock. */
 
@@ -105,10 +106,10 @@ function settle(s: Season, d: number): void {
     if (t.plot === 'stand' && t.said === 'yes' && t.year === now(s) - 1 && over(s)) end(t, champion(s) === me && here(t.name));
   }
 }
-/** Called once a day is over: what was going on comes to its end, and something new may begin. A question nobody answered is forgotten. */
+/** Called once a day is over: what was going on comes to its end, and something new may begin. On the morning the big story turns, nothing else does. A question nobody answered is forgotten. */
 export function tell(s: Season): void {
   if (s.tales) s.tales = s.tales.filter((t) => t.said); settle(s, s.day - 1);
-  const asked = (s.tales ?? []).filter((q) => q.year === now(s)), fresh = (t?: Tale) => (t && !asked.some((q) => q.plot === t.plot) ? t : undefined), t = asked.length >= (over(s) || !stand(s) ? MOST : MOST - 1) ? undefined : over(s) ? stand(s) : mine(s) ? fresh(back(s)) ?? fresh(crown(s)) ?? fresh(heir(s)) : undefined; if (t) s.tales = [...(s.tales ?? []), t]; if (!s.tales?.length) delete s.tales;
+  const asked = (s.tales ?? []).filter((q) => q.year === now(s)), fresh = (t?: Tale) => (t && !asked.some((q) => q.plot === t.plot) ? t : undefined), t = pending(s) || asked.length >= (over(s) || !stand(s) ? MOST : MOST - 1) ? undefined : over(s) ? stand(s) : mine(s) ? fresh(back(s)) ?? fresh(crown(s)) ?? fresh(heir(s)) : undefined; if (t) s.tales = [...(s.tales ?? []), t]; if (!s.tales?.length) delete s.tales;
 }
 /** My word, for good. */
 export function answer(s: Season, word: 'yes' | 'no'): void {

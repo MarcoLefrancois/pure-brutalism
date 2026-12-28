@@ -5,6 +5,7 @@ import { arrivalOf, isBoy, sound } from './relief';
 import { roll } from './story';
 import { SHIELD, awards } from './awards';
 import { STAND, given, staying } from './tales';
+import { raisedBy } from './sagas';
 import { endOf, marked, scarsOf } from './scars';
 import { PROTO, tuned } from './underworld';
 
@@ -50,8 +51,8 @@ export const greenAge = (name: string): number => 18 + (Math.abs(mark(name)) % 3
 export const retired = (s: Pick<Season, 'year' | 'relief' | 'scars'>, p: Member): boolean => (ageOf(s, p.name) ?? 0) > LAST[p.role] || (endOf(s, p.name)?.year ?? Infinity) < (s.year ?? 0);
 /** The man as he is today, his scars included. Before any of that, exactly as he was written. */
 /** The points placed in him count like the years do. */
-export function aged(s: Pick<Season, 'year' | 'drift' | 'grown' | 'scars' | 'tales'>, p: Member): Member {
-  const d = s.drift?.[p.name ?? ''] ?? {}, more = [...Object.entries(given(s, p)), ...Object.entries(s.grown?.[p.name ?? ''] ?? {})], scars = scarsOf(s, p.name).length; if (!scars && !more.length && !s.drift?.[p.name ?? '']) return p; const attr = marked(s, p.attr, p.name);
+export function aged(s: Pick<Season, 'year' | 'drift' | 'grown' | 'scars' | 'tales' | 'sagas'>, p: Member): Member {
+  const d = s.drift?.[p.name ?? ''] ?? {}, more = [...Object.entries(given(s, p)), ...Object.entries(raisedBy(s, p)), ...Object.entries(s.grown?.[p.name ?? ''] ?? {})], scars = scarsOf(s, p.name).length; if (!scars && !more.length && !s.drift?.[p.name ?? '']) return p; const attr = marked(s, p.attr, p.name);
   for (const [k, v] of [...Object.entries(d), ...more] as [keyof Attributes, number][]) attr[k] += v;
   for (const k of Object.keys(attr) as (keyof Attributes)[]) if (attr[k] !== p.attr[k]) attr[k] = Math.max(BOUNDS[0], Math.min(BOUNDS[1], Math.round(attr[k]))); return { ...p, attr };
 }
