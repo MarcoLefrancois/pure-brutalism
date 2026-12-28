@@ -6,6 +6,10 @@ What a player can notice, the newest version first. The game reads this file: WH
 - Five lines at most per version, 110 characters at most per line, so that a version fits on a phone.
 - Versions up to 0.4.5 were numbered afterwards, on 2026-12-23: several publications of the same hours share one.
 
+## 0.6.91 · 2026-12-28 · The Roar of the Anvil
+- The star of the Anvil has a new portrait on the title screen: Morozov, number 8, in his horned helmet.
+- On a phone held upright, BACK is first again on the page of the final, when two other clubs play it.
+
 ## 0.6.90 · 2026-12-28 · The Whole Manual
 - HOW TO PLAY now has four parts: MATCH, KICK OFF, CAREER and TRAINING.
 - CAREER explains the table, tired and hurt men, credits, MARKET, GAME PLAN, the terminal and the winter.
