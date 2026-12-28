@@ -17,7 +17,6 @@ One rule for the whole game, decided on 2026-12-27. `tools/ui/rule.cjs` replays 
 | :--- | :--- | :--- |
 | QUIT?, RESTART? | KEEP PLAYING, in the place of BACK | the match goes on |
 | WHO IS YELLOW?, match over | MAIN MENU, in the place of BACK | the title, without an answer |
-| Player card | CLOSE, on the right | closes the card |
 | SCOUT DETAILS, MESSAGES | CLOSE, and BACK | closes the panel |
 
 ## Where there is no BACK

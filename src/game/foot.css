@@ -1,8 +1,8 @@
 /* The foot of every screen outside the season, which has its own: a sill of steel, and BACK first on the left, always in sight. */
 :root { --foot-tap: clamp(44px, 6.4vh, 64px); --foot-pad: clamp(8px, 1.5vh, 16px); --foot-h: calc(var(--foot-tap) + 2 * var(--foot-pad) + 2px + env(safe-area-inset-bottom, 0px)); --foot-edge: max(clamp(12px, 3.6vw, 72px), calc((100vw - 1800px) / 2)); }
-.foot:not(#change *, #card *) { box-sizing: border-box; display: flex; align-items: center; gap: 10px; padding: var(--foot-pad) calc(var(--foot-edge) + env(safe-area-inset-right, 0px)) calc(var(--foot-pad) + env(safe-area-inset-bottom, 0px)) calc(var(--foot-edge) + env(safe-area-inset-left, 0px)); background: var(--brushed), linear-gradient(#20252b, #171b20); border-top: 2px solid var(--steel-highlight); box-shadow: 0 -2px 0 #07080a; }
-.foot[hidden]:not(#change *, #card *) { display: none; }
-:is(#title, #lineup, #halt, #log) .foot button { flex: 0 0 auto; width: auto; min-height: var(--foot-tap); margin: 0; padding: 4px clamp(12px, 1.8vw, 24px); font: 400 clamp(18px, min(2.8vh, 2.1vw), 32px)/1.1 var(--heavy); text-align: center; white-space: nowrap; color: var(--text-main); transition: none; }
+.foot:not(#change *) { box-sizing: border-box; display: flex; align-items: center; gap: 10px; padding: var(--foot-pad) calc(var(--foot-edge) + env(safe-area-inset-right, 0px)) calc(var(--foot-pad) + env(safe-area-inset-bottom, 0px)) calc(var(--foot-edge) + env(safe-area-inset-left, 0px)); background: var(--brushed), linear-gradient(#20252b, #171b20); border-top: 2px solid var(--steel-highlight); box-shadow: 0 -2px 0 #07080a; }
+.foot[hidden]:not(#change *) { display: none; }
+:is(#title, #lineup, #halt, #log, #card) .foot button { flex: 0 0 auto; width: auto; min-height: var(--foot-tap); margin: 0; padding: 4px clamp(12px, 1.8vw, 24px); font: 400 clamp(18px, min(2.8vh, 2.1vw), 32px)/1.1 var(--heavy); text-align: center; white-space: nowrap; color: var(--text-main); transition: none; }
 
 /* A whole screen stops where its foot begins. */
 :is(#lineup, #halt, #log) > .foot { position: fixed; z-index: 1; left: 0; right: 0; bottom: 0; height: var(--foot-h); }
@@ -14,14 +14,12 @@
 @media (max-aspect-ratio: 6/5) { #title .menu section { --side: 5vw; } }
 
 /* The sign of a step back. With a gamepad in hand, the button that does it. */
-:is(#title, #lineup, #halt, #log, #tale, #ask) button.back { position: relative; padding-left: 2em; }
-:is(#title, #lineup, #halt, #log, #tale, #ask) button.back::before { content: ''; position: absolute; left: .6em; top: 50%; translate: 0 -50%; scale: -1 1; width: .9em; height: .9em; background: currentColor; opacity: .75; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='5'%3E%3Cpath d='m7 2 10 10L7 22'/%3E%3C/svg%3E") center / contain no-repeat; }
-body[data-back] :is(#title, #lineup, #halt, #log, #tale, #season, #ask) button.back::before, body[data-back] #card #card-close::before { content: var(--back); display: inline-grid; place-items: center; left: .4em; width: 1.3em; height: 1.3em; scale: none; mask: none; opacity: 1; border-radius: 50%; font: 700 .8em/1 var(--plain); color: #fff; background: #b3262b; }
-body[data-back] #card #card-close::before { margin-right: .5em; }
-@media (max-width: 700px) and (max-aspect-ratio: 1/1) { body[data-back] #card #card-close { position: relative; } body[data-back] #card #card-close::before { position: absolute; top: 4px; left: 4px; margin: 0; font-size: 14px; } }
+:is(#title, #lineup, #halt, #log, #tale, #ask, #card) button.back { position: relative; padding-left: 2em; }
+:is(#title, #lineup, #halt, #log, #tale, #ask, #card) button.back::before { content: ''; position: absolute; left: .6em; top: 50%; translate: 0 -50%; scale: -1 1; width: .9em; height: .9em; background: currentColor; opacity: .75; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='5'%3E%3Cpath d='m7 2 10 10L7 22'/%3E%3C/svg%3E") center / contain no-repeat; }
+body[data-back] :is(#title, #lineup, #halt, #log, #tale, #season, #ask, #card) button.back::before { content: var(--back); display: inline-grid; place-items: center; left: .4em; width: 1.3em; height: 1.3em; scale: none; mask: none; opacity: 1; border-radius: 50%; font: 700 .8em/1 var(--plain); color: #fff; background: #b3262b; }
 
 /* Upright, the thumb keeps its 44 pixels and the screen gets the rest: KICK OFF stays in sight. */
-@media (max-aspect-ratio: 1/1) and (max-width: 700px) { :root { --foot-tap: 44px; --foot-pad: 7px; } #lineup .frame img { height: clamp(110px, 19.5vh, 420px); } :is(#title, #lineup, #halt, #log) .foot button { font-size: 20px; } }
+@media (max-aspect-ratio: 1/1) and (max-width: 700px) { :root { --foot-tap: 44px; --foot-pad: 7px; } #lineup .frame img { height: clamp(110px, 19.5vh, 420px); } :is(#title, #lineup, #halt, #log, #card) .foot button { font-size: 20px; } }
 @media (max-height: 480px) and (min-aspect-ratio: 1/1) {
   :root { --foot-tap: 40px; --foot-pad: 4px; }
   #title .menu section { --side: 16px; } #title .menu .foot { margin-top: 6px; }
