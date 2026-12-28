@@ -1,7 +1,8 @@
 """Receives the pictures of /bake16.html and makes the sheets of both flat games: public/retro16 (24 dots to the metre, 64 colours a man,
 each pose cut to its outline) and public/retro (12 dots, sixteen colours for everybody, a plain grid). Also paints the concrete floor of both.
-Run from the root: python tools/retro/sprites16.py, then open /bake16.html?to=http://127.0.0.1:5290 on the dev server (needs Pillow and numpy)."""
-import io, json, os
+Run from the root: python tools/retro/sprites16.py, then open /bake16.html?to=http://127.0.0.1:5290 on the dev server (needs Pillow and numpy).
+With `plain`, and `&plain` in that address: the 8-bit sheets alone, four times fewer pictures; those of 16 bits stay as they are."""
+import io, json, os, sys
 from http.server import BaseHTTPRequestHandler, HTTPServer
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
@@ -10,7 +11,7 @@ FINE, PLAIN, SHRINK, CELL, WIDE = 'public/retro16', 'public/retro', 3, 120, 1024
 for d in (FINE, PLAIN): os.makedirs(d, exist_ok=True)
 fine, plain, book = {}, {}, {}
 if os.path.exists(f'{FINE}/sheets.json'): book = json.load(open(f'{FINE}/sheets.json'))
-LINE = (11, 11, 14)
+LINE, ALONE = (11, 11, 14), 'plain' in sys.argv
 STEADY = [LINE, (44, 42, 46), (86, 92, 100), (138, 146, 154), (196, 204, 210), (92, 62, 44), (196, 172, 132), (186, 126, 90), (120, 80, 58), (61, 54, 51)]
 SIXTEEN = {}
 def suit(club, main, eyes, ink):
@@ -36,8 +37,9 @@ def honest(dots, px, tones, n=6):
     if not len(ys): return dots
     h, w = dots.shape[:2]; under = px[:h * n, :w * n].reshape(h, n, w, n, 4).transpose(0, 2, 1, 3, 4)[ys, xs].reshape(len(ys), n * n, 4)
     votes = np.stack([((near(under[..., :3]) == t) & (under[..., 3] > 127)).sum(1) for t in range(16)], 1); false = votes[:, 5:9].sum(1) < 0.2 * votes.sum(1)
-    # The black lines do not win a dot that was a mix of two paints.
-    votes[:, [0, 5, 6, 7, 8]] = 0; false &= votes.sum(1) > 0; out = dots.copy(); out[ys[false], xs[false], :3] = tones[votes[false].argmax(1)]; return out
+    # A stroke of a number is thinner than a dot: a third of one is enough for it, and a fifth, for a light number, leaves pale steel at its edge. The black lines do not win a dot that was a mix of two paints.
+    ink, edge = votes[:, 15] * 3 >= votes.sum(1), (votes[:, 15] * 5 >= votes.sum(1)) & (int(tones[15].sum()) > 450)
+    votes[:, [0, 5, 6, 7, 8]] = 0; false &= votes.sum(1) > 0; out = dots.copy(); out[ys[false], xs[false], :3] = tones[np.where(ink, 15, np.where(edge, 4, votes.argmax(1)))[false]]; return out
 
 def save(sheet, path, colours):
     solid = sheet[..., 3] > 0; flat = sheet[..., :3].copy(); flat[~solid] = LINE
@@ -45,6 +47,15 @@ def save(sheet, path, colours):
     im = Image.fromarray(idx, 'P'); im.putpalette(pal + [0] * (768 - len(pal))); im.save(path, transparency=255, optimize=True)
 
 def pack(man):
+    if not ALONE: cut(man)
+    if man != 'things':
+        cells, grid = plain.pop(man), np.zeros((16 * 60, 16 * 60, 4), 'uint8')
+        for i, pose in enumerate(GRID):
+            for way in range(16): grid[way * 60:way * 60 + 60, i * 60:i * 60 + 60] = cells.get((pose, way), cells.get((pose, way // 2)) if (pose, 8) not in cells else None)
+        save(grid, f'{PLAIN}/{man}.png', 16)
+    print(man, flush=True)
+
+def cut(man):
     parts = []
     for (pose, way), px in fine.pop(man).items():
         ys, xs = np.where(px[..., 3]); y0, y1, x0, x1 = ys.min(), ys.max() + 1, xs.min(), xs.max() + 1
@@ -58,12 +69,6 @@ def pack(man):
     for x, y, px in spots: sheet[y:y + px.shape[0], x:x + px.shape[1]] = px
     save(sheet, f'{FINE}/{man}.png', 64); book[man] = {pose: [w[k] for k in sorted(w)] for pose, w in where.items()}
     json.dump(book, open(f'{FINE}/sheets.json', 'w'), separators=(',', ':'))
-    if man != 'things':
-        cells, grid = plain.pop(man), np.zeros((16 * 60, 16 * 60, 4), 'uint8')
-        for i, pose in enumerate(GRID):
-            for way in range(16): grid[way * 60:way * 60 + 60, i * 60:i * 60 + 60] = cells.get((pose, way), cells.get((pose, way // 2)) if (pose, 8) not in cells else None)
-        save(grid, f'{PLAIN}/{man}.png', 16)
-    print(man, sheet.shape, flush=True)
 
 def floor():
     """Poured concrete in slabs, stained and cracked, and apart, in white, the lines of light: the game gives them the colours of the two clubs."""
@@ -98,16 +103,15 @@ class Take(BaseHTTPRequestHandler):
         man, pose, *rest = name.split('~')
         if pose == 'suit': suit(man, *json.loads(body)); return
         if pose == 'end': pack(man); return
-        px = np.asarray(Image.open(io.BytesIO(body)).convert('RGBA')).astype(float); tones = SIXTEEN.get(man.split('-')[0]); half = honest(sixteen(small(px, 6), tones), px, tones) if pose in GRID else None; px = small(px, 3)
+        px = np.asarray(Image.open(io.BytesIO(body)).convert('RGBA')).astype(float); tones = SIXTEEN.get(man.split('-')[0]); half = honest(sixteen(small(px, 6), tones), px, tones) if pose in GRID else None; px = None if ALONE else small(px, 3)
         for i in range(int(rest[0])):
-            fine.setdefault(man, {})[pose, i] = px[:, i * CELL:(i + 1) * CELL]
+            if px is not None: fine.setdefault(man, {})[pose, i] = px[:, i * CELL:(i + 1) * CELL]
             if half is not None: plain.setdefault(man, {})[pose, i] = half[:, i * 60:(i + 1) * 60]
 
-import sys
-floor()
+if not ALONE: floor()
 if 'floor' in sys.argv: sys.exit()
 domes = np.asarray(Image.open('tools/retro/pylon.png').convert('RGBA'))
 for i in range(4): fine.setdefault('things', {})['pylon', i] = domes[:, i * 120:(i + 1) * 120]
-Image.fromarray(small(domes.astype(float), 2)).save(f'{PLAIN}/pylon.png')
-s = HTTPServer(('127.0.0.1', 5290), Take); s.left = int(sys.argv[1]) if len(sys.argv) > 1 else 1  # how many pages draw at the same time
+if not ALONE: Image.fromarray(small(domes.astype(float), 2)).save(f'{PLAIN}/pylon.png')
+s = HTTPServer(('127.0.0.1', 5290), Take); s.left = next((int(a) for a in sys.argv[1:] if a.isdigit()), 1)  # how many pages draw at the same time
 while s.left > 0: s.handle_request()
