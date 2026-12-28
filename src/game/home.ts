@@ -27,6 +27,7 @@ const ART: Record<Short, { src: string; alt: string; shape: Shape }> = {
   CINDERFALL: { src: './heroes/cinderfall.webp', alt: 'Jax Kowalski, Cinderfall Furnace', shape: 'tall' },
   AETHERIS: { src: './heroes/aetheris.webp', alt: 'Ren Takahashi, Aetheris Razors', shape: 'tall' },
   DUSTHAVEN: { src: './heroes/dusthaven.webp', alt: 'Cole Miller, Dusthaven Strays', shape: 'tall' },
+  OAKHAVEN: { src: './heroes/oakhaven.webp', alt: 'Tomas Novak, Oakhaven Sentinels', shape: 'tall' },
 };
 
 /** Random on first visit, then alternates on every return to the title screen. */

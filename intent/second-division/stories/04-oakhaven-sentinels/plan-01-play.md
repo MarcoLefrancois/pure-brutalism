@@ -1,5 +1,5 @@
 # Plan: Oakhaven Sentinels, the play (from spec.md)
-Status: accepted by Marco, 2026-12-28 (« Code tout le plan »). Waiting for Marco's trial.
+Status: accepted by Marco, 2026-12-28 (« Code tout le plan »). Steps 1 to 9 done; Marco on the play, 2026-12-28: "It's fun".
 
 The branch `oakhaven-closing-door` stays out of `main` until the club is complete and accepted.
 

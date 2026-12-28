@@ -2,7 +2,7 @@
 export type Club = 'BOILERMEN' | 'ANVIL' | 'IRONPORT' | 'VESPERA' | 'VALKYRION' | 'TARRAGONA' | 'SHINKURO' | 'AETHERIS' | 'CINDERFALL' | 'DUSTHAVEN' | 'OAKHAVEN';
 type Words = [text: string, ink: string, paper: string];
 /** What the floor and the far wall are made of. */
-export type Matter = 'plate' | 'concrete' | 'hull' | 'vault' | 'ice' | 'brick' | 'glass' | 'alloy' | 'sand' | 'scrap';
+export type Matter = 'plate' | 'concrete' | 'hull' | 'vault' | 'ice' | 'brick' | 'glass' | 'alloy' | 'sand' | 'scrap' | 'bunker';
 /** Everything steel that changes colour from one arena to the next, by the name of its material. */
 export type Coat = 'plate' | 'cap' | 'step' | 'rail' | 'iron';
 /** The light of the place and what it falls on. Colours and strengths only: an arena never costs a new shader. */
@@ -22,7 +22,7 @@ export interface House {
   coat: number; share: number; scarf: number; cap: number;
 }
 const BONE = '#a9a493', COAL = '#1a1b1c', GOLD = '#b98a2c', BRASS = '#96702a', SOOT = '#151617';
-const BUILT: Record<Exclude<Club, 'OAKHAVEN'>, House> = {
+export const HOUSES: Record<Club, House> = {
   BOILERMEN: {
     club: 'BOILERMEN',
     air: { matter: 'plate', dark: 0x07080b, haze: 0x0a090c, sky: [0x9aa9b4, 0x2c2622, 1.1], sun: [0xfff0da, 3.1], rear: [0x79b4c6, 0.7], lamp: 0xeaf6ff, neon: '#ffae3a', fire: [0xc85a1c, 1, 1], gloss: 0.62, coats: {} },
@@ -107,6 +107,13 @@ const BUILT: Record<Exclude<Club, 'OAKHAVEN'>, House> = {
     banners: [['DUSTHAVEN', '#dcd8b4', '#57531c'], ['STRAYS BITE', '#c0b69c', '#1a1814'], ['NO OWNER', '#c0b69c', '#1a1814'], ['DUSTHAVEN', '#dcd8b4', '#57531c']],
     wash: '#7f7a34', wheel: '#4a4722', mark: '#c4bf90', coat: 0x57531c, share: 0.32, scarf: 0x6b6624, cap: 0x474317,
   },
+  /** Under a hill, behind three slabs. Concrete like The Anvil Dome, but poured in one go, paler and warmer, under a low ceiling and a white light. Moss belongs to the club, never to the floor nor to the light. */
+  OAKHAVEN: {
+    club: 'OAKHAVEN',
+    air: { matter: 'bunker', dark: 0x080807, haze: 0x12120f, sky: [0xb8b8b0, 0x2e2d29, 1.15], sun: [0xf8f7f0, 2.9], rear: [0xc8d4dc, 0.8], lamp: 0xfbfaf2, neon: '#f0ead2', fire: [0xd8d2b4, 1.3, 0.06], gloss: 0.86, falls: 'dust', coats: { plate: 0xb2afa2, cap: 0xc8c4b4, step: 0x2a2925, rail: 0x55554c, iron: 0x35352f } },
+    hall: 'BUNKER 09', ends: ['OAKHAVEN', 'BUNKER 09'], caps: ['OAKHAVEN SENTINELS', 'STILL STANDING.'],
+    boards: [['MIND YOUR HEAD', BONE, '#2a2b20'], ['OAKHAVEN SENTINELS', '#a3b36c', COAL], ['STILL STANDING.', COAL, '#949482'], ['SHUT THE DOOR', BONE, '#3b4426'], ['BUNKER 09', '#a3b36c', COAL]],
+    banners: [['OAKHAVEN', '#d2d8b8', '#465028'], ['KEEP OUT', '#c0bfae', '#191a15'], ['OUTLAST', '#c0bfae', '#191a15'], ['OAKHAVEN', '#d2d8b8', '#465028']],
+    wash: '#667240', wheel: '#3c4526', mark: '#a09c8c', coat: 0x465028, share: 0.32, scarf: 0x566233, cap: 0x394220,
+  },
 };
-/** Oakhaven has no arena yet: it plays in that of Krasnometal, concrete too, under its own motto. */
-export const HOUSES: Record<Club, House> = { ...BUILT, OAKHAVEN: { ...BUILT.ANVIL, caps: ['OAKHAVEN SENTINELS', 'STILL STANDING.'] } };

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { OAKHAVEN, PLAYABLE } from '../src/core/invited';
+import { PLAYABLE } from '../src/core/invited';
 import { CLUBS, FREE, IMPLANTS, WANTED, doubled, fitted, type Role } from '../src/core/squads';
 import { PRICE, crew } from '../src/core/purse';
 import { SEASONED } from '../src/core/growth';
@@ -12,7 +12,7 @@ import { face, pictured } from '../src/game/versus';
 const portraits = Object.keys(import.meta.glob(['../public/portraits/**/*.webp', '!../public/portraits/bank/**']));
 describe('the men of the locker room', () => {
   it('have a portrait each in the colours of every club they may play for', () => {
-    const used = new Set<string>(); PLAYABLE.forEach((c, i) => { /* On trial. */ if (c === OAKHAVEN) { for (const p of c.members) expect(pictured(p, i), p.name).toBe(false); return; } for (const p of [...c.members, ...c.bench!, ...FREE, ...WANTED.map((w, k) => (k + 1 === i ? w.boy : w.man)), ...boys(i as 0).filter((p) => p.number < KIN)]) { const file = `../public${face(p.name!, i, undefined).slice(1)}`; expect(pictured(p, i), p.name).toBe(true); expect(portraits, `${p.name}, ${c.short}`).toContain(file); used.add(file); } });
+    const used = new Set<string>(); PLAYABLE.forEach((c, i) => { for (const p of [...c.members, ...c.bench!, ...FREE, ...WANTED.map((w, k) => (k + 1 === i ? w.boy : w.man)), ...boys(i as 0).filter((p) => p.number < KIN)]) { const file = `../public${face(p.name!, i, undefined).slice(1)}`; expect(pictured(p, i), p.name).toBe(true); expect(portraits, `${p.name}, ${c.short}`).toContain(file); used.add(file); } });
     expect(portraits.filter((f) => !used.has(f))).toEqual([]);
   });
   it('are never shown in our colours while they play for somebody else', () => { WANTED.forEach((w, i) => { expect(face(w.man.name!, i + 1, undefined)).not.toBe(face(w.man.name!, 0, undefined)); expect(pictured(w.boy, 0), w.boy.name).toBe(false); }); expect(pictured(CLUBS[1].members[2], 2)).toBe(false); });

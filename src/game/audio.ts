@@ -2,7 +2,7 @@ import { Pack, RATE } from './made';
 import type { Save } from '../core/match';
 import type { Role } from '../core/squads';
 import { forceOf, throwOf, USUAL } from './throwing';
-import { blast, buzz, cast, floored, hall, hum, rain, LOOSE, TAKES, type Cast, type Floor } from './foundry';
+import { blast, buzz, cast, floored, hall, hum, rain, stomp, LOOSE, TAKES, type Cast, type Floor } from './foundry';
 import type { Club } from './houses';
 import { VOICES, voiceOf } from './kept';
 import { LENT, loudest } from './lent';
@@ -14,8 +14,8 @@ const STEEL = [[187, 0.13], [311, 0.15], [494, 0.12], [743, 0.075], [1097, 0.035
 const BEDS: Partial<Record<Club, [BiquadFilterType, hz: number, q: number, level: number]>> = { IRONPORT: ['bandpass', 2700, 0.4, 0.014], VESPERA: ['bandpass', 100, 9, 0.16], VALKYRION: ['bandpass', 430, 4, 0.022], TARRAGONA: ['lowpass', 85, 1, 0.16] };
 /** How loud each loop turns. `lively` goes through the swell of the crowd, `ball` follows the speed of the ball. */
 const LEVELS: Record<Loop, number> = { calm: 0.05, lively: 1.5, foundry: 0.06, ball: 0.27 };
-/** What four arenas let in under the crowd, and how loud: the rain on the glass of Shinkuro, the hum of the steel of Aetheris, the furnace of Cinderfall, the lamps of Dusthaven. */
-const AIRS: Partial<Record<Club, number>> = { SHINKURO: 0.043, AETHERIS: 0.03, CINDERFALL: 0.04, DUSTHAVEN: 0.022 };
+/** What five arenas let in under the crowd, and how loud: the rain on the glass of Shinkuro, the hum of the steel of Aetheris, the furnace of Cinderfall, the lamps of Dusthaven, the boots of Oakhaven. */
+const AIRS: Partial<Record<Club, number>> = { SHINKURO: 0.043, AETHERIS: 0.03, CINDERFALL: 0.04, DUSTHAVEN: 0.022, OAKHAVEN: 0.06 };
 const SATURATION = Float32Array.from({ length: 1025 }, (_, i) => Math.tanh((i / 512 - 1) * 2.4));
 
 export class Sound {
@@ -82,18 +82,18 @@ export class Sound {
     crowd.connect(lp); lp.connect(this.crowd).connect(this.stand).connect(this.house).connect(this.master); crowd.start();
     this.under = c.createBiquadFilter(); this.bed = c.createGain(); this.bed.gain.value = 0; crowd.connect(this.under).connect(this.bed).connect(this.stand);
     this.loaded = this.load(c, lp);
-    if (into) { this.furnish('BOILERMEN', hall(c.sampleRate)); this.shower('SHINKURO', rain(c.sampleRate)); this.shower('AETHERIS', hum(c.sampleRate)); this.shower('CINDERFALL', blast(c.sampleRate)); this.shower('DUSTHAVEN', buzz(c.sampleRate)); }
+    if (into) { this.furnish('BOILERMEN', hall(c.sampleRate)); this.shower('SHINKURO', rain(c.sampleRate)); this.shower('AETHERIS', hum(c.sampleRate)); this.shower('CINDERFALL', blast(c.sampleRate)); this.shower('DUSTHAVEN', buzz(c.sampleRate)); this.shower('OAKHAVEN', stomp(c.sampleRate)); }
     else if (ahead) this.loaded = Promise.all([this.loaded, this.unpack(ahead).catch(() => this.forge())]).then(() => undefined);
     else this.forge();
   }
   /** Makes every sound away from the frame loop. */
-  private forge(): void { const c = this.ctx!; const w = new Worker(new URL('./foundry.worker.ts', import.meta.url), { type: 'module' }); w.onmessage = (e: MessageEvent<{ key: string; waves: Float32Array[] }>) => { if (e.data.key.startsWith('hall ')) this.furnish(e.data.key.slice(5), e.data.waves); else if (e.data.key === 'rain') this.shower('SHINKURO', e.data.waves[0]); else if (e.data.key === 'hum') this.shower('AETHERIS', e.data.waves[0]); else if (e.data.key === 'blast') this.shower('CINDERFALL', e.data.waves[0]); else if (e.data.key === 'buzz') this.shower('DUSTHAVEN', e.data.waves[0]); else this.waves.set(e.data.key, e.data.waves); }; w.postMessage(c.sampleRate); }
+  private forge(): void { const c = this.ctx!; const w = new Worker(new URL('./foundry.worker.ts', import.meta.url), { type: 'module' }); w.onmessage = (e: MessageEvent<{ key: string; waves: Float32Array[] }>) => { if (e.data.key.startsWith('hall ')) this.furnish(e.data.key.slice(5), e.data.waves); else if (e.data.key === 'rain') this.shower('SHINKURO', e.data.waves[0]); else if (e.data.key === 'hum') this.shower('AETHERIS', e.data.waves[0]); else if (e.data.key === 'blast') this.shower('CINDERFALL', e.data.waves[0]); else if (e.data.key === 'buzz') this.shower('DUSTHAVEN', e.data.waves[0]); else if (e.data.key === 'stomp') this.shower('OAKHAVEN', e.data.waves[0]); else this.waves.set(e.data.key, e.data.waves); }; w.postMessage(c.sampleRate); }
   private pack?: Pack;
   /** The sounds made ahead (`made.ts`): nothing is left to compute during a match. */
   private async unpack(file: string): Promise<void> {
     const r = await fetch(`${import.meta.env.BASE_URL}${file}`); if (!r.ok || this.ctx!.sampleRate !== RATE) throw new Error('no sounds made ahead'); const p = new Pack(await r.arrayBuffer());
     for (const n of p.names) if (n.startsWith('hall ')) this.furnish(n.slice(5), p.take(n)!);
-    for (const [n, of] of [['rain', 'SHINKURO'], ['hum', 'AETHERIS'], ['blast', 'CINDERFALL'], ['buzz', 'DUSTHAVEN']] as const) this.shower(of, p.take(n)![0]);
+    for (const [n, of] of [['rain', 'SHINKURO'], ['hum', 'AETHERIS'], ['blast', 'CINDERFALL'], ['buzz', 'DUSTHAVEN'], ['stomp', 'OAKHAVEN']] as const) this.shower(of, p.take(n)![0]);
     this.pack = p;
   }
   /** Settles once the files are in, or known to be missing. The game does not wait for it. */

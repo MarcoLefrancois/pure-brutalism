@@ -14,6 +14,7 @@ CLUB = {'iron': dict(dye=paint((.24, .93, 1.42), (.36, .46, .52), 150), cloth=(.
         'mint': dict(dye=paint((1.04, 1.34, .74), (.86, .96, .8), 125), cloth=(.92, .96, .86), strip=True, mark=(.8, 1.35, .42)),
         'coral': dict(dye=paint((.92, .98, 1.98), (.82, .86, 1.0), 122), cloth=(.92, .86, 1.06), strip=True, mark=(.5, .44, 1.45)),
         'sodium': dict(dye=paint((.36, 1.46, 1.54), (.5, .84, .9), 128), cloth=(.7, .92, .98), strip=True, mark=(.2, 1.1, 1.25)),
+        'moss': dict(dye=paint((.66, .99, .95), (.78, .88, .86), 125), cloth=(.78, .86, .86), strip=False, mark=(.4, .95, .7)),
         'free': dict(kit=A.kit(ours=True), mark=(1.3, 1.1, .4)), 'anvil': dict(kit=A.kit(), mark=(.3, .28, 1.25))}
 NUMBER = 'zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty twentyone twentytwo twentythree twentyfour twentyfive twentysix twentyseven twentyeight twentynine thirty thirtyone thirtytwo thirtythree thirtyfour thirtyfive thirtysix thirtyseven'.split()
 # Some are darker than the painting they borrow: three men without a club, by number, and a few of the boys, by file.
@@ -40,7 +41,7 @@ def dress(name, folder, body):
             # Number 9's figure was painted with him: nothing replaces it unless it is asked for.
             if body in ('nine', 'anvil_nine'): B.light(IM, n)
         more['RETOUCH'] = retouch
-    if body in KEEPS and (n > 25 or name in ('neon_ten', 'sodium_twelve')):
+    if body in KEEPS and (n > 25 or name in ('neon_ten', 'sodium_twelve', 'moss_two', 'moss_eight')):
         after = more.get('RETOUCH') or getattr(importlib.import_module(body + '_marks'), 'RETOUCH', lambda *_: None)
         def renumber(IM, folder):
             after(IM, folder)

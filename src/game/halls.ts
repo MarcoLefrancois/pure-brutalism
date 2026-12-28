@@ -3,10 +3,10 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { Club } from './houses';
 import { enamel, inked } from './ink';
 
-/** The giant of each arena, over the far terrace: a boiler, a drop hammer, a ship, the door of a vault, a forge under ice, a ladle of molten steel, a ball bearing, a needle of chrome, a blast furnace of glass, a magnet loaded with scrap.
+/** The giant of each arena, over the far terrace: a boiler, a drop hammer, a ship, the door of a vault, a forge under ice, a ladle of molten steel, a ball bearing, a needle of chrome, a blast furnace of glass, a magnet loaded with scrap, three slabs that wall up a bunker.
  *  Seen in the menus, when the teams walk in and behind a scorer. It leaves with the roof when the camera hangs over the pitch. */
 export type Signal = 'goal' | 'injury' | 'beat';
-export interface Hall { group: THREE.Group; move(dt: number, clock: number): void; on(what: Signal): void }
+export interface Hall { group: THREE.Group; move(dt: number, clock: number): void; on(what: Signal): void; /** How many bays the door has closed, for the arena that has one. */ shut?(n: number): void }
 const { PI } = Math, FAR = -33;
 function dice(seed: number): () => number { let r = seed; return () => ((r = (r * 16807) % 2147483647) / 2147483647); }
 
@@ -266,5 +266,41 @@ const magnet: Build = (w) => {
   }, (what) => { if (what === 'goal' && off < 0) off = 0; });
 };
 
-const RAISED: Record<Club, Build> = { BOILERMEN: boiler, ANVIL: hammer, IRONPORT: ship, VESPERA: vault, VALKYRION: frost, TARRAGONA: foundry, SHINKURO: bearing, AETHERIS: spire, CINDERFALL: furnace, DUSTHAVEN: magnet, /* Until its own is built. */ OAKHAVEN: hammer };
+/** The last opening of a bunker, under a ceiling you could touch: three bays on a winter day, and a slab over each. One is down from the start, one more falls at each notch of the closing door, and they go up again for the second half. A goal makes those that are down jump. */
+const slabs: Build = (w) => {
+  const stone = 0x8d867b, dark = 0x5c5750, deep = 0x3b3a36, iron = 0x34363a, bone = 0xb4b0a0, foot = 15.4, head = 24, z = -30.6, wide = 11.4, step = 13.2, UP = 8.9, CRACK = 0.75, g = 46;
+  // The mass that holds it all: a sill, a lintel as thick as a house, piers that lean in, walls that never end
+  w.box(110, 6.6, 3.4, 0, foot - 3.3, z, stone); for (const y of [2, 4]) w.box(110, 0.08, 0.1, 0, foot - y, z + 1.72, dark); for (let x = -49.5; x < 50; x += 6.6) w.bar(0.13, 0.12, deep, x, foot - 1, z + 1.72, [PI / 2, 0, 0], undefined, 0.13, 8); w.box(110, 0.5, 4, 0, foot + 0.05, z + 0.1, dark); w.box(110, 10, 3.2, 0, head + 5, z + 0.9, stone); w.box(110, 0.7, 3.8, 0, head + 0.35, z + 1, dark); for (let y = 1; y < 5; y++) w.box(110, 0.07, 0.1, 0, head + y * 1.7, z + 2.52, dark);
+  for (const x of [-1.5, -0.5, 0.5, 1.5]) { w.box(1.8, head - foot, 3, x * step, (foot + head) / 2, z + 0.3, stone); for (const k of [-1, 1]) w.box(0.3, head - foot, 0.5, x * step + k * 0.95, (foot + head) / 2, z + 1.4, iron); }
+  for (const k of [-1, 1]) {
+    w.box(34, head - foot + 1, 3, k * (1.5 * step + 17.9), (foot + head) / 2, z, stone); for (let i = 0; i < 9; i++) w.box(0.08, head - foot + 1, 0.1, k * (21.6 + i * 3.7), (foot + head) / 2, z + 1.52, dark); for (let i = 0; i < 3; i++) { const x = k * (25.4 + i * 9.6);
+      // A loophole, splayed, and a lamp in its cage
+      w.box(5.6, 2.4, 0.5, x, 18, z + 1.6, dark); w.box(4.6, 1.5, 0.3, x, 18, z + 1.9, deep); w.box(3.6, 0.5, 0.2, x, 18, z + 2.05, 0x0d0d0c); w.box(2.4, 1.2, 0.3, x, 21.6, z + 1.65, deep); w.glow(new THREE.PlaneGeometry(1.7, 0.62), w.fire[i % 3], x, 21.6, z + 2.02); w.box(2.1, 0.16, 0.6, x, 22.05, z + 1.9, iron); for (const q of [-0.6, 0, 0.6]) w.box(0.09, 0.8, 0.1, x + q, 21.6, z + 2.14, iron); }
+  }
+  // The ceiling, low, and the beams that carry the hill above it
+  for (const q of [-25, -16, -7]) { w.box(110, 2.4, 2, 0, 25.6, q, q === -16 ? stone : dark); }
+  // Winter behind it: a white sky, a line of black trees, and what falls in through each bay
+  const day = new THREE.CanvasTexture((() => { const c = document.createElement('canvas'), p = c.getContext('2d')!, rnd = dice(17); c.width = 512; c.height = 128; const sky = p.createLinearGradient(0, 0, 0, 128); sky.addColorStop(0, '#aeb8c0'); sky.addColorStop(0.7, '#e6e9ea'); sky.addColorStop(1, '#c4c8ca'); p.fillStyle = sky; p.fillRect(0, 0, 512, 128); for (const [ink, tall, n] of [['#9aa2a6', 44, 70], ['#565c5e', 34, 54]] as const) { p.fillStyle = ink; for (let i = 0; i < n; i++) { const x = rnd() * 512, h = tall * (0.5 + 0.5 * rnd()), b = 5 + rnd() * 6; p.beginPath(); p.moveTo(x - b, 122); p.lineTo(x, 122 - h); p.lineTo(x + b, 122); p.fill(); } } p.fillStyle = '#eef0f0'; p.fillRect(0, 118, 512, 10); return c; })()); day.colorSpace = THREE.SRGBColorSpace;
+  w.glow(new THREE.PlaneGeometry(step * 3, head - foot + 1), new THREE.MeshBasicMaterial({ map: day }), 0, (foot + head) / 2, z - 1.3).name = 'day';
+  const ray = new THREE.PlaneGeometry(wide, 17, 1, 8); { const p = ray.attributes.position, tone = new Float32Array(p.count * 3); for (let i = 0; i < p.count; i++) { const k = (p.getY(i) + 8.5) / 17; tone.fill(k ** 1.7, i * 3, i * 3 + 3); p.setZ(i, (1 - k) * 13); p.setY(i, (k - 1) * 11); } ray.setAttribute('color', new THREE.BufferAttribute(tone, 3)); }
+  // What is left of the day under a slab that is down
+  w.glow(new THREE.PlaneGeometry(step * 3 - 2, 0.34), new THREE.MeshBasicMaterial({ color: 0xe6e9ea }), 0, foot + 0.5, z - 0.62);
+  const bays = [-1, 0, 1].map((k) => {
+    const slab = w.moving(k * step, foot + CRACK + UP, z + 0.2); slab.name = 'slab'; const tall = head - foot; w.box(wide, tall, 1.5, 0, tall / 2, 0, stone, 0, slab); w.box(wide, 0.5, 1.7, 0, 0.45, 0, iron, 0, slab); for (const y of [2.2, 4.4, 6.6]) w.box(wide, 0.08, 0.1, 0, y, 0.78, dark, 0, slab);
+    // Its number, one bar more on each, and the eyes the crane lifts it by
+    for (let i = 0; i <= k + 1; i++) w.box(0.7, 3, 0.1, (i - (k + 1) / 2) * 1.5, 4.5, 0.8, bone, 0, slab); for (const x of [-4.4, 4.4]) { w.box(1.3, 1.3, 0.16, x, 1.7, 0.8, iron, 0, slab); w.put(new THREE.TorusGeometry(0.42, 0.13, 6, 12), bone, x, 1.7, 0.95, undefined, slab); }
+    const light = new THREE.MeshBasicMaterial({ color: 0xdfe8ee, transparent: true, opacity: 0, vertexColors: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }); w.glow(ray, light, k * step, head - 0.6, z + 1.2);
+    return { slab, light, up: UP, v: 0 };
+  });
+  let shut = 1; bays[0].up = 0; const set = () => { for (const b of bays) { b.slab.position.y = foot + CRACK + b.up; b.light.opacity = 0.15 * (b.up / UP); } }; set();
+  const hall = w.done((dt) => {
+    bays.forEach((b, i) => {
+      if (i >= shut) { b.v = 0; b.up = Math.min(UP, b.up + dt * 4.2); return; }
+      b.v -= g * dt; b.up += b.v * dt; if (b.up <= 0) { b.up = 0; b.v = b.v < -9 ? -b.v * 0.16 : 0; }
+    }); set();
+  }, (what) => { if (what === 'goal') bays.forEach((b, i) => { if (i < shut && b.up === 0) b.v = 9 - i * 1.4; }); });
+  hall.shut = (n) => { shut = n; }; return hall;
+};
+
+const RAISED: Record<Club, Build> = { BOILERMEN: boiler, ANVIL: hammer, IRONPORT: ship, VESPERA: vault, VALKYRION: frost, TARRAGONA: foundry, SHINKURO: bearing, AETHERIS: spire, CINDERFALL: furnace, DUSTHAVEN: magnet, OAKHAVEN: slabs };
 export const raise = (club: Club, fire: THREE.MeshBasicMaterial[]): Hall => RAISED[club](new Works(fire));

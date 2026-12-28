@@ -308,6 +308,8 @@ export class Stage {
   }
   /** Something the whole arena answers: its giant moves, its fires flare. */
   signal(what: Signal): void { this.hall.on(what); if (what !== 'beat' && HOUSES[this.home].air.falls !== undefined) this.flare = 1; if (what === 'injury' && this.home === 'VESPERA') this.alarm = ALARM; }
+  /** The closing door of Oakhaven, as its own arena shows it. */
+  shut(n: number): void { this.hall.shut?.(n); }
   private alarm = 0;
   private work(): void { clearTimeout(this.brush); this.brush = window.setTimeout(() => { (this.arriving.shift() ?? this.todo.shift())?.(); if (this.arriving.length + this.todo.length) this.work(); }, 60); }
   /** A painting goes back to the graphics memory, each in its turn: a whole club at once would freeze the picture. */

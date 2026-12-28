@@ -7,8 +7,8 @@ export const FAMILIES: readonly (readonly [name: string, ids: readonly string[]]
   ['Walls, posts and pylons', ['wall', 'post', 'pylon', 'collapse', 'breaker1', 'breaker3', 'spring', 'clang', 'shutter', 'door']],
   ['Bonuses, coins and armour', ['hatch', 'lockdown', 'surge', 'weight', 'shock', 'sparks', 'coin', 'kit', 'stripped']],
   ['Team moves', ['call', 'relay', 'guillotine', 'slingshot', 'trap', 'showstopper', 'dash', 'snapped', 'rally', 'gamble', 'meltdown', 'notch']],
-  ['Goals and clock', ['goal', 'goal-anvil', 'goal-ironport', 'goal-vespera', 'goal-valkyrion', 'goal-tarragona', 'goal-shinkuro', 'goal-aetheris', 'goal-cinderfall', 'goal-dusthaven', 'kickoff', 'faceoff', 'tick', 'whistle', 'beat']],
-  ['Crowd and arenas', ['crowd', 'packed', 'march', 'hum', 'blast', 'buzz', 'rain']],
+  ['Goals and clock', ['goal', 'goal-anvil', 'goal-ironport', 'goal-vespera', 'goal-valkyrion', 'goal-tarragona', 'goal-shinkuro', 'goal-aetheris', 'goal-cinderfall', 'goal-dusthaven', 'goal-oakhaven', 'kickoff', 'faceoff', 'tick', 'whistle', 'beat']],
+  ['Crowd and arenas', ['crowd', 'packed', 'march', 'hum', 'blast', 'buzz', 'stomp', 'rain']],
 ];
 export const MUSIC = 'Music';
 export const familyOf = (id: string): string => FAMILIES.find(([, ids]) => ids.includes(id))?.[0] ?? MUSIC;
