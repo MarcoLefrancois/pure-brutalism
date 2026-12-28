@@ -7,7 +7,7 @@ The direction comes from Marco's style sheet of the menus and from `design/13-ui
 ## Rules
 
 1. **Look here first.** A new screen is put together from the pieces below. If one is almost right, widen it; do not draw a second one beside it.
-2. **Colours, glows and radii come from the tokens** at the top of `src/game/neon-brutalism.css`.
+2. **Colours come from `src/game/palette.css`, glows and radii from the top of `src/game/neon-brutalism.css`.** `tests/palette.test.ts` refuses a colour written by hand anywhere else, pure white and black apart.
 3. **Dark and matt by default.** Light is for what is alive: a selection, a gauge, an alert.
 4. **Corners are square:** `--radius-sharp` or `--radius-panel`. No pills, no round badges.
 5. **Nothing is said by colour alone.** A word or a number says it too.
@@ -26,6 +26,10 @@ The direction comes from Marco's style sheet of the menus and from `design/13-ui
 | `--text-main`, `--text-soft`, `--text-muted` | Titles, sentences, labels |
 
 A lost match is not a danger: it gets the LOSS plate, not a red alert.
+
+The other shades have numbers, from dark to light: `--steel-0` to `--steel-19`, `--red-1` to `--red-10`, then `blood`, `amber`, `cyan`, `green`, `rust`. They are for grounds, edges and the light on a piece. Take a shade that is there before adding one. Inside the terminal `--neon-cyan` and `--neon-amber` change: `--amber-lit` is the amber that does not.
+
+**See them all:** `/ui.html` on the development server shows every shade, and the shared pieces in each of their states.
 
 ## Lettering
 
@@ -56,6 +60,10 @@ The files are named in `src/game/lettering.css`. In the locker room, words stop 
 | Honoured man | `honoured`, in a `.medals` | `season.ts` | His face, his name, the reason: the trophies, the end of a season |
 | Portrait | `portrait(man, club)` | `roster.ts` | Never an image by hand: it knows the club, and who has no painting |
 | Man with his Overall, gauge, compared numbers | `rated`, `gauge`, `compared`, `heading` | `parts.ts` | LOCKER ROOM and MARKET |
+
+## Passing of the Steel
+
+After Marco's drawing: the piece under two lamps, the veteran on the left, what the piece does on the right, the men who may have it below. The sides of the hall are `public/relics/hall.webp`, the same picture turned over on the left. A piece nobody has painted yet is its name on a plate: put its picture in `public/relics/` and its name in `PAINTED` (`season.ts`).
 
 ## A screen of the season
 

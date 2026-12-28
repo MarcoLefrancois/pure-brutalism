@@ -1,7 +1,7 @@
 /* HOW TO PLAY: three plates for the points, then six short rules. */
 #rules { width: 100%; } #rules > p { margin: 0 0 12px; font-size: clamp(14px, 2.2vh, 26px); max-width: none; min-height: 0; text-wrap: pretty; color: var(--text-main); }
 #rules .points { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
-#rules .points div { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 14px; align-content: center; padding: 8px 14px; background: #14130f; border: 2px solid #8a6414; border-radius: var(--radius-panel); }
+#rules .points div { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 14px; align-content: center; padding: 8px 14px; background: var(--steel-2); border: 2px solid var(--amber-5); border-radius: var(--radius-panel); }
 #rules strong { grid-row: 1 / 3; align-self: center; font: 400 clamp(40px, 8vh, 100px)/1 var(--heavy); color: var(--neon-amber); } #rules .points b { align-self: end; font: 400 clamp(20px, 3.2vh, 40px)/1.1 var(--heavy); text-transform: uppercase; color: var(--text-main); } #rules .points span { font-size: clamp(14px, 2vh, 24px); line-height: 1.2; color: var(--text-soft); }
 #rules dl { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(8px, 1.8vh, 16px) 28px; margin: clamp(10px, 2.2vh, 20px) 0 0; } #rules dt { font: 400 clamp(18px, 2.7vh, 34px)/1.15 var(--heavy); text-transform: uppercase; color: var(--neon-cyan); } #rules dd { margin: 0; font-size: clamp(14px, 2.2vh, 26px); line-height: 1.3; color: var(--text-main); }
 @media (min-width: 641px) and (min-aspect-ratio: 1/1) { .menu:has([data-page="rules"]:not([hidden])) { width: min(calc(100vw - 2 * max(3.3vw, 16px)), max(1080px, 66vw)); } }

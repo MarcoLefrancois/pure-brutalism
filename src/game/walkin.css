@@ -8,31 +8,31 @@
 
 /* Chamfered riveted steel plate with recessed well and a vertical neon tube on the left (both sides for Rivalry Night / Final). */
 #walk::before, #walk::after { content: ''; position: absolute; z-index: -1; clip-path: polygon(12px 0, calc(100% - 12px) 0, 100% 12px, 100% calc(100% - 12px), calc(100% - 12px) 100%, 12px 100%, 0 calc(100% - 12px), 0 12px); }
-#walk::before { inset: 0; background: linear-gradient(#7a828f, #4a505b 32%, #59606c); filter: drop-shadow(0 10px 24px rgba(0, 0, 0, .68)); }
+#walk::before { inset: 0; background: linear-gradient(var(--steel-11), var(--steel-8) 32%, var(--steel-9)); filter: drop-shadow(0 10px 24px rgba(0, 0, 0, .68)); }
 #walk::after { inset: 2px; background:
   linear-gradient(90deg, var(--accent), color-mix(in srgb, var(--accent) 55%, #fff) 50%, var(--accent)) 12px 50% / 6px calc(100% - 28px) no-repeat,
   radial-gradient(closest-side, color-mix(in srgb, var(--accent) 36%, transparent), transparent) -14px 50% / 68px 100% no-repeat,
   var(--rivet) calc(100% - 6px) 6px / 11px 11px no-repeat,
   var(--rivet) calc(100% - 6px) calc(100% - 6px) / 11px 11px no-repeat,
-  linear-gradient(#101217, #101217) calc(100% - 22px) 50% / calc(100% - 50px) calc(100% - 12px) no-repeat,
-  var(--brushed), linear-gradient(160deg, #373b45, #2a2e36 45%, #22252c); }
+  linear-gradient(var(--steel-2), var(--steel-2)) calc(100% - 22px) 50% / calc(100% - 50px) calc(100% - 12px) no-repeat,
+  var(--brushed), linear-gradient(160deg, var(--steel-6), var(--steel-5) 45%, var(--steel-4)); }
 #walk:not([data-team="0"]):not([data-team="1"])::after { background:
   linear-gradient(90deg, var(--accent), color-mix(in srgb, var(--accent) 55%, #fff) 50%, var(--accent)) 12px 50% / 6px calc(100% - 28px) no-repeat,
   linear-gradient(90deg, var(--accent), color-mix(in srgb, var(--accent) 55%, #fff) 50%, var(--accent)) calc(100% - 12px) 50% / 6px calc(100% - 28px) no-repeat,
   radial-gradient(closest-side, color-mix(in srgb, var(--accent) 32%, transparent), transparent) -14px 50% / 68px 100% no-repeat,
   radial-gradient(closest-side, color-mix(in srgb, var(--accent) 32%, transparent), transparent) calc(100% + 14px) 50% / 68px 100% no-repeat,
-  linear-gradient(#101217, #101217) 50% 50% / calc(100% - 56px) calc(100% - 12px) no-repeat,
-  var(--brushed), linear-gradient(160deg, #373b45, #2a2e36 45%, #22252c); }
+  linear-gradient(var(--steel-2), var(--steel-2)) 50% 50% / calc(100% - 56px) calc(100% - 12px) no-repeat,
+  var(--brushed), linear-gradient(160deg, var(--steel-6), var(--steel-5) 45%, var(--steel-4)); }
 
 #walk .logo { display: block; width: clamp(58px, 7.4vw, 86px); height: clamp(58px, 7.4vw, 86px); background: var(--logo) center / contain no-repeat; filter: drop-shadow(0 3px 6px rgba(0, 0, 0, .75)); }
 #walk:not([data-club]) .logo { display: none; }
 #walk .copy { min-width: 0; }
 #walk .kicker { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin-bottom: 4px; }
 #walk:not([data-team="0"]):not([data-team="1"]) .kicker { justify-content: center; }
-#walk .pill { display: inline-block; padding: 2px 9px; font: 400 clamp(12px, 1.35vw, 15px)/1.15 var(--heavy); letter-spacing: .04em; text-transform: uppercase; color: var(--soot); background: var(--neon-amber); border-radius: var(--radius-sharp); }
+#walk .pill { display: inline-block; padding: 2px 9px; font: 400 clamp(12px, 1.35vw, 15px)/1.15 var(--heavy); letter-spacing: .04em; text-transform: uppercase; color: var(--steel-2); background: var(--neon-amber); border-radius: var(--radius-sharp); }
 #walk .pill:empty, #walk .meta:empty, #walk .syn:empty { display: none; }
 #walk .meta { font: 700 clamp(12px, 1.35vw, 15px)/1.1 var(--plain); letter-spacing: .05em; text-transform: uppercase; color: var(--text-soft); font-variant-numeric: tabular-nums; }
-#walk h2 { margin: 0; font: 400 clamp(24px, 4vw, 48px)/.98 var(--heavy); color: var(--bone); text-transform: uppercase; letter-spacing: .01em; }
+#walk h2 { margin: 0; font: 400 clamp(24px, 4vw, 48px)/.98 var(--heavy); color: var(--text-main); text-transform: uppercase; letter-spacing: .01em; }
 #walk:not([data-team="0"]):not([data-team="1"]) h2 { font-size: clamp(32px, 5.2vw, 62px); }
 #walk p { margin: 6px 0 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; font-size: clamp(14px, 1.65vw, 19px); line-height: 1.25; color: var(--text-main); }
 #walk:not([data-team="0"]):not([data-team="1"]) p { justify-content: center; color: var(--text-soft); }

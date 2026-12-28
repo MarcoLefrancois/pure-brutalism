@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>PURE BRUTALISM: the pieces of the screens</title>
+<style>
+  html, body { height: auto !important; overflow: auto !important; } body { padding: 24px clamp(12px, 4vw, 56px) 60px; } #ui-page { display: grid; gap: 30px; max-width: 1280px; margin: auto; }
+  h1, .piece-block h2 { margin: 0; font: 400 26px/1.1 var(--heavy); text-transform: uppercase; } h1 { font-size: 44px; } p { margin: 4px 0 0; color: var(--text-soft); }
+  .piece-row { display: flex; flex-wrap: wrap; gap: 14px 18px; align-items: end; margin-top: 12px; } .piece-held { display: grid; gap: 6px; margin: 0; } .piece-held figcaption { font-size: 12px; color: var(--text-muted); }
+  .piece-held button { min-height: 48px; padding: 4px 24px; font: 400 22px/1 var(--heavy); } .swatch { display: block; width: 108px; height: 44px; border: 1px solid var(--steel-6); } .piece-held .gauge-bar { width: 200px; }
+  .piece-row .panel-steel { width: 360px; } .piece-row .panel-steel h3 { margin: 0; padding: 4px 12px; font: 400 20px/1.2 var(--heavy); text-transform: uppercase; } .piece-row .panel-steel p { padding: 10px 12px; }
+  .piece-club { display: flex; align-items: center; gap: .3em; font: 400 26px/1 var(--heavy); color: var(--club); } .piece-club i { width: 1.3em; height: 1.3em; background: var(--logo) center / contain no-repeat; }
+  .as-heavy { font: 400 34px/1 var(--heavy); } .as-plain { font: 600 17px/1.3 var(--plain); } .as-terminal { font: 700 24px/1 var(--terminal); }
+</style></head>
+<body><div id="ui-page"><header><h1>The pieces of the screens</h1><p>Development only. What each one means: docs/ui-design-system.md.</p></header></div>
+<script type="module" src="/src/game/ui-page.ts"></script></body></html>

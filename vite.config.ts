@@ -36,6 +36,6 @@ const offline: Plugin = { name: 'offline', apply: 'build', closeBundle() {
 export default defineConfig({
   base: './', plugins: [verdicts, flat, offline], define: { __BUILD__: JSON.stringify(build) },
   // Some rules are proved on whole matches. The longest took from 45 to 150 seconds on the same machine, by how busy it was: the limit is set here, for every test.
-  // One style sheet is read by a test (tests/compass.test.ts): without this it would come empty.
-  test: { testTimeout: 300_000, css: { include: [/season\.css/] } },
+  // The style sheets are read by tests (tests/compass.test.ts, tests/palette.test.ts): without this they would come empty.
+  test: { testTimeout: 300_000, css: { include: [/src\/game\/[\w-]+\.css/] } },
 });
