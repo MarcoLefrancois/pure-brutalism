@@ -34,8 +34,6 @@ def coughing(sec):  # an alarm that nobody mends: it coughs twice, gives up, the
 def cranked(sec):  # a shelter's siren, turned by hand: each turn of the handle pushes it higher, then somebody lets go and it is cut dead
     t=np.arange(int(sec*SR))/SR; k=np.linspace(0,sec,60); climb=-17+18*(1-np.exp(-k/.62)); y=bend(sec,*zip(k,climb+.7*np.sin(2*np.pi*2.6*k)*np.exp(-k/1.4)))
     return F(env(y*(.8+.2*np.sin(2*np.pi*2.6*t-.9))*np.interp(t,[0,.9,sec],[.35,1,1]),.03,.012),2300,'low')
-def pipes(sec):  # two low pipes, a fifth apart, held like a chant: the second comes in late, and only the walls answer
-    t=np.arange(int(sec*SR))/SR; a=bend(sec,(0,-13),(.12,-12),(sec,-12)); b=bend(sec,(0,-5),(sec,-5)); return F(env(.8*a+.75*b*np.interp(t,[.5,.8],[0,1]),.16,.5),760,'low')
 VOICES={
  'siren-boilermen':S,                                                                                   # as he chose it
  'siren-anvil':row(2.1,*((at,stroke(d,-5)) for at,d in ((0,.5),(.58,.5),(1.16,.9)))),                     # a hammer: three blows, low
@@ -47,13 +45,12 @@ VOICES={
  'siren-cinderfall':boiling(2.3),                                                                        # the pot fills by jerks, then runs over
  'siren-dusthaven':coughing(2.2),                                                                        # it coughs twice, then it starts
  'siren-oakhaven':cranked(2.3),                                                                         # turned by hand, cut dead
- 'siren-oakhaven-b':pipes(2.6),                                                                          # on trial beside it: a chant on two pipes
  'siren-shinkuro':passing(2.1),                                                                          # a train that does not stop: it comes, it passes, the chord drops
 }
 def save(name,y,low):
     y=F(y,low,'high'); y*=.5/np.sqrt(np.convolve(y*y,np.ones(2400)/2400,'same').max()); y=np.tanh(y/.93)*.93
     P=abs(np.fft.rfft(y))**2; q=np.fft.rfftfreq(len(y),1/SR); b=[round(100*P[(q>=a)&(q<z)].sum()/P.sum()) for a,z in ((0,150),(150,1500),(2500,24000))]
-    sf.write('_.wav',y.astype('float32'),SR); subprocess.run(['ffmpeg','-v','error','-y','-i','_.wav','-ac','1','-b:a','56k','-metadata','comment=Made from the songs of Marco, with Suno',f'{".verdicts/trial" if name.endswith("-b") else "public/sounds"}/{name}.mp3'],check=True); os.remove('_.wav'); print(name,round(len(y)/SR,1),'s',b,os.path.getsize(f'{".verdicts/trial" if name.endswith("-b") else "public/sounds"}/{name}.mp3')//1024,'KB')
+    sf.write('_.wav',y.astype('float32'),SR); subprocess.run(['ffmpeg','-v','error','-y','-i','_.wav','-ac','1','-b:a','56k','-metadata','comment=Made from the songs of Marco, with Suno',f'public/sounds/{name}.mp3'],check=True); os.remove('_.wav'); print(name,round(len(y)/SR,1),'s',b,os.path.getsize(f'public/sounds/{name}.mp3')//1024,'KB')
 only=sys.argv[2] if len(sys.argv)>2 else ''
 for name,y in VOICES.items():
     if name.startswith(only): save(name,y,45)

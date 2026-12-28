@@ -11,7 +11,7 @@ The branch `oakhaven-closing-door` stays out of `main` until the club is complet
 5. **Tomas Novak** sculpted, his portrait and his place on the title screen. (R4.15)
 6. **The locker room**, for the club and against it; the motto. (R4.20)
 7. **The sounds**: two sirens, and the stand that stamps. (R4.19)
-8. **[Marco] The choice of the sounds**, on `/sounds.html`: siren A or B, the stamping, and the bolt of the door, which is heard for the trial only. (R4.19)
+8. **[Marco] The choice of the sounds**, on `/sounds.html`: siren A, chosen on 2026-12-28 ("Siren A"), B is removed. Still to choose: the stamping, and the bolt of the door, which is heard for the trial only. (R4.19)
 9. **The 8 and 16-bit versions**: the nine men of Oakhaven. Without their pictures they would be invisible there (`src/game/retro.ts`). (R4.15)
 10. **Full checks and a trial app** on his phone. (R4.18, R4.21)
 11. **[Marco] The word to release**, then version, one squashed merge, site and apps. `NEWEST` moves to Oakhaven then. (R4.21)
@@ -35,4 +35,3 @@ From above, Oakhaven and Tarragona were two greens that could not be told apart.
 
 ## Departures from the plan
 - **The pieces of song the sirens come from were not found** on this PC. The siren of New Sheffield is the same chord as it was cut: the two sirens are made from it (`python tools/sounds/goals.py - siren-oakhaven`).
-- **Siren B is kept out of the repository**, in `.verdicts/trial/` like every sound on trial, so that it cannot be published by mistake.
