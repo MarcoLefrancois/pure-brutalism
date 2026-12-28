@@ -1,5 +1,5 @@
 # Plan: Oakhaven Sentinels, the full club (from spec.md)
-Status: accepted by Marco, 2026-12-28 ("I accept the plan / I code the arena, the twelve men, the locker room and the sounds, locally, without publishing"). Steps 1 to 9 are done on the branch; the trial app is on Marco's Pixel 10, for him to play; the word to release is to come.
+Status: accepted by Marco, 2026-12-28 ("I accept the plan / I code the arena, the twelve men, the locker room and the sounds, locally, without publishing"). Steps 1 to 9 are done on the branch; online in 0.6.79; the word to release is to come.
 
 The branch `oakhaven-closing-door` stays out of `main` until the club is complete and accepted.
 
