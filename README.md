@@ -75,7 +75,7 @@ cd android; .\gradlew assembleRelease           # app/build/outputs/apk/release 
 
 - Seasons stay with each app: carry one over with CAREER FILE. The number of the game comes from `CHANGELOG.md`.
 - The APK is signed with the debug key of the computer that made it. An update must come from the same computer, or the app has to be uninstalled first, and its seasons with it.
-- On Android a button the game leaves alone would turn into Back and close it: `GameActivity.dispatchKeyEvent` stops that.
+- On Android a button the game leaves alone would turn into Back and close it: `GameActivity.dispatchKeyEvent` stops that. The Back of the phone is one step back in the game, as on the site; on the title, it puts the app aside.
 
 ### On an iPhone or an iPad
 In Safari, open the game, then Share > Add to Home Screen. It opens full screen. SAVE OFFLINE, on its title screen, keeps every file on the device (about 50 MB on a phone): it then plays with no network. It has its own careers, apart from those of Safari. Any browser that installs web pages does the same.
