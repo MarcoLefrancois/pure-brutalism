@@ -14,7 +14,6 @@ import { LINE, TONES } from '../core/story';
 import { shirtOf, FREE, IMPLANTS, SECOND, STRONG, WANTED, fitted, type Attributes, type Member } from '../core/squads';
 import { PLAYABLE } from '../core/invited';
 import { defaultTactics } from '../core/tactics';
-import { pace } from './simulate';
 import type { Shown } from './card';
 import { SAD, asked, begin, goalOf, met, prize, sad, take, type Risk } from '../core/goals';
 import { helped, judged, prizeOf, sofar, sonOf, wish, standIn, fuel, portrait, toll, type SmallBadge, later, worn, type Later } from './roster';
@@ -474,7 +473,7 @@ export class Table {
   /** The nine who start, face by face, each over what he has left. Clicking a face opens his Player Card. */
   private faces(nine: number[]): HTMLElement {
     const s = this.s, st = states(s, this.me), all = crew(s, this.me), box = el('div', '', 'faces'), head = el('h4', 'STARTING NINE');
-    head.append(el('small', 'CLICK FOR CARD')); box.append(head);
+    head.append(el('small', 'PLAYER CARDS')); box.append(head);
     const ordered = [...nine.map((n) => all.find((q) => q.number === n)!), ...all.filter((q) => !nine.includes(q.number))];
     for (const n of nine) {
       const p = all.find((q) => q.number === n)!, b = el('button', '', 'face-btn'), i = el('i', '', 'gauge-bar'), left = s.men[this.me][n].energy;
@@ -610,13 +609,11 @@ export class Table {
     const shop = this.button('MARKET', () => this.turn(true)); shop.dataset.key = 'market'; shop.append(sale.count ? el('em', String(sale.count)) : el('small', sale.word)); (shop as HTMLButtonElement).disabled = !sale.count && (single || !sellable(s));
     acts.append(this.back(), plan, shop); if (s.under) acts.append(this.underground());
   }
-  /** Dedicated Game Plan screen: Formation, Base Strategy, Trailing Plan, Weekly Training and Tactical Brief. */
+  /** Dedicated Game Plan screen: Formation, Base Strategy, Trailing Plan, the session of the week, and what it all does to the nine. */
   private tacticsView(): void {
     const s = this.s, me = this.me, single = this.single !== undefined, nine = s.nine ?? propose(s, me), acts = $('season-acts');
-    const all = crew(s, me), avgInt = Math.round(nine.reduce((sum, n) => sum + all.find((p) => p.number === n)!.attr.INT, 0) / nine.length);
     const done = (key?: string) => { this.on.changed(); this.since = performance.now(); this.draw(key); };
     this.title('GAME PLAN', '');
-    $('season-line').append(el('b', `INT ${avgInt} · CHEM ${chemistry(s, me, nine)}`, 'plate'));
     $('season-body').append(...tacticsRoom({
       s, me, single, nine,
       button: (text, go, cls) => this.button(text, go, cls),
@@ -714,7 +711,6 @@ export class Table {
       hp.append(el('b', `${now}`), el('small', ` (${d2 > 0 ? '+' : d2 < 0 ? '−' : '±'}${Math.abs(d2)})`));
       endPills.push(hp);
     }
-    if (pace.last) endPills.push(el('span', `SIM ${(pace.last / 1000).toFixed(1)}S`, 'pill sim-pill'));
     if (endPills.length) this.end(...endPills);
     const at = own.clubs.indexOf(this.me), men = at < 0 ? undefined : own.marks?.[at]; if (men) body.append(this.halves());
     if (men && this.view === 'marks') { const got = harvest(s), due = over(s) ? 0 : crew(s, this.me).filter((p) => ready(s, p, got)).length; body.append(evening(Object.entries(men).map(([n, q]) => { const p = known(this.me).find((v) => v.number === +n)!; return { number: +n, name: p.name!, role: p.role, evening: q }; }), Object.values(men).some((q) => q.extra) ? nightOf(s, own, at as 0 | 1) : undefined, due)); $('season-acts').append(...(due ? [this.button('LOCKER ROOM', () => { this.leave(); /* The money of the day comes after, all the same. */ this.came = 'bill'; this.view = 'locker'; this.draw(); })] : []), this.onward(own)); return; }

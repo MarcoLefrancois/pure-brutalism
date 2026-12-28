@@ -1,5 +1,5 @@
 import { FULL, skillOf, type Skill } from './skill';
-import { TACTICS, pressLoadOf, pressShareOf, retuneSquad, type Tactics } from './tactics';
+import { TACTICS, holdOf, pressLoadOf, pressShareOf, retuneSquad, type Tactics } from './tactics';
 import { SHOW, SLING, oneTwo, sling, steer, trap } from './combos';
 import { helped } from './bank';
 import { closest, coach, type Swap } from './coach';
@@ -559,12 +559,13 @@ export function step(m: Match, inputs: (Input | undefined)[], t: Tuning = defaul
   // Winding up to strike a pass costs the legs too, and he turns to the goal whichever way he runs.
   const b = m.ball, man = b.once === undefined ? undefined : onceFor(m), was = man && [man.fx, man.fy] as const, heavy = (i: number) => (man?.id === i ? 1 - STRIKE.legs * powerOf(b.once!) : 1);
   const grit = [pack(m, 0), pack(m, 1)], legs = [drive(m, 0), drive(m, 1)], was0 = m.phantom && m.players.map((p) => p.x);
-  // Pressing chosen in the GAME PLAN costs stamina (never energy). PRESS HIGH from the bench has its own price, in energy: see toil(). The plan's price is reduced by Team Chemistry, Conditioning and Pack Mentality.
+  // Pressing chosen in the GAME PLAN costs stamina (never energy). PRESS HIGH from the bench has its own price, in energy: see toil(). The plan's price is reduced by Team Chemistry, Conditioning and Pack Mentality. Choosing to hold the shape while behind saves some.
   const loadOf = (team: 0 | 1): number => {
     const sq = m.squads[team]; if (!sq.tactics) return 1;
     const behind = m.score[team] < m.score[1 - team], st = sq.style;
     const isPress = behind && st?.trailing?.press !== undefined ? st.trailing.press : !!st?.press;
-    return isPress ? pressLoadOf(sq.chemistry, sq.tactics.training, pressShareOf(sq.own ?? st, st)) : 1;
+    const load = isPress ? pressLoadOf(sq.chemistry, sq.tactics.training, pressShareOf(sq.own ?? st, st)) : 1;
+    return behind ? load * holdOf(sq.own ?? st, sq.tactics) : load;
   };
   const drain = [loadOf(0), loadOf(1)], saved = [spare(m, 0, OUTLAST.breath), spare(m, 1, OUTLAST.breath)];
   m.players.forEach((p, i) => movePlayer(p, read(i), m.ball.owner === i, t, (m.power[p.team ? 0 : 1][DEAD_WEIGHT] > 0 ? OVERLOAD.slow : 1) * legs[p.team] * heavy(i) * dashOf(m, p), grit[p.team] / drain[p.team], p.team === (m.mood?.team ?? 0) ? m.mood?.breath ?? 1 : 1, keeping(m, p) ? 1.7 : 1, saved[p.team]));

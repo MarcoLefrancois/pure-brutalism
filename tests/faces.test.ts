@@ -1,3 +1,5 @@
+// @ts-expect-error no types for Node
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { ALL, close, enter, isFinal, mine, next, over, revive, sheet, start, type Club, type Season } from '../src/core/season';
 import { BANK, DARK, HOME, MARKED, WORN, buildOf, facesOf, lookOf } from '../src/core/faces';
@@ -45,4 +47,12 @@ describe('the faces of the recruits', () => {
     let young = 0, old = 0; career(3, 25, (s) => { for (const c of ALL) for (const p of crew(s, c)) { const f = lookOf(s, p.name); if (!f) continue; const age = ageOf(s, p.name)!; if (WORN.includes(f)) continue; expect(f.endsWith('-old'), `${p.name}, ${age}`).toBe(age >= MARKED); if (age >= MARKED) old++; else young++; } }); expect(young).toBeGreaterThan(200); expect(old).toBeGreaterThan(50);
   });
   it('are not the same from one career to the other, and each of them serves', () => { const used = new Set<string>(), a = facesOf(quiet(1)), b = facesOf(quiet(7)); expect([...a].some(([n, f]) => b.has(n) && b.get(n) !== f)).toBe(true); for (let seed = 1; seed <= 6; seed++) for (const f of facesOf(quiet(seed)).values()) used.add(f); expect(used.size).toBe(BANK.heavy + BANK.runner + BANK.woman); });
+  // The first men are painted from further away: the zoom made for them cut the mouth and the chin of these two.
+  it('of a runner and of a woman are shown whole in the small frames', () => {
+    for (const [file, frame] of [['neon-brutalism.css', '#season .face'], ['style.css', '#change-on .faced .face']]) {
+      const css = readFileSync(`src/game/${file}`, 'utf8'); expect(css).toContain('/ 178% auto no-repeat');
+      for (const [build, zoom] of [['runner', 145], ['woman', 125]]) { expect(css, file).toContain(`${frame}:where([style*="/${build}-"]) { background-size: ${zoom}% auto;`); }
+    }
+    let seen = 0; career(1, 6, (s) => { for (const c of ALL) for (const p of crew(s, c)) { const f = lookOf(s, p.name); if (f && buildOf(p.name!, p.role) !== 'heavy') { expect(face(p.name!, c, s)).toMatch(/\/(runner|woman)-/); seen++; } } }); expect(seen).toBeGreaterThan(0);
+  });
 });

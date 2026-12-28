@@ -211,7 +211,7 @@ export function close(s: Season, ...others: Sheet[]): void {
   const l: Result[] = [], day = today(s), next = roll(s.seed + s.day * 31 + 5);
   if (s.mine) l.push(s.mine); others.forEach((o, i) => l.push({ ...filed(o), day: s.day, clubs: day[i + (s.mine ? 1 : 0)], played: false }));
   // Weekly training first, with the men as they walked out this morning: a career ended tonight would leave a nine nobody can fill.
-  // Pack Drill builds bonds, field sessions trade 10 energy of recovery and Film Room 5 (zero injury risk).
+  // Pack Drill builds bonds, field sessions trade 10 energy of recovery and Film Room 25 (zero injury risk).
   const trained = new Map<Club, TrainingSession>();
   if (s.tactics) {
     for (const c of ALL) {
