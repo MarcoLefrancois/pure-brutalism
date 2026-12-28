@@ -241,7 +241,7 @@ body:not([data-screen="match"]) #change { display: none; } body:has(#change:not(
 #change-off .bar[data-state="tired"] { --fill: #ffae00; --ghost: rgba(255, 198, 72, .38); } #change-off .bar[data-state="low"] { --fill: #ff4a3a; --ghost: rgba(255, 130, 118, .42); }
 #change-off .val { font: 600 12px/1 var(--plain); font-variant-numeric: tabular-nums; color: #b7c2d0; } #change-off .val[data-state="tired"] { color: #ffbe3b; } #change-off .val[data-state="low"] { color: #ff6e61; }
 #change-on button { min-height: 70px; padding: 6px 10px; } #change-on .faced { display: grid; grid-template-columns: 56px minmax(0, 1fr); gap: 10px; align-items: center; }
-#change-on .faced .face { width: 56px; height: 56px; border-radius: 2px; background: #142430 50% 14% / 178% auto no-repeat; border: 1px solid #07080a; }
+#change-on .faced .face { width: 56px; height: 56px; border-radius: 2px; background: #142430 50% 14% / 178% auto no-repeat; border: 1px solid #07080a; } #change-on .faced .face:where([style*="/runner-"]) { background-size: 145% auto; } #change-on .faced .face:where([style*="/woman-"]) { background-size: 125% auto; background-position: 50% 12%; }
 #change-on .info { display: grid; gap: 5px; min-width: 0; } #change-on .top { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
 #change-on .top b { font: 400 clamp(17px, 2.5vh, 21px)/1.05 var(--heavy); text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #change-on .role-tag { font: 600 12px/1 var(--plain); font-style: normal; color: #9aa4b2; white-space: nowrap; }
