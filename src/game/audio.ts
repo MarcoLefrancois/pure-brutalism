@@ -127,9 +127,9 @@ export class Sound {
 
   private furnish(of: string, ir: Float32Array[]): void { const b = this.ctx!.createBuffer(2, ir[0].length, this.ctx!.sampleRate); ir.forEach((d, i) => b.copyToChannel(d as Float32Array<ArrayBuffer>, i)); this.rooms.set(of, b); this.settle(); }
   /** Plays a cast sound. `rate` under 1 is a bigger object; `dull` closes the top end, for soft or distant blows; never the same casting twice in a row. */
-  private hit(name: Cast, level: number, o: { rate?: number; wet?: number; dull?: number; at?: number; take?: number; crowd?: boolean } = {}): void {
+  private hit(name: Cast, level: number, o: { rate?: number; wet?: number; dull?: number; at?: number; take?: number; crowd?: boolean; /** At its own speed: music. */ true?: boolean } = {}): void {
     if (!this.ctx || !(level > 0.004) || this.lend(name, level, o)) return; const c = this.ctx, n = TAKES[name] ?? 1, take = o.take ?? ((this.last.get(name) ?? -1) + 1 + Math.floor(Math.random() * Math.max(1, n - 1))) % n; this.last.set(name, take); const b = this.casting(name, take);
-    const s = c.createBufferSource(), g = c.createGain(), w = c.createGain(); s.buffer = b; s.playbackRate.value = (o.rate ?? 1) * (n > 1 || LOOSE.has(name) ? 0.97 + Math.random() * 0.06 : 1); g.gain.value = level; w.gain.value = o.wet ?? 0.25;
+    const s = c.createBufferSource(), g = c.createGain(), w = c.createGain(); s.buffer = b; s.playbackRate.value = (o.rate ?? 1) * (!o.true && (n > 1 || LOOSE.has(name)) ? 0.97 + Math.random() * 0.06 : 1); g.gain.value = level; w.gain.value = o.wet ?? 0.25;
     let from: AudioNode = s; if (o.dull) { const f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = o.dull; f.Q.value = 0.3; s.connect(f); from = f; }
     if (name === 'launch' || name === 'loft') this.flying = [g, w]; from.connect(g); g.connect(o.crowd && this.open && this.crowded ? this.stand : this.front); g.connect(w).connect(this.room); s.start(c.currentTime + (o.at ?? 0));
   }
@@ -243,7 +243,13 @@ export class Sound {
   /** Every tenth second of play. Only the Anvil Dome keeps time aloud, low enough to play over. */
   beat(): void { if (this.club === 'ANVIL') this.hit('hammer', 0.34, { at: 0.12, dull: 1400, wet: 0.7 }); }
   second(left: number): void { const k = 5 - left; this.hit('second', 0.42 * 10 ** (k / 20), { rate: 2 ** (k / 12), wet: 0.12 }); }
-  goal(): void { if (!this.ctx) return; this.hit('siren', 1.2, { take: sirenOf(this.club), wet: 0.15 }); if (this.crowded) this.hit('roar', 0.5, { at: 0.25, crowd: true, wet: 0.4 }); this.cheer(0.16, 2.4); }
+  goal(): void { if (!this.ctx) return; if (this.club === 'MANIACS') this.act = 1 - this.act; if (this.club === 'MANIACS' && this.act) this.hit('onair', 1.2, { wet: 0.15 }); else this.hit('siren', this.club === 'MANIACS' ? 1.35 : 1.2, { take: sirenOf(this.club), wet: 0.15 }); if (this.crowded) this.hit('roar', 0.5, { at: 0.25, crowd: true, wet: 0.4 }); this.cheer(0.16, 2.4); }
+  /** The game show of the Maniacs has two acts, and they take turns, goal after goal (Marco kept both, 2026-12-28): Reboot, the old till and the band; On air, the machine that pays and the prize wheel. */
+  private act = 1;
+  /** What follows the siren there, when the picture asks for it: the money as it falls, then the music as the colossus stands up. */
+  show(part: 'money' | 'music'): void {
+    if (this.club !== 'MANIACS') return; if (part === 'music') /* As loud beside the siren as in the two whole goals he heard. */ this.hit('jingle', this.act ? 0.54 : 0.68, { take: this.act, wet: 0.12, true: true }); else if (!this.act || !this.lend('jackpot', 1, { wet: 0.15 })) this.hit('till', 0.6, { wet: 0.15 });
+  }
   /** A move is called: a man shouts for it. */
   link(_kind: number, near: number): void { if (near >= 0.08) this.hit('call', 0.5 * near, { wet: 0.3 }); }
   /** It comes off, and says its name: bumpers, blade, skittles, doors, brass. In the order of the moves. */

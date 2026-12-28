@@ -4,6 +4,8 @@ import { GOAL_TICKS, TICK } from '../core/match';
 export interface Spot { x: number; y: number; z: number }
 /** Seconds after the goal: the picture cuts, and the colossus starts to stand. */
 export const RISES = 1.9;
+/** Seconds after the goal: the money starts to fall (studio.ts), and is heard. */
+export const PAYS = 1;
 /** Men this near the lens would fill the picture: they step out of it. */
 export const ROOM = 5;
 export interface Shot { eye: Spot; look: Spot; fov: number }

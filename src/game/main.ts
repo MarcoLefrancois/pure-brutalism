@@ -19,7 +19,7 @@ import { APPS, heroOf, inApp, pickClub, pickTheme, seasonTag, type Theme } from 
 import { writeRules } from './rules';
 import { giveOrder, type Order, EMPTY, keeping, unkept as deserted, raging, pressure, dashOf, ARENA, shotOf, bending, onceFor, powerOf, LOB, loftOf, STRIKE, NO_INPUT, synergy, INJURY_TICKS, BREAKER, ENERGY, breathOf, KINDS, OVERLOAD, SPOTS, charged, SHUTTERS, heldBy, multiplier, shutterLift, shutterWarns, BALL_R, TICK, attackDir, createMatch, faceOff, dueling, momentOf, DROP, type GameEvent, type Match, GOAL_TICKS, rivalOf } from '../core/match';
 import { play } from '../core/session';
-import { ROOM, salute } from './salute';
+import { PAYS, ROOM, salute } from './salute';
 import { SIGNATURES, STRIKES, WHEEL, acclaimed, dark, type Celebration, type Signature } from './celebrate';
 import { VICTORY, gestureOf, litFor, victor, type Scored } from './acclaim';
 import { Wardrobe, dusted, vent } from './props';
@@ -199,7 +199,7 @@ function field(): void {
     f.root.visible = !p.out; f.root.rotation.z = 0;
   });
 }
-const gantry = new Gantry(stage.scene), harness = new THREE.Vector3(), spotlight = new Spotlight(stage.scene, gantry.beam); let hailed: Figure | undefined;
+const gantry = new Gantry(stage.scene), harness = new THREE.Vector3(), spotlight = new Spotlight(stage.scene, gantry.beam); let hailed: Figure | undefined; /** How far the show of a goal has been heard: the money, the music. */ let played = 0;
 /** The lamp finds the man who scored; the arena steps back, and his edge burns in the colour of his club. */
 function hail(f: Figure, team: number, beam = true): void { unhail(); hailed = f; spotlight.start(SIDES[team], beam, beam ? litFor(act) : undefined); }
 function unhail(): void { spotlight.stop(); stage.dim(0); hailed?.rim(1); hailed = undefined; blackout(0); }
@@ -494,6 +494,8 @@ function draw(dt: number, a: number, pace = 1): void {
   match.pylons.forEach((p, i) => stage.updatePylon(i, p.hits, dt)); debris.update(fdt); sparks.update(fdt);
   // Where a colossus stands up for a goal, the picture ends on it. The lamp of the scorer goes out, or its beam would hang across the picture.
   const shot = match.phase === 'goal' ? salute(hall, (GOAL_TICKS - match.timer) * TICK, scorer >= 0 ? figures[scorer].root.position.x : 0) : undefined; if (shot && hailed) unhail();
+  // Its music comes in with the picture, and the till with the first notes: a pause holds them back too.
+  { const since = match.phase === 'goal' ? (GOAL_TICKS - match.timer) * TICK : 0, due = shot ? 2 : since >= PAYS ? 1 : 0; if (due > played) sound.show(due === 2 ? 'music' : 'money'); played = due; }
   if (hailed) { const on = spotlight.update(fdt, hailed.root.position.x, hailed.root.position.z); /* Vance puts the arena out: the lamp goes with it, and only his edge is left. */ blackout(on ? dark(act, hailed.cheered) : 0); if (night) spotlight.shade(1 - night); stage.dim(Math.max(SPOT.dims * on, 0.985 * night)); hailed.rim(1 + 1.2 * on + 4 * night); }
   trauma = Math.max(0, trauma - dt * 2.4); kick.multiplyScalar(Math.exp(-dt * 11));
   // Both views lead toward the ball, pull back when it is far, and never let the player leave the frame.

@@ -18,6 +18,8 @@ export const LENT: Readonly<Record<string, Lent>> = {
   hurt: { from: ['mix-220'], db: -15, at: 1 }, 'hurt vault': { from: ['mix-272'], db: -15, at: 1 },
   // The crane that carries him off.
   lift: { from: ['mix-200'], db: -18, at: 0.34 },
+  // The machine that pays, at every second goal of the Maniacs' hall: poured from a bag of coins by `tools/sounds/show.py`.
+  jackpot: { from: ['mix-3187'], db: -15, at: 1 },
   gamble: { from: ['mix-2712'], db: -14, at: 1 }, meltdown: { from: ['mix-231'], db: -14, at: 1 }, move: { from: ['mix-237'], db: -29, at: 0.5 },
 };
 /** The loudest tenth of a second. */

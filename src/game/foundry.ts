@@ -218,7 +218,7 @@ const CASTS = {
   /** The lob: a pass that goes up, and the breath climbs with the ball. */
   loft: () => { const d = blank(0.5); drag(d, 0, 0.48, 170, 900, 1.6, 1, (u) => Math.sin(Math.PI * u ** 0.8) ** 2); return push(d, 1); },
   /** The siren of a goal, when its file is missing: a chord that holds. */
-  siren: (n: number) => { const d = blank(1.75); for (const f of [110, 165, 220]) horn(d, 0, 1.7, f * [1, 0.75, 0.6, 0.89, 1.06, 0.84, 1.12, 0.94, 0.8, 0.67][n], 0.7, 1500, 0.35, 0.01, 0.05); return push(d, 1.8); },
+  siren: (n: number) => { const d = blank(1.75); for (const f of [110, 165, 220]) horn(d, 0, 1.7, f * [1, 0.75, 0.6, 0.89, 1.06, 0.84, 1.12, 0.94, 0.8, 0.67, 1.19][n], 0.7, 1500, 0.35, 0.01, 0.05); return push(d, 1.8); },
   /** A save that is held: a heavy ball stops against a chest, and that is all. */
   stop: () => { const d = blank(0.4); thump(d, 0, 230, 90, 0.03, 0.07, 1.4); drag(d, 0, 0.12, 700, 260, 1.4, 0.7, (u) => (1 - u) ** 2); return push(d, 1.4); },
   /** A save beaten away: the same blow, and the ball leaves again. */
@@ -298,11 +298,15 @@ const CASTS = {
   },
   /** In the manner of an old arcade, with the steel of the game under it (Marco, 2026-12-26): five steps up a chord, then the piece locks on the shoulder. */
   gear: () => { const d = blank(0.75); [294, 440, 587, 740, 880].forEach((f, i) => pulse(d, i * 0.055, i < 4 ? 0.05 : 0.2, 0.25, 0.75, () => f, (u) => 1 - 0.7 * u)); thump(d, 0.3, 190, 105, 0.02, 0.06, 1); ring(d, 0.3, steel(320, 0.09), 0.5); grit(d, 0.3, 500, 3200, 0.008, 0.6); return push(d, 1); },
+  /** The game show of the Maniacs, when its files are missing: the second siren, three stabs and a chord, a drawer that rings. */
+  onair: () => { const d = blank(1.75); for (const [at, sec, k] of [[0, 0.15, 0.67], [0.19, 0.15, 0.67], [0.38, 1.3, 1]]) for (const f of [110, 165, 220]) horn(d, at, sec, f * k, 0.6, 1500, 0.35, 0.01, 0.05); return push(d, 1.8); },
+  jingle: (n: number) => { const d = blank(2.3); for (const [at, sec, k] of [[0, 0.13, 1], [0.19, 0.13, 1], [0.38, 0.3, n ? 0.89 : 1.33], [1.15, 1.1, 1]]) for (const f of [110, 165, 277]) horn(d, at, sec, f * k, 0.5, 1700, 0.35, 0.01, 0.05); return push(d, 1.6); },
+  till: () => { const d = blank(1); thump(d, 0, 190, 105, 0.02, 0.06, 0.7); ring(d, 0.26, steel(440, 0.3), 0.6); thump(d, 0.5, 170, 95, 0.02, 0.08, 0.7); return push(d, 1); },
 } satisfies Record<string, (n: number) => Wave>;
 export type Cast = keyof typeof CASTS;
 export const CAST_NAMES = Object.keys(CASTS) as Cast[];
 /** Sounds heard often come in several castings, so that no two in a row are the same. */
-export const TAKES: Partial<Record<Cast, number>> = { shot: 3, catch: 3, wall: 1, post: 1, chest: 2, step: 4, fall: 3, slide: 2, trip: 2, slam: 2, buzzer: 2, siren: 10, stop: 1, parry: 1, one: 1, two: 1, three: 1, pylon: 1, crumble: 1, prize: 1, second: 1, bounce: 2, sheet: 2, call: 3, drums: 2, sweep: 3, magnet: 3, launch: 1, loft: 1, cry: 2 };
+export const TAKES: Partial<Record<Cast, number>> = { shot: 3, catch: 3, wall: 1, post: 1, chest: 2, step: 4, fall: 3, slide: 2, trip: 2, slam: 2, buzzer: 2, siren: 11, onair: 1, jingle: 2, till: 1, stop: 1, parry: 1, one: 1, two: 1, three: 1, pylon: 1, crumble: 1, prize: 1, second: 1, bounce: 2, sheet: 2, call: 3, drums: 2, sweep: 3, magnet: 3, launch: 1, loft: 1, cry: 2 };
 /** One casting only, but played a little higher or lower each time: a man falls eighty times a match. */
 export const LOOSE: ReadonlySet<Cast> = new Set<Cast>(['tumble', 'legs', 'skid', 'leap', 'drained', 'sink', 'deep', 'broken', 'lift', 'lamps', 'swipe', 'cry']);
 /** Rain on glass, five seconds that close on themselves: a soft sheet of water, and drops that tap the panes. Neon Circuit Arena only. */
