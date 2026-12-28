@@ -10,7 +10,7 @@ import { isWoman } from '../core/women';
 const $ = (id: string) => document.getElementById(id)!;
 const el = (tag: string, text = '', cls = '') => { const e = document.createElement(tag); e.textContent = text; if (cls) e.className = cls; return e; };
 type Page = 'root' | 'settings' | 'controls' | 'restart' | 'quit' | 'final' | 'drills' | 'yellow' | 'purple';
-type Item = { name: string; act?: () => void; setting?: Setting; /** The way out of this page: at the foot of the screen, as everywhere. */ back?: boolean; /** On the page of the result: where B goes on to. */ next?: boolean; /** A line under the name. */ says?: string };
+type Item = { name: string; act?: () => void; setting?: Setting; /** The way out of this page: at the foot of the screen, as everywhere. */ back?: boolean; /** On the page of the result: where B goes on to. */ next?: boolean; /** A line under the name. */ says?: string; /** What is already done there, at the end of the line. */ state?: string; done?: boolean };
 /** `season`: leaving goes back to the table. `watching`: nobody plays, so there is no bench to call, unless it is `led`: my own match of the season, with my bench. */
 export interface Scene { match: Match; tally: Tally; season: boolean; watching: boolean; led: boolean; /** Two clubs in yellow and purple, and the answer once they have been named. */ blind?: { answer?: { title: string; note: string } }; /** A word under the result. */ note?: string; /** The number of a newer version of the game. */ update?: string; /** No score here, only drills. */ training?: { drills: { name: string; done: boolean }[]; at: number } }
 interface Told { /** The list of CONTROLS, as it stands. */ controls(): Setting[]; /** CONTROLS opens. */ keys(): void; /** Is this the key that pauses? */ pauses(code: string): boolean; tick(): void; press(): void; resume(): void; bench(): void; restart(): void; /** Another match to watch, with two clubs out of the hat. */ random(): void; /** As it stands now. */ scene(): Scene; /** Which clubs the yellow and the purple side were, for the person: a blind test asks before it tells. */ call(said: [number, number]): void; leave(): void; onward(): void; title(): void; /** Loads the newer version. */ update(): void; drill(index: number): void }
@@ -42,7 +42,7 @@ export class Halt {
     ], place = (name: string) => root.findIndex((i) => i.name === name);
     this.items = page === 'root' ? root
       : page === 'settings' ? [...this.settings.map((setting) => ({ name: setting.name, setting })), { name: 'BACK', back: true, act: back(place('SETTINGS')) }]
-      : page === 'drills' ? [...school!.drills.map((d, i) => ({ name: d.name.toUpperCase(), act: () => t.drill(i) })), { name: 'BACK', back: true, act: back(place('DRILLS')) }]
+      : page === 'drills' ? [...school!.drills.map((d, i) => ({ name: d.name.toUpperCase(), state: this.stands(i), done: d.done, act: () => t.drill(i) })), { name: 'BACK', back: true, act: back(place('DRILLS')) }]
       : page === 'controls' ? [...t.controls().map((setting) => ({ name: setting.name, setting })), { name: 'BACK', back: true, act: back(place('CONTROLS')) }]
       : page === 'restart' ? [{ name: 'KEEP PLAYING', act: t.resume }, { name: 'RESTART', act: t.restart }]
       : page === 'quit' ? [{ name: 'KEEP PLAYING', act: t.resume }, { name: 'QUIT', act: t.leave }]
@@ -54,11 +54,11 @@ export class Halt {
     const won = page === 'final' && !blind && a !== b ? PLAYABLE.findIndex((c) => c.short === match.squads[a > b ? 0 : 1].short) : -1;
     $('halt-note').textContent = page === 'restart' ? 'This match starts again from the kick-off. The score is lost.' : page === 'quit' ? (season && watching && !led ? 'You go back to the season. The final is not lost: it waits for you, from the kick-off.' : season ? 'You go back to the season. This match does not count: it waits for you, from the kick-off.' : 'You go back to the main menu. The score is lost.') : page === 'final' ? [blind?.answer?.note, won >= 0 && mottoOf(won), this.s.note, this.s.update && `Version ${this.s.update} of the game is out${season ? ': it waits for you on the main menu' : ''}.`].filter(Boolean).join(' ') : '';
     this.buttons = this.items.map((i, n) => {
-      const b = document.createElement('button'), go = !n && ['root', 'restart', 'quit', 'final'].includes(page); b.className = go ? 'btn-primary' : n && (page === 'restart' || page === 'quit') ? 'btn-danger' : i.back ? 'btn-secondary back' : 'btn-secondary'; b.append(el('b', i.name)); if (i.says) { b.append(el('small', i.says)); b.insertAdjacentHTML('beforeend', figure(CLUBS.findIndex((c) => c.short === i.name))); } if (i.setting) b.append(el('span', i.setting.value()));
+      const b = document.createElement('button'), go = !n && ['root', 'restart', 'quit', 'final'].includes(page); b.className = go ? 'btn-primary' : n && (page === 'restart' || page === 'quit') ? 'btn-danger' : i.back ? 'btn-secondary back' : 'btn-secondary'; b.append(el('b', i.name)); if (i.says) { b.append(el('small', i.says)); b.insertAdjacentHTML('beforeend', figure(CLUBS.findIndex((c) => c.short === i.name))); } if (i.setting) b.append(el('span', i.setting.value())); if (i.state) b.append(el('span', i.state, i.done ? 'state done' : 'state'));
       b.onclick = () => { if (!this.ready) return; this.at = n; if (i.setting?.ok) i.setting.ok(); else if (i.setting) this.change(1); else { t.press(); i.act!(); } }; b.onpointermove = (e) => { if (e.pointerType === 'mouse') this.move(n); }; return b;
     });
     $('halt-list').replaceChildren(...this.buttons.filter((_, n) => !this.items[n].back)); const foot = this.buttons.filter((_, n) => this.items[n].back); $('halt-foot').replaceChildren(...foot); $('halt-foot').hidden = !foot.length;
-    this.mark(); $('halt-body').replaceChildren(...(page === 'controls' ? this.keys() : school ? [this.drills()] : this.numbers()));
+    this.mark(); $('halt-body').replaceChildren(...(page === 'controls' ? this.keys() : page === 'drills' ? [] : school ? [this.drills()] : this.numbers()));
   }
   /** A thumb still hammering the shot at the whistle must not wave the result away. */
   private get ready(): boolean { return performance.now() - this.since > (this.final ? 500 : 120); }
@@ -90,7 +90,9 @@ export class Halt {
     }
     return out;
   }
-  private drills(): HTMLElement { const l = el('div', '', 'drills'), all = this.s.training!.drills; all.forEach((d, i) => { const e = el('div', '', d.done ? 'done' : ''); e.append(el('b', d.name), el('span', i === all.length - 1 ? 'No goal to reach' : d.done ? 'Done' : 'To do')); l.append(e); }); return l; }
+  /** How a drill stands. The last one is free play: nothing to reach. */
+  private stands(i: number): string { const all = this.s.training!.drills; return i === all.length - 1 ? 'No goal to reach' : all[i].done ? 'Done' : 'To do'; }
+  private drills(): HTMLElement { const l = el('div', '', 'drills'), all = this.s.training!.drills; all.forEach((d, i) => { const e = el('div', '', d.done ? 'done' : ''); e.append(el('b', d.name), el('span', this.stands(i))); l.append(e); }); return l; }
   private keys(): HTMLElement[] { return [...document.querySelectorAll<HTMLElement>('#title [data-page="controls"] table')].map((t) => t.cloneNode(true) as HTMLElement); }
 
   back(): void {

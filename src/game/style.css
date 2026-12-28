@@ -178,7 +178,7 @@ body:is(.goal, .arrival) :is(#hint, .stamina, #panel, #power, #feed) { visibilit
   #name { top: 3vh; width: calc(64 * var(--u)); height: calc(30 * var(--u)); }
   .art .man { left: max(76vw, calc(260px + 62vh)); height: calc(84 * var(--u)); }
   .menu .modes { bottom: calc(var(--sill-h) + 12px); gap: 2px; }
-  .menu .modes button { font-size: clamp(22px, 6.4vh, 32px); min-height: 36px; padding-block: 2px; }
+  .menu .modes button { font-size: clamp(22px, 6.4vh, 32px); min-height: 44px; padding-block: 2px; }
   .menu .modes button.on { min-width: 190px; }
   #season-tag { font-size: 11px; padding: 2px 6px; }
   #title .sill { padding-block: 3px; gap: 10px; }
@@ -471,8 +471,8 @@ body:not([data-screen="match"]) #halt { display: none; } body:has(#halt:not([hid
 #halt .side { min-height: 0; display: flex; flex-direction: column; } #halt h2 { margin: 0 0 clamp(4px, 1.6vh, 16px); font: 400 clamp(32px, 7vh, 72px)/.95 var(--heavy); color: var(--bone); }
 #halt-note { margin: 0 0 14px; font-size: clamp(15px, 2.3vh, 19px); max-width: 38ch; } #halt-note:empty { display: none; }
 #halt-list { display: grid; grid-auto-rows: max-content; align-content: start; gap: clamp(4px, 1vh, 10px); padding: 3px; overflow: auto; scrollbar-width: none; } #halt-list button { display: flex; justify-content: space-between; align-items: center; gap: 1em; min-height: 44px; padding: 2px 22px; text-align: left; font: 400 clamp(20px, 3.6vh, 36px)/1.14 var(--heavy); } #halt-list button.btn-secondary { background: var(--brushed), var(--face, linear-gradient(#2a3038, #1c2026)); } #halt-list span { color: var(--neon-cyan); } #halt-list small { flex: 1; text-align: right; font: 600 clamp(13px, 2vh, 17px)/1.2 var(--plain); color: #c8d0db; }
-@media (min-aspect-ratio: 1/1) { #halt:is([data-page="yellow"], [data-page="purple"]) { grid-template-columns: minmax(300px, 7fr) 5fr; } }
-@media (max-height: 480px) and (min-aspect-ratio: 1/1) { #halt:is([data-page="yellow"], [data-page="purple"]) { grid-template-columns: minmax(0, 1fr); } #halt:is([data-page="yellow"], [data-page="purple"]) #halt-body { display: none; } }
+@media (min-aspect-ratio: 1/1) { #halt:is([data-page="yellow"], [data-page="purple"], [data-page="drills"]) { grid-template-columns: minmax(300px, 7fr) 5fr; } }
+#halt-list .state { font-size: .8em; text-align: right; color: #c8d0db; } #halt-list .state.done { color: var(--amber); }
 @media (max-aspect-ratio: 1/1) { #halt-list button:has(small) { flex-direction: column; align-items: flex-start; justify-content: center; gap: 0; } #halt-list small { flex: none; text-align: left; } #halt-list button:has(.figure) { position: relative; padding-right: 108px; } #halt-list .figure { position: absolute; right: 18px; top: 50%; translate: 0 -50%; } }
 @media (max-height: 480px) { #halt-list .figure { width: 54px; } }
 #halt-list b { font-weight: 400; } body:not(.touch) #halt[data-page="controls"] #halt-list { gap: 3px; } body:not(.touch) #halt[data-page="controls"] #halt-list button { min-height: 0; padding-block: .12em; font-size: clamp(16px, 2.6vh, 28px); }
@@ -489,9 +489,14 @@ body:not([data-screen="match"]) #halt { display: none; } body:has(#halt:not([hid
   #halt-score { gap: 10px; } #halt-score div { flex-direction: column-reverse; gap: 2px; font-size: clamp(18px, 5vw, 34px); } #halt-score .b { flex-direction: column-reverse; } #halt-score strong { font-size: 44px; }
 }
 @media (max-height: 480px) and (min-aspect-ratio: 1/1) {
-  #halt { row-gap: 5px; column-gap: 24px; grid-template-columns: 240px minmax(0, 1fr); } #halt h2 { font-size: 26px; margin-bottom: 3px; } #halt-list button { font-size: 19px; line-height: 1; min-height: 36px; } #halt-list { gap: 3px; } #halt-score strong { font-size: 30px; } #halt-score div { font-size: 21px; } 
+  #halt { row-gap: 5px; column-gap: 24px; grid-template-columns: 240px minmax(0, 1fr); } #halt h2 { font-size: 26px; margin-bottom: 3px; } #halt-list button { font-size: 19px; line-height: 1; min-height: 44px; } #halt-list { gap: 4px; } #halt-score strong { font-size: 30px; } #halt-score div { font-size: 21px; } 
+  /* These lists take the whole width, in two columns: a thumb needs the height, and the figures of the match are one step back. */
+  #halt:is([data-page="settings"], [data-page="drills"], [data-page="yellow"], [data-page="purple"]) { grid-template-columns: minmax(0, 1fr); } #halt:is([data-page="settings"], [data-page="drills"], [data-page="yellow"], [data-page="purple"]) #halt-body { display: none; } #halt:is([data-page="settings"], [data-page="drills"], [data-page="yellow"], [data-page="purple"]) #halt-list { grid-template: repeat(3, max-content) / repeat(2, minmax(0, 1fr)); grid-auto-flow: column; gap: 6px 12px; } #halt[data-page="settings"] #halt-list { grid-template-rows: repeat(4, max-content); }
   #halt .rows { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 22px; } #halt .rows div { grid-template-columns: 2.6em 1fr 2.6em; white-space: nowrap; } #halt .best { padding-block: 3px; margin-bottom: 6px; }
 }
+@media (max-height: 380px) and (min-aspect-ratio: 1/1) { #halt-list button { min-height: 40px; } #halt-list { gap: 3px; } }
+/* A small phone: the words of a club go under its name, as on a phone held upright. */
+@media (max-height: 480px) and (max-width: 760px) and (min-aspect-ratio: 1/1) { #halt:is([data-page="yellow"], [data-page="purple"]) #halt-list button { position: relative; flex-direction: column; align-items: flex-start; justify-content: center; gap: 0; padding: 4px 78px 4px 14px; } #halt:is([data-page="yellow"], [data-page="purple"]) #halt-list small { flex: none; text-align: left; } #halt:is([data-page="yellow"], [data-page="purple"]) #halt-list .figure { position: absolute; right: 12px; top: 50%; translate: 0 -50%; } }
 
 /* Two clubs face to face, each behind its star. */
 #lineup { position: fixed; inset: 0; overflow-y: auto; scrollbar-width: none; background: linear-gradient(rgba(10, 12, 14, .78), rgba(10, 12, 14, .9)); display: none; grid-template-columns: minmax(0, 1fr) minmax(260px, 340px) minmax(0, 1fr); gap: 20px; align-items: center; padding: clamp(14px, 3vh, 36px) clamp(20px, 4vw, 64px); }
