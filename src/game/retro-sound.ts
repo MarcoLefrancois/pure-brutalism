@@ -45,6 +45,7 @@ export const ears = {
       case 'rally': sound.rally(); break;
       case 'gamble': if (e.move !== 'end') sound.gamble(); break;
       case 'meltdown': if (e.move !== 'end') sound.meltdown(); break;
+      case 'notch': if (e.to) sound.notch(e.to); break;
       case 'injury': sound.injury(); break;
       case 'spent': sound.spent(near(e.x, e.y)); break;
       case 'spring': sound.spring(near(e.x, e.y)); break;

@@ -1,5 +1,5 @@
 /** The club at home dresses the arena: its light, its floor, its emblem, its boards, its banners, its scarves. Walls and rules never change; where the pylons stand is in layout.ts. */
-export type Club = 'BOILERMEN' | 'ANVIL' | 'IRONPORT' | 'VESPERA' | 'VALKYRION' | 'TARRAGONA' | 'SHINKURO' | 'AETHERIS' | 'CINDERFALL' | 'DUSTHAVEN';
+export type Club = 'BOILERMEN' | 'ANVIL' | 'IRONPORT' | 'VESPERA' | 'VALKYRION' | 'TARRAGONA' | 'SHINKURO' | 'AETHERIS' | 'CINDERFALL' | 'DUSTHAVEN' | 'OAKHAVEN';
 type Words = [text: string, ink: string, paper: string];
 /** What the floor and the far wall are made of. */
 export type Matter = 'plate' | 'concrete' | 'hull' | 'vault' | 'ice' | 'brick' | 'glass' | 'alloy' | 'sand' | 'scrap';
@@ -22,7 +22,7 @@ export interface House {
   coat: number; share: number; scarf: number; cap: number;
 }
 const BONE = '#a9a493', COAL = '#1a1b1c', GOLD = '#b98a2c', BRASS = '#96702a', SOOT = '#151617';
-export const HOUSES: Record<Club, House> = {
+const BUILT: Record<Exclude<Club, 'OAKHAVEN'>, House> = {
   BOILERMEN: {
     club: 'BOILERMEN',
     air: { matter: 'plate', dark: 0x07080b, haze: 0x0a090c, sky: [0x9aa9b4, 0x2c2622, 1.1], sun: [0xfff0da, 3.1], rear: [0x79b4c6, 0.7], lamp: 0xeaf6ff, neon: '#ffae3a', fire: [0xc85a1c, 1, 1], gloss: 0.62, coats: {} },
@@ -108,3 +108,5 @@ export const HOUSES: Record<Club, House> = {
     wash: '#7f7a34', wheel: '#4a4722', mark: '#c4bf90', coat: 0x57531c, share: 0.32, scarf: 0x6b6624, cap: 0x474317,
   },
 };
+/** Oakhaven has no arena yet: it plays in that of Krasnometal, concrete too, under its own motto. */
+export const HOUSES: Record<Club, House> = { ...BUILT, OAKHAVEN: { ...BUILT.ANVIL, caps: ['OAKHAVEN SENTINELS', 'STILL STANDING.'] } };

@@ -1,5 +1,5 @@
 import type { Attributes, Member, Squad, Synergy } from '../core/squads';
-import { NEWEST, PLAYABLE, wordOn } from '../core/invited';
+import { NEWEST, OAKHAVEN, PLAYABLE, wordOn } from '../core/invited';
 import { known } from '../core/purse';
 import { lookOf } from '../core/faces';
 import type { Season } from '../core/season';
@@ -36,12 +36,14 @@ export const STRENGTHS: Record<Synergy, string> = {
   'Perfect Geometry': 'The first wall their throw meets sends it back faster.',
   'Nothing to Lose': 'Behind, with twenty seconds left, their keeper comes to score too.',
   Meltdown: 'Drop eight of them, and they all come for you, ball or not.',
+  Outlast: 'All match long, hits and running cost them less.',
 };
 /** How they play, whoever wears the shirt: `style` in squads.ts, in words. */
 export const PLAYS: Record<string, string> = {
   BOILERMEN: 'An arrowhead, pointed at the other goal.', ANVIL: 'A pack. All eight move with the ball.', IRONPORT: 'Two blocks, four back and four up, nobody between.',
   VESPERA: 'One line across the floor, high up.', VALKYRION: 'Two wings along the walls, the middle left open.', TARRAGONA: 'A wall of five in front of their goal.',
   SHINKURO: 'High up, on the two lanes of the shutters.', AETHERIS: 'Two blades set on a slant, and the walls between them.', CINDERFALL: 'Straight down the middle, until they lose their temper.', DUSTHAVEN: 'Loose lines, and three of them on every loose ball.',
+  OAKHAVEN: 'A slow wall, a step higher every thirty seconds.',
 };
 /** The same, drawn: eight dots, attacking to the right. */
 export const figure = (club: number): string => `<svg class="figure" viewBox="-30 -17 60 34" aria-hidden="true"><path d="M0-17V17M-30-3.5h3v7h-3M30-3.5h-3v7h3"/>${PLAYABLE[club].style!.posts!.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="2"/>`).join('')}</svg>`;
@@ -59,7 +61,7 @@ export const face = (name: string, club: number, s: Season | undefined): string 
   return f ? `./portraits/bank/${PLAYABLE[club].short.toLowerCase()}/${f}.webp` : `./portraits/${club && !(name in LINES) ? `${PLAYABLE[club].short.toLowerCase()}/` : ''}${name.toLowerCase()}.webp`;
 };
 /** Whether there is one: every man who can ever wear them has his. */
-export const pictured = (p: Member, club: number): boolean => known(club as Index).some((q) => q.name === p.name);
+export const pictured = (p: Member, club: number): boolean => /* Nobody has painted them yet. */ PLAYABLE[club] !== OAKHAVEN && known(club as Index).some((q) => q.name === p.name);
 export const starOf = (club: number) => PLAYABLE[club].members.find((p) => p.star)!;
 
 const $ = (id: string) => document.getElementById(id)!;

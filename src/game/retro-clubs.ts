@@ -15,4 +15,5 @@ export const SUITS: Record<string, Suit> = {
   AETHERIS: { main: 0x5ccb9b, light: '#87f0b4', helmet: 'main', crest: 'blade', eyes: 0x161a22, glow: false, ink: '#10241c', taped: false },
   CINDERFALL: { main: 0xe57b80, light: '#ff9aa4', helmet: 'steel', crest: 'pipes', eyes: 0xffb45a, glow: true, ink: '#2a1214', taped: true },
   DUSTHAVEN: { main: 0xe3a013, light: '#ffb02e', helmet: 'main', crest: 'ridge', eyes: 0x161a22, glow: false, ink: '#17150f', taped: false },
+  OAKHAVEN: { main: 0x6d7a42, light: '#a9ba74', helmet: 'steel', crest: 'bolts', eyes: 0x161a22, glow: false, ink: '#eef0e2', taped: false },
 };
