@@ -54,7 +54,9 @@ import { rolling } from './rolling';
 import { LEVELS } from '../core/skill';
 import { MOVES, SHOWSTOPPER, SLINGSHOT, TRAP, linkOf } from '../core/links';
 import { Card } from './card';
-import { Changes, calls } from './changes';
+import { Changes } from './changes';
+import { calls } from './trade';
+import { RING, fate } from './drop-words';
 import { ImpactCam } from './impact';
 import { OVERHEAD, turned } from './overhead';
 import { LinkUps } from './linkups';
@@ -217,8 +219,7 @@ const aim = new THREE.Mesh(new THREE.ConeGeometry(0.24, 0.5, 3), marker.material
 const holder = new THREE.Mesh(new THREE.RingGeometry(0.72, 0.84, 32), new THREE.MeshBasicMaterial({ color: COLORS.amber })); holder.rotation.x = -Math.PI / 2;
 /** The duel at the drop: a ring closes on the ball's mark, and touches it at the right moment. It stops where he pressed. `word`: what became of his press, for a second. */
 const closing = new THREE.Mesh(new THREE.RingGeometry(0.93, 1, 64), new THREE.MeshBasicMaterial({ color: COLORS.amber })); closing.rotation.x = -Math.PI / 2; closing.visible = false;
-const RING = { mark: 0.84, from: 4.4 }; let word = '', wordLeft = 0;
-const fate = (e: Extract<GameEvent, { type: 'drop' }>, off?: number): string => (e.move === 'loose' ? (off === undefined ? 'Nobody has it' : off < -DROP.early ? 'Too early' : 'Level') : e.move === 'won' && e.team === 0 ? (Math.abs(e.off) <= 2 ? 'Perfect' : 'Yours') : off === undefined ? 'No press' : off < -DROP.early ? 'Too early' : off < 0 ? 'Early' : off > 0 ? 'Late' : 'So close');
+let word = '', wordLeft = 0;
 /** In Training the word says by how much. With nobody to beat, winning it is not the point: the moment is. */
 const taught = (said: string, off?: number): string => ((said === 'Perfect' || said === 'Yours') && school?.now.aim && school.sent < 0 ? 'Steer as you press' : off === undefined || said === 'Perfect' ? said : `${said === 'Yours' && school?.now.order ? (off < 0 ? 'Early' : 'Late') : said} · ${(Math.abs(off) / 60).toFixed(2)} s`);
 stage.scene.add(marker, aim, holder, closing);

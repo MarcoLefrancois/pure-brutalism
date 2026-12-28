@@ -6,6 +6,20 @@ What a player can notice, the newest version first. The game reads this file: WH
 - Five lines at most per version, 110 characters at most per line, so that a version fits on a phone.
 - Versions up to 0.4.5 were numbered afterwards, on 2026-12-23: several publications of the same hours share one.
 
+## 0.6.87 · 2026-12-28 · One Way Back
+- The logo of a club always stands right before its name, on every screen and on both sides of the score.
+- QUIT? and RESTART?: KEEP PLAYING takes the place of BACK, and B, Escape or Back return to the match.
+- A finished BLIND TEST can be left without naming the clubs: MAIN MENU.
+- BACK closes SCOUT DETAILS and MESSAGES, and B goes on after The Raid. Both used to leave the career.
+- On a phone lying down, the menus have larger buttons, and The Raid and DRILLS read well again.
+
+## 0.6.86 · 2026-12-28 · Pause on the Sofa
+- On a television, in 8 and 16 bits: Options, or Back on the remote, pauses the match and opens a menu.
+- CONTROLS, in that menu: choose the button of every action on your gamepad. Your choice is kept.
+- Link-Ups, Impact Cam, the duel at the drop, the force bar, energy and the bench are now on television too.
+- The television versions start at Rookie and Medium, like the full game. Both change in SETTINGS.
+- The full game does not change.
+
 ## 0.6.85 · 2026-12-28 · Read Before You Play
 - On a phone held upright, a career day opens on the next match: who is hurt, then what the others bought.
 - The league table and the goal of the season follow, nearly always on the same screen.

@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { ENERGY } from '../src/core/match';
 import { tally } from '../src/core/tally';
-import { energyReadout, halfSummary, tradeDiff } from '../src/game/changes';
+import { energyReadout, halfSummary } from '../src/game/changes';
+import { tradeDiff } from '../src/game/trade';
 
 describe('half-time and bench helpers', () => {
   it('previews +20 rest recovery at half time and caps at full energy', () => {

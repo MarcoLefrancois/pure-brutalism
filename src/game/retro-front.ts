@@ -19,13 +19,15 @@ document.body.append(page);
 const tiles = [...page.querySelectorAll('button')], [left, right] = page.querySelectorAll('p'), title = page.querySelector('h1')!, help = page.querySelector<HTMLElement>('.help')!;
 let last: [number, number] = [0, FLAT.length - 1]; try { const l = JSON.parse(localStorage.getItem(KEPT) ?? '') as [number, number]; if (l.length === 2 && l[0] !== l[1] && l.every((i) => FLAT[i])) last = l; } catch { /* the first time */ }
 
+/** The first of the two choices is on screen: nothing to go back to. */
+export const first = (): boolean => !page.hidden && page.dataset.step === 'yours';
 /** Shows the clubs until two are chosen. `any`: at each button; `moved` and `taken`: for the sounds. */
 export function choose(on: { any: () => void; moved: () => void; taken: () => void }): Promise<Chosen> {
   return new Promise((done) => {
     let mine = -1, at = last[0], idle = 0, before = new Set<string>(); page.hidden = false;
     const words = (i: number) => { const c = FLAT[i]; return `<span style="color:${SUITS[c.short].light}">${c.club}</span><small>${c.synergy ?? ''}</small>`; };
     const show = () => {
-      title.textContent = mine < 0 ? 'YOUR CLUB' : 'YOUR OPPONENT'; tiles.forEach((t, i) => { t.classList.toggle('on', i === at); t.classList.toggle('mine', i === mine); });
+      page.dataset.step = mine < 0 ? 'yours' : 'theirs'; title.textContent = mine < 0 ? 'YOUR CLUB' : 'YOUR OPPONENT'; tiles.forEach((t, i) => { t.classList.toggle('on', i === at); t.classList.toggle('mine', i === mine); });
       left.innerHTML = words(mine < 0 ? at : mine); right.innerHTML = mine < 0 || at === mine ? '' : words(at); help.textContent = mine < 0 ? 'ARROWS TO MOVE, OK TO CHOOSE' : at === mine ? 'OK TO CHANGE YOUR CLUB' : 'OK TO START';
     };
     const leave = (pair: [number, number], alone: boolean) => { stop.abort(); clearInterval(pads); page.hidden = true; done({ pair: [FLAT[pair[0]], FLAT[pair[1]]], alone }); };
