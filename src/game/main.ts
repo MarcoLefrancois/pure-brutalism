@@ -42,6 +42,7 @@ import { THROW, type Throw } from './gestures';
 import { fileName, pick, save } from './season-file';
 import { portrait } from './sculpt';
 import { recruit } from './recruit';
+import { glide, pushed, turn } from './reader';
 import { lookOf } from '../core/faces';
 import { Debris } from './fx';
 import { GRAB, Gantry, lifted } from './gantry';
@@ -79,6 +80,7 @@ import type { Club as House } from './houses';
 import { SIDES, paintClubs, paintSides } from './colours';
 import { badge, paintCrests } from './crest';
 import { layoutOf } from './layout';
+import { WayBack } from './way-back';
 import { Versus, drawn, honestPair, houseOf, opening, type Pair } from './versus';
 import { Log, write } from './log';
 import { DRILLS, Training } from '../core/training';
@@ -798,8 +800,15 @@ const desk = new Table({ cards: (l, at, against) => card.open(l, at, against), t
   save: () => { const name = fileName(season!); save(name, shelf.pack(season!)); return name; },
   open: (no) => pick((text) => { if (screens.now !== 'season' || !desk.filing) return; const s = shelf.take(text, season); if (typeof s === 'string') no(s); else resume(s); }), anew, dressed: () => open('lineup'), leave: () => open('title') });
 $('foe').parentElement!.addEventListener('pointerdown', stare);
+/** What is in front, to be read: nothing while a match is played. */
+const page = (): HTMLElement | undefined => (card.on ? $('card') : halt.on ? $('halt') : changes.on ? $('change') : screens.staged && screens.now !== 'rival' ? $(screens.now) : undefined);
+/** Back in the browser is Escape in the game, so that the two can never part ways. */
+const way = new WayBack(history, () => screens.now === 'title' && menu.home && !card.on, () => { for (const type of ['keydown', 'keyup']) document.body.dispatchEvent(new KeyboardEvent(type, { code: 'Escape', key: 'Escape', bubbles: true, cancelable: true })); });
+addEventListener('popstate', (e) => way.moved(e.state));
+let readAt = 0;
 let padS = true, padA = true, padV = true, padC = true, padO = true;
 function menuPad(t: number): void {
+  way.look(); const since = t - readAt, y = pushed(controls.pad()?.axes[3]); readAt = t; if (y) { const p = page(); if (p) glide(p, y, since); }
   if (keys.busy(t)) { padS = padA = padV = padC = padO = true; return; }
   const g = controls.pad(), a = !!g?.buttons[0]?.pressed, v = controls.holds('bench'), s = controls.holds('pause'), c = controls.holds('camera'), o = orderOf((act) => controls.holds(act));
   if (card.pad(g, t)) { /* The card has it. */ } else if (screens.now === 'title') menu.pad(g, t); else if (screens.now === 'lineup') versus.pad(g, t); else if (screens.now === 'log') book.pad(g, t);
@@ -820,6 +829,7 @@ const versus = new Versus({
   changed: (p) => { if (locker && ours(locker) !== p[0]) locker = undefined; pair = p; if (!versus.watch) { saved.pair = p; keep(); } paintSides(document.documentElement, PLAYABLE[p[0]].short, PLAYABLE[p[1]].short); clearTimeout(settling); settling = window.setTimeout(() => { reset(); figures.forEach((f) => { f.root.visible = false; }); }, 400); },
 });
 addEventListener('keydown', (e) => {
+  if (e.code === 'PageUp' || e.code === 'PageDown') { const p = page(); if (p) { e.preventDefault(); turn(p, e.code === 'PageUp' ? 'up' : 'down', 0.8); return; } }
   if (card.on) { card.key(e); return; }
   if (screens.now === 'title') { menu.key(e); return; }
   if (screens.now === 'lineup') { versus.key(e); return; }
@@ -839,6 +849,8 @@ addEventListener('keydown', (e) => {
   shout(orderOf((a) => controls.is(e.code, a)));
   if (e.code === 'KeyT' && !controls.bound(e.code)) $('fps').hidden = $('panel').hidden = !$('panel').hidden;
 });
+// After the screens have answered: where the press has led is what counts.
+for (const type of ['click', 'keyup']) addEventListener(type, (e) => { if (e.isTrusted) way.pressed(); });
 /** The other camera. Not in a blind test. */
 function swing(): void { if (secret || screens.now !== 'match') return; view = saved.view = view === 'classic' ? 'broadcast' : 'classic'; keep(); }
 const scene = (): Scene => ({ match, tally: told, season: !!season, watching: demo, led: led(), blind: secret && { answer }, update: news.out?.id, training: school && { at: drill, drills: DRILLS.map((d, i) => ({ name: d.name, done: !!(saved.drills >> i & 1) })) }, note: watching ? (watching.kept ? 'Written in the match log.' : 'This browser did not keep the match.') : undefined });

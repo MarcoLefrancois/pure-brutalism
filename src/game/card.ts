@@ -6,6 +6,7 @@ import { bare } from '../core/gear';
 import type { Scar } from '../core/scars';
 import { sonOf, carved, socket, type Later } from './roster';
 import { Stick, actionOf, type Action } from './menu';
+import { turn } from './reader';
 import { LINES, STATS, face, figure, mottoOf, pictured, restOf } from './versus';
 import { about } from '../core/women';
 
@@ -52,7 +53,7 @@ export class Card {
     }));
     $('card-says').textContent = `${says}${bareOf(p)}`; $('card-at').textContent = `${this.at + 1} of ${this.list.length}`;
   }
-  act(a: Action): void { if (a === 'left' || a === 'right') this.turn(a === 'left' ? -1 : 1); else if (a === 'ok' || a === 'back') this.close(); }
+  act(a: Action): void { if (a === 'left' || a === 'right') this.turn(a === 'left' ? -1 : 1); else if (a === 'up' || a === 'down') turn($('card'), a); else if (a === 'ok' || a === 'back') this.close(); }
   key(e: KeyboardEvent): void { const a = actionOf(e); if (a) this.act(a); }
   /** True while the pad belongs to the card. The button that closed it is not a second order for the screen below. */
   pad(g: Gamepad | undefined, now: number): boolean {

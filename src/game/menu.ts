@@ -1,3 +1,5 @@
+import { turn } from './reader';
+
 /** Title menu: one list at a time, driven the same way by mouse, keyboard and gamepad. */
 export interface Setting { name: string; value(): string; change(step: number): void; /** What pressing it does, when that is not one step further. */ ok?(): void }
 type Page = 'root' | 'rules' | 'controls' | 'settings' | 'news';
@@ -9,8 +11,8 @@ export type Action = 'up' | 'down' | 'left' | 'right' | 'ok' | 'back';
 const KEYS: Record<string, Action> = { ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', Enter: 'ok', NumpadEnter: 'ok', Space: 'ok', Escape: 'back', Backspace: 'back' };
 /** Does this key move a list? */
 export const moves = (code: string): boolean => code in KEYS;
-/** The same keys for every list in the game. */
-export function actionOf(e: KeyboardEvent): Action | undefined { const a = KEYS[e.code]; if (!a || (e.repeat && a === 'ok')) return undefined; e.preventDefault(); return a; }
+/** The same keys for every list in the game. Held, only the arrows go on: one press is one step back. */
+export function actionOf(e: KeyboardEvent): Action | undefined { const a = KEYS[e.code]; if (!a || (e.repeat && (a === 'ok' || a === 'back'))) return undefined; e.preventDefault(); return a; }
 /** Once per frame: a held stick repeats, a held button does not. */
 export class Stick {
   private held = ''; private repeat = 0;
@@ -64,6 +66,8 @@ export class Menu {
     this.page = page; document.querySelectorAll<HTMLElement>('#title [data-page]').forEach((p) => { p.hidden = p.dataset.page !== page; });
     this.items.forEach((b) => b.classList.remove('on')); this.focus((from && $(from)) || this.items[0], false);
   }
+  /** On the first list: BACK has nowhere to go. */
+  get home(): boolean { return this.page === 'root'; }
   back(): void { if (this.page === 'root') return; this.on.tick(); this.open('root', DOOR[this.page]); }
   act(a: Action): void {
     const l = this.items, c = this.current, i = l.indexOf(c);
@@ -86,7 +90,9 @@ export class Menu {
         return;
       }
     }
-    if (a === 'up' || a === 'down') this.focus(l[(i + (a === 'up' ? l.length - 1 : 1)) % l.length]);
+    // HOW TO PLAY has one button and more text than room: the arrows read it.
+    if ((a === 'up' || a === 'down') && l.length === 1) turn($('title'), a);
+    else if (a === 'up' || a === 'down') this.focus(l[(i + (a === 'up' ? l.length - 1 : 1)) % l.length]);
     else if (a === 'back') this.back(); else if (a === 'ok') c.click(); else if (c.dataset.setting) this.change(c, a === 'left' ? -1 : 1); else if (this.page === 'news') this.turn(a === 'left' ? 1 : -1);
   }
   key(e: KeyboardEvent): void { const a = actionOf(e); if (a) this.act(a); }
