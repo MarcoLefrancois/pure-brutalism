@@ -6,6 +6,11 @@ What a player can notice, the newest version first. The game reads this file: WH
 - Five lines at most per version, 110 characters at most per line, so that a version fits on a phone.
 - Versions up to 0.4.5 were numbered afterwards, on 2026-12-23: several publications of the same hours share one.
 
+## 0.6.84 · 2026-12-28 · Faces in the Locker Room
+- On a phone held upright, LOCKER ROOM shows the face of your twelve men.
+- Each one fills his tile: his Overall and an injury at the top, his name and his energy at the bottom.
+- An amber square at the top right still says he has points to place.
+
 ## 0.6.83 · 2026-12-28 · Eight Bits, One Eye
 - On a television, in 8 and 16 bits, Ravok wears his own armour: amber skull, one eye lit, torn steel shoulder.
 - In 8 bits, all twelve clubs are drawn again: helmets and plates in their true colours, numbers easier to read.
