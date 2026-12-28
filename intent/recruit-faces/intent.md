@@ -48,7 +48,7 @@ flowchart LR
 - **The rules do not move**: the 200 reference matches stay identical.
 - **Players already painted keep their pictures**: they do not age in this work.
 - **The 8 and 16 bit versions do not change**.
-- **Nothing from the game of 1990**.
+- **Nothing from an existing game**.
 
 ## Open questions
 - Can the second age of a face be drawn from the first picture by a tool, or does it take a second picture, so up to 36 more? To settle with a trial on one face.

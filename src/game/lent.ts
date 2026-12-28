@@ -1,6 +1,6 @@
 import type { Cast } from './foundry';
 
-/** Sounds that take the place of our own at some moments (Marco, 2026-12-26): one in the manner of an old arcade, cast in `foundry.ts`, and the rest from Mixkit. Those are files of `public/lent`, made by `tools/sounds/lent.py` and never committed: their licence lets a game carry them, not a public repository. Without them the game plays its own sound, as before. */
+/** Sounds that take the place of our own at some moments (Marco, 2026-12-26): one in the manner of an old arcade, cast in `foundry.ts`, and the rest from Mixkit. Those are files of `public/lent`, made by `tools/sounds/lent.py` and never committed: their licence lets a game carry them, not hand them on alone. A build packs them in one file (`lent-pack.ts`). Without them the game plays its own sound, as before. */
 export interface Lent {
   /** One after the other when there are several. `mix-…` is a file, the rest a cast. */
   from: readonly (`mix-${number}` | Cast)[];

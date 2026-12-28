@@ -68,7 +68,7 @@ Measurements, 1,000 AI against AI matches, New Sheffield against Krasnometal, ch
 - Finishing with no starter injured: 48%. Injuring a rival: 49%. Two goals by Mercer: 16%. One goal by Mercer: 52%. Holding all three Breakers: 10%. Landing The Guillotine: 8%.
 - At least one injury in the match: 80%. Morozov injured: 0%.
 
-[^1]: `C:/git/projects/SpeedBall/analyse/roadmap.md:11`
+[^1]: `design-notes:analyse/roadmap.md:11`
 [^2]: `src/core/match.ts:175`
-[^3]: `C:/git/projects/SpeedBall/analyse/narrative-matrix.md:3`
-[^4]: `C:/git/projects/SpeedBall/design/02-career.md:28`
+[^3]: `design-notes:analyse/narrative-matrix.md:3`
+[^4]: `design-notes:design/02-career.md:28`

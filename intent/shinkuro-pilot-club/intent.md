@@ -45,7 +45,7 @@ flowchart LR
 
 ## Constraints
 - **Marco's notebook**: the name, the city, the arena, the synergy Phantom Step and the star Kaito Sato come from it.
-- **Originality**: no name, picture, text, sound or arena plan taken from the game of 1990.
+- **Originality**: no name, picture, text, sound or arena plan taken from an existing game.
 - **References**: the 200 reference matches are never recorded again.
 - **Seasons under way**: they go on as they are.
 - **Control**: playing Shinkuro must not feel as if the side disobeys.

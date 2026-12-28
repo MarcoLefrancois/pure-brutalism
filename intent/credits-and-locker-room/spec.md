@@ -1,6 +1,6 @@
 # Spec: The Season, credits and locker room
 From: intent.md (Marco, accepted 2026-12-22). Status: accepted by Marco, 2026-12-22 ("Yes, I accept").
-Rules applied: `AGENTS.md` of the SpeedBall project (nothing is decided without Marco), spec of the mini-season.
+Rules applied: `AGENTS.md` of the PURE BRUTALISM project (nothing is decided without Marco), spec of the mini-season.
 Format: visual
 
 ## At a glance
@@ -83,7 +83,7 @@ Tuned in step 2: over 2,040 matches per case and new seasons, 10.4 more wins out
 - **Implants**: attributes modified when the team is formed[^3]. The match engine does not change, except to tell the display who is equipped.
 - **Glow**: the bodies already carry a glow value per vertex[^5]; one zone per implant (arms, torso, shoulders, knees, visor, legs) lights it, without repainting anybody.
 - **Recruits**: a borrowed body and an image of their own, like the men of Ironport and Vespera[^6]. The opponent of each match day is known in advance: two images per recruit are enough for the first six, one for the final. An image is downloaded only if the man is involved in the match to be played.
-- **Screen**: the current season screen gets one more view, with the same buttons and the same navigation. Mockup: `C:/git/projects/SpeedBall/analyse/locker-room-mockup.png`.
+- **Screen**: the current season screen gets one more view, with the same buttons and the same navigation. Mockup: `design-notes:analyse/locker-room-mockup.png`.
 
 ## How each constraint in the intent is met
 | Constraint | Met by |
@@ -93,7 +93,7 @@ Tuned in step 2: over 2,040 matches per case and new seasons, 10.4 more wins out
 | **Phone**: every screen fits on a small phone, upright or lying down. | R21 |
 | **No real purchase**: credits are earned by playing, never with money. | R1 and R4 are the only sources of money |
 | **Out of scope**: transfers, salaries, sponsors, credits on the floor, illegal implants, career over several seasons. | No requirement mentions them |
-| **Nothing borrowed**: no name, visual, text or sound from the 1990 game. | Implants taken from Marco's notebook; recruits' names kept by Marco (concern 3) |
+| **Nothing borrowed**: no name, visual, text or sound from an existing game. | Implants taken from Marco's notebook; recruits' names kept by Marco (concern 3) |
 
 ## Open questions from the intent
 - What advantage and what drawback does each role's implant carry? To be written in the specification, then measured. *Proposed*: the table of implants, tuned until it holds R18.

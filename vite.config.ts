@@ -4,6 +4,7 @@ import { mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync
 import { dirname, relative, resolve } from 'node:path';
 import type { Plugin } from 'vite';
 import { defineConfig } from 'vitest/config';
+import { closeLent } from './lent-build';
 import { FILE, honest, merge, VERDICTS, type Answers } from './src/game/verdicts';
 
 const git = (...a: string[]) => { try { return execFileSync('git', a, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim(); } catch { return ''; } };
@@ -25,7 +26,7 @@ const verdicts: Plugin = {
   },
 };
 /** The pictures of the flat versions weigh 65 MB and only their own apps draw them (`vite.retro.config.ts`): the site and the full apps go without. */
-let out = 'dist'; const flat: Plugin = { name: 'flat', apply: 'build', configResolved(c) { out = resolve(c.root, c.build.outDir); }, closeBundle() { for (const d of ['retro', 'retro16']) rmSync(resolve(out, d), { recursive: true, force: true }); } };
+let out = 'dist'; const flat: Plugin = { name: 'flat', apply: 'build', configResolved(c) { out = resolve(c.root, c.build.outDir); }, closeBundle() { for (const d of ['retro', 'retro16']) rmSync(resolve(out, d), { recursive: true, force: true }); closeLent(out); } };
 /** The worker of the home screen (src/offline), with the print and the weight of every file of this build. It comes last: what `flat` takes away is not in the list. */
 const offline: Plugin = { name: 'offline', apply: 'build', closeBundle() {
   const files = readdirSync(out, { recursive: true, withFileTypes: true }).filter((f) => f.isFile() && f.name !== 'sw.js').map((f) => resolve(f.parentPath, f.name)).sort();

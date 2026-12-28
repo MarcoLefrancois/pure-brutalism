@@ -70,7 +70,7 @@ Facts found on the way:
 - The simulations put computer against computer. The effect for a person holding the controller is not measured.
 
 [^1]: `src/core/season.ts:153`
-[^2]: `SpeedBall:analyse/measure-counter-plans-results.txt:12`
+[^2]: `design-notes:analyse/measure-counter-plans-results.txt:12`
 [^3]: `src/core/season.ts:147`
 [^4]: `src/core/season.ts:25`
 [^5]: `src/core/squads.ts:68`

@@ -60,7 +60,7 @@ flowchart LR
 | **Saved games**: a career under way still opens, with its men and the names they have today. | R1.10, proven with Marco's real career |
 | **One rule for all**: the six clubs follow the same rules for money and recruits. | R1.2, R1.4, R1.8 |
 | **Match**: the 200 reference matches do not move. | R1.12 |
-| **Originality**: no name taken from the game of 1990, nor from a real person people know. | R1.5, and the list read by Marco before the release |
+| **Originality**: no name taken from an existing game, nor from a real person people know. | R1.5, and the list read by Marco before the release |
 | **Language**: in the game and its repository, everything is in English. | Every text of this part |
 
 ## Open questions from the intent

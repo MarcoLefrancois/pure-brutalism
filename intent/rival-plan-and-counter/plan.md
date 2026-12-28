@@ -12,7 +12,7 @@ One plan, one branch: `rival-plan-and-counter`. Nothing is published by this pla
 - `src/game/tactics-room.ts`, `src/game/rooms.css` [MODIFY] : the sheet, and the words of Tempo and Pack Press.
 - `tests/rival-plan.test.ts` [NEW], `tests/tactics.test.ts` [MODIFY] : the proof below. Other tests are corrected only where a career now has plans from day one, each with its reason in the commit.
 - `CHANGELOG.md` [MODIFY] : one version, in the player's words.
-- In `C:\git\projects\SpeedBall\analyse`, outside this repository: the measuring scripts and their results.
+- In the private notes folder, under `analyse/`, outside this repository: the measuring scripts and their results.
 
 ## Order of work
 1. **The league as it is** : measure the six clubs over whole seasons, before any change. It is the reference of R16.

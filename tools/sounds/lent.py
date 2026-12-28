@@ -3,7 +3,8 @@
     uv run --with numpy python tools/sounds/lent.py <folder of the downloaded files>
 
 Mixkit lets a game carry them (Sound Effects Free License, read on 2026-12-26), but not hand them on alone or with source files.
-This repository is public: what this writes, `public/lent/`, is never committed. Run it before a build that is to be released.
+This repository is public: what this writes, `public/lent/`, is never committed. Run it before a build that is to be released:
+the build packs the files in one, `sounds/lent.bin`, and no loose one leaves this machine.
 """
 import glob, re, subprocess, sys
 from pathlib import Path
