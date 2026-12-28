@@ -35,7 +35,7 @@ flowchart LR
 - **R5** : GAME PLAN shows the rival of the day: the plan of his last match, the day, and one line on what hurts it. It never says that he will play it tonight.
 - **R6** : a rival not seen this season is shown with his usual plan, marked as such.
 - **R7** : when he has lost two in a row, the sheet says so. That is the visible reason.
-- **R8** : against a side in Tempo, a pressing side spends more breath: its pressing cost is multiplied by 1.3. The aim is 5 to 8 points of wins over Balanced. Tuned on 2026-12-28, from 1.75.
+- **R8** : against a side in Tempo, a pressing side spends more breath: its pressing cost is multiplied by 1.5. The aim is 5 to 8 points of wins over Balanced. Tuned on 2026-12-28, from 1.75: +6.6 ± 2.1.
 - **R9** : against a side that is not pressing, Tempo strikes half as many one-timers, its passes fly wider, and the side that plays it spends 10% more breath. The aim is 0 to 3 points below Balanced. The breath was added on 2026-12-28, by Marco ("A little breath"): without it, Tempo stayed as good as Balanced or better.
 - **R10** : R8 and R9 follow what the other side does at that moment, so a side that presses only when behind counts while it is behind.
 - **R11** : R8 and R9 hold for both sides, mine and the rival's, and at half-time when I change my plan.

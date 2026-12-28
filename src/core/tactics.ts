@@ -30,8 +30,8 @@ export const TACTICS = {
   tempoRush: 0.6,
   /** What the legs spend, and how slowly breath comes back, while a club that chose to hold its shape is behind. One that always does gains nothing: measured on 2026-12-28, Anvil went from 53 to 66 wins in a hundred with it. */
   holdBreath: 0.8,
-  /** The chase: how much more breath a side that presses spends against Tempo. The ball has left when the second man gets there. */
-  chase: 1.3,
+  /** The chase: how much more breath a side that presses spends against Tempo. The ball has left when the second man gets there. Measured on 2026-12-28 over 4,200 pairs: Tempo wins 6.6 points more than Balanced against a press. */
+  chase: 1.5,
   /** Tempo against a side that does not press: the part of its one-timers that is left, how much wider its passes fly, and how much more breath it spends. The breath is what counts: 10% more costs about two wins in a hundred, 25% nearly seven. */
   calmOnce: 0.5,
   calmSpread: 3,
