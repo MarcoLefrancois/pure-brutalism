@@ -67,7 +67,7 @@ const EVERYBODY = ['He plays, hurt or tired', 'His implant works twice', 'He mus
 /** Lists of texts about one player: each time one is read, it goes through about(). */
 const TABLES = ['DOES', 'NO', 'ABOUT', 'SCOUT', 'HELD'], MEN = ['LINES'];
 /** Two files give about() a shorter name for the player at hand. */
-const SHORT: Record<string, string> = { 'game/stories': 'of', 'game/locker-room': 'add' };
+const SHORT: Record<string, string> = { 'game/stories': 'of', 'game/sagas': 'of', 'game/locker-room': 'add' };
 const sources = import.meta.glob('../src/{core,game}/*.ts', { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
 interface Node { type: string; [k: string]: unknown }
 /** What says he outside of about(), in one file. */
