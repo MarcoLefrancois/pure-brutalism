@@ -19,6 +19,7 @@ import { APPS, heroOf, inApp, pickClub, pickTheme, seasonTag, type Theme } from 
 import { writeRules } from './rules';
 import { giveOrder, type Order, EMPTY, keeping, unkept as deserted, raging, pressure, dashOf, ARENA, shotOf, bending, onceFor, powerOf, LOB, loftOf, STRIKE, NO_INPUT, synergy, INJURY_TICKS, BREAKER, ENERGY, breathOf, KINDS, OVERLOAD, SPOTS, charged, SHUTTERS, heldBy, multiplier, shutterLift, shutterWarns, BALL_R, TICK, attackDir, createMatch, faceOff, dueling, momentOf, DROP, type GameEvent, type Match, GOAL_TICKS, rivalOf } from '../core/match';
 import { play } from '../core/session';
+import { ROOM, salute } from './salute';
 import { SIGNATURES, STRIKES, WHEEL, acclaimed, dark, type Celebration, type Signature } from './celebrate';
 import { VICTORY, gestureOf, litFor, victor, type Scored } from './acclaim';
 import { Wardrobe, dusted, vent } from './props';
@@ -491,6 +492,8 @@ function draw(dt: number, a: number, pace = 1): void {
   const offer = linkups.update(match, (id) => figures[id].root.position, fdt);
   overloads.update(match, (id) => figures[id].root.position, ball.position, fdt); lootView.update(match, (id) => figures[id].root.position, fdt, stage.camera.up.x > 0.5);
   match.pylons.forEach((p, i) => stage.updatePylon(i, p.hits, dt)); debris.update(fdt); sparks.update(fdt);
+  // Where a colossus stands up for a goal, the picture ends on it. The lamp of the scorer goes out, or its beam would hang across the picture.
+  const shot = match.phase === 'goal' ? salute(hall, (GOAL_TICKS - match.timer) * TICK, scorer >= 0 ? figures[scorer].root.position.x : 0) : undefined; if (shot && hailed) unhail();
   if (hailed) { const on = spotlight.update(fdt, hailed.root.position.x, hailed.root.position.z); /* Vance puts the arena out: the lamp goes with it, and only his edge is left. */ blackout(on ? dark(act, hailed.cheered) : 0); if (night) spotlight.shade(1 - night); stage.dim(Math.max(SPOT.dims * on, 0.985 * night)); hailed.rim(1 + 1.2 * on + 4 * night); }
   trauma = Math.max(0, trauma - dt * 2.4); kick.multiplyScalar(Math.exp(-dt * 11));
   // Both views lead toward the ball, pull back when it is far, and never let the player leave the frame.
@@ -524,17 +527,18 @@ function draw(dt: number, a: number, pace = 1): void {
     const clear = (q: { x: number; z: number }) => [...match.pylons.map((p) => ({ x: p.x, y: p.y, r: 2.9 })), ...match.players.filter((p) => p.id !== star).map((p) => ({ x: p.x, y: p.y, r: 1.5 }))].every((p) => { const vx = q.x - hero.x, vz = q.z - hero.z, u = THREE.MathUtils.clamp(((p.x - hero.x) * vx + (p.y - hero.z) * vz) / (vx * vx + vz * vz), 0, 1); return Math.hypot(hero.x + vx * u - p.x, hero.z + vz * u - p.y) > p.r || (u === 0 && p.r < 2); });
     const q = (spot ??= spots.find(clear) ?? spots.reduce((a, b) => (crowded(hero, b, star) < crowded(hero, a, star) ? b : a))), f = figures[star].root, d = Math.atan2(q.x - hero.x, q.z - hero.z) - f.rotation.y; if (since < 0 || since > GRAB) f.rotation.y += Math.atan2(Math.sin(d), Math.cos(d)) * (feted && won - dt < VICTORY.cut ? 1 : 1 - Math.exp(-dt * 9));
     eye.lerp(tagAt.set(q.x, 1.15, q.z), e); look.lerp(tagAt.set(hero.x, 1.55 + (hero.y > 0 ? Math.min(1.7, hero.y * 0.9) : 0) + hero.y * 0.86, hero.z), e); }
+  if (shot) { eye.copy(shot.eye); look.copy(shot.look); }
   // The frame of the goal burns bright from above; up close it would swallow the man in front of it.
   stage.goals.forEach((g, i) => { /* Nobody in it: the frame blinks. */ g.emissiveIntensity = (1.6 - 1.05 * closeUp) * (match.phase === 'play' && deserted(match, (i === 1) === (attackDir(match, 0) === 1) ? 1 : 0) ? (Math.sin(performance.now() / 75) > 0 ? 2 : 0.12) : 1); });
   // Whoever still stands between the lens and the man of the moment steps out of the picture.
-  figures.forEach((f, i) => { f.root.visible = !match.players[i].out && !(hero && i !== star && blocks(eye, hero, f.root.position)); });
+  figures.forEach((f, i) => { f.root.visible = !match.players[i].out && !(shot ? Math.hypot(f.root.position.x - eye.x, f.root.position.z - eye.z) < ROOM : hero && i !== star && blocks(eye, hero, f.root.position)); });
   contact.begin(); figures.forEach((f, i) => { if (f.root.visible) { const p = match.players[i], flat = p.mode === 'down' || p.mode === 'dive' || p.mode === 'slide'; contact.add(f.root.position.x, f.root.position.y, f.root.position.z, (flat && !f.cheering ? 1.2 : 0.95) * BULK[p.role]); } }); contact.end();
-  const low = impact.frame(eye, look, impact.on && match.phase !== 'goal' && match.hurt >= 0 ? tagAt.set(match.players[match.hurt].x, 0, match.players[match.hurt].y) : undefined), wide = !!hero || low > 0.3 || arrival > 0;
+  const low = impact.frame(eye, look, impact.on && match.phase !== 'goal' && match.hurt >= 0 ? tagAt.set(match.players[match.hurt].x, 0, match.players[match.hurt].y) : undefined), wide = !!hero || !!shot || low > 0.3 || arrival > 0;
   if (low) document.body.classList.add('goal');
   // Close shots stand upright again, whatever the view.
   const come = THREE.MathUtils.smoothstep(arrival, 0, ARRIVAL.glide); if (come) { const slim = stage.camera.aspect < 1, near = grand ? Math.min(1, (WALK_LASTS - arrival) / ARRIVAL.lasts) : 1 - arrival / ARRIVAL.lasts; eye.lerp(tagAt.set(-2.5 + 2 * near, 3, 15.5 - 2.5 * near), come); look.lerp(tagAt.set(0, slim ? 9 : 10.5, -30), come); }
-  const above = tilt * (1 - Math.max(low, hero ? closeUp : 0, come)); stage.above(above, lying()); sparks.above = stage.shock.above = above; if (lying()) stage.camera.up.set(0, 1 - above, -above).normalize(); else stage.camera.up.set(above, 1 - above, 0).normalize();
-  stage.lens(34 + 10 * come + 14 * low - (34 - (secret ? WHOLE : OVERHEAD.fov)) * above, secret ? 0 : THREE.MathUtils.lerp(1.5, across, above)); stage.camera.position.copy(eye); stage.camera.lookAt(look); stage.camera.updateMatrixWorld();
+  const above = tilt * (1 - Math.max(low, hero ? closeUp : 0, shot ? 1 : 0, come)); stage.above(above, lying()); sparks.above = stage.shock.above = above; if (lying()) stage.camera.up.set(0, 1 - above, -above).normalize(); else stage.camera.up.set(above, 1 - above, 0).normalize();
+  stage.lens(34 + 10 * come + 14 * low + (shot ? shot.fov - 34 : 0) - (34 - (secret ? WHOLE : OVERHEAD.fov)) * above, secret ? 0 : THREE.MathUtils.lerp(1.5, across, above)); stage.camera.position.copy(eye); stage.camera.lookAt(look); stage.camera.updateMatrixWorld();
   marker.visible &&= !wide; aim.visible &&= !wide; holder.visible &&= !wide; closing.visible &&= !wide;
   const tag = $('tag'); tag.hidden = wide || match.active < 0; /* At the drop it stays out of the way: over the ball from the side, behind him from above. */ tagAt.set(me.x + (d && attackDir(match, 0) > 0 ? -2.5 : 1.5) * above, (d ? 5.2 : 3.75) * (1 - above) + me.y * 0.9, me.z).project(stage.camera);
   tag.style.transform = `translate(${(((tagAt.x + 1) / 2) * innerWidth).toFixed(1)}px, ${(((1 - tagAt.y) / 2) * stage.height).toFixed(1)}px) translate(-50%, -100%)`; const mine = match.links[0]; const press = dueling(match)?.press[0] === undefined && dueling(match); put('tag-text', press ? `${touch.on ? 'Shoot' : written('shoot')} · when the ring closes` : wordLeft > 0 ? word : mine?.kind === SHOWSTOPPER && mine.a === match.active ? 'Strike it!' : offer ? `${touch.on ? '' : `${written('link')} · `}${MOVES[offer.kind]}` : p0.name ?? p0.role); tag.classList.toggle('offer', !!press || !!offer || (mine?.kind === SHOWSTOPPER && mine.a === match.active));

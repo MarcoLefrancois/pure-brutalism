@@ -11,5 +11,7 @@ export type Loop = keyof typeof LOOPS;
 export const ONCE = { drums: ['drums-1.mp3', 'drums-2.mp3'], sweep: ['sweep-1.wav', 'sweep-2.wav', 'sweep-3.wav'], magnet: ['magnet-1.wav', 'magnet-2.wav', 'magnet-3.wav'], launch: ['launch-1.wav'], loft: ['loft-1.wav'],
   siren: ['siren-boilermen.mp3', 'siren-anvil.mp3', 'siren-ironport.mp3', 'siren-vespera.mp3', 'siren-valkyrion.mp3', 'siren-tarragona.mp3', 'siren-shinkuro.mp3', 'siren-aetheris.mp3', 'siren-cinderfall.mp3', 'siren-dusthaven.mp3'], second: ['second.mp3'], stop: ['stop.mp3'], parry: ['parry.mp3'], post: ['post.mp3'], wall: ['wall.mp3'],
   one: ['one.mp3'], two: ['two.mp3'], three: ['three.mp3'], pylon: ['pylon.mp3'], crumble: ['crumble.mp3'], prize: ['prize.mp3'] } satisfies Partial<Record<Cast, string[]>>;
+/** The siren of a club. Until the Maniacs have theirs, chosen by ear, they borrow that of Aetheris. */
+export const sirenOf = (club: Club): number => SIRENS.indexOf(club === 'MANIACS' ? 'AETHERIS' : club);
 /** Whose siren each file is: one song, a voice for each arena. */
 export const SIRENS: readonly Club[] = ['BOILERMEN', 'ANVIL', 'IRONPORT', 'VESPERA', 'VALKYRION', 'TARRAGONA', 'SHINKURO', 'AETHERIS', 'CINDERFALL', 'DUSTHAVEN'];
