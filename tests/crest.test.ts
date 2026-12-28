@@ -1,3 +1,4 @@
+// @ts-expect-error no types for Node
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { PLAYABLE, invited } from '../src/core/invited';
