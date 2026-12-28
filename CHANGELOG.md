@@ -6,6 +6,13 @@ What a player can notice, the newest version first. The game reads this file: WH
 - Five lines at most per version, 110 characters at most per line, so that a version fits on a phone.
 - Versions up to 0.4.5 were numbered afterwards, on 2026-12-23: several publications of the same hours share one.
 
+## 0.6.85 · 2026-12-28 · Read Before You Play
+- On a phone held upright, a career day opens on the next match: who is hurt, then what the others bought.
+- The league table and the goal of the season follow, nearly always on the same screen.
+- LOCKER ROOM is now called LOCKER.
+- Android: the Back of the phone goes back one step in the game, instead of closing it.
+- Paused on a phone, the two scores stand at the same height.
+
 ## 0.6.84 · 2026-12-28 · Faces in the Locker Room
 - On a phone held upright, LOCKER ROOM shows the face of your twelve men.
 - Each one fills his tile: his Overall and an injury at the top, his name and his energy at the bottom.

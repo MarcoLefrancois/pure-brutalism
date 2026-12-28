@@ -222,7 +222,7 @@ export class Table {
       }
       body.append(this.rival(this.me, nine, reports[0]), this.rival(foeOf(s), propose(s, foeOf(s)), reports[1]));
       $('season-line').append(...this.eyes()); this.end(this.purse());
-      const locker = this.opens('locker', 'LOCKER ROOM', () => { this.leave(); this.stall = false; this.view = 'locker'; this.draw(); }), inboxed = this.button('MESSAGES', () => { this.told = this.told === 'messages' ? '' : 'messages'; this.opened = morning; this.draw('messages'); }); inboxed.dataset.key = 'messages'; inboxed.setAttribute('aria-expanded', String(this.told === 'messages'));
+      const locker = this.opens('locker', 'LOCKER', () => { this.leave(); this.stall = false; this.view = 'locker'; this.draw(); }), inboxed = this.button('MESSAGES', () => { this.told = this.told === 'messages' ? '' : 'messages'; this.opened = morning; this.draw('messages'); }); inboxed.dataset.key = 'messages'; inboxed.setAttribute('aria-expanded', String(this.told === 'messages'));
       const view = this.button('WATCH', () => { this.watched = true; this.on.watch(); }); view.dataset.key = 'watch';
       if (due.length) badge(locker, due.length, due.map((q) => q.head.toLowerCase()).join(', '), worn.length ? 'hurt' : ''); if (unread) badge(inboxed, unread, `${unread} new`);
       $('season-acts').append(back, this.dates(), this.asks('simulate', 'SIMULATE', () => ({ head: isFinal(s) ? 'Simulate the final?' : `Simulate day ${s.day + 1}?`, text: `Your nine meet ${CLUBS[foeOf(s)].short} without you. The result counts.`, go: 'Simulate', then: this.on.simulate })), view, inboxed, locker, this.button('PLAY', this.on.play, 'btn-primary go'));
@@ -590,7 +590,7 @@ export class Table {
   private room(): void {
     const s = this.s, me = this.me, single = this.single !== undefined, nine = s.nine ?? propose(s, me), all = crew(s, me), man = all.find((p) => p.number === this.picked), acts = $('season-acts'), sale = goods(s, single);
     const done = (key?: string) => { this.on.changed(); this.since = performance.now(); this.draw(key); }; if (!man) this.swapping = false;
-    this.title('LOCKER ROOM', ''); $('season-line').append(this.purse());
+    this.title('LOCKER', ''); $('season-line').append(this.purse());
     const shown = lockerRoom({
       s, me, single, foe: this.single ?? foeOf(s), nine, man, swapping: this.swapping, badge: (n) => this.statusBadge(n),
       button: (text, go, cls) => this.button(text, go, cls), ask: (key, q, cls) => this.asks(key, '', () => q, cls),
@@ -713,7 +713,7 @@ export class Table {
     }
     if (endPills.length) this.end(...endPills);
     const at = own.clubs.indexOf(this.me), men = at < 0 ? undefined : own.marks?.[at]; if (men) body.append(this.halves());
-    if (men && this.view === 'marks') { const got = harvest(s), due = over(s) ? 0 : crew(s, this.me).filter((p) => ready(s, p, got)).length; body.append(evening(Object.entries(men).map(([n, q]) => { const p = known(this.me).find((v) => v.number === +n)!; return { number: +n, name: p.name!, role: p.role, evening: q }; }), Object.values(men).some((q) => q.extra) ? nightOf(s, own, at as 0 | 1) : undefined, due)); $('season-acts').append(...(due ? [this.button('LOCKER ROOM', () => { this.leave(); /* The money of the day comes after, all the same. */ this.came = 'bill'; this.view = 'locker'; this.draw(); })] : []), this.onward(own)); return; }
+    if (men && this.view === 'marks') { const got = harvest(s), due = over(s) ? 0 : crew(s, this.me).filter((p) => ready(s, p, got)).length; body.append(evening(Object.entries(men).map(([n, q]) => { const p = known(this.me).find((v) => v.number === +n)!; return { number: +n, name: p.name!, role: p.role, evening: q }; }), Object.values(men).some((q) => q.extra) ? nightOf(s, own, at as 0 | 1) : undefined, due)); $('season-acts').append(...(due ? [this.button('LOCKER', () => { this.leave(); /* The money of the day comes after, all the same. */ this.came = 'bill'; this.view = 'locker'; this.draw(); })] : []), this.onward(own)); return; }
 
     const topRow = el('div', '', own.said ? 'day-top two' : 'day-top');
     const ownCard = this.plate(d === DAYS ? 'THE FINAL' : 'YOUR MATCH', 'own'), sc = el('div', '', 'score');

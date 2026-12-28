@@ -71,7 +71,7 @@ export interface Asks { tick(): void; press(): void; /** Another club on one sid
 
 /** Two clubs face to face, each behind its star. Every row answers to the arrows, a stick or a finger. */
 export class Versus {
-  watch = false; /** The door taken last, LOCKER ROOM or MATCH LOG: the cursor is there again on the way back. */ private door?: 'dress' | 'log-open'; private pair: Pair = [0, NEWEST]; private readonly stick = new Stick();
+  watch = false; /** The door taken last, LOCKER or MATCH LOG: the cursor is there again on the way back. */ private door?: 'dress' | 'log-open'; private pair: Pair = [0, NEWEST]; private readonly stick = new Stick();
   constructor(private readonly on: Asks) {
     ([0, 1] as const).forEach((side) => { const s = $(`side-${side}`); s.querySelectorAll('button').forEach((b, i) => { b.onclick = () => { this.mark(s); this.other(side, i ? 1 : -1); }; }); s.onfocus = () => this.mark(s); });
     $('level').onclick = () => { this.mark($('level')); this.harder(1); }; $('kick').onclick = () => { on.press(); on.go(this.watch); }; $('random').onclick = () => this.shuffle(); $('blind').onclick = () => { on.press(); on.blind(); }; $('dress').onclick = () => { this.door = 'dress'; on.press(); on.dress(); }; $('log-open').onclick = () => { this.door = 'log-open'; on.press(); on.log(); }; $('back').onclick = () => { on.press(); on.leave(); };
