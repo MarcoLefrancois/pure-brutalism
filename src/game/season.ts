@@ -1,4 +1,4 @@
-import { AID, aided, CLUBS, DAYS, FOUNDED, QUOTA, RETURN, bout, calendar, champion, epilogue, foeOf, isFinal, leaders, locals, mine, ours, over, propose, side, states, table, streak, today, yearOf, type Club, type Honour, type Result, type Season, type State } from '../core/season';
+import { AID, aided, CLUBS, DAYS, FOUNDED, RETURN, bout, calendar, champion, epilogue, foeOf, isFinal, leaders, mine, ours, over, propose, side, states, table, streak, today, yearOf, type Club, type Honour, type Result, type Season, type State } from '../core/season';
 import { numbered, PRICE, bill, buy, crew, everybody, isOpen, known, market, offer, paid, payroll, sell, type Buy, type Entry, type Line, type Sale } from '../core/purse';
 import { chemistry } from '../core/bond';
 import { HYPE, airOf, hypeOf } from '../core/air';
@@ -142,11 +142,6 @@ export class Table {
   }
   /** `pills` are lit beside the title; strings become cyan pills, elements keep their own styling. */
   private title(text: string, line: string, ...pills: (string | HTMLElement)[]): void { const h = $('season-title'); h.textContent = text; for (const p of pills) h.append(' ', typeof p === 'string' ? el('span', p, 'pill') : p); const l = $('season-line'); l.removeAttribute('role'); l.textContent = line; }
-  /** Local men against the least the league takes, on the table and in the locker room. */
-  private quotaPill(have: number, min: number, title: string, name = 'DOMESTIC QUOTA'): HTMLElement {
-    const q = el('span', `${name} `, have < min ? 'pill alarm' : 'pill');
-    q.append(el('b', String(have)), el('small', ` (MIN ${min})`)); q.title = title; return q;
-  }
   /** At the far end of the lintel. */
   private end(...l: HTMLElement[]): void { const e = el('div', '', 'end'); e.append(...l); $('season-line').append(e); }
 
@@ -227,7 +222,7 @@ export class Table {
         ill.forEach(([k, l]) => { const li = el('li'); li.append(el('span', k), el('b', l.join(', '))); list.append(li); }); if (!ill.length) list.append(el('li', 'Everybody is fit to play.')); ward.append(el('h4', ill.length ? 'INJURY REPORT' : 'FULL SQUAD FIT'), list); alerts.append(theirs, ward); next.append(this.duel(nine), this.air(), alerts, this.faces(nine)); reports = [ward, theirs];
       }
       body.append(this.rival(this.me, nine, reports[0]), this.rival(foeOf(s), propose(s, foeOf(s)), reports[1]));
-      const quota = this.quotaPill(locals(s, this.me), QUOTA.twelve, `Local men among your twelve. The league asks for at least ${QUOTA.twelve}.`); $('season-line').append(...this.eyes()); this.end(this.purse(), quota);
+      $('season-line').append(...this.eyes()); this.end(this.purse());
       const locker = this.opens('locker', 'LOCKER ROOM', () => { this.leave(); this.stall = false; this.view = 'locker'; this.draw(); }), inboxed = this.button('MESSAGES', () => { this.told = this.told === 'messages' ? '' : 'messages'; this.opened = morning; this.draw('messages'); }); inboxed.dataset.key = 'messages'; inboxed.setAttribute('aria-expanded', String(this.told === 'messages'));
       const view = this.button('WATCH', () => { this.watched = true; this.on.watch(); }); view.dataset.key = 'watch';
       if (due.length) badge(locker, due.length, due.map((q) => q.head.toLowerCase()).join(', '), worn.length ? 'hurt' : ''); if (unread) badge(inboxed, unread, `${unread} new`);
