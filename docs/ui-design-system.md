@@ -12,6 +12,7 @@ The direction comes from Marco's style sheet of the menus and from `design/13-ui
 4. **Corners are square:** `--radius-sharp` or `--radius-panel`. No pills, no round badges.
 5. **Nothing is said by colour alone.** A word or a number says it too.
 6. **English on every screen**, titles and buttons in capitals, digits of one width (`tabular-nums`).
+- The logo of a club stands right before its name, on every screen, in every format and on both sides of a score: `<logo> <name>`. Never on a portrait, never after the name. Alone, it only takes the place of a portrait not painted yet.
 
 ## What a colour means
 

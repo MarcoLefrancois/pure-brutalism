@@ -44,9 +44,9 @@ export class Halt {
       : page === 'settings' ? [...this.settings.map((setting) => ({ name: setting.name, setting })), { name: 'BACK', back: true, act: back(place('SETTINGS')) }]
       : page === 'drills' ? [...school!.drills.map((d, i) => ({ name: d.name.toUpperCase(), state: this.stands(i), done: d.done, act: () => t.drill(i) })), { name: 'BACK', back: true, act: back(place('DRILLS')) }]
       : page === 'controls' ? [...t.controls().map((setting) => ({ name: setting.name, setting })), { name: 'BACK', back: true, act: back(place('CONTROLS')) }]
-      : page === 'restart' ? [{ name: 'KEEP PLAYING', act: t.resume }, { name: 'RESTART', act: t.restart }]
-      : page === 'quit' ? [{ name: 'KEEP PLAYING', act: t.resume }, { name: 'QUIT', act: t.leave }]
-      : page === 'yellow' || page === 'purple' ? [...CLUBS.map((c, i) => ({ name: c.short, says: PLAYS[c.short], i })).filter(({ i }) => page === 'yellow' || i !== this.yellow).map(({ i, ...c }) => ({ ...c, act: () => { if (page === 'purple') this.name(i); else { this.yellow = i; this.go('purple'); } } })), ...(page === 'yellow' && this.over ? [] : [{ name: 'BACK', back: true, act: () => this.back() }])]
+      : page === 'restart' ? [{ name: 'KEEP PLAYING', back: true, act: t.resume }, { name: 'RESTART', act: t.restart }]
+      : page === 'quit' ? [{ name: 'KEEP PLAYING', back: true, act: t.resume }, { name: 'QUIT', act: t.leave }]
+      : page === 'yellow' || page === 'purple' ? [...CLUBS.map((c, i) => ({ name: c.short, says: PLAYS[c.short], i })).filter(({ i }) => page === 'yellow' || i !== this.yellow).map(({ i, ...c }) => ({ ...c, act: () => { if (page === 'purple') this.name(i); else { this.yellow = i; this.go('purple'); } } })), page === 'yellow' && this.over ? { name: 'MAIN MENU', back: true, act: t.title } : { name: 'BACK', back: true, act: () => this.back() }]
       : blind ? [{ name: 'ANOTHER BLIND TEST', act: t.random }, ...(this.over ? [] : [{ name: 'WATCH THE REST', next: true, act: t.resume }]), { name: 'MAIN MENU', next: this.over, act: t.title }]
       : season ? [{ name: 'CONTINUE', next: true, act: t.onward }] : [{ name: watching ? 'WATCH ANOTHER' : 'REMATCH', act: t.restart }, ...(watching ? [{ name: 'WATCH RANDOM CLUBS', act: t.random }] : []), { name: 'MAIN MENU', next: true, act: t.title }, ...(this.s.update ? [{ name: 'GET NEW VERSION', act: t.update }] : [])];
     $('halt').dataset.page = page;
@@ -54,7 +54,7 @@ export class Halt {
     const won = page === 'final' && !blind && a !== b ? PLAYABLE.findIndex((c) => c.short === match.squads[a > b ? 0 : 1].short) : -1;
     $('halt-note').textContent = page === 'restart' ? 'This match starts again from the kick-off. The score is lost.' : page === 'quit' ? (season && watching && !led ? 'You go back to the season. The final is not lost: it waits for you, from the kick-off.' : season ? 'You go back to the season. This match does not count: it waits for you, from the kick-off.' : 'You go back to the main menu. The score is lost.') : page === 'final' ? [blind?.answer?.note, won >= 0 && mottoOf(won), this.s.note, this.s.update && `Version ${this.s.update} of the game is out${season ? ': it waits for you on the main menu' : ''}.`].filter(Boolean).join(' ') : '';
     this.buttons = this.items.map((i, n) => {
-      const b = document.createElement('button'), go = !n && ['root', 'restart', 'quit', 'final'].includes(page); b.className = go ? 'btn-primary' : n && (page === 'restart' || page === 'quit') ? 'btn-danger' : i.back ? 'btn-secondary back' : 'btn-secondary'; b.append(el('b', i.name)); if (i.says) { b.append(el('small', i.says)); b.insertAdjacentHTML('beforeend', figure(CLUBS.findIndex((c) => c.short === i.name))); } if (i.setting) b.append(el('span', i.setting.value())); if (i.state) b.append(el('span', i.state, i.done ? 'state done' : 'state'));
+      const b = document.createElement('button'), go = !n && ['root', 'final'].includes(page); b.className = go ? 'btn-primary' : n && (page === 'restart' || page === 'quit') ? 'btn-danger' : i.back ? 'btn-secondary back' : 'btn-secondary'; b.append(el('b', i.name)); if (i.says) { b.append(el('small', i.says)); b.insertAdjacentHTML('beforeend', figure(CLUBS.findIndex((c) => c.short === i.name))); } if (i.setting) b.append(el('span', i.setting.value())); if (i.state) b.append(el('span', i.state, i.done ? 'state done' : 'state'));
       b.onclick = () => { if (!this.ready) return; this.at = n; if (i.setting?.ok) i.setting.ok(); else if (i.setting) this.change(1); else { t.press(); i.act!(); } }; b.onpointermove = (e) => { if (e.pointerType === 'mouse') this.move(n); }; return b;
     });
     $('halt-list').replaceChildren(...this.buttons.filter((_, n) => !this.items[n].back)); const foot = this.buttons.filter((_, n) => this.items[n].back); $('halt-foot').replaceChildren(...foot); $('halt-foot').hidden = !foot.length;
@@ -100,9 +100,12 @@ export class Halt {
     // B is also the sprint: a little longer than for A before it turns the page of a result.
     if (this.page === 'final') { if (performance.now() - this.since > 1200) this.buttons[this.items.findIndex((i) => i.next)]?.click(); return; }
     if (this.page === 'purple') { this.told.tick(); this.go('yellow', this.yellow); return; }
-    if (this.page === 'yellow') { if (!this.over) { this.told.tick(); this.go('root', 1); } return; }
+    // The match is over: nobody has to name the clubs to get out. As on a result, B waits a little.
+    if (this.page === 'yellow') { if (!this.over) { this.told.tick(); this.go('root', 1); } else if (performance.now() - this.since > 1200) this.buttons[this.items.findIndex((i) => i.back)]?.click(); return; }
+    // The button at the foot says KEEP PLAYING: B does what it says.
+    if (this.page === 'restart' || this.page === 'quit') { this.buttons[0].click(); return; }
     if (this.page === 'root') { this.told.press(); this.told.resume(); return; }
-    this.told.tick(); const name = { drills: 'DRILLS', settings: 'SETTINGS', controls: 'CONTROLS', restart: 'RESTART MATCH', quit: 'QUIT MATCH' }[this.page]; this.go('root'); this.at = Math.max(0, this.items.findIndex((i) => i.name === name)); this.mark();
+    this.told.tick(); const name = { drills: 'DRILLS', settings: 'SETTINGS', controls: 'CONTROLS' }[this.page]; this.go('root'); this.at = Math.max(0, this.items.findIndex((i) => i.name === name)); this.mark();
   }
   act(a: Action): void {
     const n = this.items.length;
