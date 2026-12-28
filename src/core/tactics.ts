@@ -88,8 +88,8 @@ export const isFieldTraining = (t?: TrainingSession): boolean => t === 'pack-dri
 
 /** Energy recovered between matches after a field training session (zero injury risk, slightly less rest). */
 export const REST_FIELD = { played: 45, spared: 75 } as const;
-/** After Film Room: an evening in front of a screen is not a rest. */
-export const REST_FILM = { played: 50, spared: 70 } as const;
+/** After Film Room: they study all night, and pay for it at the next match. Measured over 1,260 seasons on 2026-12-28: at 50 a club won 11 matches in a hundred more by never resting; at 30, every week is worth no more than Rest, and the right night still is. */
+export const REST_FILM = { played: 30, spared: 50 } as const;
 
 const FORMATIONS: readonly Formation[] = ['compact-zone', 'man-to-man', 'trap-counter'];
 const STRATEGIES: readonly BaseStrategy[] = ['balanced', 'tempo', 'pack-press'];

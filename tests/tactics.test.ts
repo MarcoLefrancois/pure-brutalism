@@ -238,11 +238,11 @@ describe('the price of each choice', () => {
     expect(breath('BOILERMEN', unleash, 10)).not.toBeCloseTo(breath('BOILERMEN', quiet, 10), 10);
   });
   it('steps up two metres for Direct Play', () => { expect(styleFromTactics(by('BOILERMEN').style, { ...unleash, trailing: 'direct-play' }).trailing?.line).toBe(2); });
-  it('gives two points of INT for an evening of Film Room, and takes five of rest', () => {
+  it('gives two points of INT for a night of Film Room, and takes twenty-five of rest', () => {
     const night = (training: 'rest' | 'film-room') => { const s = start(777, 0); s.tactics = { ...defaultTactics(BOILERMEN.style), training: 'rest' }; const l = today(s).map((_, i) => simulate(bout(s, i))); s.tactics.training = training; enter(s, l[0], false); close(s, ...l.slice(1)); return { s, spent: l[0].spent[0] }; };
     const a = night('rest'), b = night('film-room'); let low = 0;
     for (const [n, left] of Object.entries(b.spent)) { expect(b.s.men[0][+n].energy).toBe(Math.min(100, left + REST_FILM.played)); expect(a.s.men[0][+n].energy).toBe(Math.min(100, left + REST.played)); if (left < 45) low++; }
-    expect(low).toBeGreaterThan(0); expect(REST.played - REST_FILM.played).toBe(5); expect(TACTICS.filmRoomInt).toBe(2);
+    expect(low).toBeGreaterThan(0); expect(REST.played - REST_FILM.played).toBe(25); expect(TACTICS.filmRoomInt).toBe(2);
   });
 });
 

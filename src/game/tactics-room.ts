@@ -159,7 +159,7 @@ export const TRAILING_OPTIONS: Option<TrailingPlan>[] = [
 const rest = (r: { played: number; spared: number }): string => `+${r.played} energy, bench +${r.spared}.`;
 export const TRAINING_OPTIONS: Option<TrainingSession>[] = [
   { value: 'rest', name: 'Rest', say: 'They recover.', up: rest(REST) },
-  { value: 'film-room', name: 'Film Room', say: 'They study.', up: `+${TACTICS.filmRoomInt} INT next match.`, down: rest(REST_FILM) },
+  { value: 'film-room', name: 'Film Room', say: 'They study all night.', up: `+${TACTICS.filmRoomInt} INT next match.`, down: rest(REST_FILM) },
   { value: 'pack-drill', name: 'Pack Drill', say: 'They bond.', up: 'More Chemistry.', down: rest(REST_FIELD) },
   { value: 'conditioning', name: 'Conditioning', say: 'They run.', up: 'Pressing costs less.', down: rest(REST_FIELD) },
 ];
@@ -228,6 +228,7 @@ function brief(q: TacticsRoom, cur: Tactics, fitField: boolean, hurtCount: numbe
   const [says, warn] = !single && !fitField ? [`${hurtCount} hurt in your nine: only REST and FILM ROOM are open.`, true]
     : week === 'conditioning' && when === 'never' ? ['CONDITIONING changes nothing here: this plan never presses.', true]
     : when === 'always' && high ? ['Two men on the carrier all night: they will be short of breath.', true]
+    : week === 'film-room' ? ['Sharper for this match, tired for the next one.', false]
     : !away ? ['This is how your club plays by itself.', false]
     : [`${away} of 3 choices leave the habits of your club.`, false];
   box.append(el('p', says as string, `t-verdict${warn ? ' warn' : ''}`));
