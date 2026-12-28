@@ -6,6 +6,10 @@ What a player can notice, the newest version first. The game reads this file: WH
 - Five lines at most per version, 110 characters at most per line, so that a version fits on a phone.
 - Versions up to 0.4.5 were numbered afterwards, on 2026-12-23: several publications of the same hours share one.
 
+## 0.6.81 · 2026-12-28 · Chin Up
+- The faces of your recruits are no longer cut below the eyes: runners and women show their whole face.
+- See it on the card of each in LOCKER ROOM, and everywhere else a small portrait is shown.
+
 ## 0.6.80 · 2026-12-28 · Strapped Back Together
 - Ravok, the star of the Cyber Maniacs, plays in his own armour: a split helmet strapped shut, one eye lit.
 - From above, look for his amber skull and his torn steel shoulder.
