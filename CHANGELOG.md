@@ -13,6 +13,10 @@ What a player can notice, the newest version first. The game reads this file: WH
 - Turn to another player, and the card still tells how much more or less he has than the first.
 - BACK stands on the left of the card, like everywhere else.
 
+## 0.6.91 · 2026-12-28 · The Roar of the Anvil
+- The star of the Anvil has a new portrait on the title screen: Morozov, number 8, in his horned helmet.
+- On a phone held upright, BACK is first again on the page of the final, when two other clubs play it.
+
 ## 0.6.90 · 2026-12-28 · The Whole Manual
 - HOW TO PLAY now has four parts: MATCH, KICK OFF, CAREER and TRAINING.
 - CAREER explains the table, tired and hurt men, credits, MARKET, GAME PLAN, the terminal and the winter.

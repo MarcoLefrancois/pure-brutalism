@@ -4,8 +4,8 @@ import { CLUB_COLOURS, type Short } from './colours';
 
 /** The two looks of the title screen: the concrete-and-amber poster, and riveted dark steel over the arena. */
 export type Theme = 'poster' | 'steel';
-/** Wide half-body busts stand close and broad; upright stances stand slightly taller and centred in the right stage. A man at a run is smaller and further left, both fists on the screen. */
-export type Shape = 'wide' | 'tall' | 'run';
+/** Wide half-body busts stand close and broad; upright stances stand slightly taller and centred in the right stage. A man at a run is smaller and further left, both fists on the screen. A bust is painted closer, down to his number, and shown whole. */
+export type Shape = 'wide' | 'tall' | 'run' | 'bust';
 
 export interface Hero {
   club: number;
@@ -18,7 +18,7 @@ export interface Hero {
 
 const ART: Record<Short, { src: string; alt: string; shape: Shape }> = {
   BOILERMEN: { src: './heroes/boilermen.webp', alt: 'Jack Mercer, New Sheffield Boilermen', shape: 'tall' },
-  ANVIL: { src: './title.webp', alt: 'Viktor Morozov, Krasnometal Anvil', shape: 'wide' },
+  ANVIL: { src: './heroes/anvil.webp', alt: 'Viktor Morozov, Krasnometal Anvil', shape: 'bust' },
   IRONPORT: { src: './heroes/ironport.webp', alt: 'Callum Reid, Ironport Dreadnoughts', shape: 'tall' },
   VESPERA: { src: './heroes/vespera.webp', alt: 'Dante Vance, Vespera Nightshift', shape: 'tall' },
   VALKYRION: { src: './heroes/valkyrion.webp', alt: 'Freya Lindqvist, Valkyrion Icebreakers', shape: 'tall' },
