@@ -123,5 +123,5 @@ export const MANIACS: Squad = {
 /** Everybody a single match may be played with: the six of the season first, under the same numbers. */
 export const PLAYABLE: readonly Squad[] = [...CLUBS, SHINKURO, AETHERIS, CINDERFALL, DUSTHAVEN, OAKHAVEN, MANIACS];
 /** The club to show off: the first opponent on offer, and the first star of the title screen. */
-export const NEWEST = PLAYABLE.indexOf(OAKHAVEN);
+export const NEWEST = PLAYABLE.indexOf(MANIACS);
 export const invited = (club: number): boolean => club >= CLUBS.length;
