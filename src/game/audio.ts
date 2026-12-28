@@ -6,6 +6,7 @@ import { blast, buzz, cast, floored, hall, hum, rain, stomp, LOOSE, TAKES, type 
 import type { Club } from './houses';
 import { VOICES, voiceOf } from './kept';
 import { LENT, loudest } from './lent';
+import { short, wide } from './light-echo';
 import { LOOPS, ONCE, sirenOf, type Loop } from './samples';
 /** Sound is synthesised, except the few files of `samples.ts`, made from the game's own songs, and what `lent.ts` borrows. Heavy ones are cast in `foundry.ts`, the rest is built live here. Three layers per impact (see the audio sheet). */
 /** Plate modes: [Hz, level]. Deliberately not multiples of one another, which is what makes them sound like steel. */
@@ -63,19 +64,24 @@ export class Sound {
   away(on: boolean): void { const c = this.ctx; if (!c) return; if (!on) { if (this.hidden) void c.resume(); this.hidden = false; } else if (c.state === 'running') { this.hidden = true; void c.suspend(); } }
 
   /** Built at load time: doing it on the first key press caused a visible hitch. */
-  prepare(into?: BaseAudioContext, ahead?: string): void {
+  prepare(into?: BaseAudioContext, ahead?: string, /** For a television: one short echo instead of two long ones. */ light = false): void {
+    this.light = light;
     const c = (this.ctx = (into ?? new AudioContext({ latencyHint: 'interactive' })) as AudioContext);
     const comp = c.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 6; comp.attack.value = 0.002; comp.release.value = 0.12;
     this.master = c.createGain(); this.master.gain.value = this.volume; 
     // Transparent up to three quarters of full scale, then it rounds off instead of cracking.
     const lid = c.createWaveShaper(); lid.curve = Float32Array.from({ length: 4097 }, (_, i) => { const x = (i / 2048 - 1) * 2, a = Math.abs(x); return a < 0.75 ? x : Math.sign(x) * (0.75 + 0.24 * Math.tanh((a - 0.75) / 0.24)); });
     const half = c.createGain(); half.gain.value = 0.5; half.connect(lid).connect(c.destination); this.master.connect(comp).connect(half);
-    this.front = c.createGain(); this.front.gain.value = this.volume; this.front.connect(half); this.echo = c.createConvolver(); this.room = c.createGain(); this.room.connect(this.echo).connect(this.front);
+    this.front = c.createGain(); this.front.gain.value = this.volume; this.front.connect(half); this.echo = c.createConvolver(); this.room = c.createGain(); this.room.connect(this.echo); if (light) { this.echo.normalize = false; wide(c, this.echo, this.front); } else this.echo.connect(this.front);
     this.noise = c.createBuffer(1, c.sampleRate * 2, c.sampleRate);
     const d = this.noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-    const ir = c.createBuffer(2, c.sampleRate * 1.7, c.sampleRate);
-    for (let ch = 0; ch < 2; ch++) { const q = ir.getChannelData(ch); for (let i = 0; i < q.length; i++) q[i] = (Math.random() * 2 - 1) * (1 - i / q.length) ** 3.2; }
-    const conv = c.createConvolver(); conv.buffer = ir; this.tail = c.createGain(); this.tail.gain.value = 0.32; this.tail.connect(conv).connect(this.master);
+    this.tail = c.createGain(); this.tail.gain.value = 0.32;
+    if (light) this.tail.connect(this.room);
+    else {
+      const ir = c.createBuffer(2, c.sampleRate * 1.7, c.sampleRate);
+      for (let ch = 0; ch < 2; ch++) { const q = ir.getChannelData(ch); for (let i = 0; i < q.length; i++) q[i] = (Math.random() * 2 - 1) * (1 - i / q.length) ** 3.2; }
+      const conv = c.createConvolver(); conv.buffer = ir; this.tail.connect(conv).connect(this.master);
+    }
     const crowd = c.createBufferSource(); crowd.buffer = this.noise; crowd.loop = true;
     const lp = c.createBiquadFilter(); lp.type = 'bandpass'; lp.frequency.value = 380; lp.Q.value = 0.7;
     this.house = c.createGain(); this.house.gain.value = +this.open; this.crowd = c.createGain(); this.crowd.gain.value = 0.022; this.stand = c.createBiquadFilter(); this.stand.type = 'lowpass'; this.stand.frequency.value = 18000; this.stand.Q.value = 0.3;
@@ -125,7 +131,8 @@ export class Sound {
     this.crowded = list.includes('stand'); this.doors(this.open);
   }
 
-  private furnish(of: string, ir: Float32Array[]): void { const b = this.ctx!.createBuffer(2, ir[0].length, this.ctx!.sampleRate); ir.forEach((d, i) => b.copyToChannel(d as Float32Array<ArrayBuffer>, i)); this.rooms.set(of, b); this.settle(); }
+  private light = false;
+  private furnish(of: string, whole: Float32Array[]): void { const ir = this.light ? [short(whole, this.ctx!.sampleRate)] : whole, b = this.ctx!.createBuffer(ir.length, ir[0].length, this.ctx!.sampleRate); ir.forEach((d, i) => b.copyToChannel(d as Float32Array<ArrayBuffer>, i)); this.rooms.set(of, b); this.settle(); }
   /** Plays a cast sound. `rate` under 1 is a bigger object; `dull` closes the top end, for soft or distant blows; never the same casting twice in a row. */
   private hit(name: Cast, level: number, o: { rate?: number; wet?: number; dull?: number; at?: number; take?: number; crowd?: boolean; /** At its own speed: music. */ true?: boolean } = {}): void {
     if (!this.ctx || !(level > 0.004) || this.lend(name, level, o)) return; const c = this.ctx, n = TAKES[name] ?? 1, take = o.take ?? ((this.last.get(name) ?? -1) + 1 + Math.floor(Math.random() * Math.max(1, n - 1))) % n; this.last.set(name, take); const b = this.casting(name, take);
