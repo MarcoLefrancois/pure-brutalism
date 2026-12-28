@@ -6,6 +6,13 @@ What a player can notice, the newest version first. The game reads this file: WH
 - Five lines at most per version, 110 characters at most per line, so that a version fits on a phone.
 - Versions up to 0.4.5 were numbered afterwards, on 2026-12-23: several publications of the same hours share one.
 
+## 0.6.90 · 2026-12-28 · Face First
+- A player's card opens on his face, as big as the screen allows, with his Overall beside his name.
+- It shows the same numbers as LOCKER: the two of his trade first, then the six others.
+- Each implant says what it is worth: how much Overall it gives, or would give.
+- Turn to another player, and the card still tells how much more or less he has than the first.
+- BACK stands on the left of the card, like everywhere else.
+
 ## 0.6.89 · 2026-12-28 · Know Your Rival
 - In a career, GAME PLAN shows what your next opponent was last seen playing. It is a clue, not a promise.
 - A club that loses twice in a row may turn to PACK PRESS. Two more defeats, and it gives it up.
