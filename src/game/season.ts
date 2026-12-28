@@ -609,13 +609,11 @@ export class Table {
     const shop = this.button('MARKET', () => this.turn(true)); shop.dataset.key = 'market'; shop.append(sale.count ? el('em', String(sale.count)) : el('small', sale.word)); (shop as HTMLButtonElement).disabled = !sale.count && (single || !sellable(s));
     acts.append(this.back(), plan, shop); if (s.under) acts.append(this.underground());
   }
-  /** Dedicated Game Plan screen: Formation, Base Strategy, Trailing Plan, Weekly Training and Tactical Brief. */
+  /** Dedicated Game Plan screen: Formation, Base Strategy, Trailing Plan, the session of the week, and what it all does to the nine. */
   private tacticsView(): void {
     const s = this.s, me = this.me, single = this.single !== undefined, nine = s.nine ?? propose(s, me), acts = $('season-acts');
-    const all = crew(s, me), avgInt = Math.round(nine.reduce((sum, n) => sum + all.find((p) => p.number === n)!.attr.INT, 0) / nine.length);
     const done = (key?: string) => { this.on.changed(); this.since = performance.now(); this.draw(key); };
     this.title('GAME PLAN', '');
-    $('season-line').append(el('b', `INT ${avgInt} · CHEM ${chemistry(s, me, nine)}`, 'plate'));
     $('season-body').append(...tacticsRoom({
       s, me, single, nine,
       button: (text, go, cls) => this.button(text, go, cls),

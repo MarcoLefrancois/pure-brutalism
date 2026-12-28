@@ -2,8 +2,11 @@ import { chemistry } from '../core/bond';
 import { PLAYABLE } from '../core/invited';
 import { LAYOUTS } from '../core/match';
 import { crew } from '../core/purse';
-import { states, type Club, type Season } from '../core/season';
+import { REST, states, type Club, type Season } from '../core/season';
+import type { Style } from '../core/squads';
 import {
+  REST_FIELD,
+  REST_FILM,
   TACTICS,
   canRunFieldTraining,
   defaultTactics,
@@ -122,13 +125,7 @@ function pitchDiagram(q: TacticsRoom, cur: Tactics, effBonus: number): HTMLEleme
     svg.append(g);
   }
 
-  const leg = el('div', '', 't-legend');
-  leg.append(
-    el('span', 'ATTACK ›', 'l-atk'),
-    el('span', '● Cyan ring: INT ≥ 75', 'gain'),
-    el('span', cur.trailing === 'hold-shape' ? 'Steady shape' : cur.trailing === 'unleash-pack' ? '━ Amber: Trailing press' : '┅ Amber: Trailing long', 'due'),
-  );
-  wrap.append(svg, leg);
+  wrap.append(svg);
   return wrap;
 }
 
@@ -138,111 +135,33 @@ export interface TacticsRoom {
   set(patch: Partial<Tactics>): void;
 }
 
-interface Option<T extends string> {
-  value: T; name: string; tag: string; summary: string; detail: string;
-}
+/** One choice, in words anybody reads at a glance: what the men do, what it brings, what it costs. */
+interface Option<T extends string> { value: T; name: string; say: string; up?: string; down?: string; /** Closed: a starter is hurt. */ shut?: boolean; /** Open, and worth nothing with this plan. */ idle?: boolean }
 
 export const FORMATION_OPTIONS: Option<Formation>[] = [
-  {
-    value: 'compact-zone',
-    name: 'Compact Zone',
-    tag: 'High INT',
-    summary: 'Disciplined zone block that slides with the ball.',
-    detail: 'High-INT players slide closer with the ball, and the goalkeeper’s INT counts double on saves. Best with a high-INT keeper, Playmakers, Disruptors and Strikers.',
-  },
-  {
-    value: 'man-to-man',
-    name: 'Man-to-Man',
-    tag: 'Low INT / Low Chem',
-    summary: 'Direct marking across the floor, zero zone gaps.',
-    detail: 'Every opponent has a marker, at neutral line height. Reliable with physical Enforcer/Tank rosters or right after a transfer when Chemistry drops.',
-  },
-  {
-    value: 'trap-counter',
-    name: 'Trap & Counter',
-    tag: 'Saves Energy',
-    summary: 'Low defensive zone with 3 high forwards and long outlets.',
-    detail: 'Defenders hold a deep trap while three attackers stay high for long throws (+0.20 long pass bias scaled by INT). Keeps end-of-match energy high and cuts injuries.',
-  },
+  { value: 'compact-zone', name: 'Compact Zone', say: 'We slide with the ball.', up: 'Keeper’s INT counts double.', down: 'Low INT slides less.' },
+  { value: 'man-to-man', name: 'Man-to-Man', say: 'One marker for each opponent.', down: 'Keeper’s INT counts once.' },
+  { value: 'trap-counter', name: 'Trap & Counter', say: 'Five wait low, three stay high.', up: 'Fewer goals against, less wear.', down: 'Fewer shots.' },
 ];
 
 export const STRATEGY_OPTIONS: Option<BaseStrategy>[] = [
-  {
-    value: 'balanced',
-    name: 'Balanced',
-    tag: '0 Stamina Cost',
-    summary: 'One man closes the ball carrier; steady pace.',
-    detail: 'No extra stamina load. Keeps all nine men fresh for late pushes and preserves healthy starters over a ten-match season.',
-  },
-  {
-    value: 'tempo',
-    name: 'Tempo',
-    tag: 'INT + Chem',
-    summary: 'Quick passing and frequent one-timers (55% base).',
-    detail: 'One-timer frequency scales with each player’s INT and Team Chemistry (0.4× to 1.6×). Devastating with a cohesive, smart squad; quiet when Chemistry is low.',
-  },
-  {
-    value: 'pack-press',
-    name: 'Pack Press',
-    tag: 'High Chem',
-    summary: 'Two men hunt the carrier from the opening whistle.',
-    detail: 'Pushes the line +2 m and doubles the ball carrier. Costs stamina only (never energy/injury drain), reduced by high Chemistry, Conditioning, and Pack Mentality. A club that presses by nature pays 15% of it.',
-  },
+  { value: 'balanced', name: 'Balanced', say: 'One man goes to the carrier.', up: 'No cost, no bonus.' },
+  { value: 'tempo', name: 'Tempo', say: 'We shoot the pass as it comes.', up: 'More often with INT, Chemistry.', down: 'Low Chemistry: loose passes.' },
+  { value: 'pack-press', name: 'Pack Press', say: 'Two men on the carrier, always.', up: 'More tackles.', down: 'Costs a lot of breath.' },
 ];
 
 export const TRAILING_OPTIONS: Option<TrailingPlan>[] = [
-  {
-    value: 'hold-shape',
-    name: 'Hold Shape',
-    tag: 'Safe',
-    summary: 'Stay in your base setup even when behind.',
-    detail: 'Avoids chasing the game and protects tired or injured starters. Best when you want to avoid wear in a long career.',
-  },
-  {
-    value: 'unleash-pack',
-    name: 'Unleash Pack',
-    tag: 'Pack Synergy',
-    summary: 'Step up and double-press the moment you fall behind.',
-    detail: 'Moves the line higher and turns on double-pressing while trailing, at half the stamina cost of Pack Press. Pairs directly with Pack Mentality, which absorbs the extra stamina load and boosts tackle POW.',
-  },
-  {
-    value: 'direct-play',
-    name: 'Direct Play',
-    tag: 'Long Balls',
-    summary: 'Push high (+2 m) and fire long passes without double-pressing.',
-    detail: 'Chases quick goals through long forward balls (+0.15) without burning defenders’ stamina. Ideal when one or two starters are already out injured.',
-  },
+  { value: 'hold-shape', name: 'Hold Shape', say: 'We change nothing.', up: 'Saves breath.' },
+  { value: 'unleash-pack', name: 'Unleash Pack', say: 'We step up, two on the carrier.', up: 'More tackles.', down: 'Costs some breath.' },
+  { value: 'direct-play', name: 'Direct Play', say: 'We step up and throw long.', up: 'Costs no breath.' },
 ];
 
+const rest = (r: { played: number; spared: number }): string => `+${r.played} energy, bench +${r.spared}.`;
 export const TRAINING_OPTIONS: Option<TrainingSession>[] = [
-  {
-    value: 'rest',
-    name: 'Rest',
-    tag: '+55 / +75 Energy',
-    summary: 'Standard full recovery between matches.',
-    detail: 'No tactical bonus this week, maximum energy recovery after brutal matches or Rivalry Nights.',
-  },
-  {
-    value: 'film-room',
-    name: 'Film Room',
-    tag: '+2 INT · Always Open',
-    summary: 'Tactical video study: +2 INT for the next match.',
-    detail: 'Available even with injured starters. Trades 5 energy of recovery (+50 / +70). Sharpens Zone sliding, one-timers, decision speed and goalkeeper reactions.',
-  },
-  {
-    value: 'pack-drill',
-    name: 'Pack Drill',
-    tag: '+1 Bond · 9/9 Fit',
-    summary: 'Full-squad cohesion drill (+1 bond between starters).',
-    detail: 'Rebuilds Team Chemistry faster after a transfer or scandal. Trades 10 energy of recovery (+45 vs +55, zero injury risk). Requires all 9 dressed starters healthy.',
-  },
-  {
-    value: 'conditioning',
-    name: 'Conditioning',
-    tag: '−15% Press · 9/9 Fit',
-    summary: 'High-tempo cardio that cuts press stamina load by 15%.',
-    detail: 'Lets the squad sustain Pack Press or Unleash Pack longer next match. Trades 10 energy of recovery (+45 vs +55, zero injury risk). Requires all 9 dressed starters healthy.',
-  },
+  { value: 'rest', name: 'Rest', say: 'They recover.', up: rest(REST) },
+  { value: 'film-room', name: 'Film Room', say: 'They study.', up: `+${TACTICS.filmRoomInt} INT next match.`, down: rest(REST_FILM) },
+  { value: 'pack-drill', name: 'Pack Drill', say: 'They bond.', up: 'More Chemistry.', down: rest(REST_FIELD) },
+  { value: 'conditioning', name: 'Conditioning', say: 'They run.', up: 'Pressing costs less.', down: rest(REST_FIELD) },
 ];
 
 /** What the men will really do this week: a session on the floor waits for nine healthy starters. */
@@ -257,95 +176,62 @@ export function shortPlanLabel(t: Tactics, single: boolean, fitField: boolean): 
   return `${f} · ${s}${tr}`;
 }
 
-function picker(q: TacticsRoom, cur: Tactics, fitField: boolean, hurtCount: number): HTMLElement {
-  const box = el('section', '', 'panel-steel tactics-pick');
-  const activeTrain = weekOf(cur, fitField);
+/** Whether anybody presses in this plan, and when. Without it, Conditioning trains for nothing. */
+export const pressesIn = (own: Style | undefined, t: Tactics): 'always' | 'behind' | 'never' => { const st = styleFromTactics(own, t); return st.press ? 'always' : st.trailing?.press ? 'behind' : 'never'; };
 
-  const group = <T extends string>(
-    head: string,
-    sub: string,
-    opts: Option<T>[],
-    active: T,
-    keyPrefix: string,
-    pick: (v: T) => void,
-    locked?: (v: T) => boolean,
-    badge?: HTMLElement,
-  ) => {
-    const sec = el('div', '', 't-group'), top = el('div', '', 't-head'), grid = el('div', '', `t-grid c${opts.length}`);
-    top.append(el('h4', head), badge ?? el('small', sub));
+function picker(q: TacticsRoom, cur: Tactics, fitField: boolean): HTMLElement {
+  const box = el('section', '', 't-rows'), own = PLAYABLE[q.me].style, usual = defaultTactics(own);
+  const row = <T extends string>(head: string, sub: string, opts: Option<T>[], active: T, prefix: string, pick: (v: T) => void, mine?: T) => {
+    const d = el('div', '', 't-row'), h = el('h4', head), grid = el('div', '', `t-opts${opts.length > 3 ? ' four' : ''}`), says = el('p', '', 't-says');
+    h.append(el('small', sub)); d.setAttribute('role', 'group'); d.setAttribute('aria-label', head);
     for (const o of opts) {
-      const dis = !!locked?.(o.value);
-      const b = keyed(q.button('', () => pick(o.value), 't-card'), `${keyPrefix}-${o.value}`);
-      b.setAttribute('aria-pressed', String(active === o.value));
-      const row = el('span', '', 't-top');
-      row.append(el('b', o.name), el('em', dis ? 'LOCKED' : o.tag, dis ? 'loss' : ''));
-      b.append(row, el('small', dis ? 'Requires all 9 dressed starters healthy.' : o.summary));
-      if (dis) shut(b);
+      const on = active === o.value, b = keyed(q.button('', () => pick(o.value), `t-opt${mine === o.value ? ' own' : ''}`), `${prefix}-${o.value}`);
+      const lines = (): HTMLElement[] => [el('span', o.say), ...(o.up ? [el('span', o.up, 'up')] : []), ...(o.down ? [el('span', o.down, 'down')] : [])];
+      b.setAttribute('aria-pressed', String(on)); b.append(el('b', o.name), ...lines()); if (mine === o.value) b.title = 'How your club plays by itself';
+      if (o.shut) shut(b); else if (o.idle) b.classList.add('idle');
+      // On a phone the buttons only carry a name: the line below speaks for the one that is chosen.
+      if (on) says.append(...lines().flatMap((l) => [l, document.createTextNode(' ')]));
       grid.append(b);
     }
-    sec.append(top, grid);
-    return sec;
+    d.append(h, grid, says); return d;
   };
-
   box.append(
-    group('FORMATION', 'Driven by each player’s INT', FORMATION_OPTIONS, cur.formation, 'form', (formation) => q.set({ formation })),
-    group('BASE STRATEGY', 'Driven by Team Chemistry & stamina', STRATEGY_OPTIONS, cur.strategy, 'strat', (strategy) => q.set({ strategy })),
-    group('TRAILING PLAN', 'Triggers automatically when behind', TRAILING_OPTIONS, cur.trailing, 'trail', (trailing) => q.set({ trailing })),
+    row('FORMATION', 'How we defend', FORMATION_OPTIONS, cur.formation, 'form', (formation) => q.set({ formation }), usual.formation),
+    row('STRATEGY', 'How we play', STRATEGY_OPTIONS.map((o) => (o.value === 'pack-press' && own?.press ? { ...o, down: 'It is our way: little breath.' } : o)), cur.strategy, 'strat', (strategy) => q.set({ strategy }), usual.strategy),
+    row('WHEN BEHIND', 'Starts by itself, stops when level', TRAILING_OPTIONS.map((o) => (o.value === 'hold-shape' && usual.trailing === 'hold-shape' ? { ...o, up: 'No cost, no bonus.' } : o)), cur.trailing, 'trail', (trailing) => q.set({ trailing }), usual.trailing),
   );
-
   if (!q.single) {
-    const status = el('small', fitField ? '9/9 STARTERS FIT' : `${hurtCount} HURT · FILM ROOM OR REST ONLY`, fitField ? 'gain' : 'due');
-    box.append(
-      group('WEEKLY TRAINING', '', TRAINING_OPTIONS, activeTrain, 'train', (training) => q.set({ training }), (v) => !fitField && isFieldTraining(v), status),
-    );
+    const quiet = pressesIn(own, cur) === 'never';
+    const week = TRAINING_OPTIONS.map((o): Option<TrainingSession> => (!fitField && isFieldTraining(o.value) ? { value: o.value, name: o.name, say: 'All nine starters must be fit.', shut: true } : quiet && o.value === 'conditioning' ? { ...o, say: 'Nothing: we do not press.', up: undefined, idle: true } : o));
+    box.append(row('THIS WEEK', 'One session before the match', week, weekOf(cur, fitField), 'train', (training) => q.set({ training })));
   }
   return box;
 }
 
+/** The floor, and what the plan does to the nine who start. */
 function brief(q: TacticsRoom, cur: Tactics, fitField: boolean, hurtCount: number): HTMLElement {
-  const { s, me, nine, single } = q, club = PLAYABLE[me], all = crew(s, me);
-  const chem = chemistry(s, me, nine);
-  const rawInt = Math.round(nine.reduce((sum, n) => sum + all.find((p) => p.number === n)!.attr.INT, 0) / nine.length);
-  const activeTrain: TrainingSession = single ? 'rest' : weekOf(cur, fitField);
-  const effInt = rawInt + (activeTrain === 'film-room' ? TACTICS.filmRoomInt : 0);
-  const st = styleFromTactics(club.style, cur), presses = st.press || st.trailing?.press, load = presses ? pressLoadOf(chem, activeTrain, pressShareOf(club.style, st)) : 1;
+  const { s, me, nine, single } = q, own = PLAYABLE[me].style, all = crew(s, me), chem = chemistry(s, me, nine), usual = defaultTactics(own);
+  const raw = Math.round(nine.reduce((sum, n) => sum + all.find((p) => p.number === n)!.attr.INT, 0) / nine.length);
+  const week: TrainingSession = single ? 'rest' : weekOf(cur, fitField), film = week === 'film-room' ? TACTICS.filmRoomInt : 0;
+  const when = pressesIn(own, cur), load = when === 'never' ? 1 : pressLoadOf(chem, week, pressShareOf(own, styleFromTactics(own, cur))), high = load >= 1.45;
 
-  const formOpt = FORMATION_OPTIONS.find((o) => o.value === cur.formation)!;
-  const stratOpt = STRATEGY_OPTIONS.find((o) => o.value === cur.strategy)!;
-  const trailOpt = TRAILING_OPTIONS.find((o) => o.value === cur.trailing)!;
-  const trainOpt = TRAINING_OPTIONS.find((o) => o.value === activeTrain)!;
+  const panel = el('section', '', 'panel-steel tactics-brief'), key = el('p', '', 't-key');
+  key.append(el('i', '●', 'k-int'), document.createTextNode(' Reads the game (INT 75 or more). '), el('i', '◥', 'k-own'), document.createTextNode(' How your club plays by itself.'));
+  const box = el('div', '', 't-nine'); box.append(el('h4', 'YOUR NINE'));
+  const bar = (name: string, now: number, says: string, tone = '') => { const d = el('div', '', `t-bar ${tone}`), u = el('u'), i = el('i'); i.style.width = `${Math.max(3, Math.min(100, now))}%`; u.append(i); d.append(el('span', name), u, el('b', says)); box.append(d); };
+  bar('INT', raw + film, film ? `${raw} › ${raw + film}` : String(raw), film ? 'good' : '');
+  bar('Chemistry', chem, String(chem));
+  bar('Breath spent', ((load - 1) / TACTICS.alphaPress) * 80, high ? 'HIGH' : when === 'never' ? 'LOW' : 'SOME', high ? 'bad' : when === 'never' ? '' : 'low');
+  if (!single) { const r = isFieldTraining(week) ? REST_FIELD : week === 'film-room' ? REST_FILM : REST; bar('Recovery', r.played, `+${r.played}`, r.played < REST.played ? 'low' : ''); }
 
-  const panel = el('section', '', 'panel-steel dossier tactics-brief');
-  panel.append(el('h3', 'TACTICAL BRIEF', 'head well'), pitchDiagram(q, cur, activeTrain === 'film-room' ? TACTICS.filmRoomInt : 0));
-
-  const facts = el('dl', '', 'facts');
-  const fact = (k: string, v: string, cls = '') => { const d = el('div'); d.append(el('dt', k), el('dd', v, cls)); facts.append(d); };
-  fact('Team INT', activeTrain === 'film-room' ? `${rawInt} › ${effInt} (+${TACTICS.filmRoomInt})` : String(rawInt), effInt >= 72 ? 'gain' : '');
-  fact('Team Chemistry', String(chem), chem >= 80 ? 'gain' : chem < 60 ? 'due' : '');
-  fact('Goalkeeper INT', cur.formation === 'man-to-man' ? '×1 on saves' : '×2 on saves', cur.formation !== 'man-to-man' && effInt >= 72 ? 'gain' : '');
-  fact('Press Stamina Load', `×${load.toFixed(2)} (0 injury drain)`, load <= 1.45 ? 'gain' : load >= 1.75 ? 'due' : '');
-  if (!single) fact('Starting Nine', fitField ? '9/9 Fit · All drills open' : `${hurtCount} Hurt · Film Room / Rest`, fitField ? 'gain' : 'due');
-
-  const explain = el('div', '', 't-notes');
-  const note = (k: string, title: string, text: string) => {
-    const d = el('div', '', 't-note');
-    d.append(el('span', k, 't-kicker'), el('b', title), el('p', text));
-    explain.append(d);
-  };
-  note('FORMATION', formOpt.name, formOpt.detail);
-  note('BASE STRATEGY', stratOpt.name, stratOpt.detail);
-  note('TRAILING PLAN', trailOpt.name, trailOpt.detail);
-  if (!single) note('WEEKLY TRAINING', trainOpt.name, trainOpt.detail);
-
-  const syn = el('div', '', 'alert calm');
-  syn.append(
-    el('h4', club.synergy ? `${club.short} · ${club.synergy.toUpperCase()}` : club.short),
-    el('p', club.synergy === 'Pack Mentality'
-      ? 'While behind, Pack Mentality boosts stamina recovery, tackle POW and hit resistance — directly cushioning Unleash Pack or Pack Press without risking injuries.'
-      : 'Match your Formation to your starters’ INT and your Base Strategy to your Team Chemistry.'),
-  );
-
-  panel.append(facts, explain, syn);
+  const away = [cur.formation !== usual.formation, cur.strategy !== usual.strategy, cur.trailing !== usual.trailing].filter(Boolean).length;
+  const [says, warn] = !single && !fitField ? [`${hurtCount} hurt in your nine: only REST and FILM ROOM are open.`, true]
+    : week === 'conditioning' && when === 'never' ? ['CONDITIONING changes nothing here: this plan never presses.', true]
+    : when === 'always' && high ? ['Two men on the carrier all night: they will be short of breath.', true]
+    : !away ? ['This is how your club plays by itself.', false]
+    : [`${away} of 3 choices leave the habits of your club.`, false];
+  box.append(el('p', says as string, `t-verdict${warn ? ' warn' : ''}`));
+  panel.append(pitchDiagram(q, cur, film), key, box);
   return panel;
 }
 
@@ -354,5 +240,5 @@ export function tacticsRoom(q: TacticsRoom): HTMLElement[] {
   const all = crew(s, me), st = states(s, me);
   const starters = nine.map((n) => ({ ...all.find((p) => p.number === n)!, hurt: st[n] !== 'fit' }));
   const fitField = canRunFieldTraining(starters), hurtCount = starters.filter((p) => p.hurt).length;
-  return [picker(q, cur, fitField, hurtCount), brief(q, cur, fitField, hurtCount)];
+  return [picker(q, cur, fitField), brief(q, cur, fitField, hurtCount)];
 }
