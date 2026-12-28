@@ -6,6 +6,11 @@ What a player can notice, the newest version first. The game reads this file: WH
 - Five lines at most per version, 110 characters at most per line, so that a version fits on a phone.
 - Versions up to 0.4.5 were numbered afterwards, on 2026-12-23: several publications of the same hours share one.
 
+## 0.6.83 · 2026-12-28 · Eight Bits, One Eye
+- On a television, in 8 and 16 bits, Ravok wears his own armour: amber skull, one eye lit, torn steel shoulder.
+- In 8 bits, all twelve clubs are drawn again: helmets and plates in their true colours, numbers easier to read.
+- Both television versions play by the rules of today. The full game does not change.
+
 ## 0.6.82 · 2026-12-28 · Know the Price
 - GAME PLAN fits on one screen: every choice shows what it brings and what it costs.
 - Changing one choice no longer erases the other habits of your club.
