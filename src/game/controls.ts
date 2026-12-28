@@ -60,9 +60,11 @@ export class Controls {
     const g = this.pad(), now = new Set<string>(); g?.buttons.forEach((b, n) => { if (b.pressed) now.add(`B${n}`); });
     let fresh = false; for (const c of now) if (!this.down.has(c)) { this.tapped.add(c); fresh = true; }
     for (const c of this.spent) if (!now.has(c)) this.spent.delete(c);
-    this.down = now; if (now.size || Math.hypot(g?.axes[0] ?? 0, g?.axes[1] ?? 0) > 0.5) { this.held = 'pad'; this.touch?.away(); }
+    this.down = now; this.grip();
     if (fresh) this.onAny();
   }
+  /** Which hand is at work, in the menus too. */
+  grip(): void { const g = this.pad(); if (g && (g.buttons.some((b) => b.pressed) || Math.hypot(g.axes[0] ?? 0, g.axes[1] ?? 0) > 0.5)) { this.held = 'pad'; this.touch?.away(); } }
   read(): Input {
     this.poll(); const g = this.pad(), { keys, pad } = this.setup.binds, typed = this.typed;
     const pressed = (c: string) => (this.down.has(c) || this.tapped.has(c)) && !this.spent.has(c), free = (c: string) => !Object.values(pad).some((l) => l.includes(c));

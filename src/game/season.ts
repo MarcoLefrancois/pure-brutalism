@@ -28,12 +28,14 @@ import { evening } from './evening';
 import { ABOUT, NO, cheapest, departed, goods, leavers, legendOf, lots, moves, sellable, spared, wares } from './choices';
 import { lockerRoom } from './locker-room';
 import { fitNine, shortPlanLabel, tacticsRoom } from './tactics-room';
-import { marketRoom } from './market';
-import { sellRoom } from './sell';
-import { PACTS, closed, first, foe, held, marks, strike, type Kind } from './deals';
+import { buying, marketRoom } from './market';
+import { parting, sellRoom } from './sell';
+import { paying, type Question } from './ask';
+import { PACTS, closed, first, foe, held, marks, outcome, strike, type Kind } from './deals';
 import { terminalRoom } from './terminal';
 import { below, nearest, type Box } from './compass';
 import { Stick, actionOf, type Action } from './menu';
+import { turn } from './reader';
 import { about, isWoman } from '../core/women';
 
 const $ = (id: string) => document.getElementById(id)!;
@@ -58,7 +60,7 @@ const points = (l: Partial<Attributes>) => Object.entries(l).map(([k, v]) => `${
 /** The numbers that are not what they were. */
 const FULL = 'There is no room in this browser for both careers. Nothing has changed.';
 type View = 'lost' | 'choose' | 'table' | 'calendar' | 'honours' | 'winter' | 'gala' | 'relief' | 'steel' | 'story' | 'case' | 'day' | 'marks' | 'bill' | 'locker' | 'tactics' | 'terminal' | 'signed' | 'file' | 'goal' | 'saga';
-export interface Asks { tick(): void; press(): void; /** The cards of these men, open on one of them. */ cards(list: Shown[], at: number, against?: Member): void; changed(): void; play(): void; simulate(): void; /** My match with my bench and nobody on the stick, or the final I am not in, from the stand. */ watch(): void; /** On with what was asked for before the news. */ onward(): void; /** A new season, with this club. */ fresh(club: Club): void; /** The year after, with the same men. */ again(): void; honours(): Honour[]; /** Is there a season put aside that can be read? */ older(): boolean; /** Back to it. False when there is no room for both. */ resume(): boolean; /** The browser refused to keep what was just played. */ unkept(): boolean; /** The season in a file, by the name of it. */ save(): string; /** Another season, from a file. False when no window can open; `no` says why nothing was taken. */ open(no: (why: 'bad' | 'full') => void): boolean; /** The locker room of a single match, as it was before I touched it. */ anew(): Season; /** Back to the two clubs, ready for that match. */ dressed(): void; leave(): void }
+export interface Asks { /** Before what cannot be taken back. */ ask(q: Question): void; tick(): void; press(): void; /** The cards of these men, open on one of them. */ cards(list: Shown[], at: number, against?: Member): void; changed(): void; play(): void; simulate(): void; /** My match with my bench and nobody on the stick, or the final I am not in, from the stand. */ watch(): void; /** On with what was asked for before the news. */ onward(): void; /** A new season, with this club. */ fresh(club: Club): void; /** The year after, with the same men. */ again(): void; honours(): Honour[]; /** Is there a season put aside that can be read? */ older(): boolean; /** Back to it. False when there is no room for both. */ resume(): boolean; /** The browser refused to keep what was just played. */ unkept(): boolean; /** The season in a file, by the name of it. */ save(): string; /** Another season, from a file. False when no window can open; `no` says why nothing was taken. */ open(no: (why: 'bad' | 'full') => void): boolean; /** The locker room of a single match, as it was before I touched it. */ anew(): Season; /** Back to the two clubs, ready for that match. */ dressed(): void; leave(): void }
 
 /** One message. `day`: when, from 0; none when it is about this morning. `fresh`: since the last match. */
 interface Notice { head: string; text: string; cls: 'ward' | 'calm' | ''; /** How a match ended, in the words of the calendar. */ is?: 'WIN' | 'LOSS' | 'DRAW'; day?: number; fresh?: boolean }
@@ -80,8 +82,9 @@ const soldTo = (s: Season, c: Club): Sale[] => s.buys.filter((b): b is Sale => b
 
 /** Everything between two matches of a season: the table, the nine, and what the day left behind. */
 export class Table {
-  private s!: Season; private view: View = 'table'; private since = 0; private picked = -1; /** The last man the arrows went over, by number. */ private seen = 0; /** On the market: the man from outside I am looking at, by number. */ private wanted = 0; /** The market, and not my men. */ private stall = false; /** On the market: my own men, and not theirs. */ private selling = false; /** The button pressed once, that wants a second press. */ private sure = ''; private busy = false; private readonly stick = new Stick(); /** The man chosen is trading places: the next one pressed takes his, or gives him his own. */ private swapping = false; /** Where HONOURS was opened from, or where the locker room leads back to. */ private came: View = 'table'; /** Draws the man looked at again. */ private regard = (): void => {};
+  private s!: Season; private view: View = 'table'; private since = 0; private picked = -1; /** The last man the arrows went over, by number. */ private seen = 0; /** On the market: the man from outside I am looking at, by number. */ private wanted = 0; /** The market, and not my men. */ private stall = false; /** On the market: my own men, and not theirs. */ private selling = false; private busy = false; private readonly stick = new Stick(); /** The man chosen is trading places: the next one pressed takes his, or gives him his own. */ private swapping = false; /** Where HONOURS was opened from, or where the locker room leads back to. */ private came: View = 'table'; /** Draws the man looked at again. */ private regard = (): void => {};
   /** CHOOSE YOUR CLUB: the one looked at, and what BACK goes back to. */ private chosen: Club = 0; private before?: View; /** The season that has just ended, while its winter is shown. */ private past?: Season; /** The boy I am about to take, by number. */ private taken = 0; /** Of the two implants a man leaves, the second is on the pedestal. */ private second = false;
+  /** The button each of these pages was opened by: the cursor is there again on the way back. */ private doors: Partial<Record<View, string>> = {}; /** WATCH was pressed: the same, when the match is left before its end. */ private watched = false;
   /** Where the page of the file was opened from, and what it has to say. */ private from: View = 'table'; private heard = '';
   /** Which card of that page says it. */ private of: 'save' | 'open' = 'open';
   /** What takes the place of the four blocks of NEXT MATCH: all the scout knows, or my messages. */ private told: '' | 'scout' | 'messages' = ''; /** The morning whose messages I have opened. */ private opened = '';
@@ -92,16 +95,20 @@ export class Table {
   /** The locker room before a single match against this club: the nine, the implants, the man without a club. No table, no wages, no tomorrow. */
   private single?: Club;
   dress(s: Season, foe: Club): void { this.show(s, 'locker', foe); }
-  private home(): void { if (this.single !== undefined) { this.on.dressed(); return; } this.view = 'table'; this.draw(); }
-  show(s: Season, view: View = 'table', single?: Club): void { this.single = single; if (single === undefined && view === 'table' && !s.aims && !s.day && !s.mine) { begin(s); this.on.changed(); } if (single === undefined && view === 'table' && foretell(s)) this.on.changed(); this.stall = false; this.came = 'table'; this.s = s; this.view = view === 'table' || view === 'winter' ? this.due(view) : view; this.taken = 0; this.told = ''; this.did = undefined; this.busy = false; this.sure = ''; this.leave(); this.since = performance.now(); this.stick.arm(); this.draw(); $('season').scrollTop = 0; }
+  private home(from?: View): void { if (this.single !== undefined) { this.on.dressed(); return; } this.view = 'table'; this.draw(from && this.door(from)); }
+  /** A button that opens a page, and gets the cursor back when that page is left. */
+  private opens(view: View, text: string, go: () => void, cls?: string): HTMLElement { const b = this.button(text, () => { this.doors[view] = view; go(); }, cls); b.dataset.key = view; return b; }
+  /** What to light on the way back from there: nothing when the page came by itself. */
+  private door(view: View): string | undefined { const k = this.doors[view]; delete this.doors[view]; return k; }
+  show(s: Season, view: View = 'table', single?: Club): void { this.single = single; if (single === undefined && view === 'table' && !s.aims && !s.day && !s.mine) { begin(s); this.on.changed(); } if (single === undefined && view === 'table' && foretell(s)) this.on.changed(); this.stall = false; this.came = 'table'; this.s = s; this.view = view === 'table' || view === 'winter' ? this.due(view) : view; this.taken = 0; this.told = ''; this.did = undefined; this.doors = {}; this.busy = false; this.leave(); this.since = performance.now(); this.stick.arm(); this.draw(this.watched ? 'watch' : undefined); this.watched = false; $('season').scrollTop = 0; }
   /** What still waits for my word goes first: who takes the place, then who takes the implant. */
   private due(view: View): View { return waiting(this.s) ? 'relief' : unclaimed(this.s) ? 'steel' : view; }
   /** What the winter did to my men, before the first day of the new season. */
   winter(was: Season): void { this.past = was; this.show(this.s, 'winter'); }
   /** There is a season on the shelf and this version cannot read it. Nothing is touched until a new one is asked for. */
-  lost(): void { this.single = undefined; this.view = 'lost'; this.busy = false; this.sure = ''; this.leave(); this.since = performance.now(); this.stick.arm(); this.draw(); $('season').scrollTop = 0; }
+  lost(): void { this.single = undefined; this.view = 'lost'; this.busy = false; this.leave(); this.since = performance.now(); this.stick.arm(); this.draw(); $('season').scrollTop = 0; }
   /** Which club, before a new season. Nothing is written until START. */
-  choose(before?: View): void { this.single = undefined; if (before === 'table' || before === 'calendar') this.chosen = this.me; this.before = before; this.view = 'choose'; this.busy = false; this.sure = ''; this.leave(); this.since = performance.now(); this.stick.arm(); this.draw(`c${this.chosen}`); $('season').scrollTop = 0; }
+  choose(before?: View): void { this.single = undefined; if (before === 'table' || before === 'calendar') this.chosen = this.me; this.before = before; this.view = 'choose'; this.busy = false; this.leave(); this.since = performance.now(); this.stick.arm(); this.draw(`c${this.chosen}`); $('season').scrollTop = 0; }
   private leave(): void { this.picked = -1; this.seen = 0; this.wanted = 0; this.swapping = false; }
   /** The other matches are being played: nothing to press. */
   wait(): void { this.busy = true; $('season').dataset.busy = 'true'; $('season-acts').replaceChildren(el('p', 'PLAYING…', 'busy')); }
@@ -110,10 +117,9 @@ export class Table {
   private button(text: string, go: () => void, cls = 'btn-secondary'): HTMLElement { const b = el('button', text, cls); b.onclick = () => { if (this.busy || performance.now() - this.since < 300) return; this.on.press(); go(); }; return b; }
   /** The way out, first at the bottom of a screen and always the same: one step back, as Escape and B do. */
   private back(): HTMLElement { const b = el('button', 'BACK', 'btn-secondary back'); b.onclick = () => { if (performance.now() - this.since >= 300) this.act('back'); }; b.dataset.key = 'back'; return b; }
-  /** Pressed once it asks, pressed twice it goes. Anything else in between calls it off. */
-  private twice(key: string, text: string, go: () => void, cls = 'btn-secondary'): HTMLElement { const b = this.button(this.sure === key ? 'SURE?' : text, () => { if (this.sure === key) { this.sure = ''; go(); } else { this.sure = key; this.since = performance.now(); this.draw(key); } }, cls); if (this.sure === key) b.append(el('span', ` ${text}`)); b.dataset.key = key; return b; }
+  /** A button that asks first, in the pop-up. It keeps its own words, and its place in the bar. */
+  private asks(key: string, text: string, q: () => Question, cls = 'btn-secondary'): HTMLElement { const b = this.button(text, () => this.on.ask(q()), cls); b.dataset.key = key; return b; }
   private draw(focus?: string): void {
-    if (focus !== this.sure) this.sure = '';
     // The league does not wait, not even for my men.
     if ((this.view === 'table' || this.view === 'locker') && called(this.s)) { this.view = 'case'; this.word = undefined; }
     // The story of the season begins, then the club says what it is after, with the story in mind.
@@ -160,10 +166,10 @@ export class Table {
   private gone(): void {
     this.title('YOUR CAREER DID NOT OPEN', 'The game has changed since you last played, and this version cannot read it.');
     const box = this.plate('NOTHING IS LOST', 'alone'); box.append(el('p', 'Nothing has been erased. Start a new career and the old one is put aside in this browser. If a later version can read it, OLD CAREER will bring it back.', 'news')); $('season-body').append(box);
-    $('season-acts').append(this.button('BACK', this.on.leave), this.filed(), this.button('NEW CAREER', () => this.choose('lost'), 'btn-primary'));
+    $('season-acts').append(this.button('BACK', this.on.leave, 'btn-secondary back'), this.filed(), this.button('NEW CAREER', () => this.choose('lost'), 'btn-primary'));
   }
-  private filed(text = 'CAREER FILE'): HTMLElement { return this.button(text, () => { this.from = this.view; this.view = 'file'; this.heard = ''; this.draw(); }); }
-  private unfile(): void { this.view = this.from; this.draw(this.from === 'choose' ? `c${this.chosen}` : undefined); }
+  private filed(text = 'CAREER FILE'): HTMLElement { return this.opens('file', text, () => { this.from = this.view; this.view = 'file'; this.heard = ''; this.draw(); }); }
+  private unfile(): void { this.view = this.from; this.draw(this.door('file')); }
   /** A season lives in one browser only. In a file, it survives that browser and goes to another. */
   private file(): void {
     const s = this.from === 'lost' || (this.from === 'choose' && this.before !== 'calendar' && this.before !== 'table') ? undefined : this.s, body = $('season-body'), say = (of: 'save' | 'open', t: string) => { this.of = of; this.heard = t; this.draw(of); };
@@ -187,9 +193,9 @@ export class Table {
     this.regard = () => { const c = CLUBS[this.chosen], p = starOf(this.chosen); l.forEach((b, i) => b.setAttribute('aria-pressed', String(i === this.chosen))); tint(about, this.chosen); start.textContent = `START WITH ${c.short}`;
       const a = el('div'), z = el('div'); a.append(el('h3', c.synergy), el('p', STRENGTHS[c.synergy!]), el('p', PLAYS[c.short])); const motto = el('p', mottoOf(this.chosen), 'motto'); motto.insertAdjacentHTML('beforeend', figure(this.chosen)); z.append(el('h3', `${p.name}, ${p.role}`), el('p', LINES[p.name!])); about.replaceChildren(motto, a, z); };
     row.append(...l); $('season-body').append(row, about); this.regard();
-    $('season-acts').append(this.button('BACK', () => this.undo()), this.filed(), start);
+    $('season-acts').append(this.button('BACK', () => this.undo(), 'btn-secondary back'), this.filed(), start);
   }
-  private undo(): void { if (this.before) { this.view = this.before; this.draw(); } else this.on.leave(); }
+  private undo(): void { if (this.before) { this.view = this.before; this.draw(this.door('choose')); } else this.on.leave(); }
   private table(): void {
     const s = this.s, rows = table(s), last = over(s), body = $('season-body'), hot = mine(s) && airOf(s, today(s)[0]).heat > LINE, host = last ? this.me : today(s)[0][0], hall = last ? '' : HOUSES[CLUBS[host].short as House].hall;
     const arenaPill = (label: string) => { const p = el('span', label, host === this.me ? 'pill' : 'pill away'); return host === this.me ? p : tint(p, host); };
@@ -227,13 +233,14 @@ export class Table {
       }
       body.append(this.rival(this.me, nine, reports[0]), this.rival(foeOf(s), propose(s, foeOf(s)), reports[1]));
       const quota = this.quotaPill(locals(s, this.me), QUOTA.twelve, `Local men among your twelve. The league asks for at least ${QUOTA.twelve}.`); $('season-line').append(...this.eyes()); this.end(this.purse(), quota);
-      const locker = this.button('LOCKER ROOM', () => { this.leave(); this.stall = false; this.view = 'locker'; this.draw(); }), inboxed = this.button('MESSAGES', () => { this.told = this.told === 'messages' ? '' : 'messages'; this.opened = morning; this.draw('messages'); }); inboxed.dataset.key = 'messages'; inboxed.setAttribute('aria-expanded', String(this.told === 'messages'));
+      const locker = this.opens('locker', 'LOCKER ROOM', () => { this.leave(); this.stall = false; this.view = 'locker'; this.draw(); }), inboxed = this.button('MESSAGES', () => { this.told = this.told === 'messages' ? '' : 'messages'; this.opened = morning; this.draw('messages'); }); inboxed.dataset.key = 'messages'; inboxed.setAttribute('aria-expanded', String(this.told === 'messages'));
+      const view = this.button('WATCH', () => { this.watched = true; this.on.watch(); }); view.dataset.key = 'watch';
       if (due.length) badge(locker, due.length, due.map((q) => q.head.toLowerCase()).join(', '), worn.length ? 'hurt' : ''); if (unread) badge(inboxed, unread, `${unread} new`);
-      $('season-acts').append(back, this.dates(), this.twice('simulate', 'SIMULATE', this.on.simulate), this.button('WATCH', this.on.watch), inboxed, locker, this.button('PLAY', this.on.play, 'btn-primary go'));
+      $('season-acts').append(back, this.dates(), this.asks('simulate', 'SIMULATE', () => ({ head: isFinal(s) ? 'Simulate the final?' : `Simulate day ${s.day + 1}?`, text: `Your nine meet ${CLUBS[foeOf(s)].short} without you. The result counts.`, go: 'Simulate', then: this.on.simulate })), view, inboxed, locker, this.button('PLAY', this.on.play, 'btn-primary go'));
     } else { body.append(...today(s)[0].map((c, i) => this.rival(c, propose(s, c), undefined, !i))); $('season-acts').append(back, this.dates(), this.button('SEE THE RESULT', this.on.simulate), this.button('WATCH THE FINAL', this.on.watch, 'btn-primary go')); }
   }
 
-  private dates(): HTMLElement { return this.button('CALENDAR', () => { this.view = 'calendar'; this.draw(); }); }
+  private dates(): HTMLElement { return this.opens('calendar', 'CALENDAR', () => { this.view = 'calendar'; this.draw(); }); }
   /** My days, behind me and ahead, and the men the league talks about. */
   private calendar(): void {
     const s = this.s, l = calendar(s), done = l.filter((d) => d.score).length, won = l.filter((d) => d.score && d.score[0] > d.score[1]).length, lost = l.filter((d) => d.score && d.score[0] < d.score[1]).length, days = this.plate('TEN DAYS', 'days'), men = el('section', '', 'leaders'), t = el('table'), head = el('tr');
@@ -249,7 +256,7 @@ export class Table {
     /** A name, his club and his count, over a bar as long as his share of the first of the list. */
     const top = leaders(s), list = (name: string, cls: string, b: typeof top.scorers, none: string) => { const box = this.plate(name, cls); men.append(box); for (const [i, q] of b.slice(0, 5).entries()) { const r = tint(el('div', '', `${q.club === this.me ? 'mine' : ''}${i > 2 ? ' low' : ''}`.trim()), q.club); r.style.setProperty('--now', String(q.count / b[0].count)); r.append(el('b', q.man.name), el('small', CLUBS[q.club].short), el('strong', String(q.count))); box.append(r); } if (!b.length) box.append(el('p', none)); };
     list('TOP SCORERS', 'scorers', top.scorers, 'No goal yet.'); list('MOST OFTEN ON THE CRANE', 'crane', top.broken, 'Nobody yet.'); men.append(this.snapshot()); $('season-body').append(days, men);
-    $('season-acts').append(this.back(), ...(over(s) ? [] : [this.button('START OVER', () => this.choose('calendar'), 'btn-danger')]), ...this.older(), this.filed(), ...(over(s) ? [] : [this.annals()]));
+    $('season-acts').append(this.back(), ...(over(s) ? [] : [this.opens('choose', 'START OVER', () => this.choose('calendar'), 'btn-danger')]), ...this.older(), this.filed(), ...(over(s) ? [] : [this.annals()]));
   }
   /** Won, drawn if any, lost. */
   private record(): string { const r = table(this.s).find((q) => q.club === this.me)!; return `${r.won}W – ${r.drawn ? `${r.drawn}D – ` : ''}${r.lost}L`; }
@@ -402,7 +409,7 @@ export class Table {
   /** Everything a man has done since the career began, this season included. */
   private career(name = ''): string { const now = (this.did ??= deeds(this.s))[name] ?? [0, 0, 0], [m, g, b] = (this.s.past?.[name] ?? [0, 0, 0]).map((v, i) => v + now[i]); const p = crew(this.s, this.me).find((q) => q.name === name), last = p && !waiting(this.s) && leaving(this.s, p) ? about(name, endOf(this.s, name) ? 'His career is over. ' : sold(this.s, name) ? 'Sold, he leaves this winter. ' : 'His last season. ') : ''; const won = medalsOf(this.s, name).map((q) => `${TROPHIES[q.trophy].replace('The ', '')} ${FOUNDED + q.year}`).join(', '); return m || last ? `${last}${won ? `${won}. ` : ''}Career: ${many(m, 'match', 'matches')}, ${many(g, 'goal', 'goals')}, ${b} sent to the crane` : ''; }
   private did?: ReturnType<typeof deeds>;
-  private annals(): HTMLElement { return this.button('HONOURS', () => { this.came = this.view; this.view = 'honours'; this.draw(); }); }
+  private annals(): HTMLElement { return this.opens('honours', 'HONOURS', () => { this.came = this.view; this.view = 'honours'; this.draw(); }); }
   /** Every season finished here, the latest on top, beside the Hall of Fame and trophy marks. */
   private honours(): void {
     const l = this.on.honours().reverse(), cups = l.filter((h) => h.champion === h.club).length, old = l.flatMap((h) => h.hall ?? []);
@@ -545,7 +552,7 @@ export class Table {
       next.append(el('h4', `NEXT, ${yearOf(s) + 1}`), facts); end.append(el('blockquote', e.line.replace(/(\d)-(\d)/, '$1\u2060-\u2060$2')), men, next); // The score stays on one line.
     }
     body.append(end, plate(at, true), plate(1 - at, false));
-    $('season-acts').append(this.button('BACK TO THE TITLE', this.on.leave, 'btn-secondary back'), this.dates(), ...(runners(s).length ? [this.button('TROPHIES', () => { this.view = 'gala'; this.draw(); })] : []), this.annals(), this.button('NEW CLUB', () => this.choose('table')), this.button('NEXT SEASON', this.on.again, 'btn-primary go'));
+    $('season-acts').append(this.button('BACK TO THE TITLE', this.on.leave, 'btn-secondary back'), this.dates(), ...(runners(s).length ? [this.opens('gala', 'TROPHIES', () => { this.view = 'gala'; this.draw(); })] : []), this.annals(), this.opens('choose', 'NEW CLUB', () => this.choose('table')), this.button('NEXT SEASON', this.on.again, 'btn-primary go'));
   }
   /** A man and what he is honoured for: his face, his name, the reason. */
   private honoured(head: string, q: { name: string; club: Club }, what: string): HTMLElement { const s = this.s, r = tint(el('div'), q.club), t = el('span'); t.append(el('em', head), el('b', q.name), el('small', what)); r.append(portrait(numbered(s, q.club, everybody(s, q.club).find((p) => p.name === q.name)!), q.club, s), t); return r; }
@@ -612,8 +619,8 @@ export class Table {
     const done = (key?: string) => { this.on.changed(); this.since = performance.now(); this.draw(key); }; if (!man) this.swapping = false;
     this.title('LOCKER ROOM', ''); $('season-line').append(this.purse());
     const shown = lockerRoom({
-      s, me, single, foe: this.single ?? foeOf(s), nine, man, swapping: this.swapping, sure: this.sure, badge: (n) => this.statusBadge(n),
-      button: (text, go, cls) => this.button(text, go, cls), ask: (key, go, cls) => { const b = this.twice(key, '', go, cls); b.replaceChildren(); b.classList.toggle('sure', this.sure === key); return b; },
+      s, me, single, foe: this.single ?? foeOf(s), nine, man, swapping: this.swapping, badge: (n) => this.statusBadge(n),
+      button: (text, go, cls) => this.button(text, go, cls), ask: (key, q, cls) => this.asks(key, '', () => q, cls),
       pick: (n) => { this.swapping = false; this.picked = this.picked === n ? -1 : n; this.draw(String(n)); },
       swap: () => { this.swapping = true; const to = standIn(s, me, nine, man!.number); this.draw(to ? `to-${to}` : undefined); },
       trade: (n, next) => { s.nine = next; this.leave(); done(String(n)); },
@@ -659,12 +666,12 @@ export class Table {
     const s = this.s, me = this.me, single = this.single !== undefined, list = wares(s), on = list.find((w) => w.man.number === this.wanted) ?? list[0], acts = $('season-acts'); if (!on && (single || !sellable(s))) { this.stall = false; this.room(); return; }
     if (!on || (this.selling && !single)) { this.sales(!!on); return; }
     // Whoever I named leaves, as long as he may leave for this one too.
-    const l = leavers(s, me, on), out = l.find((v) => v.man.number === this.picked && !v.no) ?? spared(l, on), n = on.man.number, sure = this.sure === 'buy', no = out.no ?? (s.purse[me] < on.price ? NO.money : ''); this.wanted = n;
+    const l = leavers(s, me, on), out = l.find((v) => v.man.number === this.picked && !v.no) ?? spared(l, on), n = on.man.number, no = out.no ?? (s.purse[me] < on.price ? NO.money : ''); this.wanted = n;
     this.title('MARKET', ''); $('season-line').append(...(single ? [] : [this.tabs(true)]), this.purse());
-    $('season-body').append(...marketRoom({ s, me, single, foe: this.single ?? foeOf(s), goods: list, on, out, sure, button: (text, go, cls) => this.button(text, go, cls), look: (v) => { this.wanted = v; this.draw(String(v)); }, leave: (v) => { this.picked = v; this.draw(String(v)); }, card: () => this.inspect(crew(s, me), n, out.man) }));
+    $('season-body').append(...marketRoom({ s, me, single, foe: this.single ?? foeOf(s), goods: list, on, out, button: (text, go, cls) => this.button(text, go, cls), look: (v) => { this.wanted = v; this.draw(String(v)); }, leave: (v) => { this.picked = v; this.draw(String(v)); }, card: () => this.inspect(crew(s, me), n, out.man) }));
     // Paid: the locker room, on the man who has just come in.
-    const b = this.twice('buy', '', () => { if (!buy(s, me, on.deal, n, out.man.number)) return; this.leave(); this.stall = false; this.picked = n; this.on.changed(); this.since = performance.now(); this.draw(); });
-    b.replaceChildren(sure ? `Sure? Pay ${money(on.price)}` : `${on.deal === 'transfer' ? 'Buy' : 'Sign'} ${on.man.name}, ${money(on.price)}`); if (no) { b.append(el('small', no)); (b as HTMLButtonElement).disabled = true; } b.classList.add('buy'); b.classList.toggle('sure', sure); acts.append(this.back(), b);
+    const b = this.asks('buy', '', () => buying(s, me, on, out.man, single, () => { if (!buy(s, me, on.deal, n, out.man.number)) return; this.leave(); this.stall = false; this.picked = n; this.on.changed(); this.since = performance.now(); this.draw(); }));
+    b.replaceChildren(`${on.deal === 'transfer' ? 'Buy' : 'Sign'} ${on.man.name}, ${money(on.price)}`); if (no) { b.append(el('small', no)); (b as HTMLButtonElement).disabled = true; } b.classList.add('buy'); acts.append(this.back(), b);
   }
   /** Buy or sell. A single match has nobody to sell to. */
   private tabs(goods: boolean): HTMLElement {
@@ -672,12 +679,12 @@ export class Table {
   }
   /** One of my men, and the club that wants him. */
   private sales(goods: boolean): void {
-    this.selling = true; const s = this.s, me = this.me, nine = s.nine ?? propose(s, me), all = lots(s), list = [...nine.map((n) => all.find((l) => l.man.number === n)!), ...all.filter((l) => !nine.includes(l.man.number))], on = list.find((l) => l.man.number === this.picked && !l.no) ?? cheapest(list), n = on.man.number, sure = this.sure === 'sell', bid = on.bid, acts = $('season-acts');
+    this.selling = true; const s = this.s, me = this.me, nine = s.nine ?? propose(s, me), all = lots(s), list = [...nine.map((n) => all.find((l) => l.man.number === n)!), ...all.filter((l) => !nine.includes(l.man.number))], on = list.find((l) => l.man.number === this.picked && !l.no) ?? cheapest(list), n = on.man.number, bid = on.bid, acts = $('season-acts');
     this.title('MARKET', ''); $('season-line').append(this.tabs(goods), this.purse());
-    $('season-body').append(...sellRoom({ s, me, lots: list, on, sure, button: (text, go, cls) => this.button(text, go, cls), look: (v) => { this.picked = v; this.draw(String(v)); }, card: () => this.inspect(crew(s, me), n) }));
+    $('season-body').append(...sellRoom({ s, me, lots: list, on, button: (text, go, cls) => this.button(text, go, cls), look: (v) => { this.picked = v; this.draw(String(v)); }, card: () => this.inspect(crew(s, me), n) }));
     // Sold: the locker room, on the boy who has just come up.
-    const b = this.twice('sell', '', () => { if (!sell(s, n)) return; const boy = s.buys[s.buys.length - 1].number; this.leave(); this.stall = false; this.selling = false; this.picked = boy; this.on.changed(); this.since = performance.now(); this.draw(); });
-    b.replaceChildren(typeof bid === 'string' ? `Sell ${on.man.name}` : sure ? about(on.man.name, 'Sure? He leaves for good') : `Sell ${on.man.name} to ${CLUBS[bid.club].short}, ${money(bid.price)}`); if (typeof bid === 'string') { b.append(el('small', about(on.man.name, ABOUT[bid]))); (b as HTMLButtonElement).disabled = true; } b.classList.add('buy'); b.classList.toggle('sure', sure); acts.append(this.back(), b);
+    const b = this.asks('sell', '', () => parting(s, me, on.man, bid as Exclude<typeof bid, string>, () => { if (!sell(s, n)) return; const boy = s.buys[s.buys.length - 1].number; this.leave(); this.stall = false; this.selling = false; this.picked = boy; this.on.changed(); this.since = performance.now(); this.draw(); }));
+    b.replaceChildren(typeof bid === 'string' ? `Sell ${on.man.name}` : `Sell ${on.man.name} to ${CLUBS[bid.club].short}, ${money(bid.price)}`); if (typeof bid === 'string') { b.append(el('small', about(on.man.name, ABOUT[bid]))); (b as HTMLButtonElement).disabled = true; } b.classList.add('buy'); acts.append(this.back(), b);
   }
   /** Just let in: their message is still on the screen. */
   private greeted = false;
@@ -686,17 +693,17 @@ export class Table {
   /** The people who write without signing. The room is the same, the light is not. */
   private terminal(): void {
     const s = this.s, me = this.me, them = foe(s); if (them === undefined && (this.kind === 'bounty' || this.kind === 'leak')) this.kind = 'stim';
-    const pact = PACTS.find((p) => p.kind === this.kind)!, l = marks(s, pact.kind), on = pact.kind === 'leak' ? undefined : l.find((q) => q.man.number === this.prey && !q.no) ?? first(s, pact.kind, l), n = on?.man.number ?? -1, done = held(s, pact.kind, on?.man), key = `deal-${pact.kind}`, sure = this.sure === key, no = done ? 'Done' : !on && pact.kind !== 'leak' ? 'Nobody can take it' : closed(s, pact.kind, n), acts = $('season-acts');
+    const pact = PACTS.find((p) => p.kind === this.kind)!, l = marks(s, pact.kind), on = pact.kind === 'leak' ? undefined : l.find((q) => q.man.number === this.prey && !q.no) ?? first(s, pact.kind, l), n = on?.man.number ?? -1, done = held(s, pact.kind, on?.man), key = `deal-${pact.kind}`, no = done ? 'Done' : !on && pact.kind !== 'leak' ? 'Nobody can take it' : closed(s, pact.kind, n), acts = $('season-acts');
     this.title('TERMINAL', ''); $('season-line').append(this.purse());
-    $('season-body').append(...terminalRoom({ s, pact, on, done, sure, greeted: this.greeted, button: (text, go, cls) => this.button(text, go, cls), choose: (k) => { this.kind = k; this.prey = -1; this.greeted = false; this.draw(k); }, aim: (v) => { this.prey = v; this.greeted = false; this.draw(String(v)); }, card: (v) => this.inspect(crew(s, me), v) }));
-    const b = this.twice(key, '', () => { if (!strike(s, pact.kind, n)) return; this.prey = n; this.greeted = false; this.on.changed(); this.since = performance.now(); this.draw(n < 0 ? pact.kind : String(n)); });
-    b.replaceChildren(sure ? `Sure? Pay ${money(pact.price)}` : `${pact.name}${on ? `${pact.kind === 'bounty' ? ' on' : ' for'} ${on.man.name}` : ''}, ${money(pact.price)}`); if (no) { b.append(el('small', no)); (b as HTMLButtonElement).disabled = true; } b.classList.add('buy'); b.classList.toggle('sure', sure); acts.append(this.back(), b);
+    $('season-body').append(...terminalRoom({ s, pact, on, done, greeted: this.greeted, button: (text, go, cls) => this.button(text, go, cls), choose: (k) => { this.kind = k; this.prey = -1; this.greeted = false; this.draw(k); }, aim: (v) => { this.prey = v; this.greeted = false; this.draw(String(v)); }, card: (v) => this.inspect(crew(s, me), v) }));
+    const deal = `${pact.name}${on ? `${pact.kind === 'bounty' ? ' on' : ' for'} ${on.man.name}` : ''}`, b = this.asks(key, '', () => ({ head: `${deal}?`, text: `${outcome(s, pact.kind, on).risk} Nothing is paid back.`, facts: paying(s.purse[me], pact.price), go: `Pay ${money(pact.price)}`, then: () => { if (!strike(s, pact.kind, n)) return; this.prey = n; this.greeted = false; this.on.changed(); this.since = performance.now(); this.draw(n < 0 ? pact.kind : String(n)); } }));
+    b.replaceChildren(`${deal}, ${money(pact.price)}`); if (no) { b.append(el('small', no)); (b as HTMLButtonElement).disabled = true; } b.classList.add('buy'); acts.append(this.back(), b);
   }
   /** What stands between a man of mine and a second implant. */
   private ahead(p: Member): Later | undefined { return this.single !== undefined ? { word: 'Season only' } : later(this.s, this.me, p); }
   /** Out of the locker room: to the table, or to KICK OFF. */
   /** Back to the takings when I came from my men's evening, to the table otherwise. */
-  private out(): void { this.leave(); this.stall = false; const to = this.came; this.came = 'table'; if (to === 'bill' && this.single === undefined) { this.view = to; this.draw(); } else this.home(); }
+  private out(): void { this.leave(); this.stall = false; const to = this.came; this.came = 'table'; if (to === 'bill' && this.single === undefined) { this.view = to; this.draw(); } else this.home('locker'); }
   /** Opens the full Player Inspection dialog on the chosen man from any season screen. */
   private inspect(men: Member[], number?: number, against?: Member): void {
     this.did = undefined; const s = this.s, st = states(s, this.me), nine = s.nine ?? propose(s, this.me), WORDS: Record<State, string> = { fit: '', light: 'Light injury', grave: '', forced: 'Plays hurt, nobody left', banned: 'Suspended', kept: 'Protected', over: 'Career over' }, list: Shown[] = men.map((p) => { const m = s.men[this.me][p.number]; return { man: p, club: this.me, season: s, energy: m.energy, later: this.ahead(p), state: st[p.number] === 'grave' ? `Out, ${many(m.miss, 'match', 'matches')}` : WORDS[st[p.number]], where: nine.includes(p.number) ? 'Starts the next match' : 'On the bench', post: nine.includes(p.number) ? 'Starter' : 'Bench' }; });
@@ -838,7 +845,7 @@ export class Table {
   act(a: Action): void {
     if (this.busy) return; const l = this.items.filter((b) => b.getClientRects().length > 0), c = l.find((b) => b.classList.contains('on')); if (!l.length) return;
     if (a === 'ok' && c) { c.click(); return; }
-    if (a === 'back') { if (this.sure) { const k = this.sure; this.on.press(); this.sure = ''; this.draw(k); } else if (this.told) { this.on.press(); const k = this.told === 'scout' ? 'details' : 'messages'; this.told = ''; this.draw(k); } else if (this.view === 'table' || this.view === 'lost' || this.view === 'relief' || this.view === 'steel' || this.view === 'story' || this.view === 'case' || this.view === 'goal' || this.view === 'saga') this.on.leave(); else if (this.view === 'gala') { this.on.press(); this.view = 'table'; this.draw(); } else if (this.view === 'winter') { this.on.press(); this.past = undefined; this.view = 'table'; this.draw(); } else if (this.view === 'choose') { this.on.press(); this.undo(); } else if (this.view === 'file') { this.on.press(); this.unfile(); } else if (this.view === 'marks') { this.on.press(); this.view = 'day'; this.draw('day'); } else if (this.view === 'honours') { this.on.press(); this.view = this.came; this.came = 'table'; this.draw(); } else { this.on.press(); /* From the market, game plan or the terminal, to the locker room. There, whoever is chosen is let go first. */ if (this.view === 'terminal') { this.view = 'locker'; this.draw('terminal'); return; } if (this.view === 'tactics') { this.view = 'locker'; this.draw('tactics'); return; } if (this.view === 'locker' && this.stall) { this.turn(false); return; } if (this.view === 'locker' && this.swapping) { this.swapping = false; this.draw(String(this.picked)); return; } if (this.view === 'locker' && this.picked >= 0) { const k = String(this.picked); this.leave(); this.draw(k); return; } if (this.view === 'locker') { this.out(); return; } this.leave(); this.home(); } return; }
+    if (a === 'back') { if (this.told) { this.on.press(); const k = this.told === 'scout' ? 'details' : 'messages'; this.told = ''; this.draw(k); } else if (this.view === 'table' || this.view === 'lost' || this.view === 'relief' || this.view === 'steel' || this.view === 'story' || this.view === 'case' || this.view === 'goal' || this.view === 'saga') this.on.leave(); else if (this.view === 'gala') { this.on.press(); this.view = 'table'; this.draw(this.door('gala')); } else if (this.view === 'winter') { this.on.press(); this.past = undefined; this.view = 'table'; this.draw(); } else if (this.view === 'choose') { this.on.press(); this.undo(); } else if (this.view === 'file') { this.on.press(); this.unfile(); } else if (this.view === 'marks') { this.on.press(); this.view = 'day'; this.draw('day'); } else if (this.view === 'day') /* What happened is not skipped: the receipts come next, by whatever button. */ $('season-acts').querySelector<HTMLElement>('.go')?.click(); else if (this.view === 'honours') { this.on.press(); this.view = this.came; this.came = 'table'; this.draw(this.door('honours')); } else { this.on.press(); /* From the market, game plan or the terminal, to the locker room. There, whoever is chosen is let go first. */ if (this.view === 'terminal') { this.view = 'locker'; this.draw('terminal'); return; } if (this.view === 'tactics') { this.view = 'locker'; this.draw('tactics'); return; } if (this.view === 'locker' && this.stall) { this.turn(false); return; } if (this.view === 'locker' && this.swapping) { this.swapping = false; this.draw(String(this.picked)); return; } if (this.view === 'locker' && this.picked >= 0) { const k = String(this.picked); this.leave(); this.draw(k); return; } if (this.view === 'locker') { this.out(); return; } const from = this.view; this.leave(); this.home(from); } return; }
     // A phone that was turned may have left out the button chosen: the first press only lights one that can be seen.
     if (!c) { this.mark(l.find((b) => b.matches('#season-acts .btn-primary')) ?? l[0]); return; } if (a === 'ok') return;
     const flat = a === 'left' || a === 'right', bar = $('season-acts'), at = new Map<HTMLElement, Box>(l.map((b) => [b, b.getBoundingClientRect()])), of = (inside: boolean) => l.filter((b) => bar.contains(b) === inside).map((b) => at.get(b)!), by = below(of(false), of(true));
@@ -847,7 +854,7 @@ export class Table {
     const club = (b: HTMLElement) => b.classList.contains('club-card'), apart = (b: HTMLElement) => this.view === 'choose' && club(c) !== club(b);
     const all = l.filter((b) => b !== c && !(flat && (apart(b) || (this.view === 'goal' && bar.contains(b) !== bar.contains(c))))), go = (k: HTMLElement[]) => k[nearest(at.get(c)!, k.map((b) => at.get(b)!), a)];
     // In the bar, left and right stay in the bar as long as there is a button that way: PLAY stands far from the others, and a photo above it was nearer.
-    const to = (flat && bar.contains(c) && go(all.filter((b) => bar.contains(b)))) || go(all); if (!to) return;
+    const to = (flat && bar.contains(c) && go(all.filter((b) => bar.contains(b)))) || go(all); if (!to) { if (!flat) turn($('season'), a); return; }
     // From the clubs to the buttons under them, the choice is kept: down goes to START, never to BACK, and up goes back to the club chosen.
     this.mark(apart(to) ? l.find((b) => (club(c) ? b.matches('#season-acts .btn-primary') : b.dataset.key === `c${this.chosen}`)) ?? to : to);
   }

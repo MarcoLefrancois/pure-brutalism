@@ -14,15 +14,16 @@ import { NO, changes, checks, figures, plates, schooling, stuck, type Change, ty
 import { NAMES, el, gauge, heading, keyed, many, money, rated, shut, signed, tone } from './parts';
 import { ROWS, toll, type SmallBadge } from './roster';
 import { about } from '../core/women';
+import { paying, type Question } from './ask';
 
 /** The locker room: the twelve on one side; on the other, what waits before the match, or everything about the man chosen. Drawn here. What can be done comes from choices.ts, and season.ts does it. */
 export interface Room {
-  s: Season; me: Club; /** A single match: no wages, no points, no tomorrow. */ single: boolean; foe: Club; nine: number[]; man?: Member; swapping: boolean; /** The button pressed once, that wants a second press. */ sure: string;
+  s: Season; me: Club; /** A single match: no wages, no points, no tomorrow. */ single: boolean; foe: Club; nine: number[]; man?: Member; swapping: boolean;
   badge(n: number): SmallBadge | undefined;
   /** A button that ticks, and that a double press does not go through twice. */
   button(text: string, go: () => void, cls?: string): HTMLElement;
-  /** The first press asks, the second one goes. */
-  ask(key: string, go: () => void, cls?: string): HTMLElement;
+  /** A button that asks first. */
+  ask(key: string, q: Question, cls?: string): HTMLElement;
   pick(n: number): void; trade(n: number, next: number[]): void; swap(): void; place(k: keyof Attributes): void; drill(n?: number): void; heal(n: number, back: string): void; fit(deal: Plate['deal'], n: number): void; /** His whole card, over the screen: his career, his stories, the other men. */ card(n: number): void; /** The nine as the staff would send it out, or the room as it was before I touched it. */ again(): void;
 }
 
@@ -39,13 +40,16 @@ function lineup(q: Room, l: Change[]): HTMLElement {
   box.append(...ROWS.map((r, i) => line(r, nine.slice(i * 3, i * 3 + 3).map((n) => all.find((p) => p.number === n)!))), line('BENCH', bench)); return box;
 }
 
+/** Paid to the clinic. `back`: the button that is lit afterwards. */
+const healing = (q: Room, p: Member, back: string): Question => ({ head: `Heal ${p.name}?`, text: `${q.s.men[q.me][p.number].miss > 1 ? about(p.name, 'He has one match less to sit out.') : about(p.name, 'He is back for the next match.')} Nothing is paid back.`, facts: paying(q.s.purse[q.me], PRICE.heal), go: `Heal, ${PRICE.heal}`, then: () => q.heal(p.number, back) });
+
 /** Nobody chosen: what is worth doing before the match, each with its button, then the nine in three figures. */
 function before(q: Room): HTMLElement[] {
   const { s, me, nine, single } = q, foe = PLAYABLE[q.foe].short, l = checks(s, me, nine, single), list = el('div', '', 'waits');
   const item = (head: string, note: string, b: HTMLElement) => { const d = el('div', '', 'wait'), t = el('div'); t.append(el('b', head), el('small', note)); d.append(t, b); return d; };
   for (const c of l) {
     if (c.kind === 'points') list.append(item(`${many(c.points, 'point', 'points')} to place`, 'Each goes to what the man needs most', keyed(q.button('Place all', () => q.drill()), 'drill')));
-    else if (c.kind === 'heal') { const key = `heal-${c.man.number}`, b = q.ask(key, () => q.heal(c.man.number, ''), 'btn-secondary'); b.textContent = q.sure === key ? `Sure? Pay ${PRICE.heal}` : `Heal, ${PRICE.heal}`; if (c.no) shut(b); list.append(item(`${c.man.name} is hurt`, c.no ?? about(c.man.name, 'Healed, he is back for the next match'), b)); }
+    else if (c.kind === 'heal') { const key = `heal-${c.man.number}`, b = q.ask(key, healing(q, c.man, ''), 'btn-secondary'); b.textContent = `Heal, ${PRICE.heal}`; if (c.no) shut(b); list.append(item(`${c.man.name} is hurt`, c.no ?? about(c.man.name, 'Healed, he is back for the next match'), b)); }
     else list.append(item(`${c.man.name} is tired`, `${c.on.man.name} is fresher, same role`, keyed(q.button(`Send in ${c.on.man.name}`, () => q.trade(c.on.man.number, c.on.next)), 'fresh')));
   }
   const all = crew(s, me), avgInt = Math.round(nine.reduce((sum, n) => sum + all.find((p) => p.number === n)!.attr.INT, 0) / nine.length);
@@ -85,13 +89,13 @@ function figure(q: Room, f: Figure): HTMLElement {
 
 /** One implant on its plate: what it does, what it is worth, what it costs. The plate is the button. */
 function plaque(q: Room, p: Member, v: Plate): HTMLElement {
-  const key = `${v.deal}-${p.number}`, sure = q.sure === key, open = v.state === 'open', b = open ? q.ask(key, () => q.fit(v.deal, p.number), 'plaque') : el('div', '', `plaque ${v.state}`), by = v.to - v.from;
-  b.replaceChildren(el('b', sure ? `Sure? Pay ${v.price}` : v.name), el('strong', v.state === 'worn' ? v.word : money(v.price)));
+  const key = `${v.deal}-${p.number}`, open = v.state === 'open', b = open ? q.ask(key, { head: `${v.name} for ${p.name}?`, text: `${q.single ? 'For this match only' : 'It stays in for good'}. Nothing is paid back.`, facts: [...paying(q.s.purse[q.me], v.price), ['Overall', `${v.from} › ${v.to}`]], go: `Fit it, ${money(v.price)}`, then: () => q.fit(v.deal, p.number) }, 'plaque') : el('div', '', `plaque ${v.state}`), by = v.to - v.from;
+  b.replaceChildren(el('b', v.name), el('strong', v.state === 'worn' ? v.word : money(v.price)));
   // A second one he cannot have yet takes a single line: its name, and the one thing it waits for.
   if (v.deal === 'second' && v.state === 'shut') { b.classList.add('later'); b.insertBefore(el('small', v.why), b.lastChild); return b; }
   const does = el('span', '', 'does'), worth = el('span', '', 'worth'); does.append(...v.effects.map(([k, n]) => el('span', `${signed(n)} ${NAMES[k]}`, n > 0 ? 'gain' : 'loss')));
   worth.append(el('b', signed(by), by < 0 ? 'loss' : 'gain'), ' Overall', ...(v.state === 'worn' ? [] : [el('i', `${v.from} › ${v.to}`)]));
-  b.append(el('small', sure ? `Leaves ${money(q.s.purse[q.me] - v.price)}. ${q.single ? 'For this match only' : 'It stays in for good'}` : v.why ?? v.says, v.why ? 'due' : ''), worth, does);
+  b.append(el('small', v.why ?? v.says, v.why ? 'due' : ''), worth, does);
   if (v.heirs) b.append(el('small', `From ${v.heirs.names.join(', then ')}: ${v.heirs.gives.map(([k, n]) => `${signed(n)} ${NAMES[k]}`).join(', ')}`, 'due')); return b;
 }
 
@@ -104,7 +108,7 @@ function dossier(q: Room, l: Change[]): HTMLElement[] {
   const f = form(s, me, n), learned = single ? '' : [f.last !== undefined && `Last match ${f.last.toFixed(1)}`, f.season !== undefined && `Season ${f.season.toFixed(1)}`, !free && !endOf(s, p.name) && schooling(s, p)].filter(Boolean).join(' · ');
   const job = (b: HTMLElement, head: string, note: string, end: string, cls = '') => { b.replaceChildren(el('b', head), el('small', note), el('strong', end, cls)); return b; };
   if (!stuck(s, me, n)) { const some = l.some((c) => !c.no), b = job(keyed(q.button('', () => q.swap(), 'job'), 'swap'), nine.includes(n) ? 'Swap' : 'Send in', !some ? about(p.name, 'Nobody can trade places with him') : nine.includes(n) ? 'Someone from the bench plays' : 'Choose who sits down', '›'); acts.append(some ? b : shut(b)); }
-  if (m.miss) { const no = refusal(s, me, 'heal', n), key = `heal-${n}`, sure = q.sure === key, b = job(q.ask(key, () => q.heal(n, 'swap'), 'job'), sure ? `Sure? Pay ${PRICE.heal}` : 'Heal', no ? (no === 'done' ? 'The clinic has done what it can' : about(p.name, NO[no])) : m.miss > 1 ? 'One match less to sit out' : 'Back for the next match', no === 'done' ? '' : String(PRICE.heal), 'due'); acts.append(no ? shut(b) : b); }
+  if (m.miss) { const no = refusal(s, me, 'heal', n), b = job(q.ask(`heal-${n}`, healing(q, p, 'swap'), 'job'), 'Heal', no ? (no === 'done' ? 'The clinic has done what it can' : about(p.name, NO[no])) : m.miss > 1 ? 'One match less to sit out' : 'Back for the next match', no === 'done' ? '' : String(PRICE.heal), 'due'); acts.append(no ? shut(b) : b); }
   return [who, ...top, stats, ...plates(s, me, p, single).map((v) => plaque(q, p, v)), ...(learned ? [el('p', learned, 'learned')] : []), ...(acts.childElementCount ? [acts] : [])];
 }
 

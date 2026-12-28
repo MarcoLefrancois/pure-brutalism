@@ -1,7 +1,8 @@
+import { paying, type Question } from './ask';
 import { PLAYABLE } from '../core/invited';
 import { WINDOW, brings, crew } from '../core/purse';
 import { QUOTA, isFinal, type Club, type Season } from '../core/season';
-import { total } from '../core/squads';
+import { total, type Member } from '../core/squads';
 import { ageOf } from '../core/years';
 import { bargain, leavers, plates, type Leaver, type Ware } from './choices';
 import { NAMES, compared, el, gauge, heading, keyed, many, money, rated, shut, signed, tone } from './parts';
@@ -10,7 +11,7 @@ import { about } from '../core/women';
 
 /** The market: who is for sale and who leaves for him on one side, what the exchange does on the other. Drawn here. What can be done comes from choices.ts, and season.ts does it. */
 export interface Market {
-  s: Season; me: Club; single: boolean; foe: Club; goods: Ware[]; /** The one looked at. */ on: Ware; /** The man who leaves for him. */ out: Leaver; sure: boolean;
+  s: Season; me: Club; single: boolean; foe: Club; goods: Ware[]; /** The one looked at. */ on: Ware; /** The man who leaves for him. */ out: Leaver;
   button(text: string, go: () => void, cls?: string): HTMLElement;
   look(n: number): void; leave(n: number): void; card(): void;
 }
@@ -50,6 +51,15 @@ function shop(q: Market): HTMLElement {
   const why = new Map<string, string[]>(); for (const v of l) if (v.no) why.set(v.no, [...(why.get(v.no) ?? []), v.man.name!]); if (why.size) box.append(el('p', [...why].map(([no, names]) => `${no}: ${names.join(', ')}`).join('. '), 'stays')); return box;
 }
 
+/** What becomes of the man who makes room. */
+function parting(s: Season, me: Club, on: Ware, gone: Member, single: boolean): string {
+  const kept = worn(gone), pays = brings(s, me, gone.number), what = on.club !== undefined ? (pays ? `is sold for ${money(pays)}` : about(gone.name, 'came this season, so he brings nothing. He is gone for good')) : single ? 'sits this match out' : 'is gone for good';
+  return `${gone.name} ${what}${kept.length ? `, with ${about(gone.name, 'his')} ${kept.join(' and ')}` : ''}.`;
+}
+export function buying(s: Season, me: Club, on: Ware, gone: Member, single: boolean, then: () => void): Question {
+  const verb = on.deal === 'transfer' ? 'Buy' : 'Sign'; return { head: `${verb} ${on.man.name}?`, text: `${parting(s, me, on, gone, single)} Nothing is paid back.`, facts: paying(s.purse[me], on.price, bargain(s, me, on, gone, single).left), go: `${verb}, ${money(on.price)}`, then };
+}
+
 /** The man for sale, next to the one who would leave. */
 function terms(q: Market): HTMLElement {
   const { s, me, on, out, single } = q, p = on.man, gone = out.man, b = bargain(s, me, on, gone, single), side = el('section', '', 'panel-steel dossier terms'), lines = [el('p', from(on), 'club'), el('p', [p.role, ageOf(s, p.name), p.from].filter(Boolean).join(', '))];
@@ -60,6 +70,6 @@ function terms(q: Market): HTMLElement {
   side.append(compared(b.stats));
   const facts = el('dl', '', 'facts'), fact = (name: string, v: string, cls = '') => { const d = el('div'); d.append(el('dt', name), el('dd', v, cls)); facts.append(d); };
   if (b.chem) fact('Team chemistry', `${b.chem[0]} › ${b.chem[1]}`, tone(b.chem[1] - b.chem[0])); if (b.wage) fact('Wage a match', `${b.wage[0]} › ${b.wage[1]}`, tone(b.wage[0] - b.wage[1])); fact(`Local men, min ${QUOTA.twelve}`, String(b.locals), b.locals < QUOTA.twelve ? 'loss' : ''); fact('Credits left', `${b.left < 0 ? '−' : ''}${money(Math.abs(b.left))}`, b.left < 0 ? 'loss' : ''); side.append(facts);
-  const kept = worn(gone), pays = brings(s, me, gone.number), what = on.club !== undefined ? (pays ? `is sold for ${money(pays)}` : about(gone.name, 'came this season, so he brings nothing. He is gone for good')) : single ? 'sits this match out' : 'is gone for good'; side.append(el('p', `${gone.name} ${what}${kept.length ? `, with ${about(gone.name, 'his')} ${kept.join(' and ')}` : ''}.${q.sure ? ' Nothing is paid back.' : ''}`, q.sure ? 'due' : '')); return dressed(side, on);
+  side.append(el('p', parting(s, me, on, gone, single))); return dressed(side, on);
 }
 export const marketRoom = (q: Market): HTMLElement[] => [shop(q), terms(q)];
