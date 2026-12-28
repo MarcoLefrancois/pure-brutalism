@@ -33,6 +33,19 @@ describe('sealed armour', () => {
   it('takes the implant of each trade', () => { for (const role of ROLES) { const p = implantOn(IMPLANTS[role].name, suit(role), kit, 1).getAttribute('position'); expect(p.count).toBeGreaterThan(0); expect((p.array as Float32Array).every(Number.isFinite)).toBe(true); } });
 });
 
+describe('the armour of Ravok', () => {
+  const man = (name: string, team = kit) => buildBody({ role: 'Enforcer', number: 6, kit: team, seed: 6, name }), his = man('Ravok'), other = man('Krieg');
+  /** How much lit yellow each side of the head shows: his left is on the side of positive x. */
+  const eyes = (g: typeof his) => { const p = g.getAttribute('position'), glow = g.getAttribute('glow'); let left = 0, right = 0; for (let i = 0; i < p.count; i++) if (Math.abs(glow.getX(i) - 0.35) < 1e-4) { if (p.getX(i) > 0) left++; else right++; } return { left, right }; };
+  it('has one eye left, and the others have two', () => { expect(eyes(his).left).toBeGreaterThan(0); expect(eyes(his).right).toBe(0); expect(eyes(other).left).toBeGreaterThan(0); expect(eyes(other).right).toBe(eyes(other).left); });
+  it('is sound: weights that add up, no broken number, no heavier than a body', () => {
+    const w = his.getAttribute('skinWeight'); for (let i = 0; i < w.count; i++) expect(Math.abs(w.getX(i) + w.getY(i) + w.getZ(i) + w.getW(i) - 1)).toBeLessThan(1e-4);
+    for (const k of ['position', 'normal', 'uv', 'color', 'hull']) expect((his.getAttribute(k).array as Float32Array).every(Number.isFinite), k).toBe(true);
+    expect(his.index!.count).toBeLessThanOrEqual(man('Ravok', { ...kit, sealed: false }).index!.count);
+  });
+  it('is no bigger than theirs: what hits them hits him', () => { his.computeBoundingBox(); other.computeBoundingBox(); for (const k of ['x', 'y', 'z'] as const) { expect(Math.abs(his.boundingBox!.max[k] - other.boundingBox!.max[k]), k).toBeLessThan(0.03); expect(Math.abs(his.boundingBox!.min[k] - other.boundingBox!.min[k]), k).toBeLessThan(0.03); } });
+});
+
 describe('a man who is up again in half the time', () => {
   it('is still thrown on his back first, like anybody else', () => { for (const ticks of [20, 25, 40, 50, 80]) {
     const f = new Figure({ role: 'Disruptor', number: 3, seed: 3, kit }, 1, 1); let back = 0; for (let left = ticks; left > 0; left--) { f.update(1 / 60, { pose: 'down', vx: 0, vz: 0, left }); back = Math.min(back, f.bones.hips.rotation.x); }

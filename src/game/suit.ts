@@ -6,10 +6,11 @@ import { block, limb, part, weld } from './look';
 /**
  * The Cyber Maniacs, after Marco's pictures. The keeper is sealed in amber from helmet to boots: dark visor, breather, black numbers.
  * The others wear his amber sheet: steel helmet with lit eyes, steel cuirass, bare arms in bandages, white numbers.
+ * Ravok has a helmet of his own, amber and split, a seam on his chest and a torn steel shoulder.
  * Same skeleton, same paint and same single skin as the body in body.ts, so every movement, implant, shadow and blow works on him as on the others.
  */
 type V3 = [number, number, number];
-const UNDER = 0x1d1e22, GLASS = 0x0c1118, SHINE = 0x7fa3b4, INK = 0x0b0c0f, GLOVE = 0x26262a, LEATHER = 0x4a3427, TAPE = 0xa8966f, BOOT = 0x38322e, EYES = 0xffc65a, SKIN = [0xb0724c, 0x9d623f, 0xb9805a, 0x6b412a, 0x8a5735];
+const STRAP = 0x7d8185, UNDER = 0x1d1e22, GLASS = 0x0c1118, SHINE = 0x7fa3b4, INK = 0x0b0c0f, GLOVE = 0x26262a, LEATHER = 0x4a3427, TAPE = 0xa8966f, BOOT = 0x38322e, EYES = 0xffc65a, SKIN = [0xb0724c, 0x9d623f, 0xb9805a, 0x6b412a, 0x8a5735];
 /** Surfaces, read by the paint: bare metal shines and rusts, painted plates chip. */
 const METAL = -1, PAINT = -0.5, /** Steel in flat faces: the highlight of METAL would whiten a whole face at once. */ SHEET = -0.7;
 /** Where the number of the chest is on the painted sheet (`plate`, in figure.ts). The sheet is twice as wide as it is high. */
@@ -41,7 +42,13 @@ function faceted(g: THREE.BufferGeometry, stencils: Stencil[] = [], paint = 0): 
 /** Only the keeper is closed from head to foot. */
 export const closed = (role: Look['role']): boolean => role === 'Goalkeeper';
 
-export function buildSuit({ role, kit, seed }: Look): THREE.BufferGeometry {
+const RUST = 0x6b4128, HOLE = 0x050506;
+/** The star of the Maniacs, as Marco painted him: he was broken once, and strapped back together. */
+const MENDED = 'Ravok';
+/** Turns the flat side (+z) of a part to `n`, then rolls it by `spin` about it. */
+const facing = (n: THREE.Vector3, spin = 0): V3 => { const e = new THREE.Euler().setFromQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), n).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), spin))); return [e.x, e.y, e.z]; };
+
+export function buildSuit({ role, kit, seed, name }: Look): THREE.BufferGeometry {
   const out: THREE.BufferGeometry[] = [], { main, steel } = kit, big = role === 'Tank' || role === 'Goalkeeper', m = role === 'Tank' ? 1.26 : big ? 1.18 : 1.08, W = big ? 1.12 : 1.03, B = (b: Bone) => BONES.indexOf(b);
   const shut = closed(role), skin = SKIN[(seed * 7 + 2) % SKIN.length], /** Steel on the men of the field, paint on the keeper. */ hard = shut ? main : steel;
   const tone = (c: number) => (c === main ? PAINT : c === steel ? METAL : 0), flat = (c: number) => (c === steel ? SHEET : tone(c));
@@ -51,6 +58,14 @@ export function buildSuit({ role, kit, seed }: Look): THREE.BufferGeometry {
   const plate = (bone: Bone, g: THREE.BufferGeometry, at: V3, color: number, rot?: V3) => out.push(faceted(part(g, { at, color, rot, glow: flat(color), bone: B(bone) })));
   const bent = (g: THREE.BufferGeometry, color: number, skin: (x: number, y: number, z: number) => [number, number, number], at: V3 = [0, 0, 0], rot?: V3) => out.push(faceted(part(g, { at, color, rot, skin, glow: flat(color) })));
   const tube = (r: number, h: number, s = 14) => new THREE.CylinderGeometry(r, r, h, s), bolt = (r = 0.014) => block(r, r, r, 2.1, 0, 5), across: V3 = [0, 0, Math.PI / 2];
+  const own = name === MENDED;
+  /** A crack mended with bolted straps. `on`: the point of the surface above (x, y), and which way it looks. */
+  const seam = (bone: Bone, line: [number, number][], straps: [x: number, y: number, spin: number][], on: (x: number, y: number) => [THREE.Vector3, THREE.Vector3], wide: number, k = 1) => {
+    for (let i = 1; i < line.length; i++) { const [a, b] = [line[i - 1], line[i]], cut = 3; for (let j = 0; j < cut; j++) { const q = (t: number): [number, number] => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t], [p, n] = on(...q((j + 0.5) / cut)), u = on(...q(j / cut))[0], v = on(...q((j + 1) / cut))[0], d = v.clone().sub(u), e = d.clone().applyQuaternion(new THREE.Quaternion().setFromUnitVectors(n, new THREE.Vector3(0, 0, 1)));
+      add(bone, block(wide, d.length() * 0.62, 0.007, 4, 0, 6), [p.x, p.y, p.z], HOLE, facing(n, Math.atan2(-e.x, e.y))); } }
+    for (const [x, y, spin] of straps) { const [p, n] = on(x, y), rot = facing(n, spin), at = p.clone().addScaledVector(n, 0.008), side = new THREE.Vector3(1, 0, 0).applyEuler(new THREE.Euler(...rot));
+      plate(bone, slab(0.036 * k, 0.0125 * k, 0.008), [at.x, at.y, at.z], STRAP, rot); for (const o of [1, -1]) { const b = at.clone().addScaledVector(side, 0.024 * k * o).addScaledVector(n, 0.008); add(bone, block(0.0062 * k, 0.0062 * k, 0.005, 2.1, 0, 6), [b.x, b.y, b.z], INK, rot); } }
+  };
   const core = along([['chest', 9], ['spine', 1.33], ['hips', 1.14]], 0.07);
 
   // Trunk: a dark suit, three bands on the belly, and a cuirass painted like the rest.
@@ -63,6 +78,7 @@ export function buildSuit({ role, kit, seed }: Look): THREE.BufferGeometry {
     const g = new ConvexGeometry(at.flatMap(([x, y, z]) => [1, -1].map((s) => new THREE.Vector3(x * s * W, y, z * W))));
     out.push(faceted(part(g, { at: [0, 0, 0], color: 0xffffff, bone: B('chest'), glow: flat(hard) }), [shut ? { face: [0, 0.14, 0.99], right: [1, 0, 0], up: [0, 1, 0], at: [0, 1.5, 0], tall: 0.28 } : { face: [0, 0.14, 0.99], right: [1, 0, 0], up: [0, 1, 0], at: [0.095 * W, 1.51, 0], tall: 0.29, u: DIGITS.back }, { face: [0, 0, -1], right: [-1, 0, 0], up: [0, 1, 0], at: [0, 1.5, 0], tall: 0.3, u: DIGITS.back }], hard));
     // Two pectoral plates: a groove down the middle, another under them.
+    if (own) { const n = new THREE.Vector3(0, 0.155, 0.988).normalize(); seam('chest', [[-0.13, 1.6], [-0.148, 1.56], [-0.108, 1.525], [-0.118, 1.49], [-0.07, 1.45], [-0.075, 1.425], [-0.05, 1.4]], [[-0.125, 1.545, 0.42], [-0.105, 1.5, 0.42], [-0.078, 1.452, 0.42]], (x, y) => [new THREE.Vector3(x * W, y, (0.262 + (1.61 - y) * 0.157) * W), n], 0.0055, 1.15); }
     if (!shut) { add('chest', block(0.0055, 0.1, 0.012, 4), [0, 1.51, 0.277 * W], INK, [-0.155, 0, 0]); add('chest', block(0.16 * W, 0.0055, 0.012, 4), [0, 1.412, 0.29 * W], INK); }
   }
   { const collar = new THREE.TorusGeometry(0.172, 0.038, 7, 18); collar.rotateX(Math.PI / 2 - 0.16); collar.scale(1.1, 1, 1); add('chest', collar, [0, 1.728, 0.008], main); }
@@ -82,9 +98,19 @@ export function buildSuit({ role, kit, seed }: Look): THREE.BufferGeometry {
     // Shoulder: a deep dome, its number read from the stands and from above, a dark lip and a second plate.
     bent(slab(0.118 * P, 0.07 * P, 0.158 * P, 1, 0.86), main, ride, [0.555 * s, 1.515, 0], [0, 0, tilt * 1.5]); bent(slab(0.182 * P, 0.018, 0.208 * P), steel, ride, [0.498 * s, 1.588, 0], [0, 0, tilt]);
     {
-      const c = Math.cos(tilt), n = Math.sin(tilt), at: V3 = [0.482 * s, 1.668, 0], pad = part(slab(0.176 * P, 0.112 * P, 0.202 * P, 0.8, 1, 0.045 * P), { at, color: 0xffffff, rot: [0, 0, tilt], skin: ride, glow: PAINT });
+      const c = Math.cos(tilt), n = Math.sin(tilt), at: V3 = [0.482 * s, 1.668, 0], pad = part(slab(0.176 * P, 0.112 * P, 0.202 * P, 0.8, 1, 0.045 * P), { at, color: own && s < 0 ? steel : 0xffffff, rot: [0, 0, tilt], skin: ride, glow: own && s < 0 ? SHEET : PAINT });
       // On top for the eye above, right way up for the stand he faces; on the side for the stand he runs along.
-      out.push(faceted(pad, [{ face: [-n, c, 0], right: [c, n, 0], up: [0, 0, -1], at, tall: 0.2 * P }, { face: [c * s, n * s, 0], right: [0, 0, -s], up: [-n, c, 0], at, tall: 0.15 * P }], main));
+      if (own && s < 0) {
+        // Torn open: jagged holes flush with the plate, a lip of rust round each. Points in the plate's own frame: across and along it.
+        out.push(faceted(pad)); const rot: V3 = [0, 0, tilt], e = new THREE.Euler(...rot), top = (x: number, z: number): V3 => [x, 0.113, z], front = (x: number, y: number): V3 => [x * (1 - (y + 0.112) * 0.9), y, 0.203 - (y + 0.112) * 0.18], side = (z: number, y: number): V3 => [-0.177 + (y + 0.112) * 0.157, y, z * (1 - (y + 0.112) * 0.9)];
+        const rip = (l: V3[], out3: V3) => { for (const [k, lift, color] of [[1.28, 0.002, RUST], [1, 0.005, HOLE]] as const) { const m3 = new THREE.Vector3(); l.forEach((q) => m3.add(new THREE.Vector3(...q))); m3.divideScalar(l.length);
+          const at3 = l.flatMap((q) => [0, 1].map((d) => new THREE.Vector3(...q).sub(m3).multiplyScalar(k).add(m3).addScaledVector(new THREE.Vector3(...out3), d ? lift : -0.006).multiplyScalar(P)));
+          bent(new ConvexGeometry(at3.map((q) => q.applyEuler(e))), color, ride, at); } };
+        const F: V3 = [0, 0.17, 0.985], S: V3 = [-0.985, 0.17, 0], T: V3 = [0, 1, 0];
+        rip([front(-0.12, 0.07), front(-0.05, 0.085), front(-0.075, 0.02)], F); rip([front(-0.085, 0.045), front(-0.02, 0.03), front(-0.055, -0.045)], F);
+        rip([side(0.1, 0.07), side(0.02, 0.085), side(0.055, -0.01)], S); rip([side(0.06, 0.02), side(-0.02, 0.0), side(0.03, -0.07)], S);
+        rip([top(-0.1, 0.12), top(-0.03, 0.13), top(-0.075, 0.03)], T); rip([top(-0.085, 0.06), top(-0.02, 0.05), top(-0.04, -0.02)], T); rip([top(0.03, -0.12), top(0.07, -0.08), top(0.02, -0.06)], T);
+      } else out.push(faceted(pad, [{ face: [-n, c, 0], right: [c, n, 0], up: [0, 0, -1], at, tall: 0.2 * P }, { face: [c * s, n * s, 0], right: [0, 0, -s], up: [-n, c, 0], at, tall: 0.15 * P }], main));
     }
     for (const z of [0.13, -0.13]) flex(bolt(0.015), steel, ride, [0.655 * s, 1.545, z * P], [0, 0, tilt]);
     // Arm: the suit shows at the biceps, the gauntlet takes the whole forearm.
@@ -112,6 +138,33 @@ export function buildSuit({ role, kit, seed }: Look): THREE.BufferGeometry {
     plate(b('foot'), slab(0.082 * q, 0.07, 0.086, 0.92), [L, 0.105, -0.036], shut ? main : BOOT); plate(b('foot'), slab(0.088 * q, 0.054, 0.125, 0.82), [L, 0.078, 0.07], shut ? main : BOOT); plate(b('foot'), slab(0.086 * q, 0.026, 0.03), [L, 0.128, 0.062], shut ? steel : main, [0.4, 0, 0]); plate(b('foot'), slab(0.086 * q, 0.042, 0.05, 0.8), [L, 0.062, 0.176], hard); add(b('foot'), block(0.098 * q, 0.024, 0.172, 4.5), [L, 0.022, 0.048], INK);
   }
 
+  if (own) {
+    // His own: an amber skull split over a dead eye and strapped shut, a steel band down the middle, a steel mask with five slits.
+    const R = [0.178, 0.178, 0.21], C = [0, 2.008, -0.014], N = 2.35, on = (x: number, y: number): [THREE.Vector3, THREE.Vector3] => {
+      const u = Math.abs((x - C[0]) / R[0]) ** N + Math.abs((y - C[1]) / R[1]) ** N, w = Math.max(0.001, 1 - u) ** (1 / N), g = (v: number, r: number) => Math.sign(v) * Math.abs(v) ** (N - 1) / r;
+      return [new THREE.Vector3(x, y, C[2] + R[2] * w), new THREE.Vector3(g((x - C[0]) / R[0], R[0]), g((y - C[1]) / R[1], R[1]), g(w, R[2])).normalize()]; };
+    add('head', block(0.178, 0.178, 0.21, N, 0, 20), [0, 2.008, -0.014], main); add('head', block(0.163, 0.115, 0.128, 2.9), [0, 1.9, -0.075], steel);
+    // The band is laid in flat lengths from the brow to the nape.
+    { const arc = (a: number) => { const c = Math.cos(a), n = Math.sin(a), k = 1 / (Math.abs(c) ** N + Math.abs(n) ** N) ** (1 / N); return new THREE.Vector3(0, C[1] + R[1] * n * k, C[2] + R[2] * c * k); };
+      for (let i = 0; i < 9; i++) { const a = 0.12 + i * 0.35, u = arc(a), w = arc(a + 0.35), d = w.clone().sub(u), at = u.clone().add(w).multiplyScalar(0.5), n = new THREE.Vector3(0, d.z, -d.y).normalize().multiplyScalar(-1); if (n.dot(at.clone().sub(new THREE.Vector3(...C))) < 0) n.negate(); at.addScaledVector(n, 0.006);
+        plate('head', slab(0.034, 0.013, d.length() * 0.54, 1, 1, 0.004), [at.x, at.y, at.z], steel, [Math.atan2(-d.y, d.z), 0, 0]); } }
+    for (const y of [2.14, 2.1, 2.055]) { const [p, n] = on(0, y); p.addScaledVector(n, 0.02); add('head', bolt(0.0095), [p.x, p.y, p.z], STRAP); }
+    seam('head', [[-0.082, 2.155], [-0.1, 2.12], [-0.07, 2.088], [-0.098, 2.05], [-0.085, 2.02]], [[-0.092, 2.132, -0.2], [-0.092, 2.064, 0.16]], on, 0.0065, 1.1);
+    // Mask: a brow drawn to a V, wide eyes set in it, cheeks, a nose, and a grille closed to the chin.
+    plate('head', slab(0.15, 0.062, 0.05, 1.02, 0.94, 0.02), [0, 1.965, 0.158], steel); plate('head', slab(0.134, 0.075, 0.08, 1.04, 0.6, 0.03), [0, 1.878, 0.125], steel);
+    for (const s of [1, -1]) {
+      const rot: V3 = [0, 0.16 * s, 0.24 * s]; plate('head', slab(0.074, 0.012, 0.022, 1, 1), [0.077 * s, 2.022, 0.194], steel, rot);
+      plate('head', slab(0.053, 0.026, 0.012, 1.08, 0.86, 0.006), [0.077 * s, 1.982, 0.2], HOLE, rot);
+      if (s > 0) out.push(part(slab(0.044, 0.018, 0.012, 1.08, 0.86, 0.005), { at: [0.077, 1.982, 0.205], rot, color: EYES, glow: 0.35, bone: B('head') }));
+      plate('head', slab(0.026, 0.088, 0.08, 1, 0.66), [0.134 * s, 1.915, 0.075], steel, [0, 0.25 * s, 0]); add('head', bolt(0.008), [0.125 * s, 1.94, 0.208], STRAP);
+      add('head', tube(0.066, 0.04, 16), [0.178 * s, 1.965, -0.012], steel, across); add('head', tube(0.044, 0.056, 14), [0.18 * s, 1.965, -0.012], INK, across); add('head', tube(0.036, 0.062, 14), [0.18 * s, 1.965, -0.012], steel, across); add('head', bolt(0.014), [0.212 * s, 1.965, -0.012], STRAP);
+    }
+    // The crack goes on below the dead eye.
+    for (const [x, y, a] of [[-0.1, 1.944, 0.5], [-0.112, 1.92, -0.35]]) add('head', block(0.0045, 0.017, 0.006, 4), [x, y, 0.2], HOLE, [0, -0.16, a]);
+    plate('head', slab(0.022, 0.056, 0.022, 0.72, 1.05), [0, 1.955, 0.212], STRAP); plate('head', slab(0.086, 0.054, 0.024, 1.06, 0.74, 0.012), [0, 1.862, 0.2], steel, [0.05, 0, 0]);
+    for (let i = -2; i <= 2; i++) add('head', block(0.0068, 0.03 - Math.abs(i) * 0.002, 0.006, 5), [i * 0.0265, 1.86, 0.2245], HOLE, [0.05, 0, 0]);
+    return weld(out);
+  }
   if (!shut) {
     // Helmet of the sheet: bare steel, one painted band from the brow to the nape, a mask drawn in to the chin, two lit slits.
     const lit = (at: V3, rot: V3) => out.push(part(block(0.034, 0.0095, 0.012, 3), { at, rot, color: EYES, glow: 0.35, bone: B('head') }));
