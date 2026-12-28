@@ -1,5 +1,5 @@
 # Plan: Oakhaven Sentinels, the full club (from spec.md)
-Status: accepted by Marco, 2026-12-28 ("I accept the plan / I code the arena, the twelve men, the locker room and the sounds, locally, without publishing"). Steps 1 to 7 and 9 are done on the branch; steps 8, 10 and 11 are to come.
+Status: accepted by Marco, 2026-12-28 ("I accept the plan / I code the arena, the twelve men, the locker room and the sounds, locally, without publishing"). Steps 1 to 9 are done on the branch; the trial app is built, not yet installed; the word to release is to come.
 
 The branch `oakhaven-closing-door` stays out of `main` until the club is complete and accepted.
 
@@ -11,7 +11,7 @@ The branch `oakhaven-closing-door` stays out of `main` until the club is complet
 5. **Tomas Novak** sculpted, his portrait and his place on the title screen. (R4.15)
 6. **The locker room**, for the club and against it; the motto. (R4.20)
 7. **The sounds**: two sirens, and the stand that stamps. (R4.19)
-8. **[Marco] The choice of the sounds**, on `/sounds.html`: siren A, chosen on 2026-12-28 ("Siren A"), B is removed. Still to choose: the stamping, and the bolt of the door, which is heard for the trial only. (R4.19)
+8. **[Marco] The choice of the sounds**, on `/sounds.html`: siren A, chosen on 2026-12-28 ("Siren A"), B is removed. The same day he kept the stamping and the bolt of the door. (R4.19)
 9. **The 8 and 16-bit versions**: the nine men of Oakhaven. Without their pictures they would be invisible there (`src/game/retro.ts`). (R4.15)
 10. **Full checks and a trial app** on his phone. (R4.18, R4.21)
 11. **[Marco] The word to release**, then version, one squashed merge, site and apps. `NEWEST` moves to Oakhaven then. (R4.21)

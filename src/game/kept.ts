@@ -1,9 +1,9 @@
 /**
- * Which sounds the game plays. Marco, 2026-12-25: the throws, the tackles, the goals, the clock, the arena and the crowd for now, then the menus, the alerts of the arena and the bodies; on 2026-12-26 the rolling ball, Surge, the prizes and four Link-Up Moves, without the shutters, the breaker lost and the hammer of the Anvil Dome; every other one comes back only
+ * Which sounds the game plays. Marco, 2026-12-25: the throws, the tackles, the goals, the clock, the arena and the crowd for now, then the menus, the alerts of the arena and the bodies; on 2026-12-26 the rolling ball, Surge, the prizes and four Link-Up Moves, without the shutters, the breaker lost and the hammer of the Anvil Dome; on 2026-12-28 the bolt of Oakhaven's door; every other one comes back only
  * when he has kept it. A sound left out costs nothing and nothing is lost: its recipe stays in `audio.ts` and `foundry.ts`.
  */
 export const KEPT: readonly string[] = ['stand', 'shot', 'pass', 'lob', 'tackle', 'goal', 'kickoff', 'second', 'clock end', 'save held', 'save beaten', 'post', 'wall',
-  'breaker one', 'breaker all', 'pylon hit', 'pylon down', 'overload', 'overload 0', 'overload 1', 'overload 2', 'door', 'clang', 'land', 'floored', 'steam', 'chain', 'ice', 'coal', 'brush', 'slide', 'trip', 'press', 'dive', 'spent', 'hush', 'injury', 'move', 'click', 'meltdown', 'gamble', /* On trial with Oakhaven. */ 'notch',
+  'breaker one', 'breaker all', 'pylon hit', 'pylon down', 'overload', 'overload 0', 'overload 1', 'overload 2', 'door', 'clang', 'land', 'floored', 'steam', 'chain', 'ice', 'coal', 'brush', 'slide', 'trip', 'press', 'dive', 'spent', 'hush', 'injury', 'move', 'click', 'meltdown', 'gamble', 'notch',
   'roll', 'shock', 'spark', 'loot coin', 'loot kit', 'loot lost', 'link', 'hurl', 'linked 0', 'linked 1', 'linked 2', 'linked 3', 'snapped'];
 /** Every method of `Sound` that is heard. `stand` is the crowd and the hum of the hall. */
 export const VOICES = ['shot', 'pass', 'lob', 'tackle', 'pickup', 'bounce', 'roll', 'wall', 'post', 'body', 'land', 'floored', 'steam', 'chain', 'ice', 'coal', 'brush', 'slide', 'trip', 'press', 'march', 'dive', 'spent', 'save', 'goal', 'kickoff', 'clock', 'second', 'beat', 'injury', 'rally', 'packed',
