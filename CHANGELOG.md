@@ -6,6 +6,11 @@ What a player can notice, the newest version first. The game reads this file: WH
 - Five lines at most per version, 110 characters at most per line, so that a version fits on a phone.
 - Versions up to 0.4.5 were numbered afterwards, on 2026-12-23: several publications of the same hours share one.
 
+## 0.6.80 · 2026-12-28 · Strapped Back Together
+- Ravok, the star of the Cyber Maniacs, plays in his own armour: a split helmet strapped shut, one eye lit.
+- From above, look for his amber skull and his torn steel shoulder.
+- He opens the title screen, and his club is the first opponent on offer in KICK OFF and WATCH.
+
 ## 0.6.79 · 2026-12-28 · Two New Clubs
 - Oakhaven Sentinels, in KICK OFF and WATCH: they hardly tire, and their wall moves up every thirty seconds.
 - Cyber Maniacs, there too: floored, they get up twice as fast. Their star, Ravok, never takes his helmet off.
