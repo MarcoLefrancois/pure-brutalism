@@ -1,11 +1,14 @@
 """Marco's logos, from two pictures per club to what the game draws.
 
-  python tools/logos/trace.py <folder of the pictures>
+  python tools/logos/trace.py <folder of the pictures> [CLUB ...]
+
+With clubs named, only those are made again; the others stay as they are.
 
 - `<club>_mono.jpeg`, black on white, becomes outlines in `src/game/emblems.ts`: `fine` for the floor and the boards,
   `plain` for small sizes, with the rivets and the hairlines filled in.
 - `<club>.jpeg`, painted on a dark ground, is cut out into `public/logos/<club>.webp`.
 """
+import re
 import sys
 from collections import deque
 from concurrent.futures import ProcessPoolExecutor
@@ -15,12 +18,15 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 
 SRC, ROOT = Path(sys.argv[1]), Path(__file__).resolve().parents[2]
-CLUBS = {'BOILERMEN': 'boilermen', 'ANVIL': 'anvil', 'IRONPORT': 'Ironport', 'VESPERA': 'vespera', 'VALKYRION': 'valkyrion', 'TARRAGONA': 'tarragona', 'SHINKURO': 'shinkuro', 'AETHERIS': 'aetheris', 'CINDERFALL': 'cinderfall', 'DUSTHAVEN': 'dusthaven'}
+CLUBS = {'BOILERMEN': 'boilermen', 'ANVIL': 'anvil', 'IRONPORT': 'Ironport', 'VESPERA': 'vespera', 'VALKYRION': 'valkyrion', 'TARRAGONA': 'tarragona', 'SHINKURO': 'shinkuro', 'AETHERIS': 'aetheris', 'CINDERFALL': 'cinderfall', 'DUSTHAVEN': 'dusthaven', 'MANIACS': 'maniacs'}
 N = 512
 # Gaps smaller than this are filled in the plain version. Those of the anvil say nothing at the size of a letter.
 HOLE = {'ANVIL': 3000}
 # The bolt of Shinkuro has three teeth, a blur at the size of a letter. The plain drawing has this one, with a single tooth: x y in the picture, out of 1000.
 BOLT = [(545, 110), (370, 530), (488, 508), (455, 890), (632, 446), (515, 468)]
+
+# One eye and five slots are a potato at the size of a letter. The plain mask of the Maniacs has no ears, both eyes of the painting and two teeth, all wide: x y in the picture, out of 1000.
+MASK = [[(532, 505), (742, 435), (728, 578), (560, 610)], [(468, 505), (258, 435), (272, 578), (440, 610)], [(375, 712), (470, 712), (470, 850), (410, 850)], [(530, 712), (625, 712), (590, 850), (530, 850)]]
 
 
 def grow(m: np.ndarray, r: float) -> np.ndarray:
@@ -106,6 +112,11 @@ def club_of(pair: tuple[str, str]) -> str:
         for px, _ in spots(ink):
             if abs(px[:, 1].mean() / N - 0.5) < 0.1: halves[px[:, 0], px[:, 1]] = False
         bolt = Image.new('1', (N, N)); ImageDraw.Draw(bolt).polygon([(x * N / 1000, y * N / 1000) for x, y in BOLT], fill=1); plain = halves | np.asarray(bolt)
+    if club == 'MANIACS':
+        plain = clean(plain, N * N, 300); xs0 = np.arange(N) / N; plain[:, (xs0 < 0.222) | (xs0 > 0.778)] = False
+        cut = Image.new('1', (N, N))
+        for p in MASK: ImageDraw.Draw(cut).polygon([(x * N / 1000, y * N / 1000) for x, y in p], fill=1)
+        plain &= ~np.asarray(cut)
     fine, small = write(ink, 0.55, box), write(plain, 1.1, box); line = (f"  {club}: {{\n    fine: '{fine}',\n    plain: '{small}',\n  }},")
 
     # The painting: everything the drawing encloses, and its black line, in front of nothing.
@@ -122,6 +133,12 @@ def club_of(pair: tuple[str, str]) -> str:
 
 
 if __name__ == '__main__':
+    if sys.argv[2:]:
+        out = ROOT / 'src/game/emblems.ts'; text = out.read_text(encoding='utf8')
+        for club in sys.argv[2:]:
+            line = club_of((club, CLUBS[club])); text, n = re.subn(rf"  {club}: \{{\n.*?\n  \}},", lambda _: line, text, flags=re.S)
+            if n != 1: sys.exit(f'{club} is not in emblems.ts yet')
+        out.write_text(text, encoding='utf8', newline='\n'); sys.exit()
     with ProcessPoolExecutor(6) as pool: lines = list(pool.map(club_of, CLUBS.items()))
     (ROOT / 'public/logos').mkdir(exist_ok=True)
     (ROOT / 'src/game/emblems.ts').write_text("import type { Club } from './houses';\n/** Marco's logos as outlines, traced by tools/logos/trace.py: do not edit by hand. Lines are parted by `|`, points run x y x y, a logo is 1000 wide or tall round its middle. */\nexport interface Emblem { /** Every rivet: the floor, the boards. */ fine: string; /** For the size of a letter: the shape and its wide gaps only. */ plain: string }\nexport const EMBLEMS: Record<Club, Emblem> = {\n" + '\n'.join(lines) + '\n};\n', encoding='utf8', newline='\n')
