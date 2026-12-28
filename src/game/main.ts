@@ -9,7 +9,7 @@ import './inspection.css';
 import './news.css';
 import './walkin.css';
 import './foot.css'; import './ask.css';
-import { flip, layersOf, Music, songOf, walkOf, tuneOf } from './music';
+import { flip, layersOf, Music, other, songOf, walkOf, tuneOf, type Usual } from './music';
 import { KEPT as HEARD_NOW, TRYING, trying, type Trying } from './kept';
 import { atGoal } from './throwing';
 import { WALK, WALK_LASTS, arrow, beatAt, billing, headline, placeOf, recordOf, shotAt, stanceOf, type Words } from './walkin';
@@ -739,14 +739,15 @@ function stageTitle(forceTheme?: Theme, forceClub?: number): void {
   screens.dress(titleTheme, hero.colour);
 }
 /** Every match has its music, played or watched. TRAINING has none: there, one listens. */
-const anthem = () => (drill < 0 ? songOf(match) : undefined);
+let usual: Usual | undefined;
+const anthem = () => (drill < 0 ? songOf(match, usual) : undefined);
 function open(to: Screen, watch = false, lessonAt = -1): void {
   drill = to === 'match' ? lessonAt : -1; if (to !== 'match') secret = undefined;
   clearTimeout(settling);
   if (to !== 'season') inside = false;
   if (to === 'title') { locker = undefined; if (season) held = unkept ? season : undefined; season = undefined; }
   paused = false; halt.close(); if (to !== 'title') sound.unlock();
-  if (to === 'match') { demo = watch; hintLeft = !watch && drill < 0 && !touch.on && saved.matches < HINT.matches ? HINT.lasts : 0; if (!watch) lag.clear(); if (pacer.retry()) { stage.scale = pacer.scale; stage.resize(); } if (hintLeft) { saved.matches++; keep(); } hint(); reset(); stage.dry(); stage.crowd.excite(1); sound.kickoff(); if (drill < 0 && !secret && !matchMedia('(prefers-reduced-motion: reduce)').matches) { grand = season && headline(season, !!match.mood?.risk); arrival = grand ? WALK_LASTS : ARRIVAL.lasts; document.body.classList.add('arrival'); if (grand) { document.body.classList.add('grand', 'full'); figures.forEach((f) => f.cover()); } } figures.forEach((f, i) => { f.root.rotation.y = Math.atan2(match.players[i].fx, match.players[i].fy); }); }
+  if (to === 'match') { demo = watch; hintLeft = !watch && drill < 0 && !touch.on && saved.matches < HINT.matches ? HINT.lasts : 0; if (!watch) lag.clear(); if (pacer.retry()) { stage.scale = pacer.scale; stage.resize(); } if (hintLeft) { saved.matches++; keep(); } hint(); reset(); /* A match played over keeps its song: `again` does not come here. */ if (drill < 0 && songOf(match) !== 'great') usual = other(usual); stage.dry(); stage.crowd.excite(1); sound.kickoff(); if (drill < 0 && !secret && !matchMedia('(prefers-reduced-motion: reduce)').matches) { grand = season && headline(season, !!match.mood?.risk); arrival = grand ? WALK_LASTS : ARRIVAL.lasts; document.body.classList.add('arrival'); if (grand) { document.body.classList.add('grand', 'full'); figures.forEach((f) => f.cover()); } } figures.forEach((f, i) => { f.root.rotation.y = Math.atan2(match.players[i].fx, match.players[i].fy); }); }
   closing.visible = false; marker.visible = aim.visible = holder.visible = trail.visible = to === 'match'; $('tag').hidden = true;
   if (to !== 'match') { record(); demo = false; overloads.clear(); lootView.clear(); gantry.park(); reset(); stage.wear.reset(0.5); figures.forEach((f) => { f.root.position.y = 0; f.hit(0); }); }
   if (to === 'rival') figures.forEach((f) => f.cover());

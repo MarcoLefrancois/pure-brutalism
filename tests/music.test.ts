@@ -3,7 +3,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { moodOf } from '../src/core/story';
 import { WALK_LASTS } from '../src/game/walkin';
-import { DIP, DRIFT, FADE, flip, layersOf, Music, seam, SONGS, songOf, stillOf, tuneOf, walkOf, WALKS } from '../src/game/music';
+import { DIP, DRIFT, FADE, flip, layersOf, Music, seam, SONGS, songOf, stillOf, tuneOf, other, type MatchTune, walkOf, WALKS } from '../src/game/music';
 
 const DIR = 'public/music/', files = [...Object.values(SONGS).flatMap((s) => [...s.files] as string[]), ...Object.values(WALKS).map((w) => w.file)];
 type Gain = { gain: Record<'setTargetAtTime' | 'setValueAtTime' | 'linearRampToValueAtTime' | 'cancelScheduledValues', ReturnType<typeof vi.fn>> & { value: number }; connect: unknown };
@@ -20,8 +20,8 @@ afterEach(() => { vi.unstubAllGlobals(); });
 
 describe('the music of the game', () => {
   it('goes silent at one press, and comes back at the level it had', () => { expect(flip(0.3, 0.6)).toBe(0); expect(flip(0, 0.3)).toBe(0.3); expect(flip(0, 0)).toBe(0.6); });
-  it('ships its songs, 3.6 MB at most together, and says they come from Suno', () => {
-    expect(readdirSync(DIR).sort()).toEqual([...files].sort()); let all = 0; for (const f of files) { const b = readFileSync(DIR + f); all += b.length; expect(b.includes('Suno'), f).toBe(true); } expect(all).toBeLessThan(3_600_000);
+  it('ships its songs, 4.2 MB at most together, and says they come from Suno', () => {
+    expect(readdirSync(DIR).sort()).toEqual([...files].sort()); let all = 0; for (const f of files) { const b = readFileSync(DIR + f); all += b.length; expect(b.includes('Suno'), f).toBe(true); } expect(all).toBeLessThan(4_200_000);
   });
   it('opens with the voice, then comes back on the loop after a match', async () => {
     const { ctx, sources, m } = room(); m.play('title'); await tick(); expect(sources).toHaveLength(1); expect(sources[0].start).toHaveBeenCalledWith(expect.any(Number), 0); expect(sources[0].loopEnd - sources[0].loopStart).toBeCloseTo(SONGS.title.lasts, 6);
@@ -40,6 +40,15 @@ describe('the music of the game', () => {
   });
   it('keeps Meltdown Protocol for Rivalry Night and the finals', () => {
     const night = (hype: number, heat: number) => songOf({ mood: moodOf({ hype, heat }) }); expect([night(50, 76), night(90, 76), night(50, 75), night(90, 40)]).toEqual(['great', 'great', 'match', 'match']); expect(songOf({})).toBe('match'); expect(songOf({ golden: true })).toBe('great'); expect(songOf({ golden: false })).toBe('match');
+  });
+  it('takes turns between Gridlock and Feed the Crane on the other evenings, the first one by chance', () => {
+    expect([other(undefined, 0.49), other(undefined, 0.5)]).toEqual(['match', 'crane']); expect([other('match'), other('crane')]).toEqual(['crane', 'match']);
+    const heat = (n: number) => ({ mood: moodOf({ hype: 50, heat: n }) }); expect(songOf({}, 'crane')).toBe('crane'); expect(songOf(heat(75), 'crane')).toBe('crane'); expect(songOf(heat(76), 'crane')).toBe('great'); expect(songOf({ golden: true }, 'crane')).toBe('great');
+  });
+  it('plays Feed the Crane in three layers, one at a time in memory, and as loud as Gridlock to the ear', async () => {
+    const { sources, gains, asked, m } = room(); m.mix([true, false, false]); m.play('crane'); await tick(); expect(asked).toEqual([...SONGS.crane.files]); expect(sources).toHaveLength(3); expect(gains.slice(3).map((g) => g.gain.value)).toEqual([1, 0, 0]);
+    expect(sources[0].loopEnd - sources[0].loopStart).toBeCloseTo(15.997, 3); expect(20 * Math.log10(SONGS.crane.level / SONGS.match.level)).toBeCloseTo(-1.6, 1);
+    m.play('match'); await tick(); for (const s of sources.slice(0, 3)) expect(s.stop).toHaveBeenCalled(); expect(sources).toHaveLength(6);
   });
   it('plays the guitars from start to end before a full house', () => {
     const at = (hype: number, score: [number, number], phase: 'play' | 'half' = 'play') => layersOf({ score, half: 1, clock: 3600, phase, mood: moodOf({ hype, heat: 40 }) }, 10)[1]; expect([at(75, [0, 0]), at(75, [50, 0]), at(74, [50, 0]), at(74, [0, 0]), at(75, [50, 0], 'half')]).toEqual([true, true, false, false, false]);
@@ -109,6 +118,9 @@ describe('the song the teams walk in on', () => {
     const { ctx, sources, m } = await evening(); ctx.currentTime = 9.2; m.walk(0, false); expect(sources).toHaveLength(5); expect(sources[0].stop).toHaveBeenCalled();
     expect(sources[1].start.mock.calls[0][1]).toBe(WALKS.whistle.blow); for (const s of sources.slice(2)) { expect(s.start.mock.calls[0][0]).toBe(sources[1].start.mock.calls[0][0]); expect(s.start.mock.calls[0][1]).toBe(SONGS.match.from); }
     m.walk(0, false); expect(sources).toHaveLength(5);
+  });
+  it('gives way on the blow to any song a match can have', async () => {
+    for (const tune of ['match', 'crane', 'great'] satisfies MatchTune[]) { const { sources, m } = room(); m.stock(); await tick(); m.play(tune, 1, 'whistle'); await tick(); await tick(); flow(m, 2.6); expect(sources, tune).toHaveLength(1); m.walk(0, false); expect(sources, tune).toHaveLength(5); expect(sources[2].start.mock.calls[0][1]).toBe(SONGS[tune].from); }
   });
   it('is left alone while sound and picture agree, and put right when they part', async () => {
     const { ctx, sources, m } = await evening(); ctx.currentTime = 4; flow(m, WALK_LASTS - 4 + DRIFT * 0.8); expect(sources).toHaveLength(1);

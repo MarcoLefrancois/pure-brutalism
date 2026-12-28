@@ -11,23 +11,28 @@ export const SONGS = {
   menu: { files: ['whistle-menu.m4a'], from: 456840 / 48000 + 0.15, lasts: 1456401 / 48000, level: 0.6, opens: true },
   /** Gridlock: drums and machines, then the guitars, then the bass (`layersOf`). Well behind the blows: 0.5, 0.35 and 0.25 were too loud (Marco, 2026-12-25). */
   match: { files: ['gridlock-base.m4a', 'gridlock-guitar.m4a', 'gridlock-bass.m4a'], from: 0.5, lasts: 1526923 / 48000, level: 0.158 },
+  /** Feed the Crane, every other ordinary evening: the drums, then guitar and synths, then the bass. 1.6 dB louder than Gridlock in its files, so 1.6 dB lower here. */
+  crane: { files: ['crane-base.m4a', 'crane-guitar.m4a', 'crane-bass.m4a'], from: 0.5, lasts: 767872 / 48000, level: 0.131 },
   /** Meltdown Protocol, on the great nights: the drums, then guitar, synths and brass, then the bass (Marco, 2026-12-26: the three steps sounded the same). Its drums are quieter than the base of Gridlock and the whole song a little louder. */
   great: { files: ['meltdown-base.m4a', 'meltdown-guitar.m4a', 'meltdown-bass.m4a'], from: 0.5, lasts: 768000 / 48000, level: 0.18 },
 } as const satisfies Record<string, Song>;
 export type Tune = keyof typeof SONGS;
+/** The two of an ordinary evening, and all a match can have. */
+export type Usual = 'match' | 'crane'; export type MatchTune = Usual | 'great';
+const ofMatch = (tune: Tune | undefined): tune is MatchTune => tune === 'match' || tune === 'crane' || tune === 'great';
 
 /** `blow`: second of its file where the great blow falls, which is the kick-off. `level`: about 4 dB above the song that follows. `rise`: seconds that song takes to come in under what still rings. */
-export interface Walk { file: string; blow: number; level: Record<'match' | 'great', number>; rise: number }
+export interface Walk { file: string; blow: number; level: Record<MatchTune, number>; rise: number }
 /** What the teams walk in on. Cut and faded by hand, see `tools/music/make.py`. */
 export const WALKS = {
   /** No Whistle: a voice alone, then the blow. A clean cut: its beat is faster than the one that follows (Marco, 2026-12-26). */
-  whistle: { file: 'whistle-walk-in.m4a', blow: 9.7, level: { match: 0.184, great: 0.145 }, rise: 0.02 },
+  whistle: { file: 'whistle-walk-in.m4a', blow: 9.7, level: { match: 0.184, crane: 0.184, great: 0.145 }, rise: 0.02 },
   /** The Iron Boiler, at home. */
-  boiler: { file: 'boiler-walk-in.m4a', blow: 9.7, level: { match: 0.113, great: 0.089 }, rise: 0.5 },
+  boiler: { file: 'boiler-walk-in.m4a', blow: 9.7, level: { match: 0.113, crane: 0.113, great: 0.089 }, rise: 0.5 },
 } as const satisfies Record<string, Walk>;
 export type Entrance = keyof typeof WALKS;
 /** A walk-in under way. `ends`: when the blow would fall if nothing moved. */
-interface Walking { of: Entrance; tune: 'match' | 'great'; buffer?: AudioBuffer; source?: AudioBufferSourceNode; ends: number; /** The image before. */ seen: number }
+interface Walking { of: Entrance; tune: MatchTune; buffer?: AudioBuffer; source?: AudioBufferSourceNode; ends: number; /** The image before. */ seen: number }
 /** By the club of the hall. The final waits for The Cascade. */
 export const walkOf = (hall: string, final: boolean): Entrance | undefined => (final ? undefined : hall === 'BOILERMEN' ? 'boiler' : 'whistle');
 /** Seconds the song may be away from the picture before it is put right. Below, nobody hears it; the correction would be heard. */
@@ -35,8 +40,10 @@ export const DRIFT = 0.25;
 /** Seconds between two images beyond which the picture does not flow: a song started there would soon have to be put right, and it would stammer. */
 const FLOW = 0.1;
 
-/** Which song a match gets: Meltdown Protocol on a Rivalry Night (Heat above 75) and in a final, Gridlock on every other evening. */
-export const songOf = (m: Pick<Match, 'mood' | 'golden'>): Tune => ((m.mood?.risk ?? 0) > 0 || m.golden ? 'great' : 'match');
+/** Which song a match gets: Meltdown Protocol on a Rivalry Night (Heat above 75) and in a final, `usual` on every other evening. */
+export const songOf = (m: Pick<Match, 'mood' | 'golden'>, usual: Usual = 'match'): MatchTune => ((m.mood?.risk ?? 0) > 0 || m.golden ? 'great' : usual);
+/** The ordinary evenings take turns: the first song by chance, then the other one each time. Outside the match, which must replay identically. */
+export const other = (last?: Usual, chance = Math.random()): Usual => (last ? (last === 'match' ? 'crane' : 'match') : chance < 0.5 ? 'match' : 'crane');
 /** Seconds on the clock when the bass comes in. */
 export const LAST = 20;
 /** What plays of a match, layer by layer. The base alone until the first point; then the guitars, as long as one goal at most lies between the two,
@@ -78,7 +85,7 @@ export class Music {
    *  With a `walk`, the song waits for its blow; without its file, it starts at once. */
   play(tune: Tune | undefined, fade = 1, walk?: Entrance): void {
     this.quiet(); this.walking = undefined; const packed = walk && this.volume > 0 ? this.packed.get(walk) : undefined;
-    if (walk && packed && (tune === 'match' || tune === 'great')) {
+    if (walk && packed && ofMatch(tune)) {
       const w: Walking = { of: walk, tune, ends: 0, seen: -1 }; this.walking = w;
       // Opening empties what it is given: it gets a copy.
       this.ctx.decodeAudioData(packed.slice(0)).then((b) => { w.buffer = b; }, () => { if (this.walking === w) { this.walking = undefined; this.settle(); } });
@@ -104,7 +111,7 @@ export class Music {
     this.quiet(); w.source = this.sound(w.of, w.tune, w.buffer, WALKS[w.of].blow - left, left); w.ends = t + left;
   }
   /** One stretch of a walk-in, once. */
-  private sound(of: Entrance, tune: 'match' | 'great', buffer: AudioBuffer, from: number, lasts?: number): AudioBufferSourceNode {
+  private sound(of: Entrance, tune: MatchTune, buffer: AudioBuffer, from: number, lasts?: number): AudioBufferSourceNode {
     const source = this.ctx.createBufferSource(), gain = this.ctx.createGain(); source.buffer = buffer; gain.gain.value = WALKS[of].level[tune]; source.connect(gain).connect(this.dip);
     if (lasts === undefined) source.start(this.ctx.currentTime + 0.02, from); else source.start(this.ctx.currentTime + 0.02, from, lasts); return source;
   }

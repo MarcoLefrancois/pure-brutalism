@@ -10,6 +10,7 @@ const of = (tune: Tune, song: string, night: string, [first, second]: readonly [
 export const TUNED: readonly Tuned[] = [
   { id: 'title', name: 'The Cascade', when: 'The title screen, and nowhere else.', like: 'A voice opens it once, then it turns without words.', tune: 'title', on: [true] },
   { id: 'menu', name: 'No Whistle', when: 'CAREER, and the choice of the two clubs for KICK OFF and WATCH.', like: 'A voice alone and a great blow, once, then the band without a word.', tune: 'menu', on: [true] },
-  ...of('match', 'Gridlock', 'An ordinary match.', [['drums and machines', 'The base of the song, alone.'], ['with the guitars', 'The guitars come in over the base, in one second.']]),
+  ...of('match', 'Gridlock', 'An ordinary match, every other one.', [['drums and machines', 'The base of the song, alone.'], ['with the guitars', 'The guitars come in over the base, in one second.']]),
+  ...of('crane', 'Feed the Crane', 'An ordinary match, every other one.', [['drums alone', 'Only the drums.'], ['with the guitars and synths', 'Guitar and synths come in over the drums, in one second.']]),
   ...of('great', 'Meltdown Protocol', 'A Rivalry Night or the final.', [['drums alone', 'Only the drums.'], ['with the guitars and synths', 'Guitar, synths and brass come in over the drums, in one second.']]),
 ];
