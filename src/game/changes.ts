@@ -1,25 +1,18 @@
-import { COACH, canLeave, cancel, closest, order } from '../core/coach';
+import { canLeave, cancel, closest, order } from '../core/coach';
 import { ENERGY, replan, type Match, type Player } from '../core/match';
 import type { Season } from '../core/season';
-import type { Attributes, Member } from '../core/squads';
+import type { Member } from '../core/squads';
 import { shirtOf } from '../core/squads';
 import { PLAYABLE } from '../core/invited';
 import { defaultTactics, type BaseStrategy, type Formation, type Tactics, type TrailingPlan } from '../core/tactics';
 import { rows, type Tally } from '../core/tally';
 import type { Shown } from './card';
 import { Stick, actionOf, type Action } from './menu';
+import { tradeDiff } from './trade';
 import { face, pictured } from './versus';
 
 const $ = (id: string) => document.getElementById(id)!;
 const el = (tag: string, text = '', cls = '') => { const e = document.createElement(tag); if (text) e.textContent = text; if (cls) e.className = cls; return e; };
-
-export interface Delta { key: keyof Attributes; value: number }
-/** Two largest gains and two largest drops when `on` replaces `off`. */
-export function tradeDiff(off: Pick<Player, 'attr'>, on: Pick<Member, 'attr'>): Delta[] {
-  const keys: (keyof Attributes)[] = ['AGR', 'ATT', 'DEF', 'SPD', 'THR', 'POW', 'STA', 'INT'];
-  const d = keys.map((key) => ({ key, value: on.attr[key] - off.attr[key] })).sort((a, b) => b.value - a.value);
-  return [...d.filter((q) => q.value > 0).slice(0, 2), ...d.filter((q) => q.value < 0).slice(-2).reverse()];
-}
 
 export interface EnergyReadout { now: number; after: number; state: '' | 'tired' | 'low'; text: string }
 /** Current energy and post-rest recovery preview for half time. */
@@ -291,6 +284,3 @@ export class Changes {
   }
   pad(g: Gamepad | undefined, now: number): void { const a = this.stick.read(g, now); if (a) this.act(a); }
 }
-
-/** Somebody is running on nothing and there is a man to replace him. */
-export const calls = (m: Match) => m.bench[0].length > m.swaps[0].length && m.players.some((p) => p.team === 0 && canLeave(m, p) && p.energy < COACH.spent && !m.swaps[0].some((s) => s.out === p.id));
