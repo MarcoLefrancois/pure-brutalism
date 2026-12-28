@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="intent-sha256" content="7d36cf0f689ed19078c430a3d942e1e68f819dde2957bbd2b8ad4e4aa97558b8">
+<meta name="generator" content="intent-sdlc render_canvas.py">
+<title>A rival's plan, and what beats it</title>
+<style>
+:root{--bg:#faf9f5;--card:#efe9de;--ink:#141413;--muted:#5e5d59;--accent:#b5603f;--ok:#2f8f7d;--line:#d8d2c4}
+@media (prefers-color-scheme: dark){:root{--bg:#1f1e1d;--card:#2b2a27;--ink:#f0eee6;--muted:#b7b5ab;--accent:#e0906f;--ok:#6cc5b2;--line:#45433e}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 system-ui,"Segoe UI",sans-serif;padding:24px 16px}
+.wrap{max-width:1100px;margin:0 auto}
+.kicker{color:var(--accent);font-weight:600;letter-spacing:.04em;font-size:12px;text-transform:uppercase}
+h1{font-size:26px;line-height:1.25;margin:4px 0 4px}
+.sub{color:var(--muted);margin:0 0 14px}
+.status{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+.pill{border:1px solid var(--line);border-radius:999px;padding:2px 10px;font-size:13px}
+.pill.ok{border-color:var(--ok)}.pill.warn{border-color:var(--accent)}
+.summary{background:var(--card);border-left:4px solid var(--accent);padding:12px 16px;margin-bottom:18px}
+.summary p{margin:2px 0}.summary strong.k{color:var(--accent)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.card{background:var(--card);border-radius:10px;padding:14px 16px;min-width:0}
+.card h2{font-size:15px;margin:0 0 6px}
+.card ul{margin:0;padding-left:18px}.card li{margin:2px 0}
+.wide{grid-column:1/-1}
+.diagram{overflow-x:auto;margin:4px 0 10px}.diagram svg{max-width:100%;height:auto}
+.diagram-note{color:var(--muted);font-size:12px;margin:0 0 6px}
+pre.mermaid-source{background:var(--bg);border:1px dashed var(--line);border-radius:8px;padding:10px 12px;margin:0 0 10px;overflow-x:auto;font:13px/1.45 ui-monospace,Consolas,monospace}
+code{font:13px ui-monospace,Consolas,monospace;background:var(--bg);padding:0 4px;border-radius:4px}
+.src{color:var(--muted);font-size:12px;margin-top:16px}
+.full{margin:0 0 18px}
+.full summary{cursor:pointer;color:var(--accent);font-weight:600}
+.full .open{color:var(--muted);font-size:13px;margin:8px 0 6px}
+.full .open a{color:var(--accent)}
+pre.markdown{background:var(--card);border-radius:8px;padding:12px 14px;margin:0;overflow-x:auto;white-space:pre-wrap;font:13px/1.5 ui-monospace,Consolas,monospace}
+@media (max-width:720px){.grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="kicker">Intention · rival-plan-and-counter</div>
+<h1>A rival's plan, and what beats it</h1>
+<p class="sub">in a career, a rival sometimes turns to Pack Press, GAME PLAN shows the last plan he was seen playing, and Tempo beats that press.</p>
+<div class="status"><span class="pill ok">accepted on 2026-12-28, one counter only. The others wait until Marco has judged this one in play.</span><span class="pill warn">6 questions ouvertes</span><span class="pill">Author: Marco Lefrancois. Status: accepted by Marco Lefrancois, 2026-12-28 ("I confirm").</span></div>
+<details class="full"><summary>Version complète (markdown)</summary><p class="open">Le texte intégral de <code>intent.md</code>, détail et sources compris, tel qu'accepté. <a href="intent.md">Ouvrir intent.md</a> (depuis le dossier du chantier) ; on corrige toujours <code>intent.md</code>, puis on régénère ce canevas.</p><pre class="markdown"># Intent: A rival's plan, and what beats it
+Author: Marco Lefrancois. Status: accepted by Marco Lefrancois, 2026-12-28 ("I confirm").
+Format: visual
+
+## At a glance
+- **Delivers** : in a career, a rival sometimes turns to Pack Press, GAME PLAN shows the last plan he was seen playing, and Tempo beats that press.
+- **Sacrifices** : Tempo loses its small edge on ordinary nights, and careers under way change too.
+- **Key decision** : the sheet is a clue, never a certainty. It says what he played last, not what he plays tonight.
+- **Status** : accepted on 2026-12-28, one counter only. The others wait until Marco has judged this one in play.
+
+```mermaid
+flowchart LR
+  A[Rival in trouble] --&gt; B[Turns to Pack Press]
+  B --&gt; C[His match is kept with its plan]
+  C --&gt; D[GAME PLAN: last seen]
+  D --&gt; E{My bet}
+  E --&gt;|Tempo, he presses| F[Edge for me]
+  E --&gt;|Tempo, he does not| G[I pay the price]
+```
+
+## Problem
+- **Blind choice** : "Right now you set up your team, but you do not know whether it counters the other team or not."
+- **Rivals never change** : each one keeps its own plan for the whole career.[^1]
+- **Nothing to counter** : over 17,820 simulated matches, Tempo won 54.4% against Pack Press and 53.3% against Balanced. The gap is inside the margin.[^2]
+- **So showing the plan is not enough** : the information would change almost nothing in the result.
+
+## Proposed outcome
+- **I see him coming** : a rival changes for a reason I can read in the season, such as a run of defeats.
+- **I know his last plan** : GAME PLAN shows it, with the day it was seen and what hurts it, in a few words.
+- **I make a bet** : he often does it again, not always.
+- **My choice counts** : Tempo clearly helps against a press, and is a little worse than Balanced against a rival who does not press.
+- **It is felt in play** : Marco can say after a few matches whether it changed how he prepares.
+
+## Affected users and systems
+- **Players** : anyone in a career, from the first day, saved careers included.
+- **Game** : the season, the match rules of Tempo and Pack Press, the saved file and the GAME PLAN screen.
+
+## Constraints
+- **One counter** : Tempo against Pack Press, nothing else in this work.
+- **Saves** : a career already saved still opens, and shows a rival's usual plan until he has been seen.
+- **Same replay** : `src/core` stays free of display and replays identically.
+- **Balance** : no plan goes above the 58% ceiling, and the league is measured again before and after.
+- **Screen** : GAME PLAN still fits without scrolling at 1280×720, 412×915 and 915×412.
+- **Out of scope** : other counters, rivals who adapt to my plan, a change of plan at half-time by a rival, single matches, the full Manager Mode, and publishing.
+
+## Open questions
+- **The exact reason** : how many defeats, and what brings a rival back to his usual plan?
+- **How often the clue is right** : what share of nights does he repeat his last plan?
+- **The size of the counter** : 5 to 8 points of wins is proposed. Is it felt with the controller in hand?
+- **The price of Tempo** : how much worse than Balanced on an ordinary night, and by what in the match?
+- **Vespera** : it already presses every night. Does Tempo make it too easy to beat?
+- **Weekly training** : today it starts for the rivals with my first change of plan. Does it start on the first day too?
+
+## Detail
+Answers given in French on 2026-12-28, translated:
+
+- **Q1, what pushes a rival to Pack Press** : "A, a visible reason."
+- **Q2, how far the last known plan can be trusted** : "A, a clue."
+- **Q3, what Tempo costs when the rival does not press** : "A, a real price."
+- **Q4, where rivals change plan** : "A, every career, from the first day."
+- **What is missing** : left empty.
+- **First request** : "It would be fun to have the last known strategy of the opponent, so as to adapt, to be able to counter."
+
+Facts found on the way:
+
+- Until GAME PLAN is touched, no tactics apply to anybody in a career.[^3]
+- A season lasts ten days.[^4]
+- Vespera is the only one of the six league clubs that always presses.[^5]
+- A kept match has the score, the injuries and the marks, not the plans.[^6]
+- The simulations put computer against computer. The effect for a person holding the controller is not measured.
+
+[^1]: `src/core/season.ts:153`
+[^2]: `SpeedBall:analyse/measure-counter-plans-results.txt:12`
+[^3]: `src/core/season.ts:147`
+[^4]: `src/core/season.ts:25`
+[^5]: `src/core/squads.ts:68`
+[^6]: `src/core/season.ts:42`
+</pre></details>
+<div class="summary"><p><strong class="k">Delivers</strong> : in a career, a rival sometimes turns to Pack Press, GAME PLAN shows the last plan he was seen playing, and Tempo beats that press.</p><p><strong class="k">Sacrifices</strong> : Tempo loses its small edge on ordinary nights, and careers under way change too.</p><p><strong class="k">Key decision</strong> : the sheet is a clue, never a certainty. It says what he played last, not what he plays tonight.</p></div>
+<div class="grid">
+<section class="card"><h2>1 · Problem</h2><ul><li><strong>Blind choice</strong> : "Right now you set up your team, but you do not know whether it counters the other team or not."</li><li><strong>Rivals never change</strong> : each one keeps its own plan for the whole career.</li><li><strong>Nothing to counter</strong> : over 17,820 simulated matches, Tempo won 54.4% against Pack Press and 53.3% against Balanced. The gap is inside the margin.</li><li><strong>So showing the plan is not enough</strong> : the information would change almost nothing in the result.</li></ul></section>
+<section class="card"><h2>2 · Proposed outcome</h2><ul><li><strong>I see him coming</strong> : a rival changes for a reason I can read in the season, such as a run of defeats.</li><li><strong>I know his last plan</strong> : GAME PLAN shows it, with the day it was seen and what hurts it, in a few words.</li><li><strong>I make a bet</strong> : he often does it again, not always.</li><li><strong>My choice counts</strong> : Tempo clearly helps against a press, and is a little worse than Balanced against a rival who does not press.</li><li><strong>It is felt in play</strong> : Marco can say after a few matches whether it changed how he prepares.</li></ul></section>
+<section class="card wide"><h2>3 · Affected users and systems</h2><div class="diagram" id="diagram"></div><pre class="mermaid-source" aria-label="Code Mermaid du schéma">flowchart LR
+  A[Rival in trouble] --&gt; B[Turns to Pack Press]
+  B --&gt; C[His match is kept with its plan]
+  C --&gt; D[GAME PLAN: last seen]
+  D --&gt; E{My bet}
+  E --&gt;|Tempo, he presses| F[Edge for me]
+  E --&gt;|Tempo, he does not| G[I pay the price]</pre><ul><li><strong>Players</strong> : anyone in a career, from the first day, saved careers included.</li><li><strong>Game</strong> : the season, the match rules of Tempo and Pack Press, the saved file and the GAME PLAN screen.</li></ul></section>
+<section class="card"><h2>4 · Constraints</h2><ul><li><strong>One counter</strong> : Tempo against Pack Press, nothing else in this work.</li><li><strong>Saves</strong> : a career already saved still opens, and shows a rival's usual plan until he has been seen.</li><li><strong>Same replay</strong> : <code>src/core</code> stays free of display and replays identically.</li><li><strong>Balance</strong> : no plan goes above the 58% ceiling, and the league is measured again before and after.</li><li><strong>Screen</strong> : GAME PLAN still fits without scrolling at 1280×720, 412×915 and 915×412.</li><li><strong>Out of scope</strong> : other counters, rivals who adapt to my plan, a change of plan at half-time by a rival, single matches, the full Manager Mode, and publishing.</li></ul></section>
+<section class="card"><h2>5 · Open questions</h2><ul><li><strong>The exact reason</strong> : how many defeats, and what brings a rival back to his usual plan?</li><li><strong>How often the clue is right</strong> : what share of nights does he repeat his last plan?</li><li><strong>The size of the counter</strong> : 5 to 8 points of wins is proposed. Is it felt with the controller in hand?</li><li><strong>The price of Tempo</strong> : how much worse than Balanced on an ordinary night, and by what in the match?</li><li><strong>Vespera</strong> : it already presses every night. Does Tempo make it too easy to beat?</li><li><strong>Weekly training</strong> : today it starts for the rivals with my first change of plan. Does it start on the first day too?</li></ul></section>
+</div>
+<p class="src">Tiré de <code>intent.md</code> (empreinte <code>7d36cf0f689e</code>), la source acceptée : les sources (notes de bas de page) et le détail y restent. Généré par <code>render_canvas.py</code> ; ne pas modifier à la main.</p>
+</div>
+<script type="module">
+const source = document.querySelector("pre.mermaid-source");
+const target = document.getElementById("diagram");
+if (source && target) {
+  try {
+    const { default: mermaid } = await import("https://cdn.jsdelivr.net/npm/mermaid@11.4.1/dist/mermaid.esm.min.mjs");
+    const dark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+    mermaid.initialize({ startOnLoad: false, securityLevel: "strict", theme: dark ? "dark" : "neutral" });
+    const { svg } = await mermaid.render("diagram-svg", source.textContent);
+    target.innerHTML = svg;
+    source.hidden = true;
+  } catch (error) {
+    target.innerHTML = '<p class="diagram-note">Schéma non dessiné (Mermaid indisponible) : son code ci-dessous en tient lieu.</p>';
+  }
+}
+</script>
+</body>
+</html>
