@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="spec-sha256" content="9956b640c971376165fe53fce5a7b77e457a6b99b844e12d71ba2a56516a29b9">
+<meta name="spec-sha256" content="b0e413d9e27399f30c11b41d528ebdd862fb7a45899097cae690cc3aa9f26114">
 <meta name="generator" content="intent-sdlc render_canvas.py">
 <title>the same face in a match</title>
 <style>
@@ -43,7 +43,7 @@ pre.markdown{background:var(--card);border-radius:8px;padding:12px 14px;margin:0
 <div class="kicker">Spec · 03-faces-in-match</div>
 <h1>the same face in a match</h1>
 <p class="sub">every recruit plays in a real sculpted body, with the face of his card, his age, his number and his name on his back.</p>
-<div class="status"><span class="pill ok">accepted by Marco on 2026-12-27 (« I accept it »).</span><span class="pill warn">3 reports ou risques</span><span class="pill">From: ../../intent.md (Marco, accepted 2026-12-27). Status: accepted by Marco, 2026-12-27 (« I accept it »).</span><span class="pill">Rules applied: <code>AGENTS.md</code> (rules without display in <code>src/core</code>, English in the repository, the version in <code>CHANGELOG.md</code>).</span></div>
+<div class="status"><span class="pill ok">accepted by Marco on 2026-12-27 (« I accept it »).</span><span class="pill warn">2 reports ou risques</span><span class="pill">From: ../../intent.md (Marco, accepted 2026-12-27). Status: accepted by Marco, 2026-12-27 (« I accept it »).</span><span class="pill">Rules applied: <code>AGENTS.md</code> (rules without display in <code>src/core</code>, English in the repository, the version in <code>CHANGELOG.md</code>).</span></div>
 <details class="full"><summary>Version complète (markdown)</summary><p class="open">Le texte intégral de <code>spec.md</code>, détail et sources compris, tel qu'accepté. <a href="spec.md">Ouvrir spec.md</a> (depuis le dossier du chantier) ; on corrige toujours <code>spec.md</code>, puis on régénère ce canevas.</p><pre class="markdown"># Spec: the same face in a match
 From: ../../intent.md (Marco, accepted 2026-12-27). Status: accepted by Marco, 2026-12-27 (« I accept it »).
 Rules applied: `AGENTS.md` (rules without display in `src/core`, English in the repository, the version in `CHANGELOG.md`).
@@ -66,7 +66,6 @@ flowchart LR
 
 | Deferred or risk | Owner |
 | :---- | :---- |
-| The finished version has not been timed on the Pixel | Claude |
 | The weight comes close to the 15 MB | Claude |
 | Helmet in the colours of the club in a match, of steel on the card | Marco |
 
@@ -112,7 +111,7 @@ flowchart LR
 - « At what age does the face change? » Answered by part 2: at 30.
 
 ## Areas of concern
-- **1. The time on the Pixel.** Owner: Claude. The trial was timed on it, five passes: 12 recruits take 322 to 546 ms more than 12 painted players, median 383. Only the first pass is over half a second. *Proposed*: the bodies of my next match are put together on the screens before it. To time again with the finished version.
+- **1. The time on the Pixel.** Owner: Claude. Settled: the finished version was timed on it on 2026-12-27. Twelve recruits take 118 to 189 ms, twelve painted players 170 to 364 ms, five passes each: recruits share three bodies, painted players have one each. They are ready on the page of the season, before the match. A match runs at 60 frames per second with either.
 - **2. The weight.** Owner: Claude. About 1.9 MB are left of the 15. The 16 faces set aside in part 2 would take about 2.4 MB in a match, and do not fit without a higher limit.
 - **3. The helmet.** Owner: Marco. The portraits have a steel helmet. Settled by Marco on 2026-12-27: the colours of the club in a match, because the helmet helps to tell the teams apart; the card does not change.
 - **4. Three bodies for all.** Owner: Claude. Two heavy recruits have the same armour with the same scratches. *Proposed*: accepted; face, skin, number and name tell them apart.
@@ -126,10 +125,10 @@ flowchart LR
   C[3 sculpted bodies&lt;br/&gt;already in the game] --&gt; J[The recruit&lt;br/&gt;on the pitch]
   M --&gt; J</pre><p>—</p></section>
 <section class="card wide"><h2>2 · Requirements</h2><ul><li><strong>R3.1</strong> In a match a recruit has a sculpted body and the face of his card, in my club and in the five other clubs of the career.</li><li><strong>R3.2</strong> The face in the match has the age of the one on the card: young, then marked from the season he is 30.</li><li><strong>R3.3</strong> A heavy trade has the heavy body, a running trade the body of the runner, a woman the body of the woman.</li><li><strong>R3.4</strong> The skin of the face, the neck and the arms has one tone, from the front and from the back.</li><li><strong>R3.5</strong> Armour and helmet are in the colours of the club the recruit plays for, also after a sale.</li><li><strong>R3.6</strong> The number is painted on the chest and on the back, the name on the back. A long name is squeezed and stays on its plate.</li><li><strong>R3.7</strong> A recruit who comes on during the match has his face too, and an implant fits him as it fits the others.</li><li><strong>R3.8</strong> If a picture is missing or does not load, the recruit plays in the body made in code. Nobody disappears and the match starts.</li><li><strong>R3.9</strong> On the Pixel 10, a match with 12 recruits in my team starts at most half a second later than with 12 painted players, and stays as smooth.</li><li><strong>R3.10</strong> The added pictures weigh 11 MB at most, phone sizes included.</li><li><strong>R3.11</strong> Nothing is added to the save. A career already begun shows its recruits in a match from this version on.</li><li><strong>R3.12</strong> Players already painted, the invited clubs, the quick match and the 8 and 16 bit versions do not change.</li></ul></section>
-<section class="card"><h2>3 · Deferred or risk</h2><ul><li><strong>The finished version has not been timed on the Pixel</strong> : Claude</li><li><strong>The weight comes close to the 15 MB</strong> : Claude</li><li><strong>Helmet in the colours of the club in a match, of steel on the card</strong> : Marco</li></ul></section>
+<section class="card"><h2>3 · Deferred or risk</h2><ul><li><strong>The weight comes close to the 15 MB</strong> : Claude</li><li><strong>Helmet in the colours of the club in a match, of steel on the card</strong> : Marco</li></ul></section>
 <section class="card"><h2>4 · How each constraint in the intent is met</h2><ul><li><strong><em>*15 MB more at most</strong>: menus and match together.*</em> : R3.10: 3.4 MB for the menus and 11 MB at most for the match</li><li><strong><em>*One change of face only</strong>: recruits already in a career change in one single version, announced; a man stays a man, a woman stays a woman.*</em> : R3.1, R3.3: the match takes the face of the card</li><li><strong><em>*The names are fixed</strong>: the list published in 0.6.66 does not change.*</em> : No name touched</li><li><strong><em>*The sons stay men</strong>: their 72 first names are those of men.*</em> : R3.3</li><li><strong><em>*Careers still open</strong>: nothing new in the save.*</em> : R3.11</li><li><strong><em>*The rules do not move</strong>: the 200 reference matches stay identical.*</em> : Display only; the matches are played again</li><li><strong><em>*Players already painted keep their pictures</strong>: they do not age in this work.*</em> : R3.12</li><li><strong><em>*The 8 and 16 bit versions do not change</strong>.*</em> : R3.12</li><li><strong><em>*Nothing from the game of 1990</strong>.*</em> : The folder of the paintings is an argument of the script</li></ul></section>
 </div>
-<p class="src">Tiré de <code>spec.md</code> (empreinte <code>9956b640c971</code>), la source acceptée : les sources (notes de bas de page) et le détail y restent. Généré par <code>render_canvas.py</code> ; ne pas modifier à la main.</p>
+<p class="src">Tiré de <code>spec.md</code> (empreinte <code>b0e413d9e273</code>), la source acceptée : les sources (notes de bas de page) et le détail y restent. Généré par <code>render_canvas.py</code> ; ne pas modifier à la main.</p>
 </div>
 <script type="module">
 const source = document.querySelector("pre.mermaid-source");

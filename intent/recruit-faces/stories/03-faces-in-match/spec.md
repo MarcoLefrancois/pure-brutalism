@@ -20,7 +20,6 @@ flowchart LR
 
 | Deferred or risk | Owner |
 | :---- | :---- |
-| The finished version has not been timed on the Pixel | Claude |
 | The weight comes close to the 15 MB | Claude |
 | Helmet in the colours of the club in a match, of steel on the card | Marco |
 
@@ -66,7 +65,7 @@ flowchart LR
 - « At what age does the face change? » Answered by part 2: at 30.
 
 ## Areas of concern
-- **1. The time on the Pixel.** Owner: Claude. The trial was timed on it, five passes: 12 recruits take 322 to 546 ms more than 12 painted players, median 383. Only the first pass is over half a second. *Proposed*: the bodies of my next match are put together on the screens before it. To time again with the finished version.
+- **1. The time on the Pixel.** Owner: Claude. Settled: the finished version was timed on it on 2026-12-27. Twelve recruits take 118 to 189 ms, twelve painted players 170 to 364 ms, five passes each: recruits share three bodies, painted players have one each. They are ready on the page of the season, before the match. A match runs at 60 frames per second with either.
 - **2. The weight.** Owner: Claude. About 1.9 MB are left of the 15. The 16 faces set aside in part 2 would take about 2.4 MB in a match, and do not fit without a higher limit.
 - **3. The helmet.** Owner: Marco. The portraits have a steel helmet. Settled by Marco on 2026-12-27: the colours of the club in a match, because the helmet helps to tell the teams apart; the card does not change.
 - **4. Three bodies for all.** Owner: Claude. Two heavy recruits have the same armour with the same scratches. *Proposed*: accepted; face, skin, number and name tell them apart.
