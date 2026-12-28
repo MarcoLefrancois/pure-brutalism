@@ -8,7 +8,7 @@ export interface Member { role: Role; /** Who he is in a saved career. On his ba
 /** The number people see, from 1 to 99 and nothing else. Without a season to ask, a high one still ends up below 100. */
 export const shirtOf = (p: { number: number; back?: number }): number => p.back ?? (p.number > 99 ? 50 + (p.number % 50) : p.number);
 /** What a club's Starting Nine has that no other has. */
-export type Synergy = 'Pack Mentality' | 'Heavy Impact' | 'Iron Grip' | 'Overdrive' | 'Glass Cannon' | 'Bunker Down' | 'Phantom Step' | 'Perfect Geometry' | 'Meltdown' | 'Nothing to Lose' | 'Outlast';
+export type Synergy = 'Pack Mentality' | 'Heavy Impact' | 'Iron Grip' | 'Overdrive' | 'Glass Cannon' | 'Bunker Down' | 'Phantom Step' | 'Perfect Geometry' | 'Meltdown' | 'Nothing to Lose' | 'Outlast' | 'Reboot';
 /** How a club plays, whoever wears the shirt. The AI reads it, the rules never do: nobody runs, shoots or hits any better for it.
  * A figure, not an average: six clubs in the same grid, a few metres apart, were told from each other by a computer and not by Marco (2026-12-23). */
 export interface Style {

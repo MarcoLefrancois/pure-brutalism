@@ -36,12 +36,16 @@ describe('the locker room of a single match', () => {
     for (const foe of ALL) if (foe !== at) for (const [me, you] of [[at, foe], [foe, at]] as [Club, Club][]) { const s = room(11, me); expect(buy(s, me, 'fit', 8)).toBe(true); const m = createMatch(11, dressed(s, you)); expect(m.squads[me === at ? 0 : 1].synergy).toBe('Meltdown'); expect(m.melt).toBeTruthy(); }
   });
   it('opens to Oakhaven too, against each of the others and for each of them', () => {
-    const at = (ALL.length - 1) as Club; expect(CLUBS[at].short).toBe('OAKHAVEN');
+    const at = CLUBS.findIndex((c) => c.short === 'OAKHAVEN') as Club; expect(CLUBS[at].short).toBe('OAKHAVEN');
     for (const foe of ALL) if (foe !== at) for (const [me, you] of [[at, foe], [foe, at]] as [Club, Club][]) { const s = room(11, me); expect(buy(s, me, 'fit', 8)).toBe(true); const m = createMatch(11, dressed(s, you)); expect(m.squads[me === at ? 0 : 1].synergy).toBe('Outlast'); expect(m.door).toBeTruthy(); }
   });
   it('opens to Dusthaven too, against each of the others and for each of them', () => {
     const at = CLUBS.findIndex((c) => c.short === 'DUSTHAVEN') as Club; expect(at).toBe(9);
     for (const foe of ALL) if (foe !== at) for (const [me, you] of [[at, foe], [foe, at]] as [Club, Club][]) { const s = room(11, me); expect(buy(s, me, 'fit', 8)).toBe(true); const m = createMatch(11, dressed(s, you)); expect(m.squads[me === at ? 0 : 1].synergy).toBe('Nothing to Lose'); expect(m.gamble).toBeTruthy(); }
+  });
+  it('opens to the Maniacs too, against each of the others and for each of them', () => {
+    const at = (ALL.length - 1) as Club; expect(CLUBS[at].short).toBe('MANIACS');
+    for (const foe of ALL) if (foe !== at) for (const [me, you] of [[at, foe], [foe, at]] as [Club, Club][]) { const s = room(11, me); expect(buy(s, me, 'fit', 8)).toBe(true); expect(createMatch(11, dressed(s, you)).squads[me === at ? 0 : 1].synergy).toBe('Reboot'); }
   });
   it('plays to the end', () => { const s = room(9, 0); buy(s, 0, 'fit', 8); const m = createMatch(9, dressed(s, 1)); while (m.phase !== 'over') play(m); expect(m.squads[0].members.find((p) => p.number === 8)!.implant).toBeTruthy(); });
 });

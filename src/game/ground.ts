@@ -21,10 +21,12 @@ function creep(g: G, W: number, H: number, S: number, rnd: Dice, c: string, n: n
 }
 /** How far the lanes of the shutters are from the middle, in metres. */
 const LANE = Math.abs(SHUTTERS[0].y);
-const CONCRETE: Stuff['tone'] = [1.02, 1.03, 1.07], HULL: Stuff['tone'] = [0.72, 0.95, 0.95], VAULT: Stuff['tone'] = [0.74, 0.71, 0.88], ICE: Stuff['tone'] = [0.68, 0.9, 1.12], BRICKS: Stuff['tone'] = [0.98, 0.83, 0.76], GLASS: Stuff['tone'] = [0.76, 0.88, 0.98], ALLOY: Stuff['tone'] = [0.92, 0.99, 1.02], SAND: Stuff['tone'] = [1.02, 0.97, 0.93], SCRAP: Stuff['tone'] = [1.02, 0.98, 0.9], BUNKER: Stuff['tone'] = [1.05, 1.02, 0.94];
+const CONCRETE: Stuff['tone'] = [1.02, 1.03, 1.07], HULL: Stuff['tone'] = [0.72, 0.95, 0.95], VAULT: Stuff['tone'] = [0.74, 0.71, 0.88], ICE: Stuff['tone'] = [0.68, 0.9, 1.12], BRICKS: Stuff['tone'] = [0.98, 0.83, 0.76], GLASS: Stuff['tone'] = [0.76, 0.88, 0.98], ALLOY: Stuff['tone'] = [0.92, 0.99, 1.02], SAND: Stuff['tone'] = [1.02, 0.97, 0.93], SCRAP: Stuff['tone'] = [1.02, 0.98, 0.9], BUNKER: Stuff['tone'] = [1.05, 1.02, 0.94], SLAB: Stuff['tone'] = [1, 1, 0.97];
 /** What was left of the paint on the containers: rust, blue, green, bare steel. Nearly grey, or a man would be lost on one of them. */
 const FADED: Stuff['tone'][] = [[1.24, 0.86, 0.68], [0.78, 0.97, 1.16], [0.84, 1.04, 0.86], [1, 0.99, 0.95], [1.1, 0.92, 0.8]];
 
+/** The slabs of the Assembly Hall: top and height of a row, and where it is cut. */
+const SLABS: readonly (readonly [y: number, h: number, cuts: readonly number[]])[] = [[0, 0.26, [0.12, 0.34, 0.55, 0.81, 1]], [0.26, 0.24, [0.21, 0.42, 0.67, 0.88, 1]], [0.5, 0.24, [0.08, 0.31, 0.58, 0.76, 1]], [0.74, 0.26, [0.18, 0.46, 0.7, 0.93, 1]]];
 /** How the sheets of the scrapyard are laid: four rows, none of the same height, and joints that never meet. Left, top, width, height. */
 function sheets(W: number, H: number): [number, number, number, number][] {
   const l: [number, number, number, number][] = []; let y = 0;
@@ -205,6 +207,23 @@ export const STUFF: Record<Exclude<Matter, 'plate'>, Stuff> = {
       creep(g, W, H, S, rnd, '214,210,192', 420, 2.6, 0.13);
     },
   },
+  /** The floor of a workshop that nobody has swept: great slabs of concrete, no two rows alike, cracked where something heavy fell. Two rails cross it from cage to cage, for what was built here. */
+  slab: {
+    tone: SLAB, hollow: '#444543', seams: false,
+    lay: (g, W, H, S, rnd) => {
+      for (const [y, h, cuts] of SLABS) { let x = 0; for (const c of cuts) { g.fillStyle = tint(SLAB, 72 + rnd() * 17); g.fillRect(x * W, y * H, (c - x) * W + 1, h * H + 1); x = c; } }
+      for (let i = 0; i < 230; i++) blot(g, rnd() * W, rnd() * H, S * (0.5 + rnd() * 2.8), rnd() < 0.62 ? '24,25,25' : '182,184,178', 0.05 + rnd() * 0.1);
+      for (let i = 0; i < 5200; i++) { g.fillStyle = rnd() < 0.55 ? 'rgba(14,15,15,.24)' : 'rgba(196,198,192,.13)'; const q = 1 + rnd() * 2; g.fillRect(rnd() * W, rnd() * H, q, q); }
+    },
+    finish: (g, W, H, S, rnd) => {
+      for (const [y, h, cuts] of SLABS) for (const [o, w, c] of [[0, 0.12, 'rgba(10,11,11,.85)'], [0.1, 0.03, 'rgba(204,206,200,.24)']] as const) { g.strokeStyle = c; g.lineWidth = w * S; g.beginPath(); g.moveTo(0, y * H + o * S); g.lineTo(W, y * H + o * S); for (const x of cuts) { g.moveTo(x * W + o * S, y * H); g.lineTo(x * W + o * S, (y + h) * H); } g.stroke(); }
+      for (const k of [-1, 1]) for (const [o, w, c] of [[0, 0.52, 'rgba(12,13,13,.7)'], [0, 0.2, 'rgba(122,125,124,.9)'], [-0.08, 0.04, 'rgba(222,226,222,.45)']] as const) { g.strokeStyle = c; g.lineWidth = w * S; g.beginPath(); g.moveTo(0, H / 2 + k * H * 0.31 + o * S); g.lineTo(W, H / 2 + k * H * 0.31 + o * S); g.stroke(); }
+      // Where something fell: cracks that leave one point, and what broke off there
+      for (let i = 0; i < 11; i++) { const x = rnd() * W, y = rnd() * H; blot(g, x, y, S * 1.3, '16,17,17', 0.4); g.strokeStyle = 'rgba(10,11,11,.66)'; for (let k = 0; k < 5; k++) { g.lineWidth = 1 + rnd() * 2.2; split(g, x, y, 0.4 * S, 5 + Math.floor(rnd() * 7), rnd); } for (let k = 0; k < 9; k++) { const r = S * (0.04 + rnd() * 0.1); g.fillStyle = tint(SLAB, 92 + rnd() * 22); g.fillRect(x + (rnd() - 0.5) * 2.4 * S, y + (rnd() - 0.5) * 2.4 * S, r * 1.5, r); } }
+      creep(g, W, H, S, rnd, '176,178,170', 420, 3, 0.13);
+    },
+    glow: (g, W, H, S, rnd) => creep(g, W, H, S, rnd, '134,180,188', 200, 1.1, 0.07),
+  },
 };
 /** A grey of the paint, as this floor turns it. */
 export const greyOf = (m: Matter) => (v: number, a: number) => (m === 'plate' ? `rgba(${v},${v},${v - 2},${a})` : tint(STUFF[m].tone, v, a));
@@ -233,6 +252,14 @@ export const MASONRY: Record<Exclude<Matter, 'plate'>, { tiles: [number, number]
     }
     for (let i = 0; i < 46; i++) { const x = rnd() * 512, y = Math.floor(rnd() * 4) * 128 + 6, l = 24 + rnd() * 84, d = g.createLinearGradient(0, y, 0, y + l); d.addColorStop(0, `rgba(112,58,26,${0.2 + rnd() * 0.35})`); d.addColorStop(1, 'rgba(90,46,22,0)'); g.fillStyle = d; g.fillRect(x, y, 4 + rnd() * 16, l); }
     const d = g.createLinearGradient(0, 0, 0, 330); d.addColorStop(0, 'rgba(255,164,44,.24)'); d.addColorStop(1, 'rgba(255,164,44,0)'); g.fillStyle = d; g.fillRect(0, 0, 512, 512);
+  } },
+  /** Ribs of raw concrete from floor to roof, stained by what drips from the pipes, and a cold tube between two of them. */
+  slab: { tiles: [8, 1], draw: (g, rnd) => {
+    g.fillStyle = '#252828'; g.fillRect(0, 0, 512, 512); for (let i = 0; i < 26; i++) { const v = 34 + rnd() * 16; g.fillStyle = `rgba(${v},${v + 2},${v + 2},.5)`; g.fillRect(0, i * 20, 512, 18); }
+    for (const x of [0, 256]) { const d = g.createLinearGradient(x, 0, x + 96, 0); d.addColorStop(0, '#5c605f'); d.addColorStop(0.6, '#484c4b'); d.addColorStop(0.62, '#262929'); d.addColorStop(1, '#191b1b'); g.fillStyle = d; g.fillRect(x, 0, 96, 512); }
+    for (const [y, h] of [[70, 26], [112, 14]]) { const d = g.createLinearGradient(0, y, 0, y + h); d.addColorStop(0, '#6a5548'); d.addColorStop(0.4, '#4a3b32'); d.addColorStop(1, '#17120f'); g.fillStyle = d; g.fillRect(0, y, 512, h); g.fillStyle = '#171412'; for (const x of [40, 170, 296, 426]) g.fillRect(x, y - 3, 9, h + 6); }
+    for (let i = 0; i < 34; i++) { const x = rnd() * 512, y = 126 + rnd() * 120, l = 60 + rnd() * 200, d = g.createLinearGradient(0, y, 0, y + l); d.addColorStop(0, `rgba(9,10,10,${0.2 + rnd() * 0.3})`); d.addColorStop(1, 'rgba(9,10,10,0)'); g.fillStyle = d; g.fillRect(x, y, 3 + rnd() * 16, l); }
+    const glow = g.createRadialGradient(176, 216, 6, 176, 216, 96); glow.addColorStop(0, 'rgba(190,232,238,.42)'); glow.addColorStop(1, 'rgba(190,232,238,0)'); g.fillStyle = glow; g.fillRect(80, 120, 192, 192); g.fillStyle = '#d8f2f4'; g.fillRect(122, 212, 108, 8);
   } },
   /** Racks behind glass: every drawer holds bearings, and says so with a small light. */
   glass: { tiles: [10, 3], draw: (g, rnd) => { g.fillStyle = '#070b0e'; g.fillRect(0, 0, 512, 512); for (let x = 0; x < 512; x += 256) { for (let y = 0; y < 512; y += 64) { const v = 30 + rnd() * 12; g.fillStyle = `rgb(${v},${v + 7},${v + 12})`; g.fillRect(x + 14, y + 5, 228, 54); g.strokeStyle = 'rgba(150,190,204,.3)'; g.lineWidth = 3; for (let n = 0; n < 4; n++) { g.beginPath(); g.arc(x + 48 + n * 46, y + 32, 14, 0, 7); g.stroke(); g.beginPath(); g.arc(x + 48 + n * 46, y + 32, 6, 0, 7); g.stroke(); } g.fillStyle = rnd() < 0.8 ? 'rgba(120,214,232,.8)' : 'rgba(255,134,198,.8)'; g.fillRect(x + 226, y + 26, 6, 12); } g.fillStyle = 'rgba(120,214,232,.22)'; g.fillRect(x + 3, 0, 5, 512); } } },

@@ -2,8 +2,10 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { Club } from './houses';
 import { enamel, inked } from './ink';
+import { studio } from './studio';
+import { RISES } from './salute';
 
-/** The giant of each arena, over the far terrace: a boiler, a drop hammer, a ship, the door of a vault, a forge under ice, a ladle of molten steel, a ball bearing, a needle of chrome, a blast furnace of glass, a magnet loaded with scrap, three slabs that wall up a bunker.
+/** The giant of each arena, over the far terrace: a boiler, a drop hammer, a ship, the door of a vault, a forge under ice, a ladle of molten steel, a ball bearing, a needle of chrome, a blast furnace of glass, a magnet loaded with scrap, three slabs that wall up a bunker, an empty armour on its knees.
  *  Seen in the menus, when the teams walk in and behind a scorer. It leaves with the roof when the camera hangs over the pitch. */
 export type Signal = 'goal' | 'injury' | 'beat';
 export interface Hall { group: THREE.Group; move(dt: number, clock: number): void; on(what: Signal): void; /** How many bays the door has closed, for the arena that has one. */ shut?(n: number): void }
@@ -11,7 +13,7 @@ const { PI } = Math, FAR = -33;
 function dice(seed: number): () => number { let r = seed; return () => ((r = (r * 16807) % 2147483647) / 2147483647); }
 
 /** Puts pieces together, then draws them like the rest of the arena. Pieces of one colour in one part become a single draw. */
-class Works {
+export class Works {
   readonly group = new THREE.Group();
   private readonly parts = new Map<THREE.Object3D, Map<number | THREE.Material, THREE.BufferGeometry[]>>(); private readonly at = new THREE.Object3D();
   /** `fire`: the lights of the house, three that flicker apart. */
@@ -302,5 +304,73 @@ const slabs: Build = (w) => {
   hall.shut = (n) => { shut = n; }; return hall;
 };
 
-const RAISED: Record<Club, Build> = { BOILERMEN: boiler, ANVIL: hammer, IRONPORT: ship, VESPERA: vault, VALKYRION: frost, TARRAGONA: foundry, SHINKURO: bearing, AETHERIS: spire, CINDERFALL: furnace, DUSTHAVEN: magnet, OAKHAVEN: slabs };
+/** An armour nobody has ever worn, as tall as the hall, held on one knee by cables. A goal lights its eyes and it stands up; then it goes out, and falls back to its knee. For a man carried off the eyes turn red, and it stays down.
+ *  The scoreboard hides its legs from the front: what counts is over 15 m, or wider than 8. The cables end in a plate: hooks and fingers belong to the crane of the injured (gantry.ts). */
+const colossus: Build = (w) => {
+  const steel = 0x565b5d, dark = 0x25292a, edge = 0x7e8485, worn = 0x6e4f22, stone = 0x5b5f5e, shade = 0x343837, rust = 0x5a4235, foot = 8.6, z = -30, smooth = THREE.MathUtils.smoothstep, mix = THREE.MathUtils.lerp;
+  /** A plate cut to a shape, bevelled, as deep as `d`, centred. */
+  const cut = (at: [number, number][], d: number, bevel = 0.22) => { const s = new THREE.Shape(at.map(([x, y]) => new THREE.Vector2(x, y))); return new THREE.ExtrudeGeometry(s, { depth: d - 2 * bevel, bevelEnabled: true, bevelThickness: bevel, bevelSize: bevel, bevelOffset: -bevel, bevelSegments: 1 }).translate(0, 0, bevel - d / 2); };
+  const both = (half: [number, number][]): [number, number][] => [...half, ...half.map(([x, y]): [number, number] => [-x, y]).reverse()];
+  // The stage it stands on, and what a goal sets off there
+  const show = studio(w, cut);
+  // The hall behind: ribs of concrete, pipes under the roof
+  for (const k of [-1, 1]) {
+    for (const x of [25.6, 38.6]) { w.box(2.2, 24, 2.2, k * x, 18, FAR + 1.2, stone); w.box(3, 1.2, 3, k * x, foot + 0.6, FAR + 1.6, shade); w.put(cut([[0, 0], [5.2, 6.4], [3.4, 6.4], [0, 2.4]], 1.6), stone, k * (x - (k > 0 ? 4.6 : -4.6)) - k * 0.1, 21.6, FAR + 1.6, [0, k > 0 ? 0 : PI, 0]); }
+    for (const [y, r, p] of [[24.6, 0.55, rust], [23.2, 0.32, dark], [26.2, 0.4, shade]] as const) w.bar(r, 40, p, k * 37, y, z + 0.8, [0, 0, PI / 2], undefined, r, 12);
+    for (const x of [20, 24, 32, 40]) w.bar(0.72, 0.5, dark, k * x, 24.6, z + 0.8, [0, 0, PI / 2], undefined, 0.72, 12);
+    for (const [x, i] of [[32, 1]] as const) { w.box(5.4, 0.4, 0.6, k * x, 21.6, z + 1.2, dark); w.glow(new THREE.PlaneGeometry(4.8, 0.22), w.fire[i], k * x, 21.6, z + 1.55); }
+    for (const q of [-25, -14, -4]) { w.box(48, 1.1, 1, k * 33, 28, q, shade); w.box(48, 0.3, 1.5, k * 33, 27.3, q, dark); }
+    // Others like it, the size of three men, still on their racks and never finished
+    for (const [x, whole] of [[21.8, true], [35.8, false]] as const) {
+      const y = foot + 1; for (const e of [-1, 1]) w.box(0.4, 10.6, 0.4, k * x + e * 3.2, y + 4.4, z + 0.6, dark); for (const h of [0.2, 9.6]) w.box(6.8, 0.4, 0.6, k * x, y + h, z + 0.6, dark);
+      w.put(cut(both([[1.1, 0], [2, 2.6], [1.5, 3.4]]), 1.5), steel, k * x, y + 4, z + 1); w.box(1.7, 1.3, 1.1, k * x, y + 3.2, z + 1, dark); for (const e of [-1, 1]) { w.box(0.9, 3, 1, k * x + e * 0.75, y + 1.2, z + 1, dark); if (whole || e === k) w.put(cut(both([[0.75, 0], [0.95, 0.9], [0.6, 1.5]]), 1.7), worn, k * x + e * 2.25, y + 6.2, z + 1, [0, 0, e * -0.2]); }
+      if (whole) { w.box(1.15, 1.3, 1.2, k * x, y + 8.3, z + 1, steel); w.box(0.3, 0.3, 1.3, k * x, y + 9, z + 1, worn); w.box(0.9, 0.2, 0.1, k * x, y + 8.35, z + 1.65, dark); } else w.bar(0.3, 1, dark, k * x, y + 7.8, z + 1, undefined, undefined, 0.3, 8);
+    }
+  }
+  // Its body, piece by piece. Each limb hangs from its joint and points down.
+  const eyes = new THREE.MeshBasicMaterial(), hips = w.moving(0, 0, z), chest = new THREE.Group(), head = new THREE.Group(); hips.name = 'colossus'; head.name = 'head'; hips.add(chest); chest.add(head);
+  w.put(cut(both([[1.5, -1.6], [2.9, 0.2], [2.6, 1.2]]), 3), dark, 0, 0, 0, undefined, hips); w.box(1.8, 2.2, 0.5, 0, -0.5, 1.7, steel, 0, hips);
+  for (let i = 0; i < 3; i++) w.box(4.3 + i * 0.5, 0.75, 2.8, 0, 1.4 + i * 0.85, 0, i % 2 ? steel : dark, 0, chest);
+  w.put(cut(both([[2.5, 0], [4.7, 2.1], [4.9, 3.6], [2.6, 4.5]]), 3.9, 0.4), steel, 0, 3.5, 0, undefined, chest);
+  for (const k of [-1, 1]) { w.put(cut([[0.35, 0.5], [2.5, 0.9], [3.9, 2.3], [3.9, 3.2], [0.35, 3.4]].map(([a, b]): [number, number] => [k * a, b]), 0.6, 0.14), edge, 0, 3.6, 2.05, undefined, chest); w.bar(0.2, 0.3, dark, k * 3.3, 6.2, 2.4, [PI / 2, 0, 0], chest, 0.2, 8); w.bar(1.1, 3.2, dark, k * 2.2, 5.6, -2.1, undefined, chest, 1.1, 14); w.bar(0.5, 0.3, dark, k * 5.2, 6.4, 0, [0, 0, PI / 2], chest, 0.5, 12); }
+  w.box(0.42, 2.6, 0.3, 0, 5.6, 2.2, dark, 0, chest); const heart = w.glow(new THREE.PlaneGeometry(0.2, 2.2), eyes, 0, 5.6, 2.37, chest); heart.name = 'heart';
+  w.bar(1, 1.4, dark, 0, 8.2, 0, undefined, chest, 0.9, 14); head.position.set(0, 8.7, 0.1);
+  w.put(cut(both([[1.05, 0], [1.6, 0.9], [1.65, 2.3], [0.95, 3.2]]), 3, 0.3), steel, 0, 0, 0, undefined, head); w.box(0.75, 0.4, 2.9, 0, 3.2, 0, worn, 0, head); w.box(0.75, 1.1, 0.3, 0, 2.7, 1.5, worn, 0, head);
+  w.box(2.9, 0.8, 0.3, 0, 1.75, 1.42, dark, 0, head); w.put(cut(both([[0.5, -0.1], [0.95, 0.4], [0.95, 1.2]]), 0.7, 0.12), edge, 0, 0, 1.55, undefined, head); for (const x of [-0.45, 0, 0.45]) w.box(0.14, 0.7, 0.2, x, 0.6, 1.9, dark, 0, head);
+  for (const k of [-1, 1]) { const e = w.glow(new THREE.PlaneGeometry(1.02, 0.34), eyes, k * 0.72, 1.76, 1.6, head); e.rotation.z = k * 0.16; w.bar(0.62, 0.5, dark, k * 1.75, 1.5, 0, [0, 0, PI / 2], head, 0.62, 14); }
+  /** Two bones of a limb, their lengths, and which way the joint between them goes. */
+  const limb = (a: number, b: number, dress: (upper: THREE.Group, lower: THREE.Group) => void) => { const u = w.moving(0, 0, 0), l = w.moving(0, 0, 0); dress(u, l);
+    return (x: number, y: number, q: number, tx: number, ty: number, tq: number, out: number) => { const dx = tx - x, dy = ty - y, d = Math.min(Math.hypot(dx, dy), a + b - 0.01), way = Math.atan2(dx, -dy), bend = Math.acos(Math.max(-1, Math.min(1, (a * a + d * d - b * b) / (2 * a * d)))), t = way + out * bend, jx = x + Math.sin(t) * a, jy = y - Math.cos(t) * a; u.position.set(x, y, q); u.rotation.z = t; l.position.set(jx, jy, tq); l.rotation.z = Math.atan2(tx - jx, jy - ty); }; };
+  const sides = [-1, 1].map((k) => ({ k,
+    leg: limb(5.2, 5.4, (u, l) => { w.bar(1.2, 5, dark, 0, -2.5, 0, undefined, u, 1.5, 14); w.put(cut(both([[1.2, -4.6], [1.75, -1], [1.4, 0]]), 1.6), steel, 0, 0, 1, undefined, u); w.bar(1.25, 2.7, edge, 0, 0, 0.1, [PI / 2, 0, 0], l, 1.25, 16); w.put(cut(both([[1.1, -5], [1.6, -2], [1.2, -0.9]]), 2.6), steel, 0, 0, 0, undefined, l); w.box(0.5, 3.2, 0.3, 0, -2.9, 1.4, worn, 0, l); }),
+    arm: limb(4.5, 4.6, (u, l) => { w.bar(0.85, 4.4, dark, 0, -2.2, 0, undefined, u, 1, 14); w.put(cut(both([[1.55, -2.4], [2.15, -0.6], [1.9, 1.3], [0.9, 1.9]]), 4, 0.35), worn, 0, 0, 0, undefined, u); w.box(4.1, 0.4, 4.2, 0, -2.3, 0, dark, 0, u); w.bar(0.95, 2.2, edge, 0, 0, 0, [PI / 2, 0, 0], l, 0.95, 14); w.put(cut(both([[1.05, -3.6], [1.4, -1.6], [1, -0.4]]), 2.4), steel, 0, 0, 0, undefined, l); w.box(2.2, 1.6, 2.3, 0, -4.5, 0.1, dark, 0, l); w.box(2.3, 0.5, 0.4, 0, -4.4, 1.3, edge, 0, l); }) }));
+  for (const k of [-1, 1]) w.box(6, 1.3, 4.6, k * 11.2, foot + 0.3, z + 1.2, dark);
+  // Cables: from the roof to a plate on its back and on each shoulder. Drawn one metre long, then stretched.
+  const ropes = ([[-12, 31, -5.6, 7.6], [-6.6, 31.4, -3.4, 7.9], [6.6, 31.4, 3.4, 7.9], [12, 31, 5.6, 7.6]] as const).map(([x, y, tx, ty]) => { const g = w.moving(x, y, z - 1); w.bar(0.11, 1, dark, 0, -0.5, 0, undefined, g, 0.11, 6); w.box(0.9, 0.5, 0.9, tx, ty, -0.7, edge, 0, chest); return { g, x, y, tx, ty }; });
+  let goal = 0, red = 0, up = 0, speed = 0, jolt = 0;
+  const pose = (clock: number) => {
+    const s = smooth(up, 0, 1), breath = 0.05 * Math.sin(clock * 0.8) * (1 - s), lean = mix(0.3, -0.05, s) + 0.01 * Math.sin(clock * 0.8), shake = jolt * Math.sin(clock * 46) * 0.12, y = mix(9.7, 16.6, s) + breath + shake;
+    hips.position.set(mix(1.7, 0, s), y, z); chest.rotation.x = lean; head.rotation.x = mix(0.42, -0.06, smooth(up, 0.25, 0.95)); head.rotation.z = mix(0.1, 0, s);
+    const x = hips.position.x, sy = y + 6.4 * Math.cos(lean), sz = Math.min(z + 6.4 * Math.sin(lean), z + 1.2);
+    for (const { k, leg, arm } of sides) {
+      // One knee up, the other on the ground; both fists on what it kneels on
+      const near = k > 0; leg(x + k * 2, y - 0.6, z + 0.2, k * mix(near ? 11.4 : 6, near ? 7 : 5.6, s), foot + (near ? 0.9 : mix(-1, 0.9, s)), z + 0.6, k);
+      arm(x + k * 6.3, sy, sz, mix(near ? 13 : -10.6, k * 9.1, s), mix(9.8, sy - 8, s), z + 1.5, k);
+    }
+    for (const r of ropes) { const c = Math.cos(lean), n = Math.sin(lean), tx = x + r.tx, ty = y + r.ty * c + 0.7 * n, tz = z + r.ty * n - 0.7 * c; const dx = tx - r.x, dy = ty - r.y, dz = tz - (z - 1), l = Math.hypot(dx, dy, dz); r.g.scale.y = l; r.g.quaternion.setFromUnitVectors(new THREE.Vector3(0, -1, 0), new THREE.Vector3(dx / l, dy / l, dz / l)); }
+    // Asleep: nearly out. Awake: it catches, as an old tube does, then holds.
+    if (red > 0) eyes.color.setRGB(1, 0.05, 0.03).multiplyScalar(0.12 + 1.1 * (0.5 - 0.5 * Math.cos(red * PI * 2))); else { const on = goal > 0 ? (goal > WAKE - 0.45 ? (Math.sin(goal * 60) > 0 ? 1 : 0.1) : 1) : Math.max(0, up - 0.3) * 0.6; eyes.color.setRGB(1, 0.62, 0.2).multiplyScalar(0.06 + 1.5 * on); }
+  };
+  pose(0);
+  return w.done((dt, clock) => {
+    goal = Math.max(0, goal - dt); red = Math.max(0, red - dt); jolt = Math.max(0, jolt - dt * 2.4);
+    // It takes its time to stand, and none to fall.
+    if (goal > 0) { speed = 0; if (goal < WAKE - RISES) up = Math.min(1, up + dt / 1.15); } else if (up > 0) { speed += dt * 2.6; up -= speed * dt; if (up <= 0) { up = speed = 0; jolt = 1; } }
+    pose(clock); show.move(dt, clock);
+  }, (what) => { show.on(what); if (what === 'goal') { goal = WAKE; red = 0; } else if (what === 'injury') red = 3; });
+};
+/** How long a goal keeps the colossus awake, in seconds. Its eyes catch at once; it stands when the camera turns to it. */
+const WAKE = RISES + 2.8;
+
+const RAISED: Record<Club, Build> = { BOILERMEN: boiler, ANVIL: hammer, IRONPORT: ship, VESPERA: vault, VALKYRION: frost, TARRAGONA: foundry, SHINKURO: bearing, AETHERIS: spire, CINDERFALL: furnace, DUSTHAVEN: magnet, OAKHAVEN: slabs, MANIACS: colossus };
 export const raise = (club: Club, fire: THREE.MeshBasicMaterial[]): Hall => RAISED[club](new Works(fire));

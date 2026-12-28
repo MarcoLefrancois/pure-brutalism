@@ -38,6 +38,8 @@ export const GUESTS = {
   CINDERFALL: { main: 0xb84a56, dark: 0x181010, trim: 0xb8aca4, rim: 0xff8796, steel: 0x58524f },
   DUSTHAVEN: { main: 0xb0a82c, dark: 0x15140d, trim: 0x8f8672, rim: 0xe1e14b, steel: 0x5c584c },
   OAKHAVEN: { main: 0x5f6c3b, dark: 0x12140f, trim: 0xa8aca0, rim: 0x9fb068, steel: 0x5c6064 },
+  /** Amber plates over bare steel, from Marco's sheet; their keeper is amber all over. */
+  MANIACS: { main: 0xc87c0a, dark: 0x15120c, trim: 0x15130f, rim: 0xffa51f, steel: 0x5f6368, sealed: true },
 } as const;
 /** A blind test, Marco's choice of 2026-12-23: yellow against purple. Drawn by lot, so the purple of Vespera says nothing. */
 export const PLAIN = {
@@ -193,6 +195,8 @@ export class Stage {
   private paint: THREE.Texture[] = []; private ground!: THREE.MeshStandardMaterial;
   /** Trusses, lamps and pipes: between the pitch and a camera that hangs over it. */
   private roof: THREE.Object3D[] = [];
+  /** The two banners in the middle: the curtains of the Maniacs hang there instead. */
+  private readonly inner: THREE.Material[] = [];
   private readonly sun: THREE.DirectionalLight; private readonly lamps: { l: THREE.Light; full: number }[]; private dimmed = 0;
   /** The giant of the home club, built the first time it plays at home. */
   private hall!: Hall; private readonly built = new Map<Club, Hall>(); private readonly falls = new Falls(); private flare = 0; private high = false;
@@ -303,7 +307,7 @@ export class Stage {
     (s.background as THREE.Color).setHex(air.dark); fog.color.setHex(air.haze); lit.color.setHex(air.sky[0]); lit.groundColor.setHex(air.sky[1]); sky.full = air.sky[2];
     sun.l.color.setHex(air.sun[0]); sun.full = air.sun[1]; rear.l.color.setHex(air.rear[0]); rear.full = air.rear[1]; this.dim(this.dimmed, true);
     this.bulb.color.setHex(air.lamp).multiplyScalar(2 - 1.62 * this.walkK); this.beam.value.setHex(air.lamp).multiplyScalar(1 - 0.78 * this.walkK); this.ground.roughness = air.gloss; for (const [m, own] of this.coats) m.color.setHex(air.coats[m.name as Coat] ?? own);
-    this.falls.set(air.falls); this.flare = this.alarm = 0;
+    this.falls.set(air.falls); this.flare = this.alarm = 0; for (const m of this.inner) m.visible = home !== 'MANIACS';
     if (this.hall) s.remove(this.hall.group); let h = this.built.get(home); if (!h) this.built.set(home, (h = raise(home, this.fires))); this.hall = h; h.group.visible = !this.high; s.add(h.group);
   }
   /** Something the whole arena answers: its giant moves, its fires flare. */
@@ -427,7 +431,7 @@ export class Stage {
       const cloth = (h: House) => { const [t, ink, paper] = h.banners[i];
       return canvas(192, 620, (g) => { g.fillStyle = paper; g.fillRect(0, 0, 192, 620); g.fillStyle = ink; g.fillRect(0, 0, 192, 14); g.fillRect(0, 606, 192, 14); stamp(g, h.club, 96, 104, 156, ink); g.translate(96, 396); g.rotate(-Math.PI / 2); g.font = `128px ${HEAVY}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(t, 0, 6, 390); }); };
       const m = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 8.4), new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, roughness: 1, map: cloth(HOUSES.BOILERMEN) })); this.dress.push([m.material, cloth]);
-      m.position.set([-29, -15, 15, 29][i], 14.6, -27.4); s.add(m);
+      m.position.set([-29, -15, 15, 29][i], 14.6, -27.4); s.add(m); if (i === 1 || i === 2) this.inner.push(m.material);
     });
     const puff = canvas(128, 128, (g) => { const r = g.createRadialGradient(64, 64, 4, 64, 64, 62); r.addColorStop(0, 'rgba(255,240,220,.5)'); r.addColorStop(1, 'rgba(255,240,220,0)'); g.fillStyle = r; g.fillRect(0, 0, 128, 128); });
     for (let i = 0; i < 20; i++) {

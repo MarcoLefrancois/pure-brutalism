@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { Role } from '../core/squads';
 import { block, limb, part, weld } from './look';
+import { buildSuit } from './suit';
 
 /** Twenty joints: a spine that bends, wrists and ankles, and one skin across every elbow and knee. */
 export const BONES = ['hips', 'spine', 'chest', 'neck', 'head', 'clavL', 'armL', 'foreL', 'handL', 'clavR', 'armR', 'foreR', 'handR', 'legL', 'shinL', 'footL', 'legR', 'shinR', 'footR'] as const;
@@ -18,7 +19,7 @@ const side = (s: 1 | -1): Partial<Record<Bone, [number, number, number]>> => {
 export const AT = { hips: [0, HIP_Y, 0], spine: [0, 1.14, 0], chest: [0, 1.34, 0], neck: [0, 1.7, -0.01], head: [0, 1.8, 0.01], ...side(1), ...side(-1) } as Record<Bone, [number, number, number]>;
 
 /** main: the paint of the plates. dark: their shadow and the stencils. trim: edges and knees. steel: helmets and cuirasses. rim: the light of the eyepieces. */
-export interface Kit { main: number; dark: number; trim: number; rim: number; steel: number }
+export interface Kit { main: number; dark: number; trim: number; rim: number; steel: number; /** Plate armour with a closed helmet (suit.ts): no face. */ sealed?: boolean }
 export interface Look { /** The club whose logo he wears on the shoulder. */ crest?: string; role: Role; number: number; name?: string; /** Whose painting he wears, when it is not simply his name. */ paint?: string; kit: Kit; seed: number }
 const SUIT = 0x24262f, LEATHER = 0x4a3427, GLOVE = 0x2e2622, BOOT = 0x46362c, TAPE = 0x94866c, INK = 0x0b0c0f, TEETH = 0xd9d0ba, SKIN = [0xb0724c, 0x9d623f, 0xb9805a, 0x6b412a, 0x8a5735];
 const HAIR = [0x1a1512, 0x3a2114, 0x2a1d16, 0x4a4038];
@@ -39,7 +40,7 @@ type V3 = [number, number, number];
 const B = (b: Bone) => BONES.indexOf(b);
 
 /** Weights along a vertical chain: each joint blends over a short band, as skin does. */
-const along = (chain: [Bone, number][], band: number) => (_: number, y: number): [number, number, number] => {
+export const along = (chain: [Bone, number][], band: number) => (_: number, y: number): [number, number, number] => {
   let i = 0; while (i < chain.length - 1 && y < chain[i + 1][1] - band) i++;
   if (i === chain.length - 1) return [B(chain[i][0]), 0, 0];
   const j = chain[i + 1][1], t = Math.max(0, Math.min(1, (j + band - y) / (2 * band)));
@@ -53,7 +54,9 @@ export function lengthen(g: THREE.BufferGeometry, legs: number): THREE.BufferGeo
   p.needsUpdate = true; return g;
 }
 
-export function buildBody({ role, number, name, kit, seed }: Look): THREE.BufferGeometry {
+export function buildBody(look: Look): THREE.BufferGeometry {
+  if (look.kit.sealed) return buildSuit(look);
+  const { role, number, name, kit, seed } = look;
   const out: THREE.BufferGeometry[] = [], { main, dark, trim, steel } = kit, gear = OWN[name ?? ''] ?? GEAR[number] ?? GEAR[9], her = !!gear.braid, skin = SKIN[(seed * 7 + 2) % SKIN.length], hair = HAIR[(seed * 3) % HAIR.length];
   const heavy = !!gear.cage, edge = heavy ? steel : trim, m = role === 'Tank' ? 1.3 : heavy ? 1.2 : role === 'Enforcer' ? 1.14 : her ? 0.98 : 1.08, W = heavy ? 1.12 : her ? 0.94 : 1.03;
   const tone = (c: number) => (c === steel ? METAL : c === main || c === trim ? PAINT : 0);

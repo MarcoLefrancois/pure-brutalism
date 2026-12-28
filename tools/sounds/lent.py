@@ -12,8 +12,13 @@ import numpy as np
 R, out = 44100, Path(__file__).parents[2] / 'public' / 'lent'
 wanted = sorted({int(n) for n in re.findall(r"'mix-(\d+)'", (Path(__file__).parents[2] / 'src/game/lent.ts').read_text(encoding='utf-8'))})
 out.mkdir(exist_ok=True)
-for old in out.glob('mix-*.mp3'): old.unlink()
-for no in wanted:
+# Poured from the bag of coins by `show.py`, not packed as it is.
+MADE = {3187}
+for old in out.glob('mix-*.mp3'):
+    if int(old.stem[4:]) not in MADE: old.unlink()
+for no in MADE & set(wanted):
+    if not (out / f'mix-{no}.mp3').exists(): print(f'mix-{no} is still missing: run tools/sounds/show.py')
+for no in sorted(set(wanted) - MADE):
     found = glob.glob(f'{glob.escape(sys.argv[1])}/mixkit-*-{no}.wav')
     if not found: sys.exit(f'No file mixkit-*-{no}.wav in {sys.argv[1]}')
     raw = subprocess.run(['ffmpeg', '-v', 'error', '-i', found[0], '-ac', '1', '-ar', str(R), '-f', 'f32le', '-'], capture_output=True, check=True).stdout

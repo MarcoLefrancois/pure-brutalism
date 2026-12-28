@@ -18,7 +18,7 @@ const digits = new Map<string, THREE.MeshBasicMaterial>();
 const stencil = (n: number, ink: string) => { const key = n + ink; let m = digits.get(key); if (!m) { const c = document.createElement('canvas'), g = c.getContext('2d')!; c.width = c.height = 128; g.fillStyle = ink; g.font = "900 122px 'Pure Heavy', sans-serif"; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(String(n), 64, 70, 120); m = new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, alphaTest: 0.5, polygonOffset: true, polygonOffsetFactor: -2 }); m.map!.colorSpace = THREE.SRGBColorSpace; digits.set(key, m); } return m; };
 
 export function armoured(p: { role: Role; number: number }, club: string, bulk: number, mass: number): Figure {
-  const suit = SUITS[club], f = new Figure({ role: p.role, number: p.number, seed: p.number, kit: { main: suit.main, dark: 0, trim: 0, rim: 0, steel: 0 } }, bulk, mass);
+  const shut = !!SUITS[club].sealed && p.role === 'Goalkeeper', suit = shut ? { ...SUITS[club], helmet: 'main', eyes: 0x161a22, glow: false, ink: '#14110b' } : SUITS[club], f = new Figure({ role: p.role, number: p.number, seed: p.number, kit: { main: suit.main, dark: 0, trim: 0, rim: 0, steel: 0 } }, bulk, mass);
   // The body made in code only lends its bones.
   // A plate is stiff: it follows the arm part of the way, about the joint. (The figure's own shoulder bone only holds a correction for a soft skin.)
   const rides = { L: new THREE.Group(), R: new THREE.Group() }, update = f.update.bind(f), still = new THREE.Quaternion(), follow = () => { for (const k of ['L', 'R'] as const) { rides[k].position.copy(f.bones[`arm${k}`].position); rides[k].quaternion.copy(still).slerp(f.bones[`arm${k}`].quaternion, 0.3); } };
@@ -30,7 +30,7 @@ export function armoured(p: { role: Role; number: number }, club: string, bulk: 
   };
   const box = (x: number, y: number, z: number, r = 0.04) => new RoundedBoxGeometry(x, y, z, 2, Math.min(r, x / 2.1, y / 2.1, z / 2.1)), ball = (r: number) => new THREE.SphereGeometry(r, 16, 12);
   const number = (host: THREE.Object3D, size: number, at: V3, turn: V3, ink = suit.ink) => { const q = new THREE.Mesh(new THREE.PlaneGeometry(size, size), stencil(p.number, ink)); q.position.set(...at); q.rotation.set(...turn); q.rotation.order = 'YXZ'; host.add(q); };
-  const { main } = suit, big = p.role === 'Tank' || p.role === 'Goalkeeper', taped = [1, 3, 6, 9].includes(p.number) && suit.taped, skin = SKIN[p.number % 4], W = big ? 1.12 : 1, chestInk = taped ? STEEL : main;
+  const { main } = suit, big = p.role === 'Tank' || p.role === 'Goalkeeper', taped = suit.sealed ? !shut : [1, 3, 6, 9].includes(p.number) && suit.taped, skin = SKIN[p.number % 4], W = big ? 1.12 : 1, chestInk = taped ? STEEL : main;
 
   // Trunk: a dark suit, a breastplate, a back plate, three bands on the belly, a belt with pouches.
   add('spine', box(0.36 * W, 0.34, 0.27), [0, 1.2, 0], DARK); add('spine', box(0.3 * W, 0.08, 0.05), [0, 1.26, 0.15], chestInk); add('spine', box(0.26 * W, 0.07, 0.05), [0, 1.16, 0.15], IRON);
@@ -48,6 +48,7 @@ export function armoured(p: { role: Role; number: number }, club: string, bulk: 
   else if (suit.crest === 'crown') { crest(box(0.36, 0.07, 0.36, 0.03), [0, 2.06, 0]); for (const [x, z] of [[0, 1], [0, -1], [1, 0], [-1, 0]]) crest(box(0.09, 0.09, 0.09, 0.02), [0.14 * x, 2.12, 0.14 * z]); }
   else if (suit.crest === 'moon') for (const s of [1, -1]) crest(box(0.05, 0.22, 0.05, 0.02), [0.09 * s, 2.17, 0.13], [0.35, 0, -0.6 * s]);
   else if (suit.crest === 'blade') crest(box(0.035, 0.15, 0.42, 0.015), [0, 2.13, -0.06]);
+  else if (suit.crest === 'band') { crest(box(0.15, 0.07, 0.37, 0.03), [0, 2.12, -0.01], undefined, main); for (const z of [0.1, -0.12]) crest(ball(0.022), [0, 2.158, z], undefined, IRON); }
   else for (const s of [1, -1]) crest(new THREE.CylinderGeometry(0.045, 0.045, 0.24, 8), [0.1 * s, 2.08, -0.17], [-0.5, 0, 0], IRON);
   add('head', box(0.2, 0.15, 0.12), [0, 1.86, 0.15], shell === STEEL ? IRON : main); const eyes = add('head', box(0.24, 0.07, 0.08, 0.02), [0, 1.965, 0.155], suit.eyes); if (suit.glow) eyes.material = new THREE.MeshBasicMaterial({ color: suit.eyes });
   for (const s of [1, -1] as const) {

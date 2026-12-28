@@ -29,8 +29,10 @@ const songs: Heard[] = TUNED.map((t) => ({ id: `music-${t.id}`, group: 'Music', 
 /** What waited for a verdict when the page opened: it stays on top until the next time, judged or not. */
 const fresh = new Set(Object.keys(ASKED).filter((id) => !answers[id]?.v));
 const ORDER = [...FAMILIES.map(([name]) => name), MUSIC], groupOf = (h: Heard): string => familyOf(TRIALS.find((t) => t.id === h.id)?.beside ?? h.id);
+/** `?only=show` shows the sounds whose id starts so, and nothing else. */
+const ONLY = new URLSearchParams(location.search).get('only') ?? '';
 /** By family; in each, what is on trial and what waits first, then what the game plays, then what is silent. */
-const rank = (h: Heard): number => ORDER.indexOf(groupOf(h)) * 10 + (fresh.has(h.id) ? 0 : h.ok ? 1 : 2), ROWS: Heard[] = [...tried, ...HEARD, ...songs].map((h, i) => ({ h, k: rank(h) + i / 1000 })).sort((x, y) => x.k - y.k).map(({ h }) => h);
+const rank = (h: Heard): number => ORDER.indexOf(groupOf(h)) * 10 + (fresh.has(h.id) ? 0 : h.ok ? 1 : 2), ROWS: Heard[] = [...tried, ...HEARD, ...songs].filter((h) => h.id.startsWith(ONLY)).map((h, i) => ({ h, k: rank(h) + i / 1000 })).sort((x, y) => x.k - y.k).map(({ h }) => h);
 const el = <K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', text = ''): HTMLElementTagNameMap[K] => { const e = document.createElement(tag); e.className = cls; e.textContent = text; return e; };
 
 const list = document.body.appendChild(el('main')), head = list.appendChild(el('header'));

@@ -39,6 +39,15 @@ describe('an arena for each club', () => {
     run(1); const top = disc.position.y, at = new Map(load.map((p) => [p, p.position.y])); expect(load.length).toBeGreaterThan(5); h.on('injury'); run(60); expect(stuck()).toBe(true); expect(disc.position.y).toBe(top);
     h.on('goal'); run(60); expect(disc.position.y).toBe(top); for (const p of load) expect(p.position.y).toBeLessThan(at.get(p)! - 4); run(130); expect(disc.position.y).toBeLessThan(top - 8); run(900); expect(stuck()).toBe(true); expect(disc.position.y).toBeCloseTo(top, 5);
   });
+  it('stands the colossus of the Maniacs up for a goal, and drops it back on its knee', () => {
+    const h = raise('MANIACS', []), body = h.group.getObjectByName('colossus')!, heart = h.group.getObjectByName('heart') as THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>, lit = () => heart.material.color.clone(), run = (n: number) => { for (let i = 0; i < n; i++) h.move(1 / 60, i / 60); };
+    run(60); const low = body.position.y; expect(lit().r).toBeLessThan(0.1);
+    h.on('goal'); run(90); expect(body.position.y, 'the camera is still on the scorer').toBeCloseTo(low, 0); expect(lit().r).toBeGreaterThan(1); run(110); expect(body.position.y).toBeGreaterThan(low + 6); expect(lit().r).toBeGreaterThan(1); run(30); h.on('goal'); run(200); expect(body.position.y, 'a second goal keeps it up').toBeGreaterThan(low + 6); run(400); expect(body.position.y).toBeCloseTo(low, 0); expect(lit().r).toBeLessThan(0.1);
+  });
+  it('keeps the colossus on its knee when a man is carried off: its eyes turn red', () => {
+    const h = raise('MANIACS', []), body = h.group.getObjectByName('colossus')!, heart = h.group.getObjectByName('heart') as THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>; h.move(1 / 60, 0); const low = body.position.y; let red = 0;
+    h.on('injury'); for (let i = 0; i < 170; i++) { h.move(1 / 60, i / 60); const { r, g } = heart.material.color; red = Math.max(red, r); expect(g).toBeLessThan(0.1); expect(Math.abs(body.position.y - low)).toBeLessThan(0.2); } expect(red).toBeGreaterThan(1); for (let i = 0; i < 60; i++) h.move(1 / 60, i / 60); expect(heart.material.color.r).toBeLessThan(0.1);
+  });
   it('does not take The Scrapyard Bowl for the pit of its rival, nor for the dry dock: other ground, other light, another giant', () => {
     const a = HOUSES.DUSTHAVEN; for (const b of [HOUSES.CINDERFALL, HOUSES.IRONPORT]) { expect(a.air.matter).not.toBe(b.air.matter); expect(a.air.fire[0]).not.toBe(b.air.fire[0]); expect(raise(b.club, []).group.getObjectByName('magnet')).toBeUndefined(); } const [r, , b] = [16, 8, 0].map((k) => (a.air.sun[0] >> k) & 255); expect(r - b, 'the light on the play stays white').toBeLessThan(24);
   });

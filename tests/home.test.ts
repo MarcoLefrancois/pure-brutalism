@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { NEWEST, PLAYABLE } from '../src/core/invited';
+import { MANIACS, NEWEST, PLAYABLE } from '../src/core/invited';
 import { DAYS, start } from '../src/core/season';
 import { APPS, heroOf, inApp, pickClub, pickTheme, seasonTag } from '../src/game/home';
 
@@ -16,7 +16,7 @@ describe('home screen theme rotation', () => {
 describe('home screen hero selection', () => {
   it('opens the game on the star of the newest club, season or not', () => {
     expect(pickClub(undefined)).toBe(NEWEST); expect(pickClub(start(42, 4))).toBe(NEWEST);
-    expect(heroOf(NEWEST).alt).toBe('Cole Miller, Dusthaven Strays');
+    expect(heroOf(NEWEST).alt).toBe('Tomas Novak, Oakhaven Sentinels');
   });
 
   it('shows the active season club star on every return', () => {
@@ -39,7 +39,8 @@ describe('home screen hero selection', () => {
 
   it('maps every club to a hero image', () => {
     const seen = new Set<string>();
-    const painted = PLAYABLE.map((_, i) => i); for (let i = 0; i < 50; i++) expect(painted).toContain(pickClub(undefined, 0, () => i / 50));
+    // The Maniacs are on trial: their star has not been painted yet, and never comes to the title.
+    const painted = PLAYABLE.map((_, i) => i).filter((c) => PLAYABLE[c] !== MANIACS); for (let i = 0; i < 50; i++) expect(painted).toContain(pickClub(undefined, 0, () => i / 50));
     for (const c of painted) {
       const h = heroOf(c);
       expect(images).toContain(`../public/${h.src.slice(2)}`);

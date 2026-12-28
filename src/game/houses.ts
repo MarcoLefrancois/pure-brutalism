@@ -1,8 +1,8 @@
 /** The club at home dresses the arena: its light, its floor, its emblem, its boards, its banners, its scarves. Walls and rules never change; where the pylons stand is in layout.ts. */
-export type Club = 'BOILERMEN' | 'ANVIL' | 'IRONPORT' | 'VESPERA' | 'VALKYRION' | 'TARRAGONA' | 'SHINKURO' | 'AETHERIS' | 'CINDERFALL' | 'DUSTHAVEN' | 'OAKHAVEN';
+export type Club = 'BOILERMEN' | 'ANVIL' | 'IRONPORT' | 'VESPERA' | 'VALKYRION' | 'TARRAGONA' | 'SHINKURO' | 'AETHERIS' | 'CINDERFALL' | 'DUSTHAVEN' | 'OAKHAVEN' | 'MANIACS';
 type Words = [text: string, ink: string, paper: string];
 /** What the floor and the far wall are made of. */
-export type Matter = 'plate' | 'concrete' | 'hull' | 'vault' | 'ice' | 'brick' | 'glass' | 'alloy' | 'sand' | 'scrap' | 'bunker';
+export type Matter = 'plate' | 'concrete' | 'hull' | 'vault' | 'ice' | 'brick' | 'glass' | 'alloy' | 'sand' | 'scrap' | 'bunker' | 'slab';
 /** Everything steel that changes colour from one arena to the next, by the name of its material. */
 export type Coat = 'plate' | 'cap' | 'step' | 'rail' | 'iron';
 /** The light of the place and what it falls on. Colours and strengths only: an arena never costs a new shader. */
@@ -115,5 +115,14 @@ export const HOUSES: Record<Club, House> = {
     boards: [['MIND YOUR HEAD', BONE, '#2a2b20'], ['OAKHAVEN SENTINELS', '#a3b36c', COAL], ['STILL STANDING.', COAL, '#949482'], ['SHUT THE DOOR', BONE, '#3b4426'], ['BUNKER 09', '#a3b36c', COAL]],
     banners: [['OAKHAVEN', '#d2d8b8', '#465028'], ['KEEP OUT', '#c0bfae', '#191a15'], ['OUTLAST', '#c0bfae', '#191a15'], ['OAKHAVEN', '#d2d8b8', '#465028']],
     wash: '#667240', wheel: '#3c4526', mark: '#a09c8c', coat: 0x465028, share: 0.32, scarf: 0x566233, cap: 0x394220,
+  },
+  /** Nobody knows their city, and the wall says so. Bare concrete under cold tubes that flicker: the amber is on the men and in the eyes of the giant, never in the light. At the far end, the stage of a game show (studio.ts). */
+  MANIACS: {
+    club: 'MANIACS',
+    air: { matter: 'slab', dark: 0x08090a, haze: 0x101314, sky: [0xacb6b8, 0x282a29, 1.12], sun: [0xf3f7f6, 2.9], rear: [0x8fc0cc, 0.8], lamp: 0xf4fcff, neon: '#ffd08a', fire: [0x86b4bc, 0.85, 0.6], gloss: 0.82, falls: 'dust', coats: { plate: 0x969a98, cap: 0xaeb2ae, step: 0x202324, rail: 0x4a4540, iron: 0x303435 } },
+    hall: 'THE ASSEMBLY HALL', ends: ['NO ADDRESS', 'ASSEMBLY HALL'], caps: ['CYBER MANIACS', 'DOWN IS NOT OUT.'],
+    boards: [['DO NOT WAKE IT TWICE', BONE, '#2a2c2b'], ['CYBER MANIACS', '#d39a45', COAL], ['DOWN IS NOT OUT.', COAL, '#98958a'], ['SPARE PARTS WANTED', BONE, '#4d3513'], ['THE ASSEMBLY HALL', '#d39a45', COAL]],
+    banners: [['MANIACS', '#e2cda6', '#5f4115'], ['GET UP', '#bfc2bd', '#171918'], ['NO ADDRESS', '#bfc2bd', '#171918'], ['MANIACS', '#e2cda6', '#5f4115']],
+    wash: '#87622a', wheel: '#4c391d', mark: '#c9ae82', coat: 0x5f4115, share: 0.32, scarf: 0x74501c, cap: 0x4a3310,
   },
 };

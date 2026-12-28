@@ -244,6 +244,7 @@ export const INJURY_TICKS = 200;
  * Meltdown: every one of theirs put on the floor raises the pressure. Full, they all leave their places for the men, ball or no ball, and hit harder. One carried off fills it at once.
  * Nothing to Lose: behind, in the last seconds of a half, their keeper leaves his goal and attacks with the others. Each starter carried off takes a third of those seconds away.
  * Outlast: all match long, hits cost them less energy and running costs them less breath.
+ * Reboot: whatever put them on the floor, they are back on their feet in half the time. Each starter carried off takes a third of it away.
  * `might`, in squads.ts, takes some of it from a club: the Boilermen have half of the first. Whole, it was worth 14 wins in a hundred to them.
  * Tuned on 2026-12-25, figures and duel included: 43 to 61 % of single matches for everybody, and 10 to 27 % of the cups over 96 careers of six seasons. Before, 37 to 59 % and 6 to 34 %. intent/club-balance/plan.md.
  */
@@ -255,6 +256,8 @@ export const PHANTOM = { late: 30, by: 0.1, for: 120, lateBy: 0.4, lateFor: 180 
 export const GEOMETRY = { by: 0.15, top: 40 };
 /** Meltdown. `falls`: how many fill the pressure. `for`: ticks of play it lasts. `by`: how much harder they hit meanwhile. */
 export const MELT = { falls: 8, for: 480, by: 0.2 };
+/** Reboot. `by`: how much faster a man gets back up, 1 for twice as fast. */
+export const REBOOT = { by: 1 };
 /** Is this team in a rage right now? */
 export const raging = (m: Match, team: 0 | 1): boolean => !!m.melt && m.melt.left[team] > 0;
 /** How close to it they are, 0 to 1. While it lasts, what is left of it. */
@@ -313,13 +316,15 @@ const knit = (m: Match, team: 0 | 1) => { const c = m.squads[team].chemistry; re
 /** How much further apart two men may be and still find each other. Exactly 1 outside a season. */
 export const roomOf = (m: Match, team: 0 | 1): number => (1 + knit(m, team) * CHEMISTRY.room) * (team === (m.mood?.team ?? 0) ? m.mood?.room ?? 1 : 1);
 export function synergy(m: Match, team: 0 | 1): number {
-  const name = m.squads[team].synergy, on = name === 'Heavy Impact' || name === 'Outlast' || name === 'Phantom Step' || name === 'Perfect Geometry' || (name === 'Pack Mentality' && m.score[team] < m.score[1 - team]) || (name === 'Glass Cannon' && m.half > 1 && m.score[team] <= m.score[1 - team]) || (name === 'Bunker Down' && m.ball.x * attackDir(m, team) < 0) || (name === 'Meltdown' && raging(m, team)) || (name === 'Nothing to Lose' && !!m.gamble?.out[team]) || m.burst[team] > 0;
+  const name = m.squads[team].synergy, on = name === 'Heavy Impact' || name === 'Outlast' || name === 'Phantom Step' || name === 'Perfect Geometry' || name === 'Reboot' || (name === 'Pack Mentality' && m.score[team] < m.score[1 - team]) || (name === 'Glass Cannon' && m.half > 1 && m.score[team] <= m.score[1 - team]) || (name === 'Bunker Down' && m.ball.x * attackDir(m, team) < 0) || (name === 'Meltdown' && raging(m, team)) || (name === 'Nothing to Lose' && !!m.gamble?.out[team]) || m.burst[team] > 0;
   return on ? Math.max(0, 1 - m.lost[team] * SYNERGY.fade) * (1 + knit(m, team)) : 0;
 }
 const might = (m: Match, team: 0 | 1) => m.squads[team].might ?? 1;
 const pack = (m: Match, team: 0 | 1) => (m.squads[team].synergy === 'Pack Mentality' ? 1 + SYNERGY.pack * might(m, team) * synergy(m, team) : 1);
 const impact = (m: Match, team: 0 | 1) => (m.squads[team].synergy === 'Heavy Impact' ? 1 + SYNERGY.impact * might(m, team) * synergy(m, team) : 1);
 const rage = (m: Match, team: 0 | 1) => (raging(m, team) ? 1 + MELT.by * synergy(m, team) : 1);
+/** How long this man stays on the floor, out of the ticks it takes anybody else. A man who is hurt waits for the crane. */
+const downFor = (m: Match, o: Player, ticks: number): number => (m.squads[o.team].synergy === 'Reboot' ? Math.round(ticks / (1 + REBOOT.by * synergy(m, o.team))) : ticks);
 /** What a burst is worth right now, for the club that has that strength. Exactly 1 for all the others. */
 export const gripOf = (m: Match, team: 0 | 1, by: number) => (m.squads[team].synergy === 'Iron Grip' ? 1 + by * synergy(m, team) : 1);
 const drive = (m: Match, team: 0 | 1) => { const name = m.squads[team].synergy; return name === 'Overdrive' ? 1 + SYNERGY.drive * synergy(m, team) : name === 'Glass Cannon' ? 1 + SYNERGY.dash * synergy(m, team) : 1; };
@@ -513,7 +518,7 @@ function overloads(m: Match): void {
 function shock(m: Match, p: Player, dx: number, dy: number, t: Tuning): void {
   const team = charged(m) as 0 | 1, frozen = m.active === p.id || m.ball.owner === m.active;
   m.power[team][SURGE] = 0;
-  Object.assign(p, { mode: 'down', timer: OVERLOAD.shock, heavy: false, buffer: 0, fireHeld: 0, strikeHeld: 0, noPickup: 30, vx: (dx * 11) / p.mass, vy: (dy * 11) / p.mass, fx: -dx, fy: -dy });
+  Object.assign(p, { mode: 'down', timer: downFor(m, p, OVERLOAD.shock), heavy: false, buffer: 0, fireHeld: 0, strikeHeld: 0, noPickup: 30, vx: (dx * 11) / p.mass, vy: (dy * 11) / p.mass, fx: -dx, fy: -dy });
   if (frozen) m.freeze = t.heavyHitstopTicks;
   m.events.push({ type: 'shock', victim: p.id, team, x: p.x, y: p.y, dx, dy, frozen });
 }
@@ -917,7 +922,7 @@ function resolveSlide(m: Match, p: Player, t: Tuning): void {
   };
   const c = m.players[m.ball.owner], o = c && hit(c) ? c : m.players.find(hit); if (!o) return;
   const b = m.ball, stripped = c === o; if (stripped && charged(m) === o.team) { shock(m, p, -p.fx, -p.fy, t); return; }
-  Object.assign(o, { mode: 'down', timer: SLIDE.down, buffer: 0, fireHeld: 0, strikeHeld: 0, noPickup: 30, vx: o.vx * 0.5 + p.fx * 4, vy: o.vy * 0.5 + p.fy * 4 });
+  Object.assign(o, { mode: 'down', timer: downFor(m, o, SLIDE.down), buffer: 0, fireHeld: 0, strikeHeld: 0, noPickup: 30, vx: o.vx * 0.5 + p.fx * 4, vy: o.vy * 0.5 + p.fy * 4 });
   heat(m, o); wear(m, p, o, SLIDE.harm);
   const clean = stripped && (p.role === 'Disruptor' || keeping(m, p)), frozen = m.active === p.id || m.active === o.id;
   if (stripped) Object.assign(b, { owner: clean ? p.id : -1, shooter: -1, aftertouch: 0, chain: 0, x: p.x + p.fx, y: p.y + p.fy, vx: p.fx * 5, vy: p.fy * 5, vz: 2, z: 0.5 });
@@ -1085,7 +1090,7 @@ function guillotine(m: Match, l: Link, t: Tuning): void {
 function slam(m: Match, l: Link, o: Player, men: Player[], t: Tuning): void {
   const p = damageOf(men[0].attr, o.attr) >= damageOf(men[1].attr, o.attr) ? men[0] : men[1], b = m.ball, side = random(m) < 0.5 ? -1 : 1;
   for (const q of men) { q.mode = 'recover'; q.timer = 14; q.vx *= 0.15; q.vy *= 0.15; }
-  Object.assign(o, { mode: 'down', timer: LINK.down, buffer: 0, fireHeld: 0, strikeHeld: 0, noPickup: 30, vx: p.fx * 3, vy: p.fy * 3, fx: -p.fx, fy: -p.fy });
+  Object.assign(o, { mode: 'down', timer: downFor(m, o, LINK.down), buffer: 0, fireHeld: 0, strikeHeld: 0, noPickup: 30, vx: p.fx * 3, vy: p.fy * 3, fx: -p.fx, fy: -p.fy });
   Object.assign(b, { owner: -1, shooter: -1, aftertouch: 0, chain: 0, vx: -p.fy * side * 6, vy: p.fx * side * 6, vz: 6, z: 1 });
   heat(m, o); const excess = wear(m, p, o, LINK.harm); m.freeze = t.heavyHitstopTicks + 3; endLink(m, l, 'made');
   m.events.push({ type: 'tackle', by: p.id, frozen: true, x: o.x, y: o.y, dx: p.fx, dy: p.fy, heavy: true, power: 1, mass: (men[0].mass + men[1].mass) / 2, victim: o.id, stripped: true });
@@ -1129,7 +1134,7 @@ function resolveTackle(m: Match, i: number, t: Tuning, input: Input = NO_INPUT):
   p.timer = holds ? 26 : 8;
   if (holds) { o.vx *= 0.4; o.vy *= 0.4; } else {
     const push = (p.heavy ? t.heavyKnockback : t.knockback) * Math.max(0.7, Math.min(1.35, Math.sqrt(p.mass / o.mass))) * (1 - ENERGY.soft * worn(p));
-    o.mode = 'down'; o.timer = p.heavy ? t.heavyDownTicks : t.downTicks; o.buffer = 0; o.fireHeld = o.strikeHeld = 0;
+    o.mode = 'down'; o.timer = downFor(m, o, p.heavy ? t.heavyDownTicks : t.downTicks); o.buffer = 0; o.fireHeld = o.strikeHeld = 0;
     o.vx = p.fx * push; o.vy = p.fy * push; o.fx = -p.fx; o.fy = -p.fy; heat(m, o);
   }
   const excess = wear(m, p, o);
