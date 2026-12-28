@@ -1,5 +1,5 @@
 # Spec: A rival's plan, and what beats it
-From: intent.md (Marco Lefrancois, accepted 2026-12-28). Status: accepted by Marco Lefrancois, 2026-12-28 ("I accept the spec").
+From: intent.md (Marco Lefrancois, accepted 2026-12-28). Status: accepted by Marco Lefrancois, 2026-12-28 ("I accept the spec"). R8 and R9 amended by Marco, 2026-12-28 ("A little breath").
 Rules applied: `AGENTS.md` of this repository, the rules at the bottom of `README.md`, the `framing` skill. No conflict between them.
 Format: visual
 
@@ -35,8 +35,8 @@ flowchart LR
 - **R5** : GAME PLAN shows the rival of the day: the plan of his last match, the day, and one line on what hurts it. It never says that he will play it tonight.
 - **R6** : a rival not seen this season is shown with his usual plan, marked as such.
 - **R7** : when he has lost two in a row, the sheet says so. That is the visible reason.
-- **R8** : against a side in Tempo, a pressing side spends more breath: its pressing cost is multiplied by 1.75 to start with. The aim is 5 to 8 points of wins over Balanced. *Proposed.*
-- **R9** : against a side that is not pressing, Tempo strikes half as many one-timers and its passes fly wider. The aim is 0 to 3 points below Balanced. *Proposed.*
+- **R8** : against a side in Tempo, a pressing side spends more breath: its pressing cost is multiplied by 1.3. The aim is 5 to 8 points of wins over Balanced. Tuned on 2026-12-28, from 1.75.
+- **R9** : against a side that is not pressing, Tempo strikes half as many one-timers, its passes fly wider, and the side that plays it spends 10% more breath. The aim is 0 to 3 points below Balanced. The breath was added on 2026-12-28, by Marco ("A little breath"): without it, Tempo stayed as good as Balanced or better.
 - **R10** : R8 and R9 follow what the other side does at that moment, so a side that presses only when behind counts while it is behind.
 - **R11** : R8 and R9 hold for both sides, mine and the rival's, and at half-time when I change my plan.
 - **R12** : in a career, plans count from the first day for the six clubs, weekly sessions included. *Proposed.*
@@ -49,7 +49,7 @@ flowchart LR
 - **The rival's plan** : a function in `src/core` reads the results already kept and draws the night. Nothing new is saved for it.
 - **The kept match** : `Result` gains an optional field for the two plans, as it did for the marks and the wages.[^1]
 - **The breath** : the cost of pressing already goes through one place in the match; the chase is one more factor there.[^2]
-- **The price** : the share of one-timers and the spread of a pass already read Tempo; both also ask whether the other side presses.[^3]
+- **The price** : the share of one-timers and the spread of a pass already read Tempo; both also ask whether the other side presses.[^3] So does the breath of the side in Tempo, in the same place as the chase.
 - **The words** : for example `VESPERA, LAST SEEN DAY 4`, `Man-to-Man · Pack Press`, `Two men on the carrier. Quick passes wear them out.`
 - **The screen** : a mock-up comes first, and Marco sees it before the screen is coded.
 
@@ -89,9 +89,9 @@ The rule of R1 and R2, replayed on 120 simulated seasons without Vespera: a riva
 2. **Sessions from the first day** : a player who never opens GAME PLAN stays on Rest while rivals train. Proposal: start them for everybody, because one hidden switch for the whole league is harder to explain, and measure what it costs that player. Owner: Marco.
 3. **The price is not proven** : −1.9 ± 4.0 can still be zero. Proposal: measure the values kept on new matches, with a margin of 2 points or less. Owner: Claude.
 4. **The feel** : breath is seen late in a match, so the counter may be won without being noticed. Proposal: Marco plays two matches against a pressing rival, one in Balanced and one in Tempo, before the merge. Owner: Marco.
-5. **Tempo in my hands** : my team-mates never strike a one-timer without my word, so half the price of R9 does not reach a person who plays.[^4] The breath of R8 does. Proposal: judge it in the same two matches. Owner: Marco.
+5. **Tempo in my hands** : my team-mates never strike a one-timer without my word, so the one-timers of R9 do not reach a person who plays.[^4] The breath of R8 and of R9 does. Proposal: judge it in the same two matches. Owner: Marco.
 
-[^1]: `src/core/season.ts:42`
-[^2]: `src/core/match.ts:567`
+[^1]: `src/core/season.ts:43`
+[^2]: `src/core/match.ts:566`
 [^3]: `src/core/ai.ts:161`
 [^4]: `src/core/ai.ts:159`

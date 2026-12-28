@@ -147,7 +147,7 @@ export const FORMATION_OPTIONS: Option<Formation>[] = [
 
 export const STRATEGY_OPTIONS: Option<BaseStrategy>[] = [
   { value: 'balanced', name: 'Balanced', say: 'One man goes to the carrier.', up: 'No cost, no bonus.' },
-  { value: 'tempo', name: 'Tempo', say: 'We shoot the pass as it comes.', up: 'Wears out a press.', down: 'Loose otherwise.' },
+  { value: 'tempo', name: 'Tempo', say: 'We shoot the pass as it comes.', up: 'Wears out a press.', down: 'Tires us otherwise.' },
   { value: 'pack-press', name: 'Pack Press', say: 'Two men on the carrier, always.', up: 'More tackles.', down: 'Costs a lot of breath.' },
 ];
 
@@ -216,7 +216,7 @@ function rivalSheet(s: Season): HTMLElement {
     : mood === 'over' ? ['Pressing failed them twice: they may give it up.', 'warn']
     : press ? ['Two men on the carrier. Tempo wears them out.', 'hot']
     : day === undefined ? ['Their usual plan, until somebody sees them.', '']
-    : ['One man on the carrier. Tempo gains nothing.', ''];
+    : ['One man on the carrier. Tempo would tire us.', ''];
   const box = el('section', '', `r-sheet ${tone}`), head = el('h4'); box.setAttribute('aria-label', `${CLUBS[c].short}, last known plan`);
   head.append(el('span', CLUBS[c].short), el('small', day === undefined ? 'NOT SEEN YET' : `LAST SEEN DAY ${day + 1}`));
   box.append(head, el('b', shortPlanLabel(plan, true, true)), el('p', says)); return box;

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { chemistry } from '../src/core/bond';
-import { createMatch, faceOff, giveOrder, replan, step, type Match } from '../src/core/match';
+import { calm, createMatch, faceOff, giveOrder, replan, step, type Match } from '../src/core/match';
 import { changes, dressed, room } from '../src/core/friendly';
 import { PLAYABLE } from '../src/core/invited';
 import { PLAN, planStep } from '../src/game/changes';
@@ -324,7 +324,13 @@ describe('Tempo against a press', () => {
     const breath = (mine: 'balanced' | 'tempo', side: 0 | 1, late = false) => {
       let sum = 0, n = 0; for (let seed = 1; seed <= 6; seed++) { const me = plan(BOILERMEN, late ? 'balanced' : mine), foe = plan(ANVIL, 'pack-press'), m = createMatch(seed, side ? [foe, me] : [me, foe]); let done = !late;
         while (m.phase !== 'over') { play(m); if (!done && m.half === 2) { replan(m, side, { ...defaultTactics(BOILERMEN.style), strategy: mine }); done = true; } if (m.phase === 'play' && (!late || m.half === 2)) for (const p of m.players) if (p.team !== side && !p.out && p.role !== 'Goalkeeper') { sum += p.stamina; n++; } } } return sum / n; };
-    for (const side of [0, 1] as const) expect(breath('tempo', side)).toBeLessThan(breath('balanced', side) - 0.03);
-    expect(breath('tempo', 0, true)).toBeLessThan(breath('balanced', 0, true) - 0.03);
+    for (const side of [0, 1] as const) expect(breath('tempo', side)).toBeLessThan(breath('balanced', side) - 0.01);
+    expect(breath('tempo', 0, true)).toBeLessThan(breath('balanced', 0, true) - 0.01);
+  }, 90_000);
+  it('tires the club that plays it when nobody presses', () => {
+    // Anvil never presses, ahead or behind. Its opponent changes its strategy, nothing else.
+    const m = createMatch(1, [plan(BOILERMEN, 'tempo'), plan(ANVIL, 'balanced')]); expect([calm(m, 0), calm(m, 1)]).toEqual([true, false]); expect(calm(createMatch(1, [plan(BOILERMEN, 'tempo'), plan(ANVIL, 'pack-press')]), 0)).toBe(false);
+    const own = (strategy: 'balanced' | 'tempo') => { let sum = 0, n = 0; for (let seed = 1; seed <= 16; seed++) { const q = createMatch(seed, [plan(BOILERMEN, strategy), plan(ANVIL, 'balanced')]); while (q.phase !== 'over') { play(q); if (q.phase === 'play') for (const p of q.players) if (p.team === 0 && !p.out && p.role !== 'Goalkeeper') { sum += p.stamina; n++; } } } return sum / n; };
+    expect(own('tempo')).toBeLessThan(own('balanced'));
   }, 90_000);
 });

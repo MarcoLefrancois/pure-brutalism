@@ -1,12 +1,12 @@
 import { bankTo, type Bank } from './bank';
 import { SHOW, SLING } from './combos';
 import { skillOf } from './skill';
-import { TACTICS, longFactor, onceFactor, pressesNow, rushOf, zonePullFactor } from './tactics';
+import { TACTICS, longFactor, onceFactor, rushOf, zonePullFactor } from './tactics';
 import { GUILLOTINE, LINK, costOf, RELAY, SHOWSTOPPER, SLINGSHOT, TRAP, linkFor, linkOf } from './links';
 import { LOOT, PLACES } from './loot';
 import type { Squad, Style } from './squads';
 import { defaultTuning } from './tuning';
-import { EMPTY, keeping, unkept, raging, notchOf, dueling, momentOf, roomOf, gripOf, cannon, onceFor, SYNERGY, ARENA, KEEPER, SLIDE, BREAKERS, SPOTS, SURGE, LOCKDOWN, charged, sealed, GOAL, SHUTTER, SHUTTERS, shutterAcross, shutterIn, shutterShut, heldBy, NO_INPUT, attackDir, pylonRadius, random, paidMan, rivalOf, startOf, type Grudge, type Input, type Kick, type Match, type Player } from './match';
+import { EMPTY, calm, keeping, unkept, raging, notchOf, dueling, momentOf, roomOf, gripOf, cannon, onceFor, SYNERGY, ARENA, KEEPER, SLIDE, BREAKERS, SPOTS, SURGE, LOCKDOWN, charged, sealed, GOAL, SHUTTER, SHUTTERS, shutterAcross, shutterIn, shutterShut, heldBy, NO_INPUT, attackDir, pylonRadius, random, paidMan, rivalOf, startOf, type Grudge, type Input, type Kick, type Match, type Player } from './match';
 
 const len = (x: number, y: number) => Math.sqrt(x * x + y * y);
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
@@ -154,8 +154,6 @@ function gather(m: Match, p: Player): Input | undefined {
   return go(m, p, clamp(b.x + ux * along, -28, 28), clamp(b.y + uy * along, -15.8, 15.8), true);
 }
 
-/** A club in Tempo that nobody presses: there is no second man to leave behind, and its hurry only costs. */
-const calm = (m: Match, team: 0 | 1): boolean => m.squads[team].tactics?.strategy === 'tempo' && !pressesNow(m.squads[1 - team].style, m.score[1 - team] < m.score[team]);
 /** The pass is for him, near their goal: does he strike it as it comes? One look at each pass, once he has seen it leave. My team-mates wait for my word. */
 function first(m: Match, p: Player, v: View): boolean {
   if (!v.plan.once || m.ball.once !== undefined || m.ball.aftertouch !== 40 - SEES || onceFor(m) !== p || m.players[m.active]?.team === p.team || sealed(m, v.dir)) return false;

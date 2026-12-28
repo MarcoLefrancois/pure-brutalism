@@ -25,8 +25,8 @@ One plan, one branch: `rival-plan-and-counter`. Nothing is published by this pla
 4. **The sheet** [MODIFY] `tactics-room.ts`, `rooms.css` : as drawn in step 2 and agreed. After this step a career shows a rival who changes, from end to end (R5, R6, R7, R14).
 5. **The counter** [MODIFY] `tactics.ts`, `match.ts`, `ai.ts` :
    - One function answers "does this side press right now", behind or not, for both rules and both sides (R10, R11).
-   - The chase multiplies the cost of pressing against Tempo, starting at 1.75. A club that presses by nature pays 15% of the extra (R8).
-   - Against a side that does not press, Tempo strikes half as many one-timers and spreads its passes three times as wide to start with (R9).
+   - The chase multiplies the cost of pressing against Tempo, at 1.3 (1.75 at first, too strong: +9.8 ± 3.0). A club that presses by nature pays 15% of the extra (R8).
+   - Against a side that does not press, Tempo strikes half as many one-timers and spreads its passes three times as wide. That gave it no price (+3.4 ± 3.0), so the side in Tempo also spends 10% more breath, accepted by Marco on 2026-12-28 (R9).
 6. **Tuning** : about 2,300 pairs of matches per setting, which gives a margin near 3 points; then the values kept are measured once more on about 5,000 new pairs, for a margin near 2 points (R8, R9). The values are written down with their measure.
 7. **The league again** : the seasons of step 1 on the same seeds, and the 27 plans of the six clubs against the 58% ceiling. A gap beyond R16 goes to Marco with a proposal; nothing is retuned in silence (R16).
 8. **The words and the version** : GAME PLAN says what Tempo and Pack Press now cost, then `CHANGELOG.md`, `npm run check`, and the browser with the mouse, a phone size and the controller keys (R14).
