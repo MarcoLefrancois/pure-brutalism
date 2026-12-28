@@ -49,7 +49,7 @@ flowchart LR
 - **Phone**: every screen fits on a small phone, upright or lying down.
 - **No real purchase**: credits are earned by playing, never with money.
 - **Out of scope**: transfers, salaries, sponsors, credits on the floor, illegal implants, career over several seasons.
-- **Nothing borrowed**: no name, visual, text or sound from the 1990 game.
+- **Nothing borrowed**: no name, visual, text or sound from an existing game.
 
 ## Open questions
 - What advantage and what drawback does each role's implant carry? To be written in the specification, then measured.
@@ -117,7 +117,7 @@ Control review, 2026-12-22:
 | Interface states | deferred to the spec | mockup of the locker room before any code |
 | Marco's additions | none | free field empty in rounds 3 to 5 |
 
-[^1]: `C:/git/projects/SpeedBall/analyse/roadmap.md:11`
+[^1]: `design-notes:analyse/roadmap.md:11`
 [^2]: `src/core/season.ts:11`
 [^3]: `intent/mini-season/plan.md:44`
 [^4]: `src/core/season.ts:15`
