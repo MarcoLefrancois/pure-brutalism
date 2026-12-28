@@ -17,7 +17,7 @@ describe('the help of the league', () => {
   it('goes to the last two of the table, whoever they are, and to nobody else', () => {
     const seen: Record<number, Set<Club>> = { 3: new Set(), 4: new Set(), 5: new Set() };
     for (const me of ALL) for (let seed = 1; seed <= 12; seed++) {
-      const s = year(start(seed, me), seed % 2 > 0); s.purse = ALL.map(() => 0); const rank = table(s).map((r) => r.club); expect(aided(s)).toEqual(rank.slice(4)); [3, 4, 5].forEach((k) => seen[k].add(rank[k]));
+      const s = year(start(seed, me), seed % 2 > 0); /* The help alone: what the goals pay is in goals.test.ts. */ delete s.aims; s.purse = ALL.map(() => 0); const rank = table(s).map((r) => r.club); expect(aided(s)).toEqual(rank.slice(4)); [3, 4, 5].forEach((k) => seen[k].add(rank[k]));
       const n = next(s, seed), spent = (c: Club) => n.purse[c];
       // Nobody had a credit left: the first four still have none, and my club has not bought anything by itself.
       for (const c of rank.slice(0, 4)) expect(spent(c), `${me}/${seed}/${c}`).toBe(0); if (rank.indexOf(me) > 3) expect(spent(me)).toBe(AID.credits);
