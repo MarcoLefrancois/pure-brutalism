@@ -6,6 +6,13 @@ What a player can notice, the newest version first. The game reads this file: WH
 - Five lines at most per version, 110 characters at most per line, so that a version fits on a phone.
 - Versions up to 0.4.5 were numbered afterwards, on 2026-12-23: several publications of the same hours share one.
 
+## 0.6.78 · 2026-12-28 · One Step Back
+- BACK, B, Escape and the Back of the browser do the same thing everywhere: one step back.
+- BACK is always first at the bottom left. With a gamepad, it shows the button to press.
+- The cursor returns to the button you came from. The stick and the arrows scroll long texts.
+- Simulate, buy, sell, heal: a window asks first, with the price and what you have left.
+- PLAY stays on the line of the other buttons.
+
 ## 0.6.77 · 2026-12-27 · Season Goals
 - In a career, pick a goal before the first match: careful, fair or bold, for 400, 600 or 1,500 credits.
 - Twelve kinds: wins in a row, a named club to beat, men sent to the crane, a trophy and more.
