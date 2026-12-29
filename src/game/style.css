@@ -339,12 +339,10 @@ body[data-screen="season"] #season { display: grid; grid-template-rows: auto aut
 #season-acts { display: flex; flex-wrap: wrap; } #season-acts button { text-align: center; } #season-acts .busy { margin: 0; font: 400 var(--size-number)/44px var(--heavy); color: var(--neon-amber); }
 #season-body button b, #season-body button span { font: 400 var(--size-button)/1.15 var(--heavy); } #season-body button b { white-space: nowrap; } #season-body button small { grid-column: 1 / -1; font: 600 var(--size-text)/1.25 var(--plain); color: var(--text-soft); }
 #season-body button:disabled { opacity: .5; cursor: default; }
-#season .score { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; } #season .score div { display: grid; grid-template-columns: 1fr auto; column-gap: 8px; align-items: baseline; border-top: 4px solid var(--club); padding-top: 4px; } #season .score b { font: 400 var(--size-subtitle)/1.1 var(--heavy); } #season .score strong { font: 400 var(--size-number)/1 var(--heavy); } #season .own .score strong { font-size: clamp(40px, 9vh, 84px); } #season .score small { grid-column: 1 / -1; font-size: var(--size-text); color: var(--steel-16); }
+#season .score { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; } #season .score div { display: grid; grid-template-columns: 1fr auto; column-gap: 8px; align-items: baseline; border-top: 4px solid var(--club); padding-top: 4px; } #season .score b { font: 400 var(--size-subtitle)/1.1 var(--heavy); } #season .score strong { font: 400 var(--size-number)/1 var(--heavy); } #season .score small { grid-column: 1 / -1; font-size: var(--size-text); color: var(--steel-16); }
 #season-body section + section { margin-top: clamp(10px, 2.4vh, 24px); } #season-body p.hurt { color: var(--club); }
 @media --phone, --flat, --desk and (max-width: 1100px) { #season :is(th, td).more { display: none; } }
-@media --phone { #season .own .score :is(b, strong) { grid-column: 1 / -1; } }
-@media --flat { #season-body p { margin-top: 4px; } #season td { padding-block: 2px; } #season-acts [data-key] > span { display: none; } #season .own .score strong { font-size: var(--size-title); } }
-#season .said b { font: 400 var(--size-number)/1.1 var(--heavy); color: var(--neon-red); } #season .said[data-kept="true"] b { color: var(--neon-amber); } #season .said p { margin: 4px 0; }
+@media --flat { #season-body p { margin-top: 4px; } #season td { padding-block: 2px; } #season-acts [data-key] > span { display: none; } }
 @media --phone, --flat { #season blockquote { max-width: none; margin: 8px 0; padding: 8px 12px; } }
 
 

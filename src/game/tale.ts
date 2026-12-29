@@ -4,11 +4,9 @@ import { PRINTED } from '../core/underworld';
 import { LINE, TONES, afterFirst, rival, spoken, starOf, target, type Rival, type Shift, type Story, type Tone } from '../core/story';
 import { Stick, actionOf, type Action } from './menu';
 import { nearest } from './compass';
-import { face, pictured, starOf as posterOf } from './versus';
-import { heroOf } from './home';
-import { poster } from './poster';
+import { face, pictured } from './versus';
+import { painting, poster } from './poster';
 import { about } from '../core/women';
-import type { Short } from './colours';
 
 const $ = (id: string) => document.getElementById(id)!;
 const el = (tag: string, text = '', cls = '') => { const e = document.createElement(tag); if (text) e.textContent = text; if (cls) e.className = cls; return e; };
@@ -24,12 +22,6 @@ export function shiftTokens([hype, heat]: Shift): ShiftToken[] {
   return out;
 }
 
-/** Each big painting of the six clubs of a career: its width over its height, and the share of its width, from the left, that helmet and shoulders take. What is further right is a fist, low enough to pass under the television. */
-export const FRAMES: Partial<Record<Short, readonly [ratio: number, clear: number]>> = {
-  BOILERMEN: [1306 / 1164, 0.9], ANVIL: [1479 / 1164, 0.97], IRONPORT: [1224 / 1164, 0.97], VESPERA: [1619 / 1164, 0.95], VALKYRION: [1230 / 1164, 0.89], TARRAGONA: [1423 / 1164, 0.89],
-};
-/** The same for a portrait. */
-const PORTRAIT = [400 / 480, 1] as const;
 /** How far a line has to shrink to stay in the room: 0 as it is, 1 a size below, 2 a sentence. */
 export const lengthOf = (line: string): 0 | 1 | 2 => (line.length > 72 ? 2 : line.length > 36 ? 1 : 0);
 /** What the man on the television does about it. */
@@ -96,11 +88,7 @@ export class Tale {
 
   /** The man on the poster of my club, if he plays. The star has a painting of that size, anybody else his portrait; with neither, the wall is enough. */
   private speaker(): void {
-    const { s, season } = this, me = ours(season), p = poster(season, me, s.squads[0].members.map((q) => q.number)), hero = heroOf(me), cut = !!p && p.name === posterOf(me).name;
-    if (!p) { $('tale-man').replaceChildren(); return; }
-    const img = document.createElement('img'), [ratio, clear] = (cut && FRAMES[hero.short]) || PORTRAIT;
-    img.src = cut ? hero.src : face(p.name!, me, season); img.alt = p.name!; img.dataset.cut = String(cut); img.style.setProperty('--ratio', String(ratio)); img.style.setProperty('--clear', String(clear));
-    $('tale-man').replaceChildren(img);
+    const { s, season } = this, me = ours(season), p = poster(season, me, s.squads[0].members.map((q) => q.number)); $('tale-man').replaceChildren(...(p ? [painting(season, me, p)] : []));
   }
 
   private promise(t: Tone): string {

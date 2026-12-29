@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { LINE } from '../src/core/story';
 import { CLUBS } from '../src/core/season';
-import { FRAMES, chase, lengthOf, saying, shiftTokens, threatLevel } from '../src/game/tale';
+import { FRAMES } from '../src/game/poster';
+import { chase, lengthOf, saying, shiftTokens, threatLevel } from '../src/game/tale';
 
 describe('press desk helpers', () => {
   it('breaks hype and heat shifts into signed tokens', () => {

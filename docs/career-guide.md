@@ -54,12 +54,12 @@ The better your last season, the harder the three. Missing a goal costs no credi
 
 ## 3. A day, step by step
 
-![The page of the career: the poster of the match, Crowd Hype and Heat, the starting nine, what waits this morning, and the table](career/day.jpg)
+![The page of the career: the two clubs face to face, Crowd Hype and Heat, and the buttons](career/day.jpg)
 
-1. **Read the page.** The match, the table, the goal, and what is in the air: Crowd Hype and Heat. On a computer or a tablet, THIS MORNING lists what waits for you: press a line to go there.
-2. **MESSAGES and SCOUT.** What happened, and what is known of the other club. On a phone, the button is SCOUT DETAILS.
+1. **Read the page.** The two clubs face to face: rank, points, chemistry, the man to watch, who is out and what the other club did. Under them, Crowd Hype and Heat.
+2. **TABLE, SCOUT and MESSAGES.** The standings with your goal of the season, what is known of the other club, and what happened. Each opens over the two men: press it again, or BACK, to close it.
 3. **LOCKER.** Choose the nine, place points, fit implants. From there: GAME PLAN, MARKET, and later the TERMINAL.
-4. **Play it, or not.**
+4. **MATCH DAY.** One button, three ways:
 
 | Button | What you do |
 | :--- | :--- |
@@ -67,7 +67,9 @@ The better your last season, the harder the three. Missing a goal costs no credi
 | **WATCH** | You are on the bench: you make the changes, and send two orders, *Press high* or *Fall back* |
 | **SIMULATE** | The result, at once |
 
-5. **After the match.** The result, the mark of each man out of ten (YOUR MEN), then the receipts: what came in and what went out.
+5. **After the match.** The score, the man of the match, who was carried off, what the press made of your promise, and what the crowd thinks. YOUR MEN gives the mark of each man out of ten. GO ON leads to what stays for good, if anything does (a scar, the end of a career), then to the receipts.
+
+![The result of a match: the man of the match, the score, who was carried off, and what the press made of a promise](career/result.jpg)
 
 ## 4. Keep twelve men standing
 

@@ -1,6 +1,6 @@
 /* YOUR MEN, after a match: one line for each man, his mark at the far end. The tabs are the ones of the locker room, laid across the page.
    The two ids are there to win over the league table, whose cells every other table on these pages inherits. */
-#season:is([data-view="day"], [data-view="marks"]) .tabs { order: -2; margin: 0; }
+#season:is([data-view="marks"]) .tabs { order: -2; margin: 0; }
 #season[data-view="marks"] #season-body { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: clamp(6px, 1.2vh, 14px); }
 #season .evening { padding: 0 clamp(8px, 1.1vw, 24px) clamp(4px, 1vh, 14px); }
 #season #season-body .evening table { width: 100%; border-collapse: collapse; }
@@ -25,3 +25,4 @@
   #season[data-view="marks"] #season-acts:has(> :nth-child(2):last-child) > button { grid-column: auto; order: 0; min-width: 0; }
   #season .evening :is(th, td) small { display: block; margin-left: 0; } #season .evening th small { padding-left: 2em; } #season #season-body .evening :is(thead th:last-child, .given) { width: 2.6em; }
 }
+@media --phone { #season #season-body .evening tr { grid-template-columns: 41% minmax(0, 1fr) 3.4em; } }
