@@ -6,6 +6,12 @@ What a player can notice, the newest version first. The game reads this file: WH
 - Five lines at most per version, 110 characters at most per line, so that a version fits on a phone.
 - Versions up to 0.4.5 were numbered afterwards, on 2026-12-23: several publications of the same hours share one.
 
+## 0.6.100 · 2026-12-29 · Eye to Eye
+- Every portrait has one size: the same head at the same height, in every room of a career and on every card.
+- The five invited clubs and the Cyber Maniacs have a painted portrait for everybody.
+- Eleven men of the league have a new face of their own, Rourke, Calloway, Drozdov and Navarro among them.
+- A player's card shows the whole helmet and the shoulders.
+
 ## 0.6.99 · 2026-12-28 · Known Faces
 - Every man of the five rival clubs has a painted portrait: season, market, player cards and poster.
 - When the star of a rival is out, the poster shows another of their nine.
