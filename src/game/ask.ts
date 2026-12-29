@@ -8,7 +8,8 @@ export interface Question {
 }
 /** Or several ways on, none of them wrong: a card for each, the first one lit, and BACK under them. */
 export interface Offer { head: string; ways: Way[] }
-export interface Way { key: string; name: string; text: string; /** The inside of a 24 by 24 drawing. */ icon: string; then(): void }
+/** Its picture is `ways/<key>.webp`. */
+export interface Way { key: string; name: string; text: string; then(): void }
 /** The two lines of whatever is paid for. */
 export const paying = (has: number, price: number, left = has - price): [string, string][] => [['Cost', money(price)], ['Credits', `${money(has)} › ${money(left)}`]];
 
@@ -43,7 +44,7 @@ export class Ask {
   }
   private card(w: Way): HTMLElement {
     const b = document.createElement('button'), name = document.createElement('b'), text = document.createElement('span'); b.type = 'button'; b.dataset.key = w.key; name.textContent = w.name; text.textContent = w.text;
-    b.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${w.icon}</svg>`; b.append(name, text); b.onclick = () => { this.then = w.then; this.close(true); }; this.wire(b); return b;
+    const icon = new Image(); icon.src = `./ways/${w.key}.webp`; icon.alt = ''; b.append(icon, name, text); b.onclick = () => { this.then = w.then; this.close(true); }; this.wire(b); return b;
   }
   private mark(b: HTMLElement, sound = true): void { if (b.classList.contains('on')) return; this.all.forEach((o) => o.classList.toggle('on', o === b)); if (document.activeElement !== b) b.focus({ preventScroll: true }); if (sound) this.told.tick(); }
   private close(yes = false): void {

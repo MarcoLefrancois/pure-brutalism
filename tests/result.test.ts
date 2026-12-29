@@ -3,6 +3,8 @@ import { step } from '../src/game/ask';
 import { ways } from '../src/game/clash';
 import { climb } from '../src/game/result';
 
+const PICTURES = Object.keys(import.meta.glob('../public/ways/*.webp'));
+
 describe('the result of the day', () => {
   it('starts at nothing, never goes down, and ends on the real score', () => {
     const at = Array.from({ length: 10 }, (_, k) => climb([35, 14], k / 9)); expect(at[0]).toEqual([0, 0]); expect(at[9]).toEqual([35, 14]);
@@ -14,7 +16,7 @@ describe('the result of the day', () => {
 describe('MATCH DAY: play, watch or simulate', () => {
   it('offers the three, PLAY first, each with its own hand', () => {
     const done: string[] = [], l = ways({ play: () => done.push('play'), watch: () => done.push('watch'), simulate: () => done.push('simulate') });
-    expect(l.map((w) => w.name)).toEqual(['Play', 'Watch', 'Simulate']); for (const w of l) { expect(w.text).toBeTruthy(); w.then(); } expect(done).toEqual(['play', 'watch', 'simulate']);
+    expect(l.map((w) => w.name)).toEqual(['Play', 'Watch', 'Simulate']); for (const w of l) { expect(w.text).toBeTruthy(); expect(PICTURES).toContain(`../public/ways/${w.key}.webp`); w.then(); } expect(done).toEqual(['play', 'watch', 'simulate']);
   });
   it('never sends the cursor out of the pop-up', () => { for (const stacked of [true, false]) for (const a of ['up', 'down', 'left', 'right'] as const) for (let at = 0; at < 4; at++) { const n = step(a, at, 3, stacked); expect(n).toBeGreaterThanOrEqual(0); expect(n).toBeLessThanOrEqual(3); } });
 });
