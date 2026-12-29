@@ -6,9 +6,8 @@ import { leaving } from '../core/relief';
 import { endOf } from '../core/scars';
 import type { Member } from '../core/squads';
 import { docked, sold } from '../core/underworld';
-import { painting, poster } from './poster';
+import { painting, pose, poster } from './poster';
 import { wish } from './roster';
-import { face } from './versus';
 
 /* The end of a season (ending.css): who has the cup, in large; where the six finished; then our season, and the winter ahead. */
 const el = (tag: string, text = '', cls = '') => { const e = document.createElement(tag); e.textContent = text; e.className = cls; return e; };
@@ -49,7 +48,7 @@ export const SHOWN = 3;
 
 export function endingPage(s: Season): HTMLElement {
   const me = ours(s), rows = table(s), f = s.results[s.results.length - 1], cup = epilogue(s).champion, at = f.clubs[0] === cup ? 0 : 1, other = f.clubs[1 - at];
-  const root = el('section', '', 'ending'), club = (e: HTMLElement, c: Club) => { e.dataset.club = String(c); return e; }, pic = (e: HTMLElement, c: Club, name: string) => { e.style.backgroundImage = `url("${face(name, c, s)}")`; return e; };
+  const root = el('section', '', 'ending'), club = (e: HTMLElement, c: Club) => { e.dataset.club = String(c); return e; }, pic = (e: HTMLElement, c: Club, name: string) => pose(e, name, c, s);
   const stage = club(el('article', '', 'nd-stage'), cup), star = poster(s, cup, crew(s, cup).map((p) => p.number)), words = el('div', '', 'nd-words'), score = el('div', String(f.score[at]), 'nd-score');
   stage.dataset.ours = String(cup === me); score.append(el('span', '–'), String(f.score[1 - at])); score.setAttribute('aria-label', `${f.score[at]} to ${f.score[1 - at]}`);
   words.append(el('em', `Champions ${yearOf(s)}`), el('h3', CLUBS[cup].short), score, el('p', f.score[0] === f.score[1] ? `The final, against ${said(other)}. Nobody scored in overtime: first in the table takes it.` : `The final, against ${said(other)}.`));

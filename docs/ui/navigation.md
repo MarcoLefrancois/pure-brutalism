@@ -22,7 +22,7 @@ One rule for the whole game, decided on 2026-12-27. `tools/ui/rule.cjs` replays 
 ## Where there is no BACK
 
 - Pause: RESUME. Bench: PLAY ON, and B goes back to the pause it was opened from.
-- Pages with only GO ON: result of the day, receipts, transfer wire, The Raid, gala, winter.
+- Pages with only GO ON: result of the day, receipts, transfer wire, The Raid, The Chrome Sphere, winter. BACK does the same as GO ON there.
 - A decision that must be taken: a story, The Subpoena, The Scandal, who takes a place, who takes an implant. B leaves for the title and the question waits there.
 - Result of a match: B waits 1.2 seconds, because it is also the sprint.
 

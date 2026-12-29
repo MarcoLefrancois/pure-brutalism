@@ -6,15 +6,16 @@ import { LINE } from '../core/story';
 const el = (tag: string, text = '', cls = '') => { const e = document.createElement(tag); e.textContent = text; e.className = cls; return e; };
 
 export interface Hero { head: string; name: string; mark?: string; text: string; picture: HTMLElement; club: Club }
-export interface Carried { name: string; by: string; after: string; grave: boolean; club: Club; face: HTMLElement }
+/** `other`: a final I was not in. `miss`: how many matches he is out. `bad`: the part of him that will not heal. */
+export interface Carried { name: string; by: string; side: 'us' | 'them' | 'other'; club: Club; picture?: string; miss: number; bad?: string; over?: boolean }
 export interface Wire { mast: string; line: string; stamp: string; kept?: boolean; promise?: string; chips: [text: string, good: boolean][]; /** They printed what they had. */ leak?: string }
 export interface Night {
   word: string; /** The club whose colour lights the room. Nobody, after a draw. */ light?: Club; /** My night was a good one: the rays turn. */ glad: boolean; day: string; line: string;
   score: { club: Club; goals: number; who: string }[]; hero: Hero; hurt: Carried[]; press?: Wire; crowd?: { was: number; now: number; text?: string }; others: { clubs: [Club, Club]; score: [number, number] }[];
 }
 
-/** One or two men carried off have a hook of their own. Up to four are a list, and the others are named together under it. */
-export const HOOKS = 2, LISTED = 4;
+/** Up to four men carried off have their picture, the others are named under them. */
+export const LISTED = 4;
 /** What the board shows on its way up, both sides in step. */
 export const climb = (to: readonly number[], part: number): number[] => to.map((n) => (part >= 1 ? n : Math.floor(Math.max(0, n) * Math.max(0, part))));
 export const STEPS = 9, CLIMB = 1300;
@@ -25,10 +26,19 @@ function wire(w: Wire): HTMLElement {
   if (w.chips.length) { const p = el('p', '', 'chips'); for (const [text, good] of w.chips) p.append(el('b', text, good ? 'good' : 'bad')); box.append(p); }
   if (w.leak) box.append(el('p', w.leak, 'leak')); box.append(el('strong', w.stamp, 'stamp')); return box;
 }
+/** What a man carried off will miss, in the words of a card and of a reader. */
+const out = (h: Carried): [figure: string, words: string] => (h.over ? ['', 'Career over'] : [String(h.miss), h.miss === 1 ? 'match' : 'matches']);
+/** One sentence for whoever listens to the page instead of looking at it. */
+export const spoken = (h: Carried): string => `${h.name}, ${h.side === 'us' ? 'ours' : h.side === 'them' ? 'theirs' : CLUBS[h.club].short}. ${h.over ? 'Career over.' : `Misses ${out(h).join(' ')}${h.side === 'us' && h.miss === 1 ? ', or plays hurt' : ''}.`}${h.bad ? ` A bad ${h.bad} for good.` : ''} Carried off by ${h.side === 'them' ? 'our ' : ''}${h.by}.`;
 function crane(l: Carried[]): HTMLElement {
-  const box = el('section', '', 'carried tile'), seen = l.slice(0, LISTED), rest = l.slice(LISTED); box.dataset.many = seen.length > HOOKS ? 'list' : String(seen.length);
-  for (const h of seen) { const d = tint(el('div', '', h.grave ? 'grave' : ''), h.club), lift = el('div', '', 'lift'), rig = el('div', '', 'rig'), says = el('p'); rig.append(h.face); lift.append(rig); says.append(el('b', h.name), el('span', h.after), el('small', `By ${h.by}`)); d.append(lift, says); box.append(d); }
-  if (rest.length) box.append(el('p', `Carried off too: ${rest.map((h) => h.name).join(', ')}.`, 'rest')); return box;
+  const box = el('section', '', 'carried tile'), seen = l.slice(0, LISTED), rest = l.slice(LISTED), head = el('header'), sum = el('span'), row = el('ul', '', 'row'), count = (side: Carried['side']) => l.filter((h) => h.side === side).length;
+  box.dataset.n = String(seen.length); if (count('us')) sum.append(el('i', `${count('us')} ours`, 'us')); if (count('them')) sum.append(el('i', `${count('them')} theirs`, 'them')); if (count('other')) sum.append(el('i', String(count('other')))); head.append(el('i', '', 'hook'), el('b', 'Carried off'), sum);
+  for (const h of seen) {
+    const d = tint(el('li', '', h.side), h.club), pic = el('i', '', 'pic'), says = el('p'), miss = el('strong'), [n, words] = out(h); if (h.picture) pic.style.backgroundImage = `url("${h.picture}")`; else pic.classList.add('bare'); if (n) miss.append(el('em', n), ' '); miss.append(words); if (n && seen.length < 3) miss.append(' out'); says.append(el('b', h.name), miss);
+    if (h.bad) { const q = el('small', `Bad ${h.bad}`, 'bad'); q.append(el('span', ' for good')); says.append(q); } if (h.side === 'us' && h.miss === 1 && !h.over && !h.bad) says.append(el('small', 'or plays hurt')); if (seen.length < 3 || says.childElementCount === 2) says.append(el('small', `By ${h.side === 'them' ? 'our ' : ''}${h.by}`));
+    says.setAttribute('aria-hidden', 'true'); d.setAttribute('aria-label', spoken(h)); d.append(pic, el('i', '', 'logo'), says); row.append(d);
+  }
+  box.append(head, row); if (rest.length) box.append(el('p', `Also: ${rest.map((h) => h.name).join(', ')}`, 'rest')); return box;
 }
 /** `still`: it has been seen already, on the way back from YOUR MEN. */
 export function result(n: Night, still = false): HTMLElement {

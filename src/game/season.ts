@@ -6,8 +6,8 @@ import { boyOf, choose, hint, leaving, waiting, type Relief } from '../core/reli
 import { LEGACY, give, heirs, perks, twin, unclaimed, type Gear } from '../core/gear';
 import { awaited, endOf, returns, scarsOf } from '../core/scars';
 import { answer, asking, lived, type Tale } from '../core/tales';
-import { TROPHIES, VOTE, awards, crowned, legends, medalsOf, rate, runners, type Legend, type Runner, type Vote } from '../core/awards';
-import { ageOf, deeds, greenAge, stageOf, type Stage } from '../core/years';
+import { TROPHIES, crowned, medalsOf, runners } from '../core/awards';
+import { ageOf, deeds, greenAge, stageOf } from '../core/years';
 import { drill, full, harvest, nightOf, place, ready, standing, stop } from '../core/growth';
 import { sold, banned, called, docked, fine, heel, reply, type Case, PRINTED, hunter, hush, numb, silences, stage } from '../core/underworld';
 import { LINE, TONES } from '../core/story';
@@ -16,18 +16,20 @@ import { PLAYABLE } from '../core/invited';
 import { defaultTactics } from '../core/tactics';
 import type { Shown } from './card';
 import { SAD, asked, begin, goalOf, sad, take, type Risk } from '../core/goals';
-import { helped, judged, prizeOf, sofar, sonOf, wish, standIn, portrait, toll, type SmallBadge, later, worn, type Later } from './roster';
+import { prizeOf, sofar, sonOf, wish, standIn, portrait, toll, type SmallBadge, later, worn, type Later } from './roster';
 import { painting, poster } from './poster';
-import { pictured } from './versus';
+import { face, pictured } from './versus';
 import { PLOT, charge, ending, memory, page } from './stories';
 import { HOUSES, type Club as House } from './houses';
 import { evening, ranked, tell } from './evening';
 import { result, type Hero } from './result';
 import { scoutPage, spent } from './scout';
 import { endingPage, summed } from './ending';
+import { crowning, galaPage } from './gala';
+import { winterPage, wintered } from './winter';
 import { road, standing as state } from './calendar';
 import { filePage, honoursPage, atStake, losing, pickPage, slide } from './records';
-import { ABOUT, NO, cheapest, departed, goods, leavers, lots, moves, sellable, spared, wares } from './choices';
+import { ABOUT, NO, cheapest, goods, leavers, lots, sellable, spared, wares } from './choices';
 import { lockerRoom } from './locker-room';
 import { fitNine, shortPlanLabel, tacticsRoom } from './tactics-room';
 import { GO, messagesOf, messagesPage, type To } from './messages';
@@ -319,40 +321,11 @@ export class Table {
   }
   /** My twelve, a year older: who has learned, who has lost his legs. */
   private winters(): void {
-    const s = this.s, was = this.past!, got = harvest(s), before = new Map(crew(was, this.me).map((p) => [p.name, p])), GROUP: Record<Stage, string> = { learning: 'STILL LEARNING', prime: 'AT THEIR BEST', slowing: 'SLOWING DOWN' }, away = departed(was, s), gone = (s.relief ?? []).filter((r) => r.year === s.year && r.club !== this.me && !away.some((q) => q.man.name === r.out)).map((r) => `${r.out} (${CLUBS[r.club].short})`);
-    this.title(`WINTER ${yearOf(was)}`, `Everybody is a year older.${gone.length ? ` Gone from the other clubs: ${gone.join(', ')}.` : ''}`, 'OFF-SEASON REPORT');
-    const all = crew(s, this.me).map((p) => ({ p, age: ageOf(s, p.name)!, moved: moves(p, before.get(p.name) ?? p) }));
-    const up = all.filter((q) => q.moved.some(([, a, b]) => b > a)).length, down = all.filter((q) => q.moved.some(([, a, b]) => b < a)).length;
-    const pills: HTMLElement[] = [];
-    if (up) { const p = el('span', 'IMPROVED ', 'pill'); p.append(el('b', String(up))); pills.push(p); }
-    if (down) { const p = el('span', 'SLOWED ', 'pill alarm'); p.append(el('b', String(down))); pills.push(p); }
-    if (pills.length) this.end(...pills);
-    const aid = this.plate('HELP FROM THE LEAGUE', 'aid'); aid.append(el('p', helped(was, this.me), 'news')); $('season-body').append(aid);
-    const said = judged(was, this.me); if (said.length) { const box = this.plate('SEASON GOALS', 'aid'); box.append(...said.map((t) => el('p', t, 'news'))); $('season-body').append(box); }
-    for (const g of ['learning', 'prime', 'slowing'] as Stage[]) {
-      const l = all.filter((q) => stageOf(q.age - 1) === g).sort((a, b) => a.age - b.age); if (!l.length) continue; const box = this.plate(GROUP[g], `winter ${g}`); $('season-body').append(box);
-      for (const { p, age, moved } of l) { const r = el('div'), what = el('span', moved.length || g !== 'learning' ? '' : s.relief?.some((r) => r.club === this.me && r.year === s.year && boyOf(r.club, r.number)?.name === p.name) ? about(p.name, 'His first season.') : about(p.name, 'He learns while he plays.')), left = ready(s, p, got); if (!moved.length && g === 'prime') what.textContent = 'Nothing changes.'; if (!moved.length && g === 'slowing') what.textContent = 'Nothing lost this time.'; if (g === 'slowing' && crowned(s)?.name === p.name) what.append(el('em', about(p.name, 'The Chrome Sphere keeps him young.'))); for (const [k, a, b] of moved) { const q = el('i', `${k} ${a} `, b > a ? 'more' : 'less'); q.append(el('b', `→ ${b}`)); what.append(q); } if (left) what.append(el('em', `${many(left, 'point', 'points')} to place.`)); r.append(portrait(p, this.me, this.s), el('b', p.name), el('small', `${p.role}, ${age}`), what); box.append(r); }
-    }
-    if (away.length) { const box = this.plate('SOLD BY YOU', 'winter away'); $('season-body').append(box);
-      for (const { man, club, age, moved, done } of away) { const r = tint(el('div'), club), what = el('span', done ? `Hangs up ${about(man.name, 'his')} helmet. ${this.career(man.name).replace(/^.*Career: (.*)$/, '$1.')}`.trim() : moved.length ? '' : 'Nothing changes.'); if (!done && crowned(s)?.name === man.name) what.append(el('em', about(man.name, 'The Chrome Sphere keeps him young.'))); for (const [k, a, b] of moved) { const q = el('i', `${k} ${a} `, b > a ? 'more' : 'less'); q.append(el('b', `→ ${b}`)); what.append(q); } r.append(portrait(man, club, this.s), el('b', man.name), el('small', `${CLUBS[club].short}, ${age}`), what); box.append(r); } }
+    const s = this.s; this.title(wintered(s), 'Rested, healed, a year older.'); $('season-body').append(winterPage(this.past!, s));
     $('season-acts').append(this.button(`START ${yearOf(s)}`, () => { this.past = undefined; this.view = 'table'; this.draw(); }, 'btn-primary go'));
   }
-  /** The evening after the final: the best man of all, the two behind him, and the three other trophies. */
-  private gala(): void {
-    const s = this.s, year = yearOf(s), l = runners(s), won = awards(s), top = l.slice(0, 3), hall = legends(s), body = $('season-body'), who = (q: { name: string; club: Club }) => everybody(s, q.club).find((p) => p.name === q.name)!, first = top[0];
-    this.title('THE CHROME SPHERE', `${first.name}, ${CLUBS[first.club].short}, is the best ${isWoman(first.name) ? 'woman' : 'man'} of ${year}.`, `${year} AWARDS`);
-    this.end(tint(el('span', `${CLUBS[first.club].short} · ${Math.round(first.total)} PTS`, 'pill away'), first.club));
-    const PARTS: Record<keyof Vote, string> = { stats: 'Goals and blows', team: about(first.name, 'His club'), big: 'Big moments', steady: 'Always there' }, did = (q: Runner) => [`${q.role}, ${q.age}`, q.goals ? many(q.goals, 'goal', 'goals') : '', q.blows ? `${q.blows} sent to the crane` : '', q.role === 'Goalkeeper' ? `${rate(s, q).toFixed(1)} let in each match` : ''].filter(Boolean).join(' · ');
-    const plinth = tint(this.plate(String(year), 'sphere'), first.club), ball = el('div', '', 'chrome'), says = el('div', '', 'says'), votes = el('div', '', 'votes'); ball.append(el('b', first.name.toUpperCase()), el('small', String(year)));
-    for (const k of Object.keys(PARTS) as (keyof Vote)[]) { const i = el('i', '', 'gauge-bar'); i.style.setProperty('--now', `${(first.vote[k] / VOTE[k]) * 100}%`); votes.append(el('span', PARTS[k]), i, el('strong', String(Math.round(first.vote[k])))); }
-    says.append(el('b', first.name.toUpperCase()), el('small', did(first)), votes); plinth.append(portrait(numbered(s, first.club, who(first)), first.club, this.s), ball, says);
-    const next = this.plate(about(first.name, 'BEHIND HIM'), 'medals'); next.append(...top.slice(1).map((q) => this.honoured(`${Math.round(q.total)} against ${Math.round(first.total)}`, q, `${CLUBS[q.club].short}. ${did(q)}`)));
-    const rest = this.plate('THE OTHER TROPHIES', 'medals'); rest.append(...won.filter((m) => m.trophy).map((m) => { const q = l.find((v) => v.name === m.name && v.club === m.club)!; return this.honoured(TROPHIES[m.trophy], m, `${CLUBS[m.club].short}. ${m.trophy === 1 ? `${many(q.blows, 'man', 'men')} sent to the crane` : m.trophy === 2 ? `${rate(s, q).toFixed(1)} goals let in each match` : `The best under 24. ${did(q)}`}`); }));
-    const side = el('section', '', 'side'); side.append(next, rest); if (hall.length) { const h = this.plate('INTO THE HALL OF FAME', 'medals'); h.append(...hall.map((g) => this.honoured(g.role, g, this.life(g)))); side.append(h); } body.append(plinth, side);
-    $('season-acts').append(this.button('GO ON', () => { this.view = 'table'; this.draw(); }, 'btn-primary go'));
-  }
-  /** A whole career in a line. */
-  private life(g: Legend): string { return `${CLUBS[g.club].short}. ${many(g.matches, 'match', 'matches')}, ${many(g.goals, 'goal', 'goals')}, ${g.blows} sent to the crane.${g.medals.length ? ` ${g.medals.map((m) => `${TROPHIES[m.trophy].replace('The ', '')} ${m.year}`).join(', ')}.` : ''}${g.stood ? ' Stayed for one last cup, and won it.' : ''}`; }
+  /** The evening after the final: the best of all, the two behind, and the three other trophies. */
+  private gala(): void { this.title('THE CHROME SPHERE', crowning(this.s)); $('season-body').append(galaPage(this.s)); $('season-acts').append(this.button('GO ON', () => { this.view = 'table'; this.draw(); }, 'btn-primary go')); }
   /** Everything a man has done since the career began, this season included. */
   private career(name = ''): string { const now = (this.did ??= deeds(this.s))[name] ?? [0, 0, 0], [m, g, b] = (this.s.past?.[name] ?? [0, 0, 0]).map((v, i) => v + now[i]); const p = crew(this.s, this.me).find((q) => q.name === name), last = p && !waiting(this.s) && leaving(this.s, p) ? about(name, endOf(this.s, name) ? 'His career is over. ' : sold(this.s, name) ? 'Sold, he leaves this winter. ' : 'His last season. ') : ''; const won = medalsOf(this.s, name).map((q) => `${TROPHIES[q.trophy].replace('The ', '')} ${FOUNDED + q.year}`).join(', '); return m || last ? `${last}${won ? `${won}. ` : ''}Career: ${many(m, 'match', 'matches')}, ${many(g, 'goal', 'goals')}, ${b} sent to the crane` : ''; }
   private did?: ReturnType<typeof deeds>;
@@ -370,8 +343,6 @@ export class Table {
     const s = this.s; this.title(`SEASON ${yearOf(s)}`, summed(s)); $('season-body').append(endingPage(s)); const out = this.button('TITLE', this.on.leave, 'btn-secondary back'); out.setAttribute('aria-label', 'Back to the title');
     $('season-acts').append(out, this.dates(), ...(runners(s).length ? [this.opens('gala', 'TROPHIES', () => { this.view = 'gala'; this.draw(); })] : []), this.annals(), this.opens('choose', 'NEW CLUB', () => this.choose('table')), this.button('NEXT SEASON', this.on.again, 'btn-primary go'));
   }
-  /** A man and what he is honoured for: his face, his name, the reason. */
-  private honoured(head: string, q: { name: string; club: Club }, what: string): HTMLElement { const s = this.s, r = tint(el('div'), q.club), t = el('span'); t.append(el('em', head), el('b', q.name), el('small', what)); r.append(portrait(numbered(s, q.club, everybody(s, q.club).find((p) => p.name === q.name)!), q.club, s), t); return r; }
   /** The way onto the floor, from the page of the day and from SCOUT. */
   private matchDay(): HTMLElement { const b = this.button(isFinal(this.s) ? 'THE FINAL' : 'MATCH DAY', () => this.on.ask({ head: 'How do you take this match?', ways: ways({ play: this.on.play, watch: () => { this.watched = true; this.on.watch(); }, simulate: this.on.simulate }) }), 'btn-primary go'); b.dataset.key = 'match'; return b; }
   private get morning(): string { return `${this.s.year ?? 0}/${this.s.day}`; }
@@ -535,8 +506,8 @@ export class Table {
     return undefined;
   }
   /** What an injury comes to, scar and all. */
-  private after(day: number, name: string, grave: boolean): string {
-    const q = this.s.scars?.find((v) => v.name === name && v.day === day && v.year === (this.s.year ?? 0)); return q?.ended ? about(name, 'His career is over.') : `${grave ? 'Misses two matches' : 'Misses one match, or plays hurt'}${q ? `, and keeps a bad ${q.place}` : ''}.`;
+  private after(day: number, name: string, grave: boolean): { miss: number; bad?: string; over?: boolean } {
+    const q = this.s.scars?.find((v) => v.name === name && v.day === day && v.year === (this.s.year ?? 0)); return { miss: grave ? 2 : 1, ...(q?.ended ? { over: true } : q && { bad: q.place }) };
   }
   /** The match of the day that is told: mine, or the final I was not in. */
   private get last(): Result { const l = this.s.results.filter((r) => r.day === this.s.day - 1); return l.find((r) => r.clubs.includes(this.me)) ?? l[0]; }
@@ -554,7 +525,7 @@ export class Table {
     body.append(result({
       word, light: a === b && cup === undefined ? undefined : own.clubs[side], glad: word === 'WON' || word === 'CHAMPIONS', day: d === DAYS ? `The final, ${yearOf(s)}` : `Day ${d + 1} of ${DAYS}${mineToo ? ` · ${own.played ? 'Full time' : 'Simulated'}` : ''}`, line,
       score: ([0, 1] as const).map((k) => ({ club: own.clubs[k], goals: own.score[k], who: scorers(s, own, k) || 'No goal' })), hero: this.hero(own, side, mineToo && side !== at),
-      hurt: [...own.hurt].sort((x, y) => Number(own.clubs[y.team] === this.me) - Number(own.clubs[x.team] === this.me) || Number(y.grave) - Number(x.grave)).map((h) => { const c = own.clubs[h.team], p = everybody(s, c).find((q) => q.name === h.man.name); return { name: h.man.name, by: h.by.name, after: this.after(own.day, h.man.name, h.grave), grave: h.grave, club: c, face: p ? portrait(numbered(s, c, p), c, s) : el('span', '', 'face bare') }; }),
+      hurt: [...own.hurt].sort((x, y) => Number(own.clubs[y.team] === this.me) - Number(own.clubs[x.team] === this.me) || Number(y.grave) - Number(x.grave)).map((h) => { const c = own.clubs[h.team], p = everybody(s, c).find((q) => q.name === h.man.name); return { name: h.man.name, by: h.by.name, side: !mineToo ? 'other' : c === this.me ? 'us' : 'them', club: c, ...(p && pictured(p, c) && { picture: face(h.man.name, c, s) }), ...this.after(own.day, h.man.name, h.grave) }; }),
       press: said && { mast: `ARENA WIRE · ${yearOf(s)}`, line: said.line, stamp: mute ? 'NO COMMENT' : said.kept ? 'PROMISE KEPT' : 'PROMISE BROKEN', kept: mute ? undefined : said.kept, promise: mute ? undefined : said.promise, chips, leak: said.burned ? `LEAK PRINTED · CROWD HYPE −${PRINTED}. ${mute ? 'You said nothing once too often' : 'You lied about the rest, and they found out'}.` : undefined },
       crowd: own.clubs[0] === this.me && !over(s) ? { was: hypeOf(s, this.me, d), now: hypeNow, text: risen.length ? `The crowd rose for ${risen.map((q) => q.name).join(' and ')}, back with a scar: +${HYPE.back * risen.length}.` : undefined } : undefined,
       others: s.results.filter((r) => r.day === d && r !== own).map((r) => ({ clubs: r.clubs, score: r.score })),

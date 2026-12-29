@@ -69,7 +69,7 @@ The better your last season, the harder the three. Missing a goal costs no credi
 | **WATCH** | You are on the bench: you make the changes, and send two orders, *Press high* or *Fall back* |
 | **SIMULATE** | The result, at once |
 
-5. **After the match.** The score, the man of the match, who was carried off, what the press made of your promise, and what the crowd thinks. YOUR MEN gives the mark of each man out of ten. GO ON leads to what stays for good, if anything does (a scar, the end of a career), then to the receipts.
+5. **After the match.** The score, the man of the match, who was carried off (red for yours, green for theirs, with the matches each one misses), what the press made of your promise, and what the crowd thinks. YOUR MEN gives the mark of each man out of ten. GO ON leads to what stays for good, if anything does (a scar, the end of a career), then to the receipts.
 
 CALENDAR shows your five rivals side by side, with your two matches against each of them, and how far you are from the final.
 
@@ -266,7 +266,9 @@ Stay under 40 and nobody asks anything.
 
 The champions stand in large, in gold when the cup is yours. Beside them: whether your goal was reached, the men the season is remembered by, and the winter: who leaves, the credits you start again with (the goal and the help of the league are in them) and what your men will ask for.
 
-**Four trophies**: The Chrome Sphere (best man), The Golden Stretcher (most men sent to the crane), The Vault Award (best keeper) and The Spark Plug (best young man). The holder of the Sphere ages less that winter, and is hunted all the next season.
+![The Chrome Sphere: the best man of the season, his votes out of a hundred, the two behind him and the three other trophies](career/trophies.jpg)
+
+**Four trophies**: The Chrome Sphere (best man), The Golden Stretcher (most men sent to the crane), The Vault Award (best keeper) and The Spark Plug (best young man). The holder of the Sphere ages less that winter, and is hunted all the next season. The vote is out of a hundred: goals and blows 40, the club 25, big moments 20, always there 15.
 
 **Then the winter:**
 
@@ -276,6 +278,10 @@ The champions stand in large, in gold when the cup is yours. Beside them: whethe
 4. **An implant left behind** goes to a team-mate of the same trade. It keeps the names of those who wore it, and gives 3 points more for each of the last three.
 5. Your goal is paid, and the last two clubs of the table get 1,200 credits: a bad season is never the end.
 6. A new goal, and NEXT SEASON.
+
+![The winter: the twelve men from the youngest to the oldest, what the year did to each, the money, and who left the others](career/winter.jpg)
+
+The page of the winter shows your twelve from the youngest to the oldest: green is learning, amber is at his best, red is slowing down. In the corner of a card, the points you can place.
 
 HONOURS keeps every season you finished, and the Hall of Fame. An empty niche says what opens it.
 

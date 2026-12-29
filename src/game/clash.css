@@ -27,6 +27,18 @@
 #season .gauges { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; gap: clamp(12px, 2.4vw, 40px); } #season .gauges > div { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px; } #season .gauges .gauge-bar { height: clamp(7px, 1.5vh, 13px); transform: skewX(-14deg); --fill: var(--club, var(--neon-amber)); } #season .gauges .on .gauge-bar { box-shadow: 0 0 0 1px var(--steel-border), 0 0 9px var(--fill); }
 #season .gauges :is(b, strong) { font: 400 var(--size-button)/1.1 var(--heavy); color: var(--text-main); white-space: nowrap; }
 
+/* A rival cut out of his ground is always whole: `--base` is where he stands, `--over` how far his helmet passes in front of the lintel, like the man on a poster. Mine stays under my own title. The light behind them stops at the lintel, and the purse stays in front of everybody. */
+#season .clash > .foe:has(> img[data-cut="true"]) { --base: calc(var(--foot) - 20px); --high: calc(100cqh - var(--base) - 6px + var(--over, 0px)); } #season[data-view="clash"] #season-line .end { z-index: 2; }
+@media --desk, --flat {
+  #season-body:not(:has(> .unkept)) > .clash { --over: clamp(18px, 5.4vh, 64px); }
+  /* In a tall window he grows until his helmet gets there, and his far fist leaves the screen. */
+  #season .clash > .foe:has(> img[data-cut="true"]) { --side: 61cqw; }
+  /* Not while a board or a warning lies over the page: his size does not change, only the part above the frame is hidden. */
+  #season[data-view="clash"] #season-body:not(:has(> :is(.board, .unkept))) { overflow: visible; } #season-body:not(:has(> :is(.board, .unkept))) > .clash { overflow: visible; clip-path: inset(calc(var(--over) * -1 - 24px) 0 0); } #season-body:not(:has(> :is(.board, .unkept))) > .clash .seam { top: -1%; }
+  #season .clash > .man::before { clip-path: inset(calc(100% - 140cqh + var(--base, calc(var(--foot) - 20px))) 0 0); }
+}
+@media --desk and (max-width: 1100px), --tablet { #season .clash > .foe:has(> img[data-cut="true"]) { --base: calc(var(--foot) + 8px); } }
+
 /* What TABLE, SCOUT and MESSAGES lay over the two men. */
 #season .board { position: relative; display: grid; align-content: safe center; justify-items: center; padding: clamp(8px, 2vh, 28px) var(--r) clamp(8px, 2vh, 28px) var(--l); overflow: auto; scrollbar-width: none; background: rgb(6 8 11 / .74); animation: board .16s ease-out; } @keyframes board { from { opacity: 0; } }
 #season .board > .panel-steel { width: min(100%, 980px); } #season .board .news { line-height: 1.4; } #season .board .league table { height: auto; } #season .board .league > .aim { margin: 4px 16px 12px; }
@@ -44,7 +56,7 @@
 /* Taller than wide: one above the other, across the seam. Theirs is named at his feet, on his side. */
 @media --tablet and (min-height: 901px), --phone {
   #season .clash { --half: calc((100cqh - var(--foot)) / 2); } #season .clash > .man { --side: 80cqw; --high: calc(var(--half) + 6px); }
-  #season .clash > .mine { --side: 66cqw; left: 0; } #season .clash > .foe { right: 0; left: auto; bottom: auto; top: 6px; } #season .clash > .foe { --high: calc(var(--half) - 6px); }
+  #season .clash > .mine { --side: 66cqw; left: 0; } #season .clash > .foe { right: 0; left: auto; bottom: auto; top: 6px; } #season .clash > .foe:is(*, :has(> img[data-cut="true"])) { --high: calc(var(--half) - 6px); }
   #season .clash .seam { left: -10%; top: calc(var(--half) + 2px); bottom: auto; width: 120%; height: 5px; translate: none; rotate: -8deg; background: linear-gradient(90deg, transparent, #fff 30% 70%, transparent); }
   #season .clash .versus { left: auto; right: 5cqw; bottom: calc(var(--foot) + var(--half) * .16); translate: none; }
   #season .names { grid-template-columns: minmax(0, 1fr); } #season .names .foe { position: absolute; left: var(--l); right: var(--r); bottom: calc((100cqh + var(--foot)) / 2 - 40px); }
