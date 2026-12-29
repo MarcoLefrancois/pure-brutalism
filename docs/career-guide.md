@@ -262,7 +262,9 @@ Stay under 40 and nobody asks anything.
 
 ## 12. The end of a season
 
-![The end of a season: the champions, the table, the best men, and what comes next](career/final.jpg)
+![The end of a season: the champions in large, the six places, your goal, the men it is remembered by, and the winter ahead](career/final.jpg)
+
+The champions stand in large, in gold when the cup is yours. Beside them: whether your goal was reached, the men the season is remembered by, and the winter: who leaves, the credits you start again with (the goal and the help of the league are in them) and what your men will ask for.
 
 **Four trophies**: The Chrome Sphere (best man), The Golden Stretcher (most men sent to the crane), The Vault Award (best keeper) and The Spark Plug (best young man). The holder of the Sphere ages less that winter, and is hunted all the next season.
 
