@@ -43,7 +43,7 @@ Most points wins:
 
 ## Career
 
-![The page of the career: the league table, the next match against the Anvil, Crowd Hype, Heat and the starting nine](docs/career/day.jpg)
+![The page of the career: the poster of the next match, Crowd Hype, Heat, the starting nine, what waits this morning, and the league table](docs/career/day.jpg)
 
 Ten matches, a final, a winter, and again. Your men get tired, hurt, better and old. The other clubs remember what you did to them, and what you told the press.
 

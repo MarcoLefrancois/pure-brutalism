@@ -10,7 +10,7 @@ One club, year after year. This guide says what every page of CAREER does, what 
 2. **Use all twelve men.** Nobody gets back a full tank between two matches, but a man who sits out gets more.
 3. **Change two or three men at a time.** Nine men who have played together make a better team than nine rested strangers.
 4. **Fit an implant early.** You start with exactly enough for one, and it works all season.
-5. **Read SCOUT DETAILS and GAME PLAN before you play.** If the other club presses, play Tempo.
+5. **Read SCOUT and GAME PLAN before you play.** If the other club presses, play Tempo.
 6. **Place your points as they come.** A point waiting in LOCKER does nothing.
 7. **Pick up the coins on the floor.** Two of them cover the wages of a first-season match.
 8. **Keep some credits for the clinic.** One treatment gives a key man back a match early.
@@ -54,10 +54,10 @@ The better your last season, the harder the three. Missing a goal costs no credi
 
 ## 3. A day, step by step
 
-![The page of the career: the table, the next match, Crowd Hype and Heat, the starting nine and the injury report](career/day.jpg)
+![The page of the career: the poster of the match, Crowd Hype and Heat, the starting nine, what waits this morning, and the table](career/day.jpg)
 
-1. **Read the page.** The table, the goal, who is hurt, and what is in the air: Crowd Hype and Heat.
-2. **MESSAGES and SCOUT DETAILS.** What happened, and what is known of the other club.
+1. **Read the page.** The match, the table, the goal, and what is in the air: Crowd Hype and Heat. On a computer or a tablet, THIS MORNING lists what waits for you: press a line to go there.
+2. **MESSAGES and SCOUT.** What happened, and what is known of the other club. On a phone, the button is SCOUT DETAILS.
 3. **LOCKER.** Choose the nine, place points, fit implants. From there: GAME PLAN, MARKET, and later the TERMINAL.
 4. **Play it, or not.**
 
@@ -114,7 +114,7 @@ The corner mark shows how your club plays by itself. At the top right is the pla
 | **Unleash Pack** | You step up, two men on the carrier | Some breath |
 | **Direct Play** | You step up and throw long | No breath |
 
-**Beat a rival who presses.** Two defeats in a row put a club under pressure. From then on it plays Pack Press on most nights, until it loses two more in a row. GAME PLAN and SCOUT DETAILS show it: that is the night for Tempo. Vespera press by nature and hardly tire of it, so Tempo does much less to them.
+**Beat a rival who presses.** Two defeats in a row put a club under pressure. From then on it plays Pack Press on most nights, until it loses two more in a row. GAME PLAN and SCOUT show it: that is the night for Tempo. Vespera press by nature and hardly tire of it, so Tempo does much less to them.
 
 ### The session of the week
 
