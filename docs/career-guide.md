@@ -273,10 +273,10 @@ Stay under 40 and nobody asks anything.
 5. Your goal is paid, and the last two clubs of the table get 1,200 credits: a bad season is never the end.
 6. A new goal, and NEXT SEASON.
 
-HONOURS keeps every season you finished, and the Hall of Fame.
+HONOURS keeps every season you finished, and the Hall of Fame. An empty niche says what opens it.
 
 **To last more than two seasons:** always have a young man learning behind each old Tank and Enforcer, and give an implant to somebody who will wear it for years.
 
 ## 13. Your file
 
-A career is kept on the device after every match, and each device or app has its own. CAREER FILE, on the CALENDAR page, saves a copy or carries it to another device. Save one before you clear the data of your browser.
+A career is kept on the device after every match, and each device or app has its own. CAREER FILE, on the CALENDAR page, saves a copy or carries it to another device. Save one before you clear the data of your browser. START OVER shows what you leave behind, and asks before a career ends.

@@ -6,7 +6,7 @@ import { boyOf, choose, hint, leaving, waiting, type Relief } from '../core/reli
 import { LEGACY, give, heirs, perks, twin, unclaimed, type Gear } from '../core/gear';
 import { awaited, endOf, returns, scarsOf } from '../core/scars';
 import { answer, asking, lived, type Tale } from '../core/tales';
-import { HALL, TROPHIES, VOTE, awards, crowned, legends, medalsOf, rate, runners, type Legend, type Runner, type Vote } from '../core/awards';
+import { TROPHIES, VOTE, awards, crowned, legends, medalsOf, rate, runners, type Legend, type Runner, type Vote } from '../core/awards';
 import { ageOf, deeds, greenAge, stageOf, type Stage } from '../core/years';
 import { drill, full, harvest, nightOf, place, ready, standing, stop } from '../core/growth';
 import { LAW, sold, banned, believed, called, docked, fine, heel, reply, type Case, PRINTED, hunter, hush, numb, silences, stage } from '../core/underworld';
@@ -18,13 +18,14 @@ import type { Shown } from './card';
 import { SAD, asked, begin, goalOf, met, prize, sad, take, type Risk } from '../core/goals';
 import { helped, judged, prizeOf, sofar, sonOf, wish, standIn, portrait, toll, type SmallBadge, later, worn, type Later } from './roster';
 import { painting, poster } from './poster';
-import { LINES, PLAYS, STRENGTHS, byHand, face, figure, mottoOf, pictured, restOf, starOf } from './versus';
+import { byHand, mottoOf, pictured, restOf } from './versus';
 import { PLOT, charge, ending, memory, page } from './stories';
 import { HOUSES, type Club as House } from './houses';
 import { evening, ranked, tell } from './evening';
 import { result, type Hero } from './result';
 import { road, standing as state } from './calendar';
-import { ABOUT, NO, cheapest, departed, goods, leavers, legendOf, lots, moves, sellable, spared, wares } from './choices';
+import { filePage, honoursPage, atStake, losing, pickPage, slide } from './records';
+import { ABOUT, NO, cheapest, departed, goods, leavers, lots, moves, sellable, spared, wares } from './choices';
 import { lockerRoom } from './locker-room';
 import { fitNine, shortPlanLabel, tacticsRoom } from './tactics-room';
 import { buying, marketRoom } from './market';
@@ -161,27 +162,18 @@ export class Table {
   private unfile(): void { this.view = this.from; this.draw(this.door('file')); }
   /** A season lives in one browser only. In a file, it survives that browser and goes to another. */
   private file(): void {
-    const s = this.from === 'lost' || (this.from === 'choose' && this.before !== 'calendar' && this.before !== 'table') ? undefined : this.s, body = $('season-body'), say = (of: 'save' | 'open', t: string) => { this.of = of; this.heard = t; this.draw(of); };
-    /** What the card is for, until there is something to report. */
-    const word = (of: 'save' | 'open', text: string) => { const here = this.heard && this.of === of, p = el('p', here ? this.heard : text, here ? 'word heard' : 'word'); if (here) p.setAttribute('role', 'status'); return p; };
-    const kept = el('span', this.on.unkept() ? 'LOCAL STORAGE • BLOCKED' : 'LOCAL STORAGE • ACTIVE', this.on.unkept() ? 'pill alarm' : 'pill'); this.title('CAREER FILE', this.on.unkept() ? 'This browser keeps nothing. Save a file, or the career is gone when you close the page.' : 'Stored locally in this browser. Export a file to back up or move devices.'); this.end(kept);
-    if (s) {
-      const c = CLUBS[this.me], card = tint(this.plate('SAVE CURRENT CAREER', 'saving'), this.me), who = el('div', '', 'who'), facts = el('dl'); who.append(el('i', '', 'logo'), el('b', c.club));
-      for (const [k, v] of [['Year', String(yearOf(s))], ['Day', over(s) ? 'SEASON OVER' : isFinal(s) ? 'THE FINAL' : `${s.day + 1} OF ${DAYS}`], ['Record', this.record()], ['Funds', `${money(s.purse[this.me])} CREDITS`]]) { const d = el('div'); d.append(el('dt', k), el('dd', v)); facts.append(d); }
-      const save = this.button('SAVE TO A FILE', () => say('save', `Sent to your downloads: ${this.on.save()}`), 'btn-primary go'); save.dataset.key = 'save'; card.append(who, facts, word('save', 'Exports roster, credits, calendar and honours to one file.'), save); body.append(card);
-    }
-    const card = this.plate('OPEN A FILE', 'opening'), open = this.button('OPEN A FILE', () => { if (!this.on.open((why) => { if (this.filing) say('open', why === 'bad' ? 'This version cannot read a career in that file. Nothing has changed.' : FULL); })) say('open', 'Your browser only opens a file for a finger, a mouse or a key. Press OPEN A FILE with one of them.'); }, s ? 'btn-secondary' : 'btn-primary'); open.dataset.key = 'open';
-    card.append(el('i', '', 'folder'), el('b', 'LOAD PREVIOUS CAREER', 'what'), word('open', s ? 'Replaces the active session. Your current career is automatically kept as OLD CAREER in the Calendar.' : 'Brings back a career you saved, here or on another device.'), open); body.append(card);
+    const s = this.from === 'lost' || (this.from === 'choose' && this.before !== 'calendar' && this.before !== 'table') ? undefined : this.s, say = (of: 'save' | 'open', t: string) => { this.of = of; this.heard = t; this.draw(of); }, lost = this.on.unkept();
+    this.title('CAREER FILE', lost ? 'This browser keeps nothing. Save a file, or the career is gone when you close the page.' : s ? 'Kept in this browser. A file takes it to another device.' : 'A career you saved can go on from here.'); if (lost) this.end(el('span', 'NOT KEPT HERE', 'pill alarm'));
+    const save = this.button('SAVE TO A FILE', () => say('save', `Sent to your downloads: ${this.on.save()}`), 'btn-primary go'), open = this.button('OPEN A FILE', () => { if (!this.on.open((why) => { if (this.filing) say('open', why === 'bad' ? 'This version cannot read a career in that file. Nothing has changed.' : FULL); })) say('open', 'Your browser only opens a file for a finger, a mouse or a key. Press OPEN A FILE with one of them.'); }, s ? 'btn-secondary' : 'btn-primary'); save.dataset.key = 'save'; open.dataset.key = 'open';
+    $('season-body').append(filePage(s, save, open, s ? this.record() : '', this.heard ? { of: this.of, text: this.heard, done: this.of === 'save' } : undefined));
     $('season-acts').append(this.button('BACK', () => this.unfile(), 'btn-secondary back'));
   }
-  /** The six clubs, each behind its star. All of them are free to take. */
+  /** The six clubs. All of them are free to take, and a career that has been lived is not ended without a question. */
   private clubs(): void {
-    this.title('CHOOSE YOUR CLUB', this.before === 'calendar' ? `START ends your career with ${CLUBS[this.me].short}, on day ${this.s.day + 1}. It is not kept.` : this.before === 'table' ? `You leave ${CLUBS[this.me].short}: men, implants and credits stay behind. The honours are kept.` : 'Yours for ten matches, and the final if you earn it.');
-    const row = el('div', '', 'clubs'), about = el('section', '', 'panel-steel club-about'), start = this.button('', () => this.on.fresh(this.chosen), 'btn-primary'), l = CLUBS.map((c, i) => {
-      const b = tint(this.button('', () => { this.chosen = i as Club; this.regard(); this.mark(start); }, 'club-card'), i as Club), f = el('span', '', 'face'); f.style.backgroundImage = `url("${face(starOf(i).name!, i, undefined)}")`; const steel = ['plate', 'tube top', 'tube', 'tube', 'logo'].map((n) => el('i', '', n)); steel[0].append(el('b')); steel.forEach((e) => e.setAttribute('aria-hidden', 'true')); b.append(...steel, f, el('b', c.short, 'name'), el('small', restOf(i)), el('em', starOf(i).name!)); b.dataset.key = `c${i}`; return b; });
-    this.regard = () => { const c = CLUBS[this.chosen], p = starOf(this.chosen); l.forEach((b, i) => b.setAttribute('aria-pressed', String(i === this.chosen))); tint(about, this.chosen); start.textContent = `START WITH ${c.short}`;
-      const a = el('div'), z = el('div'); a.append(el('h3', c.synergy), el('p', STRENGTHS[c.synergy!]), el('p', PLAYS[c.short])); const motto = el('p', mottoOf(this.chosen), 'motto'); motto.insertAdjacentHTML('beforeend', figure(this.chosen)); z.append(el('h3', `${p.name}, ${p.role}`), el('p', LINES[p.name!])); about.replaceChildren(motto, a, z); };
-    row.append(...l); $('season-body').append(row, about); this.regard();
+    const gone = (this.before === 'calendar' || this.before === 'table') && atStake(this.s) ? this.s : undefined, start = this.button('', () => { const c = this.chosen, go = () => this.on.fresh(c); if (!gone) go(); else this.on.ask({ head: over(gone) ? `Leave ${CLUBS[this.me].short}?` : 'End this career?', text: `${losing(gone)} Nothing brings it back without a file. The honours stay.`, stay: 'KEEP PLAYING', go: `START WITH ${CLUBS[c].short}`, lost: true, then: go }); }, 'btn-primary');
+    this.title('CHOOSE YOUR CLUB', 'Yours for ten matches, and the final if you earn it.');
+    const picks = CLUBS.map((_, i) => { const b = this.button('', () => { this.chosen = i as Club; this.regard(); this.mark(start); }, 'club-pick'); b.dataset.key = `c${i}`; return b; }), page = pickPage(this.s, picks, gone);
+    this.regard = () => { page.look(this.chosen); start.textContent = `START WITH ${CLUBS[this.chosen].short}`; }; $('season-body').append(page.root); this.regard();
     $('season-acts').append(this.button('BACK', () => this.undo(), 'btn-secondary back'), this.filed(), start);
   }
   private undo(): void { if (this.before) { this.view = this.before; this.draw(this.door('choose')); } else this.on.leave(); }
@@ -374,86 +366,8 @@ export class Table {
   private annals(): HTMLElement { return this.opens('honours', 'HONOURS', () => { this.came = this.view; this.view = 'honours'; this.draw(); }); }
   /** Every season finished here, the latest on top, beside the Hall of Fame and trophy marks. */
   private honours(): void {
-    const l = this.on.honours().reverse(), cups = l.filter((h) => h.champion === h.club).length, old = l.flatMap((h) => h.hall ?? []);
-    const statPill = (label: string, value: number, cls = 'pill') => { const p = el('span', `${label} `, cls); p.append(el('b', String(value))); return p; };
-    this.title('HONOURS', l.length ? `${many(l.length, 'season', 'seasons')} in the ledger · ${cups ? many(cups, 'cup', 'cups') : 'no cup yet'}.` : 'A season is engraved here once its final is over.');
-    this.end(statPill('SEASONS', l.length), statPill('CUPS', cups, cups ? 'pill cup-pill' : 'pill'), statPill('LEGENDS', old.length));
-
-    const box = this.plate('SEASON BY SEASON', 'honours');
-    if (l.length) {
-      const wrap = el('div', '', 'scroll'), t = el('table'), head = el('tr');
-      [['YEAR', 'yr'], ['YOUR CLUB', 'name'], ['FINISH', 'place'], ['CHAMPION', 'champ'], ['SCORER & SPHERE', 'note more']].forEach(([text, cls]) => head.append(el('th', text, cls)));
-      t.append(head);
-      for (const h of l) {
-        const won = h.champion === h.club, tr = el('tr', '', won ? 'cup' : '');
-        const mineTd = tint(el('td', CLUBS[h.club].short, 'name'), h.club); if (h.aim) { const a = el('small', `${h.aim.met ? 'Reached' : 'Missed'}: ${wish(h.aim)}`, 'aimed'); a.dataset.is = h.aim.met ? 'reached' : 'missed'; mineTd.append(a); }
-        const champTd = tint(el('td', '', 'champ'), h.champion);
-        champTd.append(won ? el('em', 'CHAMPIONS', 'cup-tag') : el('span', CLUBS[h.champion].short, 'name-tag'));
-        const noteTd = el('td', '', 'note more');
-        if (h.scorer) {
-          noteTd.append(el('span', `${h.scorer.name} · ${many(h.scorer.goals, 'goal', 'goals')}`));
-          if (h.sphere) noteTd.append(el('small', `Sphere: ${h.sphere.name}`));
-        } else noteTd.append(el('span', 'No goals'));
-        tr.append(el('td', String(h.year), 'yr'), mineTd, el('td', ['1ST', '2ND', '3RD', '4TH', '5TH', '6TH'][h.place - 1] ?? String(h.place), 'place'), champTd, noteTd);
-        t.append(tr);
-      }
-      wrap.append(t); box.append(wrap);
-    } else {
-      const empty = el('div', '', 'empty-ledger');
-      if (this.s) {
-        const crest = tint(el('i', '', 'logo'), this.me);
-        empty.append(crest, el('strong', `SEASON ${yearOf(this.s)} IN PROGRESS`), el('span', `${CLUBS[this.me].club} · ${over(this.s) ? 'Final complete' : isFinal(this.s) ? 'The Final' : `Day ${this.s.day + 1} of ${DAYS}`}`, 'sub'));
-      } else empty.append(el('strong', 'NO SEASON COMPLETED YET'));
-      empty.append(el('p', 'Finish the final to engrave the first line of the ledger: champion, table finish, top scorer and Chrome Sphere.', 'hint'));
-      box.append(empty);
-    }
-
-    const fame = this.plate('HALL OF FAME', 'fame');
-    if (old.length) {
-      const list = el('div', '', 'legends');
-      for (const g of old) {
-        const card = tint(el('article', '', 'legend'), g.club), q = legendOf(g), p = q && numbered(this.s, g.club, q);
-        const info = el('div', '', 'legend-info'), head = el('div', '', 'legend-head');
-        head.append(el('b', g.name), el('span', `${CLUBS[g.club].short} · ${g.role} · UNTIL ${g.year}`, 'who'));
-        const stats = el('div', '', 'legend-stats');
-        stats.append(el('span', `${g.matches} M`), el('span', `${g.goals} G`), el('span', `${g.blows} CRANE`));
-        info.append(head, stats);
-        if (g.medals.length || g.stood) {
-          const medals = el('div', '', 'legend-medals');
-          for (const m of g.medals) medals.append(el('em', `${TROPHIES[m.trophy].replace('The ', '')} ${m.year}`, m.trophy === 0 ? 'sphere-tag' : ''));
-          if (g.stood) medals.append(el('em', 'LAST-STAND CUP', 'sphere-tag'));
-          info.append(medals);
-        }
-        card.append(p ? portrait(p, g.club, this.s) : el('span', '', 'face'), info);
-        list.append(card);
-      }
-      fame.append(list);
-    } else {
-      const empty = el('div', '', 'empty-fame');
-      empty.append(el('strong', 'NO LEGENDS INDUCTED YET'), el('p', 'Any player from any club enters when he retires, provided he earned one of the four marks below.', 'hint'));
-      fame.append(empty);
-    }
-
-    const marks = this.plate('TROPHIES & ENTRY MARKS', 'marks'), grid = el('div', '', 'trophy-grid');
-    const trophyInfo: [string, string, boolean][] = [
-      [TROPHIES[0], 'Best player of the season · instant entry', true],
-      [TROPHIES[1], 'Most opponents sent to the crane', false],
-      [TROPHIES[2], 'Lowest goals conceded per match (GK)', false],
-      [TROPHIES[3], 'Best player under 24 years old', false],
-    ];
-    for (const [name, desc, prime] of trophyInfo) {
-      const item = el('div', '', prime ? 'trophy prime' : 'trophy');
-      item.append(el('b', name.replace('The ', '').toUpperCase()), el('small', desc));
-      grid.append(item);
-    }
-    const bar = el('div', '', 'entry-bar');
-    bar.append(el('span', 'HALL ENTRY', 'entry-label'));
-    for (const door of ['1 CHROME SPHERE', `${HALL.others} OTHER TROPHIES`, `${HALL.goals}+ GOALS`, `${HALL.blows}+ CRANE`]) bar.append(el('em', door));
-    marks.append(grid, bar);
-
-    const sideCol = el('div', '', 'fame-col');
-    sideCol.append(fame, marks);
-    $('season-body').append(box, sideCol);
+    const l = this.on.honours().reverse(), cups = l.filter((h) => h.champion === h.club).length, old = l.reduce((n, h) => n + (h.hall?.length ?? 0), 0);
+    this.title('HONOURS', l.length ? `${many(l.length, 'season', 'seasons')}, ${cups ? many(cups, 'cup', 'cups') : 'no cup yet'}. ${old ? `${many(old, 'legend', 'legends')} in the hall.` : 'The hall is still empty.'}` : 'A season hangs here once its final is over.'); $('season-body').append(honoursPage(l, this.s));
     $('season-acts').append(this.back());
   }
   private older(): HTMLElement[] { return this.on.older() ? [this.button('OLD CAREER', () => { if (!this.on.resume()) { const l = $('season-line'); l.setAttribute('role', 'status'); l.textContent = FULL; } }, 'btn-secondary')] : []; }
@@ -704,10 +618,11 @@ export class Table {
     if (a === 'back') { if (this.told) { this.on.press(); const k = over(this.s) ? 'details' : this.told; this.told = ''; this.draw(k); } else if (this.view === 'case' && !$('season-body').querySelector('.choice')) /* The league has done it already: nothing to choose, so on. */ $('season-acts').querySelector<HTMLElement>('.btn-primary')?.click(); else if (this.view === 'table' || this.view === 'lost' || this.view === 'relief' || this.view === 'steel' || this.view === 'story' || this.view === 'case' || this.view === 'goal') this.on.leave(); else if (this.view === 'gala') { this.on.press(); this.view = 'table'; this.draw(this.door('gala')); } else if (this.view === 'winter') { this.on.press(); this.past = undefined; this.view = 'table'; this.draw(); } else if (this.view === 'choose') { this.on.press(); this.undo(); } else if (this.view === 'file') { this.on.press(); this.unfile(); } else if (this.view === 'marks') { this.on.press(); this.view = 'day'; this.draw('marks'); } else if (this.view === 'day' || this.view === 'after') /* What happened is not skipped: the receipts come next, by whatever button. */ $('season-acts').querySelector<HTMLElement>('.go')?.click(); else if (this.view === 'honours') { this.on.press(); this.view = this.came; this.came = 'table'; this.draw(this.door('honours')); } else { this.on.press(); /* From the market, game plan or the terminal, to the locker room. There, whoever is chosen is let go first. */ if (this.view === 'terminal') { this.view = 'locker'; this.draw('terminal'); return; } if (this.view === 'tactics') { this.view = 'locker'; this.draw('tactics'); return; } if (this.view === 'locker' && this.stall) { if (this.direct) this.out(); else this.turn(false); return; } if (this.view === 'locker' && this.swapping) { this.swapping = false; this.draw(String(this.picked)); return; } if (this.view === 'locker' && this.picked >= 0) { const k = String(this.picked); this.leave(); this.draw(k); return; } if (this.view === 'locker') { this.out(); return; } const from = this.view; this.leave(); this.home(from); } return; }
     // A phone that was turned may have left out the button chosen: the first press only lights one that can be seen.
     if (!c) { this.mark(l.find((b) => b.matches('#season-acts .btn-primary')) ?? l[0]); return; } if (a === 'ok') return;
+    if (this.view === 'honours' && slide($('season-body'), a)) return;
     const flat = a === 'left' || a === 'right', bar = $('season-acts'), at = new Map<HTMLElement, Box>(l.map((b) => [b, b.getBoundingClientRect()])), of = (inside: boolean) => l.filter((b) => bar.contains(b) === inside).map((b) => at.get(b)!), by = below(of(false), of(true));
     for (const [b, { left, right, top, bottom }] of at) if (by && bar.contains(b)) at.set(b, { left, right, top: top + by, bottom: bottom + by });
     // Among the clubs and the goals, left and right stay in their row: from START, left is BACK, not a club.
-    const club = (b: HTMLElement) => b.classList.contains('club-card'), apart = (b: HTMLElement) => this.view === 'choose' && club(c) !== club(b);
+    const club = (b: HTMLElement) => b.classList.contains('club-pick'), apart = (b: HTMLElement) => this.view === 'choose' && club(c) !== club(b);
     const all = l.filter((b) => b !== c && !(flat && (apart(b) || (this.view === 'goal' && bar.contains(b) !== bar.contains(c))))), go = (k: HTMLElement[]) => k[nearest(at.get(c)!, k.map((b) => at.get(b)!), a)];
     // In the bar, left and right stay in the bar as long as there is a button that way: PLAY stands far from the others, and a photo above it was nearer.
     const to = (flat && bar.contains(c) && go(all.filter((b) => bar.contains(b)))) || go(all); if (!to) { if (!flat) turn($('season'), a); return; }

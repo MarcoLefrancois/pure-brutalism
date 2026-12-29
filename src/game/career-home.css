@@ -4,8 +4,6 @@
 #season-body .corner { display: none; }
 @media --desk and (min-width: 1101px), --tablet, --phone {
   /* Both have their light on: they are the two who play. After the final, only the champions. */
-  #season-body .corner.club-card:not([aria-pressed], .out) .tube { background: linear-gradient(90deg, var(--club), color-mix(in srgb, var(--club) 55%, #fff) 50%, var(--club)); box-shadow: 0 0 0 2px var(--steel-1), 0 0 4cqw var(--club), 0 0 10cqw color-mix(in srgb, var(--club) 45%, transparent); }
-  #season .corner.club-card .face { height: auto; min-height: 0; border-color: var(--club); background-position: 50% 10%; } #season .corner.club-card .face.bare { background: var(--logo) center / 60% no-repeat, var(--steel-2); }
   #season .corner dl { display: grid; grid-template-columns: repeat(3, 1fr); margin: 0; text-align: center; } #season .corner dl div + div { border-left: 1px solid var(--steel-highlight); }
   #season .corner dt { font: 600 var(--size-label)/1.2 var(--plain); text-transform: uppercase; color: var(--text-muted); } #season .corner dd { margin: 0; font: 400 var(--size-subtitle)/1.1 var(--heavy); color: var(--text-main); }
   #season-body .corner .known { margin: 0; font: 400 var(--size-button)/1.1 var(--heavy); text-transform: uppercase; color: var(--club); }
@@ -14,8 +12,7 @@
 @media --desk and (min-width: 1101px) {
   #season[data-view="table"] #season-body:has(.corner) { --top: 1; grid-template: minmax(0, 1fr) auto / minmax(0, 1fr) minmax(0, 1.72fr) minmax(0, 1fr); gap: clamp(8px, 1.4vh, 18px) clamp(12px, 1.3vw, 28px); }
   #season[data-view="table"] #season-body:has(.corner):has(> .unkept) { --top: 2; grid-template-rows: auto minmax(0, 1fr) auto; } #season-body:has(.corner) > .unkept { grid-area: 1 / 1 / 2 / 4; }
-  #season-body:has(.corner) > .league { grid-area: var(--top) / 2; } #season-body:has(.corner) > .match { grid-area: calc(var(--top) + 1) / 2; }
-  #season-body .corner.club-card { --lintel: 27cqw; --well: 84cqw; display: grid; grid-area: var(--top) / 1 / span 2; grid-template: auto auto minmax(0, 1fr) auto auto / 8% minmax(0, 1fr) 8%; min-width: 0; min-height: 0; margin: 0; } #season-body .corner.foe { grid-column: 3; }
+  #season-body:has(.corner) > .league { grid-area: var(--top) / 2; } #season-body:has(.corner) > .match { grid-area: calc(var(--top) + 1) / 2; } #season-body .corner.foe { grid-column: 3; }
   #season-body .corner .file { position: relative; grid-area: 5 / 2; display: grid; gap: clamp(4px, .9vh, 12px); margin: -3cqw 0 5.5cqw; padding: 0 3cqw; }
   #season-body .corner .alert { text-align: left; }
   /* Six clubs, whole, over the nine: the rows of the table give way first. */
@@ -30,21 +27,17 @@
 
 /* Upright: the two on top, half the width each, then the table, then what this morning asks. The alerts stay in their panel, where a sentence has the whole width. */
 @media --tablet, --phone {
-  #season[data-view="table"] #season-body:nth-child(n):has(.corner) { grid-template-columns: repeat(2, minmax(0, 1fr)); } #season-body:has(.corner) > * { grid-column: 1 / -1; } #season-body:has(.corner) > .unkept { order: -2; }
-  #season-body .corner.club-card { display: grid; order: -1; grid-column: auto; margin: 0; grid-template: auto auto auto auto auto / 9% minmax(0, 1fr) 9%; } #season-body .corner .alert { display: none; }
-  #season .corner.club-card .face { justify-self: center; width: auto; height: clamp(84px, 62cqw, 17.5vh); aspect-ratio: 6 / 5; } #season-body .corner .file { position: relative; grid-area: 5 / 2; display: grid; gap: 1.5cqw; margin: -3cqw 0 6cqw; }
+  #season[data-view="table"] #season-body:nth-child(n):has(.corner) { grid-template-columns: repeat(2, minmax(0, 1fr)); } #season-body:has(.corner) > * { grid-column: 1 / -1; } #season-body:has(.corner) > .unkept { order: -2; } #season-body .corner .alert { display: none; } #season-body .corner .file { position: relative; grid-area: 5 / 2; display: grid; gap: 1.5cqw; margin: -3cqw 0 6cqw; }
   /* MESSAGES and the details are read alone. */
   #season-body:has(.corner):has(.all) > :is(.corner, .league) { display: none; }
 }
 /* clubs.css gives a phone flat cards, to choose among six. Two have the room for the steel. */
 @media --phone {
-  #season-body .corner.club-card { --lintel: 29cqw; --sill: 15cqw; --well: 82cqw; container-type: inline-size; overflow: visible; background: none; border: 0; }
   #season-body .corner :is(.plate, .tube) { display: block; } #season-body .corner .tube { top: 32.6cqw; bottom: 18.6cqw; width: 4px; opacity: 1; } #season-body .corner .tube.top { inset: 3cqw 27cqw auto; width: auto; height: 4px; }
   #season-body .corner.out .tube { background: color-mix(in srgb, var(--club) 26%, var(--steel-2)); box-shadow: 0 0 0 2px var(--steel-1); }
   #season-body .corner .logo { left: 5.4cqw; top: 6.2cqw; width: 19cqw; }
   #season-body .corner .name { position: relative; grid-area: 1 / 1 / 2 / 4; padding: 7.8cqw 4cqw 0 24cqw; font-size: 13.2cqw; line-height: 1; color: #fff; } #season-body .corner small { position: relative; grid-area: 2 / 1 / 3 / 4; padding: 0 4cqw 3.4cqw 24cqw; font-size: var(--size-label); line-height: 1.2; }
-  #season .corner dt { font-size: var(--size-label); } #season[data-view][data-view="table"] #season-body:has(.corner) > .league td { padding-block: 1px; } #season-body:has(.corner) > .league th { padding-top: 4px; }
-  #season .corner.club-card .face { position: relative; grid-area: 3 / 2; border: 2px solid var(--club); border-bottom-width: 4px; } #season-body .corner em { position: relative; display: block; grid-area: 4 / 2; justify-self: center; margin: -5.6cqw 0 5cqw; padding: .4cqw 5cqw; font: 400 var(--size-button)/1.15 var(--heavy); text-transform: uppercase; color: var(--steel-2); background: var(--club); }
+  #season .corner dt { font-size: var(--size-label); } #season[data-view][data-view="table"] #season-body:has(.corner) > .league td { padding-block: 1px; } #season-body:has(.corner) > .league th { padding-top: 4px; } #season-body .corner em { position: relative; display: block; grid-area: 4 / 2; justify-self: center; margin: -5.6cqw 0 5cqw; padding: .4cqw 5cqw; font: 400 var(--size-button)/1.15 var(--heavy); text-transform: uppercase; color: var(--steel-2); background: var(--club); }
 }
 
 /* THE SEASON, once it is over: the headline, the men it is remembered by, and the winter ahead. */

@@ -61,6 +61,8 @@ The files are named in `src/game/lettering.css`. In the locker room, words stop 
 | Calendar | `road()` | `calendar.ts`, `calendar.css` | Five rivals, the first match and the return under each, the final, the men the league talks about. Every rule is under `.road` |
 | Club plate | `.club-card`, with `.plate`, `.tube` and `.logo` | `steel.css`, `clubs.css` | Two clubs face to face, or the choice of one. `.out` puts its light out: the club beaten in the final |
 | Man of the room | `.mate` | `rooms.css` | The twelve, the men of the market |
+| Records | `honoursPage()`, `filePage()`, `pickPage()` | `records.ts`, `records.css` | HONOURS: four niches of the Hall of Fame, the empty ones saying what opens them, and a banner a season. CAREER FILE: the career to put away, the slot to bring one back. CHOOSE YOUR CLUB: one club on the podium, and what leaving costs. Roots `.honoured`, `.filed`, `.pick` |
+| Loss to confirm | `Question` with `stay` and `lost` | `ask.ts` | END THIS CAREER? The cursor waits on `stay` (KEEP PLAYING), never on what loses something |
 | Honoured man | `honoured`, in a `.medals` | `season.ts` | His face, his name, the reason: the trophies, the end of a season |
 | Portrait | `portrait(man, club)` | `roster.ts` | Never an image by hand: it knows the club, and who has no painting |
 | Man with his Overall, gauge, compared numbers | `rated`, `gauge`, `compared`, `heading` | `parts.ts` | LOCKER ROOM and MARKET |

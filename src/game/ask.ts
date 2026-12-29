@@ -4,7 +4,7 @@ import { money } from './parts';
 /** Something that cannot be taken back, or that costs: asked once, over the screen it was pressed on. */
 export interface Question {
   /** What is about to happen, as a question. */ head: string; /** What it leads to. */ text: string; facts?: [name: string, value: string][];
-  /** The button names the act, never OK. */ go: string; /** Something is lost for good: red, and the cursor waits on BACK. */ lost?: boolean; then(): void;
+  /** The button names the act, never OK. */ go: string; /** What the way out says, when BACK is not plain enough. */ stay?: string; /** Something is lost for good: red, and the cursor waits on BACK. */ lost?: boolean; then(): void;
 }
 /** Or several ways on, none of them wrong: a card for each, the first one lit, and BACK under them. */
 export interface Offer { head: string; ways: Way[] }
@@ -37,7 +37,7 @@ export class Ask {
   private get all(): HTMLElement[] { return this.ways.length ? [...this.ways, $('ask-back')] : [$('ask-back'), $('ask-go')]; }
   open(q: Question | Offer): void {
     const choice = 'ways' in q ? q : undefined, one = 'ways' in q ? undefined : q; this.then = one?.then; this.on = true; this.since = performance.now(); this.from = document.activeElement as HTMLElement | null; this.stick.arm();
-    $('ask-head').textContent = q.head; $('ask-text').textContent = one?.text ?? ''; $('ask-text').hidden = !one; const go = $('ask-go'); go.textContent = one?.go ?? ''; go.hidden = !one; go.className = one?.lost ? 'btn-danger' : 'btn-primary';
+    $('ask-head').textContent = q.head; $('ask-text').textContent = one?.text ?? ''; $('ask-text').hidden = !one; const go = $('ask-go'); go.textContent = one?.go ?? ''; go.hidden = !one; $('ask-back').textContent = one?.stay ?? 'BACK'; go.className = one?.lost ? 'btn-danger' : 'btn-primary';
     $('ask-facts').replaceChildren(...(one?.facts ?? []).map(([k, v]) => { const d = document.createElement('div'), t = document.createElement('dt'), n = document.createElement('dd'); t.textContent = k; n.textContent = v; d.append(t, n); return d; }));
     this.ways = (choice?.ways ?? []).map((w) => this.card(w)); $('ask-ways').replaceChildren(...this.ways); $('ask-ways').hidden = !choice; $('ask').dataset.kind = choice ? 'offer' : 'question';
     $('ask-facts').hidden = !one?.facts?.length; $('ask').hidden = false; this.all.forEach((b) => b.classList.remove('on')); this.mark(this.ways[0] ?? (one?.lost ? $('ask-back') : go), false);

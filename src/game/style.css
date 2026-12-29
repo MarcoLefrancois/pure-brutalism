@@ -459,7 +459,7 @@ body.training #board, body.training #t-bench, body.training #teach, body.trainin
 /* A season that is over: the table on the left, what was and what comes on the right. */
 /* Whoever may wear what a man leaves behind: one line each, up to five of them. */
 #season .pair.heirs { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; align-content: start; } #season .heirs .boy:only-child { grid-column: 1 / -1; } #season .heirs .boy, #season .heirs .boy.on { grid-template: auto / clamp(56px, 11vh, 84px) 1fr; gap: 14px; padding: 7px 10px; margin: 0; align-items: center; } #season .heirs .boy .face { height: auto; aspect-ratio: 1; background-position: 50% 12%; } #season .heirs .says { gap: 1px; }
-/* Honours styling lives in season.css under #season[data-view="honours"]. */
+/* Honours styling lives in records.css. */
 /* A man leaves: him on the left, the two boys on the right. */
 #season:is([data-view="relief"], [data-view="steel"], [data-view="story"]) #season-body { display: grid; grid-template-columns: minmax(220px, 1fr) minmax(0, 2fr); gap: 14px; align-content: safe center; }
 #season .farewell { display: grid; align-content: start; gap: 10px; } #season .farewell .face { width: auto; height: clamp(120px, 36vh, 300px); margin: 0 14px; filter: grayscale(.85); } #season .farewell p { margin: 0 14px 14px; }
