@@ -6,6 +6,11 @@ What a player can notice, the newest version first. The game reads this file: WH
 - Five lines at most per version, 110 characters at most per line, so that a version fits on a phone.
 - Versions up to 0.4.5 were numbered afterwards, on 2026-12-23: several publications of the same hours share one.
 
+## 0.6.99 · 2026-12-28 · Known Faces
+- Every man of the five rival clubs has a painted portrait: season, market, player cards and poster.
+- When the star of a rival is out, the poster shows another of their nine.
+- In a new career, nobody comes up with the face of a man who is still in the team.
+
 ## 0.6.98 · 2026-12-28 · Fight Night
 - On a computer or a tablet, the day of a career is the poster of the match: your man against theirs.
 - THIS MORNING says what waits for you. Press a line, and you are where it is dealt with.
