@@ -57,7 +57,7 @@ export function chapters(): Chapter[] {
       { name: 'A way to play', says: 'Each club has its own, and a strength that comes with it. Both are written under its star. Read theirs too.' },
       { name: 'The arena', says: 'You play at home, on the floor of your club. The Anvil Dome is the odd one: its four pylons stand close to the centre.' },
       { name: 'Level', says: `${list(LEVELS.map((l) => l.name))}: how fast the other club reads the game. Start at ${LEVELS[0].name}.` },
-      { name: 'Locker', says: `Choose your nine and your plan. You have ${num(STAKE)} credits for this match only: implants, or a free agent. They spend as much as you do.` },
+      { name: 'Locker', says: `Choose your nine and your plan. You have ${num(STAKE)} credits for this match only, for implants. They spend as much as you do.` },
       { name: 'WATCH', says: 'On the title screen: two clubs play without you. BLIND TEST hides their names, and you say who is who by the way they play.' },
     ] },
     { name: 'CAREER', intro: `One club, year after year. A season is ${many(DAYS)} matches, then a final between the first two of the table.`, more: [

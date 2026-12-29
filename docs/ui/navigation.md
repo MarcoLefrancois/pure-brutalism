@@ -29,7 +29,7 @@ One rule for the whole game, decided on 2026-12-27. `tools/ui/rule.cjs` replays 
 ## Paths
 
 - Title: HOW TO PLAY, CONTROLS, SETTINGS, WHAT'S NEW, KICK OFF, CAREER, TRAINING, WATCH
-- KICK OFF: LOCKER (GAME PLAN, MARKET), then the match. WATCH: MATCH LOG, BLIND TEST
+- KICK OFF: LOCKER (GAME PLAN), then the match. WATCH: MATCH LOG, BLIND TEST
 - Match: pause (BENCH and player cards, SETTINGS, CONTROLS, RESTART?, QUIT?), result
 - Career: choose a club (CAREER FILE), goal of the season, page of the career
 - Page of the career: SCOUT (GAME PLAN, MATCH DAY), MESSAGES (the page that settles the message: TERMINAL, MARKET, LOCKER, SCOUT, GAME PLAN or TABLE; one step back is the same message), CALENDAR (HONOURS, CAREER FILE, START OVER), LOCKER (GAME PLAN, MARKET, TERMINAL)

@@ -91,7 +91,7 @@ export class Table {
   /** On the page of the file: the only place a season from a file may come in. */
   get filing(): boolean { return this.view === 'file' && !this.busy; }
   private get me(): Club { return ours(this.s); }
-  /** The locker room before a single match against this club: the nine, the implants, the man without a club. No table, no wages, no tomorrow. */
+  /** The locker room before a single match against this club: the nine, the implants, the plan. No market, no table, no wages, no tomorrow. */
   private single?: Club;
   dress(s: Season, foe: Club): void { this.show(s, 'locker', foe); }
   private home(from?: View): void { if (this.single !== undefined) { this.on.dressed(); return; } this.sent = undefined; this.view = 'table'; this.draw(from && this.door(from)); }
@@ -347,8 +347,8 @@ export class Table {
     });
     $('season-body').append(...shown);
     const plan = this.button('', () => { this.leave(); this.view = 'tactics'; this.draw(); }); plan.dataset.key = 'tactics'; plan.append(el('span', 'GAME PLAN', 'full-lbl'), el('span', 'PLAN', 'short-lbl'), el('small', shortPlanLabel(s.tactics ?? defaultTactics(PLAYABLE[me].style), single, fitNine(s, me, nine))));
-    const shop = this.button('MARKET', () => this.turn(true)); shop.dataset.key = 'market'; shop.append(sale.count ? el('em', String(sale.count)) : el('small', sale.word)); (shop as HTMLButtonElement).disabled = !sale.count && (single || !sellable(s));
-    acts.append(this.back(), plan, shop); if (s.under) acts.append(this.underground());
+    const shop = this.button('MARKET', () => this.turn(true)); shop.dataset.key = 'market'; shop.append(sale.count ? el('em', String(sale.count)) : el('small', sale.word)); (shop as HTMLButtonElement).disabled = !sale.count && !sellable(s);
+    acts.append(this.back(), plan, /* A single match is played with the twelve of the club: nobody comes in. */ ...(single ? [] : [shop])); if (s.under) acts.append(this.underground());
   }
   /** Dedicated Game Plan screen: Formation, Base Strategy, Trailing Plan, the session of the week, and what it all does to the nine. */
   private tacticsView(): void {
@@ -419,7 +419,7 @@ export class Table {
   /** Opens the full Player Inspection dialog on the chosen man from any season screen. */
   private inspect(men: Member[], number?: number, against?: Member): void {
     this.did = undefined; const s = this.s, st = states(s, this.me), nine = s.nine ?? propose(s, this.me), WORDS: Record<State, string> = { fit: '', light: 'Light injury', grave: '', forced: 'Plays hurt, nobody left', banned: 'Suspended', over: 'Career over' }, list: Shown[] = men.map((p) => { const m = s.men[this.me][p.number]; return { man: p, club: this.me, season: s, energy: m.energy, later: this.ahead(p), state: st[p.number] === 'grave' ? `Out, ${many(m.miss, 'match', 'matches')}` : WORDS[st[p.number]], where: nine.includes(p.number) ? 'Starts the next match' : 'On the bench' }; });
-    if (this.view === 'locker') { const free = offer(s); if (free) list.push({ man: free, club: this.me, season: s, energy: 100, where: `Free agent, ${money(PRICE.sign)} credits` }); for (const q of market(s)) { const m = s.men[q.club][q.was]; list.push({ man: fitted(q.man), /* As he comes: the implant is in the price. */ club: q.club, season: s, energy: m.energy, state: m.miss ? `Out, ${many(m.miss, 'match', 'matches')}` : '', where: `For sale, ${money(PRICE.transfer)} credits` }); } }
+    if (this.view === 'locker' && this.single === undefined) { const free = offer(s); if (free) list.push({ man: free, club: this.me, season: s, energy: 100, where: `Free agent, ${money(PRICE.sign)} credits` }); for (const q of market(s)) { const m = s.men[q.club][q.was]; list.push({ man: fitted(q.man), /* As he comes: the implant is in the price. */ club: q.club, season: s, energy: m.energy, state: m.miss ? `Out, ${many(m.miss, 'match', 'matches')}` : '', where: `For sale, ${money(PRICE.transfer)} credits` }); } }
     const at = (n: number) => list.findIndex((q) => q.man.number === n), to = [number ?? -1, this.wanted, this.picked, this.seen].map(at).find((i) => i >= 0) ?? 0;
     const got = harvest(s), learned = (p: Member) => { if (this.single !== undefined || !men.includes(p)) return undefined; const q = standing(s, p, got); return `Experience ${money(q.total)}. ${full(s, p) ? about(p.name, 'As good as he can be before he is 24.') : q.free ? `${many(q.free, 'point', 'points')} to place.` : `Next point in ${money(q.next)}.`}`; };
     this.on.cards(list.map((q) => ({ ...q, grown: learned(q.man), age: ageOf(s, q.man.name), career: this.career(q.man.name), scars: scarsOf(s, q.man.name), stories: lived(s, q.man.name).map((t) => memory(t, q.man.name!)) })), to, against ?? list[at(this.picked)]?.man);
