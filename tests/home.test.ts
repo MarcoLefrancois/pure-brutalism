@@ -4,7 +4,7 @@ import { DAYS, start } from '../src/core/season';
 import page from '../index.html?raw';
 import { APPS, heroOf, inApp, nextClub, pickClub, pickTheme, seasonTag } from '../src/game/home';
 
-const images = Object.keys(import.meta.glob('../public/{title.webp,heroes/*.webp}'));
+const images = Object.keys(import.meta.glob('../public/heroes/*.webp'));
 describe('home screen theme rotation', () => {
   it('picks randomly on first visit, then alternates on every return', () => {
     expect(pickTheme(undefined, () => 0.2)).toBe('poster');
