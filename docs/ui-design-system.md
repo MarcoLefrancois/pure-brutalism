@@ -58,6 +58,7 @@ The files are named in `src/game/lettering.css`. In the locker room, words stop 
 | Face to face | `clash()` | `clash.ts`, `clash.css` | The page of a day: two men, two clubs, the gauges. A `.board` opens over them |
 | Choice | `Offer`, `#ask[data-kind="offer"]` | `ask.ts`, `ask.css` | Several ways of doing one thing, each a card with its picture (`public/ways/`, cut out by `tools/ui/ways.py`). BACK closes it |
 | Result | `result()` | `result.ts`, `result.css` | The stage of the evening: told once in three seconds, still when seen again or when motion is reduced |
+| Calendar | `road()` | `calendar.ts`, `calendar.css` | Five rivals, the first match and the return under each, the final, the men the league talks about. Every rule is under `.road` |
 | Club plate | `.club-card`, with `.plate`, `.tube` and `.logo` | `steel.css`, `clubs.css` | Two clubs face to face, or the choice of one. `.out` puts its light out: the club beaten in the final |
 | Man of the room | `.mate` | `rooms.css` | The twelve, the men of the market |
 | Honoured man | `honoured`, in a `.medals` | `season.ts` | His face, his name, the reason: the trophies, the end of a season |

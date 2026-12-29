@@ -1,4 +1,4 @@
-import { AID, aided, CLUBS, DAYS, FOUNDED, RETURN, bout, calendar, champion, epilogue, foeOf, isFinal, leaders, mine, ours, over, propose, side, states, table, streak, today, yearOf, type Club, type Honour, type Result, type Season, type State } from '../core/season';
+import { AID, aided, CLUBS, DAYS, FOUNDED, RETURN, bout, champion, epilogue, foeOf, isFinal, leaders, mine, ours, over, propose, side, states, table, today, yearOf, type Club, type Honour, type Result, type Season, type State } from '../core/season';
 import { numbered, PRICE, bill, buy, crew, everybody, isOpen, known, market, offer, paid, payroll, sell, type Buy, type Entry, type Line, type Sale } from '../core/purse';
 import { chemistry } from '../core/bond';
 import { HYPE, airOf, hypeOf } from '../core/air';
@@ -23,6 +23,7 @@ import { PLOT, charge, ending, memory, page } from './stories';
 import { HOUSES, type Club as House } from './houses';
 import { evening, ranked, tell } from './evening';
 import { result, type Hero } from './result';
+import { road, standing as state } from './calendar';
 import { ABOUT, NO, cheapest, departed, goods, leavers, legendOf, lots, moves, sellable, spared, wares } from './choices';
 import { lockerRoom } from './locker-room';
 import { fitNine, shortPlanLabel, tacticsRoom } from './tactics-room';
@@ -237,29 +238,11 @@ export class Table {
   private dates(): HTMLElement { return this.opens('calendar', 'CALENDAR', () => { this.view = 'calendar'; this.draw(); }); }
   /** My days, behind me and ahead, and the men the league talks about. */
   private calendar(): void {
-    const s = this.s, l = calendar(s), done = l.filter((d) => d.score).length, won = l.filter((d) => d.score && d.score[0] > d.score[1]).length, lost = l.filter((d) => d.score && d.score[0] < d.score[1]).length, days = this.plate('TEN DAYS', 'days'), men = el('section', '', 'leaders'), t = el('table'), head = el('tr');
-    this.title('CALENDAR', done ? `${won} won, ${lost} lost${done - won - lost ? `, ${done - won - lost} drawn` : ''}. ${done < DAYS ? `${many(DAYS - done, 'match', 'matches')} to go, then the final.` : over(s) ? 'The season is over.' : 'Only the final is left.'}` : 'Ten matches, each club twice. The first two of the table meet in the final.', this.record(), done < DAYS ? `${many(DAYS - done, 'MATCH', 'MATCHES')} TO GO` : over(s) ? 'SEASON OVER' : 'THE FINAL TO GO');
-    this.end(el('b', over(s) ? `${CLUBS[champion(s)].short} ARE CHAMPIONS` : 'THE FINAL — TOP 2 QUALIFY', 'plate'));
-    ['Day', 'Opponent', 'Venue', 'Status', 'Score'].forEach((h, i) => head.append(el('th', h, i === 1 ? 'name' : ''))); t.append(head); days.append(t);
-    const row = (cls: string, day: string, who: string, venue: string, is: string, score?: [number, number]) => { const r = el('tr', '', cls), how = el('td'), pill = el('em', is, 'status'); pill.dataset.is = is.toLowerCase(); how.append(pill); r.append(el('td', day), el('td', who, 'name'), el('td', venue, 'venue'), how, el('td', score ? `${score[0]}–${score[1]}` : '––')); t.append(r); return r; };
-    const ended = (d: number) => (d > 0 ? 'WIN' : d < 0 ? 'LOSS' : 'DRAW');
-    for (const d of l) { const now = !d.score && d.day === s.day; tint(row(d.score ? '' : now ? 'next' : 'later', String(d.day + 1), CLUBS[d.foe].short, d.home ? 'Home' : 'Away', d.score ? ended(d.score[0] - d.score[1]) : now ? 'NEXT' : 'UPCOMING', d.score), d.foe); }
-    // The leader of the table opens his doors for the final.
-    const f = s.results.find((r) => r.day === DAYS), pair = f?.clubs ?? (isFinal(s) ? today(s)[0] : undefined), host = pair && table(s)[0].club;
-    row(`final${pair ? ' drawn' : ''}${isFinal(s) ? ' next' : ''}`, 'F', pair ? `${CLUBS[pair[0]].short} v ${CLUBS[pair[1]].short}` : 'THE FINAL', !pair?.includes(this.me) ? 'Leader’s' : host === this.me ? 'Home' : 'Away', f?.clubs.includes(this.me) ? ended(champion(s) === this.me ? 1 : -1) : isFinal(s) ? 'NEXT' : 'FINAL', f?.score);
-    /** A name, his club and his count, over a bar as long as his share of the first of the list. */
-    const top = leaders(s), list = (name: string, cls: string, b: typeof top.scorers, none: string) => { const box = this.plate(name, cls); men.append(box); for (const [i, q] of b.slice(0, 5).entries()) { const r = tint(el('div', '', `${q.club === this.me ? 'mine' : ''}${i > 2 ? ' low' : ''}`.trim()), q.club); r.style.setProperty('--now', String(q.count / b[0].count)); r.append(el('b', q.man.name), el('small', CLUBS[q.club].short), el('strong', String(q.count))); box.append(r); } if (!b.length) box.append(el('p', none)); };
-    list('TOP SCORERS', 'scorers', top.scorers, 'No goal yet.'); list('MOST OFTEN ON THE CRANE', 'crane', top.broken, 'Nobody yet.'); men.append(this.snapshot()); $('season-body').append(days, men);
-    $('season-acts').append(this.back(), ...(over(s) ? [] : [this.opens('choose', 'START OVER', () => this.choose('calendar'), 'btn-danger')]), ...this.older(), this.filed(), ...(over(s) ? [] : [this.annals()]));
+    const s = this.s; this.title('CALENDAR', state(s)); $('season-body').append(road(s));
+    $('season-acts').append(this.back(), ...(over(s) ? [] : [this.annals()]), this.filed(), ...this.older(), ...(over(s) ? [] : [this.opens('choose', 'START OVER', () => this.choose('calendar'), 'btn-danger')]));
   }
   /** Won, drawn if any, lost. */
   private record(): string { const r = table(this.s).find((q) => q.club === this.me)!; return `${r.won}W – ${r.drawn ? `${r.drawn}D – ` : ''}${r.lost}L`; }
-  /** My season in four facts. */
-  private snapshot(): HTMLElement {
-    const s = this.s, rows = table(s), at = rows.findIndex((r) => r.club === this.me), r = rows[at], box = this.plate('SEASON SNAPSHOT', 'snapshot'), p = el('p'), fact = (k: string, v: string) => { const e = el('span', `${k}: `); e.append(el('b', v)); p.append(e, ' '); };
-    fact('STREAK', streak(s) || '––'); fact('GF / GA', `${r.scored} / ${r.against}`); fact('CURRENT RANK', ['1ST', '2ND', '3RD', '4TH', '5TH', '6TH'][at]);
-    if (!over(s)) fact('NEXT', isFinal(s) ? `THE FINAL${mine(s) ? ` VS ${CLUBS[foeOf(s)].short}` : ''}` : `DAY ${s.day + 1} VS ${CLUBS[foeOf(s)].short} (${today(s)[0][0] === this.me ? 'HOME' : 'AWAY'})`); box.append(p); return box;
-  }
   /** A man of mine was too old. What he did, and the two boys who want his place. */
   private relief(r: Relief): void {
     const s = this.s, old = numbered(s, this.me, known(this.me).find((p) => p.name === r.out)!), did = this.career(r.out).replace('Career: ', ''), two = [r.number, r.other].sort((a, b) => a - b).map((n) => numbered(s, this.me, boyOf(this.me, n)!)), body = $('season-body');

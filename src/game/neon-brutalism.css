@@ -85,7 +85,7 @@ body[data-screen="season"] #season[data-view] { gap: 0; }
 
 /* Upright, one plate under the other. */
 @media --tablet, --phone {
-  #season[data-view]:is([data-view="table"], [data-view="bill"], [data-view="calendar"]) #season-body:nth-child(n) { grid-template: none / minmax(0, 1fr); align-content: start; gap: 8px; padding-block: 8px; } #season :is(.men) { grid-column: 1; grid-row: auto; } #season .deal { order: -1; } #season .men { grid-template-rows: none; }
+  #season[data-view]:is([data-view="table"], [data-view="bill"]) #season-body:nth-child(n) { grid-template: none / minmax(0, 1fr); align-content: start; gap: 8px; padding-block: 8px; } #season :is(.men) { grid-column: 1; grid-row: auto; } #season .deal { order: -1; } #season .men { grid-template-rows: none; }
   #season[data-view][data-view] #season-acts { display: grid; grid-template-columns: 1fr 1fr; } #season[data-view][data-view] #season-acts .btn-primary { grid-column: 1 / -1; order: -1; margin: 0; } #season[data-view][data-view] #season-acts .btn-danger { order: 1; margin: 0; } #season .league table { height: auto; }
 }
 @media --phone {

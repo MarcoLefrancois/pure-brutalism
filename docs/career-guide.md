@@ -69,6 +69,10 @@ The better your last season, the harder the three. Missing a goal costs no credi
 
 5. **After the match.** The score, the man of the match, who was carried off, what the press made of your promise, and what the crowd thinks. YOUR MEN gives the mark of each man out of ten. GO ON leads to what stays for good, if anything does (a scar, the end of a career), then to the receipts.
 
+CALENDAR shows your five rivals side by side, with your two matches against each of them, and how far you are from the final.
+
+![CALENDAR: the five rivals, the first match and the return against each, the final and the best scorers](career/calendar.jpg)
+
 ![The result of a match: the man of the match, the score, who was carried off, and what the press made of a promise](career/result.jpg)
 
 ## 4. Keep twelve men standing
