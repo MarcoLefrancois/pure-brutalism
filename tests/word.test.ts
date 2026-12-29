@@ -24,6 +24,10 @@ describe('what the page of the last stand promises', () => {
     for (const seed of [2, 991]) { const n = next(gone, seed), r = n.relief!.find((q) => q.club === c && q.out === t.name)!; expect(crew(n, c).some((p) => p.name === t.name)).toBe(false); expect(f.boys.map((q) => q.man.name)).toEqual([r.number, r.other].map((k) => boyOf(c, k)!.name)); }
     for (const q of f.boys) { expect(q.age).toBeGreaterThanOrEqual(18); expect(q.age).toBeLessThanOrEqual(20); }
   });
+  it('shows the two recruits bare, even when the man leaves an implant the first of them would stand in with', () => {
+    const [c, s] = CLUBS[0], t = asking(s)!, bare = futures(s, t).boys.map((q) => q.overall), geared = structuredClone(s); geared.buys.push({ day: 3, club: c, deal: 'fit', number: crew(s, c).find((p) => p.name === t.name)!.number }); expect(crew(geared, c).find((p) => p.name === t.name)!.implant).toBeTruthy();
+    expect(futures(geared, t).boys.map((q) => q.overall)).toEqual(bare);
+  });
   it('changes nothing in the season it reads', () => { const [, s] = CLUBS[0], was = JSON.stringify(s); futures(s, asking(s)!); expect(JSON.stringify(s)).toBe(was); expect(asking(s)!.said).toBeUndefined(); });
   it('writes one figure when the winter takes the same everywhere, and none otherwise', () => {
     const f = futures(CLUBS[0][1], asking(CLUBS[0][1])!), of = (...l: number[]) => toll({ ...f, legs: f.legs.map((q, i) => ({ ...q, was: 60, now: 60 - l[i] })) });

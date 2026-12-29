@@ -18,12 +18,12 @@ export type Word = 'yes' | 'no';
 
 /** What he and I would say of it. */
 export function sayOf(s: Season, t: Tale): Page { const p = crew(s, ours(s)).find((q) => q.name === t.name)!, age = ageOf(s, t.name)!; return page(t, { role: p.role, age, old: age >= 30, steel: worn(p).length > 0, final: isFinal(s) }); }
-export interface Futures { /** The man after the winter, if I keep him. */ stays: Member; legs: { key: keyof Attributes; name: string; was: number; now: number }[]; overall: [was: number, now: number]; /** The two who may take his place if I do not. None when the club has nobody left to call up. */ boys: { man: Member; age: number; overall: number }[]; /** The season they would come up in: their faces are known there. */ then: Season }
+export interface Futures { /** The man after the winter, if I keep him. */ stays: Member; legs: { key: keyof Attributes; name: string; was: number; now: number }[]; overall: [was: number, now: number]; /** The two who may take his place if I do not. None when the club has nobody left to call up. */ boys: { man: Member; age: number; overall: number }[]; /** Each of them bare: the first one stands in until I choose, and wears whatever the man left. The season they would come up in: their faces are known there. */ then: Season }
 /** Both winters, played by the very rules that will play the one I choose. Nothing in them is drawn: neither what the years take, nor who comes up. The season itself is left alone. */
 export function futures(s: Season, t: Tale): Futures {
   const me = ours(s), play = (w: Word) => { const c = structuredClone(s); answer(c, w); return next(c, s.seed); }, kept = play('yes'), then = play('no'), find = (q: Season) => crew(q, me).find((p) => p.name === t.name)!, was = find(s), stays = find(kept), r = then.relief?.find((q) => q.year === then.year && q.club === me && q.out === t.name);
   return { stays, legs: (['SPD', 'POW', 'STA'] as const).filter((k) => LEGS.includes(k)).map((key) => ({ key, name: LEG[key]!, was: was.attr[key], now: stays.attr[key] })), overall: [overall(was), overall(stays)],
-    boys: r ? [r.number, r.other].map((n) => { const man = numbered(then, me, crew(then, me).find((p) => p.number === n) ?? boyOf(me, n)!); return { man, age: greenAge(man.name!), overall: overall(man) }; }) : [], then };
+    boys: r ? [r.number, r.other].map((n) => { const man = numbered(then, me, boyOf(me, n)!); return { man, age: greenAge(man.name!), overall: overall(man) }; }) : [], then };
 }
 /** What the winter takes, when it takes the same everywhere: it nearly always does. */
 export const toll = (f: Futures): string => { const l = new Set(f.legs.map((q) => q.was - q.now)), [n] = l; return l.size === 1 && n > 0 ? `−${n}\u00a0each` : ''; };
