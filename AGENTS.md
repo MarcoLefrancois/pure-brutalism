@@ -1,9 +1,10 @@
 # PURE BRUTALISM: code
 
-- Before coding, read `README.md`, then search `analyse/roadmap.md` in the private notes folder (`git config purebrutalism.notes` gives its path) for the line of the work at hand; do not read the whole file. A system outside the current stage does not get coded.
+- Before coding, read `docs/development.md`, then search `analyse/roadmap.md` in the private notes folder (`git config purebrutalism.notes` gives its path) for the line of the work at hand; do not read the whole file. A system outside the current stage does not get coded.
 - For a question of status, `handoff latest` in the private notes folder, then `git log` and `git status` of the branch, are enough. Do not run the tests again.
-- `src/core` stays free of display and replays identically (rules at the bottom of the README).
+- `src/core` stays free of display and replays identically (rules in `docs/development.md`).
 - Before handing over: `npm run check`, then play in the browser.
+- A rule or a price of the career that changes also changes in `docs/career-guide.md`: `tests/career-guide.test.ts` says where.
 - What a player can notice gets a version at the top of `CHANGELOG.md`, in the player's words, before `npm run deploy`. The title screen shows it, and the deploy stops without it.
 
 ## Language: English only
