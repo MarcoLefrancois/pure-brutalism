@@ -1,5 +1,5 @@
 import { CLUBS, DAYS, FOUNDED, RETURN, bout, champion, foeOf, isFinal, mine, ours, over, propose, side, states, table, today, yearOf, type Club, type Honour, type Result, type Season, type State } from '../core/season';
-import { numbered, PRICE, buy, crew, everybody, isOpen, known, market, offer, sell, type Buy } from '../core/purse';
+import { numbered, PRICE, buy, crew, everybody, isOpen, known, market, offer, sell } from '../core/purse';
 import { chemistry } from '../core/bond';
 import { HYPE, airOf, hypeOf } from '../core/air';
 import { choose, leaving, waiting, type Relief } from '../core/relief';
@@ -11,7 +11,7 @@ import { ageOf, deeds, stageOf } from '../core/years';
 import { drill, full, harvest, nightOf, place, ready, standing, stop } from '../core/growth';
 import { sold, banned, called, docked, fine, reply, type Case, PRINTED, hunter, hush, numb, silences, stage } from '../core/underworld';
 import { LINE, TONES } from '../core/story';
-import { shirtOf, FREE, IMPLANTS, SECOND, STRONG, fitted, type Attributes, type Member } from '../core/squads';
+import { shirtOf, IMPLANTS, SECOND, STRONG, fitted, type Attributes, type Member } from '../core/squads';
 import { PLAYABLE } from '../core/invited';
 import { defaultTactics } from '../core/tactics';
 import type { Shown } from './card';
@@ -22,6 +22,7 @@ import { face, pictured } from './versus';
 import { charge, memory } from './stories';
 import { wordPage, type Word } from './word';
 import { asking as aiming, evening as closing, marksOf, questPage, replaced, rivals, staysPage, succeedPage } from './offseason';
+import { news, signingPage } from './signing';
 import { HOUSES, type Club as House } from './houses';
 import { evening, ranked, tell } from './evening';
 import { result, type Hero } from './result';
@@ -343,13 +344,7 @@ export class Table {
     $('season-acts').append(this.back(), this.opens('tactics', 'GAME PLAN', () => { this.view = 'tactics'; this.draw(); }), go);
   }
   /** I passed, they did not. */
-  private signed(): void {
-    const s = this.s, c = foeOf(s), b = [...s.buys].reverse().find((q) => q.club === c && q.deal === 'sign') as Buy, p = FREE.find((q) => q.number === b.number)!;
-    this.title(`${CLUBS[c].short} SIGN ${p.name!.toUpperCase()}`, `You passed on ${about(p.name, 'him')}. ${CLUBS[c].club} did not.`, 'TRANSFER WIRE');
-    this.end(tint(el('span', CLUBS[c].short, 'pill away'), c));
-    const box = tint(this.plate('ON THE WIRE', 'alone wire'), c), man = el('div', '', 'offer'), says = el('div'); man.append(portrait(p, c, this.s), says); box.append(man); says.append(el('b', `${shirtOf(p)} ${p.name!.toUpperCase()}, ${p.role.toUpperCase()}`), el('p', `${about(p.name, 'He')} takes the place of ${named(s, c, b.out!)}, and ${propose(s, c).includes(b.number) ? 'starts today against you' : 'waits on their bench today'}.`)); $('season-body').append(box);
-    $('season-acts').append(this.button('GO ON', this.on.onward, 'btn-primary go'));
-  }
+  private signed(): void { this.title(...news(this.s)); $('season-body').append(signingPage(this.s)); $('season-acts').append(this.button('GO ON', this.on.onward, 'btn-primary go')); }
   /** What the evening paid. */
   private paid(): void {
     const s = this.s, { r } = takings(s), [a, b] = r.score; this.title(a > b ? 'WON' : a < b ? 'LOST' : 'DRAWN', `${CLUBS[r.clubs[0]].short} ${a}, ${CLUBS[r.clubs[1]].short} ${b}.`, `DAY ${r.day + 1} RECEIPTS`);

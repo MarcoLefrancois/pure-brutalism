@@ -184,7 +184,10 @@ One operation per man and per season. An implant always takes something away:
 | Striker | *Reflex Boosters*: +10 Speed, +12 Power, −8 Defence | *Curve Stabilizers*: +12 Throwing, +10 Intelligence, −10 Stamina |
 
 - **One in, one out.** Whoever you buy takes the place of a man you choose, never your keeper or your star. Look at Team Chemistry and at your four local men before you sign.
-- **The man you pass on** goes to the club you are about to meet, if it can pay.
+- **The man you pass on** goes to the club you are about to meet, if it can pay. The page that tells you so compares him with the man he replaces, and shows who you can sign next: the day, the Overall and the price, in red when you cannot pay it today. Keep your credits for the one you want.
+
+  ![Vespera sign Steenkamp: what he has more than Montoya, and the next four men you can sign](career/signing.jpg)
+
 - **SELL.** On days 4 and 5 you may sell one man, and a recruit takes his place. An ordinary one brings about 400, a better one more. The keeper and the star are not for sale.
 
 ## 8. Points to place

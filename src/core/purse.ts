@@ -120,6 +120,12 @@ export const WINDOW = [3, 4];
 export const isOpen = (s: Season): boolean => WINDOW.includes(s.day);
 /** The men for sale today, club by club. Each comes with the implant of his trade: without it, 1,500 credits bought nothing that could be measured. */
 export const market = (s: Season): { club: Club; man: Member; was: number }[] => (isOpen(s) ? WANTED.map((w, i) => ({ club: (i + 1) as Club, man: aged(s, w.man), was: w.was })).filter((q) => q.club !== ours(s) && !retired(s, q.man) && !endOf(s, q.man.name) && !elsewhere(s, q.man.number) && !s.buys.some((b) => b.deal === 'transfer' && b.number === q.man.number)) : []);
+/** Who may be signed after today, soonest first, then the best: each man without a club on his day, and those the clubs sell on the first day they do. `club`: whose he is. What is still to come can only take a name away. */
+export function coming(s: Season): { day: number; man: Member; price: number; club?: Club }[] {
+  return Array.from({ length: Math.max(0, DAYS - s.day) }, (_, i) => s.day + 1 + i).flatMap((day) => {
+    const t = { ...s, day }, free = offer(t); return [...(free ? [{ day, man: free, price: PRICE.sign as number }] : []), ...(day === WINDOW[0] ? market(t).map((q) => ({ day, man: fitted(q.man), price: PRICE.transfer as number, club: q.club })) : [])];
+  }).sort((a, b) => a.day - b.day || overall(b.man) - overall(a.man));
+}
 export type Refusal = 'money' | 'done' | 'needless' | 'keeper' | 'gone' | 'hero' | 'quota' | 'over' | 'late' | 'watched' | 'first' | 'season' | 'green';
 /** A clinic has had him this season already, or he arrived with an implant on, or was handed one. */
 export const rested = (s: Season, c: Club, number: number): boolean => !handed(s, c, number) && !s.buys.some((b) => b.club === c && b.number === number && b.day > BEFORE && (b.deal === 'fit' || b.deal === 'transfer')) && !sales(s).some((b) => b.to === c && shirt(b.out) === number && b.day > BEFORE);
