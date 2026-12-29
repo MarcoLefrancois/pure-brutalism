@@ -98,7 +98,11 @@ body:is(.goal, .arrival) :is(#hint, .stamina, #panel, #power, #feed) { visibilit
 #name img { display: block; width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 .5vh .45vh rgba(10, 8, 6, .55)); }
 #title[data-theme="steel"] #name img { filter: drop-shadow(0 .8vh 1.6vh rgba(0, 0, 0, .85)); }
 /* The hero anchors flush to the top of the bottom steel sill, never overlapping the left menu. */
-.art .man { position: absolute; left: max(71.5vw, calc(3.3vw + 24vh + 72 * var(--u))); bottom: var(--sill-h); height: calc(88.5 * var(--u)); width: auto; max-width: none; transform: translateX(-50%); transition: opacity .35s ease-in-out; } .art .man.away { opacity: 0; }
+.art .man { position: absolute; left: max(71.5vw, calc(3.3vw + 24vh + 72 * var(--u))); bottom: var(--sill-h); height: calc(88.5 * var(--u)); width: auto; max-width: none; transform: translateX(-50%); } .art .man.away { opacity: 0; }
+/* The next star charges in from the right, shoulder first. The last one stands until he is hit, then goes down behind the sill: never across the menu. */
+.art .man.charge { --far: 74vw; animation: charge .6s both; } .art .man.down { transform-origin: 40% 100%; animation: down .4s .2s both; }
+@keyframes charge { 0% { transform: translateX(calc(-50% + var(--far))) rotate(-5deg); animation-timing-function: cubic-bezier(.5, 0, .9, .7); } 45% { transform: translateX(calc(-50% - 1.6vw)) rotate(-2.5deg); animation-timing-function: ease-out; } 70% { transform: translateX(calc(-50% + .5vw)) rotate(.6deg); } 100% { transform: translateX(-50%); } }
+@keyframes down { 0% { transform: translateX(-50%); animation-timing-function: ease-out; } 30% { transform: translate(calc(-50% - 5vw), 2%) rotate(-7deg); animation-timing-function: ease-in; } 100% { transform: translate(calc(-50% - 9vw), 118%) rotate(-16deg); } }
 .art .man[data-shape="tall"] { left: max(73vw, calc(3.3vw + 24vh + 56 * var(--u))); height: calc(88 * var(--u)); }
 .art .man[data-shape="bust"] { left: max(71.5vw, calc(3.3vw + 24vh + 62 * var(--u))); height: calc(84 * var(--u)); }
 .art .man[data-shape="run"] { left: max(66.5vw, calc(3.3vw + 24vh + 59 * var(--u))); height: calc(80 * var(--u)); }
@@ -152,7 +156,7 @@ body:is(.goal, .arrival) :is(#hint, .stamina, #panel, #power, #feed) { visibilit
   .art { position: relative; inset: auto; container-type: size; }
   #name { left: 50%; transform: translateX(-50%); top: max(4cqh, env(safe-area-inset-top)); width: min(90cqw, 67cqh); height: 33cqh; }
   .art .man, .art .man:is([data-shape="tall"], [data-shape="bust"], [data-shape="run"]) { left: 50%; top: 38cqh; bottom: auto; height: 74cqh; }
-  .art .man[data-shape="wide"] { height: 78cqh; }
+  .art .man[data-shape="wide"] { height: 78cqh; } .art .man.charge { --far: 112vw; }
   .art .man[data-shape="bust"] { height: 63cqh; } /* Down to his number. */
   .art .man[data-shape="run"] { top: auto; bottom: 0; height: min(66cqh, 67cqw); } /* As wide as the phone: both fists stay on it. */
   .menu { position: relative; inset: auto; pointer-events: auto; }
