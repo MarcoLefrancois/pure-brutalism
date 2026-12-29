@@ -6,6 +6,10 @@ What a player can notice, the newest version first. The game reads this file: WH
 - Five lines at most per version, 110 characters at most per line, so that a version fits on a phone.
 - Versions up to 0.4.5 were numbered afterwards, on 2026-12-23: several publications of the same hours share one.
 
+## 0.6.94 · 2026-12-28 · Three New Faces
+- Wragg, Oakes and Cinder have painted portraits, like the men who start.
+- Each wears his own number, and Oakes, who is 34, looks it.
+
 ## 0.6.92 · 2026-12-28 · Face First
 - A player's card opens on his face, as big as the screen allows, with his Overall beside his name.
 - It shows the same numbers as LOCKER: the two of his trade first, then the six others.
