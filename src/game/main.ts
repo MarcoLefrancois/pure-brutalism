@@ -7,7 +7,7 @@ import './versus.css';
 import './locker.css'; import './season.css'; import './career-home.css'; import './evening.css'; import './rooms.css';
 import './inspection.css';
 import './news.css';
-import './walkin.css';
+import './walkin.css'; import './press.css';
 import './foot.css'; import './ask.css';
 import { flip, layersOf, Music, other, songOf, walkOf, tuneOf, type Usual } from './music';
 import { KEPT as HEARD_NOW, TRYING, trying, type Trying } from './kept';

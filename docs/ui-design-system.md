@@ -71,6 +71,15 @@ The files are named in `src/game/lettering.css`. In the locker room, words stop 
 
 After Marco's drawing: the piece under two lamps, the veteran on the left, what the piece does on the right, the men who may have it below. The sides of the hall are `public/relics/hall.webp`, the same picture turned over on the left. Each implant has its picture in `public/relics/`, under its own name; `tests/relics.test.ts` asks for one whenever an implant is added.
 
+## The press room
+
+`src/game/press.css` and `src/game/tale.ts`. The one screen lit by its content: `data-tone` on `#tale` colours the wall, the glow round the speaker and the promise; `data-threat` brings the rival closer on his television.
+
+- The speaker is the man on the club's poster. The star has his big painting (`public/heroes`, the place of his head in `HEADS`), anybody else his portrait, melted into the wall.
+- Nothing is under the cursor on arrival: the question is read first. An answer picked is the only thing filled with its tone.
+- NOW, KEPT and BROKEN stand at the same place on every answer. The words are on the wall, and in the `aria-label` of the button.
+- Flashes are small and far apart, never more than three in a second. `prefers-reduced-motion` stops everything that moves.
+
 ## A screen of the season
 
 Three bands: a steel lintel (title, line of the day, plates of credits and quota), the panels, a steel sill with the buttons. BACK is first, the main action last.

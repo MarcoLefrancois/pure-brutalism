@@ -1,11 +1,14 @@
-import type { Season } from '../core/season';
+import { ours, type Season } from '../core/season';
 import { shirtOf, CLUBS } from '../core/squads';
 import { PRINTED } from '../core/underworld';
-import { LINE, TONES, afterFirst, rival, spoken, starOf, target, type Gauges, type Rival, type Shift, type Story, type Tone } from '../core/story';
+import { LINE, TONES, afterFirst, rival, spoken, starOf, target, type Rival, type Shift, type Story, type Tone } from '../core/story';
 import { Stick, actionOf, type Action } from './menu';
 import { nearest } from './compass';
-import { face, pictured } from './versus';
+import { face, pictured, starOf as posterOf } from './versus';
+import { heroOf } from './home';
+import { poster } from './poster';
 import { about } from '../core/women';
+import type { Short } from './colours';
 
 const $ = (id: string) => document.getElementById(id)!;
 const el = (tag: string, text = '', cls = '') => { const e = document.createElement(tag); if (text) e.textContent = text; if (cls) e.className = cls; return e; };
@@ -20,7 +23,15 @@ export function shiftTokens([hype, heat]: Shift): ShiftToken[] {
   if (heat) out.push({ metric: 'HEAT', delta: heat, text: `HEAT ${heat > 0 ? '+' : '−'}${Math.abs(heat)}` });
   return out;
 }
-const shiftText = (s: Shift) => shiftTokens(s).map((q) => q.text).join(' · ') || 'NO CHANGE';
+
+/** Where the head is in each big painting, in hundredths of its width, and the size of the painting beside the others: the same place in the room for the six clubs of a career. */
+export const HEADS: Partial<Record<Short, readonly [x: number, big: number]>> = {
+  BOILERMEN: [62, 1], ANVIL: [50, 0.95], IRONPORT: [50, 1], VESPERA: [52, 1], VALKYRION: [45, 1], TARRAGONA: [52, 1],
+};
+/** How far a line has to shrink to stay in the room: 0 as it is, 1 a size below, 2 a sentence. */
+export const lengthOf = (line: string): 0 | 1 | 2 => (line.length > 72 ? 2 : line.length > 36 ? 1 : 0);
+/** What the man on the television does about it. */
+export const chase = (name: string | undefined, heat: number): string => (name ? `${name} comes ${heat > LINE ? 'again and again' : heat > 50 ? 'for you' : 'now and then'}.` : 'Nobody comes for you.');
 
 /** 0 = calm, 1 = occasional, 2 = active hunt, 3 = relentless Rivalry Night hunt. */
 export function threatLevel(hasRival: boolean, heat: number): 0 | 1 | 2 | 3 {
@@ -33,7 +44,7 @@ export const saying = (t?: Tone): string => !t ? 'Pick an answer' : t === 'Defle
 
 /** The press, before a second match against the same club. A promise is not taken back: pick an answer, then say it. */
 export class Tale {
-  private at = 0; private since = 0; private picked?: Tone; private s!: Story; private season!: Season; private readonly stick = new Stick();
+  /** -1: nothing under the cursor yet, the question is read first. */ private at = -1; private since = 0; private picked?: Tone; private lit?: Tone | ''; private s!: Story; private season!: Season; private readonly stick = new Stick();
   constructor(private readonly told: { tick(): void; press(): void; speak(t: Tone): void; leave(): void }) {
     $('tale-back').onclick = () => { if (this.ready) { this.told.press(); this.told.leave(); } };
     $('tale-say').onclick = () => { if (this.ready && this.picked) { this.told.press(); this.told.speak(this.picked); } };
@@ -41,145 +52,86 @@ export class Tale {
     for (const id of ['tale-back', 'tale-say']) { const b = $(id); b.onpointermove = (e) => { if (e.pointerType === 'mouse') this.go(this.items.indexOf(b)); }; b.onfocus = () => this.go(this.items.indexOf(b)); }
   }
 
-  show(s: Story, season: Season): void { this.s = s; this.season = season; this.since = performance.now(); this.stick.arm(); this.at = 0; this.picked = undefined; this.draw(); $('tale').scrollTop = 0; }
+  show(s: Story, season: Season): void { this.s = s; this.season = season; this.since = performance.now(); this.stick.arm(); this.at = -1; this.picked = this.lit = undefined; this.draw(); $('tale').scrollTop = 0; }
   private get cards(): HTMLElement[] { return [...document.querySelectorAll<HTMLElement>('#tale-acts button')]; }
   /** Everything the arrows reach: the answers, then the foot. */
   private get items(): HTMLElement[] { return [...this.cards, $('tale-back'), ...(this.picked ? [$('tale-say')] : [])]; }
 
   private draw(): void {
-    const { s } = this, { first } = s, [a, b] = first.score, foe = rival(s), star = starOf(s), trap = s.trap;
-    const foeClub = CLUBS.findIndex((c) => c.club === s.squads[1].club);
-    const resultWord = a === b ? 'DRAWN' : a > b ? 'WON' : 'LOST';
-
-    $('tale').dataset.trap = String(!!trap);
-    $('tale').dataset.feud = String(!!foe);
+    const { s } = this, [a, b] = s.first.score, foe = rival(s), star = starOf(s), trap = s.trap, box = $('tale');
+    box.dataset.trap = String(!!trap); box.dataset.club = String(ours(this.season));
     $('tale-title').textContent = foe ? 'BLOOD FEUD' : 'NO BLOOD YET';
     $('tale-sub').textContent = `${s.squads[1].club} again · ${s.away ? 'Away match' : 'Home match'}`;
-
-    const pills: HTMLElement[] = [];
-    const lastPill = el('span', `LAST MEETING · ${resultWord} ${a}–${b}`, 'pill');
-    pills.push(lastPill);
-    if (foe) pills.push(el('span', `RIVAL · #${shirtOf(foe.man)} ${foe.man.name.toUpperCase()}`, 'pill feud-pill'));
-    if (trap) pills.push(el('span', 'PRESS TRAP', 'pill alarm'));
-    $('tale-pills').replaceChildren(...pills);
-
-    // Top-left steel plate: rival dossier (portrait or club crest + grudge reason + injury log).
-    const newsBox = $('tale-news');
-    const card = el('div', '', 'grudge-card');
-    if (foeClub >= 0) card.dataset.club = String(foeClub);
-
-    const media = el('div', '', 'grudge-media');
-    const foeMember = foe ? [...s.squads[1].members, ...(s.squads[1].bench ?? [])].find((q) => q.number === foe.man.number) : undefined;
-    if (foe && foeClub >= 0 && foeMember && pictured(foeMember, foeClub)) {
-      const pic = el('i', '', 'grudge-face');
-      pic.style.backgroundImage = `url("${face(foe.man.name, foeClub, this.season)}")`;
-      media.append(pic, el('em', `#${shirtOf(foe.man)}`, 'num-tag'));
-    } else {
-      media.append(el('i', '', 'logo'));
-    }
-
-    const copy = el('div', '', 'grudge-copy');
-    const whoRow = el('div', '', 'grudge-who');
-    if (foe) {
-      whoRow.append(el('b', foe.man.name), el('span', `${foe.man.role.toUpperCase()} · ${s.squads[1].short}`));
-    } else {
-      whoRow.append(el('b', s.squads[1].short), el('span', 'CLEAN FIRST MEETING'));
-    }
-    copy.append(whoRow, el('p', foe ? why(foe) : 'Everybody walked off. Nobody has a score to settle, unless you ask for it.', 'foe'));
-    if (first.hurt.length) {
-      const log = el('ul', '', 'hurt-list');
-      for (const h of first.hurt) {
-        const li = el('li', '', h.team ? 'theirs' : 'ours');
-        li.append(el('strong', h.man.name), document.createTextNode(` (${h.man.role}) carried off by ${h.by.name}`));
-        log.append(li);
-      }
-      copy.append(log);
-    }
-    card.append(media, copy);
-    newsBox.replaceChildren(el('h3', foe ? 'THE GRUDGE' : 'LAST MEETING'), card);
-
-    $('tale-ask').textContent = trap ? `“${trap.ask}”` : 'WHAT DO YOU TELL THE PRESS?';
-    $('tale-hint').textContent = trap ? 'THE PRESS HAS SOMETHING ON YOU' : 'PICK AN ANSWER, THEN SAY IT';
+    $('tale-pills').replaceChildren(el('span', `LAST MEETING · ${a === b ? 'DRAWN' : a > b ? 'WON' : 'LOST'} ${a}–${b}`, 'pill'), ...(trap ? [el('span', 'PRESS TRAP', 'pill alarm')] : []));
+    this.speaker();
 
     $('tale-acts').replaceChildren(...([...(trap ? ['Deflect'] : []), 'Respectful', 'Cocky', 'Aggressive'] as Tone[]).map((t) => {
-      const c = el('button', ''), k = TONES[t], r = rival(s, t), heat = spoken(s, t).heat, lvl = threatLevel(!!r, heat);
+      const c = el('button'), k = TONES[t], lvl = threatLevel(!!rival(s, t), spoken(s, t).heat), head = el('span', '', 'card-head'), pips = el('span', '', 'pips'), worth = el('span', '', 'worth');
       c.dataset.tone = t;
-
-      const head = el('div', '', 'card-head');
-      head.append(el('b', t), el('i', 'SELECTED', 'picked-tag'));
-      const nowChips = el('div', '', 'now-chips');
-      for (const tok of shiftTokens(k.now)) {
-        const cls = tok.metric === 'HEAT' ? (tok.delta > 0 ? 'hot' : 'cool') : (tok.delta > 0 ? 'up' : 'dn');
-        nowChips.append(el('span', tok.text, `chip ${cls}`));
-      }
-      head.append(nowChips);
-      c.append(head, el('q', k.quote(star, target(s)?.name)));
-
-      const body = el('div', '', 'card-body');
-      if (t === 'Deflect') {
-        body.append(el('span', trap!.fall ? `League Scrutiny −${trap!.fall} tonight.` : 'The league is not impressed any more.', 'promise'));
-        body.append(el('small', trap!.print ? `They print their own version: Hype −${PRINTED}.` : trap!.row ? 'Once more after this, and they print their own version.' : 'No promise. It wears off if you say nothing again.', trap!.print ? 'lie' : 'note'));
-      } else {
-        const prom = el('div', '', 'promise');
-        prom.append(el('span', 'PROMISE', 'k'), el('strong', `${k.promise(star, target(s)?.name)}.`));
-        const out = el('div', '', 'outcomes');
-        const ok = el('span', '', 'ok'); ok.append(el('b', 'KEPT'), document.createTextNode(` ${shiftText(k.kept)}`));
-        const bad = el('span', '', 'bad'); bad.append(el('b', 'BROKEN'), document.createTextNode(` ${shiftText(k.broken)}`));
-        out.append(ok, bad);
-        body.append(prom, out);
-        if (trap) body.append(el('small', `Lie risk: ${trap.odds}% they find out (Hype −${PRINTED}).`, 'lie'));
-      }
-      c.append(body);
-
-      const foot = el('div', '', 'threat');
-      foot.dataset.level = String(lvl);
-      const pips = el('span', '', 'pips');
-      for (let n = 1; n <= 3; n++) pips.append(el('i', '', n <= lvl ? 'on' : ''));
-      const line = r ? `${r.man.name} comes ${heat > LINE ? 'again and again' : heat > 50 ? 'for you' : 'now and then'}.` : 'Nobody comes for you.';
-      foot.append(pips, el('em', line));
-      c.append(foot);
-
+      pips.title = 'Threat'; for (let n = 1; n <= 3; n++) pips.append(el('i', '', n <= lvl ? 'on' : ''));
+      head.append(el('b', t), pips);
+      const cell = (name: string, l: string[], cls = '') => { const e = el('span', '', cls); e.append(el('small', name), ...(l.length ? l : ['NO CHANGE']).flatMap((x) => [el('span', x), ' '])); return e; }, of = (q: Shift) => shiftTokens(q).map((x) => x.text);
+      worth.append(cell('NOW', of(k.now)), ...(t === 'Deflect' ? [cell('LEAGUE', trap!.fall ? [`SCRUTINY −${trap!.fall}`] : [], trap!.fall ? 'good' : ''), ...(trap!.print ? [cell('PRINTED', [`HYPE −${PRINTED}`], 'bad')] : [])] : [cell('KEPT', of(k.kept), 'good'), cell('BROKEN', of(k.broken), 'bad')]));
+      c.append(head, worth);
+      // The words are on the wall, not on the button: whoever cannot see the wall hears them here.
+      c.setAttribute('aria-label', `${t}. “${k.quote(star, target(s)?.name)}” ${this.promise(t)} ${[...worth.children].map((x) => `${x.firstChild!.textContent}: ${[...x.children].slice(1).map((y) => y.textContent).join(', ')}`).join('. ')}. ${chase(rival(s, t)?.man.name, spoken(s, t).heat)}`);
       c.onclick = () => { if (this.ready) { this.told.press(); this.pick(t); } };
       return c;
     }));
-
-    this.cards.forEach((c, i) => {
-      c.onpointermove = (e) => { if (e.pointerType === 'mouse') this.go(i); };
-      c.onfocus = () => this.go(i);
-    });
+    this.cards.forEach((c, i) => { c.onpointermove = (e) => { if (e.pointerType === 'mouse') this.go(i); }; c.onfocus = () => this.go(i); });
     this.offer(); this.mark();
+  }
+
+  /** The man on the poster of my club, if he plays. The star has a painting of that size, anybody else his portrait; with neither, the wall is enough. */
+  private speaker(): void {
+    const { s, season } = this, me = ours(season), p = poster(season, me, s.squads[0].members.map((q) => q.number)), hero = heroOf(me), cut = !!p && p.name === posterOf(me).name;
+    if (!p) { $('tale-man').replaceChildren(); return; }
+    const img = document.createElement('img'), [x, big] = (cut && HEADS[hero.short]) || [50, 0.9];
+    img.src = cut ? hero.src : face(p.name!, me, season); img.alt = p.name!; img.dataset.cut = String(cut); img.style.setProperty('--head', String(x)); img.style.setProperty('--big', String(big));
+    $('tale-man').replaceChildren(img);
+  }
+
+  private promise(t: Tone): string {
+    const { s } = this, { trap } = s;
+    return t !== 'Deflect' ? `${TONES[t].promise(starOf(s), target(s)?.name)}.` : trap!.print ? 'They print their own version.' : trap!.row ? 'Once more after this, and they print their own version.' : 'No promise. It wears off if you say nothing again.';
   }
 
   private offer(): void { const b = $('tale-say') as HTMLButtonElement; b.textContent = saying(this.picked); b.disabled = !this.picked; this.cards.forEach((c) => c.setAttribute('aria-pressed', String(c.dataset.tone === this.picked))); }
   /** The answer is picked and nothing is said yet: the cursor goes to the button that says it. */
   private pick(t: Tone): void { this.picked = t; this.offer(); this.at = this.items.indexOf($('tale-say')); this.mark(); }
 
-  /** Two gauges. Lit: where things stand. Hollow: where the words under the cursor, or the ones picked, would take them. */
-  private gauges(): void {
-    const { s } = this, tone = (this.items[this.at]?.dataset.tone as Tone | undefined) ?? this.picked, now: Gauges = afterFirst(s), next = tone ? spoken(s, tone) : now;
-    const bar = (name: string, v: number, w: number, over: string) => {
-      const isHeat = name === 'HEAT';
-      const lit = isHeat ? w > LINE : w >= LINE;
-      const d = el('div', '', `${isHeat ? 'heat' : 'hype'}${lit ? ' lit' : ''}`), i = el('i', '', 'gauge-bar mark');
-      i.style.setProperty('--now', `${Math.min(v, w)}%`);
-      i.style.setProperty('--next', `${Math.max(v, w)}%`);
-      i.dataset.down = String(w < v);
-      const val = el('strong', v === w ? String(v) : `${v} → ${w}`);
-      if (w !== v) val.dataset.dir = w > v ? 'up' : 'down';
-      const foot = el('div', '', 'g-foot');
-      foot.append(el('span', over), el('u', String(LINE)));
-      d.append(el('b', name), val, i, foot);
-      return d;
-    };
-    const hype = next.hype >= LINE, heat = next.heat > LINE;
-    $('tale-gauges').replaceChildren(
-      bar('CROWD HYPE', now.hype, next.hype, s.away ? 'Your crowd, at your next home match' : hype ? 'The crowd carries you: breath back faster, easier Link-Ups' : 'From 75, the crowd carries your men'),
-      bar('HEAT', now.heat, next.heat, heat ? 'Rivalry Night: men break more easily, on both sides' : 'Above 75, men break more easily'),
-    );
+  /** The room in the light of the words under the cursor, or of the ones picked: what is said, what it promises, the gauges, and the man who listens. */
+  private scene(): void {
+    const tone = (this.items[this.at]?.dataset.tone as Tone | undefined) ?? this.picked; if (this.lit === (tone ?? '')) return; this.lit = tone ?? '';
+    const { s } = this, { trap } = s, now = afterFirst(s), next = tone ? spoken(s, tone) : now, foe = rival(s, tone), club = CLUBS.findIndex((c) => c.club === s.squads[1].club), box = $('tale');
+    box.dataset.tone = this.lit; box.dataset.threat = String(tone ? threatLevel(!!foe, next.heat) : 0);
+
+    const write = (id: string, text: string) => { $(id).textContent = text; $(id).dataset.long = String(lengthOf(text)); };
+    write('tale-ask', trap ? `“${trap.ask}”` : 'What do you tell the press?');
+    write('tale-said', tone ? `“${TONES[tone].quote(starOf(s), target(s)?.name)}”` : '');
+    if (tone) $('tale-said').replaceChildren(...$('tale-said').textContent!.split(' ').flatMap((w, i) => { const e = el('span', w); e.style.setProperty('--n', String(i)); return [e, ' ']; }));
+    $('tale-promise').textContent = tone ? this.promise(tone) : foe ? why(foe) : 'Everybody walked off. Nobody has a score to settle, unless you ask for it.';
+    $('tale-more').textContent = trap && tone !== 'Deflect' ? `${tone ? 'A lie?' : 'Promise anything, and'} ${trap.odds}% they find out: Hype −${PRINTED}.` : '';
+
+    const bar = (name: string, cls: string, v: number, w: number, lit: boolean) => { const d = el('div', '', cls + (lit ? ' lit' : '')), i = el('i'); i.style.setProperty('--next', `${w}%`); d.append(el('b', name), el('strong', v === w ? String(v) : `${v} → ${w}`), i); return d; };
+    const hype = next.hype >= LINE, heat = next.heat > LINE, was = [...document.querySelectorAll<HTMLElement>('#tale-gauges i')].map((i) => i.style.getPropertyValue('--next'));
+    $('tale-gauges').replaceChildren(bar('CROWD HYPE', 'hype', now.hype, next.hype, hype), bar('HEAT', 'heat', now.heat, next.heat, heat));
+    // From where the bar stood: it has to be seen moving.
+    document.querySelectorAll<HTMLElement>('#tale-gauges i').forEach((i, n) => { const to = i.style.getPropertyValue('--next'); if (was[n] && was[n] !== to) { i.style.setProperty('--next', was[n]); void i.offsetWidth; i.style.setProperty('--next', to); } });
+    $('tale-mood').textContent = heat ? 'Rivalry Night: men break more easily, on both sides.' : hype ? (s.away ? 'Your crowd carries you, at your next home match.' : 'The crowd carries you: breath back faster, easier Link-Ups.') : 'Past the 75 mark, the crowd carries your men, and heat breaks more of them.';
+
+    const tv = $('tale-news'), screen = el('div', '', 'tv-screen'), name = el('div', '', 'tv-name'), pic = el('i'), man = foe && [...s.squads[1].members, ...(s.squads[1].bench ?? [])].find((q) => q.number === foe.man.number);
+    tv.dataset.club = String(club);
+    if (foe && man && pictured(man, club)) pic.style.backgroundImage = `url("${face(foe.man.name, club, this.season)}")`; else pic.className = 'logo';
+    screen.append(pic, ...(foe ? [el('em', `#${shirtOf(foe.man)}`)] : []));
+    name.append(el('b', foe ? foe.man.name : s.squads[1].short), el('span', foe ? foe.man.role : 'Clean first meeting'));
+    // The same man stays on the screen, and comes closer.
+    const kept = tv.querySelector('.tv-screen'), who = foe ? foe.man.name : ''; screen.dataset.who = who;
+    tv.replaceChildren(kept instanceof HTMLElement && kept.dataset.who === who ? kept : screen, name, el('p', tone ? chase(foe?.man.name, next.heat) : foe ? 'Watching you.' : 'Nobody comes for you.'));
   }
 
   private get ready(): boolean { return performance.now() - this.since > 450; }
-  private mark(): void { [...this.cards, $('tale-back'), $('tale-say')].forEach((c) => c.classList.toggle('on', c === this.items[this.at])); this.items[this.at]?.focus({ preventScroll: true }); this.items[this.at]?.scrollIntoView({ block: 'nearest' }); this.gauges(); }
+  private mark(): void { [...this.cards, $('tale-back'), $('tale-say')].forEach((c) => c.classList.toggle('on', c === this.items[this.at])); this.items[this.at]?.focus({ preventScroll: true }); this.items[this.at]?.scrollIntoView({ block: 'nearest' }); this.scene(); }
   private go(i: number): void { if (i === this.at || i < 0 || i >= this.items.length) return; this.at = i; this.told.tick(); this.mark(); }
   /** The nearest button that way. The answers may run on behind the foot: it always comes after the last of them. */
   private beside(l: HTMLElement[], a: 'up' | 'down' | 'left' | 'right'): number {
@@ -191,6 +143,7 @@ export class Tale {
   act(a: Action): void {
     const l = this.items;
     if (a === 'back') { this.told.leave(); return; }
+    if (this.at < 0) { this.go(0); return; }
     if (a === 'ok') { this.items[this.at]?.click(); return; }
     this.go(this.beside(l, a));
   }

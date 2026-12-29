@@ -280,108 +280,7 @@ body:not([data-screen="match"]) #change { display: none; } body:has(#change:not(
 /* Line-ups: the words keep their own dark ground, whatever the crowd does behind them. */
 
 @media (prefers-reduced-motion: reduce) { .club strong.up { animation: none; } }
-/* The press, before a second match: steel desk, rival dossier, live gauges and tone cards. */
-#tale { --edge: max(clamp(12px, 3.6vw, 72px), calc((100vw - 1800px) / 2)); --l: calc(var(--edge) + env(safe-area-inset-left, 0px)); --r: calc(var(--edge) + env(safe-area-inset-right, 0px)); position: fixed; inset: 0; grid-template-rows: auto minmax(0, 1fr) auto; overflow: hidden; background: rgb(12 13 16 / .975); color: var(--text-main); font-variant-numeric: tabular-nums; }
-@media --desk, --tablet {
-  #tale { --stripe: repeating-linear-gradient(45deg, var(--amber-3) 0 22px, var(--steel-2) 22px 44px); background: linear-gradient(90deg, transparent calc(100% - 2px), var(--steel-5) 0) 0 0 / 2.1vw 100% no-repeat, linear-gradient(90deg, var(--steel-5) 2px, transparent 0) 100% 0 / 2.1vw 100% no-repeat, var(--stripe) 0 0 / 2.1vw 100% no-repeat, var(--stripe) 100% 0 / 2.1vw 100% no-repeat, radial-gradient(60% 50% at 22% 30%, rgb(130 34 30 / .16), transparent), radial-gradient(50% 60% at 80% 75%, rgb(70 78 90 / .12), transparent), rgb(12 13 16 / .975); }
-}
-#tale .tale-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 18px; padding: calc(clamp(8px, 1.8vh, 18px) + env(safe-area-inset-top, 0px)) var(--r) clamp(8px, 1.5vh, 14px) var(--l); background: var(--brushed), linear-gradient(var(--steel-4), var(--steel-3)); border-bottom: 2px solid var(--steel-highlight); box-shadow: 0 2px 0 var(--steel-0); }
-#tale[data-feud="true"] .tale-head { border-bottom-color: var(--red-4); }
-#tale h2 { margin: 0; font: 400 var(--size-title)/.94 var(--heavy); color: var(--text-main); }
-#tale #tale-sub { margin: 3px 0 0; font: 600 var(--size-text)/1.2 var(--plain); color: var(--text-muted); }
-#tale .tale-pills { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-#tale .pill { display: inline-block; padding: .26em .68em; font: 400 var(--size-button)/1.1 var(--heavy); letter-spacing: .02em; white-space: nowrap; text-transform: uppercase; color: var(--cyan-5); background: var(--steel-3); border: 2px solid color-mix(in srgb, var(--neon-cyan) 60%, var(--cyan-1)); border-radius: var(--radius-panel); }
-#tale .pill.feud-pill { color: var(--red-10); background: var(--red-2); border-color: var(--blood-3); }
-#tale .pill.alarm { color: var(--steel-2); background: var(--red-7); border-color: var(--red-10); }
-#tale .tale-body { min-height: 0; overflow: auto; scrollbar-width: thin; scrollbar-color: var(--steel-8) transparent; display: grid; grid-template-rows: auto minmax(0, 1fr); align-content: start; gap: clamp(10px, 2vh, 22px); padding: clamp(10px, 2vh, 22px) var(--r) clamp(10px, 2vh, 22px) var(--l); }
-#tale .tale-top { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: clamp(10px, 1.8vw, 26px); align-items: stretch; }
-#tale .tale-top > section { display: flex; flex-direction: column; margin: 0; }
-#tale .panel-steel > h3 { padding: clamp(3px, .7vh, 7px) 14px; margin: 0; font: 400 var(--size-button)/1.1 var(--heavy); color: var(--text-main); }
-#tale .grudge-card { flex: 1 1 auto; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: clamp(12px, 1.6vw, 20px); align-items: center; padding: clamp(10px, 1.8vh, 18px) clamp(12px, 1.6vw, 20px); }
-#tale .grudge-media { position: relative; width: clamp(72px, 12vh, 108px); aspect-ratio: 1; flex: none; }
-#tale .grudge-face { display: block; width: 100%; height: 100%; border-radius: var(--radius-panel); background: var(--cyan-1) 50% 14% / 178% auto no-repeat; border: 2px solid color-mix(in srgb, var(--club, var(--red-6)) 75%, var(--steel-0)); box-shadow: 0 0 14px color-mix(in srgb, var(--club, var(--red-6)) 32%, transparent); }
-#tale .grudge-media .num-tag { position: absolute; right: 4px; bottom: 4px; padding: 1px 6px; font: 400 var(--size-text)/1.05 var(--heavy); font-style: normal; color: #fff; background: rgba(12, 14, 18, .88); border: 1px solid color-mix(in srgb, var(--club, var(--red-6)) 70%, var(--steel-8)); border-radius: 2px; }
-#tale .grudge-media .logo { display: block; width: 100%; height: 100%; background: var(--logo) center / contain no-repeat; filter: drop-shadow(0 0 12px color-mix(in srgb, var(--club, var(--neon-amber)) 45%, transparent)); }
-#tale .grudge-copy { display: grid; gap: 6px; min-width: 0; }
-#tale .grudge-who { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
-#tale .grudge-who b { font: 400 var(--size-subtitle)/1 var(--heavy); text-transform: uppercase; color: #fff; }
-#tale .grudge-who span { font: 700 var(--size-label)/1.1 var(--plain); letter-spacing: .06em; color: var(--club, var(--red-9)); }
-#tale .grudge-copy .foe { margin: 0; font: 600 var(--size-text)/1.3 var(--plain); color: var(--text-main); }
-#tale .hurt-list { margin: 2px 0 0; padding: 0; list-style: none; display: grid; gap: 3px; }
-#tale .hurt-list li { font: 600 var(--size-label)/1.25 var(--plain); padding: 3px 8px; border-radius: 2px; background: var(--steel-2); border-left: 3px solid var(--steel-10); color: var(--steel-16); }
-#tale .hurt-list .ours { border-left-color: var(--neon-cyan); color: var(--cyan-5); }
-#tale .hurt-list .theirs { border-left-color: var(--red-7); color: var(--red-10); }
-#tale .hurt-list strong { color: #fff; font-weight: 700; }
-#tale #tale-gauges { flex: 1 1 auto; display: grid; align-content: center; gap: clamp(10px, 2vh, 18px); padding: clamp(10px, 1.8vh, 18px) clamp(12px, 1.6vw, 20px); }
-#tale #tale-gauges > div { display: grid; grid-template-columns: 1fr auto; align-items: baseline; }
-#tale #tale-gauges b, #tale #tale-gauges strong { font: 400 var(--size-button)/1.1 var(--heavy); letter-spacing: .02em; }
-#tale #tale-gauges strong { color: #fff; }
-#tale #tale-gauges .hype strong[data-dir="up"] { color: var(--neon-cyan); } #tale #tale-gauges .hype strong[data-dir="down"] { color: var(--red-9); }
-#tale #tale-gauges .heat strong[data-dir="up"] { color: var(--red-8); } #tale #tale-gauges .heat strong[data-dir="down"] { color: var(--green-2); }
-#tale #tale-gauges i { grid-column: 1 / -1; height: 12px; margin: 5px 0 4px; --fill: var(--neon-cyan); --ghost: rgba(0, 229, 255, .38); background: linear-gradient(to right, var(--fill) var(--now), var(--ghost) var(--now) var(--next), var(--steel-0) 0); }
-#tale #tale-gauges .heat i { --fill: var(--red-7); --ghost: rgba(255, 71, 71, .42); }
-#tale #tale-gauges .g-foot { grid-column: 1 / -1; position: relative; display: flex; justify-content: space-between; align-items: center; }
-#tale #tale-gauges .g-foot span { font: 600 var(--size-label)/1.2 var(--plain); color: var(--text-soft); }
-#tale #tale-gauges .lit .g-foot span { color: #fff; }
-#tale #tale-gauges .g-foot u { position: absolute; left: 75%; translate: -50% 0; text-decoration: none; font: 700 var(--size-label)/1 var(--plain); color: var(--steel-12); }
-#tale .tale-desk { display: grid; grid-template-rows: auto minmax(0, 1fr); gap: clamp(8px, 1.4vh, 14px); }
-#tale .tale-prompt { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 16px; }
-#tale h3#tale-ask { margin: 0; font: 400 var(--size-subtitle)/1.05 var(--heavy); color: var(--neon-amber); }
-#tale #tale-hint { font: 600 var(--size-label)/1 var(--plain); letter-spacing: .08em; color: var(--text-muted); text-transform: uppercase; }
-#tale-acts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(10px, 1.4vw, 18px); align-items: stretch; }
-#tale-acts button { --tone: var(--neon-cyan); display: flex; flex-direction: column; gap: clamp(8px, 1.3vh, 12px); padding: clamp(12px, 1.8vh, 18px) clamp(12px, 1.4vw, 18px); text-align: left; font: inherit; color: var(--text-main); background: var(--brushed), linear-gradient(var(--steel-4), var(--steel-3)); border: 2px solid var(--steel-7); border-top: 4px solid var(--tone); border-radius: var(--radius-panel); outline: 0; cursor: pointer; transition: border-color .12s, box-shadow .12s, background .12s; }
-#tale-acts button[data-tone="Respectful"] { --tone: var(--neon-cyan); }
-#tale-acts button[data-tone="Cocky"] { --tone: var(--neon-amber); }
-#tale-acts button[data-tone="Aggressive"] { --tone: var(--red-7); }
-#tale-acts button[data-tone="Deflect"] { --tone: var(--steel-13); }
-#tale-acts button.on { border-color: var(--tone); background: var(--brushed), linear-gradient(color-mix(in srgb, var(--tone) 18%, var(--steel-4)), color-mix(in srgb, var(--tone) 8%, var(--steel-2))); box-shadow: 0 0 18px color-mix(in srgb, var(--tone) 32%, transparent); }
-#tale-acts .card-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
-#tale-acts .card-head b { font: 400 var(--size-subtitle)/1 var(--heavy); text-transform: uppercase; color: #fff; }
-#tale-acts .now-chips { display: flex; flex-wrap: wrap; gap: 5px; }
-#tale-acts .chip { padding: 3px 8px; font: 700 var(--size-label)/1.1 var(--plain); letter-spacing: .04em; border-radius: 2px; font-variant-numeric: tabular-nums; }
-#tale-acts .chip.up { color: var(--cyan-5); background: var(--steel-3); border: 1px solid rgba(0, 229, 255, .45); }
-#tale-acts .chip.cool { color: var(--green-2); background: rgba(34, 178, 134, .18); border: 1px solid rgba(73, 214, 165, .38); }
-#tale-acts .chip.hot { color: var(--red-9); background: rgba(255, 74, 58, .2); border: 1px solid rgba(255, 96, 82, .45); }
-#tale-acts .chip.dn { color: var(--amber-7); background: var(--rust-1); border: 1px solid rgba(255, 174, 0, .45); }
-#tale-acts q { display: block; margin: 0; padding: 6px 10px; font: 600 var(--size-text)/1.3 var(--plain); font-style: italic; color: var(--steel-19); background: rgba(10, 12, 16, .45); border-left: 3px solid var(--tone); border-radius: 0 2px 2px 0; }
-#tale-acts .card-body { flex: 1 1 auto; display: grid; align-content: start; gap: 8px; }
-#tale-acts .promise { display: grid; gap: 2px; font: 600 var(--size-label)/1.3 var(--plain); color: var(--steel-17); }
-#tale-acts .promise .k { font: 700 var(--size-label)/1 var(--plain); letter-spacing: .08em; color: var(--text-muted); }
-#tale-acts .promise strong { font-weight: 600; color: #fff; }
-#tale-acts .outcomes { display: flex; flex-wrap: wrap; gap: 6px; }
-#tale-acts .outcomes span { padding: 3px 7px; font: 600 var(--size-label)/1.2 var(--plain); border-radius: 2px; font-variant-numeric: tabular-nums; }
-#tale-acts .outcomes b { font-weight: 700; letter-spacing: .04em; margin-right: 3px; }
-#tale-acts .outcomes .ok { color: var(--green-4); background: rgba(34, 178, 134, .14); border: 1px solid rgba(73, 214, 165, .3); }
-#tale-acts .outcomes .bad { color: var(--red-10); background: rgba(255, 74, 58, .13); border: 1px solid rgba(255, 96, 82, .28); }
-#tale-acts .note { font: 600 var(--size-label)/1.3 var(--plain); color: var(--text-soft); }
-#tale-acts .lie { font: 700 var(--size-label)/1.25 var(--plain); color: var(--red-9); padding: 4px 8px; background: rgba(180, 32, 24, .22); border-left: 3px solid var(--red-7); border-radius: 2px; }
-#tale-acts .threat { display: flex; align-items: center; gap: 8px; padding-top: 8px; border-top: 1px solid var(--steel-5); }
-#tale-acts .pips { display: inline-flex; gap: 3px; flex: none; }
-#tale-acts .pips i { width: 8px; height: 10px; border-radius: 1px; background: var(--steel-5); }
-#tale-acts .threat[data-level="1"] .pips i.on { background: var(--neon-amber); }
-#tale-acts .threat[data-level="2"] .pips i.on { background: var(--rust-3); }
-#tale-acts .threat[data-level="3"] .pips i.on { background: var(--red-7); box-shadow: 0 0 6px rgba(255, 71, 71, .6); }
-#tale-acts .threat em { font: 600 var(--size-label)/1.2 var(--plain); font-style: normal; color: var(--red-10); }
-#tale-acts .threat[data-level="0"] em { color: var(--text-soft); }
-#tale .tale-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: clamp(8px, 1.5vh, 14px) var(--r) calc(clamp(8px, 1.5vh, 14px) + env(safe-area-inset-bottom, 0px)) var(--l); background: var(--brushed), linear-gradient(var(--steel-4), var(--steel-3)); border-top: 2px solid var(--steel-highlight); box-shadow: 0 -2px 0 var(--steel-0); }
-#tale #tale-back { min-height: clamp(44px, 6vh, 56px); padding: 4px 22px 4px 2.1em; font: 400 var(--size-button)/1.1 var(--heavy); position: relative; }
-#tale #tale-say { position: relative; text-align: center; min-height: clamp(44px, 6vh, 56px); min-width: min(48vw, 250px); padding: 4px 2.1em 4px 1em; font: 400 var(--size-button)/1.1 var(--heavy); }
-#tale #tale-say:not(:disabled)::after { content: ''; position: absolute; right: .7em; top: 50%; translate: 0 -50%; width: .85em; height: .85em; background: currentColor; opacity: .75; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='5'%3E%3Cpath d='m7 2 10 10L7 22'/%3E%3C/svg%3E") center / contain no-repeat; }
-#tale #tale-say:disabled { padding-inline: 1em; color: var(--text-soft); background: none; border-color: var(--steel-6); box-shadow: none; opacity: 1; }
-#tale-acts .picked-tag { display: none; margin-right: auto; padding: 3px 8px; font: 700 var(--size-label)/1 var(--plain); font-style: normal; letter-spacing: .07em; color: var(--steel-2); background: var(--neon-amber); border-radius: 2px; }
-#tale-acts button[aria-pressed="true"] { border-color: var(--neon-amber); box-shadow: 0 0 18px color-mix(in srgb, var(--neon-amber) 32%, transparent); } #tale-acts button[aria-pressed="true"] .picked-tag { display: block; } @media --flat { #tale-acts button[aria-pressed="true"] .picked-tag { display: none; } }
 #season blockquote { margin: 10px 14px; max-width: none; font: 400 var(--size-subtitle)/1.1 var(--heavy); padding: 10px 14px; background: var(--brushed), linear-gradient(155deg, var(--steel-4), var(--steel-2)); color: var(--steel-19); border: 1px solid var(--steel-6); border-left: 4px solid var(--neon-amber); border-radius: var(--radius-panel); }
-@media --tablet, --phone {
-  #tale .tale-top, #tale-acts { grid-template-columns: 1fr; }
-}
-@media --flat {
-  #tale .tale-head { padding-block: 5px; } #tale h2 { font-size: var(--size-number); } #tale #tale-sub, #tale #tale-hint { display: none; }
-  #tale .pill { font-size: var(--size-label); padding: 2px 7px; } #tale .tale-body { gap: 6px; padding-block: 6px; }
-  #tale .grudge-card { padding: 6px 10px; gap: 10px; } #tale .grudge-media { width: 52px; } #tale .grudge-who b { font-size: var(--size-button); }
-  #tale #tale-gauges { gap: 6px; padding: 6px 10px; } #tale #tale-gauges i { height: 8px; margin: 2px 0; } #tale #tale-gauges .g-foot { display: none; }
-  #tale h3#tale-ask { font-size: var(--size-button); } #tale-acts { gap: 8px; } #tale-acts button { gap: 4px; padding: 6px 10px; } #tale-acts .card-head b { font-size: var(--size-button); } #tale-acts q { font-size: var(--size-label); padding: 3px 7px; } #tale-acts .promise, #tale-acts .outcomes span, #tale-acts .threat em { font-size: var(--size-label); }
-  #tale .tale-foot { padding-block: 5px; } #tale :is(#tale-back, #tale-say) { min-height: 40px; font-size: var(--size-button); }
-}
 #foe { display: none; position: fixed; left: clamp(20px, 6vw, 110px); bottom: clamp(24px, 10vh, 110px); max-width: 60vw; pointer-events: none; text-shadow: 0 2px 12px #000; } body[data-screen="rival"] #foe { display: block; }
 #foe h2 { margin: 0; display: inline-block; padding: 0 18px; font: 400 clamp(56px, 13vw, 190px)/1 var(--heavy); color: #fff; background: var(--brushed), linear-gradient(var(--blood-3), var(--blood-1)); border: 2px solid var(--red-6); border-radius: var(--radius-panel); text-shadow: none; } #foe p { margin: 8px 0 0; font-size: var(--size-button); color: var(--text-main); } #foe #foe-why { font: 400 var(--size-number)/1.15 var(--heavy); max-width: 24ch; }
 #rival { position: fixed; top: 0; left: 0; z-index: 1; padding: 0 8px; font: 400 var(--size-button)/1.3 var(--heavy); text-transform: uppercase; color: #fff; background: var(--blood-2); pointer-events: none; } #rival.near { background: var(--neon-red); font-size: var(--size-subtitle); }
@@ -426,9 +325,6 @@ body:is(.goal, .arrival) #orders, body:has(#halt:not([hidden])) #orders, body:ha
   .touch[data-screen="match"]:not(.demo) #deck { display: block; height: calc(212px + var(--safe)); } .touch:not(.demo) .stamina { bottom: calc(var(--deck) + 8px); }
 }
 @media --desk, --flat { .touch .stamina { left: 50%; bottom: 12px; transform: translateX(-50%); } .touch #banner { bottom: 60px; } .touch :is(#thumb-left, #thumb-right) { top: 25%; } #teach { bottom: auto; top: 61px; padding: 6px 12px; } }
-@media --tablet, --phone {
-  #tale #tale-gauges { gap: 8px; padding: 8px 10px; } #tale #tale-gauges .g-foot span { display: none; } #tale-acts q { font-size: var(--size-text); }
-}
 
 /* The Season: the table, the nine, the results. Nothing behind but the arena, darkened. */
 #season { position: fixed; inset: 0; overflow: hidden; color: var(--text-main); }
