@@ -40,7 +40,7 @@ NEW CLUB, once a season is over, starts a career with another one.
 
 ### The goal of the season
 
-![The three goals offered before the first match: careful, fair and bold, with what each one pays](career/goal.jpg)
+![The three goals of the season in large figures, what each one pays, and the days of the calendar the chosen one is played on](career/goal.jpg)
 
 Before the first match you pick one goal out of three. It is paid in the winter:
 
@@ -50,7 +50,7 @@ Before the first match you pick one goal out of three. It is paid in the winter:
 | Fair | 600 |
 | Bold | 1,500 |
 
-The better your last season, the harder the three. Missing a goal costs no credits, but after three misses in a row the crowd starts the next season cold (Crowd Hype 35 instead of 50).
+The better your last season, the harder the three. The calendar under them lights the days the chosen goal is played on. Missing a goal costs no credits, but after three misses in a row the crowd starts the next season cold (Crowd Hype 35 instead of 50).
 
 ## 3. A day, step by step
 
@@ -69,7 +69,10 @@ The better your last season, the harder the three. Missing a goal costs no credi
 | **WATCH** | You are on the bench: you make the changes, and send two orders, *Press high* or *Fall back* |
 | **SIMULATE** | The result, at once |
 
-5. **After the match.** The score, the man of the match, who was carried off (red for yours, green for theirs, with the matches each one misses), what the press made of your promise, and what the crowd thinks. YOUR MEN gives the mark of each man out of ten. GO ON leads to what stays for good, if anything does (a scar, the end of a career), then to the receipts.
+5. **After the match.** The score, the man of the match, who was carried off (red for yours, green for theirs, with the matches each one misses), what the press made of your promise, and what the crowd thinks. YOUR MEN gives the mark of each man out of ten. GO ON leads to what stays for good, if anything does (a scar, the end of a career, the end of a story: one in large, the others a press away), then to the receipts.
+
+   ![WHAT STAYS: Ludlam and her bad ribs, 4 points of Stamina less and 3 of Aggression more, and who did it](career/stays.jpg)
+
 6. **The receipts.** What the club has now, and one picture for each thing the crowd paid: the gate, every goal and every man carried off on both sides, a win, a late winner, a promise kept, a Rivalry Night, the coins. The man in large is the one of yours who brought the most. Then the wages, and what the clinic asks for whoever misses a match: LOCKER is where you pay it.
 
    ![The receipts: Mercer and the credits of the club, five things the crowd paid, the wages of the twelve, and a man for the clinic](career/receipts.jpg)
@@ -278,6 +281,9 @@ The champions stand in large, in gold when the cup is yours. Beside them: whethe
 1. Everybody is healed, rested and a year older. From 27, a man loses Speed, Stamina and Power. Tanks and Enforcers wear out first, Playmakers last.
 2. The oldest leave. The last season of a Tank or an Enforcer is at 34, of a Disruptor or a Striker at 35, of a Playmaker at 37, of a Goalkeeper at 38.
 3. **You choose one of two recruits** for each empty place. The scout is wrong about one time in four.
+
+   ![Two recruits in large, their Overall and the word of the scout, and Prat, who leaves, in the dark](career/recruits.jpg)
+
 4. **An implant left behind** goes to a team-mate of the same trade. It keeps the names of those who wore it, and gives 3 points more for each of the last three.
 5. Your goal is paid, and the last two clubs of the table get 1,200 credits: a bad season is never the end.
 6. A new goal, and NEXT SEASON.

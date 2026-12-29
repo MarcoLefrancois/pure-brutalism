@@ -345,7 +345,6 @@ body[data-screen="season"] #season { display: grid; grid-template-rows: auto aut
 @media --flat { #season-body p { margin-top: 4px; } #season td { padding-block: 2px; } #season-acts [data-key] > span { display: none; } }
 @media --phone, --flat { #season blockquote { max-width: none; margin: 8px 0; padding: 8px 12px; } }
 
-
 /* The locker room and what the others bought. */
 #season .purse { color: var(--neon-amber); } #season-acts button small { display: block; font: 600 var(--size-label)/1.1 var(--plain); }
 @media --phone, --flat { #season-body .news { font-size: var(--size-text); margin-top: 5px; } }
@@ -429,7 +428,6 @@ body[data-screen="lineup"] #lineup { display: grid; }
   #lineup h3 { font-size: var(--size-subtitle); margin-top: -14px; } #lineup .synergy { margin-top: 0; } #lineup .synergy b { font-size: var(--size-button); } #lineup .mid { gap: 5px; } #stats { padding: 5px 10px; gap: 0; } #stats div { font-size: var(--size-label); line-height: 1.25; } :is(#level, #dress) { min-height: 40px; } #kick { font-size: var(--size-number); }
 }
 
-
 /* The matches nobody played. */
 #log { position: fixed; inset: 0; display: none; grid-template-rows: auto auto minmax(0, 1fr) auto; gap: clamp(6px, 1.6vh, 16px); padding: clamp(12px, 4vh, 52px) calc(clamp(16px, 5vw, 90px) + env(safe-area-inset-right, 0px)) clamp(12px, 3vh, 40px) calc(clamp(16px, 5vw, 90px) + env(safe-area-inset-left, 0px)); background: rgba(8, 9, 11, .8); color: var(--text-main); }
 body[data-screen="log"] #log { display: grid; }
@@ -442,7 +440,6 @@ body[data-screen="log"] #log { display: grid; }
 @media --tablet, --phone { #log .more { display: none; } #log .two { grid-template-columns: minmax(0, 1fr); } #log :is(th, td) { padding-inline: 5px; } }
 @media --phone { #log td { font-size: var(--size-button); } #log :is(th, td) { padding-inline: 3px; } }
 @media --flat { #log h2 { font-size: var(--size-number); } #log { gap: 4px; padding-block: 8px; } #lineup :is(#random, #blind) { min-height: 40px; } }
-
 
 /* The training ground: a card at the foot of the screen, because what it talks about is up ahead. */
 #lesson { position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%); width: min(600px, calc(100vw - 520px)); min-width: min(420px, calc(100vw - 32px)); padding: 10px 18px 12px; background: var(--brushed), linear-gradient(var(--steel-4), var(--steel-2)); border: 2px solid var(--steel-highlight); border-bottom: 5px solid var(--neon-amber); border-radius: var(--radius-panel); text-align: center; pointer-events: none; }
@@ -459,24 +456,24 @@ body.training #board, body.training #t-bench, body.training #teach, body.trainin
 #season .pair.heirs { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; align-content: start; } #season .heirs .boy:only-child { grid-column: 1 / -1; } #season .heirs .boy, #season .heirs .boy.on { grid-template: auto / clamp(56px, 11vh, 84px) 1fr; gap: 14px; padding: 7px 10px; margin: 0; align-items: center; } #season .heirs .boy .face { height: auto; aspect-ratio: 1; background-position: 50% 12%; } #season .heirs .says { gap: 1px; }
 /* Honours styling lives in records.css. */
 /* A man leaves: him on the left, the two boys on the right. */
-#season:is([data-view="relief"], [data-view="steel"], [data-view="story"]) #season-body { display: grid; grid-template-columns: minmax(220px, 1fr) minmax(0, 2fr); gap: 14px; align-content: safe center; }
+#season:is([data-view="steel"], [data-view="story"]) #season-body { display: grid; grid-template-columns: minmax(220px, 1fr) minmax(0, 2fr); gap: 14px; align-content: safe center; }
 #season .farewell { display: grid; align-content: start; gap: 10px; } #season .farewell .face { width: auto; height: clamp(120px, 36vh, 300px); margin: 0 14px; filter: grayscale(.85); } #season .farewell p { margin: 0 14px 14px; }
 #season .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; } #season .pair > p { grid-column: 1 / -1; margin: 0; }
 #season .slots .legacy { color: var(--neon-amber); }
 #season .boy { display: grid; grid-template-rows: auto 1fr; gap: 10px; padding: 12px; text-align: left; color: var(--text-main); cursor: pointer; } #season .boy .face { width: auto; height: clamp(120px, 36vh, 300px); }
 #season .boy .face { background-position: 50% 6%; } #season .boy .says { display: grid; gap: 4px; align-content: start; } #season .boy b { font: 400 var(--size-number)/1.1 var(--heavy); } #season .boy small { font: 600 var(--size-text)/1.2 var(--plain); color: var(--steel-14); } #season .boy em { font: 600 var(--size-button)/1.3 var(--plain); color: var(--neon-amber); }
 #season .boy[aria-pressed="true"] { box-shadow: 0 0 0 3px var(--neon-amber); } #season .boy.on { outline: 2px solid var(--text-main); outline-offset: 3px; }
-@media --tablet, --phone { #season:is([data-view="relief"], [data-view="steel"], [data-view="story"]) #season-body { grid-template-columns: 1fr; align-content: start; } #season .farewell { grid-template-columns: 84px 1fr; } #season .farewell h3 { grid-column: 1 / -1; } #season .farewell .face { height: 100px; margin: 0 0 10px 10px; } #season .farewell p { margin: 0 10px 0 0; } #season .boy .face { height: clamp(110px, 22vh, 200px); } }
+@media --tablet, --phone { #season:is([data-view="steel"], [data-view="story"]) #season-body { grid-template-columns: 1fr; align-content: start; } #season .farewell { grid-template-columns: 84px 1fr; } #season .farewell h3 { grid-column: 1 / -1; } #season .farewell .face { height: 100px; margin: 0 0 10px 10px; } #season .farewell p { margin: 0 10px 0 0; } #season .boy .face { height: clamp(110px, 22vh, 200px); } }
 @media --flat { #season .farewell .face, #season .boy .face { height: 92px; } #season .boy { grid-template: auto / 84px 1fr; padding: 8px; } #season .farewell { gap: 6px; } #season .farewell p { margin: 0 10px 6px; font-size: var(--size-text); line-height: 1.25; } }
 @media --flat { #season .pair.heirs { gap: 6px; } #season .heirs .boy, #season .heirs .boy.on { grid-template: auto / 44px 1fr; gap: 8px; padding: 4px 6px; } #season .heirs .boy .face { height: 44px; } #season .heirs b { font-size: var(--size-button); } #season .heirs small { font-size: var(--size-label); } #season .heirs em { font-size: var(--size-label); line-height: 1.15; } }
 @media --tablet, --phone { #season .pair.heirs { grid-template-columns: minmax(0, 1fr); } }
 #season-body section + .fame.fame { margin-top: 14px; }
-/* A mark that stays: on the card of the man, and the evening he got it. */
+/* A mark that stays, on the card of the man. */
 .scar { display: grid; gap: 0 10px; margin: 6px 0 0; padding-left: 10px; border-left: 3px solid var(--neon-red); } .scar b { font: 400 var(--size-button)/1.2 var(--heavy); color: var(--red-8); } .scar span { font: 600 var(--size-text)/1.25 var(--plain); color: var(--steel-14); }
-#season .wound { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0 14px; align-items: center; padding-bottom: 10px; } #season .wound h3 { grid-column: 1 / -1; } #season .wound .face { width: clamp(64px, 13vh, 100px); height: clamp(64px, 13vh, 100px); margin: 8px 0 0 14px; } #season .wound.ended .face { filter: grayscale(1); } #season .wound > div { padding: 8px 14px 0 0; } #season .wound b { font: 400 var(--size-number)/1.1 var(--heavy); color: var(--red-8); } #season .wound p { margin: 2px 0 0; font: 600 var(--size-text)/1.3 var(--plain); }
+
 /* A man wants my word: him on the left, the two answers on the right. */
-#season :is(.teller, .told) { --tab: 300px; } #season .teller .face { filter: none; } #season .choice { grid-template-rows: auto; align-content: start; } #season .choice .says { gap: 10px; } #season .choice .says span { font: 600 var(--size-button)/1.35 var(--plain); } #season .choice em { font-style: normal; color: var(--red-9); }
-#season .wound.told.won b { color: var(--neon-amber); } #season .wound.told.lost b { color: var(--steel-14); } #card .scar.tale { border-color: var(--neon-amber); }
+#season .teller { --tab: 300px; } #season .teller .face { filter: none; } #season .choice { grid-template-rows: auto; align-content: start; } #season .choice .says { gap: 10px; } #season .choice .says span { font: 600 var(--size-button)/1.35 var(--plain); } #season .choice em { font-style: normal; color: var(--red-9); }
+#card .scar.tale { border-color: var(--neon-amber); }
 @media --flat { #season .choice { grid-template: auto / 1fr; } #season .choice .says { gap: 5px; } #season .choice .says span, #season .choice em { font-size: var(--size-text); line-height: 1.25; } }
 @media --tablet, --phone { #season[data-view="story"] .pair { grid-template-columns: minmax(0, 1fr); } }
 

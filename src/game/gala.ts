@@ -5,7 +5,7 @@ import { isWoman } from '../core/women';
 import { painting, pose } from './poster';
 import { pictured } from './versus';
 
-/* The evening of the trophies (gala.css): the best of the season in large, beside the chrome ball with a name on it; the two behind; the three other trophies; and whoever goes into the hall. */
+/* The evening of the trophies (gala.css): the best of the season in large, beside the trophy with a name on its plate; the two behind; the three other trophies; and whoever goes into the hall. */
 const el = (tag: string, text = '', cls = '') => { const e = document.createElement(tag); e.textContent = text; e.className = cls; return e; };
 const many = (n: number, one: string, more: string) => `${n} ${n === 1 ? one : more}`, said = (c: Club) => { const w = CLUBS[c].short; return w[0] + w.slice(1).toLowerCase(); };
 /** What the four parts of the vote are called on the page. */
@@ -23,7 +23,7 @@ export function galaPage(s: Season): HTMLElement {
   const l = runners(s), [first, ...rest] = l.slice(0, 3), hall = legends(s), me = ours(s), year = yearOf(s), root = el('section', '', 'sphered');
   const club = (e: HTMLElement, c: Club) => { e.dataset.club = String(c); e.classList.toggle('ours', c === me); return e; }, pic = (e: HTMLElement, q: { name: string; club: Club }) => pose(e, q.name, q.club, s);
   const stage = club(el('article', '', 'sp-stage'), first.club), words = el('div', '', 'sp-words'), ball = el('div', '', 'sp-ball'), vote = el('div', '', 'sp-vote'), bar = el('div', '', 'sp-bar'), list = el('dl');
-  ball.append(el('b', first.name), el('small', String(year))); ball.setAttribute('aria-hidden', 'true');
+  ball.append(el('b', first.name), el('small', String(year))); ball.setAttribute('aria-hidden', 'true'); ball.style.setProperty('--len', String(first.name.length));
   for (const k of Object.keys(PARTS) as (keyof Vote)[]) { const i = el('i'), d = el('div'); i.dataset.part = d.dataset.part = k; i.style.setProperty('--of', String(VOTE[k])); i.style.setProperty('--now', `${(first.vote[k] / VOTE[k]) * 100}%`); bar.append(i); d.append(el('dt', PARTS[k]), el('dd', String(Math.round(first.vote[k])))); list.append(d); }
   vote.append(bar, list); words.append(ball, el('h3', first.name), el('p', `${said(first.club)}. ${first.role}, ${first.age}. ${did(s, first)}.`), vote);
   const man = numbered(s, first.club, everybody(s, first.club).find((p) => p.name === first.name)!); stage.append(pictured(man, first.club) ? painting(s, first.club, man) : el('i', '', 'sp-crest'), words); root.append(stage);

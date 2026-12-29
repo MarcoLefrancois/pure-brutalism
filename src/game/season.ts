@@ -2,12 +2,12 @@ import { CLUBS, DAYS, FOUNDED, RETURN, bout, champion, foeOf, isFinal, mine, our
 import { numbered, PRICE, buy, crew, everybody, isOpen, known, market, offer, sell, type Buy } from '../core/purse';
 import { chemistry } from '../core/bond';
 import { HYPE, airOf, hypeOf } from '../core/air';
-import { boyOf, choose, hint, leaving, waiting, type Relief } from '../core/relief';
+import { choose, leaving, waiting, type Relief } from '../core/relief';
 import { LEGACY, give, heirs, perks, twin, unclaimed, type Gear } from '../core/gear';
 import { awaited, endOf, returns, scarsOf } from '../core/scars';
 import { answer, asking, lived, type Tale } from '../core/tales';
 import { TROPHIES, crowned, medalsOf, runners } from '../core/awards';
-import { ageOf, deeds, greenAge, stageOf } from '../core/years';
+import { ageOf, deeds, stageOf } from '../core/years';
 import { drill, full, harvest, nightOf, place, ready, standing, stop } from '../core/growth';
 import { sold, banned, called, docked, fine, reply, type Case, PRINTED, hunter, hush, numb, silences, stage } from '../core/underworld';
 import { LINE, TONES } from '../core/story';
@@ -15,12 +15,13 @@ import { shirtOf, FREE, IMPLANTS, SECOND, STRONG, fitted, type Attributes, type 
 import { PLAYABLE } from '../core/invited';
 import { defaultTactics } from '../core/tactics';
 import type { Shown } from './card';
-import { SAD, asked, begin, goalOf, sad, take, type Risk } from '../core/goals';
-import { prizeOf, sofar, sonOf, wish, standIn, portrait, toll, type SmallBadge, later, worn, type Later } from './roster';
+import { asked, begin, goalOf, take, type Risk } from '../core/goals';
+import { prizeOf, sofar, wish, standIn, portrait, type SmallBadge, later, type Later } from './roster';
 import { painting, poster } from './poster';
 import { face, pictured } from './versus';
-import { charge, ending, memory } from './stories';
+import { charge, memory } from './stories';
 import { wordPage, type Word } from './word';
+import { asking as aiming, evening as closing, marksOf, questPage, replaced, rivals, staysPage, succeedPage } from './offseason';
 import { HOUSES, type Club as House } from './houses';
 import { evening, ranked, tell } from './evening';
 import { result, type Hero } from './result';
@@ -72,7 +73,6 @@ export interface Asks { /** Before what cannot be taken back. */ ask(q: Question
 function badge(b: HTMLElement, n: number, says: string, cls = ''): void { const e = el('em', String(n), cls); e.setAttribute('aria-hidden', 'true'); b.setAttribute('aria-label', `${b.textContent}, ${says}`); b.title = says; b.append(e); }
 
 /** What the scout says of a boy, from the least to the most. He is not always right. */
-const SCOUT = ['A pair of hands, no more.', 'He will hold his place.', 'There is a player in there.', 'They already talk about him.'];
 
 /** What a club did with its money today, a man of mine included. */
 
@@ -123,7 +123,7 @@ export class Table {
     // A question about one of my men comes before the table, and before the trophies: he may not be leaving after all.
     if ((this.view === 'table' || this.view === 'gala') && asking(this.s)) { this.then = this.view; this.view = 'story'; this.word = undefined; }
     if (this.view !== 'table') this.told = '';
-    const box = $('season'); box.dataset.page = this.view === 'terminal' ? 'terminal' : this.rooming && this.stall ? 'market' : ''; const slid = document.querySelector('#season .strip .row')?.scrollLeft ?? 0; box.dataset.view = this.rooming ? 'room' : this.view === 'case' || this.view === 'goal' ? 'story' : this.view === 'story' ? 'word' : this.view === 'table' ? (over(this.s) ? 'ending' : 'clash') : this.view; box.dataset.dark = String(this.view === 'terminal' || this.view === 'case'); box.dataset.busy = 'false'; $('season-body').replaceChildren(); $('season-acts').replaceChildren();
+    const box = $('season'); box.dataset.page = this.view === 'terminal' ? 'terminal' : this.rooming && this.stall ? 'market' : ''; const slid = document.querySelector('#season .strip .row')?.scrollLeft ?? 0; box.dataset.view = this.rooming ? 'room' : this.view === 'case' ? 'story' : this.view === 'story' ? 'word' : this.view === 'goal' ? 'quest' : this.view === 'relief' ? 'succeed' : this.view === 'after' ? 'stays' : this.view === 'table' ? (over(this.s) ? 'ending' : 'clash') : this.view; box.dataset.dark = String(this.view === 'terminal' || this.view === 'case'); box.dataset.busy = 'false'; $('season-body').replaceChildren(); $('season-acts').replaceChildren();
     if (this.view === 'lost') this.gone(); else if (this.view === 'choose') this.clubs(); else if (this.view === 'file') this.file(); else if (this.view === 'table') this.table(); else if (this.view === 'calendar') this.calendar(); else if (this.view === 'honours') this.honours(); else if (this.view === 'scout') this.scouting(); else if (this.view === 'messages') this.mail(); else if (this.view === 'winter') this.winters(); else if (this.view === 'gala') this.gala(); else if (this.view === 'relief') this.relief(waiting(this.s)!); else if (this.view === 'steel') this.steel(unclaimed(this.s)!); else if (this.view === 'story') this.story(asking(this.s)!); else if (this.view === 'case') this.league(called(this.s)!); else if (this.view === 'goal') this.goals(); else if (this.view === 'locker' && this.stall) this.market(); else if (this.view === 'locker') this.room(); else if (this.view === 'tactics') this.tacticsView(); else if (this.view === 'terminal') this.terminal(); else if (this.view === 'signed') this.signed(); else if (this.view === 'bill') this.paid(); else if (this.view === 'after') this.aftermath(); else this.day();
     if ((this.view === 'table' || this.view === 'calendar' || this.view === 'day') && this.on.unkept()) { const p = el('p', 'Your browser is not keeping this career. Close the page and it is gone. ', 'unkept'); p.append(this.filed('SAVE IT TO A FILE')); $('season-body').prepend(p); }
     const l = this.items; l.forEach((b) => this.wire(b)); const row = document.querySelector('#season .strip .row'); if (row) row.scrollLeft = slid;
@@ -231,20 +231,11 @@ export class Table {
   }
   /** Won, drawn if any, lost. */
   private record(): string { const r = table(this.s).find((q) => q.club === this.me)!; return `${r.won}W – ${r.drawn ? `${r.drawn}D – ` : ''}${r.lost}L`; }
-  /** A man of mine was too old. What he did, and the two boys who want his place. */
+  /** A man of mine has left, and the two boys who want his place. */
   private relief(r: Relief): void {
-    const s = this.s, old = numbered(s, this.me, known(this.me).find((p) => p.name === r.out)!), did = this.career(r.out).replace('Career: ', ''), two = [r.number, r.other].sort((a, b) => a - b).map((n) => numbered(s, this.me, boyOf(this.me, n)!)), body = $('season-body');
-    const end = endOf(s, r.out); this.title(end ? `${r.out.toUpperCase()} WILL NOT PLAY AGAIN` : `${r.out.toUpperCase()} HANGS UP ${about(r.out, 'HIS')} HELMET`, `${old.role}, ${ageOf(s, r.out)! - 1} years old. ${did ? `With you: ${did}.` : about(r.out, 'He never set foot on the floor for you.')}`);
-    this.end(el('span', about(r.out, 'PICK HIS REPLACEMENT'), 'pill cup-pill'));
-    if (!two.some((p) => p.number === this.taken)) this.taken = two[0].number;
-    const bye = this.plate('GOODBYE', 'farewell'); bye.append(portrait(old, this.me, this.s), el('p', `${end ? `${end.by}, ${CLUBS[end.foe].short}, day ${end.day + 1}: ${about(r.out, 'he')} never came back from it. ` : ''}${r.out} leaves with ${about(r.out, 'his')} armour${['', about(r.out, '. His implant stays with you'), about(r.out, '. He wore two implants, and one of them stays with you')][s.gear?.filter((g) => g.open && g.from[g.from.length - 1].name === r.out).length ?? 0]}. One of these two takes ${about(r.out, 'his')} place. Neither has played with your men, and both have everything to learn.`, 'news')); body.append(bye);
-    const take = this.button('', () => { choose(s, r, this.taken); this.on.changed(); this.taken = 0; this.view = this.due(this.past ? 'winter' : 'table'); this.draw(); }, 'btn-primary go'), l = two.map((p) => {
-      const b = this.button('', () => { this.taken = p.number; look(); this.mark(take); }, 'boy panel-steel'), head = el('div', '', 'choice-head'), says = el('span', '', 'says');
-      head.append(el('b', `${shirtOf(p)} ${p.name!.toUpperCase()}`), el('i', 'SELECTED', 'picked-tag'));
-      says.append(head, el('small', [p.role, greenAge(p.name!), p.from, sonOf(p.name)].filter(Boolean).join(', ')), el('em', `“${about(p.name, SCOUT[hint(s, r, p.number)])}”`)); b.append(portrait(p, this.me, this.s), says); b.dataset.key = `b${p.number}`; return b;
-    });
-    const look = () => { l.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.key === `b${this.taken}`))); take.textContent = `TAKE ${two.find((p) => p.number === this.taken)!.name!.toUpperCase()}`; };
-    const pair = el('section', '', 'pair'); pair.append(...l, el('p', 'The scout has seen each of them once. He is wrong one time in four.', 'small')); body.append(pair); look(); $('season-acts').append(take);
+    const s = this.s, two = rivals(s, r), take = this.button('', () => { choose(s, r, this.taken); this.on.changed(); this.taken = 0; this.view = this.due(this.past ? 'winter' : 'table'); this.draw(); }, 'btn-primary go'); if (!two.some((p) => p.number === this.taken)) this.taken = two[0].number;
+    const { root, light } = succeedPage(s, r, (p) => { const b = this.button('', () => { this.taken = p.number; look(); this.mark(take); }, 'hr-boy'); b.dataset.key = `b${p.number}`; return b; }), look = () => { light(this.taken); take.textContent = `TAKE ${two.find((p) => p.number === this.taken)!.name!.toUpperCase()}`; };
+    this.title(...replaced(s, r)); $('season-body').append(root); look(); $('season-acts').append(el('p', 'The scout is wrong one time in four.', 'hr-note'), take);
   }
   /** The implant he leaves behind, and the men of his trade who may wear it. He leaves two: I say which one stays. */
   private steel(open: Gear): void {
@@ -277,16 +268,9 @@ export class Table {
   /** Three goals on the table before the first match, and one of them for the whole season. */
   private risk: Risk = 1;
   private goals(): void {
-    const s = this.s, body = $('season-body'), who = this.plate('THE CLUB', 'farewell teller club-asks'), last = !!s.year, mad = sad(s, this.me), missed = s.aims!.missed[this.me];
-    this.title(`WHAT DO YOU PLAY FOR IN ${yearOf(s)}?`, 'One goal for the whole season, paid in the winter.'); this.end(el('span', 'DECISION REQUIRED', 'pill cup-pill'));
-    const crest = tint(el('i', '', 'logo'), this.me), id = el('div', '', 'teller-id'); id.append(el('b', CLUBS[this.me].short), el('span', last ? `SEASON ${s.year! + 1}` : 'FIRST SEASON'));
-    who.append(crest, id, el('p', `The harder it is, the more it pays. Miss it, and you lose no credits.${mad ? ` But that is ${missed} missed in a row, and the crowd has had enough: Crowd Hype starts at ${SAD.hype}.` : missed ? ` The crowd counts, though: ${missed} missed in a row. At ${SAD.after}, Crowd Hype starts at ${SAD.hype}.` : ''}`, 'news')); body.append(who);
-    const go = this.button('', () => { take(s, this.risk); this.on.changed(); this.view = 'table'; this.draw(); }, 'btn-primary go'), l = s.aims!.offers.map((g) => {
-      const b = this.button('', () => { this.risk = g.risk; look(); this.mark(go); }, 'boy choice aim panel-steel'), head = el('div', '', 'choice-head'), text = el('span', '', 'says');
-      head.append(el('b', ['CAREFUL', 'FAIR', 'BOLD'][g.risk]), el('i', 'SELECTED', 'picked-tag')); text.append(head, el('span', `${wish(g)}.`, 'effect'), el('em', prizeOf(g).toUpperCase(), 'cost pays')); b.append(text); b.dataset.key = `g${g.risk}`; return b;
-    });
-    const look = () => { l.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.key === `g${this.risk}`))); go.textContent = `PLAY FOR ${prizeOf(s.aims!.offers[this.risk]).toUpperCase()}`; };
-    const three = el('section', '', 'pair three'); three.append(...l, el('p', 'The five others have a goal too, and are paid the same.', 'small')); body.append(three); look(); $('season-acts').append(this.button('BACK', this.on.leave, 'btn-secondary back'), go);
+    const s = this.s, go = this.button('', () => { take(s, this.risk); this.on.changed(); this.view = 'table'; this.draw(); }, 'btn-primary go');
+    const { root, light } = questPage(s, (g) => { const b = this.button('', () => { this.risk = g.risk; look(); this.mark(go); }, 'qu-goal'); b.dataset.key = `g${g.risk}`; return b; }), look = () => { light(this.risk); go.textContent = `PLAY FOR ${prizeOf(s.aims!.offers[this.risk]).toUpperCase()}`; };
+    this.title(...aiming(s)); $('season-body').append(root); look(); $('season-acts').append(this.button('BACK', this.on.leave, 'btn-secondary back'), go);
   }
   /** What I play for this season and how far I am. Nothing in a season begun without a goal. */
   private aim(tag: string): HTMLElement[] { const g = goalOf(this.s, this.me); if (!g) return []; const p = el(tag, '', 'aim'), how = sofar(this.s, this.me, g); p.dataset.is = how.toLowerCase(); p.append(el('em', 'GOAL'), ' ', el('b', wish(g)), ' ', el('span', how), ' ', el('small', prizeOf(g))); return [p]; }
@@ -516,19 +500,8 @@ export class Table {
   }
   private toDay(text: string, view: 'day' | 'marks'): HTMLElement { const b = this.button(text, () => { this.view = view; this.draw(view === 'marks' ? 'day' : 'marks'); $('season').scrollTop = 0; }); b.dataset.key = view; return b; }
   /** What that evening changes for good: a scar, the end of a career, the end of a story. It has a page of its own, after the result. */
-  private wounds(): HTMLElement[] {
-    const s = this.s, d = s.day - 1, l: HTMLElement[] = [];
-    for (const q of (s.scars ?? []).filter((v) => v.club === this.me && v.day === d && v.year === (s.year ?? 0))) {
-      const p = known(this.me).find((v) => v.name === q.name)!, w = this.plate(q.ended ? 'A CAREER ENDS' : 'MARKED FOR GOOD', `wound${q.ended ? ' ended' : ''}`), t = el('div'), carries = this.career(q.name).replace(/^.*Career: /, '');
-      t.append(el('b', q.name.toUpperCase()), el('p', q.ended ? `${q.by} did it${q.stims ? ', and the Stims hid it' : ''}. ${q.name} will not play again. With you: ${carries}. ${about(q.name, 'He sits with the others until the winter, then a recruit takes his place')}${['', about(q.name, ' and his implant goes to a team-mate'), about(q.name, ' and one of his two implants goes to a team-mate')][worn(crew(s, this.me).find((v) => v.name === q.name) ?? p).length]}.` : `${q.by} did it. A bad ${q.place}, and it stays: ${toll(q)}. The crowd rises for a ${isWoman(q.name) ? 'woman' : 'man'} who comes back: Hype +${HYPE.back} after ${about(q.name, 'his')} next match.`)); w.append(portrait(numbered(s, this.me, p), this.me, this.s), t); l.push(w);
-    }
-    for (const t of (s.tales ?? []).filter((v) => v.end && v.closed === d && v.year === (s.year ?? 0) - (v.plot === 'stand' ? 1 : 0))) {
-      const whose = t.plot === 'heir' && t.said === 'yes' ? t.other! : t.name, p = known(this.me).find((v) => v.name === whose)!, says = ending(t), w = this.plate(says.title, `wound told ${t.end}`), text = el('div'); text.append(el('b', whose.toUpperCase()), el('p', says.text)); w.append(portrait(numbered(s, this.me, p), this.me, this.s), text); l.push(w);
-    }
-    return l;
-  }
-  private aftermath(): void { const d = this.s.day - 1; this.title('WHAT STAYS', 'Some of it does not heal by the next match.', d === DAYS ? 'FINAL REPORT' : `DAY ${d + 1} OF ${DAYS}`); $('season-body').append(...this.wounds()); $('season-acts').append(this.onward(this.last)); }
-  private onward(own: Result): HTMLElement { const s = this.s; return this.button('GO ON', () => { this.view = this.view !== 'after' && this.wounds().length ? 'after' : over(s) && runners(s).length ? 'gala' : own.clubs[0] !== this.me || over(s) ? 'table' : 'bill'; this.draw(); }, 'btn-primary go'); }
+  private aftermath(): void { this.title('WHAT STAYS', closing(this.s)); $('season-body').append(staysPage(this.s, (key, go) => { const b = this.button('', go, 'st-tab'); b.dataset.key = key; return b; })); $('season-acts').append(this.onward(this.last)); }
+  private onward(own: Result): HTMLElement { const s = this.s; return this.button('GO ON', () => { this.view = this.view !== 'after' && marksOf(s).length ? 'after' : over(s) && runners(s).length ? 'gala' : own.clubs[0] !== this.me || over(s) ? 'table' : 'bill'; this.draw(); }, 'btn-primary go'); }
 
   act(a: Action): void {
     if (this.busy) return; const l = this.items.filter((b) => b.getClientRects().length > 0), c = l.find((b) => b.classList.contains('on')); if (!l.length) return;
