@@ -64,6 +64,7 @@ The files are named in `src/game/lettering.css`. In the locker room, words stop 
 | Records | `honoursPage()`, `filePage()`, `pickPage()` | `records.ts`, `records.css` | HONOURS: four niches of the Hall of Fame, the empty ones saying what opens them, and a banner a season. CAREER FILE: the career to put away, the slot to bring one back. CHOOSE YOUR CLUB: one club on the podium, and what leaving costs. Roots `.honoured`, `.filed`, `.pick` |
 | Scout | `scoutPage()` | `scout.ts`, `scout.css` | Their nine on the floor, at the posts of the match, one of them in large, four things to remember. The cursor on a man is enough to see him. Every rule is under `.scouting` |
 | Game plan | `tacticsRoom()` | `tactics-room.ts`, `planning.css` | My nine on the floor play the choice under the cursor before it is taken; the page is updated in place, so they walk from one plan to the next. `sceneOf()` says who stands where, `spread()` keeps every face clear. Every rule is under `.planning` or has a `pl-` name |
+| Messages | `messagesPage()` | `messages.ts`, `messages.css` | One message in large, six at most under four headings, the ten days at the foot. `everything()` works them out from the season of the morning, `messagesOf()` keeps the six that weigh the most. A press chooses, a second one goes to the page that settles it. Every rule is under `.mail` or has a `ml-` name |
 | Loss to confirm | `Question` with `stay` and `lost` | `ask.ts` | END THIS CAREER? The cursor waits on `stay` (KEEP PLAYING), never on what loses something |
 | Honoured man | `honoured`, in a `.medals` | `season.ts` | His face, his name, the reason: the trophies, the end of a season |
 | Portrait | `portrait(man, club)` | `roster.ts` | Never an image by hand: it knows the club, and who has no painting |
@@ -107,4 +108,4 @@ The terminal is the same room in another light: `data-dark="true"` changes the t
 
 ## Waiting for Marco
 
-Drawn on 2026-12-27 and not judged yet: the red count on LOCKER ROOM, MESSAGES as a list of alerts, the two club plates on an upright phone, and the end of a season between its two finalists.
+Drawn on 2026-12-27 and not judged yet: the red count on LOCKER, the two club plates on an upright phone, and the end of a season between its two finalists.

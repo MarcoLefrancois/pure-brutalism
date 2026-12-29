@@ -57,7 +57,9 @@ The better your last season, the harder the three. Missing a goal costs no credi
 ![The page of the career: the two clubs face to face, Crowd Hype and Heat, and the buttons](career/day.jpg)
 
 1. **Read the page.** The two clubs face to face: rank, points, chemistry, the man to watch, who is out and what the other club did. Under them, Crowd Hype and Heat.
-2. **TABLE and MESSAGES.** The standings with your goal of the season, and what happened. Each opens over the two men: press it again, or BACK, to close it. **SCOUT** is a page of its own: their nine where they stand, what each is good at, who is tired, and the way in.
+2. **MESSAGES, TABLE and SCOUT.** MESSAGES is what waits and what has moved since the last match, six at most: *To do*, *Tonight*, *Our club*, *The league*. One is shown in large; the button beside BACK goes where it is settled. At the foot, the ten days: press one for its score and the moment that turned it. **TABLE** is the standings with your goal of the season, over the two men: press it again, or BACK, to close it. **SCOUT** is a page of its own: their nine where they stand, what each is good at, who is tired, and the way in.
+   ![MESSAGES: one message in large, the others under their headings, the ten days at the foot](career/messages.jpg)
+
 3. **LOCKER.** Choose the nine, place points, fit implants. To change a man, press him, then *Send in* or *Swap*: the staff suggests somebody and says why (same role first, then who is hurt, tired, or the weakest), and the others are shown by the place they hold. From there: GAME PLAN, MARKET, and later the TERMINAL.
 4. **MATCH DAY.** One button, three ways:
 
