@@ -3,7 +3,6 @@ import { chemistry } from '../src/core/bond';
 import { calm, createMatch, faceOff, giveOrder, replan, step, type Match } from '../src/core/match';
 import { changes, dressed, room } from '../src/core/friendly';
 import { PLAYABLE } from '../src/core/invited';
-import { PLAN, planStep } from '../src/game/changes';
 import { fitNine, pressesIn, shortPlanLabel } from '../src/game/tactics-room';
 import { crew } from '../src/core/purse';
 import { ALL, REST, bout, close, enter, propose, revive, sheet, side, simulate, start, today, type Club, type Sheet } from '../src/core/season';
@@ -293,18 +292,6 @@ describe('the sessions of a career', () => {
     expect(shortPlanLabel(t, false, true)).toContain('Pack Drill'); expect(shortPlanLabel(t, false, false)).not.toContain('Pack Drill'); expect(shortPlanLabel(t, true, true)).not.toContain('Pack Drill');
     expect(shortPlanLabel({ ...t, training: 'film-room' }, false, false)).toContain('Film Room');
     const s = start(777, 0), nine = propose(s, 0); expect(fitNine(s, 0, nine)).toBe(true); s.men[0][nine[3]].miss = 1; expect(fitNine(s, 0, nine)).toBe(false);
-  });
-});
-
-describe('the plan of half time under the arrows', () => {
-  const men = 8, last = men + PLAN.rows * PLAN.wide;
-  it('lies between the men and the bar, both ways', () => {
-    expect(planStep(men - 1, men, 'down')).toBe(men); expect(planStep(men, men, 'up')).toBe(men - 1); expect(planStep(last - 1, men, 'down')).toBe(last); expect(planStep(last, men, 'up')).toBe(last - PLAN.wide);
-    expect(planStep(men - 1, men, 'right')).toBeUndefined(); expect(planStep(last + 1, men, 'up')).toBeUndefined(); expect(planStep(men, men, 'ok')).toBeUndefined();
-  });
-  it('reaches all nine choices, and stays inside a row', () => {
-    const seen = new Set<number>(); for (let r = 0; r < PLAN.rows; r++) for (let c = 0; c < PLAN.wide; c++) { let at = men; for (let i = 0; i < r; i++) at = planStep(at, men, 'down')!; for (let i = 0; i < c; i++) at = planStep(at, men, 'right')!; seen.add(at); }
-    expect(seen.size).toBe(9); expect(planStep(men, men, 'left')).toBe(men); expect(planStep(men + 2, men, 'right')).toBe(men + 2);
   });
 });
 

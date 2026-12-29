@@ -109,6 +109,16 @@ The files are named in `src/game/lettering.css`. In the locker room, words stop 
 - A phone lying down has no room for the man who leaves: his name is on the pedestal and under the title.
 - Each implant has its picture in `public/relics/`, under its own name; `tests/relics.test.ts` asks for one whenever an implant is added. `public/relics/hall.webp` is the hall behind this page and others.
 
+## The bench and half time
+
+`src/game/changes.ts` and `changes.css`, one page for both. Everything is under `.bn` or named `bn-`.
+
+- My nine men by line on the left, the change in large on the right: the man going off in grey, the reserve in colour, what is gained and lost between them.
+- `mostWorn()` marks one man, REST HIM, when he is under 40 energy and somebody can come on. `partner()` names the reserve: the same role first, then the closest profile, never the one already walking on for the injured.
+- A man going off keeps his place, in grey, with CANCEL on him: pressing him again calls the change off.
+- Half time adds the plan of the second half everywhere, and the numbers of the first on a wide screen only. The pale end of a bar is the rest.
+- A click or a key draws the page again; only the man who changed slides in. The twelve faces are fetched when the match begins, `meet()`.
+
 ## The press room
 
 `src/game/press.css` and `src/game/tale.ts`. The one screen lit by its content: `data-tone` on `#tale` colours the wall, the glow round the speaker and the promise; `data-threat` reddens the television of the rival.
