@@ -138,6 +138,16 @@ The files are named in `src/game/lettering.css`. In the locker room, words stop 
 - The level shows its three names. LOCKER says what was done there.
 - The cursor opens on the gold button: twice OK is a match.
 
+## HOW TO PLAY
+
+`src/game/guide.ts` and `guide.css`, in the frame of CONTROLS (`.ct`), own rules under `.hw` or named `hw-`. One page over the title screen. The words are in `rules.ts`, and their numbers come from the constants of the game.
+
+- One rule at a time, in large: its picture, a tag with the few signs to keep in mind, its words. Every name of the part stays in sight, and nothing scrolls.
+- Left and right go to the next column, then to the next part. OK goes to the next rule, and so does NEXT.
+- TRY IT opens the drill that teaches the rule, or free play. CAREER and KICK OFF have none. Coming back, HOW TO PLAY opens on the same rule.
+- A mouse passing over a name does not open it: on its way to TRY IT, it would change the rule.
+- MATCH and TRAINING show the real arena (`public/rules`). A new rule needs a `tag` and a picture in `SHOWN`; `tests/guide.test.ts` asks for both.
+
 ## SETTINGS
 
 `src/game/options.ts` and `options.css`, in the frame of CONTROLS (`.ct`), own rules under `.ss` or named `ss-`. One page over the title screen and over the pause, which adds the score and leaves the difficulty out.

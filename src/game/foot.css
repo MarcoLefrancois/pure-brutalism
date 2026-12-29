@@ -14,9 +14,9 @@
 @media --tablet, --phone { #title .menu section { --side: 5vw; } }
 
 /* The sign of a step back. With a gamepad in hand, the button that does it. */
-:is(#title, #lineup, #halt, #log, #tale, #ask, #card, #controls, #options) button.back { position: relative; padding-left: 2em; }
-:is(#title, #lineup, #halt, #log, #tale, #ask, #card, #controls, #options) button.back::before { content: ''; position: absolute; left: .6em; top: 50%; translate: 0 -50%; scale: -1 1; width: .9em; height: .9em; background: currentColor; opacity: .75; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='5'%3E%3Cpath d='m7 2 10 10L7 22'/%3E%3C/svg%3E") center / contain no-repeat; }
-body[data-back] :is(#title, #lineup, #halt, #log, #tale, #season, #ask, #card, #controls, #options) button.back::before { content: var(--back); display: inline-grid; place-items: center; left: .4em; width: 1.3em; height: 1.3em; scale: none; mask: none; opacity: 1; border-radius: 50%; font: 700 .8em/1 var(--plain); color: #fff; background: var(--red-5); }
+:is(#title, #lineup, #halt, #log, #tale, #ask, #card, #controls, #options, #guide) button.back { position: relative; padding-left: 2em; }
+:is(#title, #lineup, #halt, #log, #tale, #ask, #card, #controls, #options, #guide) button.back::before { content: ''; position: absolute; left: .6em; top: 50%; translate: 0 -50%; scale: -1 1; width: .9em; height: .9em; background: currentColor; opacity: .75; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='5'%3E%3Cpath d='m7 2 10 10L7 22'/%3E%3C/svg%3E") center / contain no-repeat; }
+body[data-back] :is(#title, #lineup, #halt, #log, #tale, #season, #ask, #card, #controls, #options, #guide) button.back::before { content: var(--back); display: inline-grid; place-items: center; left: .4em; width: 1.3em; height: 1.3em; scale: none; mask: none; opacity: 1; border-radius: 50%; font: 700 .8em/1 var(--plain); color: #fff; background: var(--red-5); }
 
 /* Upright, the thumb keeps its 44 pixels and the screen gets the rest: KICK OFF stays in sight. */
 @media --phone { :root { --foot-tap: 44px; --foot-pad: 7px; } }
