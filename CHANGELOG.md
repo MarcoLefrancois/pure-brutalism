@@ -6,6 +6,10 @@ What a player can notice, the newest version first. The game reads this file: WH
 - Five lines at most per version, 110 characters at most per line, so that a version fits on a phone.
 - Versions up to 0.4.5 were numbered afterwards, on 2026-12-23: several publications of the same hours share one.
 
+## 0.6.96 · 2026-12-28 · Shoulder First
+- On the title screen, the next star charges in and knocks the last one down. The wall is never empty.
+- The icon of the game and the portrait of Morozov come from his new painting.
+
 ## 0.6.95 · 2026-12-28 · Heads Up
 - In a career, on a phone or tablet held upright, the two men of the day show their whole face, horns and all.
 
