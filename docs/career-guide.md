@@ -58,7 +58,7 @@ The better your last season, the harder the three. Missing a goal costs no credi
 
 1. **Read the page.** The two clubs face to face: rank, points, chemistry, the man to watch, who is out and what the other club did. Under them, Crowd Hype and Heat.
 2. **TABLE, SCOUT and MESSAGES.** The standings with your goal of the season, what is known of the other club, and what happened. Each opens over the two men: press it again, or BACK, to close it.
-3. **LOCKER.** Choose the nine, place points, fit implants. From there: GAME PLAN, MARKET, and later the TERMINAL.
+3. **LOCKER.** Choose the nine, place points, fit implants. To change a man, press him, then *Send in* or *Swap*: the staff suggests somebody and says why (same role first, then who is hurt, tired, or the weakest), and the others are shown by the place they hold. From there: GAME PLAN, MARKET, and later the TERMINAL.
 4. **MATCH DAY.** One button, three ways:
 
 | Button | What you do |

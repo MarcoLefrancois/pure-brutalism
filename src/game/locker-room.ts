@@ -7,12 +7,13 @@ import { PLAYABLE } from '../core/invited';
 import { defaultTactics } from '../core/tactics';
 import { fitNine, shortPlanLabel } from './tactics-room';
 import { ageOf } from '../core/years';
+import { overall } from '../core/overall';
 import { leaving } from '../core/relief';
 import { numb } from '../core/underworld';
 import type { Attributes, Member } from '../core/squads';
 import { NO, changes, checks, figures, plates, schooling, stuck, type Change, type Figure, type Plate } from './choices';
 import { NAMES, el, gauge, heading, keyed, many, money, rated, shut, signed, tone } from './parts';
-import { ROWS, toll, type SmallBadge } from './roster';
+import { ROWS, fuel, toll, type SmallBadge } from './roster';
 import { about } from '../core/women';
 import { paying, type Question } from './ask';
 
@@ -34,7 +35,7 @@ function lineup(q: Room, l: Change[]): HTMLElement {
     const n = p.number, to = q.swapping ? l.find((v) => v.man.number === n) : undefined, mine = man?.number === n, b = keyed(q.button('', () => (to && !to.no ? q.trade(n, to.next) : q.pick(n)), 'mate'), String(n)), t = el('span', '', 'in'), tag = q.badge(n);
     t.append(el('b', p.name), el('small', p.role)); if (tag) t.append(el('em', tag.text, `mini-tag ${tag.kind}`)); t.append(gauge(s.men[me][n].energy)); b.append(rated(s, p, me), t);
     const points = !q.single && !q.swapping ? ready(s, p, got) : 0; if (points) { const d = el('i', '', 'dot'); d.setAttribute('role', 'img'); d.setAttribute('aria-label', `${many(points, 'point', 'points')} to place`); b.append(d); }
-    b.setAttribute('aria-pressed', String(mine)); b.classList.toggle('out', stuck(s, me, n)); if (q.swapping && !mine) { b.classList.add(to && !to.no ? 'can' : 'off'); if (!to || to.no) shut(b); } return b;
+    b.setAttribute('aria-pressed', String(mine)); b.classList.toggle('out', stuck(s, me, n)); if (q.swapping && !mine) { b.classList.add(to && !to.no ? 'can' : 'off'); if (to?.best && !to.no) b.classList.add('best'); if (!to || to.no) shut(b); } return b;
   };
   const line = (name: string, men: Member[]) => { const r = el('div', '', 'rank'); r.append(el('h4', name), ...men.map(card)); return r; };
   box.append(...ROWS.map((r, i) => line(r, nine.slice(i * 3, i * 3 + 3).map((n) => all.find((p) => p.number === n)!))), line('BENCH', bench)); return box;
@@ -60,14 +61,28 @@ function before(q: Room): HTMLElement[] {
   return [el('h3', l.length ? `Before ${isFinal(s) && !single ? 'the final' : foe}` : `Ready for ${isFinal(s) && !single ? 'the final' : foe}`, l.length ? 'head' : 'head well'), ...(single ? [el('p', `For this match only. What you spend, ${foe} spend too.`)] : []), ...(l.length ? [list] : []), facts, el('p', 'Press a man to change something.', 'hint'), ...again];
 }
 
-/** Who takes his place, or whose place he takes. */
+/** Why this one and not another, in one line: his trade, then what set him apart from the others of that trade. */
+export function reason(s: Season, me: Club, l: Change[], man: Member, on: boolean): string {
+  const c = l.find((v) => v.best && !v.no); if (!c) return ''; const same = c.man.role === man.role, all = l.filter((v) => !v.no && (v.man.role === man.role) === same), hurt = (v: Change) => !!s.men[me][v.man.number].miss, low = fuel(c.energy) !== 'fresh';
+  // Whoever comes in more tired than the one he replaces is worth a warning.
+  const mine = s.men[me][man.number].energy, comes = on ? { name: man.name, energy: mine } : { name: c.man.name, energy: c.energy }, worse = fuel(comes.energy) !== 'fresh' && comes.energy < (on ? c.energy : mine) ? comes : undefined;
+  const why = on && hurt(c) ? 'plays hurt' : on && low ? `tired, energy ${c.energy}` : all.length < 2 ? '' : on ? 'the lowest Overall' : 'the best Overall';
+  return `${same ? 'Same role' : `No other ${man.role.toLowerCase()} can trade places`}${why ? `, ${why}` : ''}.${worse ? ` But ${worse.name} is tired, energy ${worse.energy}.` : ''}`;
+}
+/** Who takes his place, or whose place he takes: the one the staff would choose, then everybody by the place they hold. */
 function trading(q: Room, l: Change[]): HTMLElement[] {
-  const { man, nine, me, s } = q, list = el('div', '', 'waits');
-  for (const c of l) {
-    const n = c.man.number, b = keyed(q.button('', () => q.trade(n, c.next), 'btn-secondary choice'), `to-${n}`), t = el('span', '', 'in'), end = el('span', '', 'end');
-    t.append(el('b', c.man.name), el('small', `${c.man.role}${c.best && !c.no ? ' · Best fit' : ''}`)); end.append(...(c.no ? [el('small', c.no)] : [el('b', `Chem ${signed(c.chem)}`, tone(c.chem)), el('small', `Energy ${c.energy}`)])); b.append(rated(s, c.man, me), t, end); if (c.no) shut(b); list.append(b);
+  const { nine, me, s } = q, man = q.man!, starts = nine.includes(man.number), best = l.find((c) => c.best && !c.no), by = (c: Change) => (starts ? overall(c.man) - overall(man) : overall(man) - overall(c.man)), tag = (name: string, n: number) => { const d = el('span', `${name} `); d.append(el('b', signed(n), tone(n))); return d; };
+  const spot = (c: Change) => {
+    const n = c.man.number, b = keyed(q.button('', () => q.trade(n, c.next), 'spot'), `at-${n}`), t = el('span', '', 'in'); t.append(...(c.no ? [el('small', c.no, 'due')] : [tag('Chem', c.chem)]), gauge(c.energy));
+    b.append(el('b', c.man.name), el('small', c.man.role), rated(s, c.man, me), t); b.classList.toggle('best', c === best); if (c.no) shut(b); return b;
+  };
+  const place = (name: string, men: Change[]) => { const r = el('div', '', 'place'); r.append(el('h4', name), ...men.map(spot)); return r; }, of = (n: number) => l.find((c) => c.man.number === n)!;
+  const out: HTMLElement[] = [el('h3', starts ? `Who replaces ${man.name}?` : `Whose place does ${man.name} take?`, 'head')];
+  if (best) {
+    const b = keyed(q.button('', () => q.trade(best.man.number, best.next), 'advice'), `to-${best.man.number}`), t = el('span', '', 'in'), end = el('span', '', 'end'); end.append(tag('Overall', by(best)), tag('Chem', best.chem));
+    t.append(el('em', 'Suggested'), el('b', starts ? `${best.man.name} comes in` : `${best.man.name} sits down`), el('small', reason(s, me, l, man, !starts))); b.append(rated(s, best.man, me), t, end); out.push(b);
   }
-  return [el('h3', nine.includes(man!.number) ? `Who replaces ${man!.name}?` : `Whose place does ${man!.name} take?`, 'head'), el('p', `Team chemistry is ${chemistry(s, me, nine)} now. A change costs nothing.`), list];
+  out.push(...(starts ? [place('Bench', l)] : ROWS.map((r, i) => place(r, nine.slice(i * 3, i * 3 + 3).map(of))))); return out;
 }
 
 /** What is wrong with him, or special about him: a line each, and none for a man like any other. */
