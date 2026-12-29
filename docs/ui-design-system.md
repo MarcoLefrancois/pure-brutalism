@@ -63,6 +63,7 @@ The files are named in `src/game/lettering.css`. In the locker room, words stop 
 | Man of the room | `.mate` | `rooms.css` | The twelve, the men of the market |
 | Records | `honoursPage()`, `filePage()`, `pickPage()` | `records.ts`, `records.css` | HONOURS: four niches of the Hall of Fame, the empty ones saying what opens them, and a banner a season. CAREER FILE: the career to put away, the slot to bring one back. CHOOSE YOUR CLUB: one club on the podium, and what leaving costs. Roots `.honoured`, `.filed`, `.pick` |
 | Scout | `scoutPage()` | `scout.ts`, `scout.css` | Their nine on the floor, at the posts of the match, one of them in large, four things to remember. The cursor on a man is enough to see him. Every rule is under `.scouting` |
+| Game plan | `tacticsRoom()` | `tactics-room.ts`, `planning.css` | My nine on the floor play the choice under the cursor before it is taken; the page is updated in place, so they walk from one plan to the next. `sceneOf()` says who stands where, `spread()` keeps every face clear. Every rule is under `.planning` or has a `pl-` name |
 | Loss to confirm | `Question` with `stay` and `lost` | `ask.ts` | END THIS CAREER? The cursor waits on `stay` (KEEP PLAYING), never on what loses something |
 | Honoured man | `honoured`, in a `.medals` | `season.ts` | His face, his name, the reason: the trophies, the end of a season |
 | Portrait | `portrait(man, club)` | `roster.ts` | Never an image by hand: it knows the club, and who has no painting |

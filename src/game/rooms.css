@@ -38,78 +38,8 @@ body[data-screen="season"] #season[data-view="room"] { grid-template: auto minma
 #season[data-view="room"] .wait b { display: block; font: 400 var(--size-subtitle)/1.1 var(--heavy); text-transform: uppercase; } #season[data-view="room"] #season-body .wait small { display: block; margin-top: 3px; } #season[data-view="room"] .wait button { min-height: var(--tap); font-size: var(--size-subtitle); text-align: center; white-space: nowrap; }
 #season[data-view="room"] .facts { display: grid; gap: calc(5 * var(--u)); font: 600 var(--size-button)/1.2 var(--plain); } #season[data-view="room"] .facts div { display: flex; justify-content: space-between; gap: 10px; padding-bottom: calc(4 * var(--u)); border-bottom: 1px solid var(--steel-border); } #season[data-view="room"] .facts dt { color: var(--text-soft); }
 
-/* GAME PLAN: every choice with what it brings and what it costs on the left, the floor and the nine on the right. Nothing scrolls. */
-#season[data-view="room"][data-page="tactics"] #season-body { grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); gap: calc(14 * var(--u)); }
-#season[data-page="tactics"] #season-body > .t-rows { padding: 0; background: none; border: 0; box-shadow: none; } #season[data-page="tactics"] .t-rows { display: grid; grid-auto-rows: minmax(0, 1fr); gap: calc(10 * var(--u)); min-width: 0; min-height: 0; }
-#season[data-page="tactics"] .t-row { display: grid; grid-template-rows: auto minmax(0, 1fr); gap: calc(6 * var(--u)); min-width: 0; min-height: 0; }
-#season[data-page="tactics"] #season-body .t-row h4 { display: flex; align-items: baseline; gap: 12px; margin: 0; font: 400 var(--size-button)/1 var(--heavy); letter-spacing: .05em; color: var(--text-main); } #season[data-page="tactics"] #season-body .t-row h4::after { display: none; }
-#season[data-page="tactics"] #season-body .t-row h4 small { font: 600 var(--size-text)/1 var(--plain); letter-spacing: 0; text-transform: none; color: var(--text-muted); }
-#season[data-page="tactics"] .t-opts { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: calc(8 * var(--u)); min-height: 0; }
-#season[data-page="tactics"] #season-body .t-opt { position: relative; display: grid; align-content: start; justify-items: start; gap: calc(5 * var(--u)); min-width: 0; min-height: 0; padding: calc(9 * var(--u)) calc(12 * var(--u)); overflow: hidden; text-align: left; text-transform: none; letter-spacing: 0; color: var(--text-main); background: var(--steel); border: 1px solid var(--steel-8); border-radius: var(--radius-panel); outline: 0; }
-#season[data-page="tactics"] #season-body .t-opt b { font: 400 var(--size-subtitle)/1 var(--heavy); text-transform: uppercase; color: var(--text-main); }
-#season[data-page="tactics"] #season-body .t-opt span { font: 600 var(--size-label)/1.2 var(--plain); color: var(--steel-17); white-space: normal; text-align: left; }
-#season[data-page="tactics"] #season-body :is(.t-opt, .t-says) .up { color: var(--green-3); } #season[data-page="tactics"] #season-body :is(.t-opt, .t-says) .down { color: var(--amber-7); }
-#season[data-page="tactics"] #season-body .t-opt:is(.on, :focus-visible) { border-color: var(--steel-16); }
-#season[data-page="tactics"] #season-body .t-opt[aria-pressed="true"] { border-color: var(--neon-cyan); background: var(--brushed), linear-gradient(var(--cyan-2), var(--cyan-1)); box-shadow: var(--glow-cyan); }
-#season[data-page="tactics"] #season-body .t-opt.own::before { content: ''; position: absolute; top: 0; right: 0; border: max(5px, calc(7 * var(--u))) solid; border-color: var(--neon-amber) var(--neon-amber) transparent transparent; }
-#season[data-page="tactics"] #season-body .t-opt:is(.idle, :disabled) { border-style: dashed; } #season[data-page="tactics"] #season-body .t-opt:is(.idle, :disabled):not([aria-pressed="true"]) { background: var(--steel-2); } #season[data-page="tactics"] #season-body .t-opt:is(.idle, :disabled) b { color: var(--steel-12); } #season[data-page="tactics"] #season-body .t-opt:disabled { opacity: .7; cursor: default; }
-#season[data-page="tactics"] .t-says { display: none; margin: 0; }
-#season[data-page="tactics"] .tactics-brief { display: grid; grid-template-rows: auto auto minmax(0, 1fr); gap: calc(10 * var(--u)); min-width: 0; min-height: 0; padding: calc(12 * var(--u)) calc(14 * var(--u)); overflow: hidden; }
-#season[data-page="tactics"] #season-body .t-key { margin: 0; font: 600 var(--size-label)/1.25 var(--plain); color: var(--text-muted); } #season[data-page="tactics"] .t-key i { font-style: normal; } #season[data-page="tactics"] .k-int { color: var(--neon-cyan); } #season[data-page="tactics"] .k-own { color: var(--neon-amber); }
-#season[data-page="tactics"] .t-nine { display: grid; align-content: space-evenly; gap: calc(6 * var(--u)); min-height: 0; }
-#season[data-page="tactics"] #season-body .t-nine h4 { margin: 0; font: 400 var(--size-subtitle)/1 var(--heavy); }
-#season[data-page="tactics"] #season-body .t-bar { display: grid; grid-template-columns: calc(104 * var(--u)) minmax(0, 1fr) calc(72 * var(--u)); align-items: center; gap: calc(10 * var(--u)); font: 600 var(--size-text)/1 var(--plain); color: var(--text-soft); }
-#season[data-page="tactics"] #season-body .t-bar b { font: 400 var(--size-subtitle)/1 var(--heavy); text-align: right; white-space: nowrap; color: #fff; }
-#season[data-page="tactics"] .t-bar u { display: block; height: max(6px, calc(9 * var(--u))); background: var(--steel-1); border: 1px solid var(--steel-6); text-decoration: none; } #season[data-page="tactics"] .t-bar u i { display: block; height: 100%; background: var(--steel-14); }
-#season[data-page="tactics"] .t-bar.good u i { background: var(--green-1); } #season[data-page="tactics"] .t-bar.low u i { background: var(--neon-amber); } #season[data-page="tactics"] .t-bar.bad u i { background: var(--red-8); }
-#season[data-page="tactics"] #season-body .t-verdict { margin: 0; padding: calc(8 * var(--u)) calc(12 * var(--u)); border-left: 4px solid var(--neon-cyan); background: var(--steel-1); font: 600 var(--size-text)/1.3 var(--plain); color: var(--steel-18); } #season[data-page="tactics"] #season-body .t-verdict.warn { border-color: var(--neon-amber); }
 /* The rival of the day, above the floor. */
-#season[data-page="tactics"] .tactics-brief.sheeted { grid-template-rows: auto auto auto minmax(0, 1fr); } #season[data-page="tactics"] .tactics-brief.sheeted:has(.t-verdict) { grid-template-rows: auto auto minmax(0, 1fr); }
-#season[data-page="tactics"] #season-body .r-sheet { display: grid; gap: calc(4 * var(--u)); padding: calc(8 * var(--u)) calc(12 * var(--u)); background: var(--red-1); border-left: 4px solid var(--red-8); }
-#season[data-page="tactics"] #season-body .r-sheet h4 { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin: 0; font: 600 var(--size-label)/1.15 var(--plain); letter-spacing: .05em; color: var(--steel-17); white-space: nowrap; } #season[data-page="tactics"] #season-body .r-sheet h4::after { display: none; }
-#season[data-page="tactics"] #season-body .r-sheet h4 small { font: 600 var(--size-label)/1.15 var(--plain); letter-spacing: 0; color: var(--text-muted); }
-#season[data-page="tactics"] #season-body .r-sheet b { font: 400 var(--size-subtitle)/1 var(--heavy); text-transform: uppercase; color: #fff; }
-#season[data-page="tactics"] #season-body .r-sheet p { margin: 0; font: 600 var(--size-label)/1.25 var(--plain); color: var(--steel-17); } #season[data-page="tactics"] #season-body .r-sheet.hot p { color: var(--green-3); } #season[data-page="tactics"] #season-body .r-sheet.warn p { color: var(--amber-7); }
-#season[data-page="tactics"] .t-pitch { display: grid; gap: 4px; padding: 6px; background: var(--steel-1); border: 1px solid var(--steel-highlight); border-radius: var(--radius-panel); }
-#season[data-page="tactics"] .t-pitch svg { width: 100%; height: auto; display: block; }
-#season[data-page="tactics"] .p-floor { fill: var(--steel-2); stroke: var(--steel-8); stroke-width: .5; }
-#season[data-page="tactics"] .p-mid { fill: none; stroke: var(--steel-5); stroke-width: .4; stroke-dasharray: 1.2 1; }
-#season[data-page="tactics"] .p-goal.own { fill: var(--neon-cyan); opacity: .75; }
-#season[data-page="tactics"] .p-goal.foe { fill: var(--red-8); opacity: .75; }
-#season[data-page="tactics"] .p-pylon { fill: var(--steel-6); stroke: var(--steel-10); stroke-width: .3; }
-#season[data-page="tactics"] .p-trap { fill: rgb(0 229 255 / .08); stroke: rgb(0 229 255 / .35); stroke-width: .35; stroke-dasharray: 1.5 1; }
-#season[data-page="tactics"] .p-zone { fill: rgb(0 229 255 / .07); stroke: rgb(0 229 255 / .45); stroke-width: .3; stroke-dasharray: 1 1; }
-#season[data-page="tactics"] .p-mark { stroke: var(--steel-13); stroke-width: .45; stroke-dasharray: 1 .8; }
-#season[data-page="tactics"] .p-foe.hot { fill: var(--red-7); stroke: var(--amber-8); stroke-width: .4; }
-#season[data-page="tactics"] .p-tempo { stroke: var(--neon-cyan); stroke-width: .45; stroke-dasharray: 1.4 1; opacity: .75; }
-#season[data-page="tactics"] .p-press { stroke: var(--neon-amber); stroke-width: .65; opacity: .9; }
-#season[data-page="tactics"] .p-long { stroke: var(--neon-cyan); stroke-width: .45; stroke-dasharray: 2 1.2; opacity: .7; }
-#season[data-page="tactics"] .p-trail { stroke: var(--neon-amber); stroke-width: .6; stroke-dasharray: 1.5 .8; opacity: .85; }
-#season[data-page="tactics"] .p-man circle { fill: var(--cyan-1); stroke: var(--steel-16); stroke-width: .45; }
-#season[data-page="tactics"] .p-man.hi circle { fill: var(--steel-5); stroke: var(--neon-cyan); stroke-width: .6; }
-#season[data-page="tactics"] .p-man text { fill: #fff; font: 700 2px/1 var(--plain); }
-#season[data-page="tactics"] .p-foe { fill: var(--rust-2); stroke: var(--red-8); stroke-width: .3; }
-/* Upright: the floor first, then four rows of names. The line under a row speaks for the one that is chosen. */
-@media --tablet, --phone {
-  #season[data-view="room"][data-page="tactics"] #season-body { display: flex; flex-direction: column; gap: 7px; overflow: hidden auto; } #season[data-page="tactics"] #season-body > section { flex: none; }
-  #season[data-page="tactics"] .tactics-brief { order: -1; grid-template-rows: none; gap: 6px; padding: 7px 9px; } #season[data-page="tactics"] .t-pitch svg { height: clamp(100px, 14.6vh, 320px); } #season[data-page="tactics"] #season-body :is(.t-key, .t-nine h4) { display: none; }
-  #season[data-page="tactics"] .t-nine { grid-template-columns: 1fr 1fr; gap: 5px 14px; } #season[data-page="tactics"] #season-body .t-bar { grid-template-columns: auto minmax(0, 1fr) auto; gap: 7px; font-size: var(--size-text); } #season[data-page="tactics"] #season-body .t-verdict { grid-column: 1 / -1; padding: 5px 9px; font-size: var(--size-text); }
-  #season[data-page="tactics"] #season-body > .t-rows { flex: 1 0 auto; grid-auto-rows: auto; gap: 8px; align-content: space-between; } #season[data-page="tactics"] .t-row { grid-template-rows: none; gap: 5px; } #season[data-page="tactics"] #season-body .t-row h4 { font-size: var(--size-subtitle); } #season[data-page="tactics"] #season-body .t-row h4 small { margin-left: auto; font-size: var(--size-text); }
-  #season[data-page="tactics"] .t-opts { gap: 5px; } #season[data-page="tactics"] .t-opts.four { grid-auto-flow: row; grid-template-columns: 1fr 1fr; } #season[data-page="tactics"] #season-body .t-opt { min-height: 44px; padding: 4px 5px; align-content: center; justify-items: center; } #season[data-page="tactics"] #season-body .t-opt b { font-size: var(--size-button); } #season[data-page="tactics"] #season-body .t-opt span { display: none; }
-  #season[data-page="tactics"] #season-body .t-says { display: block; font: 600 var(--size-text)/1.25 var(--plain); } #season[data-page="tactics"] #season-body .t-says span { font: inherit; }
-}
-@media --tablet, --phone {
-  #season[data-page="tactics"] .tactics-brief.sheeted, #season[data-page="tactics"] .tactics-brief.sheeted:has(.t-verdict) { grid-template-rows: none; } #season[data-page="tactics"] .sheeted .t-pitch svg { height: clamp(96px, 12.4vh, 280px); } #season[data-page="tactics"] #season-body .r-sheet { gap: 3px; padding: 6px 9px; }
-  #season[data-page="tactics"] #season-body .sheeted + .t-rows .t-says, #season[data-page="tactics"] #season-body .t-rows:has(+ .sheeted) .t-says { font-size: var(--size-label); letter-spacing: -.01em; }
-}
-/* On its side: the floor on the left, the four rows beside their names. */
-@media --flat {
-  #season[data-view="room"][data-page="tactics"] #season-body { grid-template-columns: minmax(0, 1fr) minmax(0, 1.9fr); gap: 10px; } #season[data-page="tactics"] .tactics-brief { order: -1; grid-template-rows: auto minmax(0, 1fr); gap: 5px; padding: 6px 8px; } #season[data-page="tactics"] .t-pitch svg { height: 27vh; } #season[data-page="tactics"] #season-body :is(.t-key, .t-nine h4) { display: none; }
-  #season[data-page="tactics"] .t-nine { gap: 3px; } #season[data-page="tactics"] #season-body .t-bar { grid-template-columns: 76px minmax(0, 1fr) 46px; gap: 6px; font-size: var(--size-label); } #season[data-page="tactics"] #season-body .t-bar b { font-size: var(--size-text); } #season[data-page="tactics"] #season-body .t-verdict { padding: 4px 7px; font-size: var(--size-label); line-height: 1.2; }
-  #season[data-page="tactics"] .t-rows { gap: 4px; } #season[data-page="tactics"] .t-row { grid-template: auto auto / 92px minmax(0, 1fr); align-content: center; gap: 2px 8px; } #season[data-page="tactics"] #season-body .t-row h4 { grid-area: 1 / 1 / 3 / 2; display: grid; align-content: center; gap: 3px; font-size: var(--size-text); } #season[data-page="tactics"] #season-body .t-row h4 small { font-size: var(--size-label); }
-  #season[data-page="tactics"] .t-opts { grid-area: 1 / 2; gap: 5px; } #season[data-page="tactics"] #season-body .t-opt { min-height: 40px; padding: 3px 5px; align-content: center; justify-items: center; } #season[data-page="tactics"] #season-body .t-opt b { font-size: var(--size-text); } #season[data-page="tactics"] #season-body .t-opt span { display: none; }
-  #season[data-page="tactics"] #season-body .t-says { grid-area: 2 / 2; display: block; font: 600 var(--size-label)/1.15 var(--plain); } #season[data-page="tactics"] #season-body .t-says span { font: inherit; }
-}
+
 #season[data-view="room"] .quiet { align-self: flex-start; min-height: var(--tap); margin-top: auto; font-size: var(--size-button); }
 /* Who trades places: the choice of the staff, then the nine by the place they hold, three by three. Nothing scrolls. */
 #season[data-view="room"] .advice { display: grid; grid-template: 1fr / auto minmax(0, 1fr) auto; gap: calc(12 * var(--u)); align-items: center; flex: none; width: 100%; min-height: max(64px, calc(92 * var(--u))); padding: calc(6 * var(--u)) calc(12 * var(--u)) calc(6 * var(--u)) calc(6 * var(--u)); text-align: left; text-transform: none; color: var(--text-main); background: var(--brushed), linear-gradient(var(--cyan-2), var(--cyan-1)); border: 2px solid var(--neon-cyan); border-radius: var(--radius-panel); cursor: pointer; } #season[data-view="room"] .advice:is(.on, :focus-visible) { outline: 0; box-shadow: var(--glow-cyan); } #season[data-view="room"] .advice .photo { width: max(56px, calc(80 * var(--u))); }
@@ -146,7 +76,6 @@ body[data-screen="season"] #season[data-view="room"] { grid-template: auto minma
 #season[data-view="room"] .jobs { position: sticky; bottom: calc(-9 * var(--u)); display: flex; padding-block: calc(3 * var(--u)) calc(9 * var(--u)); background: var(--steel-2); gap: calc(10 * var(--u)); } #season[data-view="room"] .dossier > .jobs:last-child { margin-block: auto calc(-9 * var(--u)); } #season[data-view="room"] .job { flex: 1 1 0; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 2px 8px; min-height: max(48px, calc(50 * var(--u))); padding: calc(6 * var(--u)) calc(14 * var(--u)); text-align: left; color: var(--text-main); background: var(--steel); border: 1px solid var(--steel-9); border-radius: var(--radius-panel); outline: 0; }
 #season[data-view="room"] #season-body .job > b { font: 400 var(--size-subtitle)/1.1 var(--heavy); text-transform: uppercase; } #season[data-view="room"] #season-body .job > small { grid-column: 1; } #season[data-view="room"] .job > strong { grid-area: 1 / 2 / 3 / 3; font: 400 var(--size-subtitle)/1 var(--heavy); color: var(--neon-cyan); }
 #season[data-view="room"] #season-body :is(.plaque, .job, .stat):is(button):is(.on, :focus-visible) { border-color: var(--neon-cyan); box-shadow: var(--glow-cyan); }
-
 
 /* A finger wants more room than an arrow does. */
 @media (pointer: coarse) { #season[data-view="room"] :is(.stats button.stat, .free button) { min-height: 44px; } }
@@ -274,16 +203,9 @@ body[data-screen="season"] #season[data-view="room"] { grid-template: auto minma
   #season[data-view="room"] .lineup .photo { container: man / size; background: var(--cyan-1); }
   @container man (min-aspect-ratio: 1/1) { #season[data-view="room"] .lineup .face { inset: 0 auto 0 50%; width: calc(93 * 1cqh); translate: -50%; background-size: 100% auto; background-position: 50% 0; mask-image: linear-gradient(90deg, transparent, #000 16% 84%, transparent); } }
 }
-@media --flat {
-  #season[data-page="tactics"] .tactics-brief.sheeted, #season[data-page="tactics"] .tactics-brief.sheeted:has(.t-verdict) { grid-template-rows: auto auto minmax(0, 1fr); gap: 4px; } #season[data-page="tactics"] .sheeted .t-pitch svg { height: 23vh; } #season[data-page="tactics"] #season-body .r-sheet { gap: 2px; padding: 4px 7px; } #season[data-page="tactics"] #season-body .r-sheet p { line-height: 1.15; }
-}
 @media --phone and (max-height: 740px) { #season[data-view="room"] #season-body .lineup .in { gap: 3px; padding-top: 12px; } #season[data-view="room"] #season-body .lineup .in > b { font-size: var(--size-text); } }
 /* The market and the terminal say the most of all: on a television and on a phone lying down, their sentences and figures go down one size. In every room, the lines of numbers do. */
 @media --flat, --desk and (max-width: 1100px) { #season:is([data-page="market"], [data-page="terminal"]) #season-body { --size-text: var(--size-label); --size-number: var(--size-subtitle); }
   #season[data-view="room"] #season-body :is(.facts, .worth, .stats) { --size-button: var(--size-text); } }
 @media --desk and (max-width: 1100px) { #season[data-view="room"] #season-body .lineup { --size-subtitle: var(--size-button); }
-  /* GAME PLAN: the choices take the width, so that each of their lines holds in one. */
-  #season[data-view="room"][data-page="tactics"] #season-body { --size-subtitle: var(--size-button); grid-template-columns: minmax(0, 2.4fr) minmax(0, 1fr); } #season[data-page="tactics"] #season-body .t-opt { gap: 2px; padding: 4px 8px; } #season[data-page="tactics"] #season-body .t-opt span { line-height: 1.1; } }
-/* GAME PLAN, the two tight spots: a warning under the sheet of the rival, and three names abreast on the smallest phone. */
-@media --desk { #season[data-page="tactics"] .sheeted:has(.t-verdict) .t-nine { gap: calc(2 * var(--u)); } #season[data-page="tactics"] #season-body .sheeted .t-verdict { padding-block: calc(5 * var(--u)); } }
-@media --phone and (max-width: 385px) { #season[data-page="tactics"] #season-body .t-opt { padding-inline: 2px; } #season[data-page="tactics"] #season-body .t-opt b { font-size: var(--size-text); } }
+  }

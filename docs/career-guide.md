@@ -100,7 +100,7 @@ CALENDAR shows your five rivals side by side, with your two matches against each
 
 ![GAME PLAN: formation, strategy, what to do when behind, the session of the week, and the last known plan of the Anvil](career/game-plan.jpg)
 
-The corner mark shows how your club plays by itself. At the top right is the plan of the other club the last time it was seen.
+Look at a choice and your nine play it on the floor, before you take it. The corner mark shows how your club plays by itself, and BACK TO OUR HABITS returns to it. At the top is the plan of the other club the last time it was seen.
 
 | Formation | What it does | Good | Bad |
 | :--- | :--- | :--- | :--- |

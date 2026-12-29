@@ -84,7 +84,7 @@ export class Table {
   /** The button each of these pages was opened by: the cursor is there again on the way back. */ private doors: Partial<Record<View, string>> = {}; /** WATCH was pressed: the same, when the match is left before its end. */ private watched = false; /** The evening already told: it does not play again on the way back from YOUR MEN. */ private shown = '';
   /** Where the page of the file was opened from, and what it has to say. */ private from: View = 'table'; private heard = '';
   /** Which card of that page says it. */ private of: 'save' | 'open' = 'open';
-  /** What lies over the two men of the day: the table or my messages. At the end of a season, the details of the winter. */ private told: '' | 'table' | 'messages' | 'details' = ''; /** SCOUT: the man of theirs I look at, by number, and what puts him in large. */ private spied = 0; private spy?: (n: number) => number; /** The morning whose messages I have opened. */ private opened = '';
+  /** What lies over the two men of the day: the table or my messages. At the end of a season, the details of the winter. */ private told: '' | 'table' | 'messages' | 'details' = ''; /** GAME PLAN: plays on the floor the choice of this key. */ private tried?: (key: string) => void; /** SCOUT: the man of theirs I look at, by number, and what puts him in large. */ private spied = 0; private spy?: (n: number) => number; /** The morning whose messages I have opened. */ private opened = '';
   constructor(private readonly on: Asks) {}
   /** On the page of the file: the only place a season from a file may come in. */
   get filing(): boolean { return this.view === 'file' && !this.busy; }
@@ -124,19 +124,20 @@ export class Table {
     // A question about one of my men comes before the table, and before the trophies: he may not be leaving after all.
     if ((this.view === 'table' || this.view === 'gala') && asking(this.s)) { this.then = this.view; this.view = 'story'; this.word = undefined; }
     if (this.view !== 'table') this.told = '';
-    const box = $('season'); box.dataset.page = this.view === 'terminal' ? 'terminal' : this.view === 'tactics' ? 'tactics' : this.rooming && this.stall ? 'market' : ''; const slid = document.querySelector('#season .strip .row')?.scrollLeft ?? 0; box.dataset.view = this.rooming ? 'room' : this.view === 'case' || this.view === 'goal' ? 'story' : this.view === 'table' && !over(this.s) ? 'clash' : this.view; box.dataset.dark = String(this.view === 'terminal' || this.view === 'case'); box.dataset.busy = 'false'; $('season-body').replaceChildren(); $('season-acts').replaceChildren();
+    const box = $('season'); box.dataset.page = this.view === 'terminal' ? 'terminal' : this.rooming && this.stall ? 'market' : ''; const slid = document.querySelector('#season .strip .row')?.scrollLeft ?? 0; box.dataset.view = this.rooming ? 'room' : this.view === 'case' || this.view === 'goal' ? 'story' : this.view === 'table' && !over(this.s) ? 'clash' : this.view; box.dataset.dark = String(this.view === 'terminal' || this.view === 'case'); box.dataset.busy = 'false'; $('season-body').replaceChildren(); $('season-acts').replaceChildren();
     if (this.view === 'lost') this.gone(); else if (this.view === 'choose') this.clubs(); else if (this.view === 'file') this.file(); else if (this.view === 'table') this.table(); else if (this.view === 'calendar') this.calendar(); else if (this.view === 'honours') this.honours(); else if (this.view === 'scout') this.scouting(); else if (this.view === 'winter') this.winters(); else if (this.view === 'gala') this.gala(); else if (this.view === 'relief') this.relief(waiting(this.s)!); else if (this.view === 'steel') this.steel(unclaimed(this.s)!); else if (this.view === 'story') this.story(asking(this.s)!); else if (this.view === 'case') this.league(called(this.s)!); else if (this.view === 'goal') this.goals(); else if (this.view === 'locker' && this.stall) this.market(); else if (this.view === 'locker') this.room(); else if (this.view === 'tactics') this.tacticsView(); else if (this.view === 'terminal') this.terminal(); else if (this.view === 'signed') this.signed(); else if (this.view === 'bill') this.paid(); else if (this.view === 'after') this.aftermath(); else this.day();
     if ((this.view === 'table' || this.view === 'calendar' || this.view === 'day') && this.on.unkept()) { const p = el('p', 'Your browser is not keeping this career. Close the page and it is gone. ', 'unkept'); p.append(this.filed('SAVE IT TO A FILE')); $('season-body').prepend(p); }
     const l = this.items; l.forEach((b) => this.wire(b)); const row = document.querySelector('#season .strip .row'); if (row) row.scrollLeft = slid;
-    const drawn = (b?: HTMLElement | null) => (b?.getClientRects().length ? b : undefined), to = (focus === undefined ? undefined : l.find((b) => b.dataset.key === focus && drawn(b)) ?? (this.rooming ? undefined : l.find((b) => b.dataset.key === focus))) ?? /* On a phone, the man chosen covers the card that was pressed. */ (this.rooming ? l.filter((b) => drawn(b)).find((b) => (this.view === 'terminal' ? b.dataset.key === this.kind : this.view === 'tactics' ? b.matches('.t-card') : this.stall || this.picked < 0 ? b.matches('.mate') : b.dataset.key === 'swap')) : undefined) ?? (this.view === 'scout' ? l.find((b) => b.dataset.key === `f${this.spied}`) : undefined) ?? $(this.view === 'file' ? 'season' : 'season-acts').querySelector<HTMLElement>('.btn-primary:not([disabled])') ?? $('season-acts').querySelector<HTMLElement>('button:not([disabled])') ?? l[0]; if (to) this.mark(to, false);
+    const drawn = (b?: HTMLElement | null) => (b?.getClientRects().length ? b : undefined), to = (focus === undefined ? undefined : l.find((b) => b.dataset.key === focus && drawn(b)) ?? (this.rooming ? undefined : l.find((b) => b.dataset.key === focus))) ?? /* On a phone, the man chosen covers the card that was pressed. */ (this.rooming ? l.filter((b) => drawn(b)).find((b) => (this.view === 'terminal' ? b.dataset.key === this.kind : this.stall || this.picked < 0 ? b.matches('.mate') : b.dataset.key === 'swap')) : undefined) ?? (this.view === 'scout' ? l.find((b) => b.dataset.key === `f${this.spied}`) : undefined) ?? (this.view === 'tactics' ? l.find((b) => b.matches('.pl-opt[aria-pressed="true"]')) : undefined) ?? $(this.view === 'file' ? 'season' : 'season-acts').querySelector<HTMLElement>('.btn-primary:not([disabled])') ?? $('season-acts').querySelector<HTMLElement>('button:not([disabled])') ?? l[0]; if (to) this.mark(to, false);
   }
-  /** My twelve, the market, game plan or the terminal: the screens that share one layout. */
-  private get rooming(): boolean { return this.view === 'locker' || this.view === 'tactics' || this.view === 'terminal'; }
+  /** My twelve, the market or the terminal: the screens that share one layout. */
+  private get rooming(): boolean { return this.view === 'locker' || this.view === 'terminal'; }
   private wire(b: HTMLElement): void { b.onpointermove = (e) => { if (e.pointerType === 'mouse') this.mark(b, false); }; b.onfocus = () => this.mark(b, false); }
   private mark(b: HTMLElement, sound = true): void {
     if (b.classList.contains('on')) return; this.items.forEach((o) => o.classList.toggle('on', o === b)); if (document.activeElement !== b) b.focus({ preventScroll: true });
     if (this.view === 'choose' && b.dataset.key?.startsWith('c')) { this.chosen = Number(b.dataset.key.slice(1)) as Club; this.regard(); if (sound) { b.scrollIntoView({ block: 'nearest' }); this.on.tick(); } return; }
     if (this.view === 'scout' && b.dataset.key?.startsWith('f')) this.spied = this.spy!(Number(b.dataset.key.slice(1)));
+    if (this.view === 'tactics' && b.dataset.key) this.tried?.(b.dataset.key);
     const n = Number(b.dataset.key); if (sound && n) this.seen = n;
     if (sound) { b.scrollIntoView({ block: 'nearest' }); this.on.tick(); }
   }
@@ -475,22 +476,20 @@ export class Table {
   }
   /** Dedicated Game Plan screen: Formation, Base Strategy, Trailing Plan, the session of the week, and what it all does to the nine. */
   private tacticsView(): void {
-    const s = this.s, me = this.me, single = this.single !== undefined, nine = s.nine ?? propose(s, me), acts = $('season-acts');
-    const done = (key?: string) => { this.on.changed(); this.since = performance.now(); this.draw(key); };
-    this.title('GAME PLAN', '');
-    $('season-body').append(...tacticsRoom({
-      s, me, single, nine,
+    const s = this.s, me = this.me, single = this.single !== undefined, usual = defaultTactics(PLAYABLE[me].style), foe = this.single ?? (today(s)[0]?.includes(me) ? foeOf(s) : undefined);
+    const page = tacticsRoom({
+      s, me, single, foe, nine: s.nine ?? propose(s, me),
       button: (text, go, cls) => this.button(text, go, cls),
       set: (patch) => {
-        const cur = s.tactics ?? defaultTactics(PLAYABLE[me].style), [k, v] = Object.entries(patch)[0] ?? [];
+        const cur = s.tactics ?? usual, [k, v] = Object.entries(patch)[0] ?? [];
         // Pressing what is already chosen chooses nothing.
-        if ((cur[k as keyof typeof cur] ?? 'rest') !== v) s.tactics = { ...cur, ...patch };
-        const prefix = k === 'formation' ? 'form' : k === 'strategy' ? 'strat' : k === 'trailing' ? 'trail' : 'train';
-        done(k ? `${prefix}-${v}` : undefined);
+        if ((cur[k as keyof typeof cur] ?? 'rest') !== v) { s.tactics = { ...cur, ...patch }; this.on.changed(); }
       },
-    }));
-    const reset = this.button('RESET DEFAULT', () => { /* In a career the other clubs keep their plans too: only mine goes back. */ if (single) delete s.tactics; else s.tactics = defaultTactics(PLAYABLE[me].style); done(); }, 'btn-secondary'); reset.dataset.key = 'reset';
-    acts.append(this.back(), reset);
+    });
+    this.title('GAME PLAN', ''); if (page.rival) $('season-line').append(page.rival); this.tried = page.look; $('season-body').append(page.root);
+    // In a career the other clubs keep their plans too: only mine goes back.
+    const reset = this.button('BACK TO OUR HABITS', () => { if (single) delete s.tactics; else s.tactics = { ...usual }; this.on.changed(); page.fresh(); }); reset.dataset.key = 'reset';
+    $('season-acts').append(this.back(), reset, el('p', 'What your club does by itself', 'pl-key'));
   }
   /** The way to those who write without signing. */
   private underground(): HTMLElement {
