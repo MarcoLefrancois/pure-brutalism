@@ -1,4 +1,4 @@
-/* Riveted plates, after Marco's drawing of 2026-12-24 (reference/locker room/locker_room.jpeg), and the places for an implant on a card. The locker room itself is in rooms.css. */
+/* Riveted plates, after Marco's drawing of 2026-12-24 (reference/locker room/locker_room.jpeg). The locker room itself is in rooms.css. */
 #season:is([data-view="table"], [data-view="calendar"], [data-view="file"]) h2 { background: var(--rivet) 8px 8px / 13px 13px no-repeat, var(--rivet) calc(100% - 8px) 8px / 13px 13px no-repeat, var(--brushed), var(--band); } #season:is([data-view="table"], [data-view="calendar"], [data-view="file"]) #season-line { background: var(--rivet) 8px calc(100% - 7px) / 13px 13px no-repeat, var(--rivet) calc(100% - 8px) calc(100% - 7px) / 13px 13px no-repeat, var(--brushed), var(--band); } #season:is([data-view="table"], [data-view="calendar"], [data-view="file"]) #season-acts { background: var(--rivet) 8px 8px / 13px 13px no-repeat, var(--rivet) calc(100% - 8px) 8px / 13px 13px no-repeat, var(--rivet) 8px calc(100% - 8px) / 13px 13px no-repeat, var(--rivet) calc(100% - 8px) calc(100% - 8px) / 13px 13px no-repeat, var(--brushed), var(--band); }
 #season-line .plate { background: var(--rivet) 4px 4px / 10px 10px no-repeat, var(--rivet) calc(100% - 4px) 4px / 10px 10px no-repeat, var(--rivet) 4px calc(100% - 4px) / 10px 10px no-repeat, var(--rivet) calc(100% - 4px) calc(100% - 4px) / 10px 10px no-repeat, var(--steel-2); }
 #season .tabs { grid-column: 1 / -1; display: flex; gap: 3px; margin: 0 calc(-1 * clamp(6px, .9vw, 14px)) 2px; background: var(--brushed), linear-gradient(var(--steel-3), var(--steel-2)); border-bottom: 2px solid var(--steel-1); }
@@ -8,28 +8,9 @@
 
 /* The points that wait, beside the money. */
 #season-line .due { color: var(--neon-amber); }
-/* The three places for an implant, and what goes in two of them. */
-.socket { --rim: var(--steel-9); position: relative; display: grid; align-content: center; justify-items: center; gap: 3px; min-height: clamp(44px, 7.2vh, 84px); padding: 8px 6px; text-align: center; text-transform: uppercase; background: var(--rim); clip-path: polygon(10px 0, 28% 0, calc(28% + 5px) 5px, calc(72% - 5px) 5px, 72% 0, calc(100% - 10px) 0, 100% 10px, 100% calc(100% - 10px), calc(100% - 10px) 100%, 72% 100%, calc(72% - 5px) calc(100% - 5px), calc(28% + 5px) calc(100% - 5px), 28% 100%, 10px 100%, 0 calc(100% - 10px), 0 10px); }
-.socket::before { content: ''; position: absolute; inset: 6px 4px; background: var(--steel-2); outline: 1px dashed var(--steel-9); outline-offset: -4px; } .socket > * { position: relative; } .socket b { font: 400 var(--size-button)/1 var(--heavy); color: #fff; } .socket small { font: 600 var(--size-label)/1 var(--plain); color: var(--text-soft); }
-.socket.lit { --rim: var(--neon-cyan); filter: drop-shadow(0 0 5px rgb(0 229 255 / .5)); } .socket.lit::before { background: var(--cyan-1); outline-color: rgb(0 229 255 / .5); } .socket.lit small { color: var(--neon-cyan); }
-.gear { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-content: center; gap: 1px 10px; padding: clamp(3px, .8vh, 9px) 14px; background: var(--rivet) calc(100% - 2px) 2px / 10px 10px no-repeat, var(--brushed), var(--steel-4); border: 1px solid var(--steel-8); border-radius: var(--radius-sharp); } .gear > * { grid-column: 1; } .gear b { font: 400 var(--size-button)/1.1 var(--heavy); text-transform: uppercase; color: var(--neon-amber); } :is(#season-body, #card) .gear p { margin: 0; font-size: var(--size-text); line-height: 1.2; color: var(--steel-16); }
-/* The first and the second, side by side, each under its own place. The second says why it waits. */
-.gears { grid-column: 1 / -1; display: grid; gap: clamp(4px, .9vh, 10px) clamp(6px, .7vw, 14px); } .gears.both { grid-template-columns: repeat(2, minmax(0, 1fr)); } .gears.both .gear { align-content: start; padding-inline: 10px; } .gears.both .gear b { font-size: var(--size-button); white-space: nowrap; } .gears.both .gear > p { grid-column: 1 / -1; } .gear.wait { background: var(--steel-3); border-style: dashed; } .gear.wait b { color: var(--steel-13); } :is(#season-body, #card) .gear.wait .does { color: #fff; } .gear.wait .sum { opacity: .72; }
-.socket.shut { --rim: var(--steel-6); } .socket.shut b { color: var(--steel-11); } .socket.shut small { color: var(--steel-12); } .socket.open { --rim: var(--steel-12); }
-.gear .sum span { display: inline-block; } .sum span + span::before { content: '•'; margin: 0 .5em; color: var(--text-muted); } .sum .gain { color: var(--neon-cyan); } .sum .loss { color: var(--neon-amber); }
-
-@media --desk and (max-width: 1100px) { .gear { padding-inline: 9px; } .gear b { font-size: var(--size-button); } #season .gear p { grid-column: 1 / -1; font-size: var(--size-label); } }
-/* Low windows: the implant stays whole. */
-@media --desk and (max-height: 690px) { #season .gear p { font-size: var(--size-label); line-height: 1.15; } .socket { min-height: 44px; } }
-@media --phone { .gear { padding: 3px 8px; } .gear b { font-size: var(--size-button); } #season .gear p { grid-column: 1 / -1; font-size: var(--size-label); line-height: 1.15; }
-}
 @media --flat {
-  #season:is([data-view="table"], [data-view="calendar"], [data-view="file"]) :is(h2, #season-line, #season-acts) { background: var(--brushed), var(--band); } .gear { padding: 2px 8px; } .gear b { font-size: var(--size-text); } #season .gear p { grid-column: 1 / -1; font-size: var(--size-label); line-height: 1.15; } .socket { min-height: 50px; }
+  #season:is([data-view="table"], [data-view="calendar"], [data-view="file"]) :is(h2, #season-line, #season-acts) { background: var(--brushed), var(--band); }
 }
-/* A phone has no room for a long name beside another one. */
-@media --phone, --flat { #card .gears.both .gear b { font-size: var(--size-text); letter-spacing: -.01em; white-space: normal; } .gears.both .gear { padding: 3px 7px; } .gears.both .sum span + span::before { margin: 0 .2em; } }
-/* Lying down, the places are lower. */
-@media --flat { .socket::before { inset: 4px; outline-offset: -2px; } .socket { gap: 1px; padding-block: 0; } .socket b { font-size: var(--size-text); } #card .socket { min-height: 38px; } #card .gears.both .gear { padding-block: 2px; } }
 @media --phone, --flat { #season-line .due span { display: none; } #season-line:has(.due) .pill small { display: none; } #season-line:has(.due) .plate { padding-inline: 9px; white-space: nowrap; } }
 @media --flat { #season-line:has(.due) .end { gap: 5px; } #season #season-line:has(.due) { font-size: var(--size-label) !important; letter-spacing: -.01em; } #season-line:has(.due) :is(.plate, .pill) { padding-inline: 6px; } }
 /* PLAY keeps a line to itself in the menu, the four others two by two. */

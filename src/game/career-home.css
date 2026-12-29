@@ -74,7 +74,7 @@
 /* On a phone held upright: PLAY, then the six others in two rows of three. */
 @media --phone { #season[data-view][data-view="table"] #season-acts:has(> :nth-child(7)) > button:not(.btn-primary) { grid-column: span 2; order: 0; }
   /* The final without my club: four buttons, the last one across. */
-  #season[data-view][data-view="table"] #season-acts:not(:has(> :nth-child(5))) > button { grid-column: span 2; order: 0; } #season[data-view][data-view="table"] #season-acts:not(:has(> :nth-child(5))) > .btn-primary.go { grid-column: 1 / -1; order: -1; }
+  #season[data-view][data-view="table"] #season-acts:not(:has(> :nth-child(5))) > button:not(.btn-primary) { grid-column: span 2; order: 0; } #season[data-view][data-view="table"] #season-acts:not(:has(> :nth-child(5))) > .btn-primary.go { grid-column: 1 / -1; }
 }
 
 /* On a phone held upright the day is read before PLAY: the two clubs, who is hurt, what they bought, then the table. All of it on one screen (412 x 915). */
