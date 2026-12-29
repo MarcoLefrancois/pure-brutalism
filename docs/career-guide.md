@@ -287,7 +287,10 @@ The champions stand in large, in gold when the cup is yours. Beside them: whethe
 
    ![Two recruits in large, their Overall and the word of the scout, and Prat, who leaves, in the dark](career/recruits.jpg)
 
-4. **An implant left behind** goes to a team-mate of the same trade. It keeps the names of those who wore it, and gives 3 points more for each of the last three.
+4. **An implant left behind** goes to a team-mate of the same trade. It keeps the names of those who wore it, and gives 3 points more for each of the last three. Each card says how much Overall that man would gain: somebody who wears the same kind already gains little, for his own is scrapped.
+
+   ![Rask leaves his Reflex Boosters: the five Strikers who can wear them, and what they change for Fagerberg](career/steel.jpg)
+
 5. Your goal is paid, and the last two clubs of the table get 1,200 credits: a bad season is never the end.
 6. A new goal, and NEXT SEASON.
 

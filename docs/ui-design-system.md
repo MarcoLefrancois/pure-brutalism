@@ -95,7 +95,12 @@ The files are named in `src/game/lettering.css`. In the locker room, words stop 
 
 ## Passing of the Steel
 
-After Marco's drawing: the piece under two lamps, the veteran on the left, what the piece does on the right, the men who may have it below. The sides of the hall are `public/relics/hall.webp`, the same picture turned over on the left. Each implant has its picture in `public/relics/`, under its own name; `tests/relics.test.ts` asks for one whenever an implant is added.
+`passingPage()` in `src/game/ceremony.ts`, `ceremony.css`. After Marco's drawing: the man who leaves on the left, in grey; the piece on its pedestal under two lamps; the man who gets it on the right, in his colours. Rules under `.passing` or `ps-`.
+
+- Each man's card says what he gains in Overall, and the page shows every number that moves. `worth()` in `core/gear.ts` gives him the piece on a copy of the season and compares: no figure is worked out by the screen.
+- Two implants stand side by side, the one that stays lit. One heir only: no card, the page says so.
+- A phone lying down has no room for the man who leaves: his name is on the pedestal and under the title.
+- Each implant has its picture in `public/relics/`, under its own name; `tests/relics.test.ts` asks for one whenever an implant is added. `public/relics/hall.webp` is the hall behind this page and others.
 
 ## The press room
 

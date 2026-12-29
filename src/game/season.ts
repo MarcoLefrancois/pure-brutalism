@@ -1,17 +1,17 @@
 import { CLUBS, DAYS, FOUNDED, RETURN, bout, champion, foeOf, isFinal, mine, ours, over, propose, side, states, table, today, yearOf, type Club, type Honour, type Result, type Season, type State } from '../core/season';
-import { numbered, PRICE, buy, crew, everybody, isOpen, known, market, offer, sell } from '../core/purse';
+import { PRICE, buy, crew, everybody, isOpen, known, market, offer, sell } from '../core/purse';
 import { chemistry } from '../core/bond';
 import { HYPE, airOf, hypeOf } from '../core/air';
 import { choose, leaving, waiting, type Relief } from '../core/relief';
-import { LEGACY, give, heirs, perks, twin, unclaimed, type Gear } from '../core/gear';
+import { give, heirs, twin, unclaimed, type Gear } from '../core/gear';
 import { awaited, endOf, returns, scarsOf } from '../core/scars';
 import { answer, asking, lived, type Tale } from '../core/tales';
 import { TROPHIES, crowned, medalsOf, runners } from '../core/awards';
-import { ageOf, deeds, stageOf } from '../core/years';
+import { ageOf, deeds } from '../core/years';
 import { drill, full, harvest, nightOf, place, ready, standing, stop } from '../core/growth';
 import { sold, banned, called, docked, fine, reply, type Case, PRINTED, hunter, hush, numb, silences, stage } from '../core/underworld';
 import { LINE, TONES } from '../core/story';
-import { shirtOf, IMPLANTS, SECOND, STRONG, fitted, type Attributes, type Member } from '../core/squads';
+import { shirtOf, STRONG, fitted, type Member } from '../core/squads';
 import { PLAYABLE } from '../core/invited';
 import { defaultTactics } from '../core/tactics';
 import type { Shown } from './card';
@@ -23,6 +23,8 @@ import { charge, memory } from './stories';
 import { wordPage, type Word } from './word';
 import { asking as aiming, evening as closing, marksOf, questPage, replaced, rivals, staysPage, succeedPage } from './offseason';
 import { news, signingPage } from './signing';
+import { passingPage, pieceOf, veteranOf } from './ceremony';
+import { keyed } from './parts';
 import { HOUSES, type Club as House } from './houses';
 import { evening, ranked, tell } from './evening';
 import { result, type Hero } from './result';
@@ -64,7 +66,6 @@ function turning(s: Season, r: Result): string {
 }
 const RANKS = ['1st', '2nd', '3rd', '4th', '5th', '6th'];
 const money = (n: number) => n.toLocaleString('en-US'), many = (n: number, one: string, more: string) => `${n} ${n === 1 ? one : more}`;
-const points = (l: Partial<Attributes>) => Object.entries(l).map(([k, v]) => `${k}\u00a0${v > 0 ? '+' : '−'}${Math.abs(v)}`).join(', ');
 /** The numbers that are not what they were. */
 const FULL = 'There is no room in this browser for both careers. Nothing has changed.';
 type View = 'lost' | 'choose' | 'table' | 'calendar' | 'honours' | 'winter' | 'gala' | 'relief' | 'steel' | 'story' | 'case' | 'day' | 'marks' | 'after' | 'bill' | 'locker' | 'tactics' | 'terminal' | 'signed' | 'file' | 'goal' | 'scout' | 'messages';
@@ -241,23 +242,11 @@ export class Table {
   /** The implant he leaves behind, and the men of his trade who may wear it. He leaves two: I say which one stays. */
   private steel(open: Gear): void {
     const s = this.s, two = twin(s, open); if (!two) this.second = false;
-    const g = two && this.second ? two : open, names = g.from.map((w) => w.name), last = names[names.length - 1], old = numbered(s, this.me, known(this.me).find((p) => p.name === last)!), l = heirs(s, g), kind = (q: Gear) => (q.second ? SECOND : IMPLANTS)[old.role], what = kind(g).name, worn = this.plate('VETERAN', 'farewell'), body = $('season-body');
-    const fits = g.second ? `goes over a first implant, or to ${crew(s, this.me).find((p) => p.number === g.number)!.name}.` : `fits ${old.role === 'Enforcer' ? 'an' : 'a'} ${old.role}, and nobody else.`; this.title('PASSING OF THE STEEL', two ? `${last} leaves two implants. One stays with you, the other goes with ${about(last, 'him')}. This one ${fits}` : `${last} leaves ${about(last, 'his')} ${what}. It ${fits}`); if (!l.some((p) => p.number === this.taken)) this.taken = g.number;
-    // The piece on its pedestal, the man who leaves it on the left, what it does on the right.
-    const stand = el('figure', '', 'relic'), art = el('img') as HTMLImageElement, spec = el('div', '', two ? 'spec two' : 'spec'), bye = el('div', '', 'says'), did = this.career(last).replace('Career: ', '');
-    // Only a painted piece lies there. The others have their name on a plate, on the bare pedestal.
-    art.src = `./relics/${what.toLowerCase().replace(/ /g, '-')}.webp`; art.alt = ''; stand.append(art, el('figcaption', `EX-${last.toUpperCase()} · ${yearOf(s) - 1}`));
-    bye.append(el('b', last.toUpperCase()), el('small', `${old.role}, number ${shirtOf(old)}`), el('span', 'CAREER OVER', 'over')); worn.append(portrait(old, this.me, this.s), bye); if (did) worn.append(el('p', did, 'news'));
-    const tells = (q: Gear, small: string) => { const { name, gain, loss } = kind(q), by = q.from.map((w) => w.name); return [el('small', small), el('b', name.toUpperCase()), el('strong', `${points(gain)}, ${points(loss)}`), el('em', `${points(perks(by, old.role, q.from.filter((w) => w.cup).map((w) => w.name)))} left in the steel by ${by.join(', ')}`)]; };
-    const piece = (q: Gear) => { const which = q.second ? 'SECOND IMPLANT' : 'FIRST IMPLANT', key = q.second ? 'second' : 'first';
-      const b = this.button('', () => { this.second = !!q.second; this.taken = 0; this.draw(key); }, 'piece'); b.append(...tells(q, which), el('i', 'STAYS', 'picked-tag')); b.dataset.key = key; b.setAttribute('aria-pressed', String(q === g)); return b; };
-    spec.append(...(two ? [piece(open), piece(two)] : tells(g, `LEGACY GEAR, WORN BY ${names.join(', THEN ').toUpperCase()}`)), el('span', `A man who is still learning learns ${Math.round((LEGACY.learn - 1) * 100)}% faster in it.`));
-    body.append(stand, worn, spec);
-    const pass = this.button('', () => { give(s, g, this.taken); this.on.changed(); this.taken = 0; this.second = false; this.view = this.due(this.past ? 'winter' : 'table'); this.draw(); }, 'btn-primary'), cards = l.map((p) => {
-      const b = this.button('', () => { this.taken = p.number; look(); this.mark(pass); }, 'boy panel-steel'), says = el('span', '', 'says'), age = ageOf(s, p.name), tags = el('span', '', 'tags'); if (age !== undefined && stageOf(age) === 'learning') tags.append(el('i', `LEARNS ${Math.round((LEGACY.learn - 1) * 100)}% FASTER`)); tags.append(el('i', `GETS THE ${what.toUpperCase()}`, 'gets'));
-      says.append(el('b', `${shirtOf(p)} ${p.name!.toUpperCase()}`), el('small', `${p.role}, ${age}${leaving(s, p) ? about(p.name, ', his last season') : ''}`), el('em', g.second && p.number === g.number ? 'New here. Wears it alone this season.' : g.second ? `Goes over ${about(p.name, 'his')} ${p.implant}.` : p.number === g.number ? 'New here, but they all know the steel.' : p.implant ? about(p.name, 'His own implant is scrapped.') : 'Has no implant.'), tags); b.append(portrait(p, this.me, this.s), says); b.dataset.key = `h${p.number}`; return b; });
-    const look = () => { cards.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.key === `h${this.taken}`))); pass.textContent = `GIVE IT TO ${l.find((p) => p.number === this.taken)!.name!.toUpperCase()}`; };
-    const row = el('section', '', 'pair heirs'); row.style.setProperty('--n', String(l.length)); row.append(el('h4', 'WHO WEARS IT NOW?'), ...cards); body.append(row); look(); $('season-acts').append(pass);
+    const g = two && this.second ? two : open, old = veteranOf(s, g), last = old.name!, what = pieceOf(s, g).name, l = heirs(s, g), named = (n: number) => l.find((p) => p.number === n)!.name!; if (!l.some((p) => p.number === this.taken)) this.taken = g.number;
+    const fits = g.second ? `goes over a first implant, or to ${named(g.number)}.` : `fits ${old.role === 'Enforcer' ? 'an' : 'a'} ${old.role}, and nobody else.`; this.title('PASSING OF THE STEEL', two ? `${last} leaves two implants. One stays with you, the other goes with ${about(last, 'him')}. This one ${fits}` : `${last} leaves ${about(last, 'his')} ${what}. It ${fits}`);
+    const pass = this.button('', () => { give(s, g, this.taken); this.on.changed(); this.taken = 0; this.second = false; this.view = this.due(this.past ? 'winter' : 'table'); this.draw(); }, 'btn-primary go'), show = () => { light(this.taken); pass.textContent = `GIVE IT TO ${named(this.taken).toUpperCase()}`; };
+    const { root, light } = passingPage(s, g, this.career(last).replace('Career: ', ''), (q) => keyed(this.button('', () => { this.second = !!q.second; this.taken = 0; this.draw(q.second ? 'second' : 'first'); }, 'ps-one'), q.second ? 'second' : 'first'), (p) => keyed(this.button('', () => { this.taken = p.number; show(); this.mark(pass); }, 'ps-card'), `h${p.number}`));
+    $('season-body').append(root); show(); $('season-acts').append(pass);
   }
   /** Something happened to one of my men, and he wants my word. */
   private then: View = 'table'; private word?: Word;

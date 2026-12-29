@@ -21,6 +21,6 @@
   --green-1: #46c266; --green-2: #69e8b8; --green-3: #7fe093; --green-4: #9be8a8;
   /* Rust and skin: the bank, the market, the terminal. */
   --rust-1: #2e1a0c; --rust-2: #56352c; --rust-3: #ff7a45; --rust-4: #ffc48a; --rust-5: #ffd9c2;
-  /* Brass and clay: the ceremony. */
-  --brass: #c9ad62; --clay: #4b4333; --skin: #d9a88c;
+  /* The brass of a plaque. */
+  --brass: #c9ad62; --skin: #d9a88c;
 }
