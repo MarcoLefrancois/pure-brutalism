@@ -21,12 +21,12 @@ export const STEPS = 9, CLIMB = 1300;
 
 const tint = (e: HTMLElement, c: Club) => { e.dataset.club = String(c); return e; };
 function wire(w: Wire): HTMLElement {
-  const box = el('section', '', 'wire tile'); box.dataset.kept = w.kept === undefined ? '' : String(w.kept); box.append(el('small', w.mast), el('blockquote', `“${w.line}”`)); if (w.promise) box.append(el('p', `The promise: ${w.promise}.`));
+  const box = el('section', '', 'paper tile'); box.dataset.kept = w.kept === undefined ? '' : String(w.kept); box.append(el('small', w.mast), el('blockquote', `“${w.line}”`)); if (w.promise) box.append(el('p', `The promise: ${w.promise}.`));
   if (w.chips.length) { const p = el('p', '', 'chips'); for (const [text, good] of w.chips) p.append(el('b', text, good ? 'good' : 'bad')); box.append(p); }
   if (w.leak) box.append(el('p', w.leak, 'leak')); box.append(el('strong', w.stamp, 'stamp')); return box;
 }
 function crane(l: Carried[]): HTMLElement {
-  const box = el('section', '', 'crane tile'), seen = l.slice(0, LISTED), rest = l.slice(LISTED); box.dataset.many = seen.length > HOOKS ? 'list' : String(seen.length);
+  const box = el('section', '', 'carried tile'), seen = l.slice(0, LISTED), rest = l.slice(LISTED); box.dataset.many = seen.length > HOOKS ? 'list' : String(seen.length);
   for (const h of seen) { const d = tint(el('div', '', h.grave ? 'grave' : ''), h.club), lift = el('div', '', 'lift'), rig = el('div', '', 'rig'), says = el('p'); rig.append(h.face); lift.append(rig); says.append(el('b', h.name), el('span', h.after), el('small', `By ${h.by}`)); d.append(lift, says); box.append(d); }
   if (rest.length) box.append(el('p', `Carried off too: ${rest.map((h) => h.name).join(', ')}.`, 'rest')); return box;
 }
