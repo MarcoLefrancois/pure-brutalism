@@ -70,6 +70,9 @@ The better your last season, the harder the three. Missing a goal costs no credi
 | **SIMULATE** | The result, at once |
 
 5. **After the match.** The score, the man of the match, who was carried off (red for yours, green for theirs, with the matches each one misses), what the press made of your promise, and what the crowd thinks. YOUR MEN gives the mark of each man out of ten. GO ON leads to what stays for good, if anything does (a scar, the end of a career), then to the receipts.
+6. **The receipts.** What the club has now, and one picture for each thing the crowd paid: the gate, every goal and every man carried off on both sides, a win, a late winner, a promise kept, a Rivalry Night, the coins. The man in large is the one of yours who brought the most. Then the wages, and what the clinic asks for whoever misses a match: LOCKER is where you pay it.
+
+   ![The receipts: Mercer and the credits of the club, five things the crowd paid, the wages of the twelve, and a man for the clinic](career/receipts.jpg)
 
 CALENDAR shows your five rivals side by side, with your two matches against each of them, and how far you are from the final.
 

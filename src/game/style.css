@@ -346,9 +346,8 @@ body[data-screen="season"] #season { display: grid; grid-template-rows: auto aut
 @media --phone, --flat { #season blockquote { max-width: none; margin: 8px 0; padding: 8px 12px; } }
 
 
-/* The locker room, the bill and what the others bought. */
+/* The locker room and what the others bought. */
 #season .purse { color: var(--neon-amber); } #season-acts button small { display: block; font: 600 var(--size-label)/1.1 var(--plain); }
-#season .bill td { padding: clamp(4px, 1vh, 9px) 0; font: 600 var(--size-button)/1.2 var(--plain); } #season .bill td:first-child { width: 100%; text-align: left; } #season .bill tr:nth-child(3) td { border-bottom: 0; } #season .bill tr:last-child td { font: 400 var(--size-number)/1.15 var(--heavy); color: var(--neon-amber); border-top: 3px solid var(--neon-amber); }
 @media --phone, --flat { #season-body .news { font-size: var(--size-text); margin-top: 5px; } }
 /* The air of the arena: the two gauges of the press, smaller. */
 #season-line .hot { color: var(--neon-amber); } #season-body .hype { color: var(--neon-cyan); }

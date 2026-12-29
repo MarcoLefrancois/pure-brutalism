@@ -1,5 +1,5 @@
 import { CLUBS, DAYS, FOUNDED, RETURN, bout, champion, foeOf, isFinal, mine, ours, over, propose, side, states, table, today, yearOf, type Club, type Honour, type Result, type Season, type State } from '../core/season';
-import { numbered, PRICE, bill, buy, crew, everybody, isOpen, known, market, offer, paid, sell, type Buy, type Line } from '../core/purse';
+import { numbered, PRICE, buy, crew, everybody, isOpen, known, market, offer, sell, type Buy } from '../core/purse';
 import { chemistry } from '../core/bond';
 import { HYPE, airOf, hypeOf } from '../core/air';
 import { boyOf, choose, hint, leaving, waiting, type Relief } from '../core/relief';
@@ -9,7 +9,7 @@ import { answer, asking, lived, type Tale } from '../core/tales';
 import { TROPHIES, crowned, medalsOf, runners } from '../core/awards';
 import { ageOf, deeds, greenAge, stageOf } from '../core/years';
 import { drill, full, harvest, nightOf, place, ready, standing, stop } from '../core/growth';
-import { sold, banned, called, docked, fine, heel, reply, type Case, PRINTED, hunter, hush, numb, silences, stage } from '../core/underworld';
+import { sold, banned, called, docked, fine, reply, type Case, PRINTED, hunter, hush, numb, silences, stage } from '../core/underworld';
 import { LINE, TONES } from '../core/story';
 import { shirtOf, FREE, IMPLANTS, SECOND, STRONG, fitted, type Attributes, type Member } from '../core/squads';
 import { PLAYABLE } from '../core/invited';
@@ -27,6 +27,7 @@ import { scoutPage, spent } from './scout';
 import { endingPage, summed } from './ending';
 import { crowning, galaPage } from './gala';
 import { winterPage, wintered } from './winter';
+import { receiptsPage, takings } from './receipts';
 import { road, standing as state } from './calendar';
 import { filePage, honoursPage, atStake, losing, pickPage, slide } from './records';
 import { ABOUT, NO, cheapest, goods, leavers, lots, sellable, spared, wares } from './choices';
@@ -60,7 +61,6 @@ function turning(s: Season, r: Result): string {
 }
 const RANKS = ['1st', '2nd', '3rd', '4th', '5th', '6th'];
 const money = (n: number) => n.toLocaleString('en-US'), many = (n: number, one: string, more: string) => `${n} ${n === 1 ? one : more}`;
-const PAID: Record<Line[0], (n: number) => string> = { door: () => 'Gate', goal: (n) => many(n, 'goal', 'goals'), hurt: (n) => many(n, 'man carried off', 'men carried off'), late: () => 'Decided in the last 30 seconds', win: () => 'Win', promise: () => 'Promise kept', rivalry: () => 'Rivalry Night', heel: () => 'They came to see you lose', coins: (n) => `${many(n, 'coin', 'coins')} picked up`, wages: (n) => `Wages, ${n} men` };
 const points = (l: Partial<Attributes>) => Object.entries(l).map(([k, v]) => `${k}\u00a0${v > 0 ? '+' : '−'}${Math.abs(v)}`).join(', ');
 /** The numbers that are not what they were. */
 const FULL = 'There is no room in this browser for both careers. Nothing has changed.';
@@ -375,25 +375,10 @@ export class Table {
     const box = tint(this.plate('ON THE WIRE', 'alone wire'), c), man = el('div', '', 'offer'), says = el('div'); man.append(portrait(p, c, this.s), says); box.append(man); says.append(el('b', `${shirtOf(p)} ${p.name!.toUpperCase()}, ${p.role.toUpperCase()}`), el('p', `${about(p.name, 'He')} takes the place of ${named(s, c, b.out!)}, and ${propose(s, c).includes(b.number) ? 'starts today against you' : 'waits on their bench today'}.`)); $('season-body').append(box);
     $('season-acts').append(this.button('GO ON', this.on.onward, 'btn-primary go'));
   }
-  /** What the crowd paid, line by line. */
+  /** What the evening paid. */
   private paid(): void {
-    const s = this.s, r = s.results.find((q) => q.day === s.day - 1 && q.clubs[0] === this.me)!, air = airOf(s, r.clubs, r.day, r.said?.tone), l = bill(r, 0, air, heel(s, r.day)), net = paid(l), after = s.purse[this.me], before = r.had?.[0] ?? after - net;
-    const t = el('table', '', 'bill'), row = (a: string, b: number, total = false) => { const q = el('tr', '', total ? 'net' : b < 0 ? 'cost' : 'gain'); q.append(el('td', a), el('td', b < 0 ? `−${money(-b)}` : `+${money(b)}`)); t.append(q); };
-    this.title(r.score[0] > r.score[1] ? 'WON' : r.score[0] < r.score[1] ? 'LOST' : 'DRAWN', turning(s, r), `DAY ${r.day + 1} RECEIPTS`);
-    const netPill = el('span', `${net < 0 ? '−' : '+'}${money(Math.abs(net))} CREDITS`, net < 0 ? 'pill alarm' : 'pill cup-pill');
-    this.end(netPill);
-    l.forEach((q) => row(q[0] === 'door' ? `Gate, ${air.home !== this.me ? `${CLUBS[air.home].short} crowd` : 'your crowd'} at ${air.hype}` : PAID[q[0]](q[1]), q[2]));
-    row(r.wages ? 'NET BALANCE' : 'PAID', net, true);
-    const a = this.plate(r.wages ? 'THE TAKINGS' : 'WHAT THE CROWD PAID', 'takings'), z = this.plate('YOUR PURSE', 'till');
-    a.append(t);
-    const flow = el('dl', '', 'purse-flow');
-    for (const [k, v, cls] of [['BEFORE MATCH', money(before), ''], ['THIS MATCH', `${net < 0 ? '−' : '+'}${money(Math.abs(net))}`, net < 0 ? 'cost' : 'gain'], ['NEW BALANCE', money(after), 'now']]) {
-      const d = el('div', '', cls); d.append(el('dt', k), el('dd', v)); flow.append(d);
-    }
-    const hero = el('div', '', 'purse-hero'); hero.append(el('span', 'AVAILABLE FUNDS', 'kicker'), el('strong', money(after)), el('em', 'CREDITS'));
-    z.append(hero, flow, el('p', 'For the clinic, the implants and the men you want.', 'purse-note'));
-    $('season-body').append(a, z);
-    $('season-acts').append(this.button('GO ON', () => { this.view = 'table'; this.draw(); }, 'btn-primary go'));
+    const s = this.s, { r } = takings(s), [a, b] = r.score; this.title(a > b ? 'WON' : a < b ? 'LOST' : 'DRAWN', `${CLUBS[r.clubs[0]].short} ${a}, ${CLUBS[r.clubs[1]].short} ${b}.`, `DAY ${r.day + 1} RECEIPTS`);
+    $('season-body').append(receiptsPage(s)); $('season-acts').append(this.button('GO ON', () => { this.view = 'table'; this.draw(); }, 'btn-primary go'));
   }
 
   /** My twelve: what waits before the match, or everything about the man chosen. */
