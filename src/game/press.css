@@ -16,15 +16,15 @@
 #tale .press-wall i:nth-child(1) { left: 52%; top: 24%; } #tale .press-wall i:nth-child(2) { left: 88%; top: 58%; width: 24vmin; animation-duration: 11s; animation-delay: 2.6s; } #tale .press-wall i:nth-child(3) { left: 66%; top: 74%; width: 20vmin; animation-duration: 9s; animation-delay: 4.7s; }
 @keyframes press-flash { 0% { opacity: 0; } 1% { opacity: .8; } 5%, 100% { opacity: 0; } }
 
-/* The man who speaks. `--head`: where his head is in the painting, in hundredths of its width; `--big`: the size of the painting beside the others. */
-#tale-man { position: absolute; z-index: 1; left: 25vw; bottom: -9vh; height: 88vh; pointer-events: none; }
-#tale-man img { display: block; height: 100%; width: auto; max-width: none; transform-origin: calc(var(--head, 50) * 1%) 100%; translate: calc(var(--head, 50) * -1%) 0; scale: var(--big, 1); filter: drop-shadow(0 0 30px color-mix(in srgb, var(--tone) 55%, transparent)); transition: transform .4s cubic-bezier(.2, 1.5, .4, 1); }
-/* No painting of his own that size: his portrait, melted into the wall. */
-#tale-man img[data-cut="false"] { filter: none; mask: radial-gradient(50% 58% at 50% 46%, #000 62%, transparent); }
-#tale[data-tone="Respectful"] #tale-man img { transform: scale(.97); } #tale[data-tone="Cocky"] #tale-man img { transform: scale(1.04) rotate(-2deg); } #tale[data-tone="Aggressive"] #tale-man img { transform: scale(1.1) rotate(1.5deg); }
-#tale .mics { position: absolute; z-index: 2; left: 4vw; bottom: -3vh; width: 38vw; height: 25vh; pointer-events: none; }
+/* The man who speaks, whole: the painting is as big as its place allows, from the top of his helmet to his fists, and no answer pushes him out of it. `--ratio`: its width over its height; `--clear`: the share of it, from the left, that may not go behind the television. */
+#tale-man { position: absolute; z-index: 1; inset: calc(10px + env(safe-area-inset-top, 0px)) auto 0 env(safe-area-inset-left, 0px); width: 42vw; container-type: size; display: grid; align-items: end; justify-items: center; pointer-events: none; }
+#tale-man img { display: block; width: min(94cqw, 94cqh * var(--ratio, 1)); height: auto; max-width: none; transform-origin: 50% 100%; filter: drop-shadow(0 0 30px color-mix(in srgb, var(--tone) 55%, transparent)); transition: transform .4s cubic-bezier(.2, 1.5, .4, 1); }
+/* No painting of his own that size: his portrait stops at his shoulders, so it hangs in a frame, like the picture on the television. */
+#tale-man img[data-cut="false"] { box-sizing: border-box; max-width: 88cqw; align-self: center; border: 6px solid var(--steel-0); outline: 2px solid var(--steel-8); filter: none; box-shadow: 0 0 34px color-mix(in srgb, var(--tone) 55%, transparent); } #tale:has(#tale-man img[data-cut="false"]) .mics { display: none; }
+#tale[data-tone="Respectful"] #tale-man img { transform: scale(.97); } #tale[data-tone="Cocky"] #tale-man img { transform: scale(1.02) rotate(-1.5deg); } #tale[data-tone="Aggressive"] #tale-man img { transform: scale(1.05); }
+#tale .mics { position: absolute; z-index: 2; left: 4vw; bottom: -3vh; width: 38vw; height: 21vh; pointer-events: none; }
 #tale .mics use { fill: var(--k); } #tale .mics g:nth-of-type(1) { --k: var(--amber-lit); } #tale .mics g:nth-of-type(2) { --k: var(--red-6); } #tale .mics g:nth-of-type(3) { --k: var(--cyan-4); } #tale .mics g:nth-of-type(4) { --k: var(--steel-17); } #tale .mics g:nth-of-type(5) { --k: var(--green-1); }
-#tale .press-stage::after { content: ''; position: absolute; z-index: 2; inset: 0; pointer-events: none; background: linear-gradient(90deg, transparent 37%, color-mix(in srgb, var(--steel-1) 80%, transparent) 47%, transparent 92%); }
+#tale .press-stage::after { content: ''; position: absolute; z-index: 2; inset: 0; pointer-events: none; background: linear-gradient(90deg, transparent 41%, color-mix(in srgb, var(--steel-1) 80%, transparent) 50%, transparent 92%); }
 
 #tale .tale-head { grid-area: head; position: relative; z-index: 3; display: grid; justify-items: start; gap: 4px; }
 #tale h2 { white-space: nowrap; font: 400 var(--size-number)/.95 var(--heavy); color: #fff; }
@@ -54,10 +54,10 @@
 #tale-gauges .lit i { box-shadow: 0 0 14px var(--fill); }
 #tale #tale-mood { font: 600 var(--size-text)/1.25 var(--plain); color: var(--text-main); }
 
-/* Who listens, on the television of his own locker room. The more he is asked for, the closer he comes. */
+/* Who listens, on the television of his own locker room. The more he is asked for, the closer he comes, helmet and shoulders always on the screen. */
 #tale .tale-tv { grid-area: tv; position: relative; z-index: 3; align-self: start; width: clamp(150px, 17vw, 330px); border: 6px solid var(--steel-0); outline: 2px solid var(--steel-8); background: var(--steel-0); box-shadow: 0 0 calc(var(--threat) * 16px) var(--red-7); transition: box-shadow .3s; }
 #tale .tv-screen { position: relative; overflow: hidden; aspect-ratio: 1; background: radial-gradient(var(--steel-7), var(--steel-2)); }
-#tale .tv-screen i { position: absolute; inset: 0; background: 50% 26% / 128% auto no-repeat; scale: calc(1 + var(--threat) * .13); transition: scale .5s; }
+#tale .tv-screen i { position: absolute; inset: 0; background: 50% 0 / 100% auto no-repeat; transform-origin: 50% 0; scale: calc(1 + var(--threat) * .03); transition: scale .5s; }
 #tale .tv-screen i.logo { background: var(--logo) center / 62% no-repeat; }
 #tale .tv-screen::after { content: ''; position: absolute; inset: 0; background: repeating-linear-gradient(transparent 0 2px, rgb(0 0 0 / .28) 2px 4px), color-mix(in srgb, var(--red-7) calc(var(--threat) * 9%), transparent); }
 #tale .tv-screen em { position: absolute; z-index: 1; right: 4px; bottom: 4px; padding: 1px 6px; font: 400 var(--size-text)/1.1 var(--heavy); color: #fff; background: rgb(0 0 0 / .8); }
@@ -86,10 +86,13 @@
 @media --desk and (max-width: 1100px) { #tale[data-trap="true"] #tale-acts button { padding-inline: 18px; } #tale[data-trap="true"] #tale-acts .worth { gap: 0 6px; } #tale[data-trap="true"] #tale-acts small { letter-spacing: 0; } }
 @media --tablet, --phone {
   #tale .press-stage { grid-template: "head head" auto "gap tv" minmax(min-content, 1fr) "talk talk" auto / minmax(0, 1fr) auto; row-gap: 8px; padding-top: calc(14px + env(safe-area-inset-top, 0px)); padding-left: var(--l); overflow: hidden; }
-  #tale .press-stage::after { background: linear-gradient(transparent 38%, color-mix(in srgb, var(--steel-1) 88%, transparent) 66%); }
-  #tale .press-wall { background-size: 100% 100%; } #tale-man { left: 34vw; height: 80%; bottom: 0; } #tale .mics { display: none; }
+  #tale .press-stage::after { background: linear-gradient(transparent 46%, color-mix(in srgb, var(--steel-1) 88%, transparent) 72%); }
+  #tale .press-wall { background-size: 100% 100%; } 
+  /* Beside the television, and only his belt behind the words. */
+  #tale-man { --free: calc(100cqw - var(--tv) - var(--r) - 12px); grid-area: 2 / 1 / 3 / -1; inset: 0 calc(-1 * var(--r)) -14% calc(-1 * var(--l)); width: auto; justify-items: start; } #tale-man img { --w: min(var(--free) / var(--clear, 1), 97cqw, 95cqh * var(--ratio, 1)); width: calc(var(--w) * .95); margin-left: max(2.5cqw, (var(--free) - var(--w) * var(--clear, 1)) / 2); } #tale-man:has(img[data-cut="false"]) { bottom: 0; }
+  #tale .mics { display: none; }
   #tale .tale-head { grid-template-columns: minmax(0, 1fr) auto; align-items: center; } #tale .tale-pills { grid-area: 1 / 2; justify-content: end; } #tale #tale-sub { grid-column: 1 / -1; }
-  #tale .tale-tv { width: 31vw; } #tale .tale-talk { align-self: end; padding-block: 0 6px; } #tale[data-trap="true"] .tv-screen { aspect-ratio: 1.25; } #tale #tale-gauges { width: 100%; }
+  #tale .press-stage { --tv: 31vw; } #tale .tale-tv { width: var(--tv); } #tale .tale-talk { align-self: end; padding-block: 0 6px; } #tale[data-trap="true"] .tv-screen { aspect-ratio: 1.25; } #tale #tale-gauges { width: 100%; }
   #tale-acts { grid-auto-flow: row; gap: 6px; padding-top: 6px; background: var(--steel-1); }
   #tale-acts button { min-height: 44px; gap: 4px; padding: 8px 14px; border-top: 0; border-left: 7px solid var(--tone); clip-path: none; } #tale-acts button:is(.on, [aria-pressed="true"]) { translate: 5px 0; } #tale-acts button.on[aria-pressed="true"] { border-left-color: #fff; }
 }
@@ -98,9 +101,9 @@
   #tale #tale-promise { font-size: var(--size-text); } #tale .tale-pills { gap: 3px; } #tale[data-trap="true"] .tv-screen { aspect-ratio: 1.25; } #tale .tv-name span, #tale #tale-mood { display: none; } #tale .tale-foot { padding-block: 8px calc(8px + env(safe-area-inset-bottom, 0px)); }
 }
 /* The smallest phones: the television lies down, his words beside his face. */
-@media --phone and (max-height: 800px) { #tale[data-trap="true"] .pill:not(.alarm) { display: none; } #tale[data-trap="true"]:not([data-tone=""]) .press-stage #tale-said { font-size: var(--size-subtitle); } #tale .tale-tv { width: 27vw; border-width: 4px; } #tale .press-stage { row-gap: 5px; padding-top: calc(8px + env(safe-area-inset-top, 0px)); } #tale .tale-talk { gap: 6px; } #tale-acts { gap: 5px; } #tale-acts button { padding-block: 5px; gap: 2px; } #tale[data-trap="true"][data-tone=""] #tale-promise { display: none; } #tale[data-trap="true"] .tv-screen { aspect-ratio: 1.6; } #tale[data-trap="true"][data-tone=""] .press-stage #tale-ask[data-long="2"] { font-size: var(--size-button); } #tale[data-trap="true"]:not([data-tone=""]) #tale-ask { font-size: var(--size-label); } }
+@media --phone and (max-height: 800px) { #tale[data-trap="true"] .pill:not(.alarm) { display: none; } #tale[data-trap="true"]:not([data-tone=""]) .press-stage #tale-said { font-size: var(--size-subtitle); } #tale .tale-tv { border-width: 4px; } #tale .press-stage { --tv: 27vw; row-gap: 5px; padding-top: calc(8px + env(safe-area-inset-top, 0px)); } #tale .tale-talk { gap: 6px; } #tale-acts { gap: 5px; } #tale-acts button { padding-block: 5px; gap: 2px; } #tale[data-trap="true"][data-tone=""] #tale-promise { display: none; } #tale[data-trap="true"] .tv-screen { aspect-ratio: 1.6; } #tale[data-trap="true"][data-tone=""] .press-stage #tale-ask[data-long="2"] { font-size: var(--size-button); } #tale[data-trap="true"]:not([data-tone=""]) #tale-ask { font-size: var(--size-label); } }
 @media --flat {
-  #tale .press-stage { padding: 8px var(--r) 4px 40vw; } #tale-man { height: 96vh; bottom: -20vh; left: 22vw; } #tale .mics { height: 24vh; }
+  #tale .press-stage { padding: 8px var(--r) 4px 40vw; } #tale-man { top: 6px; width: 39vw; } #tale .mics { height: 18vh; }
   #tale #tale-sub, #tale #tale-mood { display: none; } #tale .tale-head { display: flex; align-items: center; gap: 10px; } #tale .tale-talk { gap: 6px; padding-block: 4px; }
   #tale #tale-ask, #tale #tale-said { font-size: var(--size-number); } #tale :is(#tale-ask, #tale-said)[data-long="1"] { font-size: var(--size-subtitle); } #tale :is(#tale-ask, #tale-said)[data-long="2"] { font-size: var(--size-button); }
   #tale #tale-promise { font-size: var(--size-text); padding-block: .2em; } #tale .tale-tv { width: 18vw; border-width: 4px; } #tale .tv-screen { aspect-ratio: 1.15; } #tale .tv-name span { display: none; }

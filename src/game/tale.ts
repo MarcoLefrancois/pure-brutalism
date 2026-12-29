@@ -24,10 +24,12 @@ export function shiftTokens([hype, heat]: Shift): ShiftToken[] {
   return out;
 }
 
-/** Where the head is in each big painting, in hundredths of its width, and the size of the painting beside the others: the same place in the room for the six clubs of a career. */
-export const HEADS: Partial<Record<Short, readonly [x: number, big: number]>> = {
-  BOILERMEN: [62, 1], ANVIL: [50, 0.95], IRONPORT: [50, 1], VESPERA: [52, 1], VALKYRION: [45, 1], TARRAGONA: [52, 1],
+/** Each big painting of the six clubs of a career: its width over its height, and the share of its width, from the left, that helmet and shoulders take. What is further right is a fist, low enough to pass under the television. */
+export const FRAMES: Partial<Record<Short, readonly [ratio: number, clear: number]>> = {
+  BOILERMEN: [1306 / 1164, 0.9], ANVIL: [1479 / 1164, 0.97], IRONPORT: [1224 / 1164, 0.97], VESPERA: [1619 / 1164, 0.95], VALKYRION: [1230 / 1164, 0.89], TARRAGONA: [1423 / 1164, 0.89],
 };
+/** The same for a portrait. */
+const PORTRAIT = [400 / 480, 1] as const;
 /** How far a line has to shrink to stay in the room: 0 as it is, 1 a size below, 2 a sentence. */
 export const lengthOf = (line: string): 0 | 1 | 2 => (line.length > 72 ? 2 : line.length > 36 ? 1 : 0);
 /** What the man on the television does about it. */
@@ -86,8 +88,8 @@ export class Tale {
   private speaker(): void {
     const { s, season } = this, me = ours(season), p = poster(season, me, s.squads[0].members.map((q) => q.number)), hero = heroOf(me), cut = !!p && p.name === posterOf(me).name;
     if (!p) { $('tale-man').replaceChildren(); return; }
-    const img = document.createElement('img'), [x, big] = (cut && HEADS[hero.short]) || [50, 0.9];
-    img.src = cut ? hero.src : face(p.name!, me, season); img.alt = p.name!; img.dataset.cut = String(cut); img.style.setProperty('--head', String(x)); img.style.setProperty('--big', String(big));
+    const img = document.createElement('img'), [ratio, clear] = (cut && FRAMES[hero.short]) || PORTRAIT;
+    img.src = cut ? hero.src : face(p.name!, me, season); img.alt = p.name!; img.dataset.cut = String(cut); img.style.setProperty('--ratio', String(ratio)); img.style.setProperty('--clear', String(clear));
     $('tale-man').replaceChildren(img);
   }
 

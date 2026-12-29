@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { LINE } from '../src/core/story';
 import { CLUBS } from '../src/core/season';
-import { HEADS, chase, lengthOf, saying, shiftTokens, threatLevel } from '../src/game/tale';
+import { FRAMES, chase, lengthOf, saying, shiftTokens, threatLevel } from '../src/game/tale';
 
 describe('press desk helpers', () => {
   it('breaks hype and heat shifts into signed tokens', () => {
@@ -26,7 +26,7 @@ describe('press desk helpers', () => {
   });
 
   it('has a place in the room for the star of every club of a career', () => {
-    for (const c of CLUBS) { const [x, big] = HEADS[c.short as keyof typeof HEADS]!; expect(x).toBeGreaterThan(20); expect(x).toBeLessThan(80); expect(big).toBeGreaterThan(0.5); }
+    for (const c of CLUBS) { const [ratio, clear] = FRAMES[c.short as keyof typeof FRAMES]!; expect(ratio).toBeGreaterThan(1); expect(clear).toBeGreaterThan(0.7); expect(clear).toBeLessThanOrEqual(1); }
   });
 
   it('writes a long line smaller, and says how the rival comes', () => {
