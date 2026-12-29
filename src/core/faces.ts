@@ -47,7 +47,29 @@ const DRAWN: Record<string, string> = {
   'runner-8': 'Moreau Kasatkin Penhallow Fontaine Rask Prat Laidlaw',
   'runner-9': 'Sorokin Lockhart Delacroix Dahl Aldred Belov Yashkin Medina Llorente',
 };
-export const FIRST: Readonly<Record<string, string>> = Object.fromEntries(Object.entries(DRAWN).flatMap(([f, l]) => l.split(' ').map((n) => [n, f])));
+const byName = (l: Record<string, string>): Record<string, string> => Object.fromEntries(Object.entries(l).flatMap(([f, names]) => names.split(' ').map((n) => [n, f])));
+export const FIRST: Readonly<Record<string, string>> = byName(DRAWN);
+/** Painted by Marco from close up, by the portrait each comes from (tools/portraits/close.json, with their numbers). Those of the league stay in FIRST too: the face each had there is still kept from the recruits, or a career on its way would change some of them. */
+const NEAR: Record<string, string> = {
+  '6-white-tank': 'Drozdov',
+  'ironport-11-dunmore': 'Zimin Dunmore Aalto',
+  'ironport-7-lockhart': 'Lockhart Dahl',
+  'ironport-9-kinnaird': 'Kinnaird Thorsen Toman',
+  'vespera-1-calloway': 'Calloway',
+  '4-black-tank': 'Rourke',
+  'tarragona-7-navarro': 'Navarro',
+  'shinkuro-2-goto': 'Goto',
+  'shinkuro-3-mori': 'Mori Tran',
+  'shinkuro-4-kuroda': 'Kuroda',
+  'shinkuro-5-fujii': 'Fujii',
+  'shinkuro-6-hayashi': 'Hayashi Chua',
+  'shinkuro-9-ueda': 'Ueda',
+  'shinkuro-10-okabe': 'Okabe',
+  'shinkuro-11-shimizu': 'Shimizu',
+  'thorne': 'Krieg',
+  'quill': 'Tasker',
+};
+export const CLOSE: Readonly<Record<string, string>> = byName(NEAR);
 
 const books = new Map<string, Map<string, string>>();
 /** The face of everybody who came up in this career, and of those who were turned away. */

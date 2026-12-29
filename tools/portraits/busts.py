@@ -11,13 +11,15 @@ from PIL import Image
 import portraits as P
 OUT = os.path.join(P.PUBLIC, 'portraits'); SIZE = P.SIZE
 # Their paint in portraits.py. Red is that of tools/sculpt/anvil.py: the only portrait of an Anvil painted by hand was red already.
-PAINT = {'boilermen': 'boiler', 'anvil': 'anvil', 'ironport': 'iron', 'vespera': 'night', 'valkyrion': 'frost', 'tarragona': 'forge', 'shinkuro': 'neon', 'aetheris': 'mint', 'cinderfall': 'coral', 'dusthaven': 'sodium', 'oakhaven': 'moss'}
+PAINT = {'boilermen': 'boiler', 'anvil': 'anvil', 'ironport': 'iron', 'vespera': 'night', 'valkyrion': 'frost', 'tarragona': 'forge', 'shinkuro': 'neon', 'aetheris': 'mint', 'cinderfall': 'coral', 'dusthaven': 'sodium', 'oakhaven': 'moss', 'maniacs': 'maniac', 'ravok': 'amber'}
+# The amber of the Maniacs, for a painting in blue. The paintings of Ravok and of a few of his men have their own colours already.
+P.CLUB['maniac'] = ((.22, 1.02, 1.62), (.4, .72, .95), 132, (.62, .84, 1.0), P.CLUB['amber'][4])
 P.CLUB['anvil'] = ((.42, .38, 1.36), (.40, .42, .52), 135, (.62, .78, 1.06), P.CLUB['anvil'][4])
 STARS = {'mercer', 'morozov', 'reid', 'vance', 'lindqvist', 'cruz', 'sato', 'takahashi', 'kowalski', 'miller', 'novak'}
 # Without a club, then the man each of the five others may sell.
 FREE = ['corrigan', 'adeyemi', 'steenkamp', 'quarles', 'moreau', 'takeda', 'holloway']; SOLD = {'gromov': 'anvil', 'lockhart': 'ironport', 'delacroix': 'vespera', 'dahl': 'valkyrion', 'olmos': 'tarragona'}
-# Since 2026-12-28 these are painted (bank.py, rivals.json): this never writes over them.
-PAINTED = {(c, n.lower()) for c, n, *_ in json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'rivals.json'), encoding='utf-8'))}
+# Since 2026-12-28 these are painted (bank.py and close.py): this never writes over them.
+PAINTED = {(c, n.lower()) for f in ('rivals', 'close', 'guests') for c, n, *_ in json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), f + '.json'), encoding='utf-8'))}
 class Take(BaseHTTPRequestHandler):
     def do_POST(self):
         name = re.fullmatch(r'/([a-z]+-[a-z]+-(?:000000|ffffff)|done)', self.path); body = self.rfile.read(int(self.headers['Content-Length'])); self.send_response(204 if name else 400); self.end_headers()
@@ -39,7 +41,7 @@ def bust(club, name, own=True):
     y, x = np.mgrid[0:SIZE[1], 0:SIZE[0]] / np.array(SIZE[::-1], np.float32)[:, None, None]; glow = np.clip(1 - 1.35 * np.hypot((x - .5) * 1.1, y - .36), 0, 1)[..., None] ** 1.3
     return Image.fromarray((f + (np.array([24, 21, 19]) + np.array(P.CLUB[PAINT[club]][4]) * glow) * (1 - a)).clip(0, 255).astype(np.uint8)[..., ::-1])
 if __name__ == '__main__':
-    os.makedirs(sys.argv[1], exist_ok=True); ONLY = sys.argv[3:] or [c for c in PAINT if c not in ('shinkuro', 'aetheris', 'cinderfall', 'dusthaven', 'oakhaven')]
+    os.makedirs(sys.argv[1], exist_ok=True); ONLY = sys.argv[3:] or [c for c in PAINT if c not in ('shinkuro', 'aetheris', 'cinderfall', 'dusthaven', 'oakhaven', 'maniacs', 'ravok')]
     if not os.listdir(sys.argv[1]):
         s = HTTPServer(('127.0.0.1', 5299), Take); s.clubs = 0; s.timeout = 120
         while s.clubs < (len({'boilermen', *ONLY})): s.handle_request()

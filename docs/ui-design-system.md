@@ -61,6 +61,12 @@ The files are named in `src/game/lettering.css`. In the locker room, words stop 
 | Portrait | `portrait(man, club)` | `roster.ts` | Never an image by hand: it knows the club, and who has no painting |
 | Man with his Overall, gauge, compared numbers | `rated`, `gauge`, `compared`, `heading` | `parts.ts` | LOCKER ROOM and MARKET |
 
+## Portraits
+
+- **One size for every man.** In the picture (400 × 480), his helmet is half as wide as the frame, its crest one twentieth from the top, and it stands in the middle. A big man shows by his shoulders, never by a larger head. Horns and spikes may go over.
+- The rule lives in one place, `framed` in `tools/portraits/portraits.py`. Every tool that makes a portrait goes through it, whatever the distance of the painting. A picture that looks too large is painted again there; no screen zooms on some portraits and not on others (`tests/faces.test.ts`).
+- A small square frame shows him from the crest to the collar: `50% 6% / 125%`, in `neon-brutalism.css` for the career, and in `style.css` for the change of players. The television of the press room shows the whole width of the portrait. The player card adds no zoom of its own.
+
 ## Sizes and windows
 
 - **Six sizes**, in `src/game/type.css`: `--size-label`, `--size-text`, `--size-button`, `--size-subtitle`, `--size-number`, `--size-title`. Nothing goes under 12 px. A piece may take a share of its parent (`em`, `cqw`). Lettering drawn with its picture (a shirt number, a score, the goal across the screen) has its own size: the short list is in `tests/palette.test.ts`.

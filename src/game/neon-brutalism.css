@@ -43,9 +43,8 @@ body[data-screen="season"] #season[data-view] { gap: 0; }
 /* How many things wait behind a button: MARKET, LOCKER, MESSAGES. */
 #season[data-view] #season-acts em { margin-left: .5em; padding: 0 .4em; font-style: normal; color: var(--steel-2); background: var(--neon-amber); border-radius: var(--radius-sharp); } #season[data-view] #season-acts em.hurt { background: var(--neon-red); }
 #season h4 { grid-column: 1 / -1; display: flex; align-items: center; gap: 12px; margin: 0; font: 600 var(--size-label)/1.1 var(--plain); letter-spacing: .05em; color: var(--text-muted); } #season h4::after { content: ''; flex: 1; height: 1px; background: var(--steel-highlight); }
-#season .face { display: grid; place-items: center; font: 400 var(--size-number)/1 var(--heavy); color: var(--neon-cyan); background: var(--cyan-1) 50% 14% / 178% auto no-repeat; border: 1px solid var(--steel-0); }
-/* The runners and the women of the bank are painted closer than the others: less zoom, or the chin is cut. :where() adds no weight, so a screen with a frame of its own keeps it. */
-#season .face:where([style*="/runner-"]) { background-size: 145% auto; } #season .face:where([style*="/woman-"]) { background-size: 125% auto; background-position: 50% 12%; }
+#season .face { display: grid; place-items: center; font: 400 var(--size-number)/1 var(--heavy); color: var(--neon-cyan); background: var(--cyan-1) 50% 6% / 125% auto no-repeat; border: 1px solid var(--steel-0); }
+/* Every portrait has its helmet at the same place and of the same width (framed, tools/portraits/portraits.py): one zoom for all of them, and no exception by picture. */
 /* A man nobody painted is his number, in the colour of the club he plays for. */
 #season .face[data-club] { color: var(--club, var(--neon-cyan)); } #season .sphere > .face[data-club] { font-size: clamp(48px, 13vh, 96px); }
 #season .who h3 { margin: 0; font-size: var(--size-number); line-height: 1; text-transform: uppercase; color: var(--text-main); } #season-body .who p { margin: 2px 0 0; font-size: var(--size-text); line-height: 1.25; } #season-body .who .line { color: var(--text-soft); }

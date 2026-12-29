@@ -1,9 +1,11 @@
 // @ts-expect-error no types for Node
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { ALL, close, enter, isFinal, mine, next, over, revive, sheet, start, type Club, type Season } from '../src/core/season';
+import CLOSEUPS from '../tools/portraits/close.json';
+import GUESTS from '../tools/portraits/guests.json';
 import RIVALS from '../tools/portraits/rivals.json';
-import { BANK, DARK, FIRST, HOME, MARKED, WORN, buildOf, facesOf, lookOf } from '../src/core/faces';
+import { BANK, CLOSE, DARK, FIRST, HOME, MARKED, WORN, buildOf, facesOf, lookOf } from '../src/core/faces';
 import { KIN, SON, boyOf, choose, isBoy, waiting } from '../src/core/relief';
 import { crew, sell } from '../src/core/purse';
 import { ageOf } from '../src/core/years';
@@ -34,7 +36,16 @@ describe('the faces of the first men', () => {
   it('are painted as the list says, each with his own number', () => {
     const numbers = new Map(ALL.flatMap((c) => [...PLAYABLE[c].members, ...PLAYABLE[c].bench!].map((p) => [`${CLUBS[c]}/${p.name}`, p.number])));
     for (const [club, name, number, look] of RIVALS as [string, string, number, string][]) { expect(look.replace('-old', ''), name).toBe(FIRST[name]); const his = numbers.get(`${club}/${name}`); if (his) expect(number, name).toBe(his); }
-    expect(new Set(RIVALS.map(([, name]) => name))).toEqual(new Set(Object.keys(FIRST)));
+    expect(new Set([...RIVALS.map(([, name]) => name), ...Object.keys(CLOSE).filter((name) => name in FIRST)])).toEqual(new Set(Object.keys(FIRST)));
+  });
+  it('are painted from close up, or from the bank in the invited clubs, each with his own number', () => {
+    const numbers = new Map(PLAYABLE.flatMap((c) => [...c.members, ...c.bench!].map((p) => [`${c.short.toLowerCase()}/${p.name}`, p.number])));
+    for (const [club, name, number, painting] of CLOSEUPS as [string, string, number, string][]) { expect(painting, name).toBe(`portrait-${CLOSE[name]}`); const his = numbers.get(`${club}/${name}`); if (his) expect(number, name).toBe(his); }
+    expect(new Set(CLOSEUPS.map(([, name]) => name))).toEqual(new Set(Object.keys(CLOSE)));
+    for (const [club, name, number] of GUESTS as [string, string, number][]) expect(numbers.get(`${club}/${name}`), name).toBe(number);
+    // Nobody of an invited club is left with a picture of his figure, and no close portrait serves twice in a team.
+    const painted = new Set([...CLOSEUPS, ...GUESTS].map(([club, name]) => `${club}/${name}`)); for (const c of PLAYABLE.slice(ALL.length)) for (const p of [...c.members, ...c.bench!]) if (!p.star) expect(painted, p.name).toContain(`${c.short.toLowerCase()}/${p.name}`);
+    for (const c of PLAYABLE) { const l = [...c.members, ...c.bench!].map((p) => CLOSE[p.name!]).filter((f) => f); expect(new Set(l).size, c.short).toBe(l.length); }
   });
   it('are never twice in a club, on the first day or later, when the career began with them', () => {
     let all = 0; for (let seed = 1; seed <= 8; seed++) career(seed, 12, (s) => { for (const c of ALL) { all++; expect(alike(s, c), `${seed}/${s.year}/${c} ${crew(s, c).map((p) => `${p.name}:${facesOf(s).get(p.name!) ?? FIRST[p.name!]}`)}`).toBe(0); } }); expect(all).toBeGreaterThan(500);
@@ -67,12 +78,9 @@ describe('the faces of the recruits', () => {
     let young = 0, old = 0; career(3, 25, (s) => { for (const c of ALL) for (const p of crew(s, c)) { const f = lookOf(s, p.name); if (!f) continue; const age = ageOf(s, p.name)!; if (WORN.includes(f)) continue; expect(f.endsWith('-old'), `${p.name}, ${age}`).toBe(age >= MARKED); if (age >= MARKED) old++; else young++; } }); expect(young).toBeGreaterThan(200); expect(old).toBeGreaterThan(50);
   });
   it('are not the same from one career to the other, and each of them serves', () => { const used = new Set<string>(), a = facesOf(quiet(1)), b = facesOf(quiet(7)); expect([...a].some(([n, f]) => b.has(n) && b.get(n) !== f)).toBe(true); for (let seed = 1; seed <= 6; seed++) for (const f of facesOf(quiet(seed)).values()) used.add(f); expect(used.size).toBe(BANK.heavy + BANK.runner + BANK.woman); });
-  // The first men are painted from further away: the zoom made for them cut the mouth and the chin of these two.
-  it('of a runner and of a woman are shown whole in the small frames', () => {
-    for (const [file, frame] of [['neon-brutalism.css', '#season .face'], ['style.css', '#change-on .faced .face']]) {
-      const css = readFileSync(`src/game/${file}`, 'utf8'); expect(css).toContain('/ 178% auto no-repeat');
-      for (const [build, zoom] of [['runner', 145], ['woman', 125]]) { expect(css, file).toContain(`${frame}:where([style*="/${build}-"]) { background-size: ${zoom}% auto;`); }
-    }
-    let seen = 0; career(1, 6, (s) => { for (const c of ALL) for (const p of crew(s, c)) { const f = lookOf(s, p.name); if (f && buildOf(p.name!, p.role) !== 'heavy') { expect(face(p.name!, c, s)).toMatch(/\/(runner|woman)-/); seen++; } } }); expect(seen).toBeGreaterThan(0);
+  // Every portrait is framed by its helmet, in tools/portraits/portraits.py: a zoom for some of them only would undo it.
+  it('are shown in the same frame as everybody', () => {
+    for (const [file, frame] of [['neon-brutalism.css', '#season .face'], ['style.css', '#change-on .faced .face'], ['style.css', '#change-off .mini-face']]) expect(readFileSync(`src/game/${file}`, 'utf8'), file).toMatch(new RegExp(`${frame.replace(/[.#]/g, '\\$&')} \\{[^}]*50% 6% / 125% auto no-repeat`));
+    for (const file of readdirSync('src/game').filter((f: string) => f.endsWith('.css'))) expect(readFileSync(`src/game/${file}`, 'utf8'), file).not.toMatch(/\.face[^{},]*\[style\*=/);
   });
 });

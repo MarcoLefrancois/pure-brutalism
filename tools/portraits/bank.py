@@ -17,23 +17,21 @@ BANK = [('heavy-1', 'Black Enforcer', 'left'), ('heavy-6', 'East Asian Enforcer'
         ('woman-1', 'East Asian Female Runner', 'brow'), ('woman-2', 'Black Female Runner', 'cheek'), ('woman-3', 'Latino Female Runner', 'left'), ('woman-4', 'South Asian Female Runner', 'lip'), ('woman-5', 'MENA Female Runner', 'left'), ('woman-6', 'Britain Female Runner', 'cheek'),
         *[(name, file + ' Young', file) for name, file in VETERANS], *WORN]
 # Players of the first day painted in the same way, each from a painting the bank does not use, so no recruit is his double: portrait, number, painting, build, and his scar when he is past 30.
-# They stand among the starters of portraits.py, so they are framed like them: width of the frame, how far down the face sits.
 MEN = [('wragg', '10', 'Jeune guerrier casqué en armure tealWinvalid', 'runner', None), ('oakes', '11', 'Soldat futuriste en armure numéro 7', 'runner', 'left'), ('cinder', '12', 'Guerrier cuirassé au visage juvénile', 'heavy', None)]
-WIDE = {'runner': (.47, .33), 'heavy': (.53, .36)}
-# middle of the face, width of the frame, how far down the frame the face sits; then the box of the number. Fractions of the painting.
-BODY = {'heavy': (.5, .185, .37, .42, (.435, .28, .565, .395)), 'runner': (.5, .185, .32, .42, (.43, .295, .545, .39)), 'woman': (.5, .185, .27, .42, (.445, .30, .54, .39))}
+# middle of the face, then the box of the number. Fractions of the painting. How large he stands in the frame is the same for everybody: framed, in portraits.py.
+BODY = {'heavy': (.5, .185, (.435, .28, .565, .395)), 'runner': (.5, .185, (.43, .295, .545, .39)), 'woman': (.5, .185, (.445, .30, .54, .39))}
 # The men of the first day who are nobody's star, those without a club and the first boys: club, name, number, face of the bank. The same list by name is FIRST in src/core/faces.ts.
 RIVALS = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'rivals.json'), encoding='utf-8'))
 def rivals(read):
-    """The face of the bank, his number on the chest, framed like the stars."""
+    """The face of the bank, his number on the chest."""
     source = {n: (y, t) for n, y, t in BANK}; ready = {}
     for look in sorted({q[3] for q in RIVALS}):
         name = look.removesuffix('-old'); body = name.split('-')[0]; young, then = source[name]; im = read(young)
         if look != name: im = O.aged(im, body, then) if then in O.SCARS else read(then)
-        ready[look] = (wiped(im, BODY[body][4]), P.cut(im, *BODY[body][:2], look), body)
+        ready[look] = (wiped(im, BODY[body][2]), P.cut(im, *BODY[body][:2], look), body)
     def one(q):
         club, name, number, look = q; im, a, body = ready[look]; to = os.path.join(P.PUBLIC, 'portraits', '' if club == 'boilermen' else club)
-        bust(numbered(im, BODY[body][4], str(number)), a, club, body, WIDE[body]).save(os.path.join(to, name.lower() + '.webp'), quality=82, method=6)
+        bust(numbered(im, BODY[body][2], str(number)), a, club, body).save(os.path.join(to, name.lower() + '.webp'), quality=82, method=6)
     with ThreadPoolExecutor(4) as pool: list(pool.map(one, RIVALS))
 def wiped(im, box):
     """The cream of the number gives way to the steel around it."""
@@ -53,24 +51,21 @@ def numbered(im, box, number):
     m = np.asarray(m.resize((W, H), Image.LANCZOS), np.float32) / 255; f = im.astype(np.float32); l = cv2.GaussianBlur(P.light(f), (0, 0), 1); near = cv2.GaussianBlur(l, (0, 0), 12)
     worn = cv2.GaussianBlur(np.random.default_rng(int(number)).normal(0, 1, (H, W)).astype(np.float32), (0, 0), 1.6); m = m * np.clip(1.25 - np.clip(worn * 5 - 1.1, 0, 1) * .55 - np.clip((near - l - 14) / 30, 0, 1), 0, .94)
     return (f * (1 - m[..., None]) + np.array([188, 208, 214], np.float32) * (np.clip(near / 135, .8, 1.08) * m)[..., None]).clip(0, 255).astype(np.uint8)
-def bust(im, a, club, body, frame=None):
-    fx, fy, wide, down, _ = BODY[body]; wide, down = frame or (wide, down); H, W = im.shape[:2]; paint = B.PAINT[club]; f = P.dress(im, paint, fx, fy); w = wide * W; h = w * P.SIZE[1] / P.SIZE[0]; S = (P.SIZE[0] * 2, P.SIZE[1] * 2)
-    box = np.float32([[S[0] / w, 0, -(fx * W - w / 2) * S[0] / w], [0, S[1] / h, -(fy * H - down * h) * S[1] / h]]); f = cv2.warpAffine(f, box, S, flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE); a = cv2.warpAffine(a, box, S, flags=cv2.INTER_CUBIC).clip(0, 1)[..., None]
-    y, x = np.mgrid[0:S[1], 0:S[0]] / np.array(S[::-1], np.float32)[:, None, None]; glow = np.clip(1 - 1.35 * np.hypot((x - .5) * 1.1, y - .36), 0, 1)[..., None] ** 1.3
-    o = f * a + (np.array([24, 21, 19], np.float32) + np.array(P.CLUB[paint][4], np.float32) * glow) * (1 - a); return Image.fromarray(np.clip(o, 0, 255).astype(np.uint8)[..., ::-1]).resize(P.SIZE, Image.LANCZOS)
+def bust(im, a, club, body):
+    fx, fy, _ = BODY[body]; paint = B.PAINT[club]; return P.framed(P.dress(im, paint, fx, fy), a, paint, P.head(a, fx, fy))
 if __name__ == '__main__':
-    done = {}; only = sys.argv[3:] == ['men']; at = lambda file: next((p for p in (os.path.join(sys.argv[1], file + end) for end in ('.jpg', '.png')) if os.path.exists(p)), ''); read = lambda file: cv2.imdecode(np.fromfile(at(file), np.uint8), 1)
+    done = {}; only = sys.argv[3:] == ['men']; at = lambda file: next((p for p in (P.found(sys.argv[1], file + end) for end in ('.jpg', '.png')) if os.path.exists(p)), ''); read = lambda file: cv2.imdecode(np.fromfile(at(file), np.uint8), 1)
     lost = [f for _, young, then in ([] if only else BANK) for f in (young, *([] if then is None or then in O.SCARS else [then])) if not at(f)] + [f for _, _, f, *_ in MEN if not at(f)]
     if lost: sys.exit('Missing paintings: ' + ', '.join(lost))
     if sys.argv[3:] == ['rivals']: rivals(read); sys.exit()
     for name, number, file, body, scar in MEN:
         im = cv2.resize(read(file), (864, 1152), interpolation=cv2.INTER_AREA); im = O.aged(im, body, scar) if scar else im  # older.py knows where a face is at this size.
-        bust(numbered(wiped(im, BODY[body][4]), BODY[body][4], number), P.cut(im, *BODY[body][:2], name), 'boilermen', body, WIDE[body]).save(os.path.join(P.PUBLIC, 'portraits', name + '.webp'), quality=82, method=6)
+        bust(numbered(wiped(im, BODY[body][2]), BODY[body][2], number), P.cut(im, *BODY[body][:2], name), 'boilermen', body).save(os.path.join(P.PUBLIC, 'portraits', name + '.webp'), quality=82, method=6)
     if only: sys.exit()
     def paint(q):
         name, young, then = q; body = name.split('-')[0]; im = read(young)
         for end, p in [('', im)] + ([] if then is None else [('-old', O.aged(im, body, then) if then in O.SCARS else read(then))]):
-            a = P.cut(p, *BODY[body][:2], name); p = wiped(p, BODY[body][4])
+            a = P.cut(p, *BODY[body][:2], name); p = wiped(p, BODY[body][2])
             for c in CLUBS: to = os.path.join(P.PUBLIC, 'portraits', 'bank', c); os.makedirs(to, exist_ok=True); done[c, name + end] = o = bust(p, a, c, body); o.save(os.path.join(to, name + end + '.webp'), quality=82, method=6)
     with ThreadPoolExecutor(4) as pool: list(pool.map(paint, BANK))
     if len(sys.argv) > 2 and sys.argv[2] != '-':
