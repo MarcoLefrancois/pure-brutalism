@@ -19,7 +19,8 @@ import { SAD, asked, begin, goalOf, sad, take, type Risk } from '../core/goals';
 import { prizeOf, sofar, sonOf, wish, standIn, portrait, toll, type SmallBadge, later, worn, type Later } from './roster';
 import { painting, poster } from './poster';
 import { face, pictured } from './versus';
-import { PLOT, charge, ending, memory, page } from './stories';
+import { charge, ending, memory } from './stories';
+import { wordPage, type Word } from './word';
 import { HOUSES, type Club as House } from './houses';
 import { evening, ranked, tell } from './evening';
 import { result, type Hero } from './result';
@@ -122,7 +123,7 @@ export class Table {
     // A question about one of my men comes before the table, and before the trophies: he may not be leaving after all.
     if ((this.view === 'table' || this.view === 'gala') && asking(this.s)) { this.then = this.view; this.view = 'story'; this.word = undefined; }
     if (this.view !== 'table') this.told = '';
-    const box = $('season'); box.dataset.page = this.view === 'terminal' ? 'terminal' : this.rooming && this.stall ? 'market' : ''; const slid = document.querySelector('#season .strip .row')?.scrollLeft ?? 0; box.dataset.view = this.rooming ? 'room' : this.view === 'case' || this.view === 'goal' ? 'story' : this.view === 'table' ? (over(this.s) ? 'ending' : 'clash') : this.view; box.dataset.dark = String(this.view === 'terminal' || this.view === 'case'); box.dataset.busy = 'false'; $('season-body').replaceChildren(); $('season-acts').replaceChildren();
+    const box = $('season'); box.dataset.page = this.view === 'terminal' ? 'terminal' : this.rooming && this.stall ? 'market' : ''; const slid = document.querySelector('#season .strip .row')?.scrollLeft ?? 0; box.dataset.view = this.rooming ? 'room' : this.view === 'case' || this.view === 'goal' ? 'story' : this.view === 'story' ? 'word' : this.view === 'table' ? (over(this.s) ? 'ending' : 'clash') : this.view; box.dataset.dark = String(this.view === 'terminal' || this.view === 'case'); box.dataset.busy = 'false'; $('season-body').replaceChildren(); $('season-acts').replaceChildren();
     if (this.view === 'lost') this.gone(); else if (this.view === 'choose') this.clubs(); else if (this.view === 'file') this.file(); else if (this.view === 'table') this.table(); else if (this.view === 'calendar') this.calendar(); else if (this.view === 'honours') this.honours(); else if (this.view === 'scout') this.scouting(); else if (this.view === 'messages') this.mail(); else if (this.view === 'winter') this.winters(); else if (this.view === 'gala') this.gala(); else if (this.view === 'relief') this.relief(waiting(this.s)!); else if (this.view === 'steel') this.steel(unclaimed(this.s)!); else if (this.view === 'story') this.story(asking(this.s)!); else if (this.view === 'case') this.league(called(this.s)!); else if (this.view === 'goal') this.goals(); else if (this.view === 'locker' && this.stall) this.market(); else if (this.view === 'locker') this.room(); else if (this.view === 'tactics') this.tacticsView(); else if (this.view === 'terminal') this.terminal(); else if (this.view === 'signed') this.signed(); else if (this.view === 'bill') this.paid(); else if (this.view === 'after') this.aftermath(); else this.day();
     if ((this.view === 'table' || this.view === 'calendar' || this.view === 'day') && this.on.unkept()) { const p = el('p', 'Your browser is not keeping this career. Close the page and it is gone. ', 'unkept'); p.append(this.filed('SAVE IT TO A FILE')); $('season-body').prepend(p); }
     const l = this.items; l.forEach((b) => this.wire(b)); const row = document.querySelector('#season .strip .row'); if (row) row.scrollLeft = slid;
@@ -267,21 +268,11 @@ export class Table {
     const row = el('section', '', 'pair heirs'); row.style.setProperty('--n', String(l.length)); row.append(el('h4', 'WHO WEARS IT NOW?'), ...cards); body.append(row); look(); $('season-acts').append(pass);
   }
   /** Something happened to one of my men, and he wants my word. */
-  private then: View = 'table'; private word?: 'yes' | 'no';
+  private then: View = 'table'; private word?: Word;
   private story(t: Tale): void {
-    const s = this.s, p = crew(s, this.me).find((q) => q.name === t.name)!, age = ageOf(s, t.name)!, says = page(t, { role: p.role, age, old: age >= 30, steel: worn(p).length > 0, final: isFinal(s) }), body = $('season-body'), who = this.plate(PLOT[t.plot], 'farewell teller'), ways = ['yes', 'no'] as const; this.word ??= 'yes';
-    this.title(says.title, says.line);
-    this.end(el('span', 'DECISION REQUIRED', 'pill cup-pill'));
-    const id = el('div', '', 'teller-id'); id.append(el('b', p.name!.toUpperCase()), el('span', `#${shirtOf(p)} · ${p.role.toUpperCase()} · AGE ${age}`));
-    who.append(portrait(p, this.me, this.s), id, el('p', says.text, 'news')); body.append(who);
-    const go = this.button('', () => { answer(s, this.word!); this.word = undefined; this.did = undefined; this.on.changed(); this.view = this.then; this.draw(); }, 'btn-primary'), l = ways.map((k) => {
-      const w = says[k], b = this.button('', () => { this.word = k; look(); this.mark(go); }, `boy choice panel-steel opt-${k}`), head = el('div', '', 'choice-head'), text = el('span', '', 'says');
-      head.append(el('b', w.head), el('i', 'SELECTED', 'picked-tag'));
-      text.append(head, el('span', w.text, 'effect'), el('em', w.cost, 'cost'));
-      b.append(text); b.dataset.key = `w${k}`; return b;
-    });
-    const look = () => { l.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.key === `w${this.word}`))); go.textContent = says[this.word!].head; };
-    const pair = el('section', '', 'pair'); pair.append(...l, el('p', 'Your word is final.', 'small')); body.append(pair); look(); $('season-acts').append(go);
+    const go = this.button('', () => { answer(this.s, this.word!); this.word = undefined; this.did = undefined; this.on.changed(); this.view = this.then; this.draw(); }, 'btn-primary go'), show = (k: Word) => { this.word = k; light(k); go.textContent = says[k].head; };
+    const { root, says, light } = wordPage(this.s, t, (k) => { const b = this.button('', () => { show(k); this.mark(go); }, 'wd-way'); b.dataset.key = `w${k}`; return b; });
+    this.title(says.title, says.line); $('season-body').append(root); show(this.word ?? 'yes'); $('season-acts').append(el('p', 'Your word is final.', 'wd-final'), go);
   }
   /** Three goals on the table before the first match, and one of them for the whole season. */
   private risk: Risk = 1;

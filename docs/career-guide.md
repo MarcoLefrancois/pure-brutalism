@@ -227,9 +227,9 @@ Tired or short of men? Be respectful. At home, with a full bench and Hype close 
 
 ## 10. The four stories
 
-![THE LAST STAND: Garrick, 34, asks for one more year](career/last-stand.jpg)
+![THE LAST STAND: Garrick, 34, asks for one more year. What the winter would take from him, and the two recruits who could replace him](career/last-stand.jpg)
 
-Twice a season at most, what happens to a man becomes a question. Your word is final.
+Twice a season at most, what happens to a man becomes a question. Your word is final. The page shows what each answer does. For The Last Stand it is exact: his numbers after the winter if he stays, the two recruits you would choose from if he goes.
 
 | Story | Say yes | Say no |
 | :--- | :--- | :--- |
