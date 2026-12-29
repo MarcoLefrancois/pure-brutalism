@@ -13,7 +13,7 @@ STANDING = [('aetheris', 'Ren Takahashi (#5).jpeg', 'mint', .5, .165, .492), ('c
 # Their blue is duller than the others'. On Miller, whose blue is right, the same help would paint his shirt too.
 PALE = {'Ren Takahashi (#5).jpeg', 'Jax Kowalski.jpg'}
 # file to write, painting on a dark wall, bottom of the frame: under his number, just after his elbows meet the sides. Then the wall seen between arm and chest
-WALL = [('anvil', 'portrait-anvil-8.jpeg', .9, [(.195, .9), (.81, .9)])]
+WALL = [('anvil', 'portrait-anvil-8-red-helmet.jpeg', .9, [(.195, .9), (.81, .9)])]
 def framed(f, a):
     """Him alone, 1164 pixels high. Blue, green, red, and how much of him there is."""
     ys, xs = np.where(a > .5); box = np.s_[ys.min() - 4:, xs.min() - 12:xs.max() + 12]; f, a = f[box], a[box]; size = (round(a.shape[1] * HIGH / len(a)), HIGH)

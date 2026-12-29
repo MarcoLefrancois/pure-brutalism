@@ -1,6 +1,6 @@
 # PURE BRUTALISM
 
-[![Title screen of PURE BRUTALISM: Morozov, number 8 of the Anvil, roaring in his horned helmet next to the main menu](docs/title.jpg)](https://marcolefrancois.github.io/pure-brutalism/)
+[![Title screen of PURE BRUTALISM: Morozov, number 8 of the Anvil, roaring in his red horned helmet next to the main menu](docs/title.jpg)](https://marcolefrancois.github.io/pure-brutalism/)
 
 **An original arena sport game, in your browser.** Nine against nine, two halves of 90 seconds, a steel ball, and no fouls. Score, light the walls, or put their men out of the match.
 
