@@ -1,8 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { below, nearest, type Box } from '../src/game/compass';
+import { below, inRow, nearest, type Box } from '../src/game/compass';
 
 const box = (left: number, top: number, wide: number, high: number): Box => ({ left, top, right: left + wide, bottom: top + high });
 const down = (b: Box, by: number): Box => ({ ...b, top: b.top + by, bottom: b.bottom + by });
+
+describe('the arrows on a page of rows', () => {
+  it('stay in their row, and stop at its end', () => { // WATCH: from the gold button, a crest of the row above was nearer than BLIND TEST.
+    const crest = box(700, 580, 80, 70), blind = box(380, 670, 110, 45), gold = box(940, 670, 190, 45);
+    expect(nearest(gold, [crest, blind], 'left')).toBe(0); expect(inRow(gold, [crest, blind], 'left')).toBe(1); expect(inRow(gold, [crest, blind], 'up')).toBe(0); expect(inRow(gold, [crest, blind], 'right')).toBe(-1);
+  });
+});
 
 describe('the arrows on a season screen', () => {
   // As they stood on a phone held upright, 411 by 923, in 0.6.29.

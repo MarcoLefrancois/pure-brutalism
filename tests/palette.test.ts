@@ -10,7 +10,7 @@ const named = new Set([...sheets.flatMap((f) => [...read(f).matchAll(/(--[\w-]+)
 const DRAWN = /\.p-man text$|\.frame span$|#banner-big$|#foe h2$|\.own \.score strong$|^#card (h2|\.mark b)$/;
 
 describe('the palette', () => {
-  it('is really read', () => { expect(sheets.length).toBeGreaterThan(15); expect(read('palette.css')).toContain('--steel-0'); expect(read('style.css').length).toBeGreaterThan(50_000); });
+  it('is really read', () => { expect(sheets.length).toBeGreaterThan(15); expect(read('palette.css')).toContain('--steel-0'); expect(read('style.css').length).toBeGreaterThan(30_000); });
   it('holds every colour: elsewhere, only pure white and black are written by hand', () => {
     const stray = sheets.filter((f) => f !== 'palette.css').flatMap((f) => [...read(f).matchAll(/:[^;{}]*?(#[0-9a-f]{3,8})\b(?=[^{}]*[;}])/gi)].map((m) => `${f} ${m[1]}`)).filter((x) => !/#(fff|000)[0-9a-f]?$|#(ffffff|000000)([0-9a-f]{2})?$/i.test(x));
     expect(stray).toEqual([]);

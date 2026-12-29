@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { NEWEST, PLAYABLE } from '../src/core/invited';
 import { DAYS, start } from '../src/core/season';
 import page from '../index.html?raw';
-import { APPS, heroOf, inApp, nextClub, pickClub, pickTheme, seasonTag } from '../src/game/home';
+import { APPS, heroOf, inApp, nextClub, pickClub, pickTheme, careerOf } from '../src/game/home';
 
 const images = Object.keys(import.meta.glob('../public/heroes/*.webp'));
 describe('home screen theme rotation', () => {
@@ -25,7 +25,6 @@ describe('home screen hero selection', () => {
     const s = start(42, 4);
     expect(pickClub(s, 4)).toBe(4);
     expect(heroOf(4).src).toBe('./heroes/valkyrion.webp');
-    expect(heroOf(4).shape).toBe('tall');
   });
 
   it('gives every star his turn, from the newest club back to the first, then starts again', () => {
@@ -59,16 +58,13 @@ describe('the way to the apps', () => {
   it('leads to the latest release, whatever its number', () => { expect(APPS.endsWith('/releases/latest')).toBe(true); });
 });
 
-describe('season tag on the title menu', () => {
-  it('is absent without a season and tracks day, final and completion', () => {
-    expect(seasonTag(undefined)).toBeUndefined();
-    const s = start(7, 0);
-    expect(seasonTag(s)).toBe('DAY 1 · BOILERMEN');
-    s.day = 8;
-    expect(seasonTag(s)).toBe('DAY 9 · BOILERMEN');
-    s.day = DAYS;
-    expect(seasonTag(s)).toBe('FINAL · BOILERMEN');
-    s.day = DAYS + 1;
-    expect(seasonTag(s)).toBe('COMPLETE · BOILERMEN');
+describe('the career on the title menu', () => {
+  it('is absent without a career, then says the day, the clubs, the final and the end', () => {
+    expect(careerOf(undefined)).toBeUndefined();
+    const s = start(7, 0), said = () => careerOf(s)!;
+    expect(said()).toEqual({ line: expect.stringMatching(/^Day 1\. Boilermen against [A-Z][a-z]+\.$/), me: 0, foe: expect.any(Number) }); expect(said().foe).not.toBe(0);
+    s.day = 8; expect(said().line).toMatch(/^Day 9\. /);
+    s.day = DAYS; expect(said().line).toMatch(/^The final\. /); if (said().foe === undefined) expect(said().line).toMatch(/, without you\.$/);
+    s.day = DAYS + 1; expect(said()).toEqual({ line: 'Boilermen. The season is over.', me: 0 });
   });
 });

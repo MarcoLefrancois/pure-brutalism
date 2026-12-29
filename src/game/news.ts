@@ -41,9 +41,7 @@ export class News {
   constructor(private readonly box: HTMLElement, private readonly door: HTMLElement, private readonly older: HTMLElement, private readonly newer: HTMLElement, private readonly store: () => Store) {
     this.fresh = missed(this.all, store);
     if (this.all.length) {
-      door.textContent = `v${this.all[0].id}`;
-      door.setAttribute('aria-label', `What's new, version ${this.all[0].id}`);
-      door.dataset.about = `Version ${this.all[0].id}. What changed in the game.`;
+      door.dataset.about = `Version ${this.all[0].id}.`;
     }
     if (this.fresh) { const n = el('i'); n.setAttribute('aria-label', `${this.fresh} new`); door.append(n); }
   }
@@ -52,7 +50,7 @@ export class News {
     if (this.out || performance.now() - this.asked < PAUSE) return; this.asked = performance.now();
     try { const r = await fetch('./CHANGELOG.md', { cache: 'no-store' }); if (r.ok) this.out = newer(this.all, versions(await r.text())); } catch { /* offline */ }
     if (!this.out) return; const say = `Version ${this.out.id} is out: ${this.out.name}. Press to load it.`;
-    this.door.textContent = 'UPDATE'; this.door.classList.add('out'); this.door.dataset.about = say; if (this.door.classList.contains('on')) document.getElementById('about')!.textContent = say;
+    this.door.textContent = 'Update'; this.door.classList.add('out'); this.door.dataset.about = say; if (this.door.classList.contains('on')) document.getElementById('about')!.textContent = say;
   }
   /** Nothing is lost: settings, season and match log are kept in the browser. False when this page is up to date. */
   reload(): boolean { if (!this.out) return false; this.load(); return true; }

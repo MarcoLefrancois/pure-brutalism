@@ -59,7 +59,6 @@ The files are named in `src/game/lettering.css`. In the locker room, words stop 
 | Choice | `Offer`, `#ask[data-kind="offer"]` | `ask.ts`, `ask.css` | Several ways of doing one thing, each a card with its picture (`public/ways/`, cut out by `tools/ui/ways.py`). BACK closes it |
 | Result | `result()` | `result.ts`, `result.css` | The stage of the evening: told once in three seconds, still when seen again or when motion is reduced |
 | Calendar | `road()` | `calendar.ts`, `calendar.css` | Five rivals, the first match and the return under each, the final, the men the league talks about. Every rule is under `.road` |
-| Club plate | `.club-card`, with `.plate`, `.tube` and `.logo` | `steel.css`, `clubs.css` | Two clubs face to face, or the choice of one. `.out` puts its light out: the club beaten in the final |
 | Man of the room | `.mate` | `rooms.css` | The twelve, the men of the market |
 | Records | `honoursPage()`, `filePage()`, `pickPage()` | `records.ts`, `records.css` | HONOURS: four niches of the Hall of Fame, the empty ones saying what opens them, and a banner a season. CAREER FILE: the career to put away, the slot to bring one back. CHOOSE YOUR CLUB: one club on the podium, and what leaving costs. Roots `.honoured`, `.filed`, `.pick` |
 | Scout | `scoutPage()` | `scout.ts`, `scout.css` | Their nine on the floor, at the posts of the match, one of them in large, four things to remember. The cursor on a man is enough to see him. Every rule is under `.scouting` |
@@ -118,6 +117,34 @@ The files are named in `src/game/lettering.css`. In the locker room, words stop 
 - A man going off keeps his place, in grey, with CANCEL on him: pressing him again calls the change off.
 - Half time adds the plan of the second half everywhere, and the numbers of the first on a wide screen only. The pale end of a bar is the rest.
 - A click or a key draws the page again; only the man who changed slides in. The twelve faces are fetched when the match begins, `meet()`.
+
+## The title screen
+
+`src/game/front.ts` and `home.css`, under `.hm` or named `hm-`.
+
+- One gold slab, first in the page: the career under way with its day and its two crests, or KICK OFF without a career. The three other ways in stand under it, each with its line always in sight.
+- `careerOf()` in `home.ts` says where the career is. TRAINING counts the drills done.
+- The star on the wall signs his picture: crest, name, club, number, in the colour of his club. `heroOf()` gives the painting, `title-hero.ts` the charge.
+- `#about` speaks only for a button with `data-about`: GET THE APP, WHAT'S NEW.
+- The arrows go where they point: `inRow()` in `compass.ts`. Left and right stay in their row.
+
+## KICK OFF and WATCH
+
+`src/game/versus.ts` and `versus.css`, one page for both, under `.kk` or named `kk-`.
+
+- Two stars in full, the eight numbers between them, the twelve crests in one press. My club first, then theirs; pressing a star changes the side the crests are for.
+- `picked()`: the crest taken by the other side swaps the two clubs. Nobody plays against himself.
+- The level shows its three names. LOCKER says what was done there.
+- The cursor opens on the gold button: twice OK is a match.
+
+## SETTINGS
+
+`src/game/options.ts` and `options.css`, in the frame of CONTROLS (`.ct`), own rules under `.ss` or named `ss-`. One page over the title screen and over the pause, which adds the score and leaves the difficulty out.
+
+- Every value is in sight and one press away. Left and right change it at once; OK on the value it has goes to the next.
+- The left side shows what the line under the cursor changes: views of the real arena (`public/settings`), a man for the difficulty and the pace, a bar for the sound.
+- A new setting needs a word for each value in `SAYS`; `tests/options.test.ts` asks for it.
+
 
 ## CONTROLS
 

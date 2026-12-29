@@ -6,49 +6,27 @@
 <div class="vignette"></div>
 <main id="title" data-theme="poster">
   <canvas id="wall"></canvas>
-  <div class="art"><h1 id="name"><img src="./name.webp" alt="PURE BRUTALISM" width="1160" height="538" fetchpriority="high"></h1><img id="hero" class="man" data-shape="tall" src="./heroes/maniacs.webp" alt="" width="1428" height="1164" fetchpriority="high"></div>
+  <div class="art"><i class="hm-mark" aria-hidden="true"></i><img id="hero" class="man" src="./heroes/maniacs.webp" alt="" width="1125" height="1164" fetchpriority="high"><h1 id="name"><img src="./name.webp" alt="PURE BRUTALISM" width="1160" height="538" fetchpriority="high"></h1></div>
   <div class="menu">
-    <nav data-page="root" aria-label="Main menu">
-      <div class="modes">
-        <button id="go" data-about="Quick match. Pick your club, then theirs.">KICK OFF</button>
-        <button id="season-go" data-about="One club, year after year. Tired men stay tired, hurt men stay hurt, and nobody forgets who did it."><span>CAREER</span><em id="season-tag" hidden></em></button>
-        <button id="train" data-about="Five short drills, then the arena to yourself. No clock.">TRAINING</button>
-        <button id="watch" data-about="Pick two clubs. They play without you.">WATCH</button>
-      </div>
-      <footer class="sill">
-        <p id="about"></p>
-        <div class="util">
-          <button id="how" data-about="The rules of a match, then KICK OFF, CAREER and TRAINING, one by one.">HOW TO PLAY</button>
-          <button id="keys" data-about="Play with a gamepad or with the keyboard and mouse, and choose your buttons.">CONTROLS</button>
-          <button id="setup" data-about="Difficulty, speed, sound, camera and graphics.">SETTINGS</button>
-          <button id="new">WHAT'S NEW</button>
-          <button id="tune" data-about="The songs of this screen and of the matches. How loud they play is in SETTINGS.">MUSIC ON</button>
-          <button id="get" data-about="For Windows, Steam Deck and Android." hidden>GET THE APP</button>
-        </div>
-      </footer>
+    <nav data-page="root" class="hm" aria-label="Main menu">
+      <div id="modes" class="hm-modes"><button id="go" class="lead"></button><button id="season-go"></button><button id="train"></button><button id="watch"></button></div>
+      <div class="hm-side"><p id="about" role="status"></p><div class="hm-plate"><i class="hm-crest" aria-hidden="true"></i><span><b id="star"></b><small id="star-club"></small></span><strong id="star-number"></strong></div></div>
+      <footer class="hm-foot"><button id="how">How to play</button><button id="keys">Controls</button><button id="setup">Settings</button><button id="tune">Music on</button><button id="new">What's new</button><button id="get" data-about="For Windows, Steam Deck and Android." hidden>Get the app</button></footer>
     </nav>
     <section data-page="rules" hidden><h2>HOW TO PLAY</h2><div id="rules"></div><footer class="foot"><button data-back class="btn-secondary back">BACK</button></footer></section>
     <section data-page="news" hidden><h2>WHAT'S NEW</h2><div id="news" aria-live="polite"></div><footer class="foot"><button data-back class="btn-secondary back">BACK</button><button id="older" class="btn-secondary">OLDER</button><button id="newer" class="btn-secondary">NEWER</button></footer></section>
-    <section data-page="settings" hidden><h2>SETTINGS</h2><div id="settings-list"></div><footer class="foot"><button data-back class="btn-secondary back">BACK</button></footer></section>
   </div>
 </main>
-<main id="lineup">
-  <section id="side-0" class="a panel-steel" tabindex="0" role="group">
-    <i class="plate" aria-hidden="true"><b></b></i><i class="tube top" aria-hidden="true"></i><i class="tube" aria-hidden="true"></i><i class="tube" aria-hidden="true"></i><i class="logo" aria-hidden="true"></i>
-    <small id="you"></small><h2></h2><p class="from"></p><p class="motto"></p>
-    <div class="frame"><img alt=""></div><button class="turn" tabindex="-1" aria-label="Previous club"></button><button class="turn" tabindex="-1" aria-label="Next club"></button>
-    <h3></h3><p class="role"></p><p class="line"></p>
-    <p class="plays"></p><div class="synergy"><b></b><span></span></div>
-  </section>
-  <div class="mid"><p id="hall"></p><p id="floor" hidden></p><div id="stats" class="panel-steel"></div><button id="level" class="btn-secondary"><b>Level</b><span></span></button><button id="dress" class="btn-secondary"><b>Locker</b><span></span></button><button id="kick" class="btn-primary">KICK OFF</button><button id="random" class="btn-secondary">RANDOM CLUBS</button><button id="blind" class="btn-secondary">BLIND TEST</button></div>
-  <section id="side-1" class="b panel-steel" tabindex="0" role="group">
-    <i class="plate" aria-hidden="true"><b></b></i><i class="tube top" aria-hidden="true"></i><i class="tube" aria-hidden="true"></i><i class="tube" aria-hidden="true"></i><i class="logo" aria-hidden="true"></i>
-    <small></small><h2></h2><p class="from"></p><p class="motto"></p>
-    <div class="frame"><img alt=""></div><button class="turn" tabindex="-1" aria-label="Previous club"></button><button class="turn" tabindex="-1" aria-label="Next club"></button>
-    <h3></h3><p class="role"></p><p class="line"></p>
-    <p class="plays"></p><div class="synergy"><b></b><span></span></div>
-  </section>
-  <footer class="foot"><button id="back" class="btn-secondary back">BACK</button><button id="log-open" class="btn-secondary">MATCH LOG</button></footer>
+<main id="lineup" class="kk">
+  <header class="kk-top"><h2 id="lineup-title"></h2><p><b id="hall"></b><small id="floor" hidden></small></p></header>
+  <div class="kk-ring">
+    <button id="side-0" class="kk-side a"><i class="kk-mark" aria-hidden="true"></i><img class="kk-hero" alt=""><span class="kk-info"><em></em><span class="kk-club"><i class="kk-crest" aria-hidden="true"></i><b></b></span><small></small></span></button>
+    <button id="side-1" class="kk-side b"><i class="kk-mark" aria-hidden="true"></i><img class="kk-hero" alt=""><span class="kk-info"><em></em><span class="kk-club"><i class="kk-crest" aria-hidden="true"></i><b></b></span><small></small></span></button>
+    <i class="kk-vs" aria-hidden="true">VS</i>
+  </div>
+  <div class="kk-data"><div id="stats" class="kk-stats"></div><div id="ways" class="kk-ways"></div></div>
+  <div class="kk-pick"><span id="pick" aria-live="polite"></span><div id="clubs" class="kk-row"></div></div>
+  <footer class="kk-foot"><button id="back" class="back">Back</button><button id="log-open">Match log</button><button id="random">Random clubs</button><button id="blind">Blind test</button><span class="kk-level" role="group" aria-label="Level"><small>Level</small><span id="level" class="kk-seg"></span></span><button id="dress" class="kk-lock"><b>Locker</b><small></small></button><button id="kick" class="kk-gold"></button></footer>
 </main>
 <main id="log"><h2>MATCH LOG</h2><p id="log-line"></p><div id="log-body"></div><footer id="log-acts" class="foot"></footer></main>
 <main id="tale">
@@ -95,6 +73,7 @@
   <div class="foot"><button id="card-close" class="btn-secondary back">BACK</button><div class="pages"><button id="card-prev" class="btn-secondary" aria-label="Previous player">‹</button><span id="card-at"></span><button id="card-next" class="btn-secondary" aria-label="Next player">›</button></div></div>
 </section>
 <section id="ask" role="alertdialog" aria-modal="true" aria-labelledby="ask-head" aria-describedby="ask-text" hidden><div class="box"><h2 id="ask-head"></h2><p id="ask-text"></p><dl id="ask-facts"></dl><div id="ask-ways" hidden></div><footer><button id="ask-back" class="btn-secondary back">BACK</button><button id="ask-go"></button></footer></div></section>
+<section id="options" class="ct ss" role="dialog" aria-labelledby="options-title" hidden></section>
 <section id="controls" class="ct" role="dialog" aria-labelledby="controls-title" hidden></section>
 <section id="halt" role="dialog" aria-labelledby="halt-title" hidden>
   <header id="halt-score"></header>

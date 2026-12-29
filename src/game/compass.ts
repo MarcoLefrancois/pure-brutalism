@@ -15,6 +15,11 @@ export function nearest(from: Box, to: readonly Box[], way: Way): number {
   }).filter((q) => q.on > -4).sort((p, q) => p.far - q.far)[0]?.i ?? -1;
 }
 
+/** The same, but left and right stay in their row, for a page laid out in rows: at the end of one, nothing. */
+export function inRow(from: Box, to: readonly Box[], way: Way): number {
+  return nearest(from, way === 'up' || way === 'down' ? to : to.map((q) => (Math.min(q.bottom, from.bottom) - Math.max(q.top, from.top) > 0 ? q : { left: 0, top: 0, right: 0, bottom: 0 })), way);
+}
+
 /**
  * How far the bar under a page must go down to come after it. A long page runs on behind its bar: taken where they stand,
  * the arrows would jump from one to the other over all that is hidden.

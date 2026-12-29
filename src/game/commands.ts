@@ -76,6 +76,12 @@ function phone(): SVGElement {
 
 /** The match behind the page. `named`: its clubs may be told, which a blind test forbids. */
 export interface Behind { match: Match; clock: string; named: boolean }
+/** The top of a page laid over the title screen or over the pause, which adds the score. */
+export function head(name: string, id: string, behind?: Behind): HTMLElement {
+  const top = el('header', '', 'ct-top'), title = el('h2', name); title.id = id; top.append(title); if (!behind) return top;
+  const { match, clock, named } = behind, score = el('div', '', 'ct-score'), crest = (k: 0 | 1) => { const c = el('i', '', 'ct-crest'), club = PLAYABLE.findIndex((q) => q.club === match.squads[k].club); if (!named || club < 0) return []; c.dataset.club = String(club); return [c]; };
+  score.append(...crest(0), el('strong', String(match.score[0])), el('span', clock), el('strong', String(match.score[1])), ...crest(1)); top.append(score); return top;
+}
 interface Told { tick(): void; press(): void; /** The last match in numbers, or nothing. */ last(): string; touch(): boolean; closed(): void }
 const PLAYS: [Play, string][] = [['auto', 'Auto'], ['keys', 'Keyboard'], ['pad', 'Gamepad']];
 
@@ -108,12 +114,6 @@ export class Commands {
     const { keys } = this, hand = this.hand, lines = linesOf(hand), box = $('controls'), wait = keys.waiting, no = keys.refused; this.seen = this.around;
     if (wait) { this.line = lineOf(wait); this.at = wait; } if (!lines.includes(this.line)) this.line = lines[0];
 
-    const top = el('header', '', 'ct-top'), title = el('h2', 'Controls'); title.id = 'controls-title'; top.append(title);
-    if (this.behind) {
-      const { match, clock, named } = this.behind, score = el('div', '', 'ct-score'), crest = (k: 0 | 1) => { const c = el('i', '', 'ct-crest'), club = PLAYABLE.findIndex((q) => q.club === match.squads[k].club); if (!named || club < 0) return []; c.dataset.club = String(club); return [c]; };
-      score.append(...crest(0), el('strong', String(match.score[0])), el('span', clock), el('strong', String(match.score[1])), ...crest(1)); top.append(score);
-    }
-
     const left = el('div', '', 'ct-hand'), pic = el('div', '', 'ct-pic'), say = el('div', '', 'ct-say'); say.setAttribute('aria-live', 'polite'); pic.setAttribute('aria-hidden', 'true');
     if (hand !== 'touch' && keys.play === 'auto') { const tabs = el('div', '', 'ct-tabs'); for (const [d, name] of [['keys', 'Keyboard and mouse'], ['pad', isSony(keys.pad) ? 'PlayStation gamepad' : 'Gamepad']] as [Device, string][]) { const b = this.button(`show-${d}`, name, () => { this.told.press(); keys.look(d); }); b.setAttribute('aria-pressed', String(d === hand)); tabs.append(b); } left.append(tabs); }
     pic.append(hand === 'keys' ? keyboard(this.of) : hand === 'pad' ? gamepad(this.of, keys.pad) : phone()); left.append(pic, say);
@@ -131,7 +131,7 @@ export class Commands {
     right.append(list);
 
     const foot = el('footer', '', 'ct-foot'), last = this.told.last(); foot.append(this.button('back', 'Back', () => this.close(), 'back')); if (hand !== 'touch') foot.append(this.button('defaults', 'Defaults', () => { this.told.press(); keys.reset(); })); if (last) foot.append(el('small', `Last match: ${last}`));
-    box.dataset.hand = hand; box.replaceChildren(top, left, right, foot); this.eye?.disconnect(); this.eye?.observe(pic); this.fit();
+    box.dataset.hand = hand; box.replaceChildren(head('Controls', 'controls-title', this.behind), left, right, foot); this.eye?.disconnect(); this.eye?.observe(pic); this.fit();
     this.mark();
   }
   /** The letters of a drawing shrink with it: never under what can be read. The two names between the sticks go first, the lines have them. */
