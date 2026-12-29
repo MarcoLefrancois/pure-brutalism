@@ -96,3 +96,57 @@
 }
 /* The narrowest phones: the count of MESSAGES stays inside its button. */
 @media --phone and (max-width: 400px) { #season[data-view][data-view="table"] #season-acts button:has(em) { padding-inline: 2px; font-size: var(--size-text); } #season[data-view][data-view="table"] #season-acts button em { margin-left: .3em; } }
+
+/* THE DAY on a computer and on a tablet: the match first. The two men the clubs are known by, face to face, over what each club brings; beside them, what this morning asks, then the table. A phone keeps the two plates above. */
+#season .bout, #season .morning { display: none; }
+@media --desk, --tablet {
+  #season[data-view="table"] #season-body:nth-child(n):has(> .morning) { display: grid; grid-template: "note note" auto "match morning" auto "match league" minmax(0, 1fr) / minmax(0, 1.72fr) minmax(0, 1fr); align-content: stretch; gap: calc(12 * var(--screen)) calc(16 * var(--screen)); overflow: hidden auto; }
+  #season[data-view="table"] #season-body:nth-child(n):has(> .morning):not(:has(> .unkept)) { grid-template: "match morning" auto "match league" minmax(0, 1fr) / minmax(0, 1.72fr) minmax(0, 1fr); }
+  #season[data-view="table"] #season-body:nth-child(n):has(> .morning) > .unkept { grid-area: note; } #season[data-view="table"] #season-body:nth-child(n):has(> .morning) > .corner { display: none; }
+  #season[data-view="table"] #season-body:nth-child(n):has(> .morning) > .match { grid-area: match; } #season[data-view="table"] #season-body:nth-child(n):has(> .morning) > .league { grid-area: league; display: flex; flex-direction: column; min-height: 0; }
+  #season-body:has(> .morning) > .match:not(:has(.all)) > :is(h3, .duel, .alerts) { display: none; } #season .match.final { border-color: var(--neon-amber); box-shadow: 0 0 calc(18 * var(--screen)) rgb(255 174 0 / .35); }
+
+  #season .match > .bout { display: flex; flex-direction: column; flex: 1 1 0; min-height: calc(170 * var(--screen)); padding: 0; border: 0; }
+  #season .poses { position: relative; flex: 1; display: grid; grid-template-columns: 1fr 1fr; min-height: 0; overflow: hidden; background: var(--steel-0); }
+  #season .poses > div { position: relative; min-width: 0; overflow: hidden; } #season .poses .mine { margin-right: -5%; clip-path: polygon(0 0, 100% 0, 91% 100%, 0 100%); } #season .poses .foe { margin-left: -5%; clip-path: polygon(9% 0, 100% 0, 100% 100%, 0 100%); }
+  #season .poses .face { position: absolute; inset: 0; width: auto; height: auto; max-width: none; margin: 0; aspect-ratio: auto; border: 0; border-radius: 0; background-size: cover; background-position: 50% 12%; } #season .poses .face.bare { background: var(--logo) 50% 22% / auto 58% no-repeat, linear-gradient(color-mix(in srgb, var(--club) 22%, var(--steel-1)), var(--steel-1)); }
+  #season .poses p { position: absolute; inset: auto 0 0; display: grid; gap: 2px; margin: 0; padding: calc(56 * var(--screen)) calc(20 * var(--screen)) calc(12 * var(--screen)); background: linear-gradient(transparent, rgb(10 12 15 / .8) 55%, var(--steel-1)); } #season .poses .foe p { justify-items: end; }
+  #season .poses small { font: 600 var(--size-text)/1.2 var(--plain); color: var(--steel-17); } #season .poses small em { margin-left: .4em; padding: .1em .5em; font: 600 var(--size-label)/1.2 var(--plain); color: var(--red-10); background: var(--red-3); border: 1px solid var(--red-6); } #season .poses small em.rests { color: var(--steel-17); background: var(--steel-4); border-color: var(--steel-9); }
+  #season .poses .club { display: flex; align-items: center; gap: .22em; font: 400 var(--size-title)/1 var(--heavy); text-transform: uppercase; white-space: nowrap; color: #fff; } #season .poses .logo { flex: none; width: 1.05em; height: 1.05em; background: var(--logo) center / contain no-repeat; }
+  #season .poses .vs { position: absolute; left: 50%; top: 42%; translate: -50% -50%; margin: 0; padding: .18em .42em; font: 400 var(--size-title)/1 var(--heavy); color: var(--steel-19); background: var(--brushed), linear-gradient(var(--steel-7), var(--steel-4)); border: 0; border-radius: 0; box-shadow: none; clip-path: polygon(12% 0, 100% 0, 88% 100%, 0 100%); }
+  #season .poses strong { position: absolute; left: 50%; top: 0; translate: -50% 0; padding: .35em 1.6em; font: 400 var(--size-button)/1 var(--heavy); white-space: nowrap; color: var(--steel-2); background: var(--neon-amber); clip-path: polygon(0 0, 100% 0, 95% 100%, 5% 100%); }
+  #season .chem { flex: none; display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: calc(14 * var(--screen)); padding: calc(6 * var(--screen)) calc(20 * var(--screen)); background: var(--steel-1); } #season .chem div { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-width: 0; } #season .chem div:last-child { flex-direction: row-reverse; }
+  #season .chem span { font: 400 var(--size-button)/1.1 var(--heavy); text-transform: uppercase; white-space: nowrap; color: var(--club); } #season .chem b { font: 400 var(--size-number)/1 var(--heavy); color: #fff; } #season .chem small { font: 600 var(--size-label)/1.1 var(--plain); letter-spacing: .06em; color: var(--text-muted); }
+
+  #season[data-view="table"] .morning { grid-area: morning; display: flex; flex-direction: column; gap: calc(8 * var(--screen)); min-height: 0; padding-bottom: calc(10 * var(--screen)); }
+  #season-body .morning .notice { --c: var(--neon-amber); display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; margin: 0 calc(12 * var(--screen)); padding: calc(5 * var(--screen)) calc(12 * var(--screen)); text-align: left; text-transform: none; letter-spacing: 0; background: color-mix(in srgb, var(--c) 9%, var(--steel-2)); border: 1px solid color-mix(in srgb, var(--c) 42%, var(--steel-2)); border-left: 4px solid var(--c); border-radius: var(--radius-panel); }
+  #season-body .morning .ward { --c: var(--red-6); } #season-body .morning .calm { --c: var(--steel-9); } #season-body .morning .notice:is(.on, :hover, :focus-visible) { border-color: var(--neon-cyan); box-shadow: var(--glow-cyan); outline: 0; }
+  #season .notice span { display: grid; gap: 2px; min-width: 0; } #season .notice b { font: 400 var(--size-button)/1.05 var(--heavy); text-transform: uppercase; color: var(--c); } #season .notice.ward b { color: var(--red-8); } #season .notice.calm b { color: var(--text-main); } #season .notice small { font: 600 var(--size-text)/1.2 var(--plain); color: var(--text-main); } #season .notice i { flex: none; font: 600 var(--size-label)/1 var(--plain); letter-spacing: .04em; color: var(--text-soft); } #season .notice i::after { content: ' ›'; font-size: 1.3em; }
+
+  #season-body:has(> .morning) > .league :is(th, td).more { display: none; } #season[data-view="table"] #season-body:nth-child(n):has(> .morning) > .league table { flex: 1; min-height: 0; margin: 0; border-spacing: 0 calc(3 * var(--screen)); } #season[data-view="table"] #season-body:nth-child(n):has(> .morning) > .league td { padding-block: 0; font-size: var(--size-button); line-height: 1.1; } #season[data-view="table"] #season-body:nth-child(n):has(> .morning) > .league th { padding-block: 0; font-size: var(--size-label); }
+  #season-body:has(> .morning) > .match > .faces { flex: none; }
+}
+/* A low screen leaves the nine to LOCKER: the two men need the height. */
+@media --desk and (max-height: 660px), --tablet and (max-height: 1250px) { #season-body:has(> .morning) > .match > .faces { display: none; } }
+@media --desk and (max-width: 1100px) {
+  #season[data-view="table"] #season-body:nth-child(n):has(> .morning) { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 8px 12px; }
+}
+@media --desk and (max-height: 660px) {
+  #season[data-view="table"] .morning { gap: 5px; padding-bottom: 6px; } #season-body .morning .notice { min-height: 36px; padding: 2px 10px; } #season .notice b { font-size: var(--size-text); } #season .notice small { font-size: var(--size-label); }
+  #season[data-view="table"] #season-body:nth-child(n):has(> .morning) > .league td { font-size: var(--size-text); line-height: 1; } #season[data-view="table"] #season-body:nth-child(n):has(> .morning) > .league table { border-spacing: 0 1px; } #season-body:has(> .morning) > .league tr:has(th) { display: none; } #season-body:has(> .morning) > .league > .aim { margin: 0; padding: 3px 10px; } #season-body:has(> .morning) > .league > .aim * { font-size: var(--size-label); }
+}
+/* Four lines on a low screen: tighter, and the table keeps its foot. */
+@media --desk and (max-height: 780px) { #season[data-view="table"] .morning:has(.notice:nth-of-type(4)) { gap: 5px; } #season-body .morning:has(.notice:nth-of-type(4)) .notice { min-height: 36px; padding-block: 2px; } }
+@media --desk and (max-height: 580px) { #season[data-view="table"] .morning:has(.notice:nth-of-type(4)) { gap: 3px; padding-bottom: 4px; } #season-body .morning:has(.notice:nth-of-type(4)) .notice { min-height: 30px; padding-block: 0; } }
+/* The warning of a browser that keeps nothing takes a row: the lines and the table give it. */
+@media --desk and (max-height: 780px) { #season[data-view="table"] #season-body:nth-child(n):has(> .unkept):has(> .morning) .morning { gap: 3px; padding-bottom: 4px; } #season[data-view="table"] #season-body:nth-child(n):has(> .unkept):has(> .morning) .notice { min-height: 32px; padding-block: 0; } #season[data-view="table"] #season-body:nth-child(n):has(> .unkept):has(> .morning) > .league table { border-spacing: 0 1px; } #season[data-view="table"] #season-body:nth-child(n):has(> .unkept):has(> .morning) > .league td { line-height: 1; } #season[data-view="table"] #season-body:nth-child(n):has(> .unkept):has(> .morning) > .league tr:has(th) { display: none; } #season[data-view="table"] #season-body:nth-child(n):has(> .unkept):has(> .morning) > .league > .aim { margin: 0; padding: 3px 14px; } }
+/* Upright: the match over the whole width, the two others side by side under it. */
+@media --tablet {
+  #season[data-view="table"] #season-body:nth-child(n):has(> .morning):not(:has(> .unkept)) { grid-template: "match match" minmax(0, 1fr) "morning league" auto / minmax(0, 1fr) minmax(0, 1fr); gap: 14px; } #season[data-view="table"] #season-body:nth-child(n):has(> .morning) { grid-template: "note note" auto "match match" minmax(0, 1fr) "morning league" auto / minmax(0, 1fr) minmax(0, 1fr); gap: 14px; }
+  #season-body:has(> .morning) > .league > .aim { order: 2; margin: 0; padding: 6px 14px; border: 0; }
+  #season[data-view="table"]:has(.morning) #season-line { position: relative; } #season[data-view="table"]:has(.morning) #season-line .end { position: absolute; right: 30px; bottom: 0; margin: 0; }
+}
+/* The smaller tablets: the men take what the words under the gauges leave. */
+@media --tablet and (max-height: 1100px) {
+  #season-body:has(> .morning) > .match .air :is(small, u) { display: none; } #season .poses p { padding-top: 24px; } #season .poses .face { background-position: 50% 4%; } #season[data-view="table"] .morning { gap: 6px; }
+}

@@ -64,6 +64,8 @@ export const face = (name: string, club: number, s: Season | undefined): string 
 };
 /** Whether there is one: every man who can ever wear them has his. */
 export const pictured = (p: Member, club: number): boolean => /* Of the Maniacs, only the star has been painted. */ (PLAYABLE[club] !== MANIACS || p.name! in LINES) && known(club as Index).some((q) => q.name === p.name);
+/** Whether his portrait is a painting, and not a picture of his figure in the arena: the stars, the first twelve Boilermen and the recruits, but for the very first boys of each club. */
+export const byHand = (name: string, club: number, s: Season | undefined): boolean => !!(s && lookOf(s, name)) || name in LINES || (!club && [...PLAYABLE[0].members, ...PLAYABLE[0].bench!].some((p) => p.name === name));
 export const starOf = (club: number) => PLAYABLE[club].members.find((p) => p.star)!;
 
 const $ = (id: string) => document.getElementById(id)!;
