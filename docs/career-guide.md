@@ -267,6 +267,10 @@ A match without a deal, and without an overclocked man on the floor, takes 5 off
 | 85 | **The Raid**: 4 points off the table, a man suspended for 2 matches, his overclocked implant gone |
 | 95 | **The Scandal**: every club is after you until the winter, Team Chemistry −25, and your best man wants to leave |
 
+![The Raid: Garrick suspended for two matches, his Titanium Core in a sealed bag, and the four points off the table](career/raid.jpg)
+
+The page of The Subpoena shows your credits after paying, and the chances of being believed. The page of The Scandal shows Team Chemistry if you hold the man, and your credits if you let him go.
+
 Stay under 40 and nobody asks anything.
 
 ## 12. The end of a season

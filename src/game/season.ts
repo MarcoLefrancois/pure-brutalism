@@ -9,18 +9,19 @@ import { answer, asking, lived, type Tale } from '../core/tales';
 import { TROPHIES, crowned, medalsOf, runners } from '../core/awards';
 import { ageOf, deeds } from '../core/years';
 import { drill, full, harvest, nightOf, place, ready, standing, stop } from '../core/growth';
-import { sold, banned, called, docked, fine, reply, type Case, PRINTED, hunter, hush, numb, silences, stage } from '../core/underworld';
+import { sold, banned, called, docked, reply, type Case, PRINTED, hunter, hush, numb, silences, stage } from '../core/underworld';
 import { LINE, TONES } from '../core/story';
-import { shirtOf, STRONG, fitted, type Member } from '../core/squads';
+import { STRONG, fitted, type Member } from '../core/squads';
 import { PLAYABLE } from '../core/invited';
 import { defaultTactics } from '../core/tactics';
 import type { Shown } from './card';
 import { asked, begin, goalOf, take, type Risk } from '../core/goals';
-import { prizeOf, sofar, wish, standIn, portrait, type SmallBadge, later, type Later } from './roster';
+import { prizeOf, sofar, wish, standIn, type SmallBadge, later, type Later } from './roster';
 import { painting, poster } from './poster';
 import { face, pictured } from './versus';
-import { charge, memory } from './stories';
+import { memory } from './stories';
 import { wordPage, type Word } from './word';
+import { summonsPage } from './summons';
 import { asking as aiming, evening as closing, marksOf, questPage, replaced, rivals, staysPage, succeedPage } from './offseason';
 import { news, signingPage } from './signing';
 import { passingPage, pieceOf, veteranOf } from './ceremony';
@@ -125,7 +126,7 @@ export class Table {
     // A question about one of my men comes before the table, and before the trophies: he may not be leaving after all.
     if ((this.view === 'table' || this.view === 'gala') && asking(this.s)) { this.then = this.view; this.view = 'story'; this.word = undefined; }
     if (this.view !== 'table') this.told = '';
-    const box = $('season'); box.dataset.page = this.view === 'terminal' ? 'terminal' : this.rooming && this.stall ? 'market' : ''; const slid = document.querySelector('#season .strip .row')?.scrollLeft ?? 0; box.dataset.view = this.rooming ? 'room' : this.view === 'case' ? 'story' : this.view === 'story' ? 'word' : this.view === 'goal' ? 'quest' : this.view === 'relief' ? 'succeed' : this.view === 'after' ? 'stays' : this.view === 'table' ? (over(this.s) ? 'ending' : 'clash') : this.view; box.dataset.dark = String(this.view === 'terminal' || this.view === 'case'); box.dataset.busy = 'false'; $('season-body').replaceChildren(); $('season-acts').replaceChildren();
+    const box = $('season'); box.dataset.page = this.view === 'terminal' ? 'terminal' : this.rooming && this.stall ? 'market' : ''; const slid = document.querySelector('#season .strip .row')?.scrollLeft ?? 0; box.dataset.view = this.rooming ? 'room' : this.view === 'case' ? 'summons' : this.view === 'story' ? 'word' : this.view === 'goal' ? 'quest' : this.view === 'relief' ? 'succeed' : this.view === 'after' ? 'stays' : this.view === 'table' ? (over(this.s) ? 'ending' : 'clash') : this.view; box.dataset.dark = String(this.view === 'terminal'); box.dataset.busy = 'false'; $('season-body').replaceChildren(); $('season-acts').replaceChildren();
     if (this.view === 'lost') this.gone(); else if (this.view === 'choose') this.clubs(); else if (this.view === 'file') this.file(); else if (this.view === 'table') this.table(); else if (this.view === 'calendar') this.calendar(); else if (this.view === 'honours') this.honours(); else if (this.view === 'scout') this.scouting(); else if (this.view === 'messages') this.mail(); else if (this.view === 'winter') this.winters(); else if (this.view === 'gala') this.gala(); else if (this.view === 'relief') this.relief(waiting(this.s)!); else if (this.view === 'steel') this.steel(unclaimed(this.s)!); else if (this.view === 'story') this.story(asking(this.s)!); else if (this.view === 'case') this.league(called(this.s)!); else if (this.view === 'goal') this.goals(); else if (this.view === 'locker' && this.stall) this.market(); else if (this.view === 'locker') this.room(); else if (this.view === 'tactics') this.tacticsView(); else if (this.view === 'terminal') this.terminal(); else if (this.view === 'signed') this.signed(); else if (this.view === 'bill') this.paid(); else if (this.view === 'after') this.aftermath(); else this.day();
     if ((this.view === 'table' || this.view === 'calendar' || this.view === 'day') && this.on.unkept()) { const p = el('p', 'Your browser is not keeping this career. Close the page and it is gone. ', 'unkept'); p.append(this.filed('SAVE IT TO A FILE')); $('season-body').prepend(p); }
     const l = this.items; l.forEach((b) => this.wire(b)); const row = document.querySelector('#season .strip .row'); if (row) row.scrollLeft = slid;
@@ -266,23 +267,9 @@ export class Table {
   private aim(tag: string): HTMLElement[] { const g = goalOf(this.s, this.me); if (!g) return []; const p = el(tag, '', 'aim'), how = sofar(this.s, this.me, g); p.dataset.is = how.toLowerCase(); p.append(el('em', 'GOAL'), ' ', el('b', wish(g)), ' ', el('span', how), ' ', el('small', prizeOf(g))); return [p]; }
   /** The league at my door: two answers, or none at all. */
   private league(c: Case): void {
-    const s = this.s, cost = fine(s), have = s.purse[this.me], says = charge(c, { cost, have, points: table(s).find((r) => r.club === this.me)!.points }), p = crew(s, this.me).find((q) => q.name === c.name), body = $('season-body'), who = this.plate(says.head, `farewell teller${p ? '' : ' faceless'}${says.yes ? '' : ' alone'}`), broke = c.kind === 'subpoena' && have < cost;
-    this.title(says.title, says.line);
-    this.end(el('span', 'LEAGUE INQUIRY', 'pill alarm'));
-    if (p) {
-      const id = el('div', '', 'teller-id'); id.append(el('b', p.name!.toUpperCase()), el('span', `#${shirtOf(p)} · ${p.role.toUpperCase()}`));
-      who.append(portrait(p, this.me, this.s), id);
-    }
-    who.append(el('p', says.text, 'news')); body.append(who); this.word ??= broke ? 'no' : 'yes';
-    const go = this.button('GO ON', () => { reply(s, this.word!); this.word = undefined; this.did = undefined; this.on.changed(); this.view = 'table'; this.draw(); }, 'btn-primary'); $('season-acts').append(go); if (!says.yes || !says.no) return;
-    const l = (['yes', 'no'] as const).map((k) => {
-      const w = says[k]!, b = this.button('', () => { this.word = k; look(); this.mark(go); }, `boy choice panel-steel opt-${k}`), head = el('div', '', 'choice-head'), text = el('span', '', 'says');
-      head.append(el('b', w.head), el('i', 'SELECTED', 'picked-tag'));
-      text.append(head, el('span', w.text, 'effect'), el('em', w.cost, 'cost'));
-      b.append(text); b.dataset.key = `w${k}`; (b as HTMLButtonElement).disabled = k === 'yes' && broke; return b;
-    });
-    const look = () => { l.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.key === `w${this.word}`))); go.textContent = says[this.word!]!.head; };
-    const pair = el('section', '', 'pair'); pair.append(...l, el('p', 'Your word is final.', 'small')); body.append(pair); look();
+    const go = this.button('GO ON', () => { reply(this.s, this.word ?? 'yes'); this.word = undefined; this.did = undefined; this.on.changed(); this.view = 'table'; this.draw(); }, 'btn-primary go'), show = (k: Word) => { this.word = k; light(k); go.textContent = says[k]!.head; };
+    const { root, says, broke, light } = summonsPage(this.s, c, (k) => keyed(this.button('', () => { show(k); this.mark(go); }, 'lw-way') as HTMLButtonElement, `w${k}`));
+    this.title(says.title, says.line); this.end(el('span', 'LEAGUE INQUIRY', 'pill alarm')); $('season-body').append(root); if (says.yes) { show(this.word ?? (broke ? 'no' : 'yes')); $('season-acts').append(el('p', 'Your word is final.', 'lw-final')); } $('season-acts').append(go);
   }
   /** My twelve, a year older: who has learned, who has lost his legs. */
   private winters(): void {
@@ -490,7 +477,7 @@ export class Table {
   act(a: Action): void {
     if (this.busy) return; const l = this.items.filter((b) => b.getClientRects().length > 0), c = l.find((b) => b.classList.contains('on')); if (!l.length) return;
     if (a === 'ok' && c) { c.click(); return; }
-    if (a === 'back') { if (this.told) { this.on.press(); if (this.unsent('table')) return; const k = this.told; this.told = ''; this.draw(k); } else if (this.view === 'case' && !$('season-body').querySelector('.choice')) /* The league has done it already: nothing to choose, so on. */ $('season-acts').querySelector<HTMLElement>('.btn-primary')?.click(); else if (this.view === 'table' || this.view === 'lost' || this.view === 'relief' || this.view === 'steel' || this.view === 'story' || this.view === 'case' || this.view === 'goal') this.on.leave(); else if (this.view === 'gala') { this.on.press(); this.view = 'table'; this.draw(this.door('gala')); } else if (this.view === 'winter') { this.on.press(); this.past = undefined; this.view = 'table'; this.draw(); } else if (this.view === 'choose') { this.on.press(); this.undo(); } else if (this.view === 'file') { this.on.press(); this.unfile(); } else if (this.view === 'marks') { this.on.press(); this.view = 'day'; this.draw('marks'); } else if (this.view === 'day' || this.view === 'after') /* What happened is not skipped: the receipts come next, by whatever button. */ $('season-acts').querySelector<HTMLElement>('.go')?.click(); else if (this.view === 'honours') { this.on.press(); this.view = this.came; this.came = 'table'; this.draw(this.door('honours')); } else { this.on.press(); /* From the market, game plan or the terminal, to the locker room. There, whoever is chosen is let go first. */ if (this.view === 'terminal' && this.unsent('terminal')) return; if (this.view === 'tactics' && !this.doors.tactics && this.unsent('tactics')) return; if (this.view === 'scout' && this.unsent('scout')) return; if (this.view === 'terminal') { this.view = 'locker'; this.draw('terminal'); return; } if (this.view === 'tactics') { this.view = this.door('tactics') ? 'scout' : 'locker'; this.draw('tactics'); return; } if (this.view === 'locker' && this.stall) { if (this.direct) this.out(); else this.turn(false); return; } if (this.view === 'locker' && this.swapping) { this.swapping = false; this.draw(String(this.picked)); return; } if (this.view === 'locker' && this.picked >= 0) { const k = String(this.picked); this.leave(); this.draw(k); return; } if (this.view === 'locker') { this.out(); return; } const from = this.view; this.leave(); this.home(from); } return; }
+    if (a === 'back') { if (this.told) { this.on.press(); if (this.unsent('table')) return; const k = this.told; this.told = ''; this.draw(k); } else if (this.view === 'case' && !$('season-body').querySelector('.lw-way')) /* The league has done it already: nothing to choose, so on. */ $('season-acts').querySelector<HTMLElement>('.btn-primary')?.click(); else if (this.view === 'table' || this.view === 'lost' || this.view === 'relief' || this.view === 'steel' || this.view === 'story' || this.view === 'case' || this.view === 'goal') this.on.leave(); else if (this.view === 'gala') { this.on.press(); this.view = 'table'; this.draw(this.door('gala')); } else if (this.view === 'winter') { this.on.press(); this.past = undefined; this.view = 'table'; this.draw(); } else if (this.view === 'choose') { this.on.press(); this.undo(); } else if (this.view === 'file') { this.on.press(); this.unfile(); } else if (this.view === 'marks') { this.on.press(); this.view = 'day'; this.draw('marks'); } else if (this.view === 'day' || this.view === 'after') /* What happened is not skipped: the receipts come next, by whatever button. */ $('season-acts').querySelector<HTMLElement>('.go')?.click(); else if (this.view === 'honours') { this.on.press(); this.view = this.came; this.came = 'table'; this.draw(this.door('honours')); } else { this.on.press(); /* From the market, game plan or the terminal, to the locker room. There, whoever is chosen is let go first. */ if (this.view === 'terminal' && this.unsent('terminal')) return; if (this.view === 'tactics' && !this.doors.tactics && this.unsent('tactics')) return; if (this.view === 'scout' && this.unsent('scout')) return; if (this.view === 'terminal') { this.view = 'locker'; this.draw('terminal'); return; } if (this.view === 'tactics') { this.view = this.door('tactics') ? 'scout' : 'locker'; this.draw('tactics'); return; } if (this.view === 'locker' && this.stall) { if (this.direct) this.out(); else this.turn(false); return; } if (this.view === 'locker' && this.swapping) { this.swapping = false; this.draw(String(this.picked)); return; } if (this.view === 'locker' && this.picked >= 0) { const k = String(this.picked); this.leave(); this.draw(k); return; } if (this.view === 'locker') { this.out(); return; } const from = this.view; this.leave(); this.home(from); } return; }
     // A phone that was turned may have left out the button chosen: the first press only lights one that can be seen.
     if (!c) { this.mark(l.find((b) => b.matches('#season-acts .btn-primary')) ?? l[0]); return; } if (a === 'ok') return;
     if (this.view === 'honours' && slide($('season-body'), a)) return;

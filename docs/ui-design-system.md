@@ -93,6 +93,13 @@ The files are named in `src/game/lettering.css`. In the locker room, words stop 
 - **Four windows**, in `src/game/formats.ts`: `@media --desk`, `--tablet`, `--phone`, `--flat` (a phone lying down). `vite.config.ts` puts the real conditions in their place. A screen too full on a small television adds one limit: `@media --desk and (max-width: 1100px)`.
 - The test refuses a size or a condition written by hand.
 
+## The league at my door
+
+`summonsPage()` in `src/game/summons.ts`, `summons.css`. One object for each: The Subpoena is a paper file with photographs, The Raid is the man in large with his implant in a sealed bag, The Scandal is a front page. They look like the other decisions of a career: the red terminal is for the black market alone. Rules under `.law` or `lw-`.
+
+- `raided()` and `fallout()` count the same morning with and without the case, by the rules of the season: no figure is worked out by the screen.
+- The words are in `charge()`, in `stories.ts`. An answer I cannot afford stays on the page, dark, and says what I have.
+
 ## Passing of the Steel
 
 `passingPage()` in `src/game/ceremony.ts`, `ceremony.css`. After Marco's drawing: the man who leaves on the left, in grey; the piece on its pedestal under two lamps; the man who gets it on the right, in his colours. Rules under `.passing` or `ps-`.

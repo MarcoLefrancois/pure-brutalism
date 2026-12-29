@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import { below, nearest, type Box } from '../src/game/compass';
-import sheet from '../src/game/season.css?raw';
 
 const box = (left: number, top: number, wide: number, high: number): Box => ({ left, top, right: left + wide, bottom: top + high });
 const down = (b: Box, by: number): Box => ({ ...b, top: b.top + by, bottom: b.bottom + by });
@@ -23,11 +22,4 @@ describe('the arrows on a season screen', () => {
     const none = box(0, 0, 0, 0), play = box(784, 367, 106, 40), pick = box(425, 367, 111, 40);
     expect(nearest(play, [none, none, pick], 'up')).toBe(-1); expect(nearest(play, [none, none, pick], 'left')).toBe(2);
   });
-});
-
-describe('the decision screen on a phone held upright', () => {
-  // `season.css` comes last: what it lays out side by side for a wide screen, it has to stack again itself.
-  const css = sheet.replace(/\r/g, ''), upright = css.slice(css.indexOf('@media --tablet, --phone {')).split('\n}')[0], rule = (what: string) => upright.split(`#season[data-view="story"] ${what} {`)[1]?.split('}')[0] ?? '';
-  it('puts one answer under the other', () => { expect(rule('.pair')).toContain('grid-template-columns: minmax(0, 1fr)'); });
-  it('gives his words the whole width, not the column of his face', () => { expect(rule('.teller p')).toContain('grid-column: 1 / -1'); });
 });

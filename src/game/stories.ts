@@ -21,16 +21,16 @@ export function page(t: Tale, q: { role: string; age: number; old: boolean; stee
   return { title: `THEY BOO ${up(n)}`, line: `${q.role}, ${q.age}, in the steel of a man they loved.`, text: `Not one goal, not one man on the crane. The crowd says the implant is too big for ${n}.`,
     yes: { head: of('STAND BY HIM'), text: `${of('He')} has ${CROWN.tries} matches to score, or send a man to the crane. If ${of('he')} does: Crowd Hype ${sign(CROWN.won)}, and ${sign(CROWN.gain)} for good in both numbers of ${his} trade.`, big: String(CROWN.tries), cost: `Crowd Hype ${sign(CROWN.boo)} now, and ${sign(CROWN.lost)} more if ${of('he')} fails.` }, no: { head: `GIVE IT TO ${up(o)}`, text: `${o} wears the implant from now on. Nobody boos.`, cost: `${n} loses it for good.` } };
 }
-/** What the league has to say, on the morning it comes. `cost`: what The Subpoena asks for. `have`: my credits. */
-export function charge(c: Case, q: { cost: number; have: number; points: number }): { title: string; head: string; line: string; text: string; yes?: Way; no?: Way } {
-  const n = c.name ?? '', num = (v: number) => v.toLocaleString('en-US');
-  if (c.kind === 'subpoena') return { title: 'THE SUBPOENA', head: 'THE LEAGUE OFFICE', line: `They have a file on you. Scrutiny ${c.odds}.`, text: '“You, a chair, and your books open on the table. Or you settle this now, and nobody has to read anything.”',
-    yes: { head: `PAY ${num(q.cost)}`, text: `The file goes back in the drawer. Scrutiny falls to ${LAW.calm}.`, cost: q.have < q.cost ? `You have ${num(q.have)}. They do not take less.` : `It leaves you ${num(q.have - q.cost)}.` },
-    no: { head: 'DENY EVERYTHING', text: `If they believe you, it costs nothing and Scrutiny falls to ${LAW.calm}.`, cost: `${c.odds} times in 100 they do not, and The Raid comes this morning.` } };
-  if (c.kind === 'raid') return { title: 'THE RAID', head: 'BEFORE BREAKFAST', line: `Scrutiny ${c.odds}. They did not knock.`, text: `${c.took ? `They left with ${n}’s ${c.took} in a sealed bag, and no clinic will ever fit ${about(n, 'him')} again.` : `They found nothing to put in a bag, so ${n} answers for it.`} ${about(n, 'He')} is suspended for ${LAW.out} matches. The league takes ${LAW.points} points: you have ${q.points < 0 ? `−${-q.points}` : q.points}. Scrutiny is down to ${LAW.after}.` };
-  return { title: 'THE SCANDAL', head: 'ON EVERY FRONT PAGE', line: `Scrutiny ${c.odds}. Everybody knows, in six cities.`, text: `Until the winter you are everybody’s enemy: Heat starts at ${LAW.heat} against every club, and a Rivalry Night brings you ${num(LAW.night)} more. Team Chemistry −${LAW.bond}. And ${n} is at your door: “I never signed for this. Let me go.”`,
-    yes: { head: `HOLD ${n.toUpperCase()}`, text: about(n, 'He stays, for this season and the next ones.'), cost: `The others hear ${about(n, 'him')} every day: Team Chemistry −${LAW.hold} more until the winter.` },
-    no: { head: 'LET THEM BUY', text: `${num(LAW.fee)} credits now. ${about(n, 'He')} plays for you until the winter.`, cost: about(n, 'Then he is gone, and a recruit takes his place.') } };
+/** What the league has to say, on the morning it comes. `cost`: what The Subpoena asks for. `have`: my credits. `over` and `big`: who speaks, and the words in large. */
+export function charge(c: Case, q: { cost: number; have: number }): { title: string; line: string; over: string; big: string; more?: string; yes?: Way; no?: Way } {
+  const n = c.name ?? '', num = (v: number) => v.toLocaleString('en-US'), poor = q.have < q.cost;
+  if (c.kind === 'subpoena') return { title: 'THE SUBPOENA', line: `They have a file on you. Scrutiny ${c.odds}.`, over: 'The league office', big: '“Open your books. Or settle this now.”',
+    yes: { head: `PAY ${num(q.cost)}`, text: poor ? `You have ${num(q.have)}.` : `Scrutiny falls to ${LAW.calm}.`, cost: poor ? 'They do not take less.' : 'The file goes back in the drawer.' },
+    no: { head: 'DENY EVERYTHING', text: `They believe you. Scrutiny ${LAW.calm}, and it costs nothing.`, cost: 'You only know once you have said it.' } };
+  if (c.kind === 'raid') return { title: 'THE RAID', line: `Scrutiny ${c.odds}. They did not knock.`, over: 'Before breakfast', big: c.took ? `They took ${n}’s ${c.took}` : `${n} answers for it`, more: about(n, c.took ? 'No clinic will ever fit him again.' : 'They found nothing in him to put in a bag.') };
+  return { title: 'THE SCANDAL', line: `Scrutiny ${c.odds}. Everybody knows, in six cities.`, over: `${n} is at your door`, big: '“I never signed for this. Let me go.”',
+    yes: { head: `HOLD ${n.toUpperCase()}`, text: about(n, 'He stays, for this season and the next ones.'), cost: about(n, 'The others hear him every day.') },
+    no: { head: 'LET THEM BUY', text: about(n, 'He plays for you until the winter.'), cost: about(n, 'Then he is gone, and a recruit takes his place.') } };
 }
 /** How a story ended, on the evening it did. */
 export function ending(t: Tale): { title: string; text: string } {

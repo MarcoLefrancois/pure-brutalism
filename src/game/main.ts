@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import './style.css';
 import './rules.css';
 import './steel.css';
-import './clubs.css'; import './ceremony.css';
+import './clubs.css'; import './ceremony.css'; import './summons.css';
 import './versus.css';
 import './locker.css'; import './season.css'; import './clash.css'; import './result.css'; import './carried.css'; import './calendar.css'; import './records.css'; import './scout.css'; import './planning.css'; import './messages.css'; import './ending.css'; import './gala.css'; import './winter.css'; import './receipts.css'; import './word.css'; import './offseason.css'; import './signing.css'; import './evening.css'; import './rooms.css';
 import './inspection.css';
