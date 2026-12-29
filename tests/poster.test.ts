@@ -64,7 +64,7 @@ describe('always a painting, never a picture of the figure in the arena', () => 
     expect(boy.name).not.toBe('Lindqvist'); expect(byHand(poster(s, 4, crew(s, 4).map((p) => p.number))!.name!, 4, s)).toBe(true); expect(poster(s, 4, [number])?.name).toBe(boy.name); expect(there(face(boy.name!, 4, s))).toBe(true);
     expect(poster(s, 4, [])).toBeUndefined();
   });
-  it('is there for everybody in the six clubs, and not yet for the guests', () => {
-    for (const s of all) for (const c of CLUBS) for (const p of crew(s, c)) { expect(byHand(p.name!, c, s), p.name).toBe(true); expect(there(face(p.name!, c, s)), p.name).toBe(true); } expect(byHand('Ishida', 6, undefined)).toBe(false);
+  it('is there for everybody in the six clubs, and for the guests', () => {
+    for (const s of all) for (const c of CLUBS) for (const p of crew(s, c)) { expect(byHand(p.name!, c, s), p.name).toBe(true); expect(there(face(p.name!, c, s)), p.name).toBe(true); } for (let c = CLUBS.length; c < PLAYABLE.length; c++) for (const p of [...PLAYABLE[c].members, ...PLAYABLE[c].bench!]) { expect(byHand(p.name!, c, undefined), p.name).toBe(true); expect(there(face(p.name!, c, undefined)), p.name).toBe(true); }
   });
 });

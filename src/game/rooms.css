@@ -259,10 +259,10 @@ body[data-screen="season"] #season[data-view="room"] { grid-template: auto minma
   #season[data-view="room"] #season-body .lineup .in { z-index: 1; align-self: end; gap: 5px; padding: 18px 7px 7px; background: linear-gradient(transparent, rgb(12 14 17 / .9) 42%); } #season[data-view="room"] #season-body .lineup .in > b { font-size: var(--size-button); overflow: clip visible; text-overflow: ellipsis; } #season[data-view="room"] #season-body .lineup .out .in > b { color: var(--text-soft); }
   #season[data-view="room"] #season-body .lineup .mate .mini-tag { position: absolute; inset: -1px -1px auto auto; } #season[data-view="room"] .lineup .dot { z-index: 2; inset: 7px 7px auto auto; } #season[data-view="room"] .lineup .mate:has(.mini-tag) .dot { top: 28px; }
 }
-/* A tile wider than it is high: the recruits are painted closer than the first twelve, and the name would cover their mouth. Their picture is measured by the height, and its sides fade into the tile. */
+/* A tile wider than it is high: the name would cover his mouth. The picture is measured by the height, and its sides fade into the tile. */
 @media --tablet, --phone {
   #season[data-view="room"] .lineup .photo { container: man / size; background: var(--cyan-1); }
-  @container man (min-aspect-ratio: 1/1) { #season[data-view="room"] .lineup .face[style*="/bank/"] { inset: 0 auto 0 50%; width: calc(93 * 1cqh); translate: -50%; background-size: 100% auto; background-position: 50% 0; mask-image: linear-gradient(90deg, transparent, #000 16% 84%, transparent); } }
+  @container man (min-aspect-ratio: 1/1) { #season[data-view="room"] .lineup .face { inset: 0 auto 0 50%; width: calc(93 * 1cqh); translate: -50%; background-size: 100% auto; background-position: 50% 0; mask-image: linear-gradient(90deg, transparent, #000 16% 84%, transparent); } }
 }
 @media --flat {
   #season[data-page="tactics"] .tactics-brief.sheeted, #season[data-page="tactics"] .tactics-brief.sheeted:has(.t-verdict) { grid-template-rows: auto auto minmax(0, 1fr); gap: 4px; } #season[data-page="tactics"] .sheeted .t-pitch svg { height: 23vh; } #season[data-page="tactics"] #season-body .r-sheet { gap: 2px; padding: 4px 7px; } #season[data-page="tactics"] #season-body .r-sheet p { line-height: 1.15; }
