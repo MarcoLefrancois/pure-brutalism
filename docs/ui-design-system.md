@@ -119,6 +119,17 @@ The files are named in `src/game/lettering.css`. In the locker room, words stop 
 - Half time adds the plan of the second half everywhere, and the numbers of the first on a wide screen only. The pale end of a bar is the rest.
 - A click or a key draws the page again; only the man who changed slides in. The twelve faces are fetched when the match begins, `meet()`.
 
+## CONTROLS
+
+`src/game/commands.ts` and `commands.css`, one page over the title screen and over the pause, which adds the score and the clock. Everything is under `.ct` or named `ct-`. What a press changes stays in `keys.ts`; the flat versions read the same things as a list, `rows()`.
+
+- What is in the hands is drawn: keyboard and mouse, one of two gamepads, or a phone. The five paintings are in `public/devices`. They carry no letter and no light: both are written over them, from the buttons really set.
+- Lit: it plays. Dark: it does nothing. Amber: it belongs to the chosen line. The cursor is the cyan frame.
+- The four ways share one line, and each has its button on the keyboard.
+- `fit()` keeps every letter of a drawing at 12 pixels or more. The names of the two small buttons of a gamepad go first: the lines have them.
+- The drawn keyboard is a QWERTY. Keys are kept by place, not by letter.
+- In a blind test the crests stay away until the clubs are named.
+
 ## The press room
 
 `src/game/press.css` and `src/game/tale.ts`. The one screen lit by its content: `data-tone` on `#tale` colours the wall, the glow round the speaker and the promise; `data-threat` reddens the television of the rival.

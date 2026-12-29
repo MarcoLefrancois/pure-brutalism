@@ -144,10 +144,6 @@ body:is(.goal, .arrival) :is(#hint, .stamina, #panel, #power, #feed) { visibilit
 .menu h2 { margin: 0 0 10px; font: 400 var(--size-number)/1 var(--heavy); color: var(--text-main); }
 .menu section button { border-radius: var(--radius-sharp); } .menu section button.on { color: #fff; background: linear-gradient(var(--cyan-2), var(--cyan-1)); box-shadow: inset 0 0 0 2px var(--neon-cyan), var(--glow-cyan); }
 .menu table { border-collapse: collapse; font-size: var(--size-text); width: 100%; } .menu th, .menu td { text-align: left; padding: .28em 1.1em .28em 0; font-weight: 600; } .menu td { color: #fff; } .menu thead th { color: var(--neon-amber); } .menu tbody th { color: var(--text-soft); }
-#controls-list { width: 100%; display: grid; max-height: 53vh; overflow: auto; scrollbar-width: none; } #controls-list b { font-weight: 400; } #controls-list span { color: var(--neon-cyan); text-align: right; }
-.menu #controls-list button { display: flex; justify-content: space-between; gap: 1em; width: 100%; min-height: 0; padding-block: .1em; font-size: var(--size-button); line-height: 1.16; text-align: left; } .touch #controls-list { display: none; }
-.menu #controls-list ~ .desk { margin-top: 6px; font-size: var(--size-label); } .menu #controls-list ~ .desk :is(th, td) { padding-block: .12em; }
-@media --flat { .menu #controls-list ~ .desk { display: none; } #controls-list { max-height: 60vh; } }
 #settings-list { width: 100%; display: grid; } #settings-list button { display: flex; justify-content: space-between; gap: 1em; font-size: var(--size-number); } #settings-list b { font-weight: 400; }
 
 /* Upright phone / narrow tablet: hero stage above, 4 clean modes + steel utility bar below. */
@@ -229,7 +225,7 @@ body:not([data-screen="match"]) #rival, body:has(#change:not([hidden])) #rival {
 :root { --deck: 0px; --safe: env(safe-area-inset-bottom, 0px); }
 html, body { overscroll-behavior: none; -webkit-text-size-adjust: 100%; } button { touch-action: manipulation; }
 canvas { height: calc(100% - var(--deck)); touch-action: none; }
-#touch, .menu .thumbs, .touch .menu .desk { display: none; } .touch .menu .thumbs { display: table; }
+#touch { display: none; }
 .touch[data-screen="match"] #touch { display: block; } .touch #hint, .touch.demo :is(#deck, #thumb-left, #thumb-right, #stick), .touch.demo:not(.led) #t-bench { display: none; }
 /* Watched from the bench: the key that calls it says when somebody is spent. */
 body.led[data-call="true"] .bench-key { color: var(--neon-amber); }
@@ -310,7 +306,7 @@ body:not([data-screen="match"]) #halt { display: none; } body:has(#halt:not([hid
 #halt-list .state { font-size: .8em; text-align: right; color: var(--steel-16); } #halt-list .state.done { color: var(--neon-amber); }
 @media --tablet, --phone { #halt-list button:has(small) { flex-direction: column; align-items: flex-start; justify-content: center; gap: 0; } #halt-list small { flex: none; text-align: left; } #halt-list button:has(.figure) { position: relative; padding-right: 108px; } #halt-list .figure { position: absolute; right: 18px; top: 50%; translate: 0 -50%; } }
 @media --flat { #halt-list .figure { width: 54px; } }
-#halt-list b { font-weight: 400; } body:not(.touch) #halt[data-page="controls"] #halt-list { gap: 3px; } body:not(.touch) #halt[data-page="controls"] #halt-list button { min-height: 0; padding-block: .12em; font-size: var(--size-button); }
+#halt-list b { font-weight: 400; }
 #halt-body { min-height: 0; overflow: auto; scrollbar-width: none; } #halt .rows { padding: clamp(6px, 1.6vh, 16px) 18px; display: grid; gap: clamp(3px, 1.1vh, 12px); }
 #halt .rows div { display: grid; grid-template-columns: 4.2em 1fr 4.2em; align-items: baseline; font-size: var(--size-text); text-align: center; color: var(--steel-16); } #halt .rows b { font: 400 var(--size-subtitle)/1.1 var(--heavy); color: var(--text-soft); text-align: left; } #halt .rows span + b { text-align: right; }
 #halt .rows i { grid-column: 1 / -1; height: clamp(3px, .8vh, 7px); margin-top: 2px; background: linear-gradient(to right, var(--side-a) calc(var(--a) * 100% - 2px), transparent 0 calc(var(--a) * 100% + 2px), var(--side-b) 0); }

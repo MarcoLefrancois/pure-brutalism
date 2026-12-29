@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import './style.css';
 import './rules.css';
 import './steel.css';
-import './clubs.css'; import './ceremony.css'; import './summons.css'; import './changes.css';
+import './clubs.css'; import './ceremony.css'; import './summons.css'; import './changes.css'; import './commands.css';
 import './versus.css';
 import './locker.css'; import './season.css'; import './clash.css'; import './result.css'; import './carried.css'; import './calendar.css'; import './records.css'; import './scout.css'; import './planning.css'; import './messages.css'; import './ending.css'; import './gala.css'; import './winter.css'; import './receipts.css'; import './word.css'; import './offseason.css'; import './signing.css'; import './evening.css'; import './rooms.css';
 import './inspection.css';
@@ -35,7 +35,7 @@ import { Sound } from './audio';
 import { Controls, type Setup } from './controls';
 import { defaults, honestBinds, honestPlay, backMark, namesOf, type Act } from './bindings';
 import { codeOf, orderOf, ORDER_ACTS, ORDER_NAMES } from './orders';
-import { Keys } from './keys';
+import { Commands, type Behind } from './commands'; import { Keys } from './keys';
 import { Lag } from './lag';
 import { HAND, TV, LIGHT } from './device';
 import { handScales, Pace, SCALES } from './pace';
@@ -794,9 +794,10 @@ const settings: Setting[] = [
 writeRules($('rules'));
 const news = new News($('news'), $('new'), $('older'), $('newer'), () => localStorage);
 /** CONTROLS, on the title screen and in the pause. */
-const keys = new Keys(setup, { pads, keep: () => keep(), paint: () => { menu.paint(); halt.paint(); }, press: () => sound.click(), tick: () => sound.move(), touch: () => touch.on });
-const lists = { controls: () => keys.rows(), keys: () => { document.querySelectorAll('[data-lag]').forEach((e) => { e.textContent = lag.text + (HAND && lag.told ? ` Picture ${quality === 'high' ? `at ${Math.round(pacer.scale * 100)}%` : 'on low'}.` : ''); }); const d = controls.device; keys.open(d === 'pad' ? 'pad' : 'keys'); } };
-const menu = new Menu(settings, { ...lists, start: () => choose(false), season: () => { const s = held ?? shelf.read(); if (s && s !== 'lost') resume(s); else { season = undefined; open('season'); } }, watch: () => choose(true), train: () => { fill(); const next = DRILLS.findIndex((_, i) => !(saved.drills >> i & 1)); open('match', false, next); }, news, tick: () => { sound.unlock(); sound.move(); }, press: () => { sound.unlock(); sound.click(); } });
+const keys = new Keys(setup, { pads, keep: () => keep(), paint: () => commands.paint(), press: () => sound.click(), tick: () => sound.move(), touch: () => touch.on });
+const commands = new Commands(keys, { tick: () => sound.move(), press: () => sound.click(), touch: () => touch.on, closed: () => { menu.hold(); halt.hold(); }, last: () => (lag.told ? lag.text + (HAND ? ` Picture ${quality === 'high' ? `at ${Math.round(pacer.scale * 100)}%` : 'on low'}.` : '') : '') });
+const controlsOver = (behind?: Behind): void => commands.open(controls.device === 'pad' ? 'pad' : 'keys', behind);
+const menu = new Menu(settings, { keys: () => controlsOver(), start: () => choose(false), season: () => { const s = held ?? shelf.read(); if (s && s !== 'lost') resume(s); else { season = undefined; open('season'); } }, watch: () => choose(true), train: () => { fill(); const next = DRILLS.findIndex((_, i) => !(saved.drills >> i & 1)); open('match', false, next); }, news, tick: () => { sound.unlock(); sound.move(); }, press: () => { sound.unlock(); sound.click(); } });
 // On the site only: whoever plays the app already has it. A browser that refuses the new tab (a gamepad press) opens it here.
 $('get').hidden = inApp(location); $('get').onclick = () => { sound.unlock(); sound.click(); const tab = window.open(APPS, '_blank'); if (tab) tab.opener = null; else location.assign(APPS); };
 // On a home screen the same button keeps the game for when there is no network. On an iPhone, where none of those apps opens, it says how to get there.
@@ -804,7 +805,7 @@ if (installed()) { const home = new Home($('get'), LIGHT); $('get').hidden = fal
 else if (apple()) { const b = $('get'); b.textContent = 'HOME SCREEN'; b.dataset.about = 'In Safari: Share, then Add to Home Screen. It opens full screen, and can play with no network.'; b.onclick = () => { sound.unlock(); sound.click(); $('about').textContent = b.dataset.about!; }; }
 /** The difficulty is set at the kick-off: it is not offered in the middle of a match. */
 const halt = new Halt(settings.filter((s) => s.name !== 'Difficulty'), {
-  ...lists, pauses: (code) => controls.is(code, 'pause'),
+  keys: (behind) => controlsOver(behind), pauses: (code) => controls.is(code, 'pause'),
   tick: () => sound.move(), press: () => sound.click(), resume: () => pause(false), bench: () => { pause(false); recall = true; changes.open(match, false, told); }, restart: () => { paused = false; again(); }, random: () => { paused = false; if (secret) secret = drawn(secret, Math.random, CLUBS.length); else pair = drawn(pair); again(); },
   scene: () => scene(), call: (said) => { const two = secret!.map((c, i): Call => [c, said[i]]) as [Call, Call]; saved.named = [...saved.named, ...two].slice(-KEPT); keep(); answer = verdict(two, saved.named); },
   leave: () => open(season ? 'season' : 'title'), onward: () => onward(), title: () => open('title'), update: () => { news.reload(); }, drill: (i) => { paused = false; drill = i; again(); },
@@ -816,9 +817,9 @@ const desk = new Table({ ask: (q) => ask.open(q), cards: (l, at, against) => car
   open: (no) => pick((text) => { if (screens.now !== 'season' || !desk.filing) return; const s = shelf.take(text, season); if (typeof s === 'string') no(s); else resume(s); }), anew, dressed: () => open('lineup'), leave: () => open('title') });
 $('foe').parentElement!.addEventListener('pointerdown', stare);
 /** What is in front, to be read: nothing while a match is played. */
-const page = (): HTMLElement | undefined => (ask.on ? $('ask') : card.on ? $('card') : halt.on ? $('halt') : changes.on ? $('change') : screens.staged && screens.now !== 'rival' ? $(screens.now) : undefined);
+const page = (): HTMLElement | undefined => (ask.on ? $('ask') : commands.on ? $('controls') : card.on ? $('card') : halt.on ? $('halt') : changes.on ? $('change') : screens.staged && screens.now !== 'rival' ? $(screens.now) : undefined);
 /** Back in the browser is Escape in the game, so that the two can never part ways. */
-const way = new WayBack(history, () => screens.now === 'title' && menu.home && !card.on, () => { for (const type of ['keydown', 'keyup']) document.body.dispatchEvent(new KeyboardEvent(type, { code: 'Escape', key: 'Escape', bubbles: true, cancelable: true })); });
+const way = new WayBack(history, () => screens.now === 'title' && menu.home && !card.on && !commands.on, () => { for (const type of ['keydown', 'keyup']) document.body.dispatchEvent(new KeyboardEvent(type, { code: 'Escape', key: 'Escape', bubbles: true, cancelable: true })); });
 addEventListener('popstate', (e) => way.moved(e.state));
 let readAt = 0;
 let padS = true, padA = true, padB = true, padV = true, padC = true, padO = true;
@@ -829,7 +830,7 @@ function menuPad(t: number): void {
   way.look(); const since = t - readAt, y = pushed(controls.pad()?.axes[3]); readAt = t; if (y) { const p = page(); if (p) glide(p, y, since); }
   if (keys.busy(t)) { padS = padA = padB = padV = padC = padO = true; return; }
   const g = controls.pad(), a = !!g?.buttons[0]?.pressed, b = !!g?.buttons[1]?.pressed, v = controls.holds('bench'), s = controls.holds('pause'), c = controls.holds('camera'), o = orderOf((act) => controls.holds(act));
-  if (ask.pad(g, t)) { /* The question first. */ } else if (card.pad(g, t)) { /* The card has it. */ } else if (screens.now === 'title') menu.pad(g, t); else if (screens.now === 'lineup') versus.pad(g, t); else if (screens.now === 'log') book.pad(g, t);
+  if (ask.pad(g, t)) { /* The question first. */ } else if (commands.on) commands.pad(g, t); else if (card.pad(g, t)) { /* The card has it. */ } else if (screens.now === 'title') menu.pad(g, t); else if (screens.now === 'lineup') versus.pad(g, t); else if (screens.now === 'log') book.pad(g, t);
   else if (screens.now === 'tale') tale.pad(g, t); else if (screens.now === 'season') desk.pad(g, t); else if (screens.now === 'rival') { if (b && !padB) flinch(); else if (a && !padA) stare(); } else if (halt.on) halt.pad(g, t); else if (match.phase === 'over') { if ((a && !padA) || (b && !padB)) skip(); }
   else if (changes.on) changes.pad(g, t); else if (v && !padV && (!demo || led()) && !school && !paused) changes.open(match, false, told);
   else if (s && !padS) pause(true); else if (c && !padC) swing(); else if (!padO) shout(o);
@@ -849,6 +850,7 @@ const versus = new Versus({
 addEventListener('keydown', (e) => {
   if (e.code === 'PageUp' || e.code === 'PageDown') { const p = page(); if (p) { e.preventDefault(); turn(p, e.code === 'PageUp' ? 'up' : 'down', 0.8); return; } }
   if (ask.on) { ask.key(e); return; }
+  if (commands.on) { commands.key(e); return; }
   if (card.on) { card.key(e); return; }
   if (screens.now === 'title') { menu.key(e); return; }
   if (screens.now === 'lineup') { versus.key(e); return; }
