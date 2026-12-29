@@ -17,8 +17,8 @@ import { defaultTactics } from '../core/tactics';
 import type { Shown } from './card';
 import { SAD, asked, begin, goalOf, met, prize, sad, take, type Risk } from '../core/goals';
 import { helped, judged, prizeOf, sofar, sonOf, wish, standIn, fuel, portrait, toll, type SmallBadge, later, worn, type Later } from './roster';
-import { LINES, PLAYS, STRENGTHS, face, figure, mottoOf, pictured, restOf, starOf } from './versus';
-import { lookOf } from '../core/faces';
+import { poster } from './poster';
+import { LINES, PLAYS, STRENGTHS, face, figure, mottoOf, restOf, starOf } from './versus';
 import { PLOT, charge, ending, memory, page } from './stories';
 import { HOUSES, type Club as House } from './houses';
 import { evening } from './evening';
@@ -67,8 +67,6 @@ function inbox(l: Notice[]): HTMLElement {
 }
 /** The count of MARKET, on any button of the bar: amber when something waits, red when a man is hurt. */
 function badge(b: HTMLElement, n: number, says: string, cls = ''): void { const e = el('em', String(n), cls); e.setAttribute('aria-hidden', 'true'); b.setAttribute('aria-label', `${b.textContent}, ${says}`); b.title = says; b.append(e); }
-/** Who stands for a club on the plate of the day: its star while he plays, else the best of its nine, those with a portrait of their own first. */
-const poster = (s: Season, c: Club, nine: number[]): Member | undefined => { const l = crew(s, c).filter((p) => nine.includes(p.number) && pictured(p, c)), star = starOf(c).name, worth = (p: Member) => Object.values(p.attr).reduce((n, v) => n + v, 0); return l.find((p) => p.name === star) ?? l.sort((a, b) => Number(!!lookOf(s, a.name)) - Number(!!lookOf(s, b.name)) || worth(b) - worth(a))[0]; };
 
 /** What the scout says of a boy, from the least to the most. He is not always right. */
 const SCOUT = ['A pair of hands, no more.', 'He will hold his place.', 'There is a player in there.', 'They already talk about him.'];
@@ -220,13 +218,13 @@ export class Table {
         const alerts = el('div', '', 'alerts'), theirs = this.bought(prey && s.under!.bounty, king && bout(s, 0).grudge?.on !== undefined && nine.some((n) => all.find((p) => p.number === n)?.name === king.name) ? king.name : undefined), ill = report.filter(([, l]) => l.length), ward = el('section', '', ill.length ? 'alert ward' : 'alert calm'), list = el('ul', '', 'facts');
         ill.forEach(([k, l]) => { const li = el('li'); li.append(el('span', k), el('b', l.join(', '))); list.append(li); }); if (!ill.length) list.append(el('li', 'Everybody is fit to play.')); ward.append(el('h4', ill.length ? 'INJURY REPORT' : 'FULL SQUAD FIT'), list); alerts.append(theirs, ward); next.append(this.duel(nine), this.air(), alerts, this.faces(nine)); reports = [ward, theirs];
       }
-      body.append(this.rival(this.me, nine, reports[0]), this.rival(foeOf(s), propose(s, foeOf(s)), reports[1]));
+      body.append(this.rival(this.me, nine, foeOf(s), reports[0]), this.rival(foeOf(s), propose(s, foeOf(s)), this.me, reports[1]));
       $('season-line').append(...this.eyes()); this.end(this.purse());
       const locker = this.opens('locker', 'LOCKER', () => { this.leave(); this.stall = false; this.view = 'locker'; this.draw(); }), inboxed = this.button('MESSAGES', () => { this.told = this.told === 'messages' ? '' : 'messages'; this.opened = morning; this.draw('messages'); }); inboxed.dataset.key = 'messages'; inboxed.setAttribute('aria-expanded', String(this.told === 'messages'));
       const view = this.button('WATCH', () => { this.watched = true; this.on.watch(); }); view.dataset.key = 'watch';
       if (due.length) badge(locker, due.length, due.map((q) => q.head.toLowerCase()).join(', '), worn.length ? 'hurt' : ''); if (unread) badge(inboxed, unread, `${unread} new`);
       $('season-acts').append(back, this.dates(), this.asks('simulate', 'SIMULATE', () => ({ head: isFinal(s) ? 'Simulate the final?' : `Simulate day ${s.day + 1}?`, text: `Your nine meet ${CLUBS[foeOf(s)].short} without you. The result counts.`, go: 'Simulate', then: this.on.simulate })), view, inboxed, locker, this.button('PLAY', this.on.play, 'btn-primary go'));
-    } else { body.append(...today(s)[0].map((c, i) => this.rival(c, propose(s, c), undefined, !i))); $('season-acts').append(back, this.dates(), this.button('SEE THE RESULT', this.on.simulate), this.button('WATCH THE FINAL', this.on.watch, 'btn-primary go')); }
+    } else { body.append(...today(s)[0].map((c, i, two) => this.rival(c, propose(s, c), two[1 - i], undefined, !i))); $('season-acts').append(back, this.dates(), this.button('SEE THE RESULT', this.on.simulate), this.button('WATCH THE FINAL', this.on.watch, 'btn-primary go')); }
   }
 
   private dates(): HTMLElement { return this.opens('calendar', 'CALENDAR', () => { this.view = 'calendar'; this.draw(); }); }
@@ -505,9 +503,9 @@ export class Table {
   }
   /** Where a club stands in the table, for its plate. */
   private standing(c: Club): [string, string][] { const rows = table(this.s), at = rows.findIndex((r) => r.club === c); return [['Rank', ['1st', '2nd', '3rd', '4th', '5th', '6th'][at]], ['Points', String(rows[at].points).replace('-', '−')]]; }
-  /** One of the two who play today. */
-  private rival(c: Club, nine: number[], alert?: HTMLElement, left = c === this.me): HTMLElement {
-    const s = this.s; return this.corner(c, { left, man: poster(s, c, nine), facts: [...this.standing(c), ['Chem', String(c === this.me ? chemistry(s, c, nine) : side(s, c).chemistry)]], known: CLUBS[c].synergy!, alert });
+  /** One of the two who play today. The one on the left leaves his face to the other. */
+  private rival(c: Club, nine: number[], foe: Club, alert?: HTMLElement, left = c === this.me): HTMLElement {
+    const s = this.s; return this.corner(c, { left, man: poster(s, c, nine, left ? { man: poster(s, foe, propose(s, foe)), club: foe } : undefined), facts: [...this.standing(c), ['Chem', String(c === this.me ? chemistry(s, c, nine) : side(s, c).chemistry)]], known: CLUBS[c].synergy!, alert });
   }
   /** The season is over: the two of the final, the champions first and with their light on, and between them what is left of the year and what the next one brings. */
   private finale(): void {
