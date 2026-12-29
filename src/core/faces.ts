@@ -1,3 +1,4 @@
+import { PLAYABLE } from './invited';
 import { ALL, type Club, type Season } from './season';
 import { KIN, SON, boyOf, type Relief } from './relief';
 import { raised } from './purse';
@@ -26,24 +27,50 @@ export const WORN: readonly string[] = ['heavy-2', 'runner-4', 'runner-6', 'runn
 /** From the season he is this old, a recruit wears the marks of his years. */
 export const MARKED = 30;
 
+/** The men of the first day who are nobody's star, those without a club and the first boys, by the face each was painted from (tools/portraits/rivals.json, with their numbers). A portrait of their own, so no season has to say it. */
+const DRAWN: Record<string, string> = {
+  'heavy-1': 'Bykov',
+  'heavy-3': 'Medvedko Broussard Ibarra',
+  'heavy-4': 'Steenkamp Volkov Barragan Carranza Buchan',
+  'heavy-5': 'Corrigan Gromov Balfour Rourke Ravn Ferrer Maddox Kessler Berglund Strand Salas Casals Moya',
+  'heavy-6': 'Zatvorov Yegorov Gusev Rudakov Stroud Hargrove',
+  'heavy-7': 'Drozdov Struthers Halvorsen Bastida Hartley Bagshaw Tarasov Ogilvie Aguirre',
+  'heavy-8': 'Holloway',
+  'heavy-9': 'Kuvaldin Galbraith Calloway Brekke Baranov Shubin Drummond Kerr',
+  'runner-1': 'Rennick Escarra Skov Soler Beckett Ybarra Ortega',
+  'runner-2': 'Adeyemi Lennox Lawson Nygaard Roig Pons',
+  'runner-3': 'Ryabin Dunmore Ekstrom Quiroga Tordoff Kirkby Fenwick Sorley Abernethy Falconer Geddes Tate Beaumont Lund Holm Valdes Rius',
+  'runner-4': 'Takeda Kinnaird Pruitt Kowalczyk Vidal',
+  'runner-5': 'Quarles Lisenko Haldane Ledoux Aalto Navarro Sugden Marsden Hollis Marchetti',
+  'runner-6': 'Muir Whitlock Sandvik Serrano Nairn',
+  'runner-7': 'Zimin Tulloch Montoya Thorsen Olmos Trevose Sinclair',
+  'runner-8': 'Moreau Kasatkin Penhallow Fontaine Rask Prat Laidlaw',
+  'runner-9': 'Sorokin Lockhart Delacroix Dahl Aldred Belov Yashkin Medina Llorente',
+};
+export const FIRST: Readonly<Record<string, string>> = Object.fromEntries(Object.entries(DRAWN).flatMap(([f, l]) => l.split(' ').map((n) => [n, f])));
+
 const books = new Map<string, Map<string, string>>();
 /** The face of everybody who came up in this career, and of those who were turned away. */
 export function facesOf(s: Season): Map<string, string> {
-  const l = raised(s) ?? [], root = s.root ?? s.seed, key = `${root}/${l.map((r) => [r.club, r.year, r.slot, r.number, r.other]).join('/')}`; let book = books.get(key);
-  if (!book) { book = new Map(); for (const c of ALL) house(root, c, l.filter((r) => r.club === c), book); if (books.size > 7) books.clear(); books.set(key, book); } return book;
+  const l = raised(s) ?? [], root = s.root ?? s.seed, key = `${root}/${s.apart ? 'apart/' : ''}${l.map((r) => [r.club, r.year, r.slot, r.number, r.other]).join('/')}`; let book = books.get(key);
+  if (!book) { book = new Map(); for (const c of ALL) house(root, c, l.filter((r) => r.club === c), book, s.apart); if (books.size > 7) books.clear(); books.set(key, book); } return book;
 }
 /** One club, one winter after the other. What I choose between two of them changes the face of nobody who came the same year: both are kept away from the others. */
-function house(root: number, c: Club, l: Relief[], book: Map<string, string>): void {
-  const place: (string | undefined)[] = [], last = new Map<string, number>(); let at = 0;
+function house(root: number, c: Club, l: Relief[], book: Map<string, string>, apart?: true): void {
+  // In a career begun since the first men were painted, nobody comes up with the face of a man who is still there. In an older one, no recruit changes his.
+  const place: (string | undefined)[] = apart ? [...PLAYABLE[c].members, ...PLAYABLE[c].bench!].map((p) => FIRST[p.name!]) : [], last = new Map<string, number>(); let at = 0;
   // Whoever comes up in mid-season comes alone, once my choice of the winter is made: those I turned away keep nothing from him.
   const waves = [...new Set(l.map((r) => r.year))].flatMap((y) => { const all = l.filter((r) => r.year === y); return [all.filter((r) => !r.sold), ...all.filter((r) => r.sold).map((r) => [r])]; });
   for (const came of waves) {
-    const taken = new Set(place.filter((f) => f));
+    if (apart) for (const r of came) if (r.slot >= 0) place[r.slot] = undefined; // Whoever leaves takes his face with him.
+    const taken = new Set(place.filter((f) => f)), builds = came.map((r) => [r.number, r.other].map((n) => { const { name, role } = boyOf(c, n)!; return { build: buildOf(name!, role), son: n >= SON }; }));
     for (const r of came) for (const n of [...new Set([r.number, r.other])].sort((a, b) => a - b)) {
-      const { name, role } = boyOf(c, n)!; if (n < KIN) continue; // The first boys have a portrait of their own.
+      const { name, role } = boyOf(c, n)!; if (n < KIN && !apart) continue; // The first boys have a portrait of their own, which serves in the older careers.
       const dice = roll(root ^ mark(name!) ^ 0x3ace), local = dice() < LOCAL, all = FACES[buildOf(name!, role)], draw = new Map(all.map((f) => [f, dice()])), son = (f: string) => n < SON || !DARK.includes(f), near = (f: string) => HOME[c].includes(f) === local, free = all.filter((f) => !taken.has(f)), fresh = free.filter((f) => !WORN.includes(f)), rival = all.filter((f) => f === book.get(boyOf(c, n === r.number ? r.other : r.number)!.name!));
+      // As many faces as there are men still to come are kept for them: the two of one place share one before that.
+      const due = builds.slice(came.indexOf(r) + 1).map((l) => l.filter((q) => q.build === buildOf(name!, role))).filter((l) => l.length), kept = apart && rival.some(son) && (free.length <= due.length || free.filter((f) => !DARK.includes(f)).length <= due.filter((l) => l.some((q) => q.son)).length);
       // The country gives way first, then a young face, then the skin of the father, then the two of one place look alike, for only one of them joins. Two of the same face in a team only when nothing else is left.
-      const from = [fresh.filter((f) => son(f) && near(f)), fresh.filter(son), free.filter(son), free, rival, all].find((q) => q.length)!, f = from.reduce((a, b) => ((last.get(b) ?? -1) - (last.get(a) ?? -1) || draw.get(b)! - draw.get(a)!) < 0 ? b : a);
+      const from = [kept ? rival.filter(son) : [], fresh.filter((f) => son(f) && near(f)), fresh.filter(son), free.filter(son), ...(apart ? [rival.filter(son)] : []), free, rival, all].find((q) => q.length)!, f = from.reduce((a, b) => ((last.get(b) ?? -1) - (last.get(a) ?? -1) || draw.get(b)! - draw.get(a)!) < 0 ? b : a);
       book.set(name!, f); taken.add(f); last.set(f, at++);
     }
     for (const r of came) if (r.slot >= 0) place[r.slot] = book.get(boyOf(c, r.number)!.name!);

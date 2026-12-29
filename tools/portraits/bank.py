@@ -1,11 +1,11 @@
 """The faces of the recruits: men and women who belong to nobody, painted in the colours of the six clubs of a season.
 
-uv run --with pillow --with numpy --with opencv-python-headless --with fonttools --with brotli python tools/portraits/bank.py <folder of the paintings> [contact sheet or -] [men, for the players of MEN only]
+uv run --with pillow --with numpy --with opencv-python-headless --with fonttools --with brotli python tools/portraits/bank.py <folder of the paintings> [contact sheet or -] [men, for the players of MEN only; rivals, for those of rivals.json only]
 Which recruit gets which face is decided in src/core/faces.ts, whose names are those of BANK. The number on the chest is wiped: every recruit has his own.
 Every face but WORN has two ages: <name>.webp, and <name>-old.webp from the season he is 30 (older.py marks the young painting, or a painting of the same man as a veteran serves).
 Which folder holds the paintings is said on the command line only. The colour formulas are those of portraits.py, and the red of an Anvil is that of busts.py."""
 from concurrent.futures import ThreadPoolExecutor
-import io, os, sys, cv2, numpy as np
+import io, json, os, sys, cv2, numpy as np
 from PIL import Image, ImageDraw, ImageFont
 import portraits as P, busts as B, older as O
 CLUBS = ['boilermen', 'anvil', 'ironport', 'vespera', 'valkyrion', 'tarragona']
@@ -22,6 +22,19 @@ MEN = [('wragg', '10', 'Jeune guerrier casqué en armure tealWinvalid', 'runner'
 WIDE = {'runner': (.47, .33), 'heavy': (.53, .36)}
 # middle of the face, width of the frame, how far down the frame the face sits; then the box of the number. Fractions of the painting.
 BODY = {'heavy': (.5, .185, .37, .42, (.435, .28, .565, .395)), 'runner': (.5, .185, .32, .42, (.43, .295, .545, .39)), 'woman': (.5, .185, .27, .42, (.445, .30, .54, .39))}
+# The men of the first day who are nobody's star, those without a club and the first boys: club, name, number, face of the bank. The same list by name is FIRST in src/core/faces.ts.
+RIVALS = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'rivals.json'), encoding='utf-8'))
+def rivals(read):
+    """The face of the bank, his number on the chest, framed like the stars."""
+    source = {n: (y, t) for n, y, t in BANK}; ready = {}
+    for look in sorted({q[3] for q in RIVALS}):
+        name = look.removesuffix('-old'); body = name.split('-')[0]; young, then = source[name]; im = read(young)
+        if look != name: im = O.aged(im, body, then) if then in O.SCARS else read(then)
+        ready[look] = (wiped(im, BODY[body][4]), P.cut(im, *BODY[body][:2], look), body)
+    def one(q):
+        club, name, number, look = q; im, a, body = ready[look]; to = os.path.join(P.PUBLIC, 'portraits', '' if club == 'boilermen' else club)
+        bust(numbered(im, BODY[body][4], str(number)), a, club, body, WIDE[body]).save(os.path.join(to, name.lower() + '.webp'), quality=82, method=6)
+    with ThreadPoolExecutor(4) as pool: list(pool.map(one, RIVALS))
 def wiped(im, box):
     """The cream of the number gives way to the steel around it."""
     H, W = im.shape[:2]; x0, y0, x1, y1 = (int(v * s) for v, s in zip(box, (W, H, W, H))); q = im[y0:y1, x0:x1].astype(np.float32); l = P.light(q)
@@ -49,6 +62,7 @@ if __name__ == '__main__':
     done = {}; only = sys.argv[3:] == ['men']; at = lambda file: next((p for p in (os.path.join(sys.argv[1], file + end) for end in ('.jpg', '.png')) if os.path.exists(p)), ''); read = lambda file: cv2.imdecode(np.fromfile(at(file), np.uint8), 1)
     lost = [f for _, young, then in ([] if only else BANK) for f in (young, *([] if then is None or then in O.SCARS else [then])) if not at(f)] + [f for _, _, f, *_ in MEN if not at(f)]
     if lost: sys.exit('Missing paintings: ' + ', '.join(lost))
+    if sys.argv[3:] == ['rivals']: rivals(read); sys.exit()
     for name, number, file, body, scar in MEN:
         im = cv2.resize(read(file), (864, 1152), interpolation=cv2.INTER_AREA); im = O.aged(im, body, scar) if scar else im  # older.py knows where a face is at this size.
         bust(numbered(wiped(im, BODY[body][4]), BODY[body][4], number), P.cut(im, *BODY[body][:2], name), 'boilermen', body, WIDE[body]).save(os.path.join(P.PUBLIC, 'portraits', name + '.webp'), quality=82, method=6)
