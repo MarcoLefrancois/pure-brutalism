@@ -26,7 +26,7 @@ HIS = [[(.66, .322), (.7, .328), (.7, .385), (.66, .378)], [(.468, .488), (.547,
 FENCE = [(.69, .4035), (.68, .409), (.67, .416), (.661, .422), (.657, .431), (.65, .44), (.642, .448), (.632, .456), (.622, .462), (.612, .466), (.604, .466), (.601, .47), (.601, .478), (.603, .481), (.606, .53), (.752, .53),
          (.756, .485), (.752, .472), (.748, .465), (.74, .46), (.73, .451), (.722, .441), (.716, .431), (.707, .429), (.703, .423), (.698, .414)]
 STARS = [
-    ('mercer', 'RightWingFoward.jpeg', 'boiler', .625, .235, .50, .36), ('morozov', None, 'anvil', .5, .36, .53, .44), ('reid', 'Callum Reid.jpeg', 'iron', .5, .225, .53, .36),
+    ('mercer', 'RightWingFoward.jpeg', 'boiler', .625, .235, .50, .36), ('morozov', 'portrait-anvil-8.jpeg', 'anvil', .5, .293, .88, .42), ('reid', 'Callum Reid.jpeg', 'iron', .5, .225, .53, .36),
     ('stannard', '1-front.jpg', 'boiler', .5, .225, .53, .36), ('garrick', 'defenseman1.jpeg', 'boiler', .507, .205, .53, .36), ('thackray', 'defenseman2.jpeg', 'boiler', .476, .235, .53, .36), ('boothroyd', 'LeftWingMidfield.jpeg', 'boiler', .56, .232, .50, .36),
     ('quill', 'CenterMidfield.jpeg', 'boiler', .493, .175, .47, .34), ('ludlam', '6-front.jpeg', 'boiler', .5, .205, .47, .33), ('priestley', 'RightWingMidFiler.jpeg', 'boiler', .55, .235, .50, .36), ('ramsden', '9-front.jpg', 'boiler', .5, .205, .47, .33),
     ('vance', 'Dante Vance.jpeg', 'night', .5, .225, .53, .36), ('lindqvist', '8-front.jpeg', 'frost', .5, .205, .47, .33), ('cruz', '2-front.jpeg', 'forge', .5, .225, .53, .36), ('sato', 'Kaito Sato.jpg', 'neon', .5, .205, .47, .33), ('takahashi', 'Ren Takahashi (#5).jpeg', 'mint', .5, .165, .47, .33), ('kowalski', 'Jax Kowalski.jpg', 'coral', .5, .18, .53, .27),
@@ -78,8 +78,9 @@ def dress(im, club, fx, fy, pads=None):
     if club in PADS: on = (yy < fy * H + .27 * W if pads is None else pads)[..., None]; coat = np.where(on, paint(*PADS[club]), coat)
     return f * (1 - a) + (coat * blue + l[..., None] * np.array(cloth, np.float32) * (1 - blue)) * a
 def portrait(folder, name, file, club, fx, fy, wide, down):
-    if file: im = cv2.imdecode(np.fromfile(os.path.join(folder, file), np.uint8), 1); alpha = cut(im, fx, fy, name); f = dress(ripe(im) if name in DULL else im, club, fx, fy)
-    else: p = np.array(Image.open(os.path.join(PUBLIC, 'title.webp')).convert('RGBA')); f = p[..., 2::-1].astype(np.float32); alpha = p[..., 3].astype(np.float32) / 255
+    if name == 'morozov':  # On a dark wall: cut as the hero of the title screen is, but down to the bottom of the painting.
+        import heroes; p = np.array(heroes.wall(folder, file, 1, heroes.WALL[0][3])); f = p[..., 2::-1].astype(np.float32); alpha = p[..., 3].astype(np.float32) / 255
+    else: im = cv2.imdecode(np.fromfile(os.path.join(folder, file), np.uint8), 1); alpha = cut(im, fx, fy, name); f = dress(ripe(im) if name in DULL else im, club, fx, fy)
     H, W = f.shape[:2]; w = wide * W; h = w * SIZE[1] / SIZE[0]; box = np.float32([[SIZE[0] * 2 / w, 0, -(fx * W - w / 2) * SIZE[0] * 2 / w], [0, SIZE[1] * 2 / h, -(fy * H - down * h) * SIZE[1] * 2 / h]])
     S = (SIZE[0] * 2, SIZE[1] * 2); f = cv2.warpAffine(f, box, S, flags=cv2.INTER_AREA, borderMode=cv2.BORDER_REPLICATE); a = cv2.warpAffine(alpha, box, S, flags=cv2.INTER_AREA); a = sweep(f, a, name)[..., None]
     y, x = np.mgrid[0:S[1], 0:S[0]] / np.array(S[::-1], np.float32)[:, None, None]; d = np.hypot((x - .5) * 1.1, y - .36); glow = np.clip(1 - 1.35 * d, 0, 1)[..., None] ** 1.3
