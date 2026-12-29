@@ -51,6 +51,7 @@ export class Tale {
     $('tale-back').onclick = () => { if (this.ready) { this.told.press(); this.told.leave(); } };
     $('tale-say').onclick = () => { if (this.ready && this.picked) { this.told.press(); this.told.speak(this.picked); } };
     $('tale').addEventListener('keyup', (e) => { if (e.code === 'Space') e.preventDefault(); });
+    new ResizeObserver(() => this.settle()).observe($('tale')); void document.fonts?.ready.then(() => this.settle());
     for (const id of ['tale-back', 'tale-say']) { const b = $(id); b.onpointermove = (e) => { if (e.pointerType === 'mouse') this.go(this.items.indexOf(b)); }; b.onfocus = () => this.go(this.items.indexOf(b)); }
   }
 
@@ -81,7 +82,16 @@ export class Tale {
       return c;
     }));
     this.cards.forEach((c, i) => { c.onpointermove = (e) => { if (e.pointerType === 'mouse') this.go(i); }; c.onfocus = () => this.go(i); });
-    this.offer(); this.mark();
+    this.offer(); this.mark(); this.settle();
+  }
+
+  /** The place of the longest answer is kept from the start, for the words and for the television: whatever is picked, the words change and the two men do not move. */
+  private settle(): void {
+    const box = $('tale'), talk = box.querySelector<HTMLElement>('.tale-talk')!, tv = $('tale-news'); if (!this.s || !box.clientWidth) return;
+    const both = [talk, tv]; for (const e of both) e.style.minHeight = '';
+    const most = both.map(() => 0);
+    for (const t of [undefined, ...this.cards.map((c) => c.dataset.tone as Tone)]) { box.dataset.tone = t ?? ''; this.words(t); both.forEach((e, i) => { most[i] = Math.max(most[i], Math.ceil(e.getBoundingClientRect().height)); }); }
+    both.forEach((e, i) => { e.style.minHeight = `${most[i]}px`; }); this.lit = undefined; this.scene();
   }
 
   /** The man on the poster of my club, if he plays. The star has a painting of that size, anybody else his portrait; with neither, the wall is enough. */
@@ -105,9 +115,20 @@ export class Tale {
   /** The room in the light of the words under the cursor, or of the ones picked: what is said, what it promises, the gauges, and the man who listens. */
   private scene(): void {
     const tone = (this.items[this.at]?.dataset.tone as Tone | undefined) ?? this.picked; if (this.lit === (tone ?? '')) return; this.lit = tone ?? '';
-    const { s } = this, { trap } = s, now = afterFirst(s), next = tone ? spoken(s, tone) : now, foe = rival(s, tone), club = CLUBS.findIndex((c) => c.club === s.squads[1].club), box = $('tale');
-    box.dataset.tone = this.lit; box.dataset.threat = String(tone ? threatLevel(!!foe, next.heat) : 0);
+    const { s } = this, now = afterFirst(s), next = tone ? spoken(s, tone) : now, box = $('tale');
+    box.dataset.tone = this.lit; box.dataset.threat = String(tone ? threatLevel(!!rival(s, tone), next.heat) : 0);
+    this.words(tone);
 
+    const bar = (name: string, cls: string, v: number, w: number, lit: boolean) => { const d = el('div', '', cls + (lit ? ' lit' : '')), i = el('i'); i.style.setProperty('--next', `${w}%`); d.append(el('b', name), el('strong', v === w ? String(v) : `${v} → ${w}`), i); return d; };
+    const was = [...document.querySelectorAll<HTMLElement>('#tale-gauges i')].map((i) => i.style.getPropertyValue('--next'));
+    $('tale-gauges').replaceChildren(bar('CROWD HYPE', 'hype', now.hype, next.hype, next.hype >= LINE), bar('HEAT', 'heat', now.heat, next.heat, next.heat > LINE));
+    // From where the bar stood: it has to be seen moving.
+    document.querySelectorAll<HTMLElement>('#tale-gauges i').forEach((i, n) => { const to = i.style.getPropertyValue('--next'); if (was[n] && was[n] !== to) { i.style.setProperty('--next', was[n]); void i.offsetWidth; i.style.setProperty('--next', to); } });
+  }
+
+  /** Everything that is read, on the wall and under the television, for one answer. */
+  private words(tone?: Tone): void {
+    const { s } = this, { trap } = s, next = tone ? spoken(s, tone) : afterFirst(s), foe = rival(s, tone), club = CLUBS.findIndex((c) => c.club === s.squads[1].club);
     const write = (id: string, text: string) => { $(id).textContent = text; $(id).dataset.long = String(lengthOf(text)); };
     write('tale-ask', trap ? `“${trap.ask}”` : 'What do you tell the press?');
     write('tale-said', tone ? `“${TONES[tone].quote(starOf(s), target(s)?.name)}”` : '');
@@ -115,11 +136,7 @@ export class Tale {
     $('tale-promise').textContent = tone ? this.promise(tone) : foe ? why(foe) : 'Everybody walked off. Nobody has a score to settle, unless you ask for it.';
     $('tale-more').textContent = trap && tone !== 'Deflect' ? `${tone ? 'A lie?' : 'Promise anything, and'} ${trap.odds}% they find out: Hype −${PRINTED}.` : '';
 
-    const bar = (name: string, cls: string, v: number, w: number, lit: boolean) => { const d = el('div', '', cls + (lit ? ' lit' : '')), i = el('i'); i.style.setProperty('--next', `${w}%`); d.append(el('b', name), el('strong', v === w ? String(v) : `${v} → ${w}`), i); return d; };
-    const hype = next.hype >= LINE, heat = next.heat > LINE, was = [...document.querySelectorAll<HTMLElement>('#tale-gauges i')].map((i) => i.style.getPropertyValue('--next'));
-    $('tale-gauges').replaceChildren(bar('CROWD HYPE', 'hype', now.hype, next.hype, hype), bar('HEAT', 'heat', now.heat, next.heat, heat));
-    // From where the bar stood: it has to be seen moving.
-    document.querySelectorAll<HTMLElement>('#tale-gauges i').forEach((i, n) => { const to = i.style.getPropertyValue('--next'); if (was[n] && was[n] !== to) { i.style.setProperty('--next', was[n]); void i.offsetWidth; i.style.setProperty('--next', to); } });
+    const hype = next.hype >= LINE, heat = next.heat > LINE;
     $('tale-mood').textContent = heat ? 'Rivalry Night: men break more easily, on both sides.' : hype ? (s.away ? 'Your crowd carries you, at your next home match.' : 'The crowd carries you: breath back faster, easier Link-Ups.') : 'Past the 75 mark, the crowd carries your men, and heat breaks more of them.';
 
     const tv = $('tale-news'), screen = el('div', '', 'tv-screen'), name = el('div', '', 'tv-name'), pic = el('i'), man = foe && [...s.squads[1].members, ...(s.squads[1].bench ?? [])].find((q) => q.number === foe.man.number);
@@ -127,7 +144,7 @@ export class Tale {
     if (foe && man && pictured(man, club)) pic.style.backgroundImage = `url("${face(foe.man.name, club, this.season)}")`; else pic.className = 'logo';
     screen.append(pic, ...(foe ? [el('em', `#${shirtOf(foe.man)}`)] : []));
     name.append(el('b', foe ? foe.man.name : s.squads[1].short), el('span', foe ? foe.man.role : 'Clean first meeting'));
-    // The same man stays on the screen, and comes closer.
+    // The same man stays on the screen.
     const kept = tv.querySelector('.tv-screen'), who = foe ? foe.man.name : ''; screen.dataset.who = who;
     tv.replaceChildren(kept instanceof HTMLElement && kept.dataset.who === who ? kept : screen, name, el('p', tone ? chase(foe?.man.name, next.heat) : foe ? 'Watching you.' : 'Nobody comes for you.'));
   }
