@@ -6,6 +6,13 @@ What a player can notice, the newest version first. The game reads this file: WH
 - Five lines at most per version, 110 characters at most per line, so that a version fits on a phone.
 - Versions up to 0.4.5 were numbered afterwards, on 2026-12-23: several publications of the same hours share one.
 
+## 0.6.98 · 2026-12-28 · Fight Night
+- On a computer or a tablet, the day of a career is the poster of the match: your man against theirs.
+- THIS MORNING says what waits for you. Press a line, and you are where it is dealt with.
+- PASSING OF THE STEEL shows the implant a man leaves behind. Nine implants have their own painting.
+- Morozov of the Anvil wears the red of his club on his head: title screen, player card and icon of the game.
+- One size for each kind of text, and the same colours on every page.
+
 ## 0.6.97 · 2026-12-28 · Two Faces
 - In a career, your man of the day no longer has the same face as theirs: another of your nine takes his place.
 
