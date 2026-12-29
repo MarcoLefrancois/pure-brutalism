@@ -35,3 +35,8 @@ export const ways = (on: { play(): void; watch(): void; simulate(): void }): Way
   { key: 'watch', name: 'Watch', text: 'From the bench: changes and two orders.', then: on.watch },
   { key: 'simulate', name: 'Simulate', text: 'The result, now. It counts all the same.', then: on.simulate },
 ];
+/** The final of two others: nothing to play. */
+export const seats = (on: { watch(): void; simulate(): void }): Way[] => [
+  { key: 'watch', name: 'Watch', text: 'From the stand. You change nothing.', then: on.watch },
+  { key: 'simulate', name: 'Simulate', text: 'The result, now.', then: on.simulate },
+];

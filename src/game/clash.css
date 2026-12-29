@@ -45,14 +45,14 @@
 #season-acts [aria-expanded="true"] { border-color: var(--neon-cyan); color: var(--neon-cyan); }
 
 /* MATCH DAY across, the six others under it. */
-#season[data-view][data-view="clash"] #season-acts { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; } #season[data-view][data-view="clash"] #season-acts:has(> :nth-child(5):last-child) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+#season[data-view][data-view="clash"] #season-acts { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; } #season[data-view][data-view="clash"] #season-acts:has(> :nth-child(4):last-child) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 #season[data-view][data-view="clash"] #season-acts button { grid-column: auto; order: 0; min-width: 0; padding-inline: 6px; white-space: nowrap; } #season[data-view][data-view="clash"] #season-acts .btn-primary { grid-column: 1 / -1; order: -1; margin: 0; font-size: var(--size-subtitle); }
 #season[data-view][data-view="clash"] #season-acts .back { padding-left: 1.4em; }
 @media --desk and (max-height: 660px) { #season[data-view][data-view="clash"] #season-acts { gap: 6px; padding-block: 6px; } #season[data-view][data-view="clash"] #season-acts button { min-height: 44px; } }
 
 /* Nearly square: they overlap, mine in front, and VS goes down between the names. */
 @media --desk and (max-width: 1100px), --tablet { #season .clash > .man { --side: 61cqw; } #season .clash .mine { z-index: 1; right: auto; left: -1cqw; } #season .clash .foe { left: auto; right: -3cqw; } #season .clash > .foe { bottom: calc(var(--foot) + 8px); } #season .clash .names { z-index: 2; } #season .clash .versus { z-index: 3; bottom: calc(var(--foot) - 1.9 * var(--size-title)); } }
-@media --tablet, --phone { #season[data-view][data-view="clash"] #season-acts { grid-template-columns: repeat(3, minmax(0, 1fr)); } #season[data-view][data-view="clash"] #season-acts:has(> :nth-child(5):last-child) { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media --tablet, --phone { #season[data-view][data-view="clash"] #season-acts { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 /* Taller than wide: one above the other, across the seam. Theirs is named at his feet, on his side. */
 @media --tablet and (min-height: 901px), --phone {
   #season .clash { --half: calc((100cqh - var(--foot)) / 2); } #season .clash > .man { --side: 80cqw; --high: calc(var(--half) + 6px); }

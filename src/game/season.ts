@@ -37,7 +37,7 @@ import { GO, messagesOf, messagesPage, type To } from './messages';
 import { buying, marketRoom } from './market';
 import { parting, sellRoom } from './sell';
 import { paying, type Offer, type Question } from './ask';
-import { clash, ways, type Corner } from './clash';
+import { clash, seats, ways, type Corner } from './clash';
 import { PACTS, closed, first, foe, held, marks, outcome, strike, type Kind } from './deals';
 import { terminalRoom } from './terminal';
 import { below, nearest, type Box } from './compass';
@@ -213,7 +213,7 @@ export class Table {
       acts.append(back, shows('table', 'TABLE'), this.dates(), this.opens('scout', 'SCOUT', () => { this.spied = 0; this.view = 'scout'; this.draw(); }), inboxed, locker, this.matchDay());
     } else {
       const [a, b] = today(s)[0]; body.append(clash(this.stand(a, propose(s, a), { man: poster(s, b, propose(s, b)), club: b }), this.stand(b, propose(s, b)), [], true)); board('table', league);
-      acts.append(back, shows('table', 'TABLE'), this.dates(), this.button('SEE THE RESULT', this.on.simulate), this.button('WATCH THE FINAL', this.on.watch, 'btn-primary go'));
+      acts.append(back, shows('table', 'TABLE'), this.dates(), this.matchDay());
     }
   }
   /** A club of the day: who stands for it, where it is in the table, and what is new this morning. The one on the left leaves his face to the other. */
@@ -344,7 +344,7 @@ export class Table {
     $('season-acts').append(out, this.dates(), ...(runners(s).length ? [this.opens('gala', 'TROPHIES', () => { this.view = 'gala'; this.draw(); })] : []), this.annals(), this.opens('choose', 'NEW CLUB', () => this.choose('table')), this.button('NEXT SEASON', this.on.again, 'btn-primary go'));
   }
   /** The way onto the floor, from the page of the day and from SCOUT. */
-  private matchDay(): HTMLElement { const b = this.button(isFinal(this.s) ? 'THE FINAL' : 'MATCH DAY', () => this.on.ask({ head: 'How do you take this match?', ways: ways({ play: this.on.play, watch: () => { this.watched = true; this.on.watch(); }, simulate: this.on.simulate }) }), 'btn-primary go'); b.dataset.key = 'match'; return b; }
+  private matchDay(): HTMLElement { const b = this.button(isFinal(this.s) ? 'THE FINAL' : 'MATCH DAY', () => { const { play, simulate } = this.on, watch = () => { this.watched = true; this.on.watch(); }; this.on.ask(mine(this.s) ? { head: 'How do you take this match?', ways: ways({ play, watch, simulate }) } : { head: 'How do you take the final?', ways: seats({ watch, simulate }) }); }, 'btn-primary go'); b.dataset.key = 'match'; return b; }
   private get morning(): string { return `${this.s.year ?? 0}/${this.s.day}`; }
   /** What waits and what has moved: one message in large, and the button of the page that settles it. A second press on the same message goes there too. */
   private mail(): void {

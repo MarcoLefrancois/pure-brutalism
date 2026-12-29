@@ -36,7 +36,7 @@ NEW CLUB, once a season is over, starts a career with another one.
 
 - **Ten matches**: every club twice, once at home and once away. The return matches start on day 6.
 - **The table**: a win is 3 points, a draw 1. Level on points, the better margin goes first.
-- **The final**: after day 10, the first two of the table play it, in the arena of the leader. If it ends level, the next point wins.
+- **The final**: after day 10, the first two of the table play it, in the arena of the leader. If it ends level, the next point wins. When you are not in it, THE FINAL asks whether you *watch* it from the stand or *simulate* it: it is the same match.
 
 ### The goal of the season
 

@@ -731,7 +731,7 @@ function go(how: typeof going): void { going = how; if (!isFinal(season!) && pas
 /** The match is over and somebody has read the score: on with the season. */
 function onward(): void {
   if (!season || match.phase !== 'over') return; if (!demo || led()) { open('season'); void finish(); return; }
-  // The final from the stand: the very match SEE THE RESULT would have told, so leaving it early changes nothing.
+  // The final from the stand: the very match SIMULATE would have told, so leaving it early changes nothing.
   close(season, log); keepSeason(); open('season'); desk.show(season, 'day');
 }
 /** From the menu to the page of the two clubs. */
