@@ -74,7 +74,7 @@ export const picked = (now: Pair, side: 0 | 1, club: number): Pair => (now[1 - s
 
 /** Two stars shoulder to shoulder, the eight numbers between them, and the twelve crests under the thumb. My club first, then theirs. */
 export class Versus {
-  watch = false; /** The door taken last, LOCKER or MATCH LOG: the cursor is there again on the way back. */ private door?: 'dress' | 'log-open'; private pair: Pair = [0, NEWEST]; /** Whose club the crests change. */ private side: 0 | 1 = 0; private ready = false; private readonly stick = new Stick();
+  watch = false; /** The door taken last, LOCKER or MATCH LOG: the cursor is there again on the way back. */ private door?: 'dress' | 'log-open'; private pair: Pair = [0, NEWEST]; /** Whose club the crests change, until the other star is pressed: a second thought must not land on the other side. */ private side: 0 | 1 = 0; private ready = false; private readonly stick = new Stick();
   constructor(private readonly on: Asks) {
     const make = (cls = '', text = '') => { const b = document.createElement('button'); b.className = cls; b.textContent = text; return b; };
     $('clubs').append(...PLAYABLE.map((c, i) => { const b = make(), k = document.createElement('i'); k.className = 'kk-crest'; b.dataset.club = String(i); b.setAttribute('aria-label', c.short); b.append(k, document.createElement('small')); b.onclick = () => this.choose(i); return b; }));
@@ -82,7 +82,7 @@ export class Versus {
     ([0, 1] as const).forEach((side) => { $(`side-${side}`).onclick = () => { on.tick(); this.side = side; this.draw(); }; });
     $('kick').onclick = () => { on.press(); on.go(this.watch); }; $('random').onclick = () => { this.pair = drawn(this.pair); on.press(); on.changed([...this.pair]); this.draw(); this.arrive(0); this.arrive(1); }; $('blind').onclick = () => { on.press(); on.blind(); }; $('back').onclick = () => { on.press(); on.leave(); };
     for (const [id, go] of [['dress', on.dress], ['log-open', on.log]] as const) $(id).onclick = () => { this.door = id; on.press(); go(); };
-    for (const b of document.querySelectorAll<HTMLElement>('#lineup button')) { b.onfocus = () => this.mark(b); b.onpointermove = (e) => { if (e.pointerType === 'mouse') this.mark(b); }; }
+    for (const b of document.querySelectorAll<HTMLElement>('#lineup button')) { b.onfocus = () => this.mark(b); /* A mouse on its way to the crests crosses the two stars: it must not seem to choose one. */ if (!b.classList.contains('kk-side')) b.onpointermove = (e) => { if (e.pointerType === 'mouse') this.mark(b); }; }
   }
   private get items(): HTMLElement[] { return [...document.querySelectorAll<HTMLElement>('#lineup button')].filter((b) => b.getClientRects().length); }
   show(pair: Pair, watch: boolean): void {
@@ -105,7 +105,7 @@ export class Versus {
     $('ways').innerHTML = pair.map((club) => `<p>${figure(club)}<span>${PLAYS[PLAYABLE[club].short]}</span></p>`).join('');
   }
   private choose(club: number): void {
-    const { side } = this, was = this.pair; this.on.tick(); if (was[side] !== club) { this.pair = picked(was, side, club); this.on.changed([...this.pair]); } if (!side) this.side = 1;
+    const { side } = this, was = this.pair; this.on.tick(); if (was[side] !== club) { this.pair = picked(was, side, club); this.on.changed([...this.pair]); }
     this.draw(); ([0, 1] as const).forEach((k) => { if (was[k] !== this.pair[k]) this.arrive(k); });
   }
   private arrive(side: 0 | 1): void { const s = $(`side-${side}`); s.classList.remove('new'); void s.offsetWidth; s.classList.add('new'); }

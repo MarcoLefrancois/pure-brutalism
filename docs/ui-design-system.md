@@ -132,7 +132,7 @@ The files are named in `src/game/lettering.css`. In the locker room, words stop 
 
 `src/game/versus.ts` and `versus.css`, one page for both, under `.kk` or named `kk-`.
 
-- Two stars in full, the eight numbers between them, the twelve crests in one press. My club first, then theirs; pressing a star changes the side the crests are for.
+- Two stars in full, the eight numbers between them, the twelve crests in one press. The crests are for one side, framed in amber behind its star, until the other star is pressed. It opens on mine. The cursor is cyan; a mouse passing over a star moves neither.
 - Lying screens: the helmets pass in front of the header (`--over`), as on the day of a career. The hall stands between them. Morozov and Sato stand further from the title.
 - `picked()`: the crest taken by the other side swaps the two clubs. Nobody plays against himself.
 - The level shows its three names. LOCKER says what was done there.
