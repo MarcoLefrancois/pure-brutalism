@@ -348,9 +348,8 @@ body[data-screen="season"] #season { display: grid; grid-template-rows: auto aut
 
 /* The locker room, the bill and what the others bought. */
 #season .purse { color: var(--neon-amber); } #season-acts button small { display: block; font: 600 var(--size-label)/1.1 var(--plain); }
-#season .scout { margin-top: 10px; border-left: 6px solid var(--club); padding-left: 12px; } #season .scout b { display: block; font: 400 var(--size-button)/1.2 var(--heavy); color: var(--club); } #season-body .scout p { margin-top: 0; }
 #season .bill td { padding: clamp(4px, 1vh, 9px) 0; font: 600 var(--size-button)/1.2 var(--plain); } #season .bill td:first-child { width: 100%; text-align: left; } #season .bill tr:nth-child(3) td { border-bottom: 0; } #season .bill tr:last-child td { font: 400 var(--size-number)/1.15 var(--heavy); color: var(--neon-amber); border-top: 3px solid var(--neon-amber); }
-@media --phone, --flat { #season-body .scout p { font-size: var(--size-text); line-height: 1.25; } #season .scout { margin-top: 6px; } #season-body .news { font-size: var(--size-text); margin-top: 5px; } }
+@media --phone, --flat { #season-body .news { font-size: var(--size-text); margin-top: 5px; } }
 /* The air of the arena: the two gauges of the press, smaller. */
 #season-line .hot { color: var(--neon-amber); } #season-body .hype { color: var(--neon-cyan); }
 @media --phone { #season .why { display: none; } }

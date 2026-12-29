@@ -32,7 +32,7 @@ One rule for the whole game, decided on 2026-12-27. `tools/ui/rule.cjs` replays 
 - KICK OFF: LOCKER (GAME PLAN, MARKET), then the match. WATCH: MATCH LOG, BLIND TEST
 - Match: pause (BENCH and player cards, SETTINGS, CONTROLS, RESTART?, QUIT?), result
 - Career: choose a club (CAREER FILE), goal of the season, page of the career
-- Page of the career: SCOUT DETAILS, MESSAGES, CALENDAR (HONOURS, CAREER FILE, START OVER), LOCKER (GAME PLAN, MARKET, TERMINAL)
+- Page of the career: SCOUT (GAME PLAN, MATCH DAY), MESSAGES, CALENDAR (HONOURS, CAREER FILE, START OVER), LOCKER (GAME PLAN, MARKET, TERMINAL)
 - A day: PLAY, transfer wire, the press, facing the rival, match, result (YOUR MEN), receipts
 - End of a season: the final, gala, end of the season (TROPHIES, HONOURS, NEW CLUB), relief, implant, winter, new goal
 

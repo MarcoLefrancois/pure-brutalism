@@ -72,9 +72,9 @@ body[data-screen="season"] #season[data-view] { gap: 0; }
 #season .panel-steel > h3 { padding: clamp(2px, .7vh, 7px) 14px; margin: 0; font-size: var(--size-button); color: var(--text-main); }
 #season-body .panel-steel + .panel-steel { margin-top: 0; }
 #season:is([data-view="table"], [data-view="bill"]) #season-body { display: grid; gap: clamp(8px, 1.6vh, 16px) clamp(10px, 1.8vw, 32px); align-content: stretch; }
-#season .alone { max-width: 860px; margin: clamp(0px, 6vh, 60px) auto 0; } #season .panel-steel > :is(p, b, .offer, .scout, blockquote) { margin-inline: 14px; } #season .panel-steel > :last-child:not(table, button) { margin-bottom: 14px; }
+#season .alone { max-width: 860px; margin: clamp(0px, 6vh, 60px) auto 0; } #season .panel-steel > :is(p, b, .offer, blockquote) { margin-inline: 14px; } #season .panel-steel > :last-child:not(table, button) { margin-bottom: 14px; }
 #season .offer { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 14px; align-items: start; padding-top: 10px; } #season .offer:not(:has(.face)) { grid-template-columns: 1fr; } #season .offer .face { width: clamp(72px, 14vh, 150px); aspect-ratio: 1; border: 2px solid var(--steel-highlight); border-radius: var(--radius-sharp); } #season .offer b { display: block; font: 400 var(--size-subtitle)/1.15 var(--heavy); } #season-body .offer p { margin: 4px 0 0; font-size: var(--size-text); line-height: 1.35; color: var(--steel-16); }
-#season-body .today :is(p, .scout p) { font-size: var(--size-text); line-height: 1.35; } #season .today :is(.scout b) { font-size: var(--size-button); }
+#season-body .today p { font-size: var(--size-text); line-height: 1.35; }
 /* The day: the table to the left, what is coming to the right. */
 #season[data-view="table"] #season-body:has(.today) { grid-template-columns: minmax(0, 11fr) minmax(0, 9fr); } #season .league { display: grid; grid-template-rows: auto minmax(0, 1fr); } #season .league table { height: 100%; }
 #season .league { --tab: 210px; } #season .league :is(th, td):first-child { padding-left: 14px; } #season .league :is(th, td):last-child { padding-right: 14px; } #season .league th { height: 1px; padding-top: 8px; }
@@ -90,12 +90,12 @@ body[data-screen="season"] #season[data-view] { gap: 0; }
 }
 @media --phone {
   #season[data-view][data-view] #season-acts button { min-height: 44px; padding: 2px 6px; font-size: var(--size-button); }
-  #season[data-view][data-view="table"] #season-acts { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; } #season[data-view][data-view="table"] #season-acts button { grid-column: span 2; } #season[data-view][data-view="table"] #season-acts :nth-child(-n+2) { order: 1; grid-column: span 3; } #season[data-view][data-view="table"] td { padding-block: 3px; font-size: var(--size-subtitle); } #season[data-view][data-view="table"] #season-acts:not(:has(> :nth-child(6))) button { grid-column: span 3; } #season[data-view] #season-body .small { display: none; } #season .panel-steel > :is(p, .offer, .scout, blockquote) { margin-inline: 10px; }
+  #season[data-view][data-view="table"] #season-acts { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; } #season[data-view][data-view="table"] #season-acts button { grid-column: span 2; } #season[data-view][data-view="table"] #season-acts :nth-child(-n+2) { order: 1; grid-column: span 3; } #season[data-view][data-view="table"] td { padding-block: 3px; font-size: var(--size-subtitle); } #season[data-view][data-view="table"] #season-acts:not(:has(> :nth-child(6))) button { grid-column: span 3; } #season[data-view] #season-body .small { display: none; } #season .panel-steel > :is(p, .offer, blockquote) { margin-inline: 10px; }
   #season .offer .face { width: 64px; } #season-body .offer p { line-height: 1.25; } #season .men { gap: 4px; padding-inline: 5px; } #season .men > h3 { margin-inline: -5px; } #season .till strong { font-size: var(--size-title); }
 }
 /* On its side, the plates lose their names and keep their contents. */
 @media --flat {
-  #season[data-view] #season-body { padding-block: 5px; } #season:not([data-view="calendar"]) .panel-steel > h3 { display: none; } #season .panel-steel > :is(p, .offer, .scout) { margin-inline: 8px; } #season .panel-steel > :last-child:not(table, button) { margin-bottom: 5px; } #season-body .small { display: none; }
+  #season[data-view] #season-body { padding-block: 5px; } #season:not([data-view="calendar"]) .panel-steel > h3 { display: none; } #season .panel-steel > :is(p, .offer) { margin-inline: 8px; } #season .panel-steel > :last-child:not(table, button) { margin-bottom: 5px; } #season-body .small { display: none; }
   #season .league :is(th, td).more { display: none; } #season .league th { padding-top: 2px; } #season td { font-size: var(--size-subtitle); }
   #season[data-view][data-view] #season-acts button { padding-inline: 9px; font-size: var(--size-button); } #season-acts .btn-danger ~ .btn-primary { min-width: 80px !important; }
   #season .men { grid-template-rows: repeat(4, minmax(0, 1fr)); gap: 3px; padding: 4px; } #season .offer { padding-top: 5px; gap: 8px; } #season .offer .face { width: 46px; } #season .offer b { font-size: var(--size-button); } #season-body .offer p { margin: 0; line-height: 1.2; } #season .till strong { font-size: var(--size-title); padding: 4px 10px 0; } #season .alone { margin-top: 0; }

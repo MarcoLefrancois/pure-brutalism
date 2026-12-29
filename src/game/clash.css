@@ -29,7 +29,7 @@
 
 /* What TABLE, SCOUT and MESSAGES lay over the two men. */
 #season .board { position: relative; display: grid; align-content: safe center; justify-items: center; padding: clamp(8px, 2vh, 28px) var(--r) clamp(8px, 2vh, 28px) var(--l); overflow: auto; scrollbar-width: none; background: rgb(6 8 11 / .74); animation: board .16s ease-out; } @keyframes board { from { opacity: 0; } }
-#season .board > .panel-steel { width: min(100%, 980px); } #season .board > :is(.scouted, .read) { padding-bottom: 12px; } #season .board .panel-steel > :is(.scout, .news) { margin: 10px 16px 0; } #season .board .inbox { margin: 10px 12px 0; } #season .board .news { line-height: 1.4; } #season .board .league table { height: auto; } #season .board .league > .aim { margin: 4px 16px 12px; }
+#season .board > .panel-steel { width: min(100%, 980px); } #season .board > .read { padding-bottom: 12px; } #season .board .inbox { margin: 10px 12px 0; } #season .board .news { line-height: 1.4; } #season .board .league table { height: auto; } #season .board .league > .aim { margin: 4px 16px 12px; }
 #season-acts [aria-expanded="true"] { border-color: var(--neon-cyan); color: var(--neon-cyan); }
 
 /* MATCH DAY across, the six others under it. */
