@@ -13,6 +13,7 @@ import { greyOf, MASONRY, STUFF } from './ground';
 import { raise, type Hall, type Signal } from './halls';
 import { HOUSES, type Club, type Coat, type House } from './houses';
 import { weather, Wear } from './wear';
+import { glowing, lines } from './tubes';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
@@ -103,21 +104,21 @@ function floorArt(standing: boolean, worn: boolean, house: House): THREE.CanvasT
       // Some plates are tread steel: small bars laid crosswise.
       if (tread) { g.lineWidth = 2.5; for (let a = 8; a < 5 * S; a += 15) for (let b = 8; b < ph; b += 15) { const up = ((a + b) / 15) & 1; g.strokeStyle = 'rgba(150,152,150,.34)'; g.beginPath(); g.moveTo(x + a - 4, y + b - (up ? 4 : -4)); g.lineTo(x + a + 4, y + b + (up ? 4 : -4)); g.stroke(); } }
     }
-    const line = (color: string, w: number, path: () => void) => { g.strokeStyle = color; g.lineWidth = w * S; g.beginPath(); path(); g.stroke(); };
+    const to = lines(g, S), line = (color: string, w: number, path: () => void) => { g.strokeStyle = color; g.lineWidth = w * S; g.beginPath(); path(); g.stroke(); };
     // The club's emblem, almost walked away
     g.save(); g.translate(W / 2, H / 2); if (standing) g.rotate(Math.PI / 2); g.globalAlpha = worn ? 0.5 : 0.85; g.fillStyle = house.wheel; gear(g, 0, 0, 7.6 * S, 18); g.globalAlpha = 1; g.fillStyle = stuff?.hollow ?? '#454645'; g.beginPath(); g.arc(0, 0, 5.7 * S, 0, 7); g.fill();
     g.globalAlpha = worn ? 0.55 : 0.9; g.fillStyle = house.mark; stamp(g, house.club, 0, -0.75 * S, 7 * S, house.mark);
     g.globalAlpha = 0.8; g.fillStyle = LINE; g.font = `${1.5 * S}px ${HEAVY}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('2075', 0, 4.1 * S); g.restore();
-    g.globalAlpha = worn ? 0.85 : 1; line(LINE, 0.16, () => g.arc(W / 2, H / 2, 5.7 * S, 0, 7)); line(YARD, 0.18, () => g.arc(W / 2, H / 2, 8.1 * S, 0, 7));
+    g.globalAlpha = worn ? 0.85 : 1; line(LINE, 0.16, to.ring); line(YARD, 0.18, to.yard);
     line(LINE, 0.18, () => { g.moveTo(W / 2, 0); g.lineTo(W / 2, H / 2 - 8.1 * S); g.moveTo(W / 2, H / 2 + 8.1 * S); g.lineTo(W / 2, H); });
     for (const k of [-1, 1]) {
       const at = (d: number) => (k < 0 ? d * S : W - d * S), gx = at(0);
       g.save(); g.translate(W / 2 + k * 18.2 * S, H / 2); g.rotate(((standing ? -1 : k) * -Math.PI) / 2); g.fillStyle = 'rgba(200,198,186,.12)'; g.font = `${5.6 * S}px ${HEAVY}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(house.ends[k < 0 ? 0 : 1], 0, 0, H * 0.94); g.restore();
       // The box in front of the cage, twice: white for the league, blue and yellow for older games.
-      line(WASH, 0.3, () => { g.moveTo(at(0), H / 2 - 8.6 * S); g.lineTo(at(9.4), H / 2 - 8.6 * S); g.lineTo(at(9.4), H / 2 + 8.6 * S); g.lineTo(at(0), H / 2 + 8.6 * S); });
+      line(WASH, 0.3, () => to.box(k));
       line(LINE, 0.2, () => { g.moveTo(at(0), H / 2 - 7.6 * S); g.lineTo(at(8.2), H / 2 - 5.6 * S); g.lineTo(at(8.2), H / 2 + 5.6 * S); g.lineTo(at(0), H / 2 + 7.6 * S); });
       line(LINE, 0.16, () => g.arc(at(8.2), H / 2, 2.7 * S, k < 0 ? -Math.PI / 2 : Math.PI / 2, k < 0 ? Math.PI / 2 : Math.PI * 1.5));
-      for (const q of [-1, 1]) { const y = (d: number) => (q < 0 ? d * S : H - d * S); line(YARD, 0.24, () => { g.moveTo(at(0.9), y(8)); g.lineTo(at(0.9), y(3.2)); g.lineTo(at(3.2), y(0.9)); g.lineTo(at(15), y(0.9)); }); }
+      for (const q of [-1, 1]) line(YARD, 0.24, () => to.corner(k, q));
       g.save(); g.beginPath(); g.rect(k < 0 ? 0 : W - 0.7 * S, 0, 0.7 * S, H); g.clip(); for (let y = -4 * S; y < H + 4 * S; y += 1.5 * S) { g.fillStyle = YARD; g.beginPath(); g.moveTo(gx - 2 * S, y + 1.4 * S); g.lineTo(gx + 2 * S, y - 1.4 * S); g.lineTo(gx + 2 * S, y - 0.6 * S); g.lineTo(gx - 2 * S, y + 2.2 * S); g.fill(); } g.restore();
     }
     // Old blue paint, dragged by boots
@@ -138,7 +139,7 @@ function floorArt(standing: boolean, worn: boolean, house: House): THREE.CanvasT
     // Cracks where heavy men have landed for years
     for (let i = 0; i < some(26, 0); i++) { const x0 = rnd() * W, y0 = rnd() * H; for (let b = 0; b < 3 + rnd() * 4; b++) { let x = x0, y = y0, a = rnd() * 7; const l = 4 + Math.floor(rnd() * 7); for (let q = 0; q < l; q++) { g.strokeStyle = 'rgba(8,9,10,.8)'; g.lineWidth = 3 * (1 - q / l) + 0.6; g.beginPath(); g.moveTo(x, y); a += (rnd() - 0.5) * 1.3; x += Math.cos(a) * 15; y += Math.sin(a) * 15; g.lineTo(x, y); g.stroke(); } } }
     // Light pools
-    g.globalCompositeOperation = 'multiply'; g.fillStyle = standing ? '#aeb2b6' : '#989b9e'; g.fillRect(0, 0, W, H);
+    g.globalCompositeOperation = 'multiply'; g.fillStyle = house.air.tubes ? (standing ? '#83888f' : '#74797f') : standing ? '#aeb2b6' : '#989b9e'; g.fillRect(0, 0, W, H);
     if (standing) {
       // Nothing but floor on this screen: the light has to give it depth. Dark along the walls, a lit lane down the middle.
       for (const [y0, y1] of [[0, 0.2], [1, 0.8]]) { const d = g.createLinearGradient(0, H * y0, 0, H * y1); d.addColorStop(0, '#62666c'); d.addColorStop(1, '#ffffff'); g.fillStyle = d; g.fillRect(0, 0, W, H); }
@@ -148,6 +149,8 @@ function floorArt(standing: boolean, worn: boolean, house: House): THREE.CanvasT
     if (stuff?.glow) { g.globalCompositeOperation = 'source-over'; stuff.glow(g, W, H, S, rnd); }
   });
 }
+/** The light of the floor itself. Every arena has one, black where nothing is lit: with or without it, the floor would be two shaders, and the picture would freeze from one arena to the next. */
+function lightArt({ air: { tubes } }: House): THREE.CanvasTexture { const S = LIGHT ? 12 : 20; return tubes ? canvas(ARENA.halfX * 2 * S, ARENA.halfY * 2 * S, (g) => glowing(g, S, tubes)) : canvas(1, 1, (g) => { g.fillStyle = '#000'; g.fillRect(0, 0, 1, 1); }); }
 /** Boiler plate for the walls: ribs, rivets, and rust running down from every seam. */
 const plating = () => canvas(1024, 256, (g) => {
   const rnd = dice(23); for (let x = 0; x < 1024; x += 256) { const v = 92 + rnd() * 22; g.fillStyle = `rgb(${v - 4},${v},${v + 1})`; g.fillRect(x, 0, 256, 256); }
@@ -297,7 +300,7 @@ export class Stage {
     const h = HOUSES[home], moved = home !== this.home, swap = (l: THREE.Texture[], i: number, worn: boolean) => () => { const old = l[i], t = (l[i] = floorArt(i === 1, worn, h)); this.renderer.initTexture(t); if (this.ground.map === old) this.ground.map = t; if (this.under.value === old) this.under.value = t; old.dispose(); };
     this.home = home; this.split = against; if (moved) this.todo = [];
     if (moved) for (const i of [1, 0]) this.todo.push(swap(this.paint, i, false), swap(this.ruin, i, true));
-    if (moved) this.todo.push(() => this.settle(home));
+    if (moved) this.todo.push(() => { const t = lightArt(h); this.renderer.initTexture(t); this.ground.emissiveMap!.dispose(); this.ground.emissiveMap = t; }, () => this.settle(home));
     if (moved) for (const [m, art] of this.dress) this.todo.push(() => { m.map?.dispose(); m.map = art(h); });
     for (const c of [this.crowd, this.gallery]) this.todo.push(() => c.wear(h, against && HOUSES[against]));
     this.work();
@@ -338,7 +341,7 @@ export class Stage {
   dry(): void { clearTimeout(this.brush); this.rehearsals.drop(); for (const f of [...this.arriving.splice(0), ...this.todo.splice(0)]) f(); }
   private buildArena(): void {
     const { halfX: hx, halfY: hy } = ARENA, s = this.scene;
-    this.lay(HOUSES.BOILERMEN); this.under = { value: this.ruin[0] }; this.ground = new THREE.MeshStandardMaterial({ map: this.paint[0], roughness: 0.62, metalness: 0.12 }); weather(this.ground, this.wear, this.under);
+    this.lay(HOUSES.BOILERMEN); this.under = { value: this.ruin[0] }; this.ground = new THREE.MeshStandardMaterial({ map: this.paint[0], roughness: 0.62, metalness: 0.12, emissive: 0xffffff, emissiveMap: lightArt(HOUSES.BOILERMEN) }); weather(this.ground, this.wear, this.under);
     const floor = new THREE.Mesh(new THREE.PlaneGeometry(hx * 2, hy * 2), this.ground);
     floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; s.add(floor);
     const wallTex = plating(); wallTex.wrapS = THREE.RepeatWrapping; wallTex.repeat.set(4, 1);

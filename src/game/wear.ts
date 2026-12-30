@@ -41,6 +41,8 @@ export function weather(m: THREE.MeshStandardMaterial, wear: Wear, worn: { value
       { vec2 at = vMapUv * vec2(60.0, 34.0); float grain = 0.55 * wCloud(at * 0.55) + 0.3 * wCloud(at * 1.9) + 0.15 * wCloud(at * 7.0);
         worn = smoothstep(grain - 0.02, grain + 0.16, texture2D(wearMap, vMapUv).r * 1.12 - 0.08);
         diffuseColor.rgb = mix(diffuseColor.rgb, texture2D(wornMap, vMapUv).rgb, worn); }`)
-      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n      roughnessFactor -= 0.14 * worn;');
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n      roughnessFactor -= 0.14 * worn;')
+      // A tube goes out in patches, where its line has worn away.
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n      totalEmissiveRadiance *= 1.0 - 0.55 * worn;');
   };
 }
