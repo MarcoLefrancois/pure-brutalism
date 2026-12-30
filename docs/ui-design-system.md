@@ -131,6 +131,7 @@ The files are named in `src/game/lettering.css`. In LOCKER, the market and the t
 
 - Five looks in turn, one at each opening and at each return, `NAMES` in `home.ts`: riveted letters on the poster and on dark steel, then the crack, the ball and the slab. The last three have a neubrutalist shape (thick black outline, hard shadow, flat fills, no blur) and the matter of the game: plate, bolts, chipped paint, rust that runs from the seams. Their names come out of `tools/names/draw.cjs`, their walls out of `paintInk()` in `wall.ts`, with the club's colour as an old coat of paint.
 - `index.html` puts up the kept look before the game is ready (`NEXT_LOOK`): no other name flashes by. A new look goes in both places, `home.test.ts` compares them.
+- The app icons and the TV banner wear the crack, out of `tools/icon/draw.cjs`: Ravok on the icons, Morozov beside the name on the banner. On Android the wall and the star are two layers, `ic_wall` and `ic_man`.
 - One gold slab, first in the page: the career under way with its day and its two crests, or KICK OFF without a career. The three other ways in stand under it, each with its line always in sight.
 - `careerOf()` in `home.ts` says where the career is. TRAINING counts the drills done.
 - The star on the wall signs his picture: crest, name, club, number, in the colour of his club. `heroOf()` gives the painting, `title-hero.ts` the charge.
