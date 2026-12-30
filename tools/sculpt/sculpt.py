@@ -138,8 +138,8 @@ CELL = {'torso': (0,0,1536,832), 'leg': (1536,0,1024,928), 'arm': (2560,0,512,70
 def sheets():
     """The paintings, their colours carried past the outline so that no background shows on an edge."""
     out = {}
-    for s in ('front', 'back', 'side', 'clean') + (('bare', 'bareside') if 'BARS' in globals() else ()) + tuple(v for v in IM if v.endswith('L') or v == 'sideR'):
-        v = {'clean': 'side', 'bare': 'front', 'bareside': 'side', 'frontL': 'front', 'backL': 'back', 'sideR': 'side'}.get(s, s); im = IM[s if s in IM else v].copy(); k = im.shape[1] / W0; m = cv2.erode(MASK[v].astype(np.uint8), np.ones((3, 3))); m = cv2.resize(m, (im.shape[1], im.shape[0]), interpolation=cv2.INTER_NEAREST); S = lambda a: int(round(a * k))
+    for s in ('front', 'back', 'side', 'clean') + (('bare', 'bareside') if 'BARS' in globals() else ()) + tuple(v for v in IM if v.endswith(('L', 'P')) or v == 'sideR'):
+        v = {'clean': 'side', 'bare': 'front', 'bareside': 'side', 'frontL': 'front', 'backL': 'back', 'sideR': 'side', 'frontP': 'front', 'backP': 'back', 'sideP': 'side'}.get(s, s); im = IM[s if s in IM else v].copy(); k = im.shape[1] / W0; m = cv2.erode(MASK[v].astype(np.uint8), np.ones((3, 3))); m = cv2.resize(m, (im.shape[1], im.shape[0]), interpolation=cv2.INTER_NEAREST); S = lambda a: int(round(a * k))
         if s.startswith('bare'):
             hide = np.zeros(m.shape, np.uint8)
             for line in BARS[s]: cv2.polylines(hide, [(np.array(line) * k).astype(np.int32)], False, 255, S(23))
@@ -286,7 +286,7 @@ def main():
         if n in ('steel', 'trim'): a = STEEL if n == 'steel' else TRIM; k = sh['front'][1]; atlas[y:y + h, x:x + w] = cv2.resize(sh['front'][0][int(a[0]*k):int(a[1]*k), int(a[2]*k):int(a[3]*k)], (w, h))
         if n in ('palm', 'finger', 'handplate', 'under'): import plates as S; atlas[y:y + h, x:x + w] = S.paint(n, w, h, *sh['front'])
         if grid: atlas[y:y + h, x:x + w] = unroll(n, grid, {**sh, 'front': sh['frontL'], 'back': sh['backL']} if lone and n == 'pad' else sh)
-        if grid and lone and n == 'pad': x, y, w, h = CELL[n]; atlas[y:y + h, x:x + w] = unroll(n, grid, sh)
+        if grid and lone and n == 'pad': x, y, w, h = CELL[n]; atlas[y:y + h, x:x + w] = unroll(n, grid, {**sh, **{v: sh[v + 'P'] for v in ('front', 'back', 'side') if v + 'P' in sh}})
         pos.append(Q[v]); nor.append(N[v]); ink.append(np.full(len(v), line[0])); uv.append(t); W = np.pad(W, ((0, 0), (0, 23 - W.shape[1]))); o = np.argsort(-W[v], 1)[:, :4]; q = np.take_along_axis(W[v], o, 1); bi.append(o); bw.append(q / q.sum(1, keepdims=True)); idx.append(inv.reshape(-1, 3) + base); base += len(v)
     pos, nor, uv, bi, bw, idx, ink = map(np.concatenate, (pos, nor, uv, bi, bw, idx, ink))
     head = json.dumps({'vertices': int(base), 'triangles': int(len(idx))}).encode().ljust(64)

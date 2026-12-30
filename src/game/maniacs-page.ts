@@ -12,7 +12,7 @@ import { GUESTS, Stage } from './stage';
 const q = new URLSearchParams(location.search), num = (k: string, d: number) => Number(q.get(k) ?? d);
 await lettered();
 const stage = new Stage(document.getElementById('view') as HTMLCanvasElement, createMatch().pylons); stage.pylons.forEach((p) => { p.group.visible = false; });
-const who = q.get('only')?.split(',') ?? ['Voss', 'Krieg', 'Corvin', 'Lazar', 'Riggs', 'Quint', 'Tasker', 'Nemeth'], all = [...MANIACS.members, ...MANIACS.bench!], men: Figure[] = [];
+const who = q.get('only')?.split(',') ?? ['Voss', 'Krieg', 'Corvin', 'Ravok', 'Lazar', 'Riggs', 'Quint', 'Tasker', 'Nemeth'], all = [...MANIACS.members, ...MANIACS.bench!], men: Figure[] = [];
 await Promise.all(who.map((w) => arrival(w)));
 for (const [i, w] of who.entries()) {
   const man = all.find((m) => m.name === w) ?? all.find((m) => m.name === 'Quint')!;
