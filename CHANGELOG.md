@@ -6,6 +6,11 @@ What a player can notice, the newest version first. The game reads this file: WH
 - Five lines at most per version, 110 characters at most per line, so that a version fits on a phone.
 - Versions up to 0.4.5 were numbered afterwards, on 2026-12-23: several publications of the same hours share one.
 
+## 0.6.103 · 2026-12-30 · Fresh Paint
+- Ramsden, number 9 of the Boilermen, is painted again: calm colours, fewer scratches, a smoother face.
+- Light rounds his armour and his arms softly, where it used to break into hard facets.
+- He is the first to get this look, and easier to spot in a crowd.
+
 ## 0.6.102 · 2026-12-30 · Feet on the Floor
 - Legs and arms no longer go through the floor in a slide, a dive or a fall, whoever the player is.
 - A slide folds the back leg flat under the other. A keeper lands on his side, then pushes himself up.
