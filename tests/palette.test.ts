@@ -7,7 +7,7 @@ const sheets = Object.keys(text).filter((f) => !/^(retro|sounds)/.test(f)), read
 const named = new Set([...sheets.flatMap((f) => [...read(f).matchAll(/(--[\w-]+)\s*:/g)].map((m) => m[1]!))]);
 
 /** Lettering drawn with its picture: the number on a shirt, a crest without its painting, the goal across the screen, the name of the rival, a score, the money of the club, the name and the mark of a man on his own face. */
-const DRAWN = /\.p-man text$|\.frame span$|#banner-big$|#foe h2$|\.own \.score strong$|^#card (h2|\.mark b)$/;
+const DRAWN = /\.p-man text$|#banner-big$|#foe h2$|\.own \.score strong$|^\.pc h2$|\.pc-(ov|shirt)$/;
 
 describe('the palette', () => {
   it('is really read', () => { expect(sheets.length).toBeGreaterThan(15); expect(read('palette.css')).toContain('--steel-0'); expect(read('style.css').length).toBeGreaterThan(30_000); });

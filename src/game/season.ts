@@ -14,11 +14,11 @@ import { LINE, TONES } from '../core/story';
 import { STRONG, fitted, type Member } from '../core/squads';
 import { PLAYABLE } from '../core/invited';
 import { defaultTactics } from '../core/tactics';
-import type { Shown } from './card';
+import type { Career, Shown } from './card';
 import { asked, begin, goalOf, take, type Risk } from '../core/goals';
 import { prizeOf, sofar, wish, type SmallBadge, later, type Later } from './roster';
-import { painting, poster } from './poster';
-import { face, pictured } from './versus';
+import { emblem, painting, poster } from './poster';
+import { face, pictured, starOf } from './versus';
 import { memory } from './stories';
 import { wordPage, type Word } from './word';
 import { summonsPage } from './summons';
@@ -208,7 +208,7 @@ export class Table {
       const names = (l: Member[]) => l.map((p) => p.name!), lastMen = s.day === 0 || isFinal(s) ? all.filter((p) => leaving(s, p) && !done.includes(p)) : [];
       const report: [string, string[]][] = [['OUT', names(hurt)], ['PLAYS HURT', names(worn)], ['SUSPENDED', names(all.filter((p) => banned(s, this.me, p.name)))], ['ON STIMS', names(all.filter((p) => numb(s, this.me, p.name)))], ['RETIRING', names([...done, ...lastMen])], ['SCAR', risen]];
       const paidOut = spent(s), hunts = king && bout(s, 0).grudge?.on !== undefined && nine.some((n) => all.find((p) => p.number === n)?.name === king.name), g = airOf(s, today(s)[0]), away = g.home !== this.me;
-      const me = this.stand(this.me, nine, { man: poster(s, foe, propose(s, foe)), club: foe }, report.filter(([, l]) => l.length).map(([k, l]) => [k, l.join(', ')])), them = this.stand(foe, propose(s, foe), undefined, [...(hunts ? [['HUNTING', king!.name] as [string, string]] : []), ...(prey ? [['BOUNTY ON', s.under!.bounty!] as [string, string]] : []), ...(paidOut ? [['SPENT', `${money(paidOut)} credits`] as [string, string]] : [])]);
+      const me = this.stand(this.me, nine, report.filter(([, l]) => l.length).map(([k, l]) => [k, l.join(', ')])), them = this.stand(foe, propose(s, foe), [...(hunts ? [['HUNTING', king!.name] as [string, string]] : []), ...(prey ? [['BOUNTY ON', s.under!.bounty!] as [string, string]] : []), ...(paidOut ? [['SPENT', `${money(paidOut)} credits`] as [string, string]] : [])]);
       body.append(clash(me, them, [{ name: away ? 'THEIR CROWD' : 'YOUR CROWD', now: g.hype, on: g.hype >= LINE, club: g.home }, { name: 'HEAT', now: g.heat, on: g.heat > LINE }], isFinal(s)));
       board('table', league);
       $('season-line').append(...this.eyes()); this.end(this.purse());
@@ -216,14 +216,14 @@ export class Table {
       if (due.length) badge(locker, due.length, due.join(', '), worn.length ? 'hurt' : ''); if (unread) badge(inboxed, unread, `${unread} new`);
       acts.append(back, shows('table', 'TABLE'), this.dates(), this.opens('scout', 'SCOUT', () => { this.spied = 0; this.view = 'scout'; this.draw(); }), inboxed, locker, this.matchDay());
     } else {
-      const [a, b] = today(s)[0]; body.append(clash(this.stand(a, propose(s, a), { man: poster(s, b, propose(s, b)), club: b }), this.stand(b, propose(s, b)), [], true)); board('table', league);
+      const [a, b] = today(s)[0]; body.append(clash(this.stand(a, propose(s, a)), this.stand(b, propose(s, b)), [], true)); board('table', league);
       acts.append(back, shows('table', 'TABLE'), this.dates(), this.matchDay());
     }
   }
-  /** A club of the day: who stands for it, where it is in the table, and what is new this morning. The one on the left leaves his face to the other. */
-  private stand(c: Club, nine: number[], foe?: { man?: Member; club: Club }, news: [string, string][] = []): Corner {
-    const s = this.s, p = poster(s, c, nine, foe), rows = table(s), at = rows.findIndex((r) => r.club === c), rests = p && !nine.includes(p.number);
-    return { club: c, man: p && painting(s, c, p), name: p?.name, away: rests ? (states(s, c)[p.number] === 'fit' ? 'BENCH' : 'OUT') : undefined, rank: RANKS[at], points: rows[at].points, chemistry: (c === this.me ? chemistry(s, c, nine) : side(s, c).chemistry) ?? 0, synergy: CLUBS[c].synergy!, news };
+  /** A club of the day: its star in large, even on a day he does not play, where it is in the table, and what is new this morning. */
+  private stand(c: Club, nine: number[], news: [string, string][] = []): Corner {
+    const s = this.s, p = crew(s, c).find((q) => q.name === starOf(c).name), rows = table(s), at = rows.findIndex((r) => r.club === c), rests = p && !nine.includes(p.number);
+    return { club: c, man: emblem(c), name: p?.name, away: rests ? (states(s, c)[p.number] === 'fit' ? 'BENCH' : 'OUT') : undefined, rank: RANKS[at], points: rows[at].points, chemistry: (c === this.me ? chemistry(s, c, nine) : side(s, c).chemistry) ?? 0, synergy: CLUBS[c].synergy!, news };
   }
 
   private dates(): HTMLElement { return this.opens('calendar', 'CALENDAR', () => { this.view = 'calendar'; this.draw(); }); }
@@ -246,7 +246,7 @@ export class Table {
     const g = two && this.second ? two : open, old = veteranOf(s, g), last = old.name!, what = pieceOf(s, g).name, l = heirs(s, g), named = (n: number) => l.find((p) => p.number === n)!.name!; if (!l.some((p) => p.number === this.taken)) this.taken = g.number;
     const fits = g.second ? `goes over a first implant, or to ${named(g.number)}.` : `fits ${old.role === 'Enforcer' ? 'an' : 'a'} ${old.role}, and nobody else.`; this.title('PASSING OF THE STEEL', two ? `${last} leaves two implants. One stays with you, the other goes with ${about(last, 'him')}. This one ${fits}` : `${last} leaves ${about(last, 'his')} ${what}. It ${fits}`);
     const pass = this.button('', () => { give(s, g, this.taken); this.on.changed(); this.taken = 0; this.second = false; this.view = this.due(this.past ? 'winter' : 'table'); this.draw(); }, 'btn-primary go'), show = () => { light(this.taken); pass.textContent = `GIVE IT TO ${named(this.taken).toUpperCase()}`; };
-    const { root, light } = passingPage(s, g, this.career(last).replace('Career: ', ''), (q) => keyed(this.button('', () => { this.second = !!q.second; this.taken = 0; this.draw(q.second ? 'second' : 'first'); }, 'ps-one'), q.second ? 'second' : 'first'), (p) => keyed(this.button('', () => { this.taken = p.number; show(); this.mark(pass); }, 'ps-card'), `h${p.number}`));
+    const { root, light } = passingPage(s, g, this.career(last), (q) => keyed(this.button('', () => { this.second = !!q.second; this.taken = 0; this.draw(q.second ? 'second' : 'first'); }, 'ps-one'), q.second ? 'second' : 'first'), (p) => keyed(this.button('', () => { this.taken = p.number; show(); this.mark(pass); }, 'ps-card'), `h${p.number}`));
     $('season-body').append(root); show(); $('season-acts').append(pass);
   }
   /** Something happened to one of my men, and he wants my word. */
@@ -279,7 +279,13 @@ export class Table {
   /** The evening after the final: the best of all, the two behind, and the three other trophies. */
   private gala(): void { this.title('THE CHROME SPHERE', crowning(this.s)); $('season-body').append(galaPage(this.s)); $('season-acts').append(this.button('GO ON', () => { this.view = 'table'; this.draw(); }, 'btn-primary go')); }
   /** Everything a man has done since the career began, this season included. */
-  private career(name = ''): string { const now = (this.did ??= deeds(this.s))[name] ?? [0, 0, 0], [m, g, b] = (this.s.past?.[name] ?? [0, 0, 0]).map((v, i) => v + now[i]); const p = crew(this.s, this.me).find((q) => q.name === name), last = p && !waiting(this.s) && leaving(this.s, p) ? about(name, endOf(this.s, name) ? 'His career is over. ' : sold(this.s, name) ? 'Sold, he leaves this winter. ' : 'His last season. ') : ''; const won = medalsOf(this.s, name).map((q) => `${TROPHIES[q.trophy].replace('The ', '')} ${FOUNDED + q.year}`).join(', '); return m || last ? `${last}${won ? `${won}. ` : ''}Career: ${many(m, 'match', 'matches')}, ${many(g, 'goal', 'goals')}, ${b} sent to the crane` : ''; }
+  private lifeOf(name = ''): Career | undefined {
+    const now = (this.did ??= deeds(this.s))[name] ?? [0, 0, 0], [matches, goals, crane] = (this.s.past?.[name] ?? [0, 0, 0]).map((v, i) => v + now[i]), p = crew(this.s, this.me).find((q) => q.name === name);
+    const last = p && !waiting(this.s) && leaving(this.s, p) ? about(name, endOf(this.s, name) ? 'His career is over.' : sold(this.s, name) ? 'Sold, he leaves this winter.' : 'His last season.') : '';
+    return matches || last ? { last, medals: medalsOf(this.s, name).map((q) => `${TROPHIES[q.trophy].replace('The ', '')} ${FOUNDED + q.year}`), matches, goals, crane } : undefined;
+  }
+  /** The same in one line, for the evening he hands his steel down. */
+  private career(name = ''): string { const c = this.lifeOf(name); return c ? `${[c.last, c.medals.length && `${c.medals.join(', ')}.`].filter(Boolean).map((v) => `${v} `).join('')}${many(c.matches, 'match', 'matches')}, ${many(c.goals, 'goal', 'goals')}, ${c.crane} sent to the crane` : ''; }
   private did?: ReturnType<typeof deeds>;
   private annals(): HTMLElement { return this.opens('honours', 'HONOURS', () => { this.came = this.view; this.view = 'honours'; this.draw(); }); }
   /** Every season finished here, the latest on top, beside the Hall of Fame and trophy marks. */
@@ -427,11 +433,11 @@ export class Table {
   private out(): void { if (this.unsent('locker', 'market')) return; this.leave(); this.stall = this.direct = false; const to = this.came; this.came = 'table'; if (to === 'bill' && this.single === undefined) { this.view = to; this.draw(); } else this.home('locker'); }
   /** Opens the full Player Inspection dialog on the chosen man from any season screen. */
   private inspect(men: Member[], number?: number, against?: Member): void {
-    this.did = undefined; const s = this.s, st = states(s, this.me), nine = s.nine ?? propose(s, this.me), WORDS: Record<State, string> = { fit: '', light: 'Light injury', grave: '', forced: 'Plays hurt, nobody left', banned: 'Suspended', over: 'Career over' }, list: Shown[] = men.map((p) => { const m = s.men[this.me][p.number]; return { man: p, club: this.me, season: s, energy: m.energy, later: this.ahead(p), state: st[p.number] === 'grave' ? `Out, ${many(m.miss, 'match', 'matches')}` : WORDS[st[p.number]], where: nine.includes(p.number) ? 'Starts the next match' : 'On the bench' }; });
-    if (this.view === 'locker' && this.single === undefined) { const free = offer(s); if (free) list.push({ man: free, club: this.me, season: s, energy: 100, where: `Free agent, ${money(PRICE.sign)} credits` }); for (const q of market(s)) { const m = s.men[q.club][q.was]; list.push({ man: fitted(q.man), /* As he comes: the implant is in the price. */ club: q.club, season: s, energy: m.energy, state: m.miss ? `Out, ${many(m.miss, 'match', 'matches')}` : '', where: `For sale, ${money(PRICE.transfer)} credits` }); } }
+    this.did = undefined; const s = this.s, st = states(s, this.me), nine = s.nine ?? propose(s, this.me), WORDS: Record<State, string> = { fit: '', light: 'Light injury', grave: '', forced: 'Plays hurt, nobody left', banned: 'Suspended', over: 'Career over' }, list: Shown[] = men.map((p) => { const m = s.men[this.me][p.number]; return { man: p, club: this.me, season: s, energy: m.energy, later: this.ahead(p), state: st[p.number] === 'grave' ? `Out, ${many(m.miss, 'match', 'matches')}` : WORDS[st[p.number]], ...(nine.includes(p.number) ? { where: 'Starts the next match', group: 'Nine' as const } : { where: 'On the bench', group: 'Bench' as const }) }; });
+    if (this.view === 'locker' && this.single === undefined) { const free = offer(s); if (free) list.push({ man: free, club: this.me, season: s, energy: 100, where: `Free agent, ${money(PRICE.sign)} credits`, group: 'Market' }); for (const q of market(s)) { const m = s.men[q.club][q.was]; list.push({ man: fitted(q.man), /* As he comes: the implant is in the price. */ club: q.club, season: s, energy: m.energy, state: m.miss ? `Out, ${many(m.miss, 'match', 'matches')}` : '', where: `For sale, ${money(PRICE.transfer)} credits`, group: 'Market' }); } }
     const at = (n: number) => list.findIndex((q) => q.man.number === n), to = [number ?? -1, this.wanted, this.picked, this.seen].map(at).find((i) => i >= 0) ?? 0;
-    const got = harvest(s), learned = (p: Member) => { if (this.single !== undefined || !men.includes(p)) return undefined; const q = standing(s, p, got); return `Experience ${money(q.total)}. ${full(s, p) ? about(p.name, 'As good as he can be before he is 24.') : q.free ? `${many(q.free, 'point', 'points')} to place.` : `Next point in ${money(q.next)}.`}`; };
-    this.on.cards(list.map((q) => ({ ...q, grown: learned(q.man), age: ageOf(s, q.man.name), career: this.career(q.man.name), scars: scarsOf(s, q.man.name), stories: lived(s, q.man.name).map((t) => memory(t, q.man.name!)) })), to, against ?? list[at(this.picked)]?.man);
+    const got = harvest(s), learned = (p: Member) => { if (this.single !== undefined || !men.includes(p)) return undefined; const q = standing(s, p, got); return { total: q.total, word: full(s, p) ? about(p.name, 'As good as he can be before he is 24.') : q.free ? `${many(q.free, 'point', 'points')} to place.` : `Next point in ${money(q.next)}.` }; };
+    this.on.cards(list.map((q) => ({ ...q, grown: learned(q.man), age: ageOf(s, q.man.name), career: this.lifeOf(q.man.name), scars: scarsOf(s, q.man.name), stories: lived(s, q.man.name).map((t) => memory(t, q.man.name!)) })), to, against ?? list[at(this.picked)]?.man);
   }
   /** To the market, or back from it. Whatever was being settled is dropped. */
   private turn(market: boolean): void { this.leave(); this.direct = false; this.stall = market; this.selling = false; this.since = performance.now(); this.draw(market ? undefined : 'market'); }

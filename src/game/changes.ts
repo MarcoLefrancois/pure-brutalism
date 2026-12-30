@@ -91,8 +91,8 @@ export class Changes {
     const { m } = this, men = this.men, squad = m.squads[0], club = PLAYABLE.findIndex((c) => c.club === squad.club), known = [...squad.members, ...(squad.bench ?? [])], season = this.told.season();
     this.told.press();
     this.told.cards([
-      ...men.map((p) => ({ man: { ...known.find((q) => q.number === p.number), role: p.role, number: p.number, name: p.name, home: p.home, attr: p.bare ?? p.attr, implant: p.implant }, club, season, energy: p.energy, state: p.hurt ? 'Plays hurt' : '', where: 'On the floor' })),
-      ...m.bench[0].map((q) => ({ man: q, club, season, energy: ENERGY.full, where: 'On the bench' })),
+      ...men.map((p) => ({ man: { ...known.find((q) => q.number === p.number), role: p.role, number: p.number, name: p.name, home: p.home, attr: p.bare ?? p.attr, implant: p.implant }, club, season, energy: p.energy, state: p.hurt ? 'Plays hurt' : '', where: 'On the floor', group: 'Nine' as const })),
+      ...m.bench[0].map((q) => ({ man: q, club, season, energy: ENERGY.full, where: 'On the bench', group: 'Bench' as const })),
     ], Math.max(0, men.findIndex((p) => p.id === (this.off < 0 ? this.last : this.off))));
   }
   private go(i: number): void { if (i === this.at || i < 0) return; this.at = i; if (this.off >= 0) this.sub = ready(this.m)[i] ?? this.sub; else if (i < this.men.length) this.last = this.men[i].id; this.told.tick(); this.draw(); }

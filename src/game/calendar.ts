@@ -1,5 +1,5 @@
-import { CLUBS, DAYS, RETURN, calendar, champion, isFinal, leaders, ours, over, propose, table, today, type Club, type Season } from '../core/season';
-import { painting, poster } from './poster';
+import { CLUBS, DAYS, RETURN, calendar, champion, isFinal, leaders, ours, over, table, today, type Club, type Season } from '../core/season';
+import { emblem } from './poster';
 import { face } from './versus';
 
 /** THE CALENDAR: five rivals side by side, the first match against each and the return right under it, then the final and who would play it, then the men the league talks about. */
@@ -33,8 +33,8 @@ const SAYS = { won: 'Won', lost: 'Lost', drawn: 'Drawn', next: 'Next', later: '�
 export function road(s: Season): HTMLElement {
   const me = ours(s), root = el('section', '', 'road'), rivals = el('div', '', 'rivals'), done = s.results.length > 0;
   for (const [i, { foe, legs: two }] of legs(s).entries()) {
-    const box = tint(el('article', '', 'rival'), foe), who = el('div', '', 'who'), man = poster(s, foe, propose(s, foe)); box.style.setProperty('--i', String(i));
-    if (man) who.append(painting(s, foe, man)); who.append(el('h3', CLUBS[foe].short)); box.append(who);
+    const box = tint(el('article', '', 'rival'), foe), who = el('div', '', 'who'); box.style.setProperty('--i', String(i));
+    who.append(emblem(foe), el('h3', CLUBS[foe].short)); box.append(who);
     for (const d of two) { const leg = el('div', '', 'leg'); leg.dataset.is = d.is; leg.style.setProperty('--d', String(d.day)); leg.append(el('small', `Day ${d.day + 1} · ${d.home ? 'Home' : 'Away'}`), el('strong', d.score ? d.score.join('–') : SAYS[d.is])); if (d.score) leg.append(el('em', SAYS[d.is])); box.append(leg); }
     rivals.append(box);
   }

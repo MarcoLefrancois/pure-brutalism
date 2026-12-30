@@ -265,10 +265,5 @@ body.training #board, body.training #t-bench, body.training #teach, body.trainin
 /* Honours styling lives in records.css. */
 #season .slots .legacy { color: var(--neon-amber); }
 #season-body section + .fame.fame { margin-top: 14px; }
-/* A mark that stays, on the card of the man. */
-.scar { display: grid; gap: 0 10px; margin: 6px 0 0; padding-left: 10px; border-left: 3px solid var(--neon-red); } .scar b { font: 400 var(--size-button)/1.2 var(--heavy); color: var(--red-8); } .scar span { font: 600 var(--size-text)/1.25 var(--plain); color: var(--steel-14); }
-
-#card .scar.tale { border-color: var(--neon-amber); }
-
 /* A small phone on its side: the two columns of numbers give the words the room the figures leave. */
 @media --flat and (max-width: 760px) { #halt .rows { padding-inline: 12px; column-gap: 16px; } #halt .rows div { grid-template-columns: auto minmax(0, 1fr) auto; font-size: var(--size-label); } #halt .rows b { font-size: var(--size-button); } }

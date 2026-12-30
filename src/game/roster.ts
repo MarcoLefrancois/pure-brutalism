@@ -74,7 +74,7 @@ export function judged(was: Season, me: Club): string[] {
 /** What a scar costs and gives, in the words of a card. */
 export const toll = (q: Scar): string => `${PLACES[q.place]} −${SCAR.loss}, AGR +${SCAR.gain}`;
 /** Every scar he carries: where, who, when. */
-export function carved(l: Scar[]): HTMLElement[] { return l.map((q) => { const d = el('p', '', 'scar'); d.append(el('b', `BAD ${q.place.toUpperCase()}`), el('span', `${q.by}, ${CLUBS[q.foe].short}, ${2075 + q.year}. ${toll(q)}`)); return d; }); }
+export const scarred = (q: Scar): { head: string; text: string } => ({ head: `BAD ${q.place.toUpperCase()}`, text: `${q.by}, ${CLUBS[q.foe].short}, ${2075 + q.year}. ${toll(q)}` });
 
 export interface SmallBadge { text: string; kind: 'hurt' | 'bond' | 'bad' | 'warn' | 'info' }
 
