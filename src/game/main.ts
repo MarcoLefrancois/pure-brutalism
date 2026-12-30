@@ -67,6 +67,7 @@ import { Halt, type Scene } from './halt';
 import { Menu } from './menu';
 import { pads } from './pads';
 import { Meter } from './meter';
+import { thrown as noted, Throws } from './throw-log';
 import { NOTCH, forceOf } from './force';
 import { Feed, FeedView, type Item } from './feed';
 import { OVERLOAD_COLORS, Overloads } from './overloads';
@@ -378,6 +379,7 @@ function onEvent(e: GameEvent): void {
       if (keeping(match, match.players[e.by])) thrown[e.by] = 0.38;
       // The person's own is a shot when the button was SHOOT, the others' when it goes at the goal. Not a ball struck as it comes: that one never was in his hand.
       else if (!e.once) { kindOf[e.by] = e.lob ? 'lob' : match.ball.to === undefined && (match.active === e.by ? shooter === e.by : atGoal(match.ball, attackDir(match, match.players[e.by].team))) ? 'shot' : 'pass'; throwing[e.by] = THROW.time; armOf[e.by] = carry.side; if (carry.by === e.by) { carry.late = THROW.hold; carry.from = e.by; } }
+      if (aiming.aim && e.by === match.active && !demo) { const p = match.players[e.by], { ball } = match; throws.add(noted({ kind: e.lob ? 'lob' : e.once || shooter === e.by ? 'shot' : 'pass', aim: aiming.aim, ball, from: p, dir: attackDir(match, p.team), line: ARENA.halfX, speed: e.speed, to: ball.to, once: e.once }, new Date().toISOString(), __BUILD__, view)); }
       break;
     }
     case 'call': if (e.by === match.active) controls.rumble(0.1, 0.4, 60); break;
@@ -399,7 +401,7 @@ let shooter = -1;
 /** The throw he is winding up. The pass becomes a lob when it is held, and the arm goes from below to over the head. */
 const winding = (i: number): Throw | undefined => { const p = match.players[i]; return !p || match.ball.owner !== i || p.mode !== 'free' || keeping(match, p) ? undefined : p.strikeHeld > 0 ? 'shot' : p.fireHeld >= LOB.from ? 'lob' : p.fireHeld > 0 ? 'pass' : undefined; };
 /** What the person asked for last: the arrow shows where his shot would go. */
-let aiming: Input = NO_INPUT;
+let aiming: Input = NO_INPUT; const throws = new Throws(); addEventListener('pagehide', () => throws.save());
 function tick(): void {
   { const p = match.players[match.active]; shooter = p && (winding(p.id) === 'shot' || (p.buffer > 0 && p.first === 'shot')) ? p.id : -1; }
   const raw = controls.read(), input = view !== 'broadcast' && !lying() ? turned(raw) : raw; aiming = input;
@@ -775,7 +777,7 @@ function open(to: Screen, watch = false, lessonAt = -1): void {
   // The giant board behind him is only written while a match is drawn: it would still name the clubs of the last one.
   if (to === 'rival') { board(); faced = performance.now(); screens.face = match.players.findIndex((p) => p.team === 1 && p.number === match.grudge?.number); sound.land(1.6, 1); }
   if (to === 'match' && match.mood) { const { breath, risk, team = 0 } = match.mood; if (breath > 1) { stage.crowd.excite(2.2); sound.packed(); } if (risk) say('RIVALRY NIGHT', breath > 1 ? `The crowd carries ${match.squads[team].short}` : 'Men break more easily'); else say('FULL HOUSE', `The crowd carries ${match.squads[team].short}`, team); }
-  if (to !== 'match') { unhail(); sparks.clear(); contact.begin(); contact.end(); ball.visible = true; } screens.go(to); sound.doors(to === 'match'); music.play(to === 'match' ? anthem() : tuneOf(to), /* The walk-in may be the same song, from another place: the two must not be heard together. */ arrival > 0 ? 0.3 : 1, arrival > 0 ? walkOf(hall, !!match.golden) : undefined); if (to !== 'match') music.stock(); document.body.classList.toggle('demo', demo); document.body.classList.toggle('led', led()); controls.drop(); seat(); if (to === 'season') { if (inside) desk.dress(locker!, pair[1] as Club); else if (season) desk.show(season); else if (shelf.read()) desk.lost(); else desk.choose(); } if (to === 'tale') tale.show(feud(season!)!, season!); if (to === 'title') { stageTitle(); menu.arm(); void news.check(); } if (to === 'lineup') versus.show(pair, watch); if (to === 'log') book.show();
+  if (to !== 'match') { throws.save(); unhail(); sparks.clear(); contact.begin(); contact.end(); ball.visible = true; } screens.go(to); sound.doors(to === 'match'); music.play(to === 'match' ? anthem() : tuneOf(to), /* The walk-in may be the same song, from another place: the two must not be heard together. */ arrival > 0 ? 0.3 : 1, arrival > 0 ? walkOf(hall, !!match.golden) : undefined); if (to !== 'match') music.stock(); document.body.classList.toggle('demo', demo); document.body.classList.toggle('led', led()); controls.drop(); seat(); if (to === 'season') { if (inside) desk.dress(locker!, pair[1] as Club); else if (season) desk.show(season); else if (shelf.read()) desk.lost(); else desk.choose(); } if (to === 'tale') tale.show(feud(season!)!, season!); if (to === 'title') { stageTitle(); menu.arm(); void news.check(); } if (to === 'lineup') versus.show(pair, watch); if (to === 'log') book.show();
 }
 /** How fast the match is fed. The rules see the same ticks at every speed, so nothing in the balance moves; only the time to read and react does. */
 const SPEEDS = [{ name: 'Slow', rate: 0.8 }, { name: 'Medium', rate: 0.9 }, { name: 'Fast', rate: 1 }] as const;
@@ -904,7 +906,7 @@ for (const type of ['click', 'keyup']) addEventListener(type, (e) => { if (e.isT
 /** The next camera. Not in a blind test. */
 function swing(): void { if (secret || screens.now !== 'match') return; view = saved.view = nextCamera(view); keep(); }
 const scene = (): Scene => ({ match, tally: told, half: tuning.halfSeconds, season: !!season, watching: demo, led: led(), blind: secret && { answer }, update: news.out?.id, training: school && { at: drill, drills: DRILLS.map((d, i) => ({ name: d.name, done: !!(saved.drills >> i & 1) })) }, note: watching ? (watching.kept ? 'Written in the match log.' : 'This browser did not keep the match.') : undefined });
-function pause(on: boolean): void { if (on && (screens.now !== 'match' || match.phase === 'over' || changes.on || halt.on)) return; paused = on; if (on) halt.pause(scene()); else halt.close(); controls.drop(); }
+function pause(on: boolean): void { if (on && (screens.now !== 'match' || match.phase === 'over' || changes.on || halt.on)) return; paused = on; if (on) { throws.save(); halt.pause(scene()); } else halt.close(); controls.drop(); }
 /** The same two clubs, from the kick-off. */
 function again(): void { reset(); halt.meet(match); vital.meet(match, season); if (!demo || led()) changes.meet(match); closeUp = 0; stage.dry(); sound.kickoff(); music.play(anthem()); controls.drop(); }
 /** Straight to the numbers, for whoever has seen enough. */
