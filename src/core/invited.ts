@@ -113,10 +113,10 @@ export const OAKHAVEN: Squad = {
   members: build('Central Europe', ['Goalkeeper', 'Tank', 'Tank', 'Disruptor', 'Playmaker', 'Disruptor', 'Enforcer', 'Striker', 'Striker'], ['Steiner', 'Hruby', 'Brunner', 'Horvath', 'Novak', 'Kovar', 'Zelenka', 'Gruber', 'Toman'], 4, {}, APART),
   bench: reserve('Central Europe', ['Striker', 'Disruptor', 'Enforcer'], ['Hofer', 'Varga', 'Bartos'], {}, APART),
 };
-/** Nobody knows where they come from. A ring that moves with the ball, a little deep, because men who are up again that soon win too much any higher. */
+/** Nobody knows where they come from. A ring with its three front men high, or nobody is ahead of the ball and few goals come. It follows the ball little from side to side: men who are up again that soon would win too much. */
 export const MANIACS: Squad = {
   club: 'Cyber Maniacs', short: 'MANIACS', synergy: 'Reboot', land: 'Unknown',
-  style: { posts: [[-18, 0], [-12, -8], [-12, 8], [-4, -11], [-4, 11], [3, -7.5], [7.5, 0], [3, 7.5]], pull: [0.6, 0.5] },
+  style: { posts: [[-18, 0], [-12, -8], [-12, 8], [-4, -11], [-4, 11], [8, -7.5], [12.5, 0], [8, 7.5]], pull: [0.6, 0.15] },
   members: build('Unknown', ['Goalkeeper', 'Tank', 'Disruptor', 'Enforcer', 'Playmaker', 'Enforcer', 'Striker', 'Disruptor', 'Striker'], ['Hexley', 'Brandt', 'Voss', 'Krieg', 'Corvin', 'Ravok', 'Lazar', 'Riggs', 'Quint'], 5, {}, APART),
   bench: reserve('Unknown', ['Striker', 'Disruptor', 'Enforcer'], ['Tasker', 'Nemeth', 'Marrow'], {}, APART),
 };

@@ -13,6 +13,7 @@ What a player can notice, the newest version first. The game reads this file: WH
 - The other eleven Boilermen are painted again like Ramsden: calm colours, fewer scratches, smoother faces.
 - Light rounds their armour and their arms softly, where it used to break into hard facets.
 - Shirt numbers are clean and easier to read. The number on the front of Ludlam is a 6, no longer an 8.
+- Cyber Maniacs: the three front men stand 5 metres higher. Their matches bring more points.
 
 ## 0.6.107 · 2026-12-30 · Straight In
 <!-- picture: scene rules/drop -->
