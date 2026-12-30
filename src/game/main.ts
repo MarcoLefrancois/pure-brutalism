@@ -77,6 +77,7 @@ import { Tale, why } from './tale';
 import { Touch } from './touch';
 import { Table } from './season';
 import { Shelf } from './shelf';
+import { leaving, wayOut } from './way-out';
 import { away, pace } from './simulate';
 import { pass } from '../core/purse';
 import { changes as altered, dressed, room } from '../core/friendly';
@@ -814,12 +815,15 @@ $('get').hidden = inApp(location); $('get').onclick = () => { sound.unlock(); so
 // On a home screen the same button keeps the game for when there is no network. On an iPhone, where none of those apps opens, it says how to get there.
 if (installed()) { const home = new Home($('get'), LIGHT); $('get').hidden = false; $('get').onclick = () => { sound.unlock(); sound.click(); void home.save(); }; news.load = () => { $('new').textContent = 'Loading'; void home.update(); }; void home.start(); }
 else if (apple()) { const b = $('get'); b.textContent = 'Home screen'; b.dataset.about = 'In Safari: Share, then Add to Home Screen. It opens full screen, and can play with no network.'; b.onclick = () => { sound.unlock(); sound.click(); menu.about(b.dataset.about); }; }
+// Only where the game can close itself: the Windows, Linux and Android apps.
+const out = wayOut(), exit = out && leaving(out, () => (unkept ? season ?? held : undefined), (s) => shelf.keep(s), (q) => ask.open(q));
+$('exit').hidden = !exit; $('exit').onclick = () => { sound.click(); exit?.(); };
 const halt = new Halt({
   season: () => season,
   keys: (behind) => controlsOver(behind), settings: (behind) => options.open(settings, behind), pauses: (code) => controls.is(code, 'pause'),
   tick: () => sound.move(), press: () => sound.click(), resume: () => pause(false), bench: () => { pause(false); recall = true; changes.open(match, false, told); }, restart: () => { paused = false; again(); }, random: () => { paused = false; if (secret) secret = drawn(secret, Math.random, CLUBS.length); else pair = drawn(pair); again(); },
   scene: () => scene(), call: (said) => { const two = secret!.map((c, i): Call => [c, said[i]]) as [Call, Call]; saved.named = [...saved.named, ...two].slice(-KEPT); keep(); answer = verdict(two, saved.named); },
-  leave: () => open(season ? 'season' : 'title'), onward: () => onward(), title: () => open('title'), update: () => { news.reload(); }, drill: (i) => { paused = false; drill = i; again(); },
+  leave: () => open(season ? 'season' : 'title'), exit, onward: () => onward(), title: () => open('title'), update: () => { news.reload(); }, drill: (i) => { paused = false; drill = i; again(); },
 });
 const ask = new Ask({ tick: () => sound.move(), press: () => sound.click() });
 const tale = new Tale({ tick: () => sound.move(), press: () => sound.click(), speak: (t) => { speak(season!, t); keepSeason(); go(going); }, leave: () => open('season') });

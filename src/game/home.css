@@ -36,7 +36,7 @@
   #name { left: 50%; translate: -50% 0; top: calc(2vh + env(safe-area-inset-top, 0px)); width: min(66vw, 38vh); }
   .art .man { right: 50%; translate: 50% 0; bottom: auto; top: 15.5vh; height: 51vh; max-width: none; } .art .man.charge { --far: 112vw; } .hm-mark { right: 50%; translate: 50% 0; top: 4vh; height: 58vh; }
   .hm:not([hidden]) { display: flex; flex-direction: column; justify-content: end; } .hm > * { position: static; } .hm-side { order: -1; align-self: end; margin: 0 var(--edge) 8px; max-width: none; } .hm-modes { width: auto; margin: 0 var(--edge) var(--under); }
-  .hm-foot { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; } .hm .hm-foot button { padding: 2px 6px; font-size: var(--size-text); } .hm-foot #tune:has(~ #get[hidden]) { grid-column: 1 / 3; }
+  .hm-foot { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; } .hm .hm-foot button { padding: 2px 6px; font-size: var(--size-text); } .hm-foot #tune:has(~ #get[hidden] + #exit[hidden]) { grid-column: 1 / 3; }
 }
 /* Nearly square: the star beside what I choose, not above it. */
 @media --tablet and (max-height: 900px) { #name { left: var(--edge); translate: none; width: 47vw; } .art .man { right: 27vw; top: 6vh; height: 66vh; } .hm-mark { right: 26vw; } }
