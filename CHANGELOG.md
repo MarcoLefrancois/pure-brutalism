@@ -8,6 +8,13 @@ What a player can notice, the newest version first. The game reads this file: WH
 - WHAT'S NEW tells the last versions one by one, and sums up the others: `src/game/past.md`. `npm test` says when to write a summary.
 - Versions up to 0.4.5 were numbered afterwards, on 2026-12-23: several publications of the same hours share one.
 
+## 0.6.109 · 2026-12-30 · Four Beams
+<!-- picture: star boilermen maniacs -->
+- On a Rivalry Night and in the final, four beams look for each team as it walks in, then hold it.
+- Two beams wear the colours of the club, two are white. The floor lights up under the men.
+- After a goal, they find the man who scored. The hero of a won match gets them too.
+- Not on a television for now.
+
 ## 0.6.108 · 2026-12-30 · Team Colours
 <!-- picture: crests boilermen -->
 - The other eleven Boilermen are painted again like Ramsden: calm colours, fewer scratches, smoother faces.
