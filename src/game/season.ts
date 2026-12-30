@@ -126,7 +126,7 @@ export class Table {
     // A question about one of my men comes before the table, and before the trophies: he may not be leaving after all.
     if ((this.view === 'table' || this.view === 'gala') && asking(this.s)) { this.then = this.view; this.view = 'story'; this.word = undefined; }
     if (this.view !== 'table') this.told = '';
-    const box = $('season'); box.dataset.page = this.view === 'terminal' ? 'terminal' : this.trade ? 'market' : ''; box.dataset.view = this.view === 'terminal' ? 'room' : this.trade ? 'market' : this.view === 'case' ? 'summons' : this.view === 'story' ? 'word' : this.view === 'goal' ? 'quest' : this.view === 'relief' ? 'succeed' : this.view === 'after' ? 'stays' : this.view === 'table' ? (over(this.s) ? 'ending' : 'clash') : this.view; box.dataset.dark = String(this.view === 'terminal'); box.dataset.busy = 'false'; $('season-body').replaceChildren(); $('season-acts').replaceChildren();
+    const box = $('season'); box.dataset.page = this.trade ? 'market' : ''; box.dataset.view = this.trade ? 'market' : this.view === 'case' ? 'summons' : this.view === 'story' ? 'word' : this.view === 'goal' ? 'quest' : this.view === 'relief' ? 'succeed' : this.view === 'after' ? 'stays' : this.view === 'table' ? (over(this.s) ? 'ending' : 'clash') : this.view; box.dataset.busy = 'false'; $('season-body').replaceChildren(); $('season-acts').replaceChildren();
     if (this.view === 'lost') this.gone(); else if (this.view === 'choose') this.clubs(); else if (this.view === 'file') this.file(); else if (this.view === 'table') this.table(); else if (this.view === 'calendar') this.calendar(); else if (this.view === 'honours') this.honours(); else if (this.view === 'scout') this.scouting(); else if (this.view === 'messages') this.mail(); else if (this.view === 'winter') this.winters(); else if (this.view === 'gala') this.gala(); else if (this.view === 'relief') this.relief(waiting(this.s)!); else if (this.view === 'steel') this.steel(unclaimed(this.s)!); else if (this.view === 'story') this.story(asking(this.s)!); else if (this.view === 'case') this.league(called(this.s)!); else if (this.view === 'goal') this.goals(); else if (this.view === 'locker' && this.stall) this.market(); else if (this.view === 'locker') this.room(); else if (this.view === 'tactics') this.tacticsView(); else if (this.view === 'terminal') this.terminal(); else if (this.view === 'signed') this.signed(); else if (this.view === 'bill') this.paid(); else if (this.view === 'after') this.aftermath(); else this.day();
     if ((this.view === 'table' || this.view === 'calendar' || this.view === 'day') && this.on.unkept()) { const p = el('p', 'Your browser is not keeping this career. Close the page and it is gone. ', 'unkept'); p.append(this.filed('SAVE IT TO A FILE')); $('season-body').prepend(p); }
     const l = this.items; l.forEach((b) => this.wire(b));
@@ -389,13 +389,13 @@ export class Table {
       this.asks('buy', '', () => buying(s, me, on, out.man, false, () => { if (!buy(s, me, on.deal, n, out.man.number)) return; this.leave(); this.stall = false; this.picked = n; this.on.changed(); this.since = performance.now(); this.draw(); }), 'btn-primary'), `${on.deal === 'transfer' ? 'Buy' : 'Sign'} ${on.man.name}, ${money(on.price)}`, no);
   }
   /** Chooses. Pressed again, the one already chosen hands the cursor to the button that settles it, as in LOCKER. */
-  private again(n: number, now: number, choose: () => void): void { const go = document.querySelector<HTMLElement>('#season-acts .go:not([disabled])'); if (n === now && go) { this.mark(go); return; } choose(); this.draw(String(n)); }
+  private again<T extends string | number>(n: T, now: T, choose: () => void): void { const go = document.querySelector<HTMLElement>('#season-acts .go:not([disabled])'); if (n === now && go) { this.mark(go); return; } choose(); this.draw(String(n)); }
   /** What both sides of the market have around them: the two tabs, the purse, the whole card of the one looked at, and the button that settles it. */
   private counter(page: HTMLElement, goods: boolean, man: Member, look: () => void, b: HTMLElement, text: string, no: string): void {
     this.title('MARKET', ''); $('season-title').append(this.tabs(goods)); this.end(this.purse()); $('season-body').append(page);
-    const card = this.button('WHOLE CARD', look); card.dataset.key = 'card'; card.setAttribute('aria-label', `${man.name}, ${about(man.name, 'his')} whole card`);
-    b.replaceChildren(text); if (no) { b.append(el('small', no)); (b as HTMLButtonElement).disabled = true; } b.classList.add('go'); $('season-acts').append(this.back(), card, b);
+    b.replaceChildren(text); if (no) { b.append(el('small', no)); (b as HTMLButtonElement).disabled = true; } b.classList.add('go'); $('season-acts').append(this.back(), this.whole(man, look), b);
   }
+  private whole(man: Member, look: () => void): HTMLElement { const b = this.button('WHOLE CARD', look); b.dataset.key = 'card'; b.setAttribute('aria-label', `${man.name}, ${about(man.name, 'his')} whole card`); return b; }
   /** Buy or sell. */
   private tabs(goods: boolean): HTMLElement {
     const box = el('span', '', 'mk-tabs'); for (const [text, on] of [['Buy', false], ['Sell', true]] as const) { const b = this.button(text, () => { this.leave(); this.selling = on; this.since = performance.now(); this.draw(); }, 'mk-tab'); b.dataset.key = `tab-${text.toLowerCase()}`; b.setAttribute('aria-pressed', String(this.selling === on)); if (!on && !goods) (b as HTMLButtonElement).disabled = true; box.append(b); } return box;
@@ -411,14 +411,14 @@ export class Table {
   private greeted = false;
   /** On the terminal: the deal looked at, and the man it is about, by number. */
   private kind: Kind = 'stim'; private prey = -1;
-  /** The people who write without signing. The room is the same, the light is not. */
+  /** The people who write without signing. */
   private terminal(): void {
     const s = this.s, me = this.me, them = foe(s); if (them === undefined && (this.kind === 'bounty' || this.kind === 'leak')) this.kind = 'stim';
     const pact = PACTS.find((p) => p.kind === this.kind)!, l = marks(s, pact.kind), on = pact.kind === 'leak' ? undefined : l.find((q) => q.man.number === this.prey && !q.no) ?? first(s, pact.kind, l), n = on?.man.number ?? -1, done = held(s, pact.kind, on?.man), key = `deal-${pact.kind}`, no = done ? 'Done' : !on && pact.kind !== 'leak' ? 'Nobody can take it' : closed(s, pact.kind, n), acts = $('season-acts');
-    this.title('TERMINAL', ''); $('season-line').append(this.purse());
-    $('season-body').append(...terminalRoom({ s, pact, on, done, greeted: this.greeted, button: (text, go, cls) => this.button(text, go, cls), choose: (k) => { this.kind = k; this.prey = -1; this.greeted = false; this.draw(k); }, aim: (v) => { this.prey = v; this.greeted = false; this.draw(String(v)); }, card: (v) => this.inspect(crew(s, me), v) }));
-    const deal = `${pact.name}${on ? `${pact.kind === 'bounty' ? ' on' : ' for'} ${on.man.name}` : ''}`, b = this.asks(key, '', () => ({ head: `${deal}?`, text: `${outcome(s, pact.kind, on).risk} Nothing is paid back.`, facts: paying(s.purse[me], pact.price), go: `Pay ${money(pact.price)}`, then: () => { if (!strike(s, pact.kind, n)) return; this.prey = n; this.greeted = false; this.on.changed(); this.since = performance.now(); this.draw(n < 0 ? pact.kind : String(n)); } }));
-    b.replaceChildren(`${deal}, ${money(pact.price)}`); if (no) { b.append(el('small', no)); (b as HTMLButtonElement).disabled = true; } b.classList.add('buy'); acts.append(this.back(), b);
+    this.title('TERMINAL', ''); this.end(this.purse());
+    $('season-body').append(terminalRoom({ s, me, nine: s.nine ?? propose(s, me), pact, on, done, greeted: this.greeted, button: (text, go, cls) => this.button(text, go, cls), choose: (k) => this.again(k, this.kind, () => { this.kind = k; this.prey = -1; this.greeted = false; }), aim: (v) => this.again(v, n, () => { this.prey = v; this.greeted = false; }) }));
+    const deal = `${pact.name}${on ? `${pact.kind === 'bounty' ? ' on' : ' for'} ${on.man.name}` : ''}`, b = this.asks(key, '', () => ({ head: `${deal}?`, text: `${outcome(s, pact.kind, on).risk} Nothing is paid back.`, facts: paying(s.purse[me], pact.price), go: `Pay ${money(pact.price)}`, then: () => { if (!strike(s, pact.kind, n)) return; this.prey = n; this.greeted = false; this.on.changed(); this.since = performance.now(); this.draw(n < 0 ? pact.kind : String(n)); } }), 'btn-primary');
+    b.replaceChildren(`${deal}, ${money(pact.price)}`); if (no) { b.append(el('small', no)); (b as HTMLButtonElement).disabled = true; } b.classList.add('go'); acts.append(this.back(), ...(on && !pact.theirs ? [this.whole(on.man, () => this.inspect(crew(s, me), n))] : []), b);
   }
   /** What stands between a man of mine and a second implant. */
   private ahead(p: Member): Later | undefined { return this.single !== undefined ? { word: 'Season only' } : later(this.s, this.me, p); }

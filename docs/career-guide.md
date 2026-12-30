@@ -248,7 +248,7 @@ Twice a season at most, what happens to a man becomes a question. Your word is f
 
 ## 11. The terminal
 
-![TERMINAL: five forbidden deals, the man who takes the Stims, and League Scrutiny](career/terminal.jpg)
+![TERMINAL: the five deals, the man you send against the one you want gone, and League Scrutiny](career/terminal.jpg)
 
 It opens in LOCKER after a first grave injury in your club, or a lost Rivalry Night. What it sells works, and is forbidden. One deal before each match.
 

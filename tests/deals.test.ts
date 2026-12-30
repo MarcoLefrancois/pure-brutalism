@@ -26,6 +26,11 @@ describe('what a deal does', () => {
     const t = inside(), q = first(t, 'papers', marks(t, 'papers'))!, was = outcome(t, 'papers', q); strike(t, 'papers', q.man.number); expect(was.shifts[0].to).toBe(String(locals(t, 0)));
     const u = inside(), lie = outcome(u, 'leak'); strike(u, 'leak', -1); expect(lie.shifts[0].to).toBe(String(side(u, foeOf(u)).chemistry));
   });
+  it('has nothing more to come once it is done: the numbers are those of today', () => {
+    const s = inside(); strike(s, 'clock', 8); const q = marks(s, 'clock').find((m) => m.man.number === 8)!, l = outcome(s, 'clock', q).shifts; expect(l.map((v) => v.to)).toEqual(l.map((v) => v.from)); expect(l[0].to).toBe(String(overall(man(s, 8))));
+    const t = inside(), p = first(t, 'papers', marks(t, 'papers'))!; strike(t, 'papers', p.man.number); const held = marks(t, 'papers').find((m) => m.held)!; expect(outcome(t, 'papers', held).shifts[0].to).toBe(String(locals(t, 0)));
+    const u = inside(); strike(u, 'leak', -1); expect(outcome(u, 'leak').shifts[0]).toMatchObject({ from: String(side(u, foeOf(u)).chemistry), to: String(side(u, foeOf(u)).chemistry) });
+  });
   it('is refused with a reason', () => { const s = inside(); s.purse[0] = 0; for (const k of KINDS) expect(closed(s, k, first(s, k, marks(s, k))?.man.number ?? -1)).toBe('Not enough credits'); const t = inside(); for (const p of crew(t, 0)) if (['Enforcer', 'Tank'].includes(p.role)) Object.assign(t.men[0][p.number], { miss: 3, grave: true }); expect(closed(t, 'bounty', 5)).toBe('No Enforcer or Tank to send'); });
   it('says when somebody starts to look', () => { const say = (v: number) => looked(inside(v), pact('stim'), false).next; expect(say(0)).toMatch(/Nobody looks yet/); expect(say(32)).toMatch(/press asks about it/); expect(say(70)).toMatch(/morning after/); expect(looked(inside(98), pact('clock'), false).to).toBe(100); });
 });

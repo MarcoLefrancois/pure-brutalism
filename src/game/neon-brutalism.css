@@ -102,10 +102,6 @@ body[data-screen="season"] #season[data-view] { gap: 0; }
 }
 
 /* The terminal: the locker room in another light. */
-#season[data-dark="true"] { --neon-cyan: var(--lamp-amber); --neon-amber: var(--lamp-red); }
-#season[data-dark="true"] :is(#season-title, .panel-steel > h3) { color: var(--red-8); font-family: var(--terminal); letter-spacing: 0; }
-#season[data-dark="true"] .face { filter: sepia(1) saturate(2.6) hue-rotate(-28deg) brightness(.85); }
-#season[data-dark="true"] .panel-steel { background-color: var(--red-1); background-image: repeating-linear-gradient(transparent 0 2px, rgb(0 0 0 / .28) 2px 4px); }
 #season-acts .crt { color: var(--red-8); border-color: var(--red-4); } #season .dark { color: var(--red-9); }
 #season .eyes { margin-right: 10px; color: var(--steel-15); } #season .eyes[data-stage="press"] { color: var(--amber-lit); } #season .eyes[data-stage="league"] { color: var(--red-7); }
 #season .scrutiny { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 14px; padding: 8px 14px 0; } #season .scrutiny strong { font-size: var(--size-title); line-height: 1; color: var(--amber-6); } #season .scrutiny[data-stage="league"] strong { color: var(--red-7); }

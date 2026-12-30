@@ -54,7 +54,10 @@ export interface Outcome { shifts: Shift[]; risk: string }
 const CARRIED = ['15%', '45%'];
 /** Who would do it, among the nine I send out. */
 export const sent = (s: Season): Member | undefined => hunter(side(s, ours(s), s.nine).members);
-export function outcome(s: Season, k: Kind, q?: Mark): Outcome {
+/** What it changes. Once it is done the numbers are those of today, with nothing more to come. */
+export function outcome(s: Season, k: Kind, q?: Mark): Outcome { const o = change(s, k, q); return held(s, k, q?.man) ? { ...o, shifts: o.shifts.map((v) => (LASTS.has(v.name) ? v : { ...v, to: v.from })) } : o; }
+const LASTS = new Set(['Pain', 'Passport', 'Carried off']);
+function change(s: Season, k: Kind, q?: Mark): Outcome {
   const me = ours(s), them = foe(s), shift = (name: string, from: string | number, to: string | number, good = true): Shift => ({ name, from: String(from), to: String(to), good });
   if (k === 'leak') { const now = them === undefined ? 0 : side(s, them).chemistry ?? 0, after = them === undefined ? 0 : side({ ...s, under: { ...s.under!, leak: them } }, them).chemistry ?? 0; return { shifts: [shift('Their chemistry', now, after)], risk: 'It lasts one match only.' }; }
   if (!q) return { shifts: [], risk: '' }; const p = q.man;

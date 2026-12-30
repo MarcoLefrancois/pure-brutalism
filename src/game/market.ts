@@ -6,7 +6,7 @@ import { overall } from '../core/overall';
 import type { Member } from '../core/squads';
 import { ageOf } from '../core/years';
 import { bargain, leavers, plates, type Leaver, type Ware } from './choices';
-import { NAMES, el, gauge, keyed, many, money, shut, signed, tone, type Gap } from './parts';
+import { NAMES, el, gauge, keyed, many, money, relic, shut, signed, tone, type Gap } from './parts';
 import { byLine, large } from './locker-room';
 import { painting } from './poster';
 import { portrait, worn } from './roster';
@@ -80,8 +80,8 @@ export function buying(s: Season, me: Club, on: Ware, gone: Member, single: bool
 }
 /** The man for sale, against the one who would leave. */
 function terms(q: Market): HTMLElement {
-  const { s, me, on, out } = q, p = on.man, gone = out.man, b = bargain(s, me, on, gone, false), side = el('div', '', 'lk-side'), back = on.club === undefined ? 0 : brings(s, me, gone.number), v = plates(s, me, p, true)[0], kit = el('div', '', `mk-kit${p.implant ? ' worn' : ''}`), img = document.createElement('img');
-  img.src = `./relics/${v.name.toLowerCase().replace(/ /g, '-')}.webp`; img.alt = ''; kit.title = v.effects.map(([k, n]) => `${signed(n)} ${NAMES[k]}`).join(', '); kit.append(img, el('b', v.name), el('small', p.implant ? 'Comes with it on' : `${about(p.name, 'Not on him')}. Fits, ${money(v.price)}`));
+  const { s, me, on, out } = q, p = on.man, gone = out.man, b = bargain(s, me, on, gone, false), side = el('div', '', 'lk-side'), back = on.club === undefined ? 0 : brings(s, me, gone.number), v = plates(s, me, p, true)[0], kit = el('div', '', `mk-kit${p.implant ? ' worn' : ''}`);
+  kit.title = v.effects.map(([k, n]) => `${signed(n)} ${NAMES[k]}`).join(', '); kit.append(relic(v.name), el('b', v.name), el('small', p.implant ? 'Comes with it on' : `${about(p.name, 'Not on him')}. Fits, ${money(v.price)}`));
   side.append(facing({ s, me, club: me, man: gone, tag: back ? `Sold for ${money(back)}` : on.club === undefined ? 'Leaves for good' : 'Brings nothing', cls: 'away' }, { s, me, club: on.club, man: p, tag: `${on.club === undefined ? 'Comes in' : `From ${from(on)}`}${on.miss ? `, out ${on.miss}` : ''}`, cls: on.miss ? 'bad' : 'good' }),
     before([{ name: 'Overall', was: overall(gone), now: overall(p) }, ...(b.chem ? [{ name: 'Chemistry', was: b.chem[0], now: b.chem[1] }] : []), ...(b.wage ? [{ name: 'Wage', was: b.wage[0], now: b.wage[1], up: -1 as const }] : [])], b.locals), numbers(b.stats), kit, bill(s.purse[me], on.price, back)); return side;
 }
