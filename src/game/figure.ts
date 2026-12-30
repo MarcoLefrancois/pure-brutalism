@@ -37,6 +37,10 @@ interface Made { geometry: THREE.BufferGeometry; shade: THREE.BufferGeometry; ma
 const cache = new Map<string, Made>();
 /** Top of the helmet on the first skeleton. */
 const TALL = 2.12;
+/** Around a man in any pose, in the frame of his mesh, contour and implant included (tests/reach.test.ts). Three.js would measure it once, standing still, and lose him in a dive. */
+export const REACH_OF = new THREE.Sphere(new THREE.Vector3(0, 1.1, 0), 2.3);
+/** Outside the picture he is not drawn. His shadow is, always: it may fall inside. */
+const bounded = (m: THREE.SkinnedMesh): void => { m.boundingSphere = REACH_OF; };
 /** Drawn only into the shadow map. */
 const light = (look: Look) => { detail.value = 0.45; const g = buildBody(look); detail.value = 1; return g; };
 export type Pose = 'run' | 'tackle' | 'down' | 'windup' | 'recover' | 'dive' | 'proud' | 'fists' | 'folded' | 'ball' | 'cheer' | 'hung' | 'air' | 'grip' | 'hurl' | 'wall' | 'slide' | 'throw' | 'punch' | 'cock' | 'release' | 'finish';
@@ -124,13 +128,13 @@ export class Figure {
     });
     this.neon = new THREE.Color(look.kit.rim); this.edge = isSculpted(look.paint ?? look.name) ? LOOK.rim.painted : LOOK.rim.made; const { material, paint } = playerPaint({ lift, rim: look.kit.rim, rimPower: this.edge, badge: look.crest ? badgeOf(look.crest) : undefined }); this.material = material; this.paint = paint;
     const mesh = new THREE.SkinnedMesh(new THREE.BufferGeometry(), this.material);
-    mesh.frustumCulled = false; mesh.add(this.bones.hips); mesh.updateMatrixWorld(true);
+    bounded(mesh); mesh.add(this.bones.hips); mesh.updateMatrixWorld(true);
     // Nothing but the shoulder plates hangs on a collarbone: its place in the skin goes to a bone of their own (shoulder(), below).
     for (const k of ['L', 'R'] as const) { const b = (this.rides[k] = new THREE.Bone()); b.matrixAutoUpdate = false; this.bones[`clav${k}`].add(b); }
     for (const name of FINGERS) { const b = (this.fingers[name] = new THREE.Bone()), k = name.slice(-1) as 'L' | 'R', tip = name.startsWith('tip'); b.position.y = tip ? REACH.tip : REACH.grip; (tip ? this.fingers[`grip${k}`] : this.bones[`hand${k}`]).add(b); }
     mesh.updateMatrixWorld(true);
     const skeleton = new THREE.Skeleton([...list.map((b) => (b === this.bones.clavL ? this.rides.L : b === this.bones.clavR ? this.rides.R : b)), ...FINGERS.map((n) => this.fingers[n])]); mesh.bind(skeleton);
-    this.line = new THREE.SkinnedMesh(mesh.geometry, outline); this.line.frustumCulled = false; this.line.bind(skeleton, mesh.bindMatrix);
+    this.line = new THREE.SkinnedMesh(mesh.geometry, outline); bounded(this.line); this.line.bind(skeleton, mesh.bindMatrix);
     const shade = new THREE.SkinnedMesh(mesh.geometry, UNSEEN); shade.castShadow = true; shade.frustumCulled = false; shade.bind(skeleton, mesh.bindMatrix);
     mesh.visible = this.line.visible = shade.visible = false;
     // A television draws the body made for the shadow: a fifth of the triangles, seen from the couch.
@@ -163,7 +167,7 @@ export class Figure {
     if (this.bare) return; if (!this.worn) { if (this.rig) this.rig.mesh.visible = this.rig.line.visible = false; return; }
     const g = implantOn(this.worn, this.line.geometry, this.look.kit, this.legs); let r = this.rig;
     if (!r) {
-      const { material, paint } = playerPaint({ rim: this.look.kit.rim }), on = (m: THREE.Material) => { const s = new THREE.SkinnedMesh(g, m); s.frustumCulled = false; s.bind(this.line.skeleton, this.line.bindMatrix); return s; };
+      const { material, paint } = playerPaint({ rim: this.look.kit.rim }), on = (m: THREE.Material) => { const s = new THREE.SkinnedMesh(g, m); bounded(s); s.bind(this.line.skeleton, this.line.bindMatrix); return s; };
       paint.rim.value = this.paint.rim.value; paint.pulse.value = this.paint.pulse.value; r = this.rig = { mesh: on(material), line: on(outline), paint }; this.skin.add(r.mesh); if (!TV) this.skin.add(r.line);
     }
     r.mesh.geometry = r.line.geometry = g; r.mesh.visible = true; r.line.visible = this.line.visible;
