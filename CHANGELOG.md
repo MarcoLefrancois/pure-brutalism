@@ -8,6 +8,11 @@ What a player can notice, the newest version first. The game reads this file: WH
 - WHAT'S NEW tells the last versions one by one, and sums up the others: `src/game/past.md`. `npm test` says when to write a summary.
 - Versions up to 0.4.5 were numbered afterwards, on 2026-12-23: several publications of the same hours share one.
 
+## 0.6.111 · 2026-12-30 · New Colours
+<!-- picture: men vespera/thackray anvil/quill tarragona/ludlam -->
+- A man you sell now wears the colours of his new club, on the sale card and in SCOUT.
+- The sale card no longer shows a broken picture. It works for all six clubs of a career.
+
 ## 0.6.110 · 2026-12-30 · Four Beams
 <!-- picture: star boilermen maniacs -->
 - On a Rivalry Night and in the final, four beams look for each team as it walks in, then hold it.
