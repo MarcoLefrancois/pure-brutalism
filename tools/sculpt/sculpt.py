@@ -246,7 +246,7 @@ def preview(pieces, names, dst):
 def sign():
     """His name goes on his back; the game says who he is."""
     import retouch as R
-    heavy = FILES['back'].startswith('1-')
+    heavy = os.path.basename(FILES['back']).startswith('1-')
     if (BODY or NAME) in ('one', 'anvil_one'): R.lower(IM)
     # A bright patch of the plate was taken for the background: the paint of the letters would run into it.
     if heavy: MASK['back'][540:660, 690:970] = 1

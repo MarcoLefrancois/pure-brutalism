@@ -51,11 +51,11 @@ def CLEAN(view, im, folder):
     """A loose end of bandage hangs under her forearm on the side picture only: it would become a piece of her arm."""
     if view != 'side': return
     k = im.shape[1] / 1659; R.borrow(im, im[8, 8].copy(), [(560,816),(598,820),(625,905),(560,915)]); cv2.line(im, *[tuple(int(a * k) for a in p) for p in ((563,812), (600,816))], (12, 14, 16), int(5 * k), cv2.LINE_AA)
-def RETOUCH(IM, folder):
+def RETOUCH(IM, folder, his='9-left.jpeg'):
     # Painted at the very edge of her face, the lens would wrap round the cheek: a little smaller, it comes in towards the nose, and its hinge follows.
     im = IM['front']; k = im.shape[1] / 1659; s = .8; own = cv2.warpAffine(im, np.float32([[s, 0, (871 - 882 * s) * k], [0, s, (420 - 421 * s) * k]]), im.shape[1::-1], flags=cv2.INTER_AREA)
     a = np.zeros(im.shape[:2], np.float32); cv2.fillPoly(a, [(np.array([(846,398),(858,392),(918,392),(918,446),(858,448),(846,440)]) * k).astype(np.int32)], 1); R.lay(im, own, cv2.GaussianBlur(a, (0, 0), 1.5 * k), 0, 0)
     # From the side the lens is seen on its edge: steel there, or its glow would run on round her cheek like a visor.
     R.repaint(IM, (.8, .85, .86), dict(side=(752, 802, 380, 450)))
     # The lens and its hinge are on her left only. Number 9's profile, painted on the same spot, gives the other eye.
-    IM['sideR'] = IM['side'].copy(); R.borrow(IM['sideR'], R.picture(folder, '9-left.jpeg'), [(742,378),(800,372),(836,376),(868,380),(868,425),(832,440),(790,448),(745,440)])
+    IM['sideR'] = IM['side'].copy(); R.borrow(IM['sideR'], R.picture(folder, his), [(742,378),(800,372),(836,376),(868,380),(868,425),(832,440),(790,448),(745,440)])
