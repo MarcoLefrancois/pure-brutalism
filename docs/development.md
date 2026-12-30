@@ -36,6 +36,8 @@ This is a prototype. The **The Match** and **The Season** stages are validated: 
 
 ## Package the apps
 
+[publishing.md](publishing.md) has the whole way to a release, step by step.
+
 `src/` does not know about them: `desktop/` (Electron) and `android/` (a web view) only open the built page. The files land in `release/`, the Android one where the last command says. The number of the game comes from `CHANGELOG.md`.
 
 ```powershell

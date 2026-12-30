@@ -93,6 +93,9 @@ The files are named in `src/game/lettering.css`. In LOCKER, the market and the t
 - The rule lives in one place, `framed` in `tools/portraits/portraits.py`. Every tool that makes a portrait goes through it, whatever the distance of the painting. A picture that looks too large is painted again there; no screen zooms on some portraits and not on others (`tests/faces.test.ts`).
 - A small square frame shows him from the crest to the collar: `50% 6% / 125%`, in `neon-brutalism.css` for the career, and in `style.css` for the change of players. The television of the press room shows the whole width of the portrait. The player card adds no zoom of its own.
 
+- **No word over a face.** On an upright phone, the twelve tiles of LOCKER and of MARKET, BUY, are wide and low: the face stands on the right, the name on the left, the points and HURT beside the Overall. Those of SELL are nearly square: the face stands above the name. The rules are together in `lockers.css`. The terminal shares the classes `lk mk` but keeps its own tiles (`.tm`): leave it out of any new rule.
+- **A long name is cut, its rank never.** `called()` in `locker-room.ts` keeps the family name and the II or III apart, so that a son is not taken for his father. Try HEBBLETHWAITE VIII, not only the short names of a new career.
+
 ## Sizes and windows
 
 - **Six sizes**, in `src/game/type.css`: `--size-label`, `--size-text`, `--size-button`, `--size-subtitle`, `--size-number`, `--size-title`. Nothing goes under 12 px. A piece may take a share of its parent (`em`, `cqw`). Lettering drawn with its picture (a shirt number, a score, the goal across the screen) has its own size: the short list is in `tests/palette.test.ts`.

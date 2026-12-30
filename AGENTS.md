@@ -5,6 +5,7 @@
 - `src/core` stays free of display and replays identically (rules in `docs/development.md`).
 - Before handing over: `npm run check`, then play in the browser.
 - A rule or a price of the career that changes also changes in `docs/career-guide.md`: `tests/career-guide.test.ts` says where.
+- To publish, follow `docs/publishing.md`, on Marco's word only.
 - What a player can notice gets a version at the top of `CHANGELOG.md`, in the player's words, before `npm run deploy`. The title screen shows it, and the deploy stops without it.
 
 ## Language: English only
