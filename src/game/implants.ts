@@ -83,3 +83,5 @@ const made = new WeakMap<THREE.BufferGeometry, Map<string, THREE.BufferGeometry>
 export function implantOn(name: string, body: THREE.BufferGeometry, kit: Kit, legs: number): THREE.BufferGeometry {
   let l = made.get(body); if (!l) made.set(body, (l = new Map())); const key = `${name}|${kit.main}|${legs}`; let g = l.get(key); if (!g) l.set(key, (g = forge(name, body, kit, legs))); return g;
 }
+/** That body is going: what was forged on it goes too. */
+export function scrap(body: THREE.BufferGeometry): void { for (const g of made.get(body)?.values() ?? []) g.dispose(); made.delete(body); }
