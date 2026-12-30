@@ -9,7 +9,7 @@ import { gzipSync } from 'node:zlib';
 const MOST = { triangles: 1500, bytes: 20000 };
 const name = process.argv[2]; if (!/^[a-z_]+$/.test(name ?? '')) throw new Error('node tools/sculpt/props/prop.mjs <name>');
 const here = import.meta.dirname, out = resolve(here, '../../../public/props', `${name}.bin`), tmp = mkdtempSync(join(tmpdir(), 'prop-')), glb = join(tmp, 'prop.glb');
-console.log(execSync(`npx -y sculta-3d@0.5.1 eval --strict --scene --out "${glb}" "${join(here, name + '.sculta')}"`, { encoding: 'utf8' }).trim());
+console.log(execSync(`npx -y sculta-3d@0.6.0 eval --strict --scene --out "${glb}" "${join(here, name + '.sculta')}"`, { encoding: 'utf8' }).trim());
 const file = readFileSync(glb); rmSync(tmp, { recursive: true });
 const long = file.readUInt32LE(12), g = JSON.parse(file.subarray(20, 20 + long).toString()), bin = file.subarray(28 + long);
 const KIND = { 5121: Uint8Array, 5123: Uint16Array, 5125: Uint32Array, 5126: Float32Array }, WIDE = { SCALAR: 1, VEC3: 3 };

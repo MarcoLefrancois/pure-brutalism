@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { BONES } from './body';
+import { FINGERS } from './fingers';
 import { DIALS, LOOK } from './look-config';
 
 /** The logo on the left shoulder, seen from above: its middle on the body at rest, and half its width. Every body has its shoulder plate there. */
@@ -9,30 +10,30 @@ const BARE = new THREE.DataTexture(new Uint8Array(4), 1, 1); BARE.needsUpdate = 
 /** Where a sculpted man may wear bare steel, and where his plates are painted. Arms are skin and bandages, grey ones included: neither. */
 const STEEL: Record<string, number> = { head: 1, neck: 1, chest: 1, spine: 1, hips: 0.6, hand: 0.5, shin: 0.7, foot: 0.4, clav: 0.8 }, PAINT: Record<string, number> = { clav: 1, head: 0.7, leg: 0.6, shin: 0.6 };
 /** Small parts, where a full contour would close the gaps between the fingers. */
-const SMALL = ['fore', 'hand'];
-const perBone = (of: (part: string) => number): string => `float[${BONES.length}](${BONES.map((b) => of(b.replace(/[LR]$/, '')).toFixed(2)).join(', ')})`;
+const SMALL = ['fore', 'hand', 'grip', 'tip'], JOINTS = [...BONES, ...FINGERS];
+const perBone = (of: (part: string) => number): string => `float[${JOINTS.length}](${JOINTS.map((b) => of(b.replace(/[LR]$/, '')).toFixed(2)).join(', ')})`;
 
 export interface PaintOptions { /** How far longer legs raise the trunk: the logo is placed on the first skeleton. */ lift?: number; /** The logo on his shoulder. */ badge?: THREE.Texture; rim: number; rimPower?: number }
 /** What a figure turns while he plays. One set for each man: the body itself may be shared. */
-export interface Paint { rim: { value: THREE.Color }; uHitFlash: { value: number }; pulse: { value: THREE.Color }; /** 1 on a man sculpted from a painting, 0 on a body made in code. */ painted: { value: number }; self: { value: number } }
+export interface Paint { rim: { value: THREE.Color }; uHitFlash: { value: number }; pulse: { value: THREE.Color }; /** 1 on a man sculpted from a painting, 0 on a body made in code. */ painted: { value: number }; self: { value: number }; /** 1: the neon edge spares his face, known by its thin contour (tools/sculpt/faces.py, INK). */ bareRim: { value: number } }
 /** The players: banded light, hard highlights on steel, a neon edge in the colour of the club, and the flash of a blow. */
 export function playerPaint({ lift = 0, rim, rimPower = 1, badge }: PaintOptions): { material: THREE.MeshToonMaterial; paint: Paint } {
   const m = new THREE.MeshToonMaterial({ vertexColors: true });
-  const paint: Paint = { rim: { value: new THREE.Color(rim).multiplyScalar(rimPower) }, uHitFlash: { value: 0 }, pulse: { value: new THREE.Color(0) }, painted: { value: 0 }, self: { value: 0 } };
+  const paint: Paint = { rim: { value: new THREE.Color(rim).multiplyScalar(rimPower) }, uHitFlash: { value: 0 }, pulse: { value: new THREE.Color(0) }, painted: { value: 0 }, self: { value: 0 }, bareRim: { value: 0 } };
   m.onBeforeCompile = (s) => {
     const { bands, edges, rimFrom, steelLook, gloss, flashColour } = DIALS;
-    Object.assign(s.uniforms, { rimColor: paint.rim, uHitFlash: paint.uHitFlash, pulse: paint.pulse, painted: paint.painted, self: paint.self, bands, edges, rimFrom, steelLook, gloss, flashColour, lift: { value: lift }, badge: { value: badge ?? BARE } });
+    Object.assign(s.uniforms, { rimColor: paint.rim, uHitFlash: paint.uHitFlash, pulse: paint.pulse, painted: paint.painted, self: paint.self, bands, edges, rimFrom, steelLook, gloss, flashColour, lift: { value: lift }, uBareRim: paint.bareRim, badge: { value: badge ?? BARE } });
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>
-        attribute float glow; varying float vGlow; varying vec3 vRest; varying float vTop; varying vec2 vPlate; uniform float lift;
-        const float STEEL[${BONES.length}] = ${perBone((b) => STEEL[b] ?? 0)}; const float PAINT[${BONES.length}] = ${perBone((b) => PAINT[b] ?? 0)};`)
+        attribute float glow; varying float vGlow; varying vec3 vRest; varying float vTop; varying vec2 vPlate; uniform float lift; attribute vec4 hull; uniform float uBareRim; varying float vBare;
+        const float STEEL[${JOINTS.length}] = ${perBone((b) => STEEL[b] ?? 0)}; const float PAINT[${JOINTS.length}] = ${perBone((b) => PAINT[b] ?? 0)};`)
       .replace('#include <color_vertex>', `#include <color_vertex>
-        vGlow = glow; vRest = position - vec3(0.0, lift, 0.0); vTop = normal.y; vPlate = vec2(0.0);
+        vGlow = glow; vRest = position - vec3(0.0, lift, 0.0); vTop = normal.y; vPlate = vec2(0.0); vBare = uBareRim * float(hull.w > 0.4 && hull.w < 0.5);
         #ifdef USE_SKINNING
         for (int i = 0; i < 4; i++) { int b = int(skinIndex[i]); vPlate += skinWeight[i] * vec2(STEEL[b], PAINT[b]); }
         #endif`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
         uniform vec3 rimColor, pulse, flashColour; uniform float uHitFlash, painted, self, rimFrom, gloss; uniform vec4 steelLook; uniform sampler2D badge;
-        varying float vGlow; varying vec3 vRest; varying float vTop; varying vec2 vPlate;
+        varying float vGlow; varying vec3 vRest; varying float vTop; varying vec2 vPlate; varying float vBare;
         float hash(vec3 p) { p = fract(p * 0.3183 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
         float cloud(vec3 x) { vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
           return mix(mix(mix(hash(i), hash(i + vec3(1, 0, 0)), f.x), mix(hash(i + vec3(0, 1, 0)), hash(i + vec3(1, 1, 0)), f.x), f.y), mix(mix(hash(i + vec3(0, 0, 1)), hash(i + vec3(1, 0, 1)), f.x), mix(hash(i + vec3(0, 1, 1)), hash(i + vec3(1, 1, 1)), f.x), f.y), f.z); }`)
@@ -65,7 +66,7 @@ export function playerPaint({ lift = 0, rim, rimPower = 1, badge }: PaintOptions
         totalEmissiveRadiance = mix(totalEmissiveRadiance, logo.rgb * 0.45, worn);
         // One hard step, one pixel soft: a line of neon inside the black one, never a haze.
         float side = smoothstep(-0.25, 0.5, normal.y * 0.8 + abs(normal.x) * 0.55), soft = max(fwidth(edge), 0.004), cutout = smoothstep(rimFrom - soft, rimFrom + soft, edge);
-        totalEmissiveRadiance += rimColor * cutout * side;
+        totalEmissiveRadiance += rimColor * cutout * side * (1.0 - 0.75 * vBare);
         totalEmissiveRadiance += diffuseColor.rgb * max(vGlow, 0.0) * 2.6;
         // One hard highlight, as a brush would leave it: wide on bare steel with its thinner echo, thin on paint.
         float hit = dot(normal, normalize(vec3(-0.38, 0.6, 0.7))), coat = painted * vPlate.y * (1.0 - steel) * (1.0 - worn);
@@ -85,7 +86,7 @@ export function wearPainting(m: THREE.MeshToonMaterial, paint: Paint): void { m.
 export const outline = new THREE.MeshBasicMaterial({ color: 0x050608, side: THREE.BackSide });
 outline.onBeforeCompile = (s) => {
   s.uniforms.outline = DIALS.outline; s.uniforms.view = DIALS.view;
-  s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nattribute vec4 hull; uniform vec4 outline; uniform float view; const float SMALL[${BONES.length}] = ${perBone((b) => +SMALL.includes(b))};`)
+  s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nattribute vec4 hull; uniform vec4 outline; uniform float view; const float SMALL[${JOINTS.length}] = ${perBone((b) => +SMALL.includes(b))};`)
     // Sizes are in metres on the pitch: the body is scaled, so its own units are divided by that scale. A fourth number thins small parts; without one, WebGL reads 1.
     .replace('#include <begin_vertex>', `float away = -(modelViewMatrix * vec4(position, 1.0)).z, thick = clamp(away * view * outline.x, outline.y, outline.z) / length(modelMatrix[1].xyz);
         #ifdef USE_SKINNING

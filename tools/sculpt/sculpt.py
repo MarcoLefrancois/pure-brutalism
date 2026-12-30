@@ -1,7 +1,7 @@
 """A player, sculpted from paintings of him: front, back and left side. Widths are measured on the front picture and depths
 on the side one; Sculta lofts the solids; this script raises the plates, melts the pictures together round each part, and ties
 everything to our skeleton. Pixels are those of a 1659 x 2212 view; his right side mirrors his left. Each player has his marks.
-Run: uv run --with numpy --with pillow --with opencv-python-headless python tools/sculpt/sculpt.py <one ... nine> <folder of the views> [preview folder]"""
+Run: uv run --with numpy --with pillow --with opencv-python-headless --with scipy --with shapely python tools/sculpt/sculpt.py <one ... nine> <folder of the views> [preview folder]"""
 import importlib, json, math, subprocess, sys, os
 import numpy as np, cv2
 HERE = os.path.dirname(os.path.abspath(__file__)); OUT = os.path.join(HERE, '..', '..', 'public', 'sculpt')
@@ -87,6 +87,14 @@ def normals(P, F):
     return N / np.maximum(1e-9, np.linalg.norm(N, axis=1))[:, None]
 
 
+def soften(N, F, times):
+    """Light that glides over a part instead of breaking on every small hollow: each way out leans towards its neighbours."""
+    for _ in range(times):
+        M = N.copy()
+        for i in range(3): np.add.at(M, F[:, i], N[F[:, (i + 1) % 3]] + N[F[:, (i + 2) % 3]])
+        N = M / np.maximum(1e-9, np.linalg.norm(M, axis=1))[:, None]
+    return N
+
 def bake(solids):
     pieces = []
     for n, (v, F) in solids.items():
@@ -118,7 +126,7 @@ def bake(solids):
             Y = trunkY(py); X = (px - (MID if n in ('face', 'head') else mid)) * K; w = chain(Y, [('chest', 9), ('spine', 1.33), ('hips', 1.14)], .07) if n == 'torso' else chain(Y, [('head', 9), ('neck', 1.72), ('chest', 1.66)], .03) if n == 'neck' else chain(Y, [('head', 9)])
         slim = globals().get('SLIM', {}).get(n)
         if slim: mid = armX(Y) if n == 'arm' else .17 if n == 'leg' else padX(1130) if n == 'pad' else 0; wide, deep = (slim, slim) if np.isscalar(slim) else (lerp([(h, r[i]) for h, *r in slim])(Y / LEGS if n == 'leg' else Y) for i in (0, 1)); X, z = mid + (X - mid) * wide, z * deep  # one figure, or a figure by height
-        Q = np.c_[X, Y, z * K]; N = normals(Q, F); row = np.abs(py[:, None] - y[None]).argmin(1); C = ROUNDS.get(n, 72); col = np.round(th / (2 * math.pi) * C).astype(int) % C; grid = {}
+        Q = np.c_[X, Y, z * K]; N = soften(normals(Q, F), F, globals().get('SOFT', {}).get(n, 0)); row = np.abs(py[:, None] - y[None]).argmin(1); C = ROUNDS.get(n, 72); col = np.round(th / (2 * math.pi) * C).astype(int) % C; grid = {}
         for view, t in uv.items():
             g = np.full((len(y), C + 1, 2), np.nan); g[row, col] = t; g[:, C] = g[:, 0]; assert not np.isnan(g).any(), n; grid[view] = g
         pieces.append((Q, F, N, np.c_[col / C, row / (len(y) - 1)], w, n, grid))
@@ -126,7 +134,7 @@ def bake(solids):
             sw = [BONES.index(b[:-1] + {'L': 'R', 'R': 'L'}[b[-1]]) if b[-1] in 'LR' else i for i, b in enumerate(BONES)]; w2 = np.zeros_like(w); w2[:, sw] = w; m = np.array([-1, 1, 1]); pieces.append((Q * m, F[:, ::-1], N * m, np.c_[col / C, row / (len(y) - 1)], w2, n, None))
     return pieces
 
-CELL = {'torso': (0,0,1536,832), 'leg': (1536,0,1024,928), 'arm': (2560,0,512,704), 'head': (0,960,1024,400), 'pad': (1024,960,1024,400), 'face': (2048,960,640,400), 'neck': (2688,960,384,256), 'steel': (2560,704,256,192), 'trim': (2816,704,256,192), 'hair': (2688,1216,256,128)}; AW, AH = 3072, 1536
+CELL = {'torso': (0,0,1536,832), 'leg': (1536,0,1024,928), 'arm': (2560,0,512,704), 'head': (0,960,1024,400), 'pad': (1024,960,1024,400), 'face': (2048,960,640,400), 'neck': (2688,960,384,256), 'steel': (2560,704,256,192), 'trim': (2816,704,256,192), 'hair': (2688,1216,256,128), 'palm': (0,1364,512,168), 'finger': (516,1364,512,168), 'handplate': (1032,1364,256,168), 'under': (1292,1364,256,168)}; AW, AH = 3072, 1536
 def sheets():
     """The paintings, their colours carried past the outline so that no background shows on an edge."""
     out = {}
@@ -213,7 +221,7 @@ def preview(pieces, names, dst):
     msgs = [{'method': 'initialize', 'id': 1, 'params': {'protocolVersion': '2024-11-05', 'capabilities': {}, 'clientInfo': {'name': 'nine', 'version': '1'}}}, {'method': 'notifications/initialized'},
             {'method': 'tools/call', 'id': 2, 'params': {'name': 'eval', 'arguments': {'code': '\n'.join(lines), 'strict': False}}}]
     for i, v in enumerate(('front', 'quad')): msgs.append({'method': 'tools/call', 'id': 3 + i, 'params': {'name': 'export', 'arguments': {'path': f'tmp/sculta-numero-9-{v}.png', 'scene': True, 'view': v, 'size': 1400}}})
-    r = subprocess.run(f'npx -y -p sculta-3d@0.5.1 sculta-mcp --root "{HERE}"', shell=True, input='\n'.join(json.dumps({'jsonrpc': '2.0', **m}) for m in msgs) + '\n', capture_output=True, text=True, encoding='utf8', cwd=HERE, timeout=100)
+    r = subprocess.run(f'npx -y -p sculta-3d@0.6.0 sculta-mcp --root "{HERE}"', shell=True, input='\n'.join(json.dumps({'jsonrpc': '2.0', **m}) for m in msgs) + '\n', capture_output=True, text=True, encoding='utf8', cwd=HERE, timeout=100)
     for l in r.stdout.splitlines()[1:]: print(l[:260])
     print(r.stderr[-300:])
     import glob, shutil
@@ -229,10 +237,25 @@ def sign():
     if heavy: MASK['back'][540:660, 690:970] = 1
     R.name(IM, WHO, heavy, globals().get('NAMEPLATE'))
 
+def solid_plates(pieces):
+    """Plates and hands with a shape of their own, for whoever has them in his marks (plates.py)."""
+    if 'PLATES' not in globals(): return pieces
+    import plates as S
+    out = []; add = lambda q, cell, line, two: out.extend((*b, cell, None, line) for b in ([q, S.mirrored(q, BONES)] if two else [q]))
+    for n in dict.fromkeys(p[0] for p in PLATES):
+        i = next(i for i, p in enumerate(pieces) if p[5] == n and p[6]); body = pieces[i]; two = n in ('arm', 'leg', 'pad'); laid = []
+        for _, cuts, less, h, on in (p for p in PLATES if p[0] == n): m = S.mask(body, P[n].get('sides') is False, cuts, less); laid.append((m, on)); add(S.plate(body, m, h, K, on), n, PLATE_LINE, two)
+        if n == 'pad': continue
+        pieces[i], under = S.beneath(body, laid, K); under[0][:, 1] -= LIFT * (n == 'leg'); add(under[:5], 'under', 0, two)
+        if two: q = S.mirrored((*pieces[i][:4], np.pad(pieces[i][4], ((0, 0), (0, S.WIDE - len(BONES))))), BONES); pieces[i + 1] = (*q, n, None)
+    for *q, cell in S.hand(): add(q, cell, .6, True)
+    return pieces + out
+PLATE_LINE = .7  # the contour of a plate is thinner than the one round the whole man
+
 def main():
     load(sys.argv[2]); globals().get('RETOUCH', lambda *_: None)(IM, sys.argv[2]); sign(); os.makedirs(OUT, exist_ok=True); rec = os.path.join(HERE, NAME + '.sculta'); obj = os.path.join(HERE, NAME + '.obj'); open(rec, 'w').write(recipe())
-    r = subprocess.run(f'npx -y sculta-3d@0.5.1 eval --scene --out "{obj}" "{rec}"', shell=True, capture_output=True, text=True, encoding='utf8'); print(r.stdout[-1500:], r.stderr[-500:])
-    pos, nor, uv, bi, bw, idx, ink = [], [], [], [], [], [], []; base = 0; solids = read(obj); pieces = bake(solids); pieces = pieces + extras(pieces); os.remove(obj)
+    r = subprocess.run(f'npx -y sculta-3d@0.6.0 eval --scene --out "{obj}" "{rec}"', shell=True, capture_output=True, text=True, encoding='utf8'); print(r.stdout[-1500:], r.stderr[-500:])
+    pos, nor, uv, bi, bw, idx, ink = [], [], [], [], [], [], []; base = 0; solids = read(obj); pieces = bake(solids); pieces = solid_plates(pieces + extras(pieces)); os.remove(obj)
     for p in pieces:
         if p[5] != 'leg': p[0][:, 1] += LIFT
     if len(sys.argv) > 3: preview([p[:2] for p in pieces], [n for n in solids for _ in range(2 if n in ('arm', 'leg', 'pad') else 1)], sys.argv[3])
@@ -243,12 +266,13 @@ def main():
     atlas = np.zeros((AH, AW, 3), np.uint8)
     for Q, F, N, U, W, n, grid, *line in pieces:
         line = line or [globals().get('INK', {}).get(n, 1)]  # how thick its black contour is
-        x, y, w, h = CELL['padL' if lone and n == 'pad' and grid else n]; c = U[F, 0]; wrap = (c < .25) & (c.max(1) > .75)[:, None] & (n not in ('steel', 'trim', 'hair')); k, inv = np.unique(F * 2 + wrap, return_inverse=True); v, s = k // 2, k % 2; t = np.c_[(x + 2 + (U[v, 0] + s) * (w - 5)) / AW, 1 - (y + 2 + U[v, 1] * (h - 5)) / AH]
+        x, y, w, h = CELL['padL' if lone and n == 'pad' and grid else n]; c = U[F, 0]; wrap = (c < .25) & (c.max(1) > .75)[:, None] & (n not in ('steel', 'trim', 'hair', 'handplate')) & (line[0] != PLATE_LINE); k, inv = np.unique(F * 2 + wrap, return_inverse=True); v, s = k // 2, k % 2; t = np.c_[(x + 2 + (U[v, 0] + s) * (w - 5)) / AW, 1 - (y + 2 + U[v, 1] * (h - 5)) / AH]
         if n == 'hair': g = np.random.default_rng(6).random((1, w)) * .5 + .6; atlas[y:y + h, x:x + w] = (g[..., None] * np.array([44, 58, 86])).astype(np.uint8)
         if n in ('steel', 'trim'): a = STEEL if n == 'steel' else TRIM; k = sh['front'][1]; atlas[y:y + h, x:x + w] = cv2.resize(sh['front'][0][int(a[0]*k):int(a[1]*k), int(a[2]*k):int(a[3]*k)], (w, h))
+        if n in ('palm', 'finger', 'handplate', 'under'): import plates as S; atlas[y:y + h, x:x + w] = S.paint(n, w, h, *sh['front'])
         if grid: atlas[y:y + h, x:x + w] = unroll(n, grid, {**sh, 'front': sh['frontL'], 'back': sh['backL']} if lone and n == 'pad' else sh)
         if grid and lone and n == 'pad': x, y, w, h = CELL[n]; atlas[y:y + h, x:x + w] = unroll(n, grid, sh)
-        pos.append(Q[v]); nor.append(N[v]); ink.append(np.full(len(v), line[0])); uv.append(t); o = np.argsort(-W[v], 1)[:, :4]; q = np.take_along_axis(W[v], o, 1); bi.append(o); bw.append(q / q.sum(1, keepdims=True)); idx.append(inv.reshape(-1, 3) + base); base += len(v)
+        pos.append(Q[v]); nor.append(N[v]); ink.append(np.full(len(v), line[0])); uv.append(t); W = np.pad(W, ((0, 0), (0, 23 - W.shape[1]))); o = np.argsort(-W[v], 1)[:, :4]; q = np.take_along_axis(W[v], o, 1); bi.append(o); bw.append(q / q.sum(1, keepdims=True)); idx.append(inv.reshape(-1, 3) + base); base += len(v)
     pos, nor, uv, bi, bw, idx, ink = map(np.concatenate, (pos, nor, uv, bi, bw, idx, ink))
     head = json.dumps({'vertices': int(base), 'triangles': int(len(idx))}).encode().ljust(64)
     raw = os.path.join(HERE, NAME + '.raw')

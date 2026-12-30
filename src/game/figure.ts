@@ -9,6 +9,7 @@ import { LOOK } from './look-config';
 import { THROW, cocked, released, type Throw } from './gestures';
 import { outline, playerPaint, wearPainting, type Paint } from './player-paint';
 import { TV } from './device';
+import { bend, closed as fist, FINGERS, REACH } from './fingers';
 import { arrival, isSculpted, legsOf } from './sculpt';
 import { closed } from './suit';
 import { given, taken, type Move } from './wrestle';
@@ -121,8 +122,10 @@ export class Figure {
     const mesh = new THREE.SkinnedMesh(new THREE.BufferGeometry(), this.material);
     mesh.frustumCulled = false; mesh.add(this.bones.hips); mesh.updateMatrixWorld(true);
     // Nothing but the shoulder plates hangs on a collarbone: its place in the skin goes to a bone of their own (shoulder(), below).
-    for (const k of ['L', 'R'] as const) { const b = (this.rides[k] = new THREE.Bone()); b.matrixAutoUpdate = false; this.bones[`clav${k}`].add(b); } mesh.updateMatrixWorld(true);
-    const skeleton = new THREE.Skeleton(list.map((b) => (b === this.bones.clavL ? this.rides.L : b === this.bones.clavR ? this.rides.R : b))); mesh.bind(skeleton);
+    for (const k of ['L', 'R'] as const) { const b = (this.rides[k] = new THREE.Bone()); b.matrixAutoUpdate = false; this.bones[`clav${k}`].add(b); }
+    for (const name of FINGERS) { const b = (this.fingers[name] = new THREE.Bone()), k = name.slice(-1) as 'L' | 'R', tip = name.startsWith('tip'); b.position.y = tip ? REACH.tip : REACH.grip; (tip ? this.fingers[`grip${k}`] : this.bones[`hand${k}`]).add(b); }
+    mesh.updateMatrixWorld(true);
+    const skeleton = new THREE.Skeleton([...list.map((b) => (b === this.bones.clavL ? this.rides.L : b === this.bones.clavR ? this.rides.R : b)), ...FINGERS.map((n) => this.fingers[n])]); mesh.bind(skeleton);
     this.line = new THREE.SkinnedMesh(mesh.geometry, outline); this.line.frustumCulled = false; this.line.bind(skeleton, mesh.bindMatrix);
     const shade = new THREE.SkinnedMesh(mesh.geometry, UNSEEN); shade.castShadow = true; shade.frustumCulled = false; shade.bind(skeleton, mesh.bindMatrix);
     mesh.visible = this.line.visible = shade.visible = false;
@@ -133,12 +136,15 @@ export class Figure {
       if (!c) cache.set(key, (c = { geometry: lengthen(buildBody(look), legs), shade: lengthen(light(look), legs), map: plate(look.number, look.kit, look.name, closed(look.role)) })); put(c.geometry, c.shade, c.map);
     };
     // The painting already holds its shadows: the lamps only tint it.
-    if (!isSculpted(look.paint ?? look.name)) this.make(); else void arrival(look.paint ?? look.name).then((s) => { if (!s) { this.cover(); return; } put(s.geometry, s.shade, s.map); wearPainting(this.material, this.paint); });
+    if (!isSculpted(look.paint ?? look.name)) this.make(); else void arrival(look.paint ?? look.name).then((s) => { if (!s) { this.cover(); return; } put(s.geometry, s.shade, s.map); wearPainting(this.material, this.paint); this.paint.bareRim.value = +((look.paint ?? look.name) === 'Ramsden'); });
     this.skin.add(mesh, shade); /* The black line draws every man a second time: too dear for a television. */ if (!TV) this.skin.add(this.line); this.root.add(this.skin);
     // Longer legs do not make a taller man: he keeps his height, and the rest of him comes down a little.
     const size = (1.45 * TALL) / (TALL + lift); this.scale = size * (1 + (bulk - 1) * 0.6);
     this.root.scale.set(size * bulk, this.scale, size * bulk);
   }
+  private readonly fingers = {} as Record<(typeof FINGERS)[number], THREE.Bone>; private readonly clench = { L: 0.6, R: 0.6 };
+  /** Fingers follow in about a tenth of a second: a hand opens before the ball arrives. */
+  private hand(k: 'L' | 'R', q: Motion, dt: number): void { this.clench[k] += (fist(q, k === 'L' ? 1 : -1) - this.clench[k]) * (1 - Math.exp(-dt * 16)); const { grip, tip } = bend(this.clench[k]); this.fingers[`grip${k}`].rotation.x = grip; this.fingers[`tip${k}`].rotation.x = tip; }
   private bare = true; private readonly make: () => void;
   /** Nobody walks out without a body: one made in code stands in for a sculpture still on its way. It takes 80 ms, so only when it is needed. */
   cover(): void { if (this.bare) this.make(); }
@@ -307,7 +313,7 @@ export class Figure {
       for (let i = 0; i < 8; i += 4) { f[i] += (goal[i] - f[i]) * e; f[i + 2] += (goal[i + 1] - f[i + 2]) * e; f[i + 1] += (ANKLE + goal[i + 2] - f[i + 1]) * e; f[i + 3] += (goal[i + 3] - f[i + 3]) * e; }
       hips.updateMatrix(); this.leg('L', HIP_X, 0); this.leg('R', -HIP_X, 4);
     }
-    this.shoulder('L'); this.shoulder('R');
+    this.shoulder('L'); this.shoulder('R'); this.hand('L', q, dt); this.hand('R', q, dt);
   }
 
   /** Where the arm hangs on the collarbone at rest, and how far in it comes when it goes up. */
