@@ -36,7 +36,7 @@ function crane(l: Carried[]): HTMLElement {
   for (const h of seen) {
     const d = tint(el('li', '', h.side), h.club), pic = el('i', '', 'pic'), says = el('p'), miss = el('strong'), [n, words] = out(h); if (h.picture) pic.style.backgroundImage = `url("${h.picture}")`; else pic.classList.add('bare'); if (n) miss.append(el('em', n), ' '); miss.append(words); if (n && seen.length < 3) miss.append(' out'); says.append(el('b', h.name), miss);
     if (h.bad) { const q = el('small', `Bad ${h.bad}`, 'bad'); q.append(el('span', ' for good')); says.append(q); } if (h.side === 'us' && h.miss === 1 && !h.over && !h.bad) says.append(el('small', 'or plays hurt')); if (seen.length < 3 || says.childElementCount === 2) says.append(el('small', `By ${h.side === 'them' ? 'our ' : ''}${h.by}`));
-    says.setAttribute('aria-hidden', 'true'); d.setAttribute('aria-label', spoken(h)); d.append(pic, el('i', '', 'logo'), says); row.append(d);
+    says.setAttribute('aria-hidden', 'true'); d.setAttribute('aria-label', spoken(h)); const all = el('div', '', 'in'); all.append(pic, el('i', '', 'logo'), says); d.append(all); row.append(d);
   }
   box.append(head, row); if (rest.length) box.append(el('p', `Also: ${rest.map((h) => h.name).join(', ')}`, 'rest')); return box;
 }

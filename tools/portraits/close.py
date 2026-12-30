@@ -16,6 +16,11 @@ BARE = ('portrait-shinkuro-2-goto', 'portrait-vespera-1-calloway', 'portrait-4-b
 THIN = {'portrait-shinkuro-5-fujii': [(.345, .222), (.265, .289), (.29, .385)]}
 # His wall is as blue as his pads.
 SLATE = 'portrait-tarragona-7-navarro'
+# And as blue as his helmet: his edge is drawn by hand, from one arm to the other, over the pads and the head.
+EDGE = [(27, 792), (35, 758), (50, 716), (70, 682), (100, 648), (140, 620), (190, 601), (222, 593), (238, 599), (256, 628), (262, 612), (275, 603), (325, 583), (348, 590), (368, 590), (374, 594), (390, 582), (404, 578),
+        (403, 545), (378, 523), (367, 526), (357, 515), (355, 502), (343, 472), (322, 452), (312, 423), (308, 380), (310, 348), (326, 328), (327, 307), (323, 302), (323, 285), (330, 270), (342, 230), (358, 197), (380, 168), (403, 147), (422, 143), (425, 135), (450, 125), (477, 116), (510, 112),
+        (553, 115), (597, 130), (630, 150), (653, 177), (658, 185), (672, 203), (683, 230), (695, 270), (700, 282), (702, 295), (698, 303), (698, 327), (715, 350), (716, 380), (713, 420), (703, 452), (682, 470), (670, 502), (667, 517), (657, 526), (645, 522), (632, 542), (622, 547), (621, 576),
+        (626, 584), (638, 582), (649, 591), (660, 590), (671, 594), (681, 587), (699, 582), (751, 604), (763, 614), (766, 628), (776, 614), (790, 595), (801, 593), (856, 614), (901, 636), (939, 668), (964, 700), (984, 745), (995, 792)]
 # These two wear their own colours, and no number: middle of the face, then the helmet as P.head would find it. Their wall stays.
 OWN = {'portrait-thorne': (.5, .417, (.485, .335, .135)), 'portrait-quill': (.53, .40, (.545, .425, .075))}
 # The runners stand in the same armour, scratch for scratch: a number comes from the one who wears it, and the bare steel from all of them together.
@@ -39,7 +44,9 @@ def cut(im, file):
     if file in THIN: cv2.polylines(m, [(np.float32(THIN[file]) * n).astype(np.int32)], False, cv2.GC_FGD, 13)
     cv2.grabCut(s, m, None, np.zeros((1, 65)), np.zeros((1, 65)), 8, cv2.GC_INIT_WITH_MASK); a = np.where((m == 1) | (m == 3), 255, 0).astype(np.uint8); a = cv2.morphologyEx(cv2.morphologyEx(a, cv2.MORPH_OPEN, np.ones((5, 5))), cv2.MORPH_CLOSE, np.ones((9, 9)))
     k, l, st, _ = cv2.connectedComponentsWithStats(a); a = np.where(l == 1 + st[1:, 4].argmax(), 255, 0).astype(np.uint8); k, l, st, _ = cv2.connectedComponentsWithStats((a == 0).astype(np.uint8)); a[np.isin(l, [i for i in range(1, k) if st[i, 4] < 900])] = 255
-    a = cv2.resize(a, (N, N), interpolation=cv2.INTER_CUBIC); return cv2.GaussianBlur(np.where(cv2.GaussianBlur(a, (0, 0), 2.5) > 140, 1., 0.), (0, 0), .8).astype(np.float32)
+    a = cv2.resize(a, (N, N), interpolation=cv2.INTER_CUBIC)
+    if file == SLATE: a[:792] = 0; cv2.fillPoly(a, [np.int32(EDGE)], 255)
+    return cv2.GaussianBlur(np.where(cv2.GaussianBlur(a, (0, 0), 2.5) > 140, 1., 0.), (0, 0), .8).astype(np.float32)
 def chest(im, plate):
     """The breastplate of another portrait, where the number is."""
     m = np.zeros((N, N), np.float32); m[int(.75 * N):, int(.325 * N):int(.56 * N)] = 1; m = cv2.GaussianBlur(m, (0, 0), .006 * N)[..., None]; return (plate * m + im * (1 - m)).astype(np.uint8)
