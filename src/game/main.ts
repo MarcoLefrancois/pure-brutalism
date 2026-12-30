@@ -3,7 +3,7 @@ import './style.css';
 import './home.css';
 import './clubs.css'; import './ceremony.css'; import './summons.css'; import './changes.css'; import './commands.css'; import './options.css'; import './guide.css';
 import './versus.css';
-import './locker.css'; import './season.css'; import './clash.css'; import './result.css'; import './carried.css'; import './calendar.css'; import './records.css'; import './scout.css'; import './planning.css'; import './messages.css'; import './lockers.css'; import './ending.css'; import './gala.css'; import './winter.css'; import './receipts.css'; import './word.css'; import './offseason.css'; import './signing.css'; import './evening.css'; import './rooms.css';
+import './locker.css'; import './season.css'; import './clash.css'; import './result.css'; import './carried.css'; import './calendar.css'; import './records.css'; import './scout.css'; import './planning.css'; import './messages.css'; import './lockers.css'; import './markets.css'; import './ending.css'; import './gala.css'; import './winter.css'; import './receipts.css'; import './word.css'; import './offseason.css'; import './signing.css'; import './evening.css'; import './rooms.css';
 import './inspection.css';
 import './news.css';
 import './walkin.css'; import './press.css';

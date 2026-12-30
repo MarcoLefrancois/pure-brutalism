@@ -162,7 +162,9 @@ You start with 600. After each match the crowd pays both clubs for the whole sho
 
 ## 7. Implants and the MARKET
 
-![MARKET: three men for sale, who would leave, and what changes in your team](career/market.jpg)
+![MARKET: four men for sale, who would leave, and what the exchange changes](career/market.jpg)
+
+One in, one out. Choose who comes, then who leaves: the figure on each of your men is the Overall you would gain. When a free agent is there, the page also shows who comes on the next days, so you can wait. On days 4 and 5, SELL shows what each of your men would bring. An amber price is one a club pays today; you can sell one man a season.
 
 | What | Price | When |
 | :--- | ---: | :--- |

@@ -39,7 +39,7 @@ The other shades have numbers, from dark to light: `--steel-0` to `--steel-19`, 
 | `--plain` | Sentences and small labels |
 | `--terminal` | The terminal only |
 
-The files are named in `src/game/lettering.css`. In the market and the terminal, words stop at 12 px and what a finger presses at 44 px. In LOCKER a button is at least 34 px high.
+The files are named in `src/game/lettering.css`. In the terminal, words stop at 12 px and what a finger presses at 44 px. In LOCKER and the market a button is at least 34 px high.
 
 ## Pieces
 
@@ -60,7 +60,8 @@ The files are named in `src/game/lettering.css`. In the market and the terminal,
 | Result | `result()` | `result.ts`, `result.css` | The stage of the evening: told once in three seconds, still when seen again or when motion is reduced |
 | Calendar | `road()` | `calendar.ts`, `calendar.css` | Five rivals, the first match and the return under each, the final, the men the league talks about. Every rule is under `.road` |
 | Locker | `lockerRoom()` | `locker-room.ts`, `lockers.css` | The twelve by line, always in sight; under them, up to three things to settle before the match (`shortlist()`) and five figures; beside them, always one man in large. It opens on a hurt man, then a tired one, then the first striker (`firstOf()`). A press puts a man in large, a second one takes the cursor to what can be done with him; passing over him changes nothing. SWAP and SEND IN light those who can trade places and put the two face to face; another man is a press away, the button sends him in. MATCH DAY asks how to take the match, as in MESSAGES; KICK OFF starts a single match. Every rule is under `.lk` or has an `lk-` name |
-| Man of the market | `.mate` | `rooms.css` | Who is for sale, who can leave, whom the terminal aims at |
+| Market | `marketRoom()`, `sellRoom()` | `market.ts`, `sell.ts`, `markets.css` | On the frame of LOCKER, my twelve in the same places (`byLine()`). BUY: the men of the clubs side by side, or one free agent on a poster with who comes on the next days (`coming()`); each of mine wears what the exchange does to the Overall. SELL: each wears his price, amber when a club pays it today. Beside them, the two men face to face, the club before and after, the eight numbers, the credits. A second press on the one chosen takes the cursor to the button. Every rule is under `.mk` or has an `mk-` name |
+| Man of the terminal | `.mate` | `rooms.css` | Whom the deal is about |
 | Records | `honoursPage()`, `filePage()`, `pickPage()` | `records.ts`, `records.css` | HONOURS: four niches of the Hall of Fame, the empty ones saying what opens them, and a banner a season. CAREER FILE: the career to put away, the slot to bring one back. CHOOSE YOUR CLUB: one club on the podium, and what leaving costs. Roots `.honoured`, `.filed`, `.pick` |
 | Scout | `scoutPage()` | `scout.ts`, `scout.css` | Their nine on the floor, at the posts of the match, one of them in large, four things to remember. The cursor on a man is enough to see him. Every rule is under `.scouting` |
 | Game plan | `tacticsRoom()` | `tactics-room.ts`, `planning.css` | My nine on the floor play the choice under the cursor before it is taken; the page is updated in place, so they walk from one plan to the next. `sceneOf()` says who stands where, `spread()` keeps every face clear. Every rule is under `.planning` or has a `pl-` name |
@@ -79,7 +80,7 @@ The files are named in `src/game/lettering.css`. In the market and the terminal,
 | Loss to confirm | `Question` with `stay` and `lost` | `ask.ts` | END THIS CAREER? The cursor waits on `stay` (KEEP PLAYING), never on what loses something |
 | Honoured man | `honoured`, in a `.medals` | `season.ts` | His face, his name, the reason: the trophies, the end of a season |
 | Portrait | `portrait(man, club)` | `roster.ts` | Never an image by hand: it knows the club, and who has no painting |
-| Man with his Overall, gauge, compared numbers | `rated`, `gauge`, `compared`, `heading` | `parts.ts` | MARKET, SELL and TERMINAL; LOCKER uses the gauge |
+| Man with his Overall, gauge | `rated`, `gauge`, `heading` | `parts.ts` | TERMINAL; LOCKER and the market use the gauge |
 
 ## Portraits
 
