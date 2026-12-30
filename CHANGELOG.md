@@ -8,6 +8,11 @@ What a player can notice, the newest version first. The game reads this file: WH
 - WHAT'S NEW tells the last versions one by one, and sums up the others: `src/game/past.md`. `npm test` says when to write a summary.
 - Versions up to 0.4.5 were numbered afterwards, on 2026-12-23: several publications of the same hours share one.
 
+## 0.6.112 · 2026-12-30 · Last Man Out
+<!-- picture: star ironport -->
+- A new song in CAREER and where you choose the clubs: Last Man Out, slow and heavy, after the shift.
+- No Whistle stays where the teams walk in.
+
 ## 0.6.111 · 2026-12-30 · New Colours
 <!-- picture: men vespera/thackray anvil/quill tarragona/ludlam -->
 - A man you sell now wears the colours of his new club, on the sale card and in SCOUT.
