@@ -4,40 +4,57 @@ What a player can notice, the newest version first. The game reads this file: WH
 
 - Heading: `## number · date · name`. The middle number is the stage of the roadmap (2 The Match, 3 The Season, 4 The Legacy, 5 The Underworld, 6 The World), the last one goes up at each publication.
 - Five lines at most per version, 110 characters at most per line, so that a version fits on a phone.
+- Picture, under the heading: `<!-- picture: kind names -->`, out of what the game already has. The kinds are in `src/game/pictures.ts`.
+- WHAT'S NEW tells the last versions one by one, and sums up the others: `src/game/past.md`. `npm test` says when to write a summary.
 - Versions up to 0.4.5 were numbered afterwards, on 2026-12-23: several publications of the same hours share one.
 
+## 0.6.105 · 2026-12-30 · Heavy Plate
+<!-- picture: things names/crack -->
+- Nearly every screen is drawn again: big paintings of your men, and one way of moving through all of them.
+- The title screen has five looks in turn, with three new names of the game: the crack, the ball and the slab.
+- Side View, a third camera, shows the whole arena lying down, goals left and right. Press C, or see SETTINGS.
+- WATCH, HOW TO PLAY and WHAT'S NEW have pages of their own. The pause gives the numbers and your bench.
+- Promises to the press can be kept: one man lost, one goal, or the man you named. Ravok is on the icon.
+
 ## 0.6.104 · 2026-12-30 · Clean Hands
+<!-- picture: crests boilermen -->
 - Ramsden's gloves match the rest of him: brown leather, bare fingers, a teal plate on the back of the hand.
 - His belt and his sleeves run clean all the way round, with no smear at the hip or under the shoulder.
 - A black band down the inside of his arms is gone.
 
 ## 0.6.103 · 2026-12-30 · Fresh Paint
+<!-- picture: men ramsden -->
 - Ramsden, number 9 of the Boilermen, is painted again: calm colours, fewer scratches, a smoother face.
 - Light rounds his armour and his arms softly, where it used to break into hard facets.
 - He is the first to get this look, and easier to spot in a crowd.
 
 ## 0.6.102 · 2026-12-30 · Feet on the Floor
+<!-- picture: scene rules/tackle -->
 - Legs and arms no longer go through the floor in a slide, a dive or a fall, whoever the player is.
 - A slide folds the back leg flat under the other. A keeper lands on his side, then pushes himself up.
 - Number 9 of the Boilermen, Ramsden, wears plates that stand out from his body.
 - His hands open to catch, to land and to hold a man off, and close to hit. His face is rounder.
 
 ## 0.6.101 · 2026-12-30 · Room to Breathe
+<!-- picture: things devices/gamepad-symmetric -->
 - On a television, the 8 and 16 bit versions slow down less when a gamepad is in play.
 - Their arenas ring a little shorter after a big hit. The full game keeps its whole echo.
 
 ## 0.6.100 · 2026-12-29 · Eye to Eye
+<!-- picture: men vespera/calloway anvil/drozdov tarragona/navarro -->
 - Every portrait has one size: the same head at the same height, in every room of a career and on every card.
 - The five invited clubs and the Cyber Maniacs have a painted portrait for everybody.
 - Eleven men of the league have a new face of their own, Rourke, Calloway, Drozdov and Navarro among them.
 - A player's card shows the whole helmet and the shoulders.
 
 ## 0.6.99 · 2026-12-28 · Known Faces
+<!-- picture: men vespera/rourke ironport/kinnaird valkyrion/brekke -->
 - Every man of the five rival clubs has a painted portrait: season, market, player cards and poster.
 - When the star of a rival is out, the poster shows another of their nine.
 - In a new career, nobody comes up with the face of a man who is still in the team.
 
 ## 0.6.98 · 2026-12-28 · Fight Night
+<!-- picture: star boilermen anvil -->
 - On a computer or a tablet, the day of a career is the poster of the match: your man against theirs.
 - THIS MORNING says what waits for you. Press a line, and you are where it is dealt with.
 - PASSING OF THE STEEL shows the implant a man leaves behind. Nine implants have their own painting.
@@ -45,20 +62,25 @@ What a player can notice, the newest version first. The game reads this file: WH
 - One size for each kind of text, and the same colours on every page.
 
 ## 0.6.97 · 2026-12-28 · Two Faces
+<!-- picture: men mercer holloway -->
 - In a career, your man of the day no longer has the same face as theirs: another of your nine takes his place.
 
 ## 0.6.96 · 2026-12-28 · Shoulder First
+<!-- picture: scene settings/impact -->
 - On the title screen, the next star charges in and knocks the last one down. The wall is never empty.
 - The icon of the game and the portrait of Morozov come from his new painting.
 
 ## 0.6.95 · 2026-12-28 · Heads Up
+<!-- picture: star tarragona anvil -->
 - In a career, on a phone or tablet held upright, the two men of the day show their whole face, horns and all.
 
 ## 0.6.94 · 2026-12-28 · Three New Faces
+<!-- picture: men wragg oakes cinder -->
 - Wragg, Oakes and Cinder have painted portraits, like the men who start.
 - Each wears his own number, and Oakes, who is 34, looks it.
 
 ## 0.6.92 · 2026-12-28 · Face First
+<!-- picture: men vance -->
 - A player's card opens on his face, as big as the screen allows, with his Overall beside his name.
 - It shows the same numbers as LOCKER: the two of his trade first, then the six others.
 - Each implant says what it is worth: how much Overall it gives, or would give.
