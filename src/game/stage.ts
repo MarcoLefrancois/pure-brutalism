@@ -249,7 +249,7 @@ export class Stage {
     this.buildArena(); this.crowd = new Crowd(s, this.buildStands()); const built = new Set(s.children); this.buildHall(); this.roof = s.children.filter((o) => !built.has(o) && o !== this.sign && !(o instanceof THREE.Sprite) && o.position.y > 9); this.buildGallery(); pylons.forEach((p) => this.buildPylon(p)); this.buildMarks(); this.buildMachines(); this.ink(); s.add(this.falls.group);
     s.traverse((o) => { if (o instanceof THREE.Mesh) for (const m of [o.material].flat()) if (COATS.has(m.name)) this.coats.set(m, m.color.getHex()); }); this.settle('BOILERMEN');
     // Light above white for the glow, in half the memory of a half float: nothing here needs an alpha.
-    const target = new THREE.WebGLRenderTarget(4, 4, { format: THREE.RGBFormat, type: THREE.UnsignedInt101111Type, samples: 4 });
+    const target = new THREE.WebGLRenderTarget(4, 4, { format: THREE.RGBFormat, type: THREE.UnsignedInt101111Type, samples: 4, /* Nothing reads the depth afterwards: merging its four samples as well took a quarter of the time of an image on an Intel chip. */ resolveDepthBuffer: false });
     this.composer = new EffectComposer(this.renderer, target);
     this.bloom = new Glow(LOOK.bloom.strength, LOOK.bloom.radius, LOOK.bloom.threshold);
     this.composer.addPass(new RenderPass(s, this.camera)); this.composer.addPass(this.bloom); this.composer.addPass(new Finish(this.bloom));
