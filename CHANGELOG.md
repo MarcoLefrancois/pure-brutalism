@@ -9,9 +9,9 @@ What a player can notice, the newest version first. The game reads this file: WH
 - Versions up to 0.4.5 were numbered afterwards, on 2026-12-23: several publications of the same hours share one.
 
 ## 0.6.118 · 2026-12-30 · Closer Look
-<!-- picture: star anvil -->
-- On a phone lying down, the Classic camera comes closer: 30 m of the arena, so that the men are bigger.
-- A computer keeps its 33 m, and an upright phone its picture.
+<!-- picture: star maniacs -->
+- The twelve Cyber Maniacs have new armour, smoother, and wear their masks in their portraits too.
+- On a phone lying down, the Classic camera comes closer: 30 m of the arena instead of 33, with bigger men.
 - With a gamepad on an upright phone, the men no longer shrink.
 - At the Iron Boiler, the floor is darker and its lines give light: the club's blue, and amber round the edge.
 - Where boots wear the paint away, the light fades with it. The other arenas do not change.
