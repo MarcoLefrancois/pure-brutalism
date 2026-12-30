@@ -75,6 +75,9 @@ public final class GameActivity extends Activity {
             WebViewCompat.addWebMessageListener(web, "PhoneFiles", Set.of(SITE), (v, m, from, main, reply) -> save(m.getData()));
             WebViewCompat.addDocumentStartJavaScript(web, read("files.js"), Set.of(SITE));
         }
+        // QUIT GAME in the page (`way-out.ts`) is only shown when this is there. Back still puts the game aside, with its match.
+        if (WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER))
+            WebViewCompat.addWebMessageListener(web, "PhoneExit", Set.of(SITE), (v, m, from, main, reply) -> finishAndRemoveTask());
         if (Build.VERSION.SDK_INT >= 33) getOnBackInvokedDispatcher().registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT, this::back);
         setContentView(web);
         web.requestFocus();
