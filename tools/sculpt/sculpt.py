@@ -150,6 +150,20 @@ def sheets():
         _, lab = cv2.distanceTransformWithLabels((m == 0).astype(np.uint8), cv2.DIST_L2, 5, labelType=cv2.DIST_LABEL_PIXEL); ys, xs = np.where(m > 0); look = np.zeros((lab.max() + 1, 3), np.uint8); look[lab[ys, xs]] = im[ys, xs]; out[s] = (np.where(m[..., None] > 0, im, look[lab]).astype(np.uint8), k)
     return out
 BAND = {'arm': 13, 'torso': 7, 'head': 9, 'face': 7, 'leg': 5, **globals().get('SEAMS', {})}
+def mend(pic, wt, most, reach):
+    """Where two pictures meet, a belt or a hem is not at the same height on both: each slides half the way, less and less over `reach` columns. `most`: rows of slide at the seam."""
+    names = list(pic); h, w = pic[names[0]].shape[:2]; own = np.array([wt[v] for v in names]).argmax(0); rows = np.arange(h); slide = {v: np.zeros((h, w), np.float32) for v in names}; D = np.arange(-most, most + 1); half = D / 2
+    for x in np.where(own != np.roll(own, 1))[0]:
+        a, b = names[own[x - 1]], names[own[x]]; line = lambda v: cv2.GaussianBlur(np.take(pic[v], np.arange(x - 3, x + 4), 1, mode='wrap').mean(1).astype(np.float32)[None], (0, 0), 1.5)[0]; A, B = line(a), line(b); at = lambda L, y: np.stack([np.interp(y, rows, L[:, c]) for c in range(3)], 1)
+        # The cheapest slide, row after row: alike colours, no sudden jump, no slide without a reason.
+        cost = np.stack([np.abs(at(A, rows - d) - at(B, rows + d)).mean(1) for d in half], 1) + .06 * np.abs(D); best = cost[0].copy(); back = np.zeros((h, len(D)), int); jump = 9 * np.abs(D[:, None] - D[None])
+        for y in range(1, h): t = best[None] + jump; back[y] = t.argmin(1); best = t.min(1) + cost[y]
+        k = best.argmin(); path = np.zeros(h)
+        for y in range(h - 1, -1, -1): path[y] = half[k]; k = back[y][k]
+        path = cv2.GaussianBlur(path.astype(np.float32)[None], (0, 0), 5)[0]; far = np.abs((np.arange(w) - x + w / 2) % w - w / 2); fade = np.clip(1 - far / reach, 0, 1); fade = fade ** 2 * (3 - 2 * fade)
+        slide[a] -= path[:, None] * fade; slide[b] += path[:, None] * fade
+    mx, my = np.meshgrid(np.arange(w, dtype=np.float32), np.arange(h, dtype=np.float32))
+    for v in names: pic[v] = cv2.remap(pic[v].astype(np.float32), mx, my + slide[v].astype(np.float32), cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
 def unroll(n, grid, sh):
     """One part laid flat like the label of a tin: round it from left to right, top to bottom; the pictures melt into each other."""
     x0, y0, w, h = CELL[n]; q = P[n]; r, c = next(iter(grid.values())).shape[:2]; mx, my = np.meshgrid(np.linspace(0, c - 1, w).astype(np.float32), np.linspace(0, r - 1, h).astype(np.float32)); th = np.linspace(0, 360, w); up, side = 90 - np.abs(th - 90), None
@@ -164,6 +178,7 @@ def unroll(n, grid, sh):
         if v == 'side': d = np.maximum(reach - away(0), reach - away(180) if both else -999); d = np.maximum(d, 60 - away(270)) if n == 'face' else d
         else: m, a = half[v]; d = a - away(m)
         wt[v] = np.clip(.5 + d / (2 * band), 0, 1); wt[v] = wt[v] ** 2 * (3 - 2 * wt[v])
+    if n in globals().get('MEND', {}): mend(pic, wt, *MEND[n])
     soft = {v: cv2.GaussianBlur(p, (0, 0), 26) for v, p in pic.items()}; tot = sum(wt.values()) + 1e-6; mean = sum(soft[v] * wt[v][None, :, None] for v in pic) / tot[None, :, None]; out = 0
     for v in pic:
         # Near a seam both pictures lean towards their common tint, away from it each keeps its own.

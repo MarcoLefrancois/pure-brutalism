@@ -8,6 +8,11 @@ What a player can notice, the newest version first. The game reads this file: WH
 - WHAT'S NEW tells the last versions one by one, and sums up the others: `src/game/past.md`. `npm test` says when to write a summary.
 - Versions up to 0.4.5 were numbered afterwards, on 2026-12-23: several publications of the same hours share one.
 
+## 0.6.104 · 2026-12-30 · Clean Hands
+- Ramsden's gloves match the rest of him: brown leather, bare fingers, a teal plate on the back of the hand.
+- His belt and his sleeves run clean all the way round, with no smear at the hip or under the shoulder.
+- A black band down the inside of his arms is gone.
+
 ## 0.6.103 · 2026-12-30 · Fresh Paint
 <!-- picture: men ramsden -->
 - Ramsden, number 9 of the Boilermen, is painted again: calm colours, fewer scratches, a smoother face.
