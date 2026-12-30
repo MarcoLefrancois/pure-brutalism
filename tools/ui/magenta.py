@@ -1,6 +1,7 @@
-"""Cut the five pictures of the TERMINAL out of their magenta ground.
+"""Cut painted objects out of their magenta ground.
 
-py tools/ui/deals.py <folder of the five .jpeg> : writes public/deals/<name>.webp
+py tools/ui/magenta.py <deals|receipts> <folder of the .jpeg> : writes public/<set>/<name>.webp
+deals: the five pictures of the TERMINAL. receipts: the ball of a goal and the coin.
 
 How much of a pixel is ground is min(red, blue) - green: steel, leather and amber never have
 both more red and more blue than green. The ground is then taken out of the colour as well,
@@ -11,11 +12,14 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 
-NAMES = {'stims': 'stim', 'overclock': 'clock', 'false-papers': 'papers', 'bounty': 'bounty', 'leak': 'leak'}
+SETS = {
+    'deals': {'stims': 'stim', 'overclock': 'clock', 'false-papers': 'papers', 'bounty': 'bounty', 'leak': 'leak'},
+    'receipts': {'goal-ball': 'ball', 'coin': 'coin'},
+}
 SIDE = 384
-source, out = Path(sys.argv[1]), Path(__file__).resolve().parents[2] / 'public' / 'deals'
+names, source, out = SETS[sys.argv[1]], Path(sys.argv[2]), Path(__file__).resolve().parents[2] / 'public' / sys.argv[1]
 out.mkdir(exist_ok=True)
-for name, kind in NAMES.items():
+for name, kind in names.items():
     rgb = np.asarray(Image.open(source / f'{name}.jpeg').convert('RGB')).astype(float)
     ground = np.median(np.concatenate([rgb[:40].reshape(-1, 3), rgb[-40:].reshape(-1, 3)]), axis=0)
     excess = np.minimum(rgb[..., 0], rgb[..., 2]) - rgb[..., 1]

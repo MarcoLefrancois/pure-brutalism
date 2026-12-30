@@ -15,7 +15,7 @@ export interface Terminal {
   button(text: string, go: () => void, cls?: string): HTMLElement;
   choose(k: Pact['kind']): void; aim(n: number): void;
 }
-/** The picture of a deal, cut out by tools/ui/deals.py. */
+/** The picture of a deal, cut out by tools/ui/magenta.py. */
 const thing = (k: Pact['kind']): HTMLImageElement => { const i = document.createElement('img'); i.src = `./deals/${k}.webp`; i.alt = ''; i.className = 'tm-thing'; return i; };
 const box = (cls: string, ...l: (Node | string)[]): HTMLElement => { const d = el('div', '', cls); d.append(...l); return d; };
 
