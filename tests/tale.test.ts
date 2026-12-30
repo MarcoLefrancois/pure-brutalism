@@ -31,7 +31,7 @@ describe('press desk helpers', () => {
   });
 
   it('writes a long line smaller, and says how the rival comes', () => {
-    expect(['Next question.', 'They play hard. So do we. Everybody walks off.', 'No comment again? Then we print what we have. Where did the credits come from?'].map(lengthOf)).toEqual([0, 1, 2]);
+    expect(['Next question.', 'They play hard. So do we. No bad blood.', 'No comment again? Then we print what we have. Where did the credits come from?'].map(lengthOf)).toEqual([0, 1, 2]);
     expect([[undefined, 99], ['Prat', 40], ['Prat', 60], ['Prat', LINE + 1]].map(([n, h]) => chase(n as string | undefined, h as number))).toEqual(['Nobody comes for you.', 'Prat comes now and then.', 'Prat comes for you.', 'Prat comes again and again.']);
   });
 });

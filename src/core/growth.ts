@@ -42,7 +42,7 @@ export function nightOf(s: Season, r: Result, at: 0 | 1): Night | undefined {
 /** The man of that story: the one who kept my promise, the one who came back broken for this match, otherwise the best mark. By shirt number, among those who have a mark. */
 function heroOf(s: Season, r: Result, at: 0 | 1, l: [number, number][]): number {
   const c = r.clubs[at], here = (n?: number) => (n !== undefined && l.some(([q]) => q === n) ? n : undefined), call = (name?: string) => here(crew(s, c).find((p) => name && p.name === name)?.number), f = !at && r.said?.kept ? feud(s) : undefined, him = f && r.said!.tone === 'Aggressive' ? target(f) : undefined;
-  const kept = !at && r.said?.kept ? (r.said.tone === 'Cocky' ? call(f && starOf(f)) : r.said.tone === 'Aggressive' ? here(r.hurt.find((h) => h.team === 1 && (!him || h.man.number === him.number))?.by.number) : undefined) : undefined;
+  const kept = !at && r.said?.kept ? (r.said.tone === 'Cocky' ? call(f && starOf(f)) : r.said.tone === 'Aggressive' ? here((r.hurt.find((h) => h.team === 1 && h.man.number === him?.number) ?? r.hurt.find((h) => h.team === 1))?.by.number) : undefined) : undefined;
   return kept ?? call(crew(s, c).find((p) => returning(s, c, p.name))?.name) ?? [...l].sort((a, b) => b[1] - a[1] || a[0] - b[0])[0][0];
 }
 /** Called once, on the night of the match, before anything it changes: what each man learned is written beside his mark, and never worked out again. A veteran who leaves later takes nothing back. */

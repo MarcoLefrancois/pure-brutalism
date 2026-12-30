@@ -224,9 +224,9 @@ From day 6 you meet every club again, and it remembers the first time. If one of
 
 | Tone | At once | You promise | Kept | Broken |
 | :--- | :--- | :--- | :--- | :--- |
-| **Respectful** | Heat −20 | None of your nine is carried off | Hype +8 | Hype −5 |
-| **Cocky** | Hype +15 | Your star scores twice | Hype +15, Heat +8 | Hype −12 |
-| **Aggressive** | Heat +20 | You put one of theirs out of the match | Heat +20 | Hype −10 |
+| **Respectful** | Heat −20 | At most one of your nine is carried off | Hype +8 | Hype −5 |
+| **Cocky** | Hype +15 | Your star scores | Hype +15, Heat +8 | Hype −12 |
+| **Aggressive** | Heat +20 | You take out the man named or two others, or one of theirs if nobody is named | Heat +20 | Hype −10 |
 
 - **Crowd Hype** belongs to a club. From 75, the crowd carries the home side: more breath, cheaper Link-Ups. Wins, goals, Link-Ups and kept promises raise it.
 - **Heat** lies between two clubs. Above 75 it is a **Rivalry Night**: more men break, for both sides, and it pays 150 more.

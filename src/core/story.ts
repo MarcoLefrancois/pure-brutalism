@@ -16,9 +16,9 @@ export interface Story { /** Who left his mark on one of mine, for good: he come
 /** What the words do at once, then what the promise brings or costs. Crowd Hype first, Heat second. */
 export type Shift = readonly [hype: number, heat: number];
 export const TONES: Record<Tone, { now: Shift; kept: Shift; broken: Shift; quote(star: string, foe?: string): string; promise(star: string, foe?: string): string }> = {
-  Respectful: { now: [0, -20], kept: [8, 0], broken: [-5, 0], quote: () => 'They play hard. So do we. Everybody walks off.', promise: () => 'None of your starting nine is carried off' },
-  Cocky: { now: [15, 0], kept: [15, 8], broken: [-12, 0], quote: (s) => `Watch ${s}. Bring a second camera.`, promise: (s) => `${s} scores twice` },
-  Aggressive: { now: [0, 20], kept: [0, 20], broken: [-10, 0], quote: (_, f) => `${f ?? 'One of them'} is leaving on the crane.`, promise: (_, f) => `You put ${f ?? 'one of theirs'} out of the match` },
+  Respectful: { now: [0, -20], kept: [8, 0], broken: [-5, 0], quote: () => 'They play hard. So do we. No bad blood.', promise: () => 'At most one of your nine is carried off' },
+  Cocky: { now: [15, 0], kept: [15, 8], broken: [-12, 0], quote: (s) => `Watch ${s}. Bring a second camera.`, promise: (s) => `${s} scores` },
+  Aggressive: { now: [0, 20], kept: [0, 20], broken: [-10, 0], quote: (_, f) => `${f ?? 'One of them'} is leaving on the crane.`, promise: (_, f) => `You take out ${f ? `${f} or two others` : 'one of theirs'}` },
   Deflect: { now: [0, 5], kept: [0, 0], broken: [0, 0], quote: () => 'Next question.', promise: () => '' },
 };
 
@@ -94,19 +94,22 @@ export function second(s: Story): { squads: [Squad, Squad]; mood: Mood; grudge?:
 
 /** The man an Aggressive promise names. Nobody in particular when it is the words alone that brought him. */
 export const target = (s: Story): Man | undefined => { const r = rival(s, 'Aggressive'); return r && r.why !== 'called' ? r.man : undefined; };
+/** How many the words allow, or ask for: men of mine lost, goals of the star, men of theirs when the one named still stands.
+ * Measured on 330 return matches nobody played: with none, two and nobody else but him, a promise was kept 16, 10 and 25 times in a hundred. */
+export const WORD = { lost: 1, goals: 1, others: 2 };
 export function kept(s: Story): boolean {
-  const r = s.second!, tone = s.tone!, him = target(s); if (tone === 'Deflect') return false; if (tone === 'Respectful') return !r.hurt.some((h) => h.team === 0 && h.starter);
-  return tone === 'Cocky' ? r.star >= 2 : r.hurt.some((h) => h.team === 1 && (!him || h.man.number === him.number));
+  const r = s.second!, tone = s.tone!, him = target(s), theirs = r.hurt.filter((h) => h.team === 1); if (tone === 'Deflect') return false; if (tone === 'Respectful') return r.hurt.filter((h) => h.team === 0 && h.starter).length <= WORD.lost;
+  return tone === 'Cocky' ? r.star >= WORD.goals : him ? theirs.some((h) => h.man.number === him.number) || theirs.length >= WORD.others : !!theirs.length;
 }
 
 const up = (m: Man) => m.name.toUpperCase();
 /** The morning after: real names, real score. */
 export function headline(s: Story): string {
-  const last = s.second!, foe = rival(s), star = starOf(s).toUpperCase(), [a, b] = last.score, won = a > b, ok = kept(s), theirs = last.hurt.filter((h) => h.team === 1), out = theirs[theirs.length - 1], mine = last.hurt.filter((h) => h.team === 0 && h.starter).pop();
+  const last = s.second!, foe = rival(s), star = starOf(s).toUpperCase(), [a, b] = last.score, won = a > b, ok = kept(s), theirs = last.hurt.filter((h) => h.team === 1), out = theirs[theirs.length - 1], ours = last.hurt.filter((h) => h.team === 0 && h.starter), mine = ours[ours.length - 1];
   const end = a === b ? `NOBODY WINS, ${a} ALL` : `${s.squads[won ? 0 : 1].short} TAKE IT ${Math.max(a, b)}-${Math.min(a, b)}`;
   if (foe && theirs.some((h) => h.man.number === foe.man.number)) return s.tone === 'Aggressive' ? `PROMISE PAID: ${up(foe.man)} LEAVES ON THE CRANE. ${end}` : `${up(foe.man)} CAME LOOKING, LEFT ON THE CRANE. ${end}`;
   if (s.tone === 'Deflect') return `ASKED ONCE, ASKED TWICE, NOT A WORD. ${end}`;
-  if (s.tone === 'Respectful') return ok ? `NINE WALKED IN, NINE WALKED OUT. ${end}` : `SO MUCH FOR RESPECT: ${mine ? up(mine.man) : 'ONE MAN'} CARRIED OFF. ${end}`;
-  if (s.tone === 'Cocky') return ok ? `${star} SAID IT, ${star} DID IT. ${end}` : `ALL TALK: ${star} SCORES ${last.star ? 'ONCE' : 'NOTHING'}. ${end}`;
-  return ok ? `PROMISE PAID: ${out ? up(out.man) : 'ONE OF THEIRS'} IS OUT. ${end}` : `BIG WORDS, ${target(s) && foe ? `${up(foe.man)} STILL STANDS` : 'NO BODIES'}. ${end}`;
+  if (s.tone === 'Respectful') return !mine ? `NINE WALKED IN, NINE WALKED OUT. ${end}` : ok ? `ONLY ${up(mine.man)} CARRIED OFF, AND NO BAD BLOOD. ${end}` : `SO MUCH FOR RESPECT: ${ours.length} OF YOURS CARRIED OFF. ${end}`;
+  if (s.tone === 'Cocky') return ok ? `${star} SAID IT, ${star} DID IT. ${end}` : `ALL TALK: ${star} SCORES NOTHING. ${end}`;
+  return ok ? `PROMISE PAID: ${target(s) ? `${theirs.length} OF THEIRS ARE` : `${out ? up(out.man) : 'ONE OF THEIRS'} IS`} OUT. ${end}` : `BIG WORDS, ${target(s) && foe ? `${up(foe.man)} STILL STANDS` : 'NO BODIES'}. ${end}`;
 }
