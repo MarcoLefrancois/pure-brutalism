@@ -36,7 +36,7 @@ export function firstOf(s: Season, c: Club, nine: number[], single = false): Mem
 export const facing = (l: Change[], n?: number): Change | undefined => l.find((c) => c.man.number === n && !c.no) ?? l.find((c) => c.best && !c.no) ?? l.find((c) => !c.no);
 
 /** His name on a tile. On a phone a long family name is cut short, never the II or III that tells the son from his father. */
-function called(name = ''): HTMLElement { const b = el('b'), [, family, rank] = /^(.+?)( [IVX]+)?$/.exec(name) ?? [, name]; b.append(el('span', family), rank ?? ''); return b; }
+export function called(name = ''): HTMLElement { const b = el('b'), [, family, rank] = /^(.+?)( [IVX]+)?$/.exec(name) ?? [, name]; b.append(el('span', family), rank ?? ''); return b; }
 
 /** The twelve by the line they play in, the bench apart. The market stands them in the same places. */
 export function byLine(s: Season, me: Club, nine: number[], tile: (p: Member) => HTMLElement): HTMLElement {
