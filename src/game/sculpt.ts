@@ -52,7 +52,7 @@ export const SCULPTED: Record<string, string> = { Stannard: 'one', Garrick: 'two
 const LEGS = 1.169;
 export const legsOf = (who?: string): number => (isSculpted(who) ? LEGS : 1);
 /** A player is fetched the first time he is built, so only the clubs of the match are. Those who start come first; the bench waits for them. */
-const bench = /_?(ten|eleven|twelve)$/, first: Promise<unknown>[] = [], coming = new Map<string, Promise<Sculpt | undefined>>(), bodies = new Map<string, Promise<Body>>();
+const bench = /_?(ten|eleven|twelve)$/, first = new Set<Promise<void>>(), coming = new Map<string, Promise<Sculpt | undefined>>(), bodies = new Map<string, Promise<Body>>();
 const fetched = async (file: string, whose = file, painted = paint): Promise<Sculpt | undefined> => {
   if (bench.test(file)) { await null; await Promise.all(first); }
   try { let b = bodies.get(whose); if (!b) bodies.set(whose, (b = body(whose))); const [shape, map] = await Promise.all([b, painted(file)]); return { ...shape, map }; } catch (e) { bodies.delete(whose); console.warn('sculpt', e); return undefined; }
@@ -61,8 +61,10 @@ export function arrival(who?: string): Promise<Sculpt | undefined> {
   if (!who || !isSculpted(who)) return Promise.resolve(undefined);
   // Put together for the one figure that asks: nothing of him is kept here, or every recruit of every career would stay in memory.
   if (isRecruit(who)) return fetched(who, bodyOf(who), dressed);
-  let s = coming.get(who); if (!s) { const [file, whose] = SCULPTED[who].split(':'); coming.set(who, (s = fetched(file, whose))); if (!bench.test(file)) first.push(s); } return s;
+  let s = coming.get(who); if (!s) { const [file, whose] = SCULPTED[who].split(':'); coming.set(who, (s = fetched(file, whose))); if (!bench.test(file)) { const landed: Promise<void> = s.then(() => { first.delete(landed); }); first.add(landed); } } return s;
 }
+/** His club has left: his painting is fetched again if it comes back. The bodies stay, all the clubs stand on the same few. */
+export function forget(who?: string): void { if (who) coming.delete(who); }
 /** Whose colours a painting wears, by the first word of its file. */
 const COLOURS: Record<string, string> = { anvil: 'ANVIL', iron: 'IRONPORT', night: 'VESPERA', frost: 'VALKYRION', forge: 'TARRAGONA', neon: 'SHINKURO', mint: 'AETHERIS', coral: 'CINDERFALL', sodium: 'DUSTHAVEN', moss: 'OAKHAVEN' };
 /** Under which name his painting is kept: a man who may play for two clubs has one for each. Nothing when he was only ever painted for somebody else: the body made in code wears the right colours. */
