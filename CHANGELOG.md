@@ -9,6 +9,7 @@ What a player can notice, the newest version first. The game reads this file: WH
 - Versions up to 0.4.5 were numbered afterwards, on 2026-12-23: several publications of the same hours share one.
 
 ## 0.6.104 · 2026-12-30 · Clean Hands
+<!-- picture: crests boilermen -->
 - Ramsden's gloves match the rest of him: brown leather, bare fingers, a teal plate on the back of the hand.
 - His belt and his sleeves run clean all the way round, with no smear at the hip or under the shoulder.
 - A black band down the inside of his arms is gone.
