@@ -9,17 +9,20 @@ What a player can notice, the newest version first. The game reads this file: WH
 - Versions up to 0.4.5 were numbered afterwards, on 2026-12-23: several publications of the same hours share one.
 
 ## 0.6.103 · 2026-12-30 · Fresh Paint
+<!-- picture: men ramsden -->
 - Ramsden, number 9 of the Boilermen, is painted again: calm colours, fewer scratches, a smoother face.
 - Light rounds his armour and his arms softly, where it used to break into hard facets.
 - He is the first to get this look, and easier to spot in a crowd.
 
 ## 0.6.102 · 2026-12-30 · Feet on the Floor
+<!-- picture: scene rules/tackle -->
 - Legs and arms no longer go through the floor in a slide, a dive or a fall, whoever the player is.
 - A slide folds the back leg flat under the other. A keeper lands on his side, then pushes himself up.
 - Number 9 of the Boilermen, Ramsden, wears plates that stand out from his body.
 - His hands open to catch, to land and to hold a man off, and close to hit. His face is rounder.
 
 ## 0.6.101 · 2026-12-30 · Room to Breathe
+<!-- picture: things devices/gamepad-symmetric -->
 - On a television, the 8 and 16 bit versions slow down less when a gamepad is in play.
 - Their arenas ring a little shorter after a big hit. The full game keeps its whole echo.
 
