@@ -65,6 +65,8 @@ The sound is synthesized, except the crowd, its drums, the passes and two quiet 
 
 Screens: [ui-design-system.md](ui-design-system.md) lists the colours, the pieces and the rules they share. Read it before drawing one. [ui/navigation.md](ui/navigation.md) says how one leaves a screen, [ui/checks.md](ui/checks.md) how to check it.
 
+Players: [sculpting.md](sculpting.md) goes from the pictures of a man to the man on the pitch, with what went wrong before.
+
 Fonts: `lettering.css` for the pages, `lettering.ts` for what is painted on a canvas. They name the files the game ships in `public/fonts`, never a font of the system, which a phone would not have. `tools/fonts/cut.py` makes them from Archivo, Barlow and, for the black market, Inconsolata (SIL Open Font License, its text is beside them).
 
 The browser pane throttles hidden pages (10 to 14 frames per second): measure smoothness only while the pane is showing.
