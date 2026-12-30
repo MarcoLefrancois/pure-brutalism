@@ -14,7 +14,7 @@ const SAYS: Record<string, Says> = {
   Difficulty: { now: 'How fast the other club reads the game.', more: 'Your own players are always at their best.' },
   'Game speed': { now: 'The pace of the whole match, clock included.', more: 'Fast is the full pace. Medium is a tenth slower, Slow a fifth.' },
   Volume: { now: 'Everything you hear, the songs included.' }, Music: { now: 'The songs of the menus and of the matches.' },
-  Camera: { now: ['From above. The goals are at the top and the bottom.', 'From the side, as on television.'], more: 'In a match, one button goes from one to the other.' },
+  Camera: { now: ['From above. The goals are at the top and the bottom.', 'From the side, as on television.', 'From above. The goals are left and right. On an upright screen, as Classic.'], more: 'In a match, one button goes from one to the next.' },
   'Screen shake': { now: 'How hard the picture jumps when somebody is hit.' },
   'Impact Cam': { now: 'The hardest hits, up close and slowed down.', more: 'The match goes on as soon as the hit is over.' },
   Graphics: { now: ['Without shadows or glow. For a phone or an older computer.', 'Shadows and glow.'] },
@@ -22,7 +22,7 @@ const SAYS: Record<string, Says> = {
 export const saysOf = (name: string, at: number): string[] => { const s = SAYS[name]; return s ? [typeof s.now === 'string' ? s.now : s.now[at], ...(s.more ? [s.more] : [])] : []; };
 
 /** The arena as each value shows it. */
-const VIEWS: Record<string, readonly string[]> = { Camera: ['classic', 'broadcast'], 'Screen shake': ['broadcast', 'broadcast', 'broadcast', 'broadcast'], 'Impact Cam': ['classic', 'impact'], Graphics: ['low', 'classic'] };
+const VIEWS: Record<string, readonly string[]> = { Camera: ['classic', 'broadcast', 'side'], 'Screen shake': ['broadcast', 'broadcast', 'broadcast', 'broadcast'], 'Impact Cam': ['classic', 'impact'], Graphics: ['low', 'classic'] };
 /** Where the arena would show nothing: a man for each, by club. */
 const MEN: Record<string, readonly number[]> = { Difficulty: [9, 0, 11], 'Game speed': [1, 0, 4] };
 const photo = (src: string, cls = ''): HTMLImageElement => { const i = document.createElement('img'); i.src = src; i.alt = ''; i.className = cls; return i; };

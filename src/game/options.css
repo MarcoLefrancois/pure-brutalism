@@ -1,6 +1,8 @@
 /* SETTINGS, over the title screen and over the pause (options.ts): the frame of CONTROLS (commands.css, .ct), and what is its own under .ss or named ss-. */
 .ct.ss { grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); }
 .ss-pic { position: relative; overflow: hidden; background: linear-gradient(var(--steel-4), var(--steel-0)); border: 2px solid var(--steel-7); } .ss-view { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+/* The pitch lying down is shown whole: cut at the sides, it would lose the two goals. */
+.ss-view[src$="side.webp"] { object-fit: contain; }
 .ss-pic > strong { position: absolute; left: 0; bottom: 0; padding: .3em .5em .22em; font-size: var(--size-number); color: var(--steel-1); background: var(--neon-amber); } .ss .ss-pic > strong { background: var(--neon-amber); padding: .3em .5em .22em; }
 .ss-lit { background: radial-gradient(closest-side, color-mix(in srgb, var(--club) 60%, transparent), transparent), linear-gradient(var(--steel-4), var(--steel-0)); } .ss-man { position: absolute; left: 50%; bottom: 0; translate: -50% 0; height: 100cqh; max-width: 100cqw; object-fit: contain; object-position: 50% 100%; }
 .ss-steps { position: absolute; inset: 12cqh 9cqw 24cqh; display: flex; align-items: end; gap: 1.6cqw; } .ss .ss-steps i { flex: 1; background: var(--steel-6); } .ss .ss-steps i.lit { background: linear-gradient(var(--neon-amber), var(--amber-5)); box-shadow: 0 0 14px rgb(255 174 0 / .4); }

@@ -60,7 +60,7 @@ import { Changes } from './changes';
 import { calls } from './trade';
 import { RING, fate } from './drop-words';
 import { ImpactCam } from './impact';
-import { OVERHEAD, turned } from './overhead';
+import { CAMERAS, keptCamera, liesDown, nextCamera, OVERHEAD, turned, type Camera } from './overhead';
 import { LinkUps } from './linkups';
 import { Halt, type Scene } from './halt';
 import { Menu } from './menu';
@@ -109,7 +109,7 @@ let recall = false;
 let season: Season | undefined, log: Sheet = sheet();
 let tuning: Tuning = { ...defaultTuning };
 const feel = { shake: 1, volume: 0.8, weight: 1, metal: 1 };
-let view: 'broadcast' | 'classic' = 'classic', tilt = 1, closeUp = 0, scorer = -1, /** Who struck the last ball as it came. */ firstTime = -1, act: Celebration = 'fist', party = 0, /** Every goal of the match, for the end of it. */ scored: Scored[] = [], /** Whose scene the win is, and how long ago the whistle was, in seconds of the screen. */ champ = -1, won = 0, spot: { x: number; z: number } | undefined;
+let view: Camera = 'classic', tilt = 1, closeUp = 0, scorer = -1, /** Who struck the last ball as it came. */ firstTime = -1, act: Celebration = 'fist', party = 0, /** Every goal of the match, for the end of it. */ scored: Scored[] = [], /** Whose scene the win is, and how long ago the whistle was, in seconds of the screen. */ champ = -1, won = 0, spot: { x: number; z: number } | undefined;
 let quality: Quality = TV ? 'low' : 'high', paused = false, switchHeld = false, demo = new URLSearchParams(location.search).has('demo'), trauma = 0, zoom = 1;
 let lastSecond = 0, beaten = -1;
 const kick = new THREE.Vector2(), focus = new THREE.Vector3();
@@ -179,7 +179,7 @@ let pair: Pair = [0, NEWEST];
 /** The two clubs of a blind test, until it is left. Never written down: the next screen would tell. */
 let secret: Pair | undefined, answer: ReturnType<typeof verdict> | undefined;
 /** A blind test shows the whole floor at once, for a club is told by where its men stand. On a wide screen it lies on its side. */
-const lying = () => !!secret && stage.camera.aspect > 1;
+const lying = () => (secret ? stage.camera.aspect > 1 : liesDown(view, stage.camera.aspect));
 /** Degrees. Wide enough that the camera stays under 120 m on a phone held upright: past 200 nothing is drawn. */
 const WHOLE = 44;
 const wardrobe = new Wardrobe();
@@ -265,7 +265,7 @@ function onEvent(e: GameEvent): void {
       if (match.players[e.victim].mode === 'down' && (jaws || (e.stripped && e.power >= 0.9)) && nearby(e.x, e.y) > 0.4) impact.start('ko', match, e.x, e.y, e.dx, e.dy, [e.by, e.victim]);
       if (big) { trauma = Math.min(1, trauma + (e.heavy ? 0.65 + 0.35 * e.power : 0.34 + 0.2 * e.power)); kick.set(e.dx, e.dy).multiplyScalar(e.heavy ? 1.3 : 0.5); }
       if (e.heavy) stage.shock.strike(e.x, 1.25, e.y, SIDES[match.players[e.by].team], 0.75 + 0.35 * e.power);
-      if (e.heavy) sparks.burst(e.x, 1.3, e.y, to.mode !== 'down' ? 28 : /* From above they would hide the move. */ move && view === 'classic' ? 14 : 44, 11, e.dx * 7, e.dy * 7); else debris.burst(e.x, 1.3, e.y, 14, 7, COLORS.amber, 0.13, e.dx * 7, e.dy * 7);
+      if (e.heavy) sparks.burst(e.x, 1.3, e.y, to.mode !== 'down' ? 28 : /* From above they would hide the move. */ move && view !== 'broadcast' ? 14 : 44, 11, e.dx * 7, e.dy * 7); else debris.burst(e.x, 1.3, e.y, 14, 7, COLORS.amber, 0.13, e.dx * 7, e.dy * 7);
       debris.burst(e.x, 0.3, e.y, e.heavy ? 22 : 8, 6, 0x8b94a3, 0.2, e.dx * 4, e.dy * 4);
       { if (match.squads[by.team].synergy === 'Heavy Impact' && synergy(match, by.team) > 0) { sound.press(big ? 1 : near * 0.55); stage.dust(e.x, e.y, e.heavy ? 2 : 1.3); debris.burst(e.x, 1, e.y, 10, 6, SIDES[by.team], 0.12, e.dx * 5, e.dy * 5); } }
       if (mine) controls.rumble(e.heavy ? 0.7 + 0.3 * e.power : 0.4 + 0.3 * e.power, 0.4, e.heavy ? 260 + 400 * e.power : 130);
@@ -394,7 +394,7 @@ let shooter = -1;
 const winding = (i: number): Throw | undefined => { const p = match.players[i]; return !p || match.ball.owner !== i || p.mode !== 'free' || keeping(match, p) ? undefined : p.strikeHeld > 0 ? 'shot' : p.fireHeld >= LOB.from ? 'lob' : p.fireHeld > 0 ? 'pass' : undefined; };
 function tick(): void {
   { const p = match.players[match.active]; shooter = p && (winding(p.id) === 'shot' || (p.buffer > 0 && p.first === 'shot')) ? p.id : -1; }
-  const raw = controls.read(), input = view === 'classic' ? turned(raw) : raw, pressed = input.curve && !switchHeld; switchHeld = input.curve;
+  const raw = controls.read(), input = view !== 'broadcast' && !lying() ? turned(raw) : raw, pressed = input.curve && !switchHeld; switchHeld = input.curve;
   match.players.forEach((p, i) => { ran[i * 2] = p.vx; ran[i * 2 + 1] = p.vy; });
   const was = match.phase; prev = now; const orders = school ? (school.play(input, pressed, tuning), []) : play(match, demo ? undefined : input, pressed, tuning); if (watching && was !== 'over') { watching.by.see(orders); if (match.phase === 'over') record(); } now = snap(); if (was !== 'over') count(told, match); if (season && demo && !led() && was !== 'over') follow(log, match); if (season && (!demo || led())) { follow(log, match); if (match.phase === 'over' && !season.mine) { enter(season, log, true); keepSeason(); } }
   // Kickoff teleports everyone: do not interpolate across it.
@@ -510,7 +510,7 @@ function draw(dt: number, a: number, pace = 1): void {
   // Both views lead toward the ball, pull back when it is far, and never let the player leave the frame.
   // On a phone held upright the men would be specks: the picture comes closer and follows them sideways.
   const across = touch.on && innerHeight > innerWidth ? OVERHEAD.phone : 1.5;
-  const who = match.active >= 0 ? me : truth, k = 1 - Math.exp(-dt * 5), over = view === 'classic', { clamp, lerp } = THREE.MathUtils;
+  const who = match.active >= 0 ? me : truth, k = 1 - Math.exp(-dt * 5), lie = !secret && lying(), whole = !!secret || lie, over = view !== 'broadcast' && !lie, { clamp, lerp } = THREE.MathUtils;
   let tx = THREE.MathUtils.clamp(THREE.MathUtils.clamp(who.x * 0.42 + truth.x * 0.58, who.x - 14, who.x + 14), -18, 18), tz = THREE.MathUtils.clamp(THREE.MathUtils.clamp(who.z * 0.42 + truth.z * 0.58, who.z - 6, who.z + 6), -9, 8);
   if (over) {
     // The whole width fits on a wide screen: only a narrow one slides sideways.
@@ -523,10 +523,10 @@ function draw(dt: number, a: number, pace = 1): void {
   const s = trauma * trauma * 0.8 * feel.shake, j = () => (Math.random() * 2 - 1) * s;
   const cx = focus.x + kick.x * feel.shake + j(), cz = focus.z + kick.y * feel.shake + j();
   // Broadcast is low and close, from the side. Classic hangs over the pitch. The switch glides.
-  tilt += ((secret || view === 'classic' ? 1 : 0) - tilt) * (1 - Math.exp(-dt * 6));
+  tilt += ((secret || view !== 'broadcast' ? 1 : 0) - tilt) * (1 - Math.exp(-dt * 6));
   const far = 0.84 + (zoom - 1.08) * 1.15, high = (OVERHEAD.rows * clamp(far / 0.84, 1, 1.3)) / 2 / Math.tan((OVERHEAD.fov * Math.PI) / 360), lean = (OVERHEAD.lean * Math.PI) / 180;
   eye.set(cx - Math.sin(lean) * high * tilt, lerp(17.5 * far, Math.cos(lean) * high, tilt), cz + 22.5 * far * (1 - tilt)); look.set(cx, 0.8 * (1 - tilt), cz - 0.6 * (1 - tilt));
-  if (secret) { const long = ARENA.halfX * 2 + 6, wide = ARENA.halfY * 2 + 6, a = stage.camera.aspect, rows = lying() ? Math.max(wide, long / a) : Math.max(long, wide / a); eye.set(j(), rows / 2 / Math.tan((WHOLE * Math.PI) / 360), j()); look.set(eye.x, 0, eye.z); }
+  if (whole) { const long = ARENA.halfX * 2 + 6, wide = ARENA.halfY * 2 + 6, a = stage.camera.aspect, rows = lying() ? Math.max(wide, long / a) : Math.max(long, wide / a), up = rows / 2 / Math.tan((WHOLE * Math.PI) / 360), glide = secret ? 1 : tilt, sx = j(), sz = j(); eye.lerp(tagAt.set(sx, up, sz), glide); look.lerp(tagAt.set(sx, 0, sz), glide); }
   // A goal belongs to its scorer: the camera drops to their eye level.
   // An injury belongs to the injured, all the way up.
   const star = feted ? champ : match.phase === 'goal' && match.timer < GOAL_TICKS - 24 ? scorer : since > 0.22 ? match.hurt : -1, hero = star >= 0 ? figures[star].root.position : undefined;
@@ -549,9 +549,9 @@ function draw(dt: number, a: number, pace = 1): void {
   // Close shots stand upright again, whatever the view.
   const come = THREE.MathUtils.smoothstep(arrival, 0, ARRIVAL.glide); if (come) { const slim = stage.camera.aspect < 1, near = grand ? Math.min(1, (WALK_LASTS - arrival) / ARRIVAL.lasts) : 1 - arrival / ARRIVAL.lasts; eye.lerp(tagAt.set(-2.5 + 2 * near, 3, 15.5 - 2.5 * near), come); look.lerp(tagAt.set(0, slim ? 9 : 10.5, -30), come); }
   const above = tilt * (1 - Math.max(low, hero ? closeUp : 0, shot ? 1 : 0, come)); stage.above(above, lying()); sparks.above = stage.shock.above = above; if (lying()) stage.camera.up.set(0, 1 - above, -above).normalize(); else stage.camera.up.set(above, 1 - above, 0).normalize();
-  stage.lens(34 + 10 * come + 14 * low + (shot ? shot.fov - 34 : 0) - (34 - (secret ? WHOLE : OVERHEAD.fov)) * above, secret ? 0 : THREE.MathUtils.lerp(1.5, across, above)); stage.camera.position.copy(eye); stage.camera.lookAt(look); stage.camera.updateMatrixWorld();
+  stage.lens(34 + 10 * come + 14 * low + (shot ? shot.fov - 34 : 0) - (34 - (whole ? WHOLE : OVERHEAD.fov)) * above, secret ? 0 : THREE.MathUtils.lerp(1.5, whole ? 0 : across, above)); stage.camera.position.copy(eye); stage.camera.lookAt(look); stage.camera.updateMatrixWorld();
   marker.visible &&= !wide; aim.visible &&= !wide; holder.visible &&= !wide; closing.visible &&= !wide;
-  const tag = $('tag'); tag.hidden = wide || match.active < 0; /* At the drop it stays out of the way: over the ball from the side, behind him from above. */ tagAt.set(me.x + (d && attackDir(match, 0) > 0 ? -2.5 : 1.5) * above, (d ? 5.2 : 3.75) * (1 - above) + me.y * 0.9, me.z).project(stage.camera);
+  const tag = $('tag'); tag.hidden = wide || match.active < 0; /* At the drop it stays out of the way: over the ball from the side, behind him from above. */ tagAt.set(me.x + (lie ? 0 : (d && attackDir(match, 0) > 0 ? -2.5 : 1.5) * above), (d ? 5.2 : 3.75) * (1 - above) + me.y * 0.9, me.z + (lie ? aside(me.z) * above : 0)).project(stage.camera);
   tag.style.transform = `translate(${(((tagAt.x + 1) / 2) * innerWidth).toFixed(1)}px, ${(((1 - tagAt.y) / 2) * stage.height).toFixed(1)}px) translate(-50%, -100%)`; const mine = match.links[0]; const press = dueling(match)?.press[0] === undefined && dueling(match); put('tag-text', press ? `${touch.on ? 'Shoot' : written('shoot')} · when the ring closes` : wordLeft > 0 ? word : mine?.kind === SHOWSTOPPER && mine.a === match.active ? 'Strike it!' : offer ? `${touch.on ? '' : `${written('link')} · `}${MOVES[offer.kind]}` : p0.name ?? p0.role); tag.classList.toggle('offer', !!press || !!offer || (mine?.kind === SHOWSTOPPER && mine.a === match.active));
   hunted(wide); if (touch.on) { const ours = owner && owner.id === match.active; const bend = bending(match, match.active), once = onceFor(match)?.team === 0; touch.label(ours ? 'Pass' : bend ? 'Curve' : 'Slide', ours || once || dueling(match) ? 'Shoot' : bend ? 'Curve' : 'Tackle', !ours && !bend && !once, offer ? MOVES[offer.kind] : ''); touch.teach((match.phase === 'play' || match.phase === 'kickoff') && !wide && !demo); }
   vital.draw(p0, secret ? `Number ${shirtOf(p0)}` : p0.name ?? p0.role, p0.piece === undefined ? '' : `${PIECES[p0.piece].name}: ${PIECES[p0.piece].says.toLowerCase()}`);
@@ -680,10 +680,12 @@ orders.forEach((b) => { b.addEventListener('pointerdown', (e) => e.preventDefaul
 function hint(): void { const bench = led(), off = hintLeft <= 0 && !bench; if (!off) document.querySelectorAll<HTMLElement>('#hint [data-act]').forEach((k) => { const a = k.dataset.act!, pad = controls.device === 'pad'; k.textContent = a === 'move' ? (pad ? 'Left stick' : [...new Set((['up', 'left', 'down', 'right'] as const).map(written))].join(' ')) : a === 'pause' && !pad ? 'Esc' : written(a as Act); k.parentElement!.hidden = k.textContent === 'Not set' || (bench && !['bench', 'camera', 'pause'].includes(a)); }); orders.forEach((b) => { const pad = controls.device === 'pad', code = codeOf(setup.binds[pad ? 'pad' : 'keys'][ORDER_ACTS[b.dataset.order as Order]]), k = b.querySelector('kbd')!; k.textContent = code ? namesOf([code], keys.pad) : ''; k.hidden = !code; });
   $('hint').hidden = off; document.body.classList.toggle('keys', !off); }
 
+/** Side View: a name stands over its man, and under him along the top wall, where the scoreboard is. In metres down the picture. */
+const aside = (z: number) => (z < -12 ? 3 : -1.5);
 /** His name stays over his head, and swells when he comes. Not over my own man, when he is the one who hunts. */
 function hunted(wide: boolean): void {
   const p = rivalOf(match), el = $('rival'), off = !p?.team || wide; el.hidden = off; if (!p || off) return;
-  const at = figures[p.id].root.position; tagAt.set(at.x + 1.5 * tilt, 3.6 * (1 - tilt) + at.y * 0.9, at.z).project(stage.camera);
+  const at = figures[p.id].root.position; tagAt.set(at.x + (!secret && lying() ? 0 : 1.5 * tilt), 3.6 * (1 - tilt) + at.y * 0.9, at.z + (!secret && lying() ? aside(at.z) * tilt : 0)).project(stage.camera);
   const x = Math.max(-0.92, Math.min(0.92, tagAt.x)), y = Math.max(-0.88, Math.min(0.9, tagAt.y));
   el.style.transform = `translate(${(((x + 1) / 2) * innerWidth).toFixed(1)}px, ${(((1 - y) / 2) * stage.height).toFixed(1)}px) translate(-50%, -100%)`;
   put('rival', p.name ?? p.role); el.classList.toggle('near', match.phase === 'play' && match.grudge!.wait === 0);
@@ -770,8 +772,8 @@ function open(to: Screen, watch = false, lessonAt = -1): void {
 const SPEEDS = [{ name: 'Slow', rate: 0.8 }, { name: 'Medium', rate: 0.9 }, { name: 'Fast', rate: 1 }] as const;
 paintClubs(document.documentElement); paintCrests(document.documentElement);
 /** Kept between visits. A blocked or damaged store falls back to the defaults. */
-const saved = { /** One bit per drill done. */ drills: 0, /** Blind tests: what it was, what was said. Counted afresh since the clubs have figures (it was `calls`). */ named: [] as Call[], /** The clubs of KICK OFF: what is looked at in WATCH is not kept. */ pair: [0, NEWEST] as Pair, matches: 0, level: 0, speed: 1, volume: 0.8, music: 0.6, /** The last level that was not silence. */ loud: 0.6, shake: 1, view: 'classic' as 'broadcast' | 'classic', quality: (TV ? 'low' : 'high') as Quality, /** The quality was chosen by hand: a television only draws in high when asked to. */ picked: false, slow: !matchMedia('(prefers-reduced-motion: reduce)').matches };
-try { const o = JSON.parse(localStorage.getItem('pure-brutalism') ?? '{}'); if (o.matches > 0) saved.matches = o.matches; if (Number.isInteger(o.drills)) saved.drills = o.drills & ((1 << (DRILLS.length - 1)) - 1); saved.named = honestCalls(o.named); if (LEVELS[o.level]) saved.level = o.level; saved.pair = honestPair(o.pair); pair = opening(saved.pair[0], false); if (SPEEDS[o.speed]) saved.speed = o.speed; if (o.volume >= 0 && o.volume <= 1) saved.volume = o.volume; if (o.music >= 0 && o.music <= 1) saved.music = o.music; if (o.loud > 0 && o.loud <= 1) saved.loud = o.loud; if (o.shake >= 0 && o.shake <= 1.5) saved.shake = o.shake; if (o.view === 'broadcast') saved.view = 'broadcast'; saved.picked = o.picked === true; if (o.quality === 'low' || (o.quality === 'high' && (!TV || saved.picked))) saved.quality = o.quality; if (typeof o.slow === 'boolean') saved.slow = o.slow; setup.play = honestPlay(o.play); setup.binds = honestBinds(o.binds); } catch { /* defaults */ }
+const saved = { /** One bit per drill done. */ drills: 0, /** Blind tests: what it was, what was said. Counted afresh since the clubs have figures (it was `calls`). */ named: [] as Call[], /** The clubs of KICK OFF: what is looked at in WATCH is not kept. */ pair: [0, NEWEST] as Pair, matches: 0, level: 0, speed: 1, volume: 0.8, music: 0.6, /** The last level that was not silence. */ loud: 0.6, shake: 1, view: 'classic' as Camera, quality: (TV ? 'low' : 'high') as Quality, /** The quality was chosen by hand: a television only draws in high when asked to. */ picked: false, slow: !matchMedia('(prefers-reduced-motion: reduce)').matches };
+try { const o = JSON.parse(localStorage.getItem('pure-brutalism') ?? '{}'); if (o.matches > 0) saved.matches = o.matches; if (Number.isInteger(o.drills)) saved.drills = o.drills & ((1 << (DRILLS.length - 1)) - 1); saved.named = honestCalls(o.named); if (LEVELS[o.level]) saved.level = o.level; saved.pair = honestPair(o.pair); pair = opening(saved.pair[0], false); if (SPEEDS[o.speed]) saved.speed = o.speed; if (o.volume >= 0 && o.volume <= 1) saved.volume = o.volume; if (o.music >= 0 && o.music <= 1) saved.music = o.music; if (o.loud > 0 && o.loud <= 1) saved.loud = o.loud; if (o.shake >= 0 && o.shake <= 1.5) saved.shake = o.shake; saved.view = keptCamera(o.view); saved.picked = o.picked === true; if (o.quality === 'low' || (o.quality === 'high' && (!TV || saved.picked))) saved.quality = o.quality; if (typeof o.slow === 'boolean') saved.slow = o.slow; setup.play = honestPlay(o.play); setup.binds = honestBinds(o.binds); } catch { /* defaults */ }
 const keep = () => { try { localStorage.setItem('pure-brutalism', JSON.stringify({ ...saved, play: setup.play, binds: JSON.stringify(setup.binds) === JSON.stringify(defaults()) ? undefined : setup.binds })); } catch { /* private window */ } };
 const setQuality = (q: Quality) => { quality = q; stage.setQuality(q); $('quality').textContent = `Quality: ${q === 'high' ? 'high' : 'low'}`; };
 feel.volume = saved.volume; sound.setVolume(saved.volume); music.setVolume(saved.music); feel.shake = saved.shake; view = saved.view; impact.enabled = saved.slow; if (saved.quality !== quality) setQuality(saved.quality);
@@ -784,7 +786,7 @@ const settings: Option[] = [
   { name: 'Game speed', group: 'Game', values: SPEEDS.map((s) => s.name), at: () => saved.speed, set: (i) => { saved.speed = i; keep(); } },
   { name: 'Volume', group: 'Sound', values: TENTHS, bar: true, at: () => Math.round(saved.volume * 10), set: (i) => { saved.volume = i / 10; feel.volume = saved.volume; sound.setVolume(saved.volume); keep(); } },
   { name: 'Music', group: 'Sound', values: TENTHS, bar: true, at: () => Math.round(saved.music * 10), set: (i) => tune(i / 10) },
-  { name: 'Camera', group: 'Picture', values: ['Classic', 'Broadcast'], at: () => (saved.view === 'classic' ? 0 : 1), set: (i) => { view = saved.view = i ? 'broadcast' : 'classic'; keep(); } },
+  { name: 'Camera', group: 'Picture', values: ['Classic', 'Broadcast', 'Side'], at: () => CAMERAS.indexOf(saved.view), set: (i) => { view = saved.view = CAMERAS[i]; keep(); } },
   { name: 'Screen shake', group: 'Picture', values: SHAKES.map(([, name]) => name), at: () => { const i = SHAKES.findIndex(([v]) => v === saved.shake); return i < 0 ? 2 : i; }, set: (i) => { saved.shake = SHAKES[i][0]; feel.shake = saved.shake; keep(); } },
   { name: 'Impact Cam', group: 'Picture', values: ['Off', 'On'], at: () => Number(saved.slow), set: (i) => { impact.enabled = saved.slow = !!i; keep(); } },
   { name: 'Graphics', group: 'Picture', values: ['Low', 'High'], at: () => Number(quality === 'high'), set: (i) => { chosen = saved.picked = true; saved.quality = i ? 'high' : 'low'; setQuality(saved.quality); keep(); } },
@@ -879,8 +881,8 @@ addEventListener('keydown', (e) => {
 });
 // After the screens have answered: where the press has led is what counts.
 for (const type of ['click', 'keyup']) addEventListener(type, (e) => { if (e.isTrusted) way.pressed(); });
-/** The other camera. Not in a blind test. */
-function swing(): void { if (secret || screens.now !== 'match') return; view = saved.view = view === 'classic' ? 'broadcast' : 'classic'; keep(); }
+/** The next camera. Not in a blind test. */
+function swing(): void { if (secret || screens.now !== 'match') return; view = saved.view = nextCamera(view); keep(); }
 const scene = (): Scene => ({ match, tally: told, half: tuning.halfSeconds, season: !!season, watching: demo, led: led(), blind: secret && { answer }, update: news.out?.id, training: school && { at: drill, drills: DRILLS.map((d, i) => ({ name: d.name, done: !!(saved.drills >> i & 1) })) }, note: watching ? (watching.kept ? 'Written in the match log.' : 'This browser did not keep the match.') : undefined });
 function pause(on: boolean): void { if (on && (screens.now !== 'match' || match.phase === 'over' || changes.on || halt.on)) return; paused = on; if (on) halt.pause(scene()); else halt.close(); controls.drop(); }
 /** The same two clubs, from the kick-off. */
