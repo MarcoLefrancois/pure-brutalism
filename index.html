@@ -6,91 +6,41 @@
 <div class="vignette"></div>
 <main id="title" data-theme="poster">
   <canvas id="wall"></canvas>
-  <div class="art"><h1 id="name"><img src="./name.webp" alt="PURE BRUTALISM" width="1160" height="538" fetchpriority="high"></h1><img id="hero" class="man" data-shape="tall" src="./heroes/maniacs.webp" alt="" width="1428" height="1164" fetchpriority="high"></div>
+  <div class="art"><i class="hm-mark" aria-hidden="true"></i><img id="hero" class="man" src="./heroes/maniacs.webp" alt="" width="1125" height="1164" fetchpriority="high"><h1 id="name"><img src="./name.webp" alt="PURE BRUTALISM" width="1160" height="538" fetchpriority="high"></h1></div>
+  <!-- The look kept by main.ts (NAMES in home.ts): put up before the game is ready. -->
+  <script>try { const t = localStorage.getItem('pure-brutalism-look'); if (/^(poster|steel|crack|ball|slab)$/.test(t)) document.getElementById('title').dataset.theme = t; if (/^(crack|ball|slab)$/.test(t)) document.querySelector('#name img').src = `./names/${t}.webp`; } catch { }</script>
   <div class="menu">
-    <nav data-page="root" aria-label="Main menu">
-      <div class="modes">
-        <button id="go" data-about="Quick match. Pick your club, then theirs.">KICK OFF</button>
-        <button id="season-go" data-about="One club, year after year. Tired men stay tired, hurt men stay hurt, and nobody forgets who did it."><span>CAREER</span><em id="season-tag" hidden></em></button>
-        <button id="train" data-about="Five short drills, then the arena to yourself. No clock.">TRAINING</button>
-        <button id="watch" data-about="Pick two clubs. They play without you.">WATCH</button>
-      </div>
-      <footer class="sill">
-        <p id="about"></p>
-        <div class="util">
-          <button id="how" data-about="The rules of a match, then KICK OFF, CAREER and TRAINING, one by one.">HOW TO PLAY</button>
-          <button id="keys" data-about="Play with a gamepad or with the keyboard and mouse, and choose your buttons.">CONTROLS</button>
-          <button id="setup" data-about="Difficulty, speed, sound, camera and graphics.">SETTINGS</button>
-          <button id="new">WHAT'S NEW</button>
-          <button id="tune" data-about="The songs of this screen and of the matches. How loud they play is in SETTINGS.">MUSIC ON</button>
-          <button id="get" data-about="For Windows, Steam Deck and Android." hidden>GET THE APP</button>
-        </div>
-      </footer>
+    <nav class="hm" aria-label="Main menu">
+      <div id="modes" class="hm-modes"><button id="go" class="lead"></button><button id="season-go"></button><button id="train"></button><button id="watch"></button></div>
+      <div class="hm-side"><p id="about" role="status"></p><div class="hm-plate"><i class="hm-crest" aria-hidden="true"></i><span><b id="star"></b><small id="star-club"></small></span><strong id="star-number"></strong></div></div>
+      <footer class="hm-foot"><button id="how">How to play</button><button id="keys">Controls</button><button id="setup">Settings</button><button id="tune">Music on</button><button id="new">What's new</button><button id="get" data-about="For Windows, Steam Deck and Android." hidden>Get the app</button></footer>
     </nav>
-    <section data-page="rules" hidden><h2>HOW TO PLAY</h2><div id="rules"></div><footer class="foot"><button data-back class="btn-secondary back">BACK</button></footer></section>
-    <section data-page="news" hidden><h2>WHAT'S NEW</h2><div id="news" aria-live="polite"></div><footer class="foot"><button data-back class="btn-secondary back">BACK</button><button id="older" class="btn-secondary">OLDER</button><button id="newer" class="btn-secondary">NEWER</button></footer></section>
-    <section data-page="controls" hidden>
-      <h2>CONTROLS</h2>
-      <table class="thumbs"><tbody>
-        <tr><th>Move</th><td>Left thumb, anywhere</td></tr>
-        <tr><th>Sprint</th><td>Push past the ring</td></tr>
-        <tr><th>Pass, slide</th><td>PASS / SLIDE. Hold PASS for a lob: longer, higher</td></tr>
-        <tr><th>Shoot, tackle</th><td>SHOOT / TACKLE. Hold SHOOT for power</td></tr>
-        <tr><th>One-timer</th><td>Near their goal: PASS, then SHOOT before it gets there</td></tr>
-        <tr><th>Curve a shot</th><td>Press again while it flies, and steer</td></tr>
-        <tr><th>Switch player</th><td>Tap the small button</td></tr>
-        <tr><th>Link-Up</th><td>Its button, when it lights up</td></tr>
-        <tr><th>Bench, pause</th><td>Top corners</td></tr>
-        <tr><th>Last match</th><td data-lag></td></tr>
-      </tbody></table>
-      <div id="controls-list"></div>
-      <table class="desk"><tbody>
-        <tr><th>Lob, clears a shutter</th><td>Hold the pass: longer, higher</td></tr>
-        <tr><th>Power</th><td>Hold the shot</td></tr>
-        <tr><th>One-timer, near their goal</th><td>Pass, then shoot before it gets there</td></tr>
-        <tr><th>Curve a shot in flight</th><td>Press again, and steer</td></tr>
-        <tr><th>On a gamepad</th><td>Left stick or D-pad to move</td></tr>
-        <tr><th>Last match</th><td data-lag></td></tr>
-      </tbody></table>
-      <footer class="foot"><button data-back class="btn-secondary back">BACK</button></footer>
-    </section>
-    <section data-page="settings" hidden><h2>SETTINGS</h2><div id="settings-list"></div><footer class="foot"><button data-back class="btn-secondary back">BACK</button></footer></section>
   </div>
 </main>
-<main id="lineup">
-  <section id="side-0" class="a panel-steel" tabindex="0" role="group">
-    <i class="plate" aria-hidden="true"><b></b></i><i class="tube top" aria-hidden="true"></i><i class="tube" aria-hidden="true"></i><i class="tube" aria-hidden="true"></i><i class="logo" aria-hidden="true"></i>
-    <small id="you"></small><h2></h2><p class="from"></p><p class="motto"></p>
-    <div class="frame"><img alt=""></div><button class="turn" tabindex="-1" aria-label="Previous club"></button><button class="turn" tabindex="-1" aria-label="Next club"></button>
-    <h3></h3><p class="role"></p><p class="line"></p>
-    <p class="plays"></p><div class="synergy"><b></b><span></span></div>
-  </section>
-  <div class="mid"><p id="hall"></p><p id="floor" hidden></p><div id="stats" class="panel-steel"></div><button id="level" class="btn-secondary"><b>Level</b><span></span></button><button id="dress" class="btn-secondary"><b>Locker</b><span></span></button><button id="kick" class="btn-primary">KICK OFF</button><button id="random" class="btn-secondary">RANDOM CLUBS</button><button id="blind" class="btn-secondary">BLIND TEST</button></div>
-  <section id="side-1" class="b panel-steel" tabindex="0" role="group">
-    <i class="plate" aria-hidden="true"><b></b></i><i class="tube top" aria-hidden="true"></i><i class="tube" aria-hidden="true"></i><i class="tube" aria-hidden="true"></i><i class="logo" aria-hidden="true"></i>
-    <small></small><h2></h2><p class="from"></p><p class="motto"></p>
-    <div class="frame"><img alt=""></div><button class="turn" tabindex="-1" aria-label="Previous club"></button><button class="turn" tabindex="-1" aria-label="Next club"></button>
-    <h3></h3><p class="role"></p><p class="line"></p>
-    <p class="plays"></p><div class="synergy"><b></b><span></span></div>
-  </section>
-  <footer class="foot"><button id="back" class="btn-secondary back">BACK</button><button id="log-open" class="btn-secondary">MATCH LOG</button></footer>
+<main id="lineup" class="kk">
+  <header class="kk-top"><h2 id="lineup-title"></h2><p><b id="hall"></b><small id="floor" hidden></small></p></header>
+  <div class="kk-ring">
+    <button id="side-0" class="kk-side a"><i class="kk-mark" aria-hidden="true"></i><img class="kk-hero" alt=""><span class="kk-info"><em></em><span class="kk-club"><i class="kk-crest" aria-hidden="true"></i><b></b></span><small></small></span></button>
+    <button id="side-1" class="kk-side b"><i class="kk-mark" aria-hidden="true"></i><img class="kk-hero" alt=""><span class="kk-info"><em></em><span class="kk-club"><i class="kk-crest" aria-hidden="true"></i><b></b></span><small></small></span></button>
+    <i class="kk-vs" aria-hidden="true">VS</i>
+  </div>
+  <div class="kk-data"><div id="stats" class="kk-stats"></div><div id="ways" class="kk-ways"></div></div>
+  <div class="kk-pick"><span id="pick" aria-live="polite"></span><div id="clubs" class="kk-row"></div></div>
+  <footer class="kk-foot"><button id="back" class="back">Back</button><button id="log-open">Match log</button><button id="random">Random clubs</button><button id="blind">Blind test</button><span class="kk-level" role="group" aria-label="Level"><small>Level</small><span id="level" class="kk-seg"></span></span><button id="dress" class="kk-lock"><b>Locker</b><small></small></button><button id="kick" class="kk-gold"></button></footer>
 </main>
 <main id="log"><h2>MATCH LOG</h2><p id="log-line"></p><div id="log-body"></div><footer id="log-acts" class="foot"></footer></main>
 <main id="tale">
-  <header class="tale-head">
-    <div class="tale-lead"><h2 id="tale-title"></h2><p id="tale-sub"></p></div>
-    <div id="tale-pills" class="tale-pills"></div>
-  </header>
-  <div class="tale-body">
-    <div class="tale-top">
-      <section id="tale-news" class="panel-steel"></section>
-      <section class="panel-steel tale-meter"><h3>ATMOSPHERE</h3><div id="tale-gauges"></div></section>
-    </div>
-    <section class="tale-desk">
-      <div class="tale-prompt"><h3 id="tale-ask"></h3><span id="tale-hint"></span></div>
-      <div id="tale-acts"></div>
-    </section>
+  <div class="press-stage">
+    <div class="press-wall" aria-hidden="true"><i></i><i></i><i></i></div>
+    <div id="tale-man"></div>
+    <svg class="mics" viewBox="0 0 600 220" preserveAspectRatio="xMidYMax meet" aria-hidden="true"><defs><linearGradient id="mic-steel" x1="0" x2="1"><stop stop-color="#11141a"/><stop offset=".35" stop-color="#6d7788"/><stop offset=".6" stop-color="#2b313b"/><stop offset="1" stop-color="#0b0d11"/></linearGradient><pattern id="mic-net" width="7" height="7" patternUnits="userSpaceOnUse"><path d="M0 0 7 7M7 0 0 7" stroke="#000" stroke-opacity=".6" stroke-width="1.4"/></pattern>
+      <symbol id="mic" viewBox="-40 -30 80 270" overflow="visible"><path d="M-9 70h18l5 160h-28z" fill="url(#mic-steel)" stroke="#05070a" stroke-width="3"/><rect x="-25" y="36" width="50" height="34" rx="3" stroke="#05070a" stroke-width="3"/><ellipse cy="8" rx="23" ry="31" fill="url(#mic-steel)" stroke="#05070a" stroke-width="3"/><ellipse cy="8" rx="23" ry="31" fill="url(#mic-net)"/><path d="M-22 12h44" stroke="#05070a" stroke-width="4"/></symbol></defs>
+      <g transform="translate(150 78) rotate(24)"><use href="#mic" x="-40" y="-30" width="80" height="270"/></g><g transform="translate(228 44) rotate(9)"><use href="#mic" x="-40" y="-30" width="80" height="270"/></g><g transform="translate(300 66) rotate(-2)"><use href="#mic" x="-40" y="-30" width="80" height="270"/></g><g transform="translate(372 40) rotate(-10)"><use href="#mic" x="-40" y="-30" width="80" height="270"/></g><g transform="translate(452 80) rotate(-25)"><use href="#mic" x="-40" y="-30" width="80" height="270"/></g></svg>
+    <header class="tale-head"><h2 id="tale-title"></h2><p id="tale-sub"></p><div id="tale-pills" class="tale-pills"></div></header>
+    <aside id="tale-news" class="tale-tv"></aside>
+    <section class="tale-talk"><h3 id="tale-ask"></h3><p id="tale-said"></p><p id="tale-promise"></p><p id="tale-more"></p><div id="tale-gauges"></div><p id="tale-mood"></p></section>
   </div>
+  <div id="tale-acts"></div>
   <footer class="tale-foot"><button id="tale-back" class="btn-secondary back">BACK</button><button id="tale-say" class="btn-primary go" disabled></button></footer>
 </main>
 <main id="season"><h2 id="season-title"></h2><p id="season-line"></p><div id="season-body"></div><div id="season-acts"></div></main>
@@ -99,45 +49,26 @@
 <div id="walk" role="status" hidden><i class="logo" aria-hidden="true"></i><div class="copy"><div class="kicker"><span class="pill"></span><span class="meta"></span></div><h2></h2><p><span class="lead"></span><span class="syn"></span></p></div></div>
 <div id="rival" hidden></div>
 <header id="board">
-  <div class="club a"><span id="arrow-a"></span><b><span id="name-a">BOILERMEN</span><em id="syn-a"></em><i class="bench" id="bench-a" title="Bench"><u></u><u></u><u></u></i></b><strong id="score-a">0</strong></div>
-  <div class="time"><strong id="clock">1:30</strong><span id="half">1st half</span><div id="power" aria-label="Breakers" hidden><b id="mult">Breakers</b><i id="br0"></i><i id="br1"></i><i id="br2"></i></div></div>
-  <div class="club b"><strong id="score-b">0</strong><b><span id="name-b">ANVIL</span><em id="syn-b"></em><i class="bench" id="bench-b" title="Bench"><u></u><u></u><u></u></i></b><span id="arrow-b"></span></div>
+  <div class="club a"><i class="crest"></i><b><span id="name-a">BOILERMEN</span><i class="bench" id="bench-a" title="Bench"><u></u><u></u><u></u></i></b><strong id="score-a">0</strong></div>
+  <div class="time"><strong id="clock">1:30</strong><span id="half">1st half</span><div id="power" aria-label="Breakers" hidden><i id="br0"></i><i id="br1"></i><i id="br2"></i><b id="mult"></b></div></div>
+  <div class="club b"><i class="crest"></i><b><span id="name-b">ANVIL</span><i class="bench" id="bench-b" title="Bench"><u></u><u></u><u></u></i></b><strong id="score-b">0</strong></div>
 </header>
-<section id="lesson" role="status" hidden><b id="lesson-name"></b><p id="lesson-say"></p><div id="lesson-have" role="img"></div></section>
+<section id="lesson" role="status" hidden><strong id="lesson-no"></strong><div class="task"><b id="lesson-name"></b><p id="lesson-say"></p></div><div id="lesson-have" role="img"></div></section>
 <div id="feed" aria-label="Events"></div>
 <div id="flash" aria-hidden="true"></div>
 <div id="fps" hidden></div>
 <div id="banner" role="status" hidden><div id="banner-big"></div><div id="banner-small"></div></div>
-<section id="change" class="panel-steel" role="dialog" aria-labelledby="change-title" hidden>
-  <header class="head">
-    <div class="lead"><h2 id="change-title">BENCH</h2><p id="change-note"></p></div>
-    <div class="meta"><div id="change-score" class="score-pill"></div><span id="change-subs" class="subs-pill"></span></div>
-  </header>
-  <div class="cols">
-    <div class="col"><div class="col-head"><h3 id="change-ask" aria-live="polite"></h3><span id="change-off-meta"></span></div><div id="change-off"></div></div>
-    <div class="col side-col"><div class="col-head"><h3 id="change-bench-title">RESERVES</h3><span id="change-on-meta"></span></div><div id="change-on"></div><section id="change-tactics" class="half-tactics" hidden></section><section id="change-stats" class="half-stats" hidden></section></div>
-  </div>
-  <div class="foot"><button id="change-cards" class="btn-secondary">PLAYER CARDS</button><button id="change-done" class="btn-primary">PLAY ON</button></div>
-</section>
-<section id="card" role="dialog" aria-labelledby="card-name" hidden>
-  <div class="who">
-    <div class="frame"><img id="card-face" alt=""><span id="card-number" aria-hidden="true"></span></div>
-    <div class="name"><div><p id="card-role"></p><h2 id="card-name"></h2><p id="card-from"></p><p id="card-where"></p></div><p class="mark"><b id="card-overall"></b>Overall</p></div>
-  </div>
-  <div class="what">
-    <div class="fit"><span>Energy</span><i id="card-energy"></i><b id="card-left"></b><em id="card-state"></em></div>
-    <div id="card-stats"></div><p id="card-says" aria-live="polite"></p>
-    <div id="card-implant"></div>
-    <div id="card-past"></div>
-  </div>
-  <div class="foot"><button id="card-close" class="btn-secondary back">BACK</button><div class="pages"><button id="card-prev" class="btn-secondary" aria-label="Previous player">‹</button><span id="card-at"></span><button id="card-next" class="btn-secondary" aria-label="Next player">›</button></div></div>
-</section>
-<section id="ask" role="alertdialog" aria-modal="true" aria-labelledby="ask-head" aria-describedby="ask-text" hidden><div class="box"><h2 id="ask-head"></h2><p id="ask-text"></p><dl id="ask-facts"></dl><footer><button id="ask-back" class="btn-secondary back">BACK</button><button id="ask-go"></button></footer></div></section>
-<section id="halt" role="dialog" aria-labelledby="halt-title" hidden>
-  <header id="halt-score"></header>
-  <div class="side"><h2 id="halt-title"></h2><p id="halt-note"></p><div id="halt-list"></div></div>
+<section id="change" class="bn" role="dialog" aria-labelledby="change-title" hidden></section>
+<section id="card" class="pc" role="dialog" aria-labelledby="card-name" hidden></section>
+<section id="ask" role="alertdialog" aria-modal="true" aria-labelledby="ask-head" aria-describedby="ask-text" hidden><div class="box"><h2 id="ask-head"></h2><p id="ask-text"></p><dl id="ask-facts"></dl><div id="ask-ways" hidden></div><footer><button id="ask-back" class="btn-secondary back">BACK</button><button id="ask-go"></button></footer></div></section>
+<section id="guide" class="ct hw" role="dialog" aria-labelledby="guide-title" hidden></section>
+<section id="news" class="ct hw nw" role="dialog" aria-labelledby="news-title" hidden></section>
+<section id="options" class="ct ss" role="dialog" aria-labelledby="options-title" hidden></section>
+<section id="controls" class="ct" role="dialog" aria-labelledby="controls-title" hidden></section>
+<section id="halt" class="hl" role="dialog" aria-labelledby="halt-title" hidden>
+  <header class="hl-top"><div class="hl-title"><h2 id="halt-title"></h2><p id="halt-note"></p></div><div id="halt-score"></div></header>
   <div id="halt-body"></div>
-  <footer id="halt-foot" class="foot" hidden></footer>
+  <footer id="halt-foot" class="foot"></footer>
 </section>
 <div id="touch">
   <div id="deck"></div><div id="thumb-left"></div>
@@ -145,7 +76,7 @@
   <div id="stick"><i></i></div><div id="teach" role="status" hidden></div>
   <button id="t-pause" aria-label="Pause"><i></i></button><button id="t-bench">BENCH</button>
 </div>
-<div class="stamina"><span id="worn"></span><span id="who"></span><div><i id="energy"></i><i id="stamina"></i></div></div>
+<div id="me"><span id="worn"></span><div id="me-face"></div><div class="vitals"><b id="who"></b><span><i id="energy"></i></span><span><i id="stamina"></i></span></div><strong id="left"></strong></div>
 <div id="orders" role="group" aria-label="Orders"><button data-order="press" tabindex="-1" aria-pressed="false"><kbd></kbd>Press high</button><button data-order="fold" tabindex="-1" aria-pressed="false"><kbd></kbd>Fall back</button></div>
 <div id="hint" hidden>
   <span><kbd data-act="move"></kbd>Move</span><span><kbd data-act="pass"></kbd>Pass / slide</span><span><kbd data-act="shoot"></kbd>Shoot (hold: power) / tackle</span><span><kbd data-act="sprint"></kbd>Sprint</span>

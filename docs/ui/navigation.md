@@ -17,24 +17,24 @@ One rule for the whole game, decided on 2026-12-27. `tools/ui/rule.cjs` replays 
 | :--- | :--- | :--- |
 | QUIT?, RESTART? | KEEP PLAYING, in the place of BACK | the match goes on |
 | WHO IS YELLOW?, match over | MAIN MENU, in the place of BACK | the title, without an answer |
-| SCOUT DETAILS, MESSAGES | CLOSE, and BACK | closes the panel |
+| TABLE | TABLE again, and BACK | closes the panel, or goes back to the message that opened it |
 
 ## Where there is no BACK
 
 - Pause: RESUME. Bench: PLAY ON, and B goes back to the pause it was opened from.
-- Pages with only GO ON: result of the day, receipts, transfer wire, The Raid, gala, winter.
+- Pages with only GO ON: result of the day, receipts, transfer wire, The Raid, The Chrome Sphere, winter. BACK does the same as GO ON there.
 - A decision that must be taken: a story, The Subpoena, The Scandal, who takes a place, who takes an implant. B leaves for the title and the question waits there.
 - Result of a match: B waits 1.2 seconds, because it is also the sprint.
 
 ## Paths
 
-- Title: HOW TO PLAY, CONTROLS, SETTINGS, WHAT'S NEW, KICK OFF, CAREER, TRAINING, WATCH
-- KICK OFF: LOCKER (GAME PLAN, MARKET), then the match. WATCH: MATCH LOG, BLIND TEST
+- Title: HOW TO PLAY (TRY IT opens TRAINING, which leads back to the title, on the same button), CONTROLS, SETTINGS, WHAT'S NEW, KICK OFF, CAREER, TRAINING, WATCH. The career under way comes first
+- KICK OFF: LOCKER (GAME PLAN), then the match. WATCH: MATCH LOG, BLIND TEST
 - Match: pause (BENCH and player cards, SETTINGS, CONTROLS, RESTART?, QUIT?), result
 - Career: choose a club (CAREER FILE), goal of the season, page of the career
-- Page of the career: SCOUT DETAILS, MESSAGES, CALENDAR (HONOURS, CAREER FILE, START OVER), LOCKER (GAME PLAN, MARKET, TERMINAL)
+- Page of the career: SCOUT (GAME PLAN, MATCH DAY), MESSAGES (the page that settles the message: TERMINAL, MARKET, LOCKER, SCOUT, GAME PLAN or TABLE; one step back is the same message), CALENDAR (HONOURS, CAREER FILE, START OVER), LOCKER (GAME PLAN, MARKET, TERMINAL)
 - A day: PLAY, transfer wire, the press, facing the rival, match, result (YOUR MEN), receipts
-- End of a season: the final, gala, end of the season (TROPHIES, HONOURS, NEW CLUB), relief, implant, winter, new goal
+- End of a season: the final, gala, end of the season (TITLE, CALENDAR, TROPHIES, HONOURS, NEW CLUB, NEXT SEASON; nothing to press in the page), relief, implant, winter, new goal
 
 ## In the code
 

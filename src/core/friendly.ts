@@ -4,7 +4,7 @@ import { PLAYABLE } from './invited';
 import type { Squad } from './squads';
 import { defaultTactics } from './tactics';
 
-/** What a club may spend before a match that counts for nothing: one man and one implant, or two implants. */
+/** What a club may spend before a match that counts for nothing: two implants. */
 export const STAKE = 1500;
 /** The locker room of a single match: a season on its first morning, never kept, never played. Everybody is rested, and only my purse is open. The guests have a place in it, after the six. */
 export function room(seed: number, me: Club): Season { const s = blankSeason(seed, me); s.men = PLAYABLE.map((_, c) => morning(c as Club)); s.purse = PLAYABLE.map((_, c) => (c === me ? STAKE : 0)); return s; }

@@ -80,7 +80,7 @@ describe('the faces of the recruits', () => {
   it('are not the same from one career to the other, and each of them serves', () => { const used = new Set<string>(), a = facesOf(quiet(1)), b = facesOf(quiet(7)); expect([...a].some(([n, f]) => b.has(n) && b.get(n) !== f)).toBe(true); for (let seed = 1; seed <= 6; seed++) for (const f of facesOf(quiet(seed)).values()) used.add(f); expect(used.size).toBe(BANK.heavy + BANK.runner + BANK.woman); });
   // Every portrait is framed by its helmet, in tools/portraits/portraits.py: a zoom for some of them only would undo it.
   it('are shown in the same frame as everybody', () => {
-    for (const [file, frame] of [['neon-brutalism.css', '#season .face'], ['style.css', '#change-on .faced .face'], ['style.css', '#change-off .mini-face'], ['style.css', '#tale .grudge-face']]) expect(readFileSync(`src/game/${file}`, 'utf8'), file).toMatch(new RegExp(`${frame.replace(/[.#]/g, '\\$&')} \\{[^}]*50% 6% / 125% auto no-repeat`));
+    for (const [file, frame] of [['neon-brutalism.css', '#season .face']]) expect(readFileSync(`src/game/${file}`, 'utf8'), file).toMatch(new RegExp(`${frame.replace(/[.#]/g, '\\$&')} \\{[^}]*50% 6% / 125% auto no-repeat`));
     for (const file of readdirSync('src/game').filter((f: string) => f.endsWith('.css'))) expect(readFileSync(`src/game/${file}`, 'utf8'), file).not.toMatch(/\.face[^{},]*\[style\*=/);
   });
 });

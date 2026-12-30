@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { bargain, changes, checks, figures, goods, leavers, plates, spared, wares } from '../src/game/choices';
+import { reason } from '../src/game/locker-room';
 import { overall } from '../src/core/overall';
 import { chemistry } from '../src/core/bond';
 import { place, stop } from '../src/core/growth';
@@ -70,4 +71,21 @@ describe('the market', () => {
     }
   });
   it('still shows the exchange when I cannot pay, and no wage in a single match', () => { const s = open(); s.purse[0] = 0; const [w] = wares(s), b = bargain(s, 0, w, spared(leavers(s, 0, w), w).man, true); expect(b.chem).toBeDefined(); expect(b.left).toBeLessThan(0); expect(b.wage).toBeUndefined(); });
+});
+
+describe('who trades places, and why', () => {
+  const s = start(0), nine = propose(s, 0), all = crew(s, 0), bench = all.filter((p) => !nine.includes(p.number)), copyOf = () => structuredClone(s);
+  const pair = bench.map((on) => ({ on, same: all.filter((p) => nine.includes(p.number) && p.role === on.role) })).find((v) => v.same.length > 1)!;
+  it('sends the weakest of the same role to the bench when all are rested', () => {
+    const l = changes(s, 0, nine, pair.on.number), best = l.find((c) => c.best)!, open = pair.same.filter((p) => l.some((c) => c.man.number === p.number && !c.no));
+    expect(overall(best.man)).toBe(Math.min(...open.map((p) => overall(p)))); expect(reason(s, 0, l, pair.on, true)).toBe('Same role, the lowest Overall.');
+  });
+  it('warns when the man who comes in is the tired one', () => {
+    const t = copyOf(); t.men[0][pair.on.number] = { ...t.men[0][pair.on.number], energy: 50 }; expect(reason(t, 0, changes(t, 0, nine, pair.on.number), pair.on, true)).toBe(`Same role, the lowest Overall. But ${pair.on.name} is tired, energy 50.`);
+  });
+  it('prefers a tired man, then a hurt one, and says so', () => {
+    const strong = [...pair.same].sort((a, b) => overall(b) - overall(a))[0]!, t = copyOf(); t.men[0][strong.number] = { ...t.men[0][strong.number], energy: 45 };
+    let l = changes(t, 0, nine, pair.on.number); expect(l[0]!.man.number).toBe(strong.number); expect(reason(t, 0, l, pair.on, true)).toBe('Same role, tired, energy 45.');
+    t.men[0][strong.number] = { energy: 100, miss: 1, grave: false }; l = changes(t, 0, nine, pair.on.number); expect(l[0]!.man.number).toBe(strong.number); expect(reason(t, 0, l, pair.on, true)).toBe('Same role, plays hurt.');
+  });
 });

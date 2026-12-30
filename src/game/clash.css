@@ -1,0 +1,73 @@
+/* THE DAY of a career: two clubs, face to face, from edge to edge. The lintel over them, the six buttons and MATCH DAY under them. What one opens lies over the two men (`.board`), and goes away by the same button. */
+#season[data-view="clash"] { background: var(--steel-1); }
+#season[data-view="clash"] #season-body { display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); gap: 0; padding: 0; overflow: hidden; } #season[data-view="clash"] #season-body:has(> .unkept) { grid-template-rows: auto minmax(0, 1fr); }
+/* The purse stays at the far end of the lintel, on the line of the date. */
+@media --desk, --tablet, --phone { #season[data-view="clash"] #season-line .end { position: absolute; right: var(--r); bottom: clamp(5px, 1.2vh, 14px); margin: 0; } }
+#season[data-view="clash"] #season-body > .unkept { margin: 0; padding-inline: var(--l) var(--r); border-width: 0 0 2px; }
+#season .clash, #season .board { grid-area: 1 / 1; min-width: 0; min-height: 0; } #season-body:has(> .unkept) > :is(.clash, .board) { grid-row: 2; }
+#season .clash { position: relative; isolation: isolate; overflow: hidden; container-type: size;
+  /* The room kept for the names, under the men. */ --foot: calc(1.05 * var(--size-title) + 2.6 * var(--size-text) + 1.5 * var(--size-button) + 18px); }
+#season .clash > .man { --k: var(--club); position: absolute; bottom: calc(var(--foot) - 20px); display: grid; animation: from .5s cubic-bezier(.3, 0, .2, 1) both; }
+#season .clash > .man::before { content: ''; position: absolute; z-index: -1; inset: -40cqh -30cqw; background: radial-gradient(closest-side, color-mix(in srgb, var(--k) 62%, transparent), transparent); }
+#season .clash > .man { --side: 48cqw; --high: calc(100cqh - var(--foot) + 8px); } #season .clash .mine { --from: -90%; right: calc(50cqw - 6px); } #season .clash .foe { --from: 90%; left: calc(50cqw - 6px); }
+#season .clash .man img { display: block; width: min(var(--side), var(--high) * var(--ratio, 1)); height: auto; filter: drop-shadow(0 0 calc(18 * var(--screen)) color-mix(in srgb, var(--k) 70%, transparent)); }
+/* Not the star of the club: his portrait, whole, in a frame that hangs over the names. */
+#season .clash .man img[data-cut="false"] { box-sizing: border-box; width: min(var(--side) * .8, (var(--high) - 54px) * var(--ratio, 1)); margin: 0 5cqw 44px; border: 5px solid var(--steel-0); outline: 2px solid var(--steel-highlight); filter: none; box-shadow: 0 0 calc(30 * var(--screen)) color-mix(in srgb, var(--k) 55%, transparent); }
+#season .clash .man > .logo { display: block; width: min(var(--side) * .7, var(--high) * .7); aspect-ratio: 1; margin: 0 6cqw 34px; background: var(--logo) center / contain no-repeat; }
+@keyframes from { 0% { transform: translateX(var(--from)); } 70% { transform: translateX(calc(var(--from) * -.05)); } 100% { transform: none; } }
+#season .clash .seam { position: absolute; left: 50%; top: -10%; bottom: -10%; width: 6px; translate: -50% 0; rotate: 9deg; background: linear-gradient(transparent, #fff 30% 70%, transparent); opacity: .28; animation: seam .5s .4s both; } @keyframes seam { 0% { opacity: 0; } 35% { opacity: 1; } 100% { opacity: .28; } }
+#season .clash .versus { position: absolute; left: 50%; bottom: calc(var(--foot) + (100cqh - var(--foot)) * .34); translate: -50% 0; padding: .06em .34em .1em; font: 400 var(--size-title)/1 var(--heavy); color: var(--steel-1); background: var(--neon-amber); clip-path: polygon(12% 0, 100% 0, 88% 100%, 0 100%); animation: versus .3s .4s both; }
+@keyframes versus { 0% { opacity: 0; scale: 2.6; } 70% { scale: .92; } 100% { opacity: 1; scale: 1; } }
+
+#season .names { position: absolute; inset: auto 0 0; display: grid; grid-template-columns: 1fr 1fr; align-items: start; gap: 4px 20px; padding: 46px var(--r) 10px var(--l); background: linear-gradient(transparent, rgb(10 12 15 / .82) 40%, var(--steel-1) 84%); }
+#season .names .who { display: grid; justify-items: start; gap: 1px; min-width: 0; text-shadow: 0 1px 3px #000; } #season .names .foe { justify-items: end; text-align: right; }
+#season .names h3 { display: flex; align-items: center; gap: .22em; margin: 0; font: 400 var(--size-title)/1 var(--heavy); color: #fff; } #season .names .foe h3 { flex-direction: row-reverse; } #season .names .logo { flex: none; width: .95em; height: .95em; background: var(--logo) center / contain no-repeat; }
+#season-body .names .who p { margin: 0; font: 600 var(--size-text)/1.25 var(--plain); color: var(--steel-17); } #season .names .who p b { font: 400 1.05em/1 var(--heavy); text-transform: uppercase; color: var(--club); } #season .names em { padding: 0 .4em; font: 600 var(--size-label)/1.3 var(--plain); color: var(--steel-17); background: var(--steel-4); border: 1px solid var(--steel-9); } #season .names em.out { color: var(--red-10); background: var(--red-3); border-color: var(--red-6); }
+#season .names .who .brief, #season .names .who .brief b { color: var(--red-10); } #season .names .foe .brief, #season .names .foe .brief b { color: var(--amber-8); }
+#season .gauges { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; gap: clamp(12px, 2.4vw, 40px); } #season .gauges > div { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px; } #season .gauges .gauge-bar { height: clamp(7px, 1.5vh, 13px); transform: skewX(-14deg); --fill: var(--club, var(--neon-amber)); } #season .gauges .on .gauge-bar { box-shadow: 0 0 0 1px var(--steel-border), 0 0 9px var(--fill); }
+#season .gauges :is(b, strong) { font: 400 var(--size-button)/1.1 var(--heavy); color: var(--text-main); white-space: nowrap; }
+
+/* A rival cut out of his ground is always whole: `--base` is where he stands, `--over` how far his helmet passes in front of the lintel, like the man on a poster. Mine stays under my own title. The light behind them stops at the lintel, and the purse stays in front of everybody. */
+#season .clash > .foe:has(> img[data-cut="true"]) { --base: calc(var(--foot) - 20px); --high: calc(100cqh - var(--base) - 6px + var(--over, 0px)); } #season[data-view="clash"] #season-line .end { z-index: 2; }
+@media --desk, --flat {
+  #season-body:not(:has(> .unkept)) > .clash { --over: clamp(18px, 5.4vh, 64px); }
+  /* In a tall window he grows until his helmet gets there, and his far fist leaves the screen. */
+  #season .clash > .foe:has(> img[data-cut="true"]) { --side: 61cqw; }
+  /* Not while a board or a warning lies over the page: his size does not change, only the part above the frame is hidden. */
+  #season[data-view="clash"] #season-body:not(:has(> :is(.board, .unkept))) { overflow: visible; } #season-body:not(:has(> :is(.board, .unkept))) > .clash { overflow: visible; clip-path: inset(calc(var(--over) * -1 - 24px) 0 0); } #season-body:not(:has(> :is(.board, .unkept))) > .clash .seam { top: -1%; }
+  #season .clash > .man::before { clip-path: inset(calc(100% - 140cqh + var(--base, calc(var(--foot) - 20px))) 0 0); }
+}
+@media --desk and (max-width: 1100px), --tablet { #season .clash > .foe:has(> img[data-cut="true"]) { --base: calc(var(--foot) + 8px); } }
+
+/* What TABLE, SCOUT and MESSAGES lay over the two men. */
+#season .board { position: relative; display: grid; align-content: safe center; justify-items: center; padding: clamp(8px, 2vh, 28px) var(--r) clamp(8px, 2vh, 28px) var(--l); overflow: auto; scrollbar-width: none; background: rgb(6 8 11 / .74); animation: board .16s ease-out; } @keyframes board { from { opacity: 0; } }
+#season .board > .panel-steel { width: min(100%, 980px); } #season .board .news { line-height: 1.4; } #season .board .league table { height: auto; } #season .board .league > .aim { margin: 4px 16px 12px; }
+#season-acts [aria-expanded="true"] { border-color: var(--neon-cyan); color: var(--neon-cyan); }
+
+/* MATCH DAY across, the six others under it. */
+#season[data-view][data-view="clash"] #season-acts { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; } #season[data-view][data-view="clash"] #season-acts:has(> :nth-child(4):last-child) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+#season[data-view][data-view="clash"] #season-acts button { grid-column: auto; order: 0; min-width: 0; padding-inline: 6px; white-space: nowrap; } #season[data-view][data-view="clash"] #season-acts .btn-primary { grid-column: 1 / -1; order: -1; margin: 0; font-size: var(--size-subtitle); }
+#season[data-view][data-view="clash"] #season-acts .back { padding-left: 1.4em; }
+@media --desk and (max-height: 660px) { #season[data-view][data-view="clash"] #season-acts { gap: 6px; padding-block: 6px; } #season[data-view][data-view="clash"] #season-acts button { min-height: 44px; } }
+
+/* Nearly square: they overlap, mine in front, and VS goes down between the names. */
+@media --desk and (max-width: 1100px), --tablet { #season .clash > .man { --side: 61cqw; } #season .clash .mine { z-index: 1; right: auto; left: -1cqw; } #season .clash .foe { left: auto; right: -3cqw; } #season .clash > .foe { bottom: calc(var(--foot) + 8px); } #season .clash .names { z-index: 2; } #season .clash .versus { z-index: 3; bottom: calc(var(--foot) - 1.9 * var(--size-title)); } }
+@media --tablet, --phone { #season[data-view][data-view="clash"] #season-acts { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+/* Taller than wide: one above the other, across the seam. Theirs is named at his feet, on his side. */
+@media --tablet and (min-height: 901px), --phone {
+  #season .clash { --half: calc((100cqh - var(--foot)) / 2); } #season .clash > .man { --side: 80cqw; --high: calc(var(--half) + 6px); }
+  #season .clash > .mine { --side: 66cqw; left: 0; } #season .clash > .foe { right: 0; left: auto; bottom: auto; top: 6px; } #season .clash > .foe:is(*, :has(> img[data-cut="true"])) { --high: calc(var(--half) - 6px); }
+  #season .clash .seam { left: -10%; top: calc(var(--half) + 2px); bottom: auto; width: 120%; height: 5px; translate: none; rotate: -8deg; background: linear-gradient(90deg, transparent, #fff 30% 70%, transparent); }
+  #season .clash .versus { left: auto; right: 5cqw; bottom: calc(var(--foot) + var(--half) * .16); translate: none; }
+  #season .names { grid-template-columns: minmax(0, 1fr); } #season .names .foe { position: absolute; left: var(--l); right: var(--r); bottom: calc((100cqh + var(--foot)) / 2 - 40px); }
+}
+@media --phone { #season .names { padding-block: 26px 8px; } #season .gauges > div { grid-template-columns: 1fr auto; gap: 3px 6px; } #season .gauges .gauge-bar { grid-area: 2 / 1 / 3 / 3; height: 8px; } #season[data-view][data-view="clash"] #season-acts { gap: 6px; } #season .clash { --foot: calc(1.05 * var(--size-title) + 3.8 * var(--size-text) + 1.3 * var(--size-button) + 30px); } }
+/* Lying down: one row, MATCH DAY at the end of it. */
+@media --flat {
+  #season .names { padding-block: 16px 4px; } #season .clash { --foot: calc(var(--size-title) + 2.5 * var(--size-text) + var(--size-button) + 8px); } #season .clash > .man { --side: 44cqw; }
+  #season[data-view][data-view="clash"] #season-acts { display: flex; gap: 5px; } #season[data-view][data-view="clash"] #season-acts button { flex: 1 1 auto; padding-inline: 5px; font-size: var(--size-text); } #season[data-view][data-view="clash"] #season-acts .btn-primary { flex: 1.6 1 auto; order: 1; min-width: 0; font-size: var(--size-button); }
+}
+@media (prefers-reduced-motion: reduce) { #season .clash :is(.man, .seam, .versus), #season .board { animation: none; } }
+@media --phone { #season[data-view="clash"] #season-line { min-height: 30px; } #season[data-view="clash"] #season-line .end { bottom: 4px; } #season[data-view="clash"] #season-line .end .plate { padding: 2px 8px; font-size: var(--size-text); } }
+/* Six clubs, the line of the final and the goal of the year, without scrolling. */
+@media --desk and (max-height: 780px), --tablet and (max-height: 900px) { #season .board { padding-block: 6px; } #season .board .league table { border-spacing: 0 3px; } #season .board .league td { padding-block: 1px; font-size: var(--size-subtitle); } }

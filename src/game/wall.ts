@@ -1,6 +1,6 @@
 import type { Theme } from './home';
 
-/** The title backdrop: either the concrete-and-amber poster, or riveted dark steel over a dim arena.
+/** The title backdrop: the concrete-and-amber poster, riveted dark steel over a dim arena, or one of the three walls drawn in ink.
  * Drawn once for the shape of the window and theme, then left alone (zero GPU cost at idle). */
 export class Wall {
   private readonly canvas = document.getElementById('wall') as HTMLCanvasElement;
@@ -23,8 +23,50 @@ export class Wall {
     if (now !== this.key && innerWidth && innerHeight) {
       this.key = now;
       if (theme === 'steel') this.paintSteel(innerWidth, innerHeight, accent);
-      else this.paintPoster(innerWidth, innerHeight);
+      else if (theme === 'poster') this.paintPoster(innerWidth, innerHeight);
+      else this.paintInk(innerWidth, innerHeight, theme, accent);
     }
+  }
+
+  /** Heavy plate in ink: flat fills and one thick black outline, then bolts, chipped paint and rust, as on the names. No light, no blur. The name stands on the left (above, on a tall screen), the star on the right. */
+  private paintInk(w: number, h: number, theme: 'crack' | 'ball' | 'slab', accent: number): void {
+    const ratio = Math.min(devicePixelRatio || 1, 1.5), tall = w / h <= 1.2, k = tall ? w / 620 : h / 900, c = this.canvas, ink = '#0b0d10', plate = '#3a424d', bare = '#9d9a93';
+    c.width = Math.round(w * ratio); c.height = Math.round(h * ratio); const x = c.getContext('2d', { willReadFrequently: true }); if (!x) return; x.scale(ratio, ratio);
+    let seed = 23; const R = () => (seed = (seed * 16807) % 2147483647) / 2147483647, some = (a: number, b: number) => a + R() * (b - a);
+    // The colour of the club as an old coat of paint: darker and duller than on his armour, so that he stands out.
+    const rgb = [accent >> 16 & 255, accent >> 8 & 255, accent & 255], grey = (rgb[0] + rgb[1] + rgb[2]) / 3, coat = `rgb(${rgb.map((v) => Math.round((v * 0.72 + grey * 0.28) * 0.66)).join(',')})`;
+    type P = [number, number];
+    const fill = (colour: string, l: P[]) => { x.fillStyle = colour; x.beginPath(); for (const [a, b] of l) x.lineTo(a, b); x.fill(); }, line = (wide: number, colour: string, l: P[]) => { x.strokeStyle = colour; x.lineWidth = wide; x.beginPath(); for (const [a, b] of l) x.lineTo(a, b); x.stroke(); };
+    const torn = (a: number, b: number, u: number, v: number, n = 11): P[] => Array.from({ length: n }, (_, i) => { const t = i * 2 * Math.PI / n, q = some(0.55, 1.1); return [a + Math.cos(t) * u * q, b + Math.sin(t) * v * q]; });
+    const rust = (a: number, b: number, u: number, v: number, run: number) => { const l = torn(a, b, u, v), at = (q: number): P[] => l.map(([m, n]) => [a + (m - a) * q, b + (n - b) * q]); x.fillStyle = 'rgba(112,52,22,.5)'; for (const [m, q, d] of [[-0.6, 0.5, 0.16], [-0.2, 1, 0.12], [0.2, 0.6, 0.2]]) x.fillRect(a + m * u, b, d * u, run * q); fill('#2e1509', l); fill('#7a3a19', at(0.82)); fill('#a85722', at(0.45)); };
+    const bolt = (a: number, b: number, q = 9 * k) => { x.fillStyle = ink; x.beginPath(); x.arc(a, b, q * 1.45, 0, 7); x.fill(); x.fillStyle = '#6b7380'; x.beginPath(); x.arc(a, b, q, 0, 7); x.fill(); x.strokeStyle = '#cfd5dc'; x.lineWidth = q * 0.3; x.beginPath(); x.arc(a, b, q * 0.68, 3.2, 4.8); x.stroke(); };
+    /** A seam between two plates, its bolts on both sides. */
+    const seam = (a: P, b: P) => { line(7 * k, ink, [a, b]); const d = Math.hypot(b[0] - a[0], b[1] - a[1]), nx = (b[1] - a[1]) / d, ny = -(b[0] - a[0]) / d; line(2 * k, 'rgba(255,255,255,.2)', [[a[0] - nx * 5 * k, a[1] - ny * 5 * k], [b[0] - nx * 5 * k, b[1] - ny * 5 * k]]); for (let q = 46 * k; q < d - 20 * k; q += 150 * k) for (const s of [-1, 1]) bolt(a[0] + (b[0] - a[0]) * q / d + nx * 24 * k * s, a[1] + (b[1] - a[1]) * q / d + ny * 24 * k * s, 6 * k); };
+    /** Rust starts where water stays: `from` are the edges and the seams it runs from, as [left, right, height]. */
+    const wear = (chips: number, spots: number, ...from: [number, number, number][]) => {
+      for (let n = 0; n < chips; n++) fill(R() < 0.5 ? 'rgba(11,13,16,.55)' : 'rgba(150,155,162,.45)', torn(R() * w, R() * h, some(2, 13) * k, some(2, 8) * k, 7));
+      for (let n = 0; n < chips / 5; n++) { const a = R() * w, b = R() * h, l = some(40, 150) * k; line(some(1.5, 4) * k, 'rgba(11,13,16,.6)', [[a, b], [a + l, b - l * some(0.3, 0.8)]]); }
+      for (let n = 0; n < spots; n++) { const [a, b, y] = from[n % from.length]; rust(some(a, b), y + some(0, 5) * k, some(24, 84) * k, some(8, 17) * k, some(40, 170) * k); }
+    };
+    const hx = tall ? w / 2 : w * 0.75, hy = tall ? h * 0.36 : h * 0.46, mid = h * 0.47;
+    if (theme === 'crack') { // The wall is split as the name is: bare plate on one side, the club's paint on the other.
+      x.fillStyle = coat; x.fillRect(0, 0, w, h);
+      const edge: P[] = tall ? [[0, h * 0.27], [w * 0.2, h * 0.24], [w * 0.3, h * 0.29], [w * 0.56, h * 0.22], [w * 0.68, h * 0.27], [w, h * 0.2]] : [[w * 0.6, 0], [w * 0.535, h * 0.2], [w * 0.565, h * 0.31], [w * 0.49, h * 0.55], [w * 0.52, h * 0.66], [w * 0.45, h]];
+      if (!tall) seam([w * 0.84, 0], [w * 0.84, h]); fill(plate, [...edge, tall ? [w, 0] : [0, h], [0, 0]]); if (!tall) seam([0, mid], [w * 0.51, mid]);
+      wear(150, tall ? 9 : 14, [0, w, 0], tall ? [0, w, 0] : [0, w * 0.5, mid]); line(46 * k, ink, edge); line(11 * k, '#f2a409', edge);
+    } else if (theme === 'ball') { // The floor of the arena: worn concrete, its lines, and the circle the star stands in.
+      x.fillStyle = bare; x.fillRect(0, 0, w, h); const r = (tall ? 250 : 400) * k; if (!tall) { seam([0, mid], [hx - r, mid]); seam([hx + r, mid], [w, mid]); }
+      x.fillStyle = ink; x.beginPath(); x.arc(hx + 16 * k, hy + 16 * k, r + 8 * k, 0, 7); x.fill(); x.fillStyle = coat; x.beginPath(); x.arc(hx, hy, r, 0, 7); x.fill();
+      wear(170, tall ? 8 : 14, [0, w, 0], tall ? [0, w, 0] : [0, hx - r, mid]); x.strokeStyle = ink; x.lineWidth = 42 * k; x.beginPath(); x.arc(hx, hy, r, 0, 7); x.stroke(); x.strokeStyle = '#7d8794'; x.lineWidth = 24 * k; x.beginPath(); x.arc(hx, hy, r, 0, 7); x.stroke();
+      for (let t = 0; t < 6.28; t += 6.2832 / 24) bolt(hx + Math.cos(t) * r, hy + Math.sin(t) * r, 6 * k);
+    } else { // Painted plates, and one of bare concrete hung in front, under a strip of danger.
+      x.fillStyle = coat; x.fillRect(0, 0, w, h); const l = tall ? 0.05 * w : 0.55 * w, t = tall ? h * 0.2 : h * 0.09, r = tall ? 0.95 * w : 0.965 * w, deep = 54 * k;
+      if (!tall) { seam([0, mid], [l, mid]); seam([w * 0.3, mid], [w * 0.3, h]); }
+      x.fillStyle = ink; x.fillRect(l + 18 * k, t + 18 * k, r - l, h); x.fillStyle = bare; x.fillRect(l, t, r - l, h);
+      x.save(); x.beginPath(); x.rect(l, t, r - l, deep); x.clip(); x.fillStyle = '#f2a409'; x.fillRect(l, t, r - l, deep); for (let a = l - 60 * k; a < r; a += 84 * k) fill(ink, [[a + 54 * k, t], [a + 94 * k, t], [a + 40 * k, t + deep], [a, t + deep]]); x.restore();
+      wear(170, tall ? 9 : 15, [0, l, 0], [l + 60 * k, r - 60 * k, t + deep], tall ? [0, w, 0] : [0, l, mid]); line(14 * k, ink, [[l, t + deep], [r, t + deep]]); x.strokeStyle = ink; x.lineWidth = 14 * k; x.strokeRect(l, t, r - l, h); for (const a of [l + 30 * k, r - 30 * k]) bolt(a, t + deep + 32 * k);
+    }
+    const grain = x.getImageData(0, 0, c.width, c.height), p = grain.data; for (let i = 0; i < p.length; i += 4) { const n = (R() - 0.5) * 14; p[i] += n; p[i + 1] += n; p[i + 2] += n; } x.putImageData(grain, 0, 0);
   }
 
   private paintPoster(w: number, h: number): void {

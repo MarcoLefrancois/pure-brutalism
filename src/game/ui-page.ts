@@ -1,4 +1,4 @@
-import './style.css'; import './steel.css'; import './clubs.css'; import './season.css'; import './career-home.css'; import './rooms.css'; import './foot.css'; import './ask.css';
+import './style.css'; import './clubs.css'; import './season.css'; import './foot.css'; import './ask.css';
 import palette from './palette.css?raw';
 import { PLAYABLE } from '../core/invited';
 import { paintCrests } from './crest';

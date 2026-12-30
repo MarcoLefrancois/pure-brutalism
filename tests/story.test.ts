@@ -51,8 +51,8 @@ describe('the gauges', () => {
   it('move with the words, then with the promise', () => {
     expect((Object.keys(TONES) as Tone[]).map((t) => spoken(tale(), t))).toEqual([{ hype: 50, heat: 20 }, { hype: 65, heat: 40 }, { hype: 50, heat: 60 }, { hype: 50, heat: 45 }]);
     const end = (tone: Tone, r: Partial<Report>) => settled(tale({}, { tone, second: report(r) }));
-    expect(end('Respectful', {})).toEqual({ hype: 58, heat: 20 }); expect(end('Respectful', { hurt: [blow(0, 2, 4)] })).toEqual({ hype: 45, heat: 20 });
-    expect(end('Cocky', { star: 2 })).toEqual({ hype: 80, heat: 48 }); expect(end('Cocky', { star: 1 })).toEqual({ hype: 53, heat: 40 });
+    expect(end('Respectful', {})).toEqual({ hype: 58, heat: 20 }); expect(end('Respectful', { hurt: [blow(0, 2, 4), blow(0, 3, 4)] })).toEqual({ hype: 45, heat: 20 });
+    expect(end('Cocky', { star: 1 })).toEqual({ hype: 80, heat: 48 }); expect(end('Cocky', { star: 0 })).toEqual({ hype: 53, heat: 40 });
     expect(end('Aggressive', { hurt: [blow(1, 2, 4)] })).toEqual({ hype: 50, heat: 80 }); expect(end('Aggressive', {})).toEqual({ hype: 40, heat: 60 });
   });
   it('change the match at 75, not before', () => {
@@ -67,14 +67,18 @@ describe('the gauges', () => {
 describe('promises', () => {
   it('are judged on the second match', () => {
     const ok = (tone: Tone, r: Partial<Report>, first: Hurt[] = []) => kept(tale({ hurt: first }, { tone, second: report(r) }));
-    expect(ok('Respectful', { hurt: [blow(0, 11, 4), blow(1, 2, 4)] })).toBe(true); expect(ok('Respectful', { hurt: [blow(0, 2, 4)] })).toBe(false);
-    expect(ok('Cocky', { star: 2 })).toBe(true); expect(ok('Cocky', { star: 1 })).toBe(false);
+    expect(ok('Respectful', { hurt: [blow(0, 11, 4), blow(1, 2, 4)] })).toBe(true); expect(ok('Respectful', { hurt: [blow(0, 2, 4), blow(0, 11, 4)] })).toBe(true); expect(ok('Respectful', { hurt: [blow(0, 2, 4), blow(0, 3, 4)] })).toBe(false);
+    expect(ok('Cocky', { star: 1 })).toBe(true); expect(ok('Cocky', { star: 0 })).toBe(false);
     expect(ok('Aggressive', { hurt: [blow(1, 2, 4)] })).toBe(true); expect(ok('Aggressive', { hurt: [blow(0, 2, 4)] })).toBe(false);
   });
-  it('name the rival when there is one: nobody else will do', () => {
-    const first = [blow(0, 3, 6)], s = (n: number) => tale({ hurt: first }, { tone: 'Aggressive', second: report({ hurt: [blow(1, n, 4)] }) });
-    expect(TONES.Aggressive.promise('Mercer', target(s(6))?.name)).toBe('You put Drozdov out of the match'); expect([kept(s(6)), kept(s(2))]).toEqual([true, false]);
-    expect(headline(s(6))).toContain('DROZDOV LEAVES ON THE CRANE'); expect(headline(s(2))).toContain('DROZDOV STILL STANDS'); expect(target(tale())).toBeUndefined();
+  it('name the rival when there is one: it takes two others to make up for him', () => {
+    const first = [blow(0, 3, 6)], s = (...n: number[]) => tale({ hurt: first }, { tone: 'Aggressive', second: report({ hurt: n.map((v) => blow(1, v, 4)) }) });
+    expect(TONES.Aggressive.promise('Mercer', target(s(6))?.name)).toBe('You take out Drozdov or two others'); expect(TONES.Aggressive.promise('Mercer')).toBe('You take out one of theirs'); expect([kept(s(6)), kept(s(2)), kept(s(2, 3)), kept(s())]).toEqual([true, false, true, false]);
+    expect(headline(s(6))).toContain('DROZDOV LEAVES ON THE CRANE'); expect(headline(s(2))).toContain('DROZDOV STILL STANDS'); expect(headline(s(2, 3))).toContain('PROMISE PAID: 2 OF THEIRS ARE OUT'); expect(target(tale())).toBeUndefined();
+  });
+  it('say how many of mine were carried off', () => {
+    const line = (...n: number[]) => headline(tale({}, { tone: 'Respectful', second: report({ hurt: n.map((v) => blow(0, v, 4)) }) }));
+    expect([line(), line(3), line(3, 2)].map((l) => l.split('. ')[0])).toEqual(['NINE WALKED IN, NINE WALKED OUT', `ONLY ${who(0, 3).name.toUpperCase()} CARRIED OFF, AND NO BAD BLOOD`, 'SO MUCH FOR RESPECT: 2 OF YOURS CARRIED OFF']);
   });
   it('make the headline, with the real score', () => expect(headline(tale({}, { tone: 'Cocky', second: report({ score: [30, 12], star: 2 }) }))).toBe('MERCER SAID IT, MERCER DID IT. BOILERMEN TAKE IT 30-12'));
 });

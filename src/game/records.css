@@ -1,0 +1,166 @@
+/* HONOURS, CAREER FILE and CHOOSE YOUR CLUB (records.ts). Each has its own root, .honoured, .filed and .pick, and no rule outside it. */
+#season[data-view]:is([data-view="honours"], [data-view="file"], [data-view="choose"]) #season-body { display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); overflow: hidden; }
+#season :is(.honoured, .filed, .pick) { --gap: clamp(5px, 1.3vh, 16px); min-width: 0; min-height: 0; margin: 0; } #season :is(.honoured, .filed, .pick) :is(h3, p, dl, dd, article, section) { margin: 0; } #season :is(.honoured, .filed, .pick) :is(h3, b, strong, em) { padding: 0; font-family: var(--heavy); font-weight: 400; font-style: normal; line-height: 1; text-transform: uppercase; }
+#season :is(.honoured, .filed, .pick) :is(p, span) { font: 600 var(--size-text)/1.25 var(--plain); } #season :is(.honoured, .filed, .pick) .logo { display: block; background: var(--logo) center / contain no-repeat; } @keyframes raised { from { opacity: 0; translate: 0 50px; } } @keyframes struck { 0% { opacity: 0; scale: 3; } 60% { opacity: 1; scale: .9; } }
+
+/* HONOURS: the niches of the hall, the empty ones with whoever comes closest, and the years under them. */
+#season[data-view="honours"] { background: radial-gradient(80% 60% at 50% 0, color-mix(in srgb, var(--amber-3) 55%, transparent), transparent), var(--steel-1); }
+#season .honoured { color: #fff; } #season .honoured small { font: 600 var(--size-text)/1.1 var(--plain); text-transform: none; }
+#season .honoured .hn-bar { display: block; height: 6px; background: linear-gradient(90deg, var(--c, var(--neon-cyan)) var(--n), rgb(255 255 255 / .18) 0); }
+#season .honoured { display: grid; grid-template: minmax(0, 1.35fr) minmax(0, 1fr) / auto minmax(0, 1fr); gap: var(--gap) clamp(8px, 1vw, 18px); }
+#season .honoured .side { writing-mode: vertical-rl; rotate: 180deg; text-align: center; font-size: var(--size-number); color: var(--neon-amber); }
+#season .honoured .niches { min-height: 0; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: clamp(6px, 1vw, 18px); }
+#season .honoured .niche { position: relative; overflow: hidden; border: 3px solid var(--steel-7); border-bottom-width: 6px; border-radius: 90px 90px 0 0 / 70px 70px 0 0; background: radial-gradient(70% 70% at 50% 40%, color-mix(in srgb, var(--club, var(--steel-8)) 34%, var(--steel-2)), var(--steel-1)); container-type: size; }
+#season .honoured .niche > img { position: absolute; left: 50%; translate: -50%; top: 5cqh; height: 95cqh; max-width: none; mask: linear-gradient(90deg, transparent, #000 14% 86%, transparent); filter: saturate(.55) brightness(.8); }
+#season .honoured .niche.relic > img { height: 74cqh; top: 6cqh; mask: none; filter: drop-shadow(0 0 20px rgb(180 200 230 / .35)); }
+#season .honoured .niche.gold { border-color: var(--neon-amber); }
+#season .honoured .niche.gold > img { filter: none; }
+#season .honoured .niche.gold em { justify-self: start; padding: .35em .5em .22em; font-size: var(--size-text); color: var(--steel-1); background: var(--neon-amber); }
+#season .honoured .plaque { position: absolute; inset: auto 0 0; display: grid; gap: 5px; padding: clamp(18px, 5vh, 46px) 14px 9px; background: linear-gradient(transparent, rgb(7 8 10 / .95) 42%); }
+#season .honoured .plaque small { font: 600 var(--size-text)/1.1 var(--plain); color: var(--neon-amber); }
+#season .honoured .plaque b { font-size: var(--size-subtitle); }
+#season .honoured .plaque span { color: var(--steel-17); line-height: 1.1; }
+#season .honoured .niche .hn-bar { --c: var(--neon-amber); }
+#season .honoured .three ul { position: absolute; inset: 15cqh 14px auto; margin: 0; padding: 0; list-style: none; display: grid; gap: clamp(5px, 1.7cqh, 14px); text-align: center; }
+#season .honoured .three li { display: grid; gap: 2px; }
+#season .honoured .three li b { font-size: var(--size-button); color: var(--steel-17); }
+#season .honoured .three li span { color: var(--steel-14); line-height: 1.1; }
+#season .honoured .years { grid-column: 1 / -1; min-height: 0; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: clamp(6px, 1vw, 18px); }
+#season .honoured .year { position: relative; overflow: hidden; container-type: size; display: grid; align-content: space-between; padding: clamp(8px, 1.6vh, 18px) clamp(9px, 1.1vw, 20px); background: linear-gradient(color-mix(in srgb, var(--club) 40%, var(--steel-2)), var(--steel-2)); border-top: 6px solid var(--club); }
+#season .honoured .year h3 { font-size: var(--size-subtitle); }
+#season .honoured .yr-head { display: grid; justify-content: start; gap: 9px; }
+#season .honoured .yr-head strong { font-size: var(--size-title); }
+#season .honoured .yr-rows { display: grid; gap: 5px; }
+#season .honoured .yr-row { display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto; align-items: center; gap: 4px 9px; }
+#season .honoured .yr-row img, #season .honoured .yr-row .yr-crest { width: calc(var(--size-subtitle) * 1.5); height: calc(var(--size-subtitle) * 1.5); object-fit: cover; object-position: 50% 4%; }
+#season .honoured .yr-row img { background: color-mix(in srgb, var(--club) 50%, var(--steel-2)); }
+#season .honoured .yr-row small { min-width: 3.6em; color: var(--steel-16); font: 600 var(--size-text)/1 var(--plain); }
+#season .honoured .yr-row b { font-size: var(--size-button); }
+#season .honoured .year p { position: relative; }
+#season .honoured .year .met { color: var(--ok); }
+#season .honoured .year .missed { color: var(--red-9); }
+#season .honoured .year.now { outline: 2px solid var(--neon-amber); outline-offset: -2px; border-top-color: var(--neon-amber); }
+#season .honoured .year.now .yr-head strong { font-size: calc(var(--size-title) * 1.3); }
+#season .honoured .year.cup { background: linear-gradient(var(--amber-6), var(--steel-2)); border-color: var(--neon-amber); }
+#season .honoured .yr-row { grid-template-columns: auto auto auto minmax(0, 1fr); }
+#season .honoured .year > .yr-pic { position: absolute; right: 2cqw; bottom: 0; height: 100cqh; width: auto; }
+#season .honoured .year:not(.now) > .yr-pic { filter: saturate(.8) brightness(.72); }
+#season .honoured .year > :not(.yr-pic) { position: relative; }
+#season .honoured .year > p b { font-size: 1em; }
+#season .honoured .years:not([data-n="1"], [data-n="2"], [data-n="3"]) > .year:not(.now) > .yr-pic { display: none; }
+@container (max-width: 330px) {
+  #season .honoured .yr-row span { display: none; }
+}
+@container (max-width: 215px) {
+  #season .honoured .yr-row.more { display: none; }
+  #season .honoured .yr-row small { display: none; }
+}
+@container (max-height: 130px) {
+  #season .honoured .yr-row.more { display: none; }
+}
+@media --tablet, --phone {
+  #season .honoured { grid-template: auto minmax(0, 1.5fr) minmax(0, 1fr) / minmax(0, 1fr); }
+  #season .honoured .side { writing-mode: initial; rotate: none; text-align: left; }
+}
+@media --phone {
+  #season .honoured .niches { grid: 1fr 1fr / 1fr 1fr; grid-auto-flow: row; }
+  #season .honoured .plaque { padding: 24px 9px 7px; gap: 3px; }
+  #season .honoured .plaque small, #season .honoured .plaque span { font-size: var(--size-label); }
+  #season .honoured .three ul { inset: 10px 8px auto; gap: 3px; }
+  #season .honoured .three li span { display: none; }
+  #season .honoured .years { grid-auto-flow: row; grid-auto-rows: minmax(0, 1fr); }
+  #season .honoured .years:not([data-n="1"], [data-n="2"], [data-n="3"]) { grid-auto-rows: 1fr; }
+  #season .honoured .year { padding-block: 5px; }
+  #season .honoured .yr-head { display: flex; align-items: baseline; gap: 12px; }
+  #season .honoured .yr-head strong { font-size: var(--size-number); }
+  #season .honoured [data-n="6"] .year { align-content: center; grid-template-columns: auto 1fr; gap: 4px 14px; border-top-width: 3px; }
+  #season .honoured [data-n="6"] .year .yr-row b { font-size: var(--size-text); }
+  #season .honoured [data-n="6"] .year p { display: none; }
+  #season .honoured [data-n="6"] .year .yr-row { justify-content: end; }
+  #season .honoured [data-n="6"] .year .yr-row .yr-crest { width: 18px; height: 18px; }
+}
+@media --flat {
+  #season .honoured { grid-template-rows: minmax(0, 1.15fr) minmax(0, 1fr); }
+  #season .honoured .niche { border-radius: 40px 40px 0 0 / 30px 30px 0 0; }
+  #season .honoured .plaque { padding: 16px 9px 4px; gap: 2px; }
+  #season .honoured .plaque :is(small, span), #season .honoured .year p { font-size: var(--size-label); }
+  #season .honoured .plaque b { font-size: var(--size-button); }
+  #season .honoured .three ul { inset: 6px 6px auto; gap: 2px; }
+  #season .honoured .three li span { display: none; }
+  #season .honoured .year { padding: 5px 9px; }
+  #season .honoured .yr-head strong { font-size: var(--size-number); }
+  #season .honoured .yr-row { gap: 6px; }
+  #season .honoured .yr-row img, #season .honoured .yr-row .yr-crest { width: 17px; height: 17px; }
+  #season .honoured .yr-row b { font-size: var(--size-text); }
+  #season .honoured .yr-rows { gap: 2px; }
+  #season .honoured .yr-row small { font-size: var(--size-label); }
+}
+@media --tablet {
+  #season .honoured .years:is([data-n="4"], [data-n="5"], [data-n="6"]) { grid-auto-flow: row; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: minmax(0, 1fr); }
+  #season .honoured [data-n="6"] .year { padding-block: 6px 7px; }
+  #season .honoured [data-n="6"] .yr-head { display: flex; align-items: baseline; justify-content: space-between; }
+  #season .honoured [data-n="6"] .yr-head strong { font-size: var(--size-number); }
+  #season .honoured [data-n="6"] .year p { font-size: var(--size-label); }
+  #season .honoured [data-n="6"] .year .wish { display: none; }
+}
+@media --flat {
+  #season .honoured [data-n="6"] .year .wish { display: none; }
+  #season .honoured .yr-head { display: flex; align-items: baseline; gap: 12px; }
+}
+@media --tablet {
+  @container (max-width: 420px) {
+    #season .honoured .year:not(.now) > .yr-pic { opacity: .3; }
+    #season .honoured .year.now > .yr-pic { right: -14cqw; }
+    #season .honoured .year.now p { max-width: 9em; }
+  }
+  @container (max-height: 210px) {
+    #season .honoured .yr-row.more { display: none; }
+  }
+}
+
+/* What the drawing did not have: a career longer than the wall, and a niche nobody of mine has begun to open. */
+#season .honoured > * { min-width: 0; margin: 0; } #season .honoured :is(.niches, .years) { overflow: auto hidden; scrollbar-width: thin; scrollbar-color: var(--amber-5) transparent; } #season .honoured .niches { grid-auto-columns: calc((100% - 3 * clamp(6px, 1vw, 18px)) / 4); } #season .honoured .years[data-long="true"] { grid-auto-columns: calc((100% - 5 * clamp(6px, 1vw, 18px)) / 6); }
+#season .honoured .niche { animation: raised .5s calc(var(--i) * .1s) cubic-bezier(.2, 1.2, .4, 1) backwards; } #season .honoured .year { animation: raised .45s calc(.3s + var(--i) * .06s) backwards; } #season .honoured .niche > .logo { position: absolute; inset: 12% 22% 40%; } #season .honoured .much { position: absolute; inset: 12cqh 0 auto; text-align: center; font-size: min(34cqw, 40cqh); color: var(--steel-9); } #season .honoured .yr-crest { background: var(--logo) center / contain no-repeat; }
+#season .honoured .year h3 { color: #fff; } #season .honoured .cup .yr-head strong { font-size: min(var(--size-title), 16.5cqw); } @container (max-width: 300px) { #season .honoured .year.now > .yr-pic { right: -34cqw; opacity: .3; } }
+@media --tablet { #season .honoured .years[data-long="true"] { grid-auto-rows: calc((100% - 8px) / 2); overflow: hidden auto; } }
+@media --phone { #season .honoured .niches { grid: none / repeat(2, minmax(0, 1fr)); grid-auto-rows: calc((100% - 8px) / 2); overflow: hidden auto; } #season .honoured .years { overflow: hidden auto; } #season .honoured .years[data-long="true"] { grid-auto-columns: auto; grid-auto-rows: calc((100% - 5 * 6px) / 6); gap: 6px; } }
+#season .honoured :is(.niches, .years) { overflow-anchor: none; } #season .honoured [data-n="6"] .now .yr-head strong { font-size: var(--size-title); } @media --tablet, --phone, --flat { #season .honoured [data-n="6"] .now .yr-head strong { font-size: var(--size-number); } #season .honoured [data-n="6"] .now p + p { display: none; } }
+@media --phone { #season .honoured .three ul { inset: 22px 8px auto; } #season .honoured .three li b { font-size: var(--size-text); } #season .honoured [data-n="6"] .now .yr-rows { display: none; } #season .honoured .years[data-n="1"] .now > .yr-pic { opacity: 1; right: 0; height: 92cqh; } }
+@media --flat { #season .honoured [data-n="6"] .yr-head { gap: 7px; } #season .honoured [data-n="6"] h3 { font-size: var(--size-button); } #season .honoured [data-n="6"] .cup .yr-head strong { font-size: max(12px, min(var(--size-number), 13cqw)); } #season .honoured [data-n="6"] .now p { display: none; } }
+@media --tablet { #season .honoured [data-n="6"] .cup .yr-head strong { font-size: max(12px, min(var(--size-number), 13cqw)); } }
+@media --desk { @container (max-width: 470px) { #season .honoured .year:not(.now) > .yr-pic { opacity: .35; } } @container (max-height: 215px) { #season .honoured .yr-head { gap: 4px; } #season .honoured .yr-rows { gap: 2px; } #season .honoured .yr-row :is(img, .yr-crest) { width: calc(var(--size-subtitle) * 1.15); height: calc(var(--size-subtitle) * 1.15); } } }
+@media --phone { #season .honoured [data-n="3"] :is(.wish, .now p + p) { display: none; } #season .honoured [data-n="3"] .year { padding-block: 4px; border-top-width: 3px; } @container (max-height: 74px) { #season .honoured [data-n="3"] .yr-row small { display: none; } #season .honoured [data-n="3"] .year > p { position: absolute; right: 10px; top: 8px; } } }
+
+/* CAREER FILE: the career as a cartridge in the colour of the club, and the slot beside it. */
+#season .filed { display: grid; grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr); gap: calc(var(--gap) * 1.6); } #season .filed > .inlet:only-child { grid-column: 1 / -1; justify-self: center; width: min(100%, 640px); } #season .filed .word.heard { color: var(--neon-amber); overflow-wrap: anywhere; }
+#season .cart { position: relative; display: grid; grid-template: minmax(0, 1fr) auto / minmax(0, 1fr) minmax(0, 1fr); min-width: 0; min-height: 0; overflow: hidden; background: radial-gradient(60% 90% at 26% 45%, color-mix(in srgb, var(--club) 60%, var(--steel-2)), var(--steel-2) 80%); border: 4px solid var(--club); clip-path: polygon(0 0, calc(100% - 34px) 0, 100% 34px, 100% 100%, 0 100%); animation: raised .45s backwards; }
+#season .cart .pic { position: relative; container-type: size; min-height: 0; } #season .cart img { position: absolute; left: 50%; bottom: 0; translate: -50% 0; width: min(108cqw, 97cqh * var(--ratio, 1)); filter: drop-shadow(0 0 18px color-mix(in srgb, var(--club) 70%, transparent)); } #season .cart img[data-cut="false"] { width: min(84cqw, 92cqh * var(--ratio, 1)); filter: none; } #season .cart .logo { position: absolute; inset: 14%; }
+#season .facts { position: relative; align-self: center; display: grid; gap: var(--gap); min-width: 0; padding: 10px clamp(12px, 2vw, 40px) 10px 0; } #season .facts h3 { font-size: var(--size-title); color: #fff; } #season .facts h3 small { display: block; font-size: max(var(--size-label), .5em); color: var(--club); } #season .facts dl { display: grid; gap: clamp(3px, .8vh, 10px); } #season .facts dl div { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding-bottom: 4px; border-bottom: 1px solid var(--steel-7); } #season .facts dt { font: 600 var(--size-text)/1.2 var(--plain); color: var(--steel-16); } #season .facts dd { font: 400 var(--size-subtitle)/1 var(--heavy); white-space: nowrap; } #season .facts .word { color: var(--steel-16); }
+#season .filed button { min-height: clamp(44px, 8.4vh, 96px); margin: clamp(6px, 1.6vh, 20px); text-align: center; font-size: var(--size-number); } #season .cart button { grid-column: 1 / -1; } #season .cart .stamp { position: absolute; left: 3%; top: 5%; padding: .2em .4em; font-size: var(--size-number); color: var(--ok); background: rgb(0 0 0 / .8); border: 4px solid; rotate: -8deg; animation: struck .35s backwards; }
+#season .inlet { display: grid; grid-template-rows: minmax(0, 1fr) auto; min-width: 0; min-height: 0; background: var(--steel-3); border: 2px solid var(--steel-highlight); animation: raised .45s .12s backwards; } #season .inlet > div { display: grid; align-content: center; justify-items: center; gap: var(--gap); padding: 14px; text-align: center; } #season .inlet h3 { font-size: var(--size-number); color: #fff; } #season .inlet p { color: var(--steel-16); text-wrap: balance; }
+#season .mouth { position: relative; width: min(70%, 240px); height: clamp(40px, 10vh, 110px); background: var(--steel-0); border: 5px solid var(--steel-8); border-radius: 5px; box-shadow: inset 0 8px 14px #000; } #season .mouth::after { content: ''; position: absolute; left: 16%; right: 16%; top: -50%; height: 100%; background: linear-gradient(var(--steel-9), var(--steel-6)); clip-path: polygon(0 0, 86% 0, 100% 18%, 100% 100%, 0 100%); animation: fed 2.4s ease-in-out infinite; } @keyframes fed { 0%, 20% { translate: 0 -10px; } 60%, 100% { translate: 0 22px; } } #season .filed[data-still="true"] :is(.cart, .inlet) { animation: none; }
+
+/* CHOOSE YOUR CLUB: the one looked at on the stage, the six at its feet, and in red what goes with the old one. */
+#season .pick { display: grid; grid-template: minmax(0, 1fr) auto auto / minmax(0, 1fr) minmax(0, 1.05fr); gap: var(--gap) clamp(12px, 1.8vw, 36px); } #season .podium { grid-row: 1 / 3; position: relative; container-type: size; min-height: 0; background: radial-gradient(closest-side, color-mix(in srgb, var(--club) 70%, transparent), transparent); } #season .podium img { position: absolute; left: 50%; bottom: 0; translate: -50% 0; width: min(112cqw, 99cqh * var(--ratio, 1)); filter: drop-shadow(0 0 22px color-mix(in srgb, var(--club) 75%, transparent)); animation: walked .35s cubic-bezier(.2, 1.2, .4, 1); } @keyframes walked { from { opacity: 0; transform: translateX(-70px); } }
+#season .say { align-self: center; display: grid; gap: var(--gap); min-width: 0; } #season .say h3 { display: flex; align-items: center; gap: .25em; font-size: calc(var(--size-title) * 1.35); color: var(--club); } #season .say h3 .logo { flex: none; width: 1.1em; height: 1.1em; } #season .say .cry { font: 400 var(--size-subtitle)/1 var(--heavy); color: #fff; } #season .say b { font-size: var(--size-button); color: var(--club); } #season .say p { color: var(--steel-18); }
+#season .say .style { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 8px 16px; padding: clamp(6px, 1.4vh, 18px); background: rgb(0 0 0 / .5); border-left: 5px solid var(--club); } #season .say .figure { width: clamp(84px, 11.5vw, 220px); height: auto; }
+#season .lose { grid-column: 2; display: flex; align-items: center; gap: .9em; padding: clamp(4px, 1vh, 12px) 12px; background: var(--red-2); border-left: 5px solid var(--red-6); } #season .lose b { flex: none; font-size: var(--size-button); color: var(--red-9); } #season .lose p { color: #fff; } #season .lose span { color: var(--red-10); }
+#season .six { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: var(--gap); padding-top: 6px; } #season .six button { box-sizing: border-box; display: flex; align-items: center; gap: clamp(4px, .6vw, 12px); min-width: 0; min-height: 40px; margin: 0; padding: 0; text-align: left; color: #fff; background: linear-gradient(90deg, color-mix(in srgb, var(--club) 30%, var(--steel-3)), var(--steel-3)); border: 2px solid var(--steel-highlight); border-radius: 0; } #season .six i { flex: none; width: clamp(32px, 8.4vh, 96px); aspect-ratio: 1; background: 50% 6% / 125% no-repeat; } #season .six b { min-width: 0; font-size: min(var(--size-button), 1.45vw); }
+#season .six button[aria-pressed="true"] { color: var(--steel-1); background: var(--club); border-color: var(--club); translate: 0 -6px; } #season .six button.on { outline: 3px solid #fff; outline-offset: 1px; }
+
+@media --tablet, --phone {
+  #season .filed { grid-template: minmax(0, 2.2fr) minmax(0, 1fr) / minmax(0, 1fr); } #season .filed > .inlet:only-child { align-self: start; padding-top: clamp(24px, 6vh, 70px); } #season .facts { gap: calc(var(--gap) * .8); padding-block: 6px; } #season .facts .word:not(.heard) { display: none; } #season .cart + .inlet { grid-template: minmax(0, 1fr) / minmax(0, 1fr) auto; align-items: center; } #season .cart + .inlet > div { justify-items: start; gap: 6px; text-align: left; } #season .cart + .inlet .mouth { display: none; } #season .cart + .inlet button { padding-inline: 18px; font-size: var(--size-subtitle); }
+  #season .pick { grid-template: minmax(0, 1fr) auto auto auto / minmax(0, 1fr); } #season .podium { grid-row: 1; } #season .lose { grid-column: 1; } #season .six { grid-template-columns: repeat(3, minmax(0, 1fr)); } #season .six i { width: clamp(32px, 5.4vh, 84px); } #season .six b { font-size: var(--size-button); } #season .say { gap: calc(var(--gap) * .7); } #season .say h3 { font-size: var(--size-title); }
+}
+/* The width of a tablet holds one row of buttons: the height goes to the page. */
+@media --tablet { #season[data-view="choose"][data-view] #season-acts { grid-template-columns: 1fr 1fr 2fr; } #season[data-view="choose"][data-view][data-view] #season-acts .btn-primary { grid-column: auto; order: 0; } }
+@media --phone {
+  #season .facts .word { padding: 3px 5px; font-size: var(--size-label); background: rgb(0 0 0 / .72); }
+  #season .cart { grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); } #season .cart img { left: 44%; width: min(150cqw, 97cqh * var(--ratio, 1)); } #season .facts { padding-right: 12px; } #season .facts h3 { font-size: var(--size-number); } #season .six b { font-size: var(--size-label); } #season .say h3 { font-size: var(--size-title); } #season .say :is(p, .style p), #season .lose p, #season .lose span { font-size: var(--size-label); }
+}
+@media --flat {
+  #season .six b { font-size: var(--size-label); } #season .facts .word:not(.heard) { display: none; }
+  #season .filed button { min-height: 42px; margin: 6px; font-size: var(--size-subtitle); } #season .mouth { height: 26px; } #season .facts { gap: 4px; padding-block: 4px; } #season .facts h3, #season .inlet h3 { font-size: var(--size-subtitle); } #season .facts dd { font-size: var(--size-button); } #season .filed .word { font-size: var(--size-label); }
+  #season .say h3 { font-size: var(--size-title); } #season .say .cry { font-size: var(--size-text); } #season .say p, #season .lose :is(p, span) { font-size: var(--size-label); line-height: 1.15; } #season .say .style { padding: 4px 8px; } #season .six i { width: 34px; }
+}
+@media (prefers-reduced-motion: reduce) { #season :is(.honoured, .filed, .pick) :is(*, *::after) { animation: none !important; } }

@@ -4,23 +4,25 @@ import type { Season } from '../core/season';
 import type { Member } from '../core/squads';
 import { shirtOf } from '../core/squads';
 import { PLAYABLE } from '../core/invited';
-import { defaultTactics, type BaseStrategy, type Formation, type Tactics, type TrailingPlan } from '../core/tactics';
+import { defaultTactics, type Tactics } from '../core/tactics';
 import { rows, type Tally } from '../core/tally';
+import { about } from '../core/women';
 import type { Shown } from './card';
+import { nearest, type Box } from './compass';
 import { Stick, actionOf, type Action } from './menu';
+import { NAMES, el } from './parts';
 import { tradeDiff } from './trade';
 import { face, pictured } from './versus';
 
 const $ = (id: string) => document.getElementById(id)!;
-const el = (tag: string, text = '', cls = '') => { const e = document.createElement(tag); if (text) e.textContent = text; if (cls) e.className = cls; return e; };
 
-export interface EnergyReadout { now: number; after: number; state: '' | 'tired' | 'low'; text: string }
+export interface EnergyReadout { now: number; after: number; state: '' | 'tired' | 'low' }
 /** Current energy and post-rest recovery preview for half time. */
 export function energyReadout(energy: number, half: boolean): EnergyReadout {
   const now = Math.max(0, Math.min(ENERGY.full, Math.round(energy)));
   const after = half ? Math.min(ENERGY.full, now + ENERGY.rest) : now;
   const state: '' | 'tired' | 'low' = now < ENERGY.low ? 'low' : now < ENERGY.tires ? 'tired' : '';
-  return { now, after, state, text: half && after > now ? `${now}→${after}` : String(now) };
+  return { now, after, state };
 }
 
 const SUMMARY_ROWS: [source: string, label: string][] = [
@@ -38,248 +40,146 @@ export function halfSummary(t: Tally): { name: string; of: [number, number]; per
   });
 }
 
-/** The plan of half time: rows of three, between the men and the bar. */
-export const PLAN = { rows: 3, wide: 3 };
-/** Where the mark goes from `at` in a list of `men`, then the plan, then PLAYER CARDS and the way out. Up and down change row, left and right change choice. Undefined when the plan has nothing to say. */
-export function planStep(at: number, men: number, a: Action): number | undefined {
-  const k = at - men, all = PLAN.rows * PLAN.wide, col = k % PLAN.wide;
-  if (k === -1 && a === 'down') return men;
-  if (k === all && a === 'up') return men + all - PLAN.wide;
-  if (k < 0 || k >= all) return undefined;
-  if (a === 'left') return col ? at - 1 : at; if (a === 'right') return col < PLAN.wide - 1 ? at + 1 : at;
-  if (a === 'up') return k < PLAN.wide ? men - 1 : at - PLAN.wide;
-  if (a === 'down') return k >= all - PLAN.wide ? men + all : at + PLAN.wide;
-  return undefined;
+/** The reserves who can still come on: the one already walking on for the injured is taken. */
+export function ready(m: Match): Member[] { const hurt = m.players[m.hurt], gone = hurt?.team === 0 ? closest(m, hurt) : undefined; return m.bench[0].filter((q) => q !== gone); }
+/** The one for this man: already asked for, or the closest of those who can come on. */
+export const partner = (m: Match, p: Player): Member | undefined => closest({ ...m, bench: [ready(m), m.bench[1]] }, p);
+/** Reserves nobody has asked for yet. They are also the only ones left for the injured. */
+export const spare = (m: Match): number => ready(m).filter((q) => !m.swaps[0].some((s) => s.on === q.number)).length;
+/** The most worn man on the floor, those already going off left out, and whether he should be rested: he is tired and somebody can come on. */
+export function mostWorn(m: Match): { man: Player; rest: boolean } | undefined {
+  const men = m.players.filter((p) => p.team === 0 && canLeave(m, p)), stay = men.filter((p) => !m.swaps[0].some((s) => s.out === p.id)), man = (stay.length ? stay : men).reduce<Player | undefined>((b, p) => (b && b.energy <= p.energy ? b : p), undefined);
+  return man && { man, rest: stay.length > 0 && man.energy < ENERGY.tires && spare(m) > 0 };
 }
 
-/** The bench: who goes off, then who comes on. The match waits behind it. */
+const PLAN: [keyof Tactics, string, [string, string][]][] = [
+  ['formation', 'Formation', [['compact-zone', 'Zone'], ['man-to-man', 'Man'], ['trap-counter', 'Trap']]],
+  ['strategy', 'Strategy', [['balanced', 'Balanced'], ['tempo', 'Tempo'], ['pack-press', 'Press']]],
+  ['trailing', 'If behind', [['hold-shape', 'Hold'], ['unleash-pack', 'Unleash'], ['direct-play', 'Direct']]],
+];
+const nameOf = (p: Player | Member) => p.name ?? `Number ${shirtOf(p)}`;
+const headed = (title: string, note = '') => { const d = el('div', '', 'bn-head'); d.append(el('h3', title)); if (note) d.append(el('small', note)); return d; };
+
+/** The bench (changes.css): my men by line, who goes off, then who comes on, the two of them in large. At half time, the plan and the numbers too. The match waits behind it. */
 export class Changes {
-  on = false; private m!: Match; private half = false; private tally?: Tally; private off = -1; private at = 0;
-  /** The last starter looked at (defaults to the most worn player on the floor). */
-  private last = 0; private since = 0; private readonly stick = new Stick();
+  on = false; private m!: Match; private half = false; private tally?: Tally;
+  /** The man going off, once he is chosen: the reserves are read then. */
+  private off = -1; private at = 0;
+  /** The man looked at on the floor, by his id, and the reserve looked at. */
+  private last = -1; private sub?: Member; private since = 0; private shown: string[] = []; private readonly stick = new Stick();
 
-  constructor(private readonly told: { /** The one being played, if any. */ season(): Season | undefined; tick(): void; press(): void; closed(): void; cards(list: Shown[], at: number): void; /** Is it the button of the bench, as chosen in CONTROLS? */ bench(code: string): boolean }) {
-    $('change-cards').onclick = () => this.cards();
-    $('change-cards').onpointermove = (e) => { if (e.pointerType === 'mouse') this.go(this.items.indexOf($('change-cards'))); };
-    $('change-cards').onfocus = () => this.reach($('change-cards'));
-    $('change-done').onclick = () => this.close();
-    $('change-done').onfocus = () => this.reach($('change-done'));
-    $('change-done').onpointermove = () => { if (this.off < 0) this.go(this.items.length - 1); };
+  constructor(private readonly told: { /** The one being played, if any. */ season(): Season | undefined; tick(): void; press(): void; closed(): void; cards(list: Shown[], at: number): void; /** Is it the button of the bench, as chosen in CONTROLS? */ bench(code: string): boolean }) {}
+
+  /** A match begins: the faces of my twelve are fetched now, so the first opening has no empty frame. */
+  meet(m: Match): void {
+    const club = PLAYABLE.findIndex((c) => c.club === m.squads[0].club), all = club < 0 ? [] : [...m.players.filter((p) => p.team === 0), ...m.bench[0]].filter((p) => pictured(p, club));
+    for (const p of all) new Image().src = face(p.name!, club, this.told.season());
   }
-
   open(m: Match, half = false, tally?: Tally): void {
     if (this.on || !m.bench[0].length) return;
-    this.on = true; this.m = m; this.half = half; this.tally = tally; this.off = -1; this.since = performance.now(); this.stick.arm();
-    const box = $('change'); box.hidden = false; box.dataset.mode = half ? 'half' : 'bench';
-    $('change-title').textContent = half ? 'HALF TIME' : 'BENCH';
-    $('change-note').textContent = half
-      ? `+${ENERGY.rest} rest for those who stay. A reserve enters at ${ENERGY.full} and stays on.`
-      : `Changes happen at the next stoppage. A reserve enters at ${ENERGY.full} and stays on.`;
-    const men = this.men;
-    this.last = men.reduce((b, p, i) => (p.energy < men[b].energy ? i : b), 0);
-    this.at = half ? this.out : this.last;
-    this.draw();
+    this.on = true; this.m = m; this.half = half; this.tally = tally; this.off = -1; this.since = performance.now(); this.stick.arm(); this.shown = [];
+    this.last = mostWorn(m)?.man.id ?? -1; $('change').hidden = false;
+    this.at = half ? -1 : Math.max(0, this.men.findIndex((p) => p.id === this.last)); this.draw();
   }
   close(): void { if (!this.on) return; this.on = false; $('change').hidden = true; this.told.press(); this.told.closed(); }
 
   private get men(): Player[] { return this.m.players.filter((p) => p.team === 0 && canLeave(this.m, p)); }
-  /** The place of the way out in `items`, whether they are drawn yet or not. */
-  private get out(): number { return this.men.length + (this.half ? PLAN.rows * PLAN.wide : 0) + 1; }
-  /** The column being read: the men on the floor, the plan of half time and the way out, or the reserves. */
-  private get items(): HTMLElement[] { return [...document.querySelectorAll<HTMLElement>(this.off < 0 ? '#change-off button, #change-tactics button, #change-cards, #change-done' : '#change-on button, #change-cards')]; }
-  /** Those on the floor, then the reserves. The man going off is the one the others are measured with. */
+  /** What the arrows reach: the men, the plan of half time and the bar, or the reserves and the way back. */
+  private get items(): HTMLElement[] { return [...document.querySelectorAll<HTMLElement>(this.off < 0 ? '#change-off button:not(:disabled), #change .bn-plan button, #change-cards, #change-done' : '#change-on button:not(:disabled), #change-back, #change-cards')]; }
+  /** Those on the floor, then the reserves. The man looked at is the one the others are measured with. */
   private cards(): void {
-    const { m } = this, men = this.men, squad = m.squads[0], club = PLAYABLE.findIndex((c) => c.club === squad.club), known = [...squad.members, ...(squad.bench ?? [])], season = this.told.season(), at = this.off < 0 ? this.last : men.findIndex((p) => p.id === this.off);
+    const { m } = this, men = this.men, squad = m.squads[0], club = PLAYABLE.findIndex((c) => c.club === squad.club), known = [...squad.members, ...(squad.bench ?? [])], season = this.told.season();
     this.told.press();
     this.told.cards([
-      ...men.map((p) => ({ man: { ...known.find((q) => q.number === p.number), role: p.role, number: p.number, name: p.name, home: p.home, attr: p.bare ?? p.attr, implant: p.implant }, club, season, energy: p.energy, state: p.hurt ? 'Plays hurt' : '', where: 'On the floor' })),
-      ...m.bench[0].map((q) => ({ man: q, club, season, energy: ENERGY.full, where: 'On the bench' })),
-    ], Math.max(0, at));
+      ...men.map((p) => ({ man: { ...known.find((q) => q.number === p.number), role: p.role, number: p.number, name: p.name, home: p.home, attr: p.bare ?? p.attr, implant: p.implant }, club, season, energy: p.energy, state: p.hurt ? 'Plays hurt' : '', where: 'On the floor', group: 'Nine' as const })),
+      ...m.bench[0].map((q) => ({ man: q, club, season, energy: ENERGY.full, where: 'On the bench', group: 'Bench' as const })),
+    ], Math.max(0, men.findIndex((p) => p.id === (this.off < 0 ? this.last : this.off))));
   }
-  private go(i: number): void { if (i === this.at || i < 0) return; this.at = i; if (this.off < 0 && i < this.men.length) this.last = i; this.told.tick(); this.draw(); }
-  /** Tab moves the mark too. Not a finger or the mouse: the list is drawn again, and the button under them would be gone before the click. */
-  private reach(b: HTMLElement): void { if (b.matches(':focus-visible')) this.go(this.items.indexOf(b)); }
+  private go(i: number): void { if (i === this.at || i < 0) return; this.at = i; if (this.off >= 0) this.sub = ready(this.m)[i] ?? this.sub; else if (i < this.men.length) this.last = this.men[i].id; this.told.tick(); this.draw(); }
+  /** Every button is drawn again when the mark moves. Tab moves it too, not a finger or the mouse: the button under them would be gone before the click. */
+  private wire<T extends HTMLElement>(b: T, press: () => void): T {
+    b.onclick = press; b.onpointermove = (e) => { if (e.pointerType === 'mouse') this.go(this.items.indexOf(b)); }; b.onfocus = () => { if (b.matches(':focus-visible')) this.go(this.items.indexOf(b)); }; return b;
+  }
+  /** Who goes off. Pressed again, a man already going off stays. */
   private pick(p: Player): void {
-    this.told.press();
-    if (this.m.swaps[0].some((s) => s.out === p.id)) { cancel(this.m, 0, p.id); this.draw(); return; }
-    this.off = p.id;
-    const best = closest(this.m, p);
-    this.at = Math.max(0, this.m.bench[0].findIndex((q) => q === best));
-    this.draw();
+    this.told.press(); this.last = p.id;
+    if (this.m.swaps[0].some((s) => s.out === p.id)) { cancel(this.m, 0, p.id); this.off = -1; this.at = this.men.indexOf(p); this.draw(); return; }
+    this.off = p.id; const l = ready(this.m), best = partner(this.m, p); this.at = Math.max(0, l.findIndex((q) => q === best)); this.sub = l[this.at]; this.draw();
   }
   private send(q: Member): void {
     if (this.off < 0) return;
     const ok = order(this.m, 0, { out: this.off, on: q.number }); this.told.press();
     if (!ok) return;
-    this.off = -1; this.at = this.out; this.draw();
+    this.off = -1; this.at = -1; this.draw();
   }
+  private back(): void { this.at = Math.max(0, this.men.findIndex((p) => p.id === this.off)); this.off = -1; this.told.tick(); this.draw(); }
 
   private draw(): void {
-    const { m, half } = this, men = this.men, club = PLAYABLE.findIndex((o) => o.club === m.squads[0].club);
-    const seen = this.off >= 0 ? m.players[this.off] : (this.at < men.length ? men[this.at] : men[this.last]);
-    const swaps = m.swaps[0].length, total = m.bench[0].length;
+    const { m, half } = this, box = $('change'), [mine, theirs] = m.squads.map((s) => PLAYABLE.findIndex((c) => c.club === s.club)), picking = this.off >= 0, worn = mostWorn(m), left = spare(m), swaps = m.swaps[0];
+    const seen: Player | undefined = m.players[picking ? this.off : this.last], ask = swaps.find((s) => s.out === seen?.id), on = seen && (picking ? this.sub : partner(m, seen));
+    const picture = (p: Player | Member) => { if (mine < 0 || !pictured(p, mine)) { const f = el('i', '', 'bn-none'); f.dataset.club = String(mine); return f; } const i = document.createElement('img'); i.src = face(p.name!, mine, this.told.season()); i.alt = ''; i.draggable = false; return i; };
+    const words = (name: string, line: string) => { const t = el('span', '', 'bn-id'); t.append(el('b', name), el('small', line)); return t; }, framed = (p: Player | Member) => { const f = el('span', '', 'bn-pic'); f.append(picture(p)); return f; };
 
-    $('change-score').replaceChildren(
-      el('span', m.squads[0].short, 'a'),
-      el('strong', String(m.score[0])),
-      el('em', '–'),
-      el('strong', String(m.score[1])),
-      el('span', m.squads[1].short, 'b'),
-    );
-    const subs = $('change-subs');
-    subs.textContent = `${swaps} / ${total} SUBS`;
-    subs.dataset.used = swaps ? 'yes' : '';
+    const top = el('header', '', 'bn-top'), title = el('div', '', 'bn-title'), score = el('div', '', 'bn-score'), side = (k: 0 | 1) => { const d = el('span', '', 'bn-side'), c = el('i', '', 'bn-crest'); c.dataset.club = String([mine, theirs][k]); d.append(c, el('b', m.squads[k].short)); return d; };
+    const h = el('h2', half ? 'Half time' : 'Bench'); h.id = 'change-title'; title.append(h, el('p', half ? `Whoever stays gets ${ENERGY.rest} energy back.` : 'The change comes at the next stoppage.'));
+    score.append(side(0), el('strong', String(m.score[0])), el('u', '–'), el('strong', String(m.score[1])), side(1)); top.append(title, score);
 
-    $('change-off').replaceChildren(...men.map((p, i) => {
-      const s = m.swaps[0].find((q) => q.out === p.id), on = m.bench[0].find((q) => q.number === s?.on);
-      const b = document.createElement('button');
-      b.onclick = () => { this.off = -1; this.at = this.last = i; this.pick(p); };
-      b.onpointermove = (e) => { if (e.pointerType === 'mouse' && this.off < 0) this.go(i); };
-      b.onfocus = () => this.reach(b);
+    const floor = el('div', '', 'bn-men'), grid = el('div', '', 'bn-grid'), ask1 = headed(picking ? `${nameOf(seen!)} goes off` : 'Who goes off?'); grid.id = 'change-off'; ask1.setAttribute('aria-live', 'polite');
+    for (const p of m.players.filter((q) => q.team === 0)) {
+      const s = swaps.find((q) => q.out === p.id), sub = s && m.bench[0].find((q) => q.number === s.on), e = energyReadout(p.energy, half && !s), b = this.wire(document.createElement('button'), () => this.pick(p)), keeper = p.role === 'Goalkeeper';
+      const line = p.out ? 'Carried off' : m.hurt === p.id ? 'Comes off hurt' : sub ? `${nameOf(sub)} comes on` : keeper ? 'The keeper stays' : p.hurt ? `${p.role}, hurt` : p.role;
+      b.className = 'bn-man'; b.disabled = !canLeave(m, p); b.dataset.state = p.out ? 'gone' : sub ? 'asked' : ''; b.setAttribute('aria-pressed', String(p === seen)); b.setAttribute('aria-label', `${nameOf(p)}. ${line}. Energy ${e.now}${e.after > e.now ? `, ${e.after} after the rest` : ''}${sub ? '. Press to cancel the change' : ''}`);
+      const f = framed(p); if (sub) b.append(el('em', 'Cancel', 'bn-tag bn-cancel')); else if (worn?.rest && worn.man === p) b.append(el('em', about(p.name, 'Rest him'), 'bn-tag')); b.append(f, words(nameOf(p), line));
+      if (!p.out) { const n = el('span', '', 'bn-left'), bar = el('i', '', 'bn-nrg'); n.dataset.state = e.state; bar.style.setProperty('--now', `${e.now}%`); bar.style.setProperty('--after', `${e.after}%`); n.append(bar, el('strong', String(e.now))); b.append(n); }
+      grid.append(b);
+    }
+    floor.append(ask1, grid);
 
-      const pic = el('i', '', 'mini-face');
-      if (club >= 0 && pictured(p, club)) pic.style.backgroundImage = `url("${face(p.name!, club, this.told.season())}")`;
-      else { pic.classList.add('fallback'); pic.textContent = String(shirtOf(p)); }
+    const change = el('div', '', 'bn-change'), duel = el('div', '', 'bn-duel'), deltas = el('div', '', 'bn-deltas'), row = el('div', '', 'bn-row'), now = [seen?.name ?? '', on?.name ?? '']; row.id = 'change-on'; row.dataset.n = String(m.bench[0].length);
+    const large = (p: Player | Member, k: 0 | 1, energy: number, line: string) => { const d = el('div', '', `bn-one ${k ? 'on' : 'off'}`), pic = el('span', '', 'bn-big'), t = el('div', '', 'bn-who'), n = el('div', '', 'bn-e'); if (this.shown.length && this.shown[k] !== now[k]) pic.classList.add('bn-new'); pic.append(picture(p)); t.append(el('small', k ? 'On' : 'Off'), el('b', nameOf(p)), el('span', line)); n.dataset.state = energyReadout(energy, false).state || 'fresh'; n.append(el('strong', String(Math.round(energy))), el('small', 'energy')); d.append(pic, t, n); return d; };
+    if (seen) duel.append(large(seen, 0, seen.energy, half && !ask ? `${seen.role}. ${energyReadout(seen.energy, true).after} if ${about(seen.name, 'he')} stays.` : seen.role));
+    if (seen && on) {
+      duel.append(el('i', '', 'bn-arrow'), large(on, 1, ENERGY.full, on.role));
+      for (const d of tradeDiff(seen, on)) { const q = el('span', '', d.value > 0 ? 'up' : 'down'); q.append(el('b', `${d.value > 0 ? '+' : '−'}${Math.abs(d.value)}`), el('small', NAMES[d.key])); deltas.append(q); }
+      if (!deltas.childElementCount) deltas.append(el('p', 'Same numbers, fresh legs.'));
+    }
+    this.shown = now;
+    for (const q of m.bench[0]) {
+      const s = swaps.find((o) => o.on === q.number), taken = !ready(m).includes(q), near = seen && q === partner(m, seen) && !s, b = this.wire(document.createElement('button'), () => this.send(q)); b.className = 'bn-res'; b.disabled = !picking || taken; b.setAttribute('aria-pressed', String(q === on));
+      b.append(framed(q), words(nameOf(q), taken ? 'On for the injured' : s && s.out !== seen?.id ? `On for ${nameOf(m.players[s.out])}` : near ? `${q.role}, ${q.role === seen.role ? 'same role' : 'closest'}` : q.role)); row.append(b);
+    }
+    change.append(duel, deltas, headed(picking ? about(seen!.name, 'Who comes on for him?') : ask ? (half ? 'On for the second half' : 'Waits for the next stoppage') : 'Reserves', left ? `${left} left, for the injured too` : 'None left for the injured'), row);
 
-      const who = el('div', '', 'who');
-      const name = el('b'); name.append(el('em', String(shirtOf(p)), 'num'), document.createTextNode(` ${p.name ?? p.role}`));
-      const meta = el('span', '', 'sub');
-      if (on) meta.append(el('em', `→ #${shirtOf(on)} ${on.name ?? on.role}`, 'swap-tag'));
-      else {
-        meta.append(document.createTextNode(p.role));
-        if (p.hurt) meta.append(el('mark', 'HURT', 'hurt'));
-      }
-      who.append(name, meta);
-
-      const e = energyReadout(p.energy, half);
-      const nrg = el('div', '', 'nrg');
-      const bar = el('i', '', 'bar');
-      bar.style.setProperty('--left', String(e.now / ENERGY.full));
-      bar.style.setProperty('--after', String(e.after / ENERGY.full));
-      bar.dataset.state = e.state;
-      bar.title = half && e.after > e.now ? `Energy ${e.now} → ${e.after} after rest` : `Energy ${e.now}`;
-      const val = el('small', e.text, 'val');
-      val.dataset.state = e.state;
-      nrg.append(bar, val);
-
-      b.append(pic, who, nrg);
-      b.classList.toggle('asked', !!on);
-      b.classList.toggle('picked', this.off === p.id);
-      return b;
-    }));
-
-    $('change-on').replaceChildren(...m.bench[0].map((q, i) => {
-      const s = m.swaps[0].find((o) => o.on === q.number);
-      const b = document.createElement('button');
-      b.onclick = () => this.send(q);
-      b.onpointermove = (e) => { if (e.pointerType === 'mouse' && this.off >= 0) this.go(i); };
-      b.onfocus = () => this.reach(b);
-
-      if (club >= 0 && pictured(q, club)) {
-        const f = el('i', '', 'face');
-        f.style.backgroundImage = `url("${face(q.name!, club, this.told.season())}")`;
-        b.append(f);
-        b.classList.add('faced');
-      }
-      const info = el('div', '', 'info');
-      const top = el('div', '', 'top');
-      const name = el('b'); name.append(el('em', String(shirtOf(q)), 'num'), document.createTextNode(` ${q.name ?? q.role}`));
-      top.append(name, el('em', q.role, 'role-tag'));
-      info.append(top);
-
-      if (s) {
-        const outP = m.players[s.out];
-        info.append(el('span', `ON FOR #${shirtOf(outP)} ${outP.name ?? outP.role}`, 'swap-tag'));
-      } else if (seen) {
-        const deltas = tradeDiff(seen, q), row = el('div', '', 'deltas');
-        if (deltas.length) {
-          for (const d of deltas) row.append(el('span', `${d.value > 0 ? '+' : '−'}${Math.abs(d.value)} ${d.key}`, d.value > 0 ? 'up' : 'dn'));
-        } else row.append(el('span', 'Same profile · fresh 100', 'same'));
-        info.append(row);
-      }
-      b.append(info);
-      b.classList.toggle('asked', !!s);
-      b.disabled = this.off < 0;
-      return b;
-    }));
-
-    const statsBox = $('change-stats');
-    if (this.tally) {
-      statsBox.hidden = false;
-      const list = el('div', '', 'stat-rows');
-      for (const r of halfSummary(this.tally)) {
-        const [a, b] = r.of, sum = a + b;
-        const row = el('div', '', !sum ? 'none' : a > b ? 'more-a' : b > a ? 'more-b' : '');
-        const show = (n: number) => (r.percent ? `${n}%` : String(n));
-        const bar = el('i'); bar.style.setProperty('--a', String(sum ? a / sum : 0.5));
-        row.append(el('b', show(a)), el('span', r.name), el('b', show(b)), bar);
-        list.append(row);
-      }
-      statsBox.replaceChildren(el('h4', half ? '1ST HALF' : 'MATCH SO FAR'), list);
-    } else statsBox.hidden = true;
-
-    const tacBox = $('change-tactics');
+    const plan = el('div', '', 'bn-plan'), stats = el('div', '', 'bn-stats');
     if (half) {
-      tacBox.hidden = false;
-      const cur: Tactics = m.squads[0].tactics ?? defaultTactics(m.squads[0].style);
-      const set = (patch: Partial<Tactics>, b: HTMLElement) => { if (this.off < 0) this.at = this.items.indexOf(b); if (Object.entries(patch).some(([k, v]) => cur[k as keyof Tactics] !== v)) replan(m, 0, { ...cur, ...patch }); this.told.press(); this.draw(); };
-      const row = <T extends string>(lbl: string, opts: [T, string][], active: T, pick: (v: T, b: HTMLElement) => void) => {
-        const d = el('div', '', 'ht-row'), g = el('div', '', 'ht-btns');
-        d.append(el('span', lbl), g);
-        for (const [v, name] of opts) {
-          const b = el('button', name, 'ht-btn') as HTMLButtonElement;
-          b.type = 'button'; b.setAttribute('aria-pressed', String(active === v));
-          b.onclick = () => pick(v, b);
-          b.onpointermove = (e) => { if (e.pointerType === 'mouse' && this.off < 0) this.go(this.items.indexOf(b)); };
-          b.onfocus = () => this.reach(b);
-          g.append(b);
-        }
-        return d;
-      };
-      tacBox.replaceChildren(
-        el('h4', '2ND HALF PLAN'),
-        row<Formation>('Formation', [['compact-zone', 'Zone'], ['man-to-man', 'Man'], ['trap-counter', 'Trap']], cur.formation, (formation, b) => set({ formation }, b)),
-        row<BaseStrategy>('Strategy', [['balanced', 'Balanced'], ['tempo', 'Tempo'], ['pack-press', 'Press']], cur.strategy, (strategy, b) => set({ strategy }, b)),
-        row<TrailingPlan>('Trailing', [['hold-shape', 'Hold'], ['unleash-pack', 'Unleash'], ['direct-play', 'Direct']], cur.trailing, (trailing, b) => set({ trailing }, b)),
-      );
-    } else { tacBox.hidden = true; tacBox.replaceChildren(); }
+      const cur: Tactics = m.squads[0].tactics ?? defaultTactics(m.squads[0].style); plan.append(headed('Second half plan'));
+      for (const [k, name, ways] of PLAN) { const r = el('div', '', 'bn-line'); r.append(el('span', name)); r.setAttribute('role', 'group'); r.setAttribute('aria-label', name);
+        for (const [v, word] of ways) { const b = this.wire(document.createElement('button'), () => { if (!picking) this.at = this.items.indexOf(b); if (cur[k] !== v) replan(m, 0, { ...cur, [k]: v }); this.told.press(); this.draw(); }); b.textContent = word; b.setAttribute('aria-pressed', String(cur[k] === v)); r.append(b); } plan.append(r); }
+      if (this.tally) { stats.append(el('h3', 'First half')); for (const r of halfSummary(this.tally)) { const [a, b] = r.of, d = el('div'), unit = r.percent ? '%' : ''; d.style.setProperty('--a', a + b ? `${(a / (a + b)) * 100}%` : '50%'); d.append(el('b', `${a}${unit}`), el('span', r.name), el('b', `${b}${unit}`), el('i')); stats.append(d); } }
+    }
 
-    const picking = this.off >= 0, offP = picking ? m.players[this.off] : undefined;
-    $('change').dataset.step = picking ? 'on' : 'off';
-    $('change-ask').textContent = picking ? `OFF · #${shirtOf(offP!)} ${offP!.name ?? offP!.role}` : 'WHO GOES OFF?';
-    $('change-off-meta').textContent = half ? `+${ENERGY.rest} REST` : 'ENERGY';
-    $('change-bench-title').textContent = picking ? 'PICK REPLACEMENT' : 'RESERVES';
-    $('change-on-meta').textContent = seen ? `VS #${shirtOf(seen)} ${(seen.name ?? seen.role).toUpperCase()}` : `${ENERGY.full} ENERGY`;
+    const foot = el('footer', '', 'bn-foot'), button = (id: string, word: string, press: () => void) => { const b = this.wire(document.createElement('button'), press); b.id = id; b.textContent = word; foot.append(b); return b; };
+    if (picking) button('change-back', 'Back', () => this.back()); button('change-cards', 'Player cards', () => this.cards());
+    const done = button('change-done', half ? 'Second half' : 'Play on', () => this.close()); done.className = 'bn-go'; if (swaps.length) done.append(el('small', `${swaps.length} ${swaps.length > 1 ? 'changes' : 'change'}`));
 
-    const doneLabel = half ? '2ND HALF' : 'PLAY ON';
-    $('change-done').textContent = swaps ? `${doneLabel} · ${swaps} ${swaps > 1 ? 'SUBS' : 'SUB'}` : doneLabel;
-
-    const l = this.items;
-    $('change-cards').classList.remove('on');
-    l.forEach((b, i) => b.classList.toggle('on', i === this.at));
-    $('change-done').classList.toggle('on', !picking && this.at === l.length - 1);
-    l[this.at]?.focus({ preventScroll: true });
-    if (picking) $('change-on').scrollIntoView({ block: 'nearest' });
-    l[this.at]?.scrollIntoView({ block: 'nearest' });
+    Object.assign(box.dataset, { club: String(mine), mode: half ? 'half' : 'bench', step: picking ? 'on' : 'off' }); box.replaceChildren(top, floor, change, ...(half ? [plan, stats] : []), foot);
+    const l = this.items; if (this.at < 0 || this.at >= l.length) this.at = l.length - 1; l[this.at].classList.add('on'); l[this.at].focus({ preventScroll: true });
   }
 
   act(a: Action): void {
-    const n = this.items.length, on = this.half && this.off < 0 ? planStep(this.at, this.men.length, a) : undefined;
-    if (on !== undefined) { this.go(on); return; }
-    if (a === 'up' || a === 'down') this.go((this.at + (a === 'up' ? n - 1 : 1)) % n);
-    else if (a === 'right' && this.off < 0 && this.at < this.men.length) this.items[this.at].click();
-    else if (a === 'back' || (a === 'left' && this.off >= 0)) {
-      if (this.off < 0) { this.close(); return; }
-      this.at = Math.max(0, this.men.findIndex((p) => p.id === this.off));
-      this.off = -1; this.told.tick(); this.draw();
-    }
+    const l = this.items, c = l[this.at];
+    if (a === 'back') { if (this.off < 0) this.close(); else this.back(); return; }
     // A thumb still hammering the shot when the half ends must not wave the bench away.
-    else if (a === 'ok' && performance.now() - this.since > 450) this.items[this.at].click();
+    if (a === 'ok') { if (performance.now() - this.since > 450) c.click(); return; }
+    const bar = (b: HTMLElement) => !!b.closest('.bn-foot'), flat = a === 'left' || a === 'right', from: Box = c.getBoundingClientRect(), all = l.filter((b) => b !== c && !(flat && bar(b) !== bar(c))), to = all[nearest(from, all.map((b) => b.getBoundingClientRect()), a)];
+    if (!to) { if (a === 'left' && this.off >= 0 && !bar(c)) this.back(); return; }
+    // Down to the bar is the way out, wherever one stands. Up from it, on the bench, is the man one was looking at.
+    this.go(this.off >= 0 ? l.indexOf(to) : bar(to) && !bar(c) ? l.length - 1 : bar(c) && !flat && !this.half ? this.men.findIndex((p) => p.id === this.last) : l.indexOf(to));
   }
   key(e: KeyboardEvent): void {
     if (this.told.bench(e.code)) { if (!e.repeat) this.close(); return; }
     const a = actionOf(e), here = document.activeElement as HTMLElement | null;
-    // Tab also reaches the column that is not being read: what has the focus is what is pressed.
+    // Tab also reaches what is not being read: what has the focus is what is pressed.
     if (a === 'ok' && here && !this.items.includes(here) && here.matches('#change button')) here.click(); else if (a) this.act(a);
   }
   pad(g: Gamepad | undefined, now: number): void { const a = this.stick.read(g, now); if (a) this.act(a); }

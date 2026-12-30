@@ -40,7 +40,7 @@ describe('the stories', () => {
     expect(she.text).toContain('Mercer, who taught her everything'); expect(she.yes.head).toBe('LINDQVIST, THE YOUNG ONE'); expect(she.no.head).toBe('MERCER, THE OLD MAN'); expect(she.no.text).toContain('plays with his head');
     expect(he.text).toContain('Lindqvist, who taught him everything'); expect(he.yes.head).toBe('MERCER, THE BOY'); expect(he.no.head).toBe('LINDQVIST, THE VETERAN'); expect(he.no.text).toContain('plays with her head');
   });
-  it('and so does the league', () => { for (const kind of ['raid', 'scandal'] as const) for (const took of ['Core', undefined]) { const c = (name: string) => WORDS(charge({ kind, name, took, odds: 80 } as Parameters<typeof charge>[0], { cost: 1, have: 2, points: 3 })); expect(c(HER)).not.toMatch(HIM); expect(c(MAN)).toMatch(HIM); expect(c(MAN)).not.toMatch(/\b(she|her)\b/i); } });
+  it('and so does the league', () => { for (const kind of ['raid', 'scandal'] as const) for (const took of ['Core', undefined]) { const c = (name: string) => WORDS(charge({ kind, name, took, odds: 80 } as Parameters<typeof charge>[0], { cost: 1, have: 2 })); expect(c(HER)).not.toMatch(HIM); expect(c(MAN)).toMatch(HIM); expect(c(MAN)).not.toMatch(/\b(she|her)\b/i); } });
   it('and a rival who left a mark', () => { const r = (name: string) => why({ man: { name }, mark: 'marked', over: { name: MAN } } as unknown as Parameters<typeof why>[0]); expect(r(HER)).toBe('Left her mark on Mercer, for good.'); expect(r(MAN)).toBe('Left his mark on Mercer, for good.'); });
 });
 

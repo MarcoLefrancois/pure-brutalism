@@ -5,8 +5,6 @@
   --concrete-bg: #0f1114; --concrete-elev: #15181c; --steel-panel: #1a1d22; --steel-border: var(--steel-5); --steel-highlight: #3a414d;
   --text-main: var(--steel-18); --text-muted: #8b94a3; --text-soft: #aab2bf;
   --neon-cyan: #00e5ff; --neon-amber: var(--amber-lit); --neon-red: #ff2a2a; --team-violet: #b388ff;
-  /* The terminal has a light of its own: these two take the place of cyan and amber there. */
-  --lamp-amber: #ff9a2e; --lamp-red: #ff4a36;
   /* Steel, from the gap between two plates to a lit edge. */
   --steel-0: #07080a; --steel-1: #0c0e11; --steel-2: #14161a; --steel-3: #1a1e24; --steel-4: #23282f; --steel-5: #2c313a; --steel-6: #353c47; --steel-7: #434a55; --steel-8: #4b525d; --steel-9: #59606c; --steel-10: #6b7380; --steel-11: #7a828f; --steel-12: #8c96a5; --steel-13: #9ea7b4; --steel-14: #aab4c0; --steel-15: #b9c2ce; --steel-16: #c8d0db; --steel-17: #d5dce6; --steel-18: #e6eaef; --steel-19: #f4f7fb;
   /* Red: danger, from the ground of a panel to a word on it. */
@@ -21,6 +19,6 @@
   --green-1: #46c266; --green-2: #69e8b8; --green-3: #7fe093; --green-4: #9be8a8;
   /* Rust and skin: the bank, the market, the terminal. */
   --rust-1: #2e1a0c; --rust-2: #56352c; --rust-3: #ff7a45; --rust-4: #ffc48a; --rust-5: #ffd9c2;
-  /* Brass and clay: the ceremony. */
-  --brass: #c9ad62; --clay: #4b4333; --skin: #d9a88c;
+  /* The brass of a plaque. */
+  --brass: #c9ad62; --skin: #d9a88c;
 }
