@@ -20,7 +20,7 @@ async function body(name: string): Promise<Body> {
   return { geometry: dress(whole), shade: dress(rough) };
 }
 /** Who has been sculpted so far. Anyone missing, or a file that will not load, keeps the body made in code. */
-export const SCULPTED: Record<string, string> = { Stannard: 'calm_one', Garrick: 'calm_two', Thackray: 'calm_three', Boothroyd: 'calm_four', Quill: 'calm_five', Ludlam: 'calm_six', Priestley: 'calm_seven', Mercer: 'calm_eight', Ramsden: 'nine_pilot', Wragg: 'calm_ten', Oakes: 'calm_eleven', Cinder: 'calm_twelve', Zatvorov: 'anvil_one', Gromov: 'anvil_two', Lisenko: 'anvil_three', Volkov: 'anvil_four', Sorokin: 'anvil_five', Drozdov: 'anvil_six', Kasatkin: 'anvil_seven', Morozov: 'anvil_eight', Ryabin: 'anvil_nine', Zimin: 'anvil_ten', Kuvaldin: 'anvil_eleven', Medvedko: 'anvil_twelve',
+export const SCULPTED: Record<string, string> = { Quint: 'maniac_nine', Quint_B: 'maniac_nine_b', Quint_C: 'maniac_nine_c', Stannard: 'calm_one', Garrick: 'calm_two', Thackray: 'calm_three', Boothroyd: 'calm_four', Quill: 'calm_five', Ludlam: 'calm_six', Priestley: 'calm_seven', Mercer: 'calm_eight', Ramsden: 'nine_pilot', Wragg: 'calm_ten', Oakes: 'calm_eleven', Cinder: 'calm_twelve', Zatvorov: 'anvil_one', Gromov: 'anvil_two', Lisenko: 'anvil_three', Volkov: 'anvil_four', Sorokin: 'anvil_five', Drozdov: 'anvil_six', Kasatkin: 'anvil_seven', Morozov: 'anvil_eight', Ryabin: 'anvil_nine', Zimin: 'anvil_ten', Kuvaldin: 'anvil_eleven', Medvedko: 'anvil_twelve',
   // Paint of their own on a body already here: file, then whose body.
   Reid: 'iron_one', Galbraith: 'iron_two:anvil_twelve', Struthers: 'iron_three:anvil_six', Tulloch: 'iron_four:eleven', Penhallow: 'iron_five:ten', Haldane: 'iron_six:anvil_three', Lockhart: 'iron_seven:four', Rennick: 'iron_eight:five', Kinnaird: 'iron_nine:nine', Muir: 'iron_ten:anvil_ten', Dunmore: 'iron_eleven:anvil_five', Balfour: 'iron_twelve:twelve',
   Calloway: 'night_one:one', Broussard: 'night_two:two', Vance: 'night_three', Rourke: 'night_four:twelve', Delacroix: 'night_five:six', Montoya: 'night_six:anvil_five', Fontaine: 'night_seven:seven', Escarra: 'night_eight:anvil_three', Whitlock: 'night_nine:anvil_nine', Ledoux: 'night_ten:anvil_seven', Barragan: 'night_eleven:anvil_eleven', Pruitt: 'night_twelve:eleven',
@@ -66,14 +66,14 @@ export function arrival(who?: string): Promise<Sculpt | undefined> {
 /** His club has left: his painting is fetched again if it comes back. The bodies stay, all the clubs stand on the same few. */
 export function forget(who?: string): void { if (who) coming.delete(who); }
 /** Whose colours a painting wears, by the first word of its file. */
-const COLOURS: Record<string, string> = { anvil: 'ANVIL', iron: 'IRONPORT', night: 'VESPERA', frost: 'VALKYRION', forge: 'TARRAGONA', neon: 'SHINKURO', mint: 'AETHERIS', coral: 'CINDERFALL', sodium: 'DUSTHAVEN', moss: 'OAKHAVEN' };
+const COLOURS: Record<string, string> = { maniac: 'MANIACS', anvil: 'ANVIL', iron: 'IRONPORT', night: 'VESPERA', frost: 'VALKYRION', forge: 'TARRAGONA', neon: 'SHINKURO', mint: 'AETHERIS', coral: 'CINDERFALL', sodium: 'DUSTHAVEN', moss: 'OAKHAVEN' };
 /** Under which name his painting is kept: a man who may play for two clubs has one for each. Nothing when he was only ever painted for somebody else: the body made in code wears the right colours. */
 export function portrait(name: string | undefined, club: string): string | undefined {
   if (!name) return name; if (`${name}_${club}` in SCULPTED) return `${name}_${club}`;
   const file = SCULPTED[name]; return file && (COLOURS[file.split('_')[0]] ?? 'BOILERMEN') !== club ? '' : name;
 }
 /** Painted in even colours: the light of the game rounds him, and the neon edge spares his skin (tools/sculpt/calm.py). */
-export const isCalm = (who?: string): boolean => /^(calm_|nine_pilot$)/.test(SCULPTED[who ?? ''] ?? '');
+export const isCalm = (who?: string): boolean => /^(calm_|maniac_|nine_pilot$)/.test(SCULPTED[who ?? ''] ?? '');
 /** Whose body he stands on: a file of public/sculpt. */
 export const bodyOf = (who: string): string | undefined => (isRecruit(who) ? STAND[readRecruit(who).build] : SCULPTED[who]?.split(':').pop());
 export const isSculpted = (who?: string): boolean => !!who && (isRecruit(who) || who in SCULPTED);
