@@ -68,7 +68,7 @@ The same game, with no browser and no network. The apps can be a version behind 
 | Windows, handheld PC | [`…-windows.zip`](https://github.com/MarcoLefrancois/pure-brutalism/releases/latest) | Unzip, open `Pure Brutalism.exe`. F11 leaves full screen. |
 | Steam Deck, Linux | [`…-linux.tar.gz`](https://github.com/MarcoLefrancois/pure-brutalism/releases/latest) | In desktop mode, unpack, then Steam > Add a Non-Steam Game > `pure-brutalism`. |
 | Android phone or handheld (Android 10 and later) | [`…-android.apk`](https://github.com/MarcoLefrancois/pure-brutalism/releases/latest) | Copy it over, open it, allow the install. |
-| Android TV (Android 10 and later) | [`…-tv-8bit.apk` or `…-tv-16bit.apk`](https://github.com/MarcoLefrancois/pure-brutalism/releases/tag/tv-v0.6.86) | Copy it over, open it, allow the install. The match only, drawn flat: no career. |
+| Android TV (Android 10 and later) | [`…-tv-8bit.apk` or `…-tv-16bit.apk`](https://github.com/MarcoLefrancois/pure-brutalism/releases/tag/tv-v0.6.101) | Copy it over, open it, allow the install. The match only, drawn flat: no career. |
 | iPhone, iPad | none | In Safari, open the game, then Share > Add to Home Screen. SAVE OFFLINE, on its title screen, keeps every file on the device (about 50 MB on a phone). Any browser that installs web pages does the same. |
 
 The full game also runs on an Android TV, but slowly: about 16 images a second on the TCL it was tried on. How to install it there is in [the notes for developers](docs/development.md#on-a-television).

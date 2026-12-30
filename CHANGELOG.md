@@ -6,6 +6,10 @@ What a player can notice, the newest version first. The game reads this file: WH
 - Five lines at most per version, 110 characters at most per line, so that a version fits on a phone.
 - Versions up to 0.4.5 were numbered afterwards, on 2026-12-23: several publications of the same hours share one.
 
+## 0.6.101 · 2026-12-30 · Room to Breathe
+- On a television, the 8 and 16 bit versions slow down less when a gamepad is in play.
+- Their arenas ring a little shorter after a big hit. The full game keeps its whole echo.
+
 ## 0.6.100 · 2026-12-29 · Eye to Eye
 - Every portrait has one size: the same head at the same height, in every room of a career and on every card.
 - The five invited clubs and the Cyber Maniacs have a painted portrait for everybody.
