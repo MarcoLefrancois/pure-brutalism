@@ -155,17 +155,16 @@ def hand():
     return parts
 
 def paint(cell, w, h, pic, k):
-    """What the hand wears: a leather glove cut at the middle joint, skin past it. `pic`: his front picture, `k`: its scale."""
-    rng = np.random.default_rng(9); import cv2
-    y = np.linspace(0, 1, h)[:, None]; x = np.linspace(0, 1, w)[None]; cloud = cv2.resize(rng.random((7, 9)).astype(np.float32), (w, h), interpolation=cv2.INTER_CUBIC) - .5; grain = cv2.GaussianBlur(rng.random((h, w)).astype(np.float32), (0, 0), 1.2) - .5
-    leather, skin, ink = np.array([34, 44, 56.]), np.array([84, 124, 190.]), np.array([12, 11, 12.]); back = np.sin(x * 2 * math.pi)  # 1 on the back of the hand
-    if cell == 'under': return np.clip(np.array([34, 27, 26.]) * (1 + .5 * cloud + .5 * grain)[..., None], 0, 255).astype(np.uint8)
-    if cell == 'handplate': a = np.float32([(1331, 1262), (1378, 1262), (1378, 1330), (1331, 1330)]) * k; return cv2.warpPerspective(pic, cv2.getPerspectiveTransform(a, np.float32([(0, 0), (w, 0), (w, h), (0, h)])), (w, h), flags=cv2.INTER_AREA)
-    lit = (.8 + .28 * back + .35 * cloud + .5 * grain)[..., None]
+    """What the hand wears: a leather glove cut at the middle joint, skin past it, in the even colours of his pictures. `pic`: his front picture, `k`: its scale."""
+    import cv2
+    y = np.linspace(0, 1, h)[:, None]; x = np.linspace(0, 1, w)[None]; back = np.sin(x * 2 * math.pi)  # 1 on the back of the hand
+    leather, skin, teal, cloth, ink = np.array([50, 59, 70.]), np.array([128, 164, 226.]), np.array([160, 146, 80.]), np.array([62, 56, 50.]), np.array([12, 11, 12.]); line = lambda d, t: np.clip(1.6 - 1.6 * np.abs(d) / t, 0, 1)[..., None]; inked = lambda out, a: out * (1 - a) + ink * a
+    if cell == 'under': return np.broadcast_to(np.array([44, 38, 34], np.uint8), (h, w, 3))
+    # The teal plate of the glove, between its black borders.
+    if cell == 'handplate': a = np.float32([(1280, 1171), (1364, 1182), (1379, 1255), (1287, 1244)]) * k; return cv2.warpPerspective(pic, cv2.getPerspectiveTransform(a, np.float32([(0, 0), (w, 0), (w, h), (0, h)])), (w, h), flags=cv2.INTER_AREA)
+    lit = (.96 + .06 * back)[..., None]
     if cell == 'palm':
-        out = leather * 1.15 * lit; line = lambda d, t: np.clip(1 - np.abs(d) / t, 0, 1)[..., None]; out = out * (1 - .75 * line(y - .27, .018)) * (1 - .6 * line(y - .84, .02)); strap = ((y > .08) & (y < .25))[..., None]; out = np.where(strap, np.array([70, 62, 52.]) * lit, out)
-    else:
-        glove = y < .46; out = np.where(glove[..., None], leather * 1.1 * lit, skin * (lit * .92 + .06)); near = lambda d, t: np.clip(1 - np.abs(d) / t, 0, 1)[..., None]
-        out = out * (1 - .9 * near(y - .46, .022)) * (1 - .5 * near(y - .70, .012) * np.clip(back, 0, 1)[..., None]); stud = np.clip(1.25 - np.hypot((x - .25) * 3.4, (y - .20) * 5) / .32, 0, 1)[..., None]; out = out * (1 - np.clip(stud * 3, 0, 1)) + np.array([150, 152, 156.]) * np.clip(stud * 3, 0, 1) * (.55 + .6 * stud)
-        nail = np.clip(1.4 - np.hypot((x - .25) * 5, (y - .90) * 11), 0, 1)[..., None]; out = out * (1 - .4 * nail) + np.array([150, 178, 222.]) * .4 * nail; out = out * np.where(np.abs(np.hypot((x - .25) * 5, (y - .90) * 11) - .9)[..., None] < .12, .55, 1)
-    return np.clip(out, 0, 255).astype(np.uint8)
+        strap = ((y > .06) & (y < .25))[..., None]; out = np.where(strap, np.where((back > .15)[..., None], teal, cloth), leather) * lit
+        return np.clip(inked(inked(inked(out, line(y - .25, .022)), line(y - .06, .022)), line(back - .15, .09) * strap), 0, 255).astype(np.uint8)
+    out = np.where((y < .46)[..., None], leather, skin) * lit; out = inked(out, line(y - .46, .026)); r = np.hypot((x - .25) * 3.4, (y - .20) * 5); out = np.where((r < .42)[..., None], ink, out); out = np.where((r < .32)[..., None], np.array([156, 151, 146.]), out)
+    return np.clip(inked(out, .55 * line(np.hypot((x - .25) * 5, (y - .90) * 11) - .9, .12)), 0, 255).astype(np.uint8)

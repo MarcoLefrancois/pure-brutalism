@@ -16,6 +16,12 @@ What a player can notice, the newest version first. The game reads this file: WH
 - WATCH, HOW TO PLAY and WHAT'S NEW have pages of their own. The pause gives the numbers and your bench.
 - Promises to the press can be kept: one man lost, one goal, or the man you named. Ravok is on the icon.
 
+## 0.6.104 · 2026-12-30 · Clean Hands
+<!-- picture: men ramsden -->
+- Ramsden's gloves match the rest of him: brown leather, bare fingers, a teal plate on the back of the hand.
+- His belt and his sleeves run clean all the way round, with no smear at the hip or under the shoulder.
+- A black band down the inside of his arms is gone.
+
 ## 0.6.103 · 2026-12-30 · Fresh Paint
 <!-- picture: men ramsden -->
 - Ramsden, number 9 of the Boilermen, is painted again: calm colours, fewer scratches, a smoother face.

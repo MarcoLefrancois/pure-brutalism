@@ -21,7 +21,9 @@ P['face']['front'] = [(742, 360), (912, 360), (916, 455), (908, 490), (893, 522)
 carve(P['face'], (_rows, _out, 42), **{**_n._nine, 'bone': .7, 'deep': 9}); SOFT = {'face': 250, 'torso': 60, 'leg': 12, 'arm': 60, 'pad': 60, 'head': 60, 'neck': 60}
 INK = {'face': .45, 'neck': .45}  # marks the bare skin where the neon edge would turn white
 # Even colours need no long fade from one picture to the next: it only smeared the belt and the straps.
-SEAMS = {'torso': 5, 'leg': 3}
+SEAMS = {'torso': 4, 'leg': 3, 'arm': 6}; MEND = {'torso': (30, 110), 'arm': (70, 60)}
+# The black contour of the pictures ran down the inside of his arms and legs.
+for _part in ('arm', 'leg'): P[_part]['inset'] = 13
 def CLEAN(view, im, folder):
     """His steel was painted a warm grey that reads as leather: every pale pixel that is almost grey, and leans to yellow, turns cold."""
     f = im.astype(np.float32); most, least = f.max(2), f.min(2); ramp = lambda v, a, b: np.clip((v - a) / (b - a), 0, 1)
