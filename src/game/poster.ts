@@ -20,7 +20,7 @@ export const FRAMES: Partial<Record<Short, readonly [ratio: number, clear: numbe
 };
 /** The same for a portrait. */
 const PORTRAIT = [400 / 480, 1] as const;
-/** His portrait as the ground of a card. A man I sold has none in the colours of his new club: the crest of the card (`data-club`) stands for him. */
+/** His portrait as the ground of a card. For whoever has none, the crest of the card (`data-club`) stands. */
 export function pose<T extends HTMLElement>(e: T, name: string, c: Club, s: Season): T { const seen = pictured({ name } as Member, c); e.style.backgroundImage = seen ? `url("${face(name, c, s)}")` : 'var(--logo)'; if (!seen) { e.style.backgroundSize = 'auto 46%'; e.style.backgroundPosition = '50% 22%'; } return e; }
 /** A man as large as the page can show him: the big painting of a star, cut out of its ground, or the portrait of anybody else, in a frame. `--ratio` and `--clear` tell the sheet the room he takes. */
 export function painting(s: Season, c: Club, p: Member): HTMLImageElement {

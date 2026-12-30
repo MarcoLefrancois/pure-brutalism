@@ -2,6 +2,7 @@ import type { Attributes, Member, Squad, Synergy } from '../core/squads';
 import { NEWEST, PLAYABLE } from '../core/invited';
 import { known } from '../core/purse';
 import { FIRST, lookOf } from '../core/faces';
+import { KIN, boys } from '../core/relief';
 import type { Season } from '../core/season';
 import { ALL, type Club as Index } from '../core/season';
 import { inRow } from './compass';
@@ -55,16 +56,20 @@ export const restOf = (club: number) => PLAYABLE[club].club.replace(new RegExp(`
 export const mottoOf = (club: number): string => houseOf(PLAYABLE[club].short).caps[1];
 /** The arena of a club. */
 export const houseOf = (short: string) => HOUSES[short as Club];
+/** The men of the first day a club may sell, all but its keeper and its star: painted in the colours of the six (tools/portraits/sold.py). */
+const SOLD: ReadonlySet<string> = new Set(ALL.flatMap((c) => [...PLAYABLE[c].members, ...PLAYABLE[c].bench!].filter((p) => !p.star && p.role !== 'Goalkeeper').map((p) => p.name!)));
+/** The boys, by the club that raised them, and the first of them, who have one portrait each, in its colours. A career begun before the bank may still sell one of those: he keeps his old armour over there. */
+const RAISED: ReadonlySet<string> = new Set(ALL.flatMap((c) => boys(c).map((p) => p.name!))), HOUSE: ReadonlyMap<string, Index> = new Map(ALL.flatMap((c) => boys(c).filter((p) => p.number < KIN).map((p) => [p.name!, c] as const)));
 /** His portrait in the colours of this club. The stars and the Boilermen are at the root, the others in a folder of their club, and the recruits of a long career share those of the bank: which one, and how old, only the season knows.
  *  Outside of a season, there is nobody but men who have a portrait of their own. */
 export const face = (name: string, club: number, s: Season | undefined): string => {
-  const f = s && lookOf(s, name);
-  return f ? `./portraits/bank/${PLAYABLE[club].short.toLowerCase()}/${f}.webp` : `./portraits/${club && !(name in LINES) ? `${PLAYABLE[club].short.toLowerCase()}/` : ''}${name.toLowerCase()}.webp`;
+  const f = s && lookOf(s, name), at = f ? club : HOUSE.get(name) ?? club;
+  return f ? `./portraits/bank/${PLAYABLE[club].short.toLowerCase()}/${f}.webp` : `./portraits/${at && !(name in LINES) ? `${PLAYABLE[at].short.toLowerCase()}/` : ''}${name.toLowerCase()}.webp`;
 };
 /** Whether there is one: every man who can ever wear them has his. */
-export const pictured = (p: Member, club: number): boolean => known(club as Index).some((q) => q.name === p.name);
+export const pictured = (p: Member, club: number): boolean => known(club as Index).some((q) => q.name === p.name) || (club < ALL.length && (SOLD.has(p.name!) || RAISED.has(p.name!)));
 /** Whether his portrait is a painting, and not a picture of his figure in the arena: everybody in the six clubs of a career, and the twelve of each of the others. */
-export const byHand = (name: string, club: number, s: Season | undefined): boolean => !!(s && lookOf(s, name)) || name in LINES || (club < ALL.length && name in FIRST) || [...PLAYABLE[club].members, ...PLAYABLE[club].bench!].some((p) => p.name === name);
+export const byHand = (name: string, club: number, s: Season | undefined): boolean => !!(s && lookOf(s, name)) || name in LINES || (club < ALL.length && (name in FIRST || SOLD.has(name))) || [...PLAYABLE[club].members, ...PLAYABLE[club].bench!].some((p) => p.name === name);
 export const starOf = (club: number) => PLAYABLE[club].members.find((p) => p.star)!;
 
 const $ = (id: string) => document.getElementById(id)!;
