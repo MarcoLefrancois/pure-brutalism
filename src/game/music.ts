@@ -7,8 +7,8 @@ export interface Song { files: readonly string[]; from: number; lasts: number; l
 export const SONGS = {
   /** The Cascade: it opens with its voice, then turns without end on 16 bars that have none. */
   title: { files: ['cascade.m4a'], from: 1833120 / 48000 + 0.15, lasts: 1554131 / 48000, level: 1, opens: true },
-  /** No Whistle, where clubs are chosen and a career is run: a voice alone and the great blow, once, then 16 bars without a word. People read there: 6 dB under the title. */
-  menu: { files: ['whistle-menu.m4a'], from: 456840 / 48000 + 0.15, lasts: 1456401 / 48000, level: 0.6, opens: true },
+  /** Last Man Out, where clubs are chosen and a career is run: two bars that lead in, once, then 12 bars, all without a word. 2.6 dB louder than No Whistle, which it replaced (Marco, 2026-12-30), so 2.6 dB lower here. */
+  menu: { files: ['last-man-out.m4a'], from: 288678 / 48000 + 0.15, lasts: 1732068 / 48000, level: 0.445, opens: true },
   /** Gridlock: drums and machines, then the guitars, then the bass (`layersOf`). Well behind the blows: 0.5, 0.35 and 0.25 were too loud (Marco, 2026-12-25). */
   match: { files: ['gridlock-base.m4a', 'gridlock-guitar.m4a', 'gridlock-bass.m4a'], from: 0.5, lasts: 1526923 / 48000, level: 0.158 },
   /** Feed the Crane, every other ordinary evening: the drums, then guitar and synths, then the bass. 1.6 dB louder than Gridlock in its files, so 1.6 dB lower here. */
