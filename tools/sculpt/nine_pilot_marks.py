@@ -17,4 +17,4 @@ P['arm']['rows'] = (640, 1190)
 # A rounder face: the cheeks fall back, the jaw narrows down to the chin, and the light glides over it.
 _rows, _out, _ = RUNNER
 P['face']['front'] = [(742, 360), (912, 360), (916, 455), (908, 490), (893, 522), (872, 552), (858, 580), (800, 580), (784, 552), (764, 522), (750, 490), (742, 455)]
-carve(P['face'], (_rows, _out, 42), **{**_n._nine, 'bone': .7, 'deep': 9}); SOFT = {'face': 250}
+carve(P['face'], (_rows, _out, 42), **{**_n._nine, 'bone': .7, 'deep': 9}); SOFT = {'face': 250, 'torso': 60, 'leg': 12, 'arm': 60, 'pad': 60, 'head': 60, 'neck': 60}

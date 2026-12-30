@@ -97,7 +97,7 @@ const RAISED = [0.06, 0.3], /** Under a raised arm the plate comes in toward the
  */
 export class Figure {
   readonly root = new THREE.Group();
-  readonly material: THREE.MeshToonMaterial; private readonly paint: Paint;
+  readonly material: THREE.MeshToonMaterial; readonly paint: Paint;
   readonly bones = {} as Record<Bone, THREE.Bone>;
   /** Called when a foot takes the weight, and when the body hits the floor. */
   onStep?: (speed: number) => void; onLand?: () => void; onStrike?: (floor: boolean, by: Bone[], power: number) => void;
@@ -138,7 +138,7 @@ export class Figure {
       if (!c) cache.set(key, (c = { geometry: lengthen(buildBody(look), legs), shade: lengthen(light(look), legs), map: plate(look.number, look.kit, look.name, closed(look.role)) })); put(c.geometry, c.shade, c.map);
     };
     // The painting already holds its shadows: the lamps only tint it.
-    if (!isSculpted(look.paint ?? look.name)) this.make(); else void arrival(look.paint ?? look.name).then((s) => { if (!s) { this.cover(); return; } put(s.geometry, s.shade, s.map); wearPainting(this.material, this.paint); this.paint.bareRim.value = +((look.paint ?? look.name) === 'Ramsden'); });
+    if (!isSculpted(look.paint ?? look.name)) this.make(); else void arrival(look.paint ?? look.name).then((s) => { if (!s) { this.cover(); return; } put(s.geometry, s.shade, s.map); wearPainting(this.material, this.paint); const pilot = (look.paint ?? look.name) === 'Ramsden'; this.paint.bareRim.value = +pilot; this.paint.soft.value = pilot ? LOOK.painted.soft : 0; });
     this.skin.add(mesh, shade); /* The black line draws every man a second time: too dear for a television. */ if (!TV) this.skin.add(this.line); this.root.add(this.skin);
     // Longer legs do not make a taller man: he keeps his height, and the rest of him comes down a little.
     const size = (1.45 * TALL) / (TALL + lift); this.scale = size * (1 + (bulk - 1) * 0.6);
