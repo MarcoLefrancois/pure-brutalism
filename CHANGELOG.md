@@ -12,6 +12,7 @@ What a player can notice, the newest version first. The game reads this file: WH
 <!-- picture: scene rules/drop -->
 - The first match after you open the game no longer freezes for a second at KICK OFF.
 - The men get ready while you are in the menus. Go straight to KICK OFF, and a shorter wait is still there.
+- In the pause on a phone, BENCH, SETTINGS and CONTROLS are wider, and SETTINGS shows its whole picture.
 
 ## 0.6.106 · 2026-12-30 · Whole Picture
 <!-- picture: things devices/panel devices/gamepad-offset -->
