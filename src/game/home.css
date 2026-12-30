@@ -7,6 +7,8 @@
 .hm-mark { position: absolute; right: -4vw; top: -8vh; height: 104vh; aspect-ratio: 1; background: var(--logo) center / contain no-repeat; opacity: .16; }
 #name { position: absolute; margin: 0; left: var(--edge); top: calc(4vh + env(safe-area-inset-top, 0px)); width: min(41vw, 74vh); } #name img { display: block; width: 100%; height: auto; filter: drop-shadow(0 6px 12px rgb(0 0 0 / .8)); }
 .art .man { position: absolute; right: max(1vw, calc(25vw - 46vh)); bottom: 8.5vh; width: auto; height: 90vh; max-width: 66vw; object-fit: contain; object-position: 50% 100%; filter: drop-shadow(0 0 34px rgb(0 0 0 / .8)); } .art .man.away { opacity: 0; }
+/* The three looks in ink: no light and no blur, a hard shadow. The names carry their own. */
+#title:is([data-theme="crack"], [data-theme="ball"], [data-theme="slab"]) { .art::before { display: none; } .hm-mark { display: none; } #name img { filter: none; } .man { filter: drop-shadow(12px 12px 0 var(--steel-0)); } }
 /* The next star charges in from the right, shoulder first. The last one stands until he is hit, then goes down behind the foot: never across the menu. */
 .art .man.charge { --far: 74vw; animation: charge .6s both; } .art .man.down { transform-origin: 40% 100%; animation: down .4s .2s both; }
 @keyframes charge { 0% { transform: translateX(var(--far)) rotate(-5deg); animation-timing-function: cubic-bezier(.5, 0, .9, .7); } 45% { transform: translateX(-1.6vw) rotate(-2.5deg); animation-timing-function: ease-out; } 70% { transform: translateX(.5vw) rotate(.6deg); } 100% { transform: none; } }

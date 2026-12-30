@@ -2,15 +2,25 @@ import { describe, expect, it } from 'vitest';
 import { NEWEST, PLAYABLE } from '../src/core/invited';
 import { DAYS, start } from '../src/core/season';
 import page from '../index.html?raw';
-import { APPS, heroOf, inApp, nextClub, pickClub, pickTheme, careerOf } from '../src/game/home';
+import { APPS, NAMES, NEXT_LOOK, THEMES, heroOf, inApp, nextClub, nextTheme, pickClub, themeOf, careerOf } from '../src/game/home';
 
 const images = Object.keys(import.meta.glob('../public/heroes/*.webp'));
 describe('home screen theme rotation', () => {
-  it('picks randomly on first visit, then alternates on every return', () => {
-    expect(pickTheme(undefined, () => 0.2)).toBe('poster');
-    expect(pickTheme(undefined, () => 0.8)).toBe('steel');
-    expect(pickTheme('poster')).toBe('steel');
-    expect(pickTheme('steel')).toBe('poster');
+  it('gives every look its turn, then starts again', () => {
+    const turns = [THEMES[0]]; while (turns.length < THEMES.length) turns.push(nextTheme(turns[turns.length - 1]));
+    expect(turns).toEqual(['poster', 'crack', 'steel', 'ball', 'slab']); expect(nextTheme('slab')).toBe('poster');
+  });
+
+  it('starts from the look the page has put up, or from the first one', () => {
+    expect(themeOf('ball')).toBe('ball'); expect(themeOf(undefined)).toBe('poster'); expect(themeOf('neon')).toBe('poster');
+    expect(page).toContain(`getItem('${NEXT_LOOK}')`);
+    const known = page.match(/\^\(([a-z|]+)\)\$/g)!.map((r) => r.slice(2, -2).split('|')); expect(known[0].sort()).toEqual([...THEMES].sort());
+    expect(known[1]).toEqual(THEMES.filter((t) => NAMES[t] === `./names/${t}.webp`));
+  });
+
+  it('has a name for every look', () => {
+    const names = Object.keys(import.meta.glob(['../public/name.webp', '../public/names/*.webp'])).map((f) => f.replace('../public/', './'));
+    expect([...new Set(Object.values(NAMES))].sort()).toEqual(names.sort());
   });
 });
 

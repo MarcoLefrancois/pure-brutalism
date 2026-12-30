@@ -2,8 +2,12 @@ import { foeOf, isFinal, mine, ours, over, today, type Season } from '../core/se
 import { NEWEST, PLAYABLE } from '../core/invited';
 import { CLUB_COLOURS, type Short } from './colours';
 
-/** The two looks of the title screen: the concrete-and-amber poster, and riveted dark steel over the arena. */
-export type Theme = 'poster' | 'steel';
+/** The looks of the title screen, in their turn: a wall and a name for each. Riveted steel letters stand on the concrete-and-amber poster and on dark plates; the three others are heavy plate drawn in ink, thick outline and hard shadow. */
+export const NAMES = { poster: './name.webp', crack: './names/crack.webp', steel: './name.webp', ball: './names/ball.webp', slab: './names/slab.webp' } as const;
+export type Theme = keyof typeof NAMES;
+export const THEMES = Object.keys(NAMES) as Theme[];
+/** Where the look of the next opening is kept: index.html reads it, so that no other name flashes by before the game is ready. */
+export const NEXT_LOOK = 'pure-brutalism-look';
 
 export interface Hero {
   club: number;
@@ -28,11 +32,10 @@ const ART: Record<Short, { src: string; alt: string }> = {
   MANIACS: { src: './heroes/maniacs.webp', alt: 'Ravok, Cyber Maniacs' },
 };
 
-/** Random on first visit, then alternates on every return to the title screen. */
-export function pickTheme(previous?: Theme, roll: () => number = Math.random): Theme {
-  if (previous) return previous === 'poster' ? 'steel' : 'poster';
-  return roll() < 0.5 ? 'poster' : 'steel';
-}
+/** Every opening and every return to the title screen takes the next look. */
+export const nextTheme = (shown: Theme): Theme => THEMES[(THEMES.indexOf(shown) + 1) % THEMES.length];
+/** What the page put up by itself, or the first look. */
+export const themeOf = (kept: string | undefined): Theme => THEMES.find((t) => t === kept) ?? THEMES[0];
 
 /** The stars take turns from the newest club back to the first one, then again: PLAYABLE is in the order the clubs came. */
 export const nextClub = (shown: number): number => (shown + PLAYABLE.length - 1) % PLAYABLE.length;

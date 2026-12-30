@@ -15,7 +15,7 @@ import { WALK, WALK_LASTS, arrow, beatAt, billing, headline, placeOf, recordOf, 
 import { News } from './news';
 import { Home, apple, installed } from '../offline/home';
 import { lettered } from './lettering';
-import { APPS, inApp, pickClub, pickTheme, type Theme } from './home';
+import { APPS, inApp, NAMES, NEXT_LOOK, nextTheme, pickClub, themeOf, type Theme } from './home';
 import { frontPage, signed } from './front';
 import { Options, TENTHS, type Option } from './options';
 import { TitleHero } from './title-hero';
@@ -746,8 +746,8 @@ const titleHero = new TitleHero($<HTMLImageElement>('hero'), () => screens.now =
 /** Applies the chosen title look, what the player comes back for, and the star. */
 function stageTitle(forceTheme?: Theme, forceClub?: number): void {
   const savedSeason = held ?? (() => { const s = shelf.read(); return s && s !== 'lost' ? s : undefined; })();
-  titleTheme = forceTheme ?? pickTheme(titleTheme);
-  $('title').dataset.theme = titleTheme; const all = DRILLS.length - 1; frontPage(savedSeason, Array.from({ length: all }, (_, i) => saved.drills >> i & 1).filter(Boolean).length, all);
+  titleTheme = forceTheme ?? (titleTheme ? nextTheme(titleTheme) : themeOf($('title').dataset.theme)); try { localStorage.setItem(NEXT_LOOK, nextTheme(titleTheme)); } catch { /* no room: the first look again */ }
+  $('title').dataset.theme = titleTheme; const sign = $('name').firstElementChild as HTMLImageElement; if (sign.getAttribute('src') !== NAMES[titleTheme]) sign.src = NAMES[titleTheme]; new Image().src = NAMES[nextTheme(titleTheme)]; /* The next one is there before its turn. */ const all = DRILLS.length - 1; frontPage(savedSeason, Array.from({ length: all }, (_, i) => saved.drills >> i & 1).filter(Boolean).length, all);
   titleHero.show(forceClub ?? pickClub(savedSeason, titleClub));
 }
 /** Every match has its music, played or watched. TRAINING has none: there, one listens. */
