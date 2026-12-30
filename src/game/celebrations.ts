@@ -35,7 +35,7 @@ const cast = shown.map(([act, who, name]) => {
     stage.crack(at.x + (act === 'blows' ? 0.1 : 0), at.z + 0.4, 3 * power); stage.dust(at.x, at.z, 3 * power); if (act !== 'ice') for (const b of by) { f.bones[b].getWorldPosition(struck); sparks.burst(struck.x, 0.1, struck.z, (36 * power) / by.length, 9 * Math.sqrt(power)); }
   }; stage.scene.add(f.root);
   if (isSigned(act)) wardrobe.dress([[f, act satisfies Signature]]);
-  const tag = document.createElement('div'); tag.textContent = name; tag.style.cssText = `position:fixed;transform:translateX(-50%);font:400 clamp(14px,2vw,28px) var(--heavy);color:var(--bone)`; document.body.append(tag);
+  const tag = document.createElement('div'); tag.textContent = name; tag.style.cssText = `position:fixed;transform:translateX(-50%);font:400 clamp(14px,2vw,28px) var(--heavy);color:var(--text-main)`; document.body.append(tag);
   return { f, act, tag, bulk: BULK[p.role], colour: CLUB_COLOURS[club.short as keyof typeof CLUB_COLOURS] };
 });
 const at = new Vector3();
@@ -67,7 +67,7 @@ const frame = (now: number) => { const dt = Math.min(0.05, (now - last) / 1000) 
 requestAnimationFrame(frame);
 /** What there is to look at, one press away. */
 const menu = document.createElement('nav'); menu.style.cssText = 'position:fixed;left:0;right:0;bottom:0;padding:10px;display:flex;flex-wrap:wrap;gap:8px;justify-content:center;font:400 15px var(--heavy);z-index:5';
-const link = (text: string, q: string, on: boolean) => { const a = document.createElement('a'); a.textContent = text; a.href = `${location.pathname}${q}`; a.style.cssText = `padding:10px 12px;text-decoration:none;background:${on ? 'var(--bone)' : '#15171c'};color:${on ? '#15171c' : 'var(--bone)'}`; menu.append(a); };
+const link = (text: string, q: string, on: boolean) => { const a = document.createElement('a'); a.textContent = text; a.href = `${location.pathname}${q}`; a.style.cssText = `padding:10px 12px;text-decoration:none;background:${on ? 'var(--text-main)' : '#15171c'};color:${on ? '#15171c' : 'var(--text-main)'}`; menu.append(a); };
 link('The Six', '', solo === null); CAST.forEach(([, , name], i) => link(name, `?solo=${i}${pace < 1 ? '&slow' : ''}`, String(i) === solo)); if (solo !== null) link(pace < 1 ? 'Full Speed' : 'Slow', `?solo=${solo}${pace < 1 ? '' : '&slow'}`, false); document.body.append(menu);
 /** From the console: stop the loop at an instant, in seconds. */
 Object.assign(window, { __show: { hold(to: number) { held = true; t = LOOP - 0.5; do advance(1 / 60); while (t > LOOP - 0.5); while (t < to) advance(1 / 60); stage.render(); }, go() { held = false; }, stage, sparks, spotlight } });

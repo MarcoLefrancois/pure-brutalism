@@ -53,7 +53,7 @@ flowchart LR
 - **Balance**: each big story is measured before it is out.
 - **Twelve clubs**: decided on 2026-12-25; the expansion club replaces one of them.
 - **Second division**: its accepted intent is not redone here; selling the club waits for it.
-- **Originality**: no name taken from the game of 1990, nor from a real person people know.
+- **Originality**: no name taken from an existing game, nor from a real person people know.
 - **Language**: in the game and its repository, everything is in English.
 
 ## Open questions

@@ -7,11 +7,12 @@ The direction comes from Marco's style sheet of the menus and from `design/13-ui
 ## Rules
 
 1. **Look here first.** A new screen is put together from the pieces below. If one is almost right, widen it; do not draw a second one beside it.
-2. **Colours, glows and radii come from the tokens** at the top of `src/game/neon-brutalism.css`.
+2. **Colours come from `src/game/palette.css`, glows and radii from the top of `src/game/neon-brutalism.css`.** `tests/palette.test.ts` refuses a colour written by hand anywhere else, pure white and black apart.
 3. **Dark and matt by default.** Light is for what is alive: a selection, a gauge, an alert.
 4. **Corners are square:** `--radius-sharp` or `--radius-panel`. No pills, no round badges.
 5. **Nothing is said by colour alone.** A word or a number says it too.
 6. **English on every screen**, titles and buttons in capitals, digits of one width (`tabular-nums`).
+- The logo of a club stands right before its name, on every screen, in every format and on both sides of a score: `<logo> <name>`. Never on a portrait, never after the name. Alone, it only takes the place of a portrait not painted yet.
 
 ## What a colour means
 
@@ -25,6 +26,10 @@ The direction comes from Marco's style sheet of the menus and from `design/13-ui
 | `--text-main`, `--text-soft`, `--text-muted` | Titles, sentences, labels |
 
 A lost match is not a danger: it gets the LOSS plate, not a red alert.
+
+The other shades have numbers, from dark to light: `--steel-0` to `--steel-19`, `--red-1` to `--red-10`, then `blood`, `amber`, `cyan`, `green`, `rust`. They are for grounds, edges and the light on a piece. Take a shade that is there before adding one. Inside the terminal `--neon-cyan` and `--neon-amber` change: `--amber-lit` is the amber that does not.
+
+**See them all:** `/ui.html` on the development server shows every shade, and the shared pieces in each of their states.
 
 ## Lettering
 
@@ -55,6 +60,22 @@ The files are named in `src/game/lettering.css`. In the locker room, words stop 
 | Honoured man | `honoured`, in a `.medals` | `season.ts` | His face, his name, the reason: the trophies, the end of a season |
 | Portrait | `portrait(man, club)` | `roster.ts` | Never an image by hand: it knows the club, and who has no painting |
 | Man with his Overall, gauge, compared numbers | `rated`, `gauge`, `compared`, `heading` | `parts.ts` | LOCKER ROOM and MARKET |
+
+## Portraits
+
+- **One size for every man.** In the picture (400 × 480), his helmet is half as wide as the frame, its crest one twentieth from the top, and it stands in the middle. A big man shows by his shoulders, never by a larger head. Horns and spikes may go over.
+- The rule lives in one place, `framed` in `tools/portraits/portraits.py`. Every tool that makes a portrait goes through it, whatever the distance of the painting. A picture that looks too large is painted again there; no screen zooms on some portraits and not on others (`tests/faces.test.ts`).
+- A small square frame shows him from the crest to the collar: `50% 6% / 125%`, in `neon-brutalism.css` for the career, and in `style.css` for the change of players and the grudge. The player card adds no zoom of its own.
+
+## Sizes and windows
+
+- **Six sizes**, in `src/game/type.css`: `--size-label`, `--size-text`, `--size-button`, `--size-subtitle`, `--size-number`, `--size-title`. Nothing goes under 12 px. A piece may take a share of its parent (`em`, `cqw`). Lettering drawn with its picture (a shirt number, a score, the goal across the screen) has its own size: the short list is in `tests/palette.test.ts`.
+- **Four windows**, in `src/game/formats.ts`: `@media --desk`, `--tablet`, `--phone`, `--flat` (a phone lying down). `vite.config.ts` puts the real conditions in their place. A screen too full on a small television adds one limit: `@media --desk and (max-width: 1100px)`.
+- The test refuses a size or a condition written by hand.
+
+## Passing of the Steel
+
+After Marco's drawing: the piece under two lamps, the veteran on the left, what the piece does on the right, the men who may have it below. The sides of the hall are `public/relics/hall.webp`, the same picture turned over on the left. Each implant has its picture in `public/relics/`, under its own name; `tests/relics.test.ts` asks for one whenever an implant is added.
 
 ## A screen of the season
 

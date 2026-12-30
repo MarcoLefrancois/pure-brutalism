@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { NEWEST, PLAYABLE } from '../src/core/invited';
 import { DAYS, start } from '../src/core/season';
-import { APPS, heroOf, inApp, pickClub, pickTheme, seasonTag } from '../src/game/home';
+import page from '../index.html?raw';
+import { APPS, heroOf, inApp, nextClub, pickClub, pickTheme, seasonTag } from '../src/game/home';
 
-const images = Object.keys(import.meta.glob('../public/{title.webp,heroes/*.webp}'));
+const images = Object.keys(import.meta.glob('../public/heroes/*.webp'));
 describe('home screen theme rotation', () => {
   it('picks randomly on first visit, then alternates on every return', () => {
     expect(pickTheme(undefined, () => 0.2)).toBe('poster');
@@ -17,29 +18,26 @@ describe('home screen hero selection', () => {
   it('opens the game on the star of the newest club, season or not', () => {
     expect(pickClub(undefined)).toBe(NEWEST); expect(pickClub(start(42, 4))).toBe(NEWEST);
     expect(heroOf(NEWEST).alt).toBe('Ravok, Cyber Maniacs');
+    expect(page).toContain(`src="${heroOf(NEWEST).src}"`); // The page loads him itself: nobody else flashes by before the game is ready.
   });
 
   it('shows the active season club star on every return', () => {
     const s = start(42, 4);
-    expect(pickClub(s, 4, () => 0)).toBe(4);
+    expect(pickClub(s, 4)).toBe(4);
     expect(heroOf(4).src).toBe('./heroes/valkyrion.webp');
     expect(heroOf(4).shape).toBe('tall');
   });
 
-  it('picks among every club when no season is running and avoids repeating the previous star', () => {
-    for (let prev = 0; prev < PLAYABLE.length; prev++) {
-      for (const r of [0, 0.2, 0.5, 0.99]) {
-        const next = pickClub(undefined, prev, () => r);
-        expect(next).not.toBe(prev);
-        expect(next).toBeGreaterThanOrEqual(0);
-        expect(next).toBeLessThan(PLAYABLE.length);
-      }
-    }
+  it('gives every star his turn, from the newest club back to the first, then starts again', () => {
+    const turns = [NEWEST]; while (turns.length < PLAYABLE.length) turns.push(nextClub(turns[turns.length - 1]));
+    expect(turns.slice(0, 3).map((c) => PLAYABLE[c].short)).toEqual(['MANIACS', 'OAKHAVEN', 'DUSTHAVEN']);
+    expect(new Set(turns).size).toBe(PLAYABLE.length); expect(nextClub(turns[turns.length - 1])).toBe(NEWEST);
+    expect(pickClub(undefined, NEWEST)).toBe(nextClub(NEWEST));
   });
 
   it('maps every club to a hero image', () => {
     const seen = new Set<string>();
-    const painted = PLAYABLE.map((_, i) => i); for (const c of painted.slice(1)) expect(Array.from({ length: 50 }, (_, i) => pickClub(undefined, 0, () => i / 50))).toContain(c);
+    const painted = PLAYABLE.map((_, i) => i);
     for (const c of painted) {
       const h = heroOf(c);
       expect(images).toContain(`../public/${h.src.slice(2)}`);

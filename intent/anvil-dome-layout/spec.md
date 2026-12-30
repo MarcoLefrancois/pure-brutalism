@@ -73,7 +73,7 @@ At 10 m, on an older version, Krasnometal won 62 to 68 % of its matches: set asi
 | **Other arenas**: their matches stay identical, and the 200 reference matches are never recorded again. | R2, R8 |
 | **Season**: calendar, matches and careers under way do not change. | R2 |
 | **BLIND TEST**: it keeps the present floor. | R2 |
-| **Originality**: no arena plan taken from the game of 1990. | The layout comes from our measures: four Pylons already in the game, moved (R1) |
+| **Originality**: no arena plan taken from an existing game. | The layout comes from our measures: four Pylons already in the game, moved (R1) |
 | **Bounded work**: if the trial is no fun, two touch-ups at most, then we stop. (*proposed*) | R12; 12 by 5 and 11 by 7 are ready |
 | **Repository**: no code before the clone of the game is sound again. | New clone read on 2026-12-26: clean, at 0.6.49 |
 

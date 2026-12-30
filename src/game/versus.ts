@@ -1,9 +1,9 @@
 import type { Attributes, Member, Squad, Synergy } from '../core/squads';
-import { MANIACS, NEWEST, PLAYABLE, wordOn } from '../core/invited';
+import { NEWEST, PLAYABLE, wordOn } from '../core/invited';
 import { known } from '../core/purse';
-import { lookOf } from '../core/faces';
+import { FIRST, lookOf } from '../core/faces';
 import type { Season } from '../core/season';
-import type { Club as Index } from '../core/season';
+import { ALL, type Club as Index } from '../core/season';
 import { painted } from './crest';
 import { HOUSES, type Club } from './houses';
 import { layoutOf, NOTICE } from './layout';
@@ -63,7 +63,9 @@ export const face = (name: string, club: number, s: Season | undefined): string 
   return f ? `./portraits/bank/${PLAYABLE[club].short.toLowerCase()}/${f}.webp` : `./portraits/${club && !(name in LINES) ? `${PLAYABLE[club].short.toLowerCase()}/` : ''}${name.toLowerCase()}.webp`;
 };
 /** Whether there is one: every man who can ever wear them has his. */
-export const pictured = (p: Member, club: number): boolean => /* Of the Maniacs, only the star has been painted. */ (PLAYABLE[club] !== MANIACS || p.name! in LINES) && known(club as Index).some((q) => q.name === p.name);
+export const pictured = (p: Member, club: number): boolean => known(club as Index).some((q) => q.name === p.name);
+/** Whether his portrait is a painting, and not a picture of his figure in the arena: everybody in the six clubs of a career, and the twelve of each of the others. */
+export const byHand = (name: string, club: number, s: Season | undefined): boolean => !!(s && lookOf(s, name)) || name in LINES || (club < ALL.length && name in FIRST) || [...PLAYABLE[club].members, ...PLAYABLE[club].bench!].some((p) => p.name === name);
 export const starOf = (club: number) => PLAYABLE[club].members.find((p) => p.star)!;
 
 const $ = (id: string) => document.getElementById(id)!;

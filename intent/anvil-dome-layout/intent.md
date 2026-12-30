@@ -46,7 +46,7 @@ flowchart LR
 - **Other arenas**: their matches stay identical, and the 200 reference matches are never recorded again.
 - **Season**: calendar, matches and careers under way do not change.
 - **BLIND TEST**: it keeps the present floor.
-- **Originality**: no arena plan taken from the game of 1990.
+- **Originality**: no arena plan taken from an existing game.
 - **Bounded work**: if the trial is no fun, two touch-ups at most, then we stop. (*proposed*)
 - **Repository**: no code before the clone of the game is sound again.
 

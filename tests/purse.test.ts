@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { defaultTactics } from '../src/core/tactics';
 import { GATE, GEARED, OPENING, PRICE, WINDOW, bill, brings, buy, crew, honest, market, offer, opened, paid, pass, refusal, spare, spend } from '../src/core/purse';
 import { ALL, CLUBS, DAYS, allowed, blankSeason, close, enter, epilogue, feud, foeOf, over, press, revive, sheet, side, start, states, today, type Club, type Season, type Sheet } from '../src/core/season';
 import { chemistry } from '../src/core/bond';
@@ -66,7 +67,7 @@ describe('the man without a club', () => {
   it('may leave my nine short of local men: the season still opens, and only the nine is forgotten', () => {
     const s = rich(), p = offer(s)!, l = crew(s, 0), own = l.filter((q) => local(q, CLUBS[0])), out = own.find((q) => q.number > 1)!, other = own.find((q) => q !== out)!;
     s.nine = [...new Set([l[0], out, other, ...l.filter((q) => !own.includes(q))])].slice(0, 9).map((q) => q.number); expect(local(p, CLUBS[0])).toBe(false); expect(allowed(s, 0, s.nine)).toBe(true); expect(revive(JSON.stringify(s))?.nine).toEqual(s.nine);
-    expect(buy(s, 0, 'sign', p.number, out.number)).toBe(true); expect(allowed(s, 0, s.nine)).toBe(false); expect(revive(JSON.stringify(s))).toEqual({ ...copy(s), nine: undefined });
+    expect(buy(s, 0, 'sign', p.number, out.number)).toBe(true); expect(allowed(s, 0, s.nine)).toBe(false); expect(revive(JSON.stringify(s))).toEqual({ ...copy(s), nine: undefined, tactics: defaultTactics(CLUBS[0].style) });
     for (const bad of [[1, 1], [1, 2, 3, 4, 5, 6, 7, 8, 8], [1, 2, 3, 4, 5, 6, 7, 8, 'x']]) expect(revive(JSON.stringify({ ...s, nine: bad }))).toBeUndefined();
   });
   it('goes to the club of the day when I pass, for 900 and not for 899, and never before a final', () => {

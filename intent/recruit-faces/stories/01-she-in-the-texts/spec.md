@@ -54,7 +54,7 @@ flowchart LR
 | **The rules do not move**: the 200 reference matches stay identical. | No calculation uses the list; the 200 matches are played again |
 | **Players already painted keep their pictures**: they do not age in this work. | No picture touched |
 | **The 8 and 16 bit versions do not change**. | Their files are not touched |
-| **Nothing from the game of 1990**. | No text names it |
+| **Nothing from an existing game**. | No text names it |
 
 ## Open questions from the intent
 - « Can the second age of a face be drawn from the first picture by a tool, or does it take a second picture, so up to 36 more? To settle with a trial on one face. » Deferred, because the trial belongs to part 2, the faces.

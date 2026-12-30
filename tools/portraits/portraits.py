@@ -19,14 +19,14 @@ CLUB = {
 }
 # Shoulder plates painted apart from the rest, as in guests.py: dye, highlight, where it starts.
 PADS = {'moss': ((1.2, 1.36, 1.42), (.82, .9, .94), 125)}
-# name, painting, club, centre of the face (fractions of the painting), width of the frame, how far down the frame the face sits
+# name, painting, club, centre of the face (fractions of the painting), then the frame the points of LEFT were read in: its width, how far down the face sits
 # Mercer stands in front of an arena: the buckles and the glove that are his, and the fence seen between his arm and his side.
 HIS = [[(.66, .322), (.7, .328), (.7, .385), (.66, .378)], [(.468, .488), (.547, .491), (.596, .47), (.6, .5), (.605, .53), (.46, .53)],
        [(.77, .505), (.79, .497), (.82, .485), (.838, .468), (.868, .474), (.88, .5), (.88, .53), (.776, .53), (.767, .513)]]
 FENCE = [(.69, .4035), (.68, .409), (.67, .416), (.661, .422), (.657, .431), (.65, .44), (.642, .448), (.632, .456), (.622, .462), (.612, .466), (.604, .466), (.601, .47), (.601, .478), (.603, .481), (.606, .53), (.752, .53),
          (.756, .485), (.752, .472), (.748, .465), (.74, .46), (.73, .451), (.722, .441), (.716, .431), (.707, .429), (.703, .423), (.698, .414)]
 STARS = [
-    ('mercer', 'RightWingFoward.jpeg', 'boiler', .625, .235, .50, .36), ('morozov', None, 'anvil', .5, .36, .53, .44), ('reid', 'Callum Reid.jpeg', 'iron', .5, .225, .53, .36),
+    ('mercer', 'RightWingFoward.jpeg', 'boiler', .625, .235, .50, .36), ('morozov', 'portrait-anvil-8-red-helmet.jpeg', 'anvil', .5, .293, .88, .42), ('reid', 'Callum Reid.jpeg', 'iron', .5, .225, .53, .36),
     ('stannard', '1-front.jpg', 'boiler', .5, .225, .53, .36), ('garrick', 'defenseman1.jpeg', 'boiler', .507, .205, .53, .36), ('thackray', 'defenseman2.jpeg', 'boiler', .476, .235, .53, .36), ('boothroyd', 'LeftWingMidfield.jpeg', 'boiler', .56, .232, .50, .36),
     ('quill', 'CenterMidfield.jpeg', 'boiler', .493, .175, .47, .34), ('ludlam', '6-front.jpeg', 'boiler', .5, .205, .47, .33), ('priestley', 'RightWingMidFiler.jpeg', 'boiler', .55, .235, .50, .36), ('ramsden', '9-front.jpg', 'boiler', .5, .205, .47, .33),
     ('vance', 'Dante Vance.jpeg', 'night', .5, .225, .53, .36), ('lindqvist', '8-front.jpeg', 'frost', .5, .205, .47, .33), ('cruz', '2-front.jpeg', 'forge', .5, .225, .53, .36), ('sato', 'Kaito Sato.jpg', 'neon', .5, .205, .47, .33), ('takahashi', 'Ren Takahashi (#5).jpeg', 'mint', .5, .165, .47, .33), ('kowalski', 'Jax Kowalski.jpg', 'coral', .5, .18, .53, .27),
@@ -54,7 +54,7 @@ def cut(im, fx, fy, name):
         for q in HIS: cv2.fillPoly(a, scale(q), 255)
         cv2.fillPoly(a, scale(FENCE), 0)
     return cv2.GaussianBlur(a / 255., (0, 0), 1.3).astype(np.float32)
-# Arena left between an arm and a side: one point in each patch, in the finished frame. The black outline of the man stops the flood.
+# Arena left between an arm and a side: one point in each patch, in the frame of STARS, not in the finished one. The black outline of the man stops the flood.
 LEFT = {'garrick': [(60, 385), (70, 412), (70, 460), (345, 455), (350, 476)], 'thackray': [(80, 360), (80, 387), (90, 400), (62, 412), (108, 418), (365, 440), (388, 450)],
         'boothroyd': [(50, 330), (60, 380), (295, 440)], 'quill': [(75, 420), (80, 455), (79, 401)], 'priestley': [(50, 308), (55, 340)]}
 def sweep(f, a, name):
@@ -77,14 +77,40 @@ def dress(im, club, fx, fy, pads=None):
     coat = paint(dye, pale, start)
     if club in PADS: on = (yy < fy * H + .27 * W if pads is None else pads)[..., None]; coat = np.where(on, paint(*PADS[club]), coat)
     return f * (1 - a) + (coat * blue + l[..., None] * np.array(cloth, np.float32) * (1 - blue)) * a
+# One size for every portrait of the game, whoever painted it and from how far: the width of his helmet and how high it stands, in the finished frame. docs/ui-design-system.md says why.
+HEAD, TOP = .5, .05
+def head(a, fx, fy):
+    """His helmet on the painting, in pixels: middle, width, top. From the crest down, the first line as far below it as six tenths of its own width: horns are above that line, shoulders under it."""
+    H, W = a.shape; on = a > .5; x = int(fx * W)
+    def run(y): r = on[y]; return x - int(np.argmin(r[x::-1])), x + int(np.argmin(r[x:]))
+    crest = lambda l, r: float(np.median(np.argmax(on[:int(fy * H), int(l + .25 * (r - l)):int(r - .25 * (r - l))], axis=0))); near = int(.02 * W); top = crest(x - near, x + near)
+    for _ in range(3):
+        y = next(y for y in range(int(top) + near, H) if on[y, x] and y - top >= .6 * (run(y)[1] - run(y)[0]) > near); l, r = run(y); top = crest(l, r)
+    return (l + r) / 2, float(r - l), top
+# A shoulder touches his helmet: read on the painting by eye, in fractions of its width, of its width and of its height.
+READ = {'thackray': (.478, .190, .117), 'boothroyd': (.561, .206, .115), 'priestley': (.548, .194, .114)}
+def framed(f, a, club, at):
+    """Him in the frame, his helmet where everybody has it, a light of his club behind. A painting that stops too soon sinks into the dark."""
+    H, W = a.shape; x, wide, top = at; w = wide / HEAD; h = w * SIZE[1] / SIZE[0]
+    if (short := (H - top) / (1 - TOP)) < h: h = max(short, .92 * h); w = h * SIZE[0] / SIZE[1]  # A painting that stops a little too soon: he comes a little closer.
+    y = top - TOP * h; S = (SIZE[0] * 2, SIZE[1] * 2); k = S[0] / w; box = np.float32([[k, 0, -(x - w / 2) * k], [0, k, -y * k]]); how = cv2.INTER_CUBIC if k > .8 else cv2.INTER_LINEAR
+    if y + h > H + 1: a = a * np.clip((H - np.arange(H)) / (.03 * h), 0, 1)[:, None].astype(np.float32)
+    f = cv2.warpAffine(f, box, S, flags=how, borderMode=cv2.BORDER_REPLICATE); a = cv2.warpAffine(a, box, S, flags=how).clip(0, 1)[..., None]
+    y, x = np.mgrid[0:S[1], 0:S[0]] / np.array(S[::-1], np.float32)[:, None, None]; glow = np.clip(1 - 1.35 * np.hypot((x - .5) * 1.1, y - .36), 0, 1)[..., None] ** 1.3
+    o = f * a + (np.array([24, 21, 19], np.float32) + np.array(CLUB[club][4], np.float32) * glow) * (1 - a); return Image.fromarray(o.clip(0, 255).astype(np.uint8)[..., ::-1]).resize(SIZE, Image.LANCZOS)
+def found(folder, file):
+    """The painting, in the folder or in one of the two Marco keeps them in."""
+    return next((p for d in ('', 'players', 'heroes') if os.path.exists(p := os.path.join(folder, d, file))), os.path.join(folder, file))
 def portrait(folder, name, file, club, fx, fy, wide, down):
-    if file: im = cv2.imdecode(np.fromfile(os.path.join(folder, file), np.uint8), 1); alpha = cut(im, fx, fy, name); f = dress(ripe(im) if name in DULL else im, club, fx, fy)
-    else: p = np.array(Image.open(os.path.join(PUBLIC, 'title.webp')).convert('RGBA')); f = p[..., 2::-1].astype(np.float32); alpha = p[..., 3].astype(np.float32) / 255
-    H, W = f.shape[:2]; w = wide * W; h = w * SIZE[1] / SIZE[0]; box = np.float32([[SIZE[0] * 2 / w, 0, -(fx * W - w / 2) * SIZE[0] * 2 / w], [0, SIZE[1] * 2 / h, -(fy * H - down * h) * SIZE[1] * 2 / h]])
-    S = (SIZE[0] * 2, SIZE[1] * 2); f = cv2.warpAffine(f, box, S, flags=cv2.INTER_AREA, borderMode=cv2.BORDER_REPLICATE); a = cv2.warpAffine(alpha, box, S, flags=cv2.INTER_AREA); a = sweep(f, a, name)[..., None]
-    y, x = np.mgrid[0:S[1], 0:S[0]] / np.array(S[::-1], np.float32)[:, None, None]; d = np.hypot((x - .5) * 1.1, y - .36); glow = np.clip(1 - 1.35 * d, 0, 1)[..., None] ** 1.3
-    o = f * a + (np.array([24, 21, 19], np.float32) + np.array(CLUB[club][4], np.float32) * glow) * (1 - a)
-    return Image.fromarray(cv2.cvtColor(np.clip(o, 0, 255).astype(np.uint8), cv2.COLOR_BGR2RGB)).resize(SIZE, Image.LANCZOS)
+    file = found(folder, file)
+    if name == 'morozov':  # On a dark wall: cut as the hero of the title screen is, but down to the bottom of the painting.
+        import heroes; p = np.array(heroes.wall('', file, 1, heroes.WALL[0][3])); f = p[..., 2::-1].astype(np.float32); alpha = p[..., 3].astype(np.float32) / 255
+    else: im = cv2.imdecode(np.fromfile(file, np.uint8), 1); alpha = cut(im, fx, fy, name); f = dress(ripe(im) if name in DULL else im, club, fx, fy)
+    at = np.array(READ[name]) * (alpha.shape[1], alpha.shape[1], alpha.shape[0]) if name in READ else head(alpha, fx, fy)
+    if name in LEFT:
+        H, W = f.shape[:2]; w = wide * W; h = w * SIZE[1] / SIZE[0]; box = np.float32([[SIZE[0] * 2 / w, 0, -(fx * W - w / 2) * SIZE[0] * 2 / w], [0, SIZE[1] * 2 / h, -(fy * H - down * h) * SIZE[1] * 2 / h]]); S = (SIZE[0] * 2, SIZE[1] * 2)
+        q = cv2.warpAffine(alpha, box, S, flags=cv2.INTER_AREA); gone = q - sweep(cv2.warpAffine(f, box, S, flags=cv2.INTER_AREA, borderMode=cv2.BORDER_REPLICATE), q, name); alpha = np.clip(alpha - cv2.warpAffine(gone, box, (W, H), flags=cv2.INTER_LINEAR | cv2.WARP_INVERSE_MAP), 0, 1)
+    return framed(f, alpha, club, at)
 if __name__ == '__main__':
     only = sys.argv[3:]; done = [(q[0], portrait(sys.argv[1], *q)) for q in STARS if not only or q[0] in only]
     for name, p in done: p.save(os.path.join(PUBLIC, 'portraits', name + '.webp'), quality=82, method=6)

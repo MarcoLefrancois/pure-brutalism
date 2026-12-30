@@ -1,4 +1,5 @@
 import { turn } from './reader';
+import { partOf, showPart } from './rules';
 
 /** Title menu: one list at a time, driven the same way by mouse, keyboard and gamepad. */
 export interface Setting { name: string; value(): string; change(step: number): void; /** What pressing it does, when that is not one step further. */ ok?(): void }
@@ -35,8 +36,9 @@ export class Menu {
     for (const [id, go] of [['go', on.start], ['season-go', on.season], ['watch', on.watch], ['train', on.train]] as const) $(id).onclick = () => { this.left = id; on.press(); go(); };
     for (const [page, id] of Object.entries(DOOR) as [keyof typeof DOOR, string][]) $(id).onclick = () => { on.press(); if (page !== 'news' || !on.news.reload()) this.open(page); };
     $('older').onclick = () => this.turn(1); $('newer').onclick = () => this.turn(-1);
+    document.querySelectorAll<HTMLElement>('#rules [data-part]').forEach((b, i) => { b.onclick = () => this.part(i); });
     document.querySelectorAll<HTMLElement>('#title [data-back]').forEach((b) => { b.onclick = () => this.back(); });
-    document.querySelectorAll<HTMLElement>('#title button').forEach((b) => { b.onpointermove = (e) => this.hover(b, e); b.onfocus = () => this.focus(b, false); });
+    document.querySelectorAll<HTMLElement>('#title button:not([data-part])').forEach((b) => { b.onpointermove = (e) => this.hover(b, e); b.onfocus = () => this.focus(b, false); });
     // Menu handles Enter/Space on keydown; prevent a follow-up native button click on whichever button just received focus.
     $('title').addEventListener('keypress', (e) => { if (e.code === 'Enter' || e.code === 'NumpadEnter') e.preventDefault(); });
     $('title').addEventListener('keyup', (e) => { if (e.code === 'Space') e.preventDefault(); });
@@ -50,11 +52,13 @@ export class Menu {
   }
   /** The list of CONTROLS changed under the hand: the same line stays chosen. */
   paint(): void { if (this.page !== 'controls') return; const at = this.items.findIndex((b) => b.classList.contains('on')); this.lay('controls-list', this.on.controls()); const l = this.items; l.forEach((b) => b.classList.remove('on')); this.focus(l[Math.max(0, Math.min(at, l.length - 1))], false); }
-  private get items(): HTMLElement[] { return [...document.querySelectorAll<HTMLElement>(`#title [data-page="${this.page}"] button:not([hidden])`)]; }
+  private get items(): HTMLElement[] { return [...document.querySelectorAll<HTMLElement>(`#title [data-page="${this.page}"] button:not([hidden], [data-part])`)]; }
   private get current(): HTMLElement { return this.items.find((b) => b.classList.contains('on')) ?? this.items[0]; }
   private refresh(): void { this.settings.forEach((s, i) => { document.querySelector(`#settings-list [data-setting="${i}"] span`)!.textContent = s.value(); }); }
   private change(b: HTMLElement, step: number): void { (this.page === 'controls' ? this.on.controls() : this.settings)[Number(b.dataset.setting)].change(step); this.refresh(); this.on.tick(); }
   private turn(step: number): void { if (this.on.news.turn(step)) this.on.tick(); }
+  /** The parts of HOW TO PLAY. */
+  private part(i: number): void { showPart($('rules'), i); this.on.tick(); }
   private focus(b: HTMLElement, sound = true): void {
     if (b.classList.contains('on')) return;
     this.items.forEach((o) => o.classList.toggle('on', o === b)); if (document.activeElement !== b) b.focus({ preventScroll: true }); if (sound) b.scrollIntoView({ block: 'nearest' });
@@ -64,7 +68,7 @@ export class Menu {
   private hover(b: HTMLElement, e: PointerEvent): void { if (e.pointerType === 'mouse' && !b.classList.contains('on')) this.on.tick(); this.focus(b, false); }
   open(page: Page, from?: string): void {
     this.refresh(); // The pause may have changed them.
-    if (page === 'news') this.on.news.open(); if (page === 'controls') { this.on.keys(); this.lay('controls-list', this.on.controls()); }
+    if (page === 'rules') showPart($('rules'), 0); if (page === 'news') this.on.news.open(); if (page === 'controls') { this.on.keys(); this.lay('controls-list', this.on.controls()); }
     this.page = page; document.querySelectorAll<HTMLElement>('#title [data-page]').forEach((p) => { p.hidden = p.dataset.page !== page; });
     this.items.forEach((b) => b.classList.remove('on')); this.focus((from && $(from)) || (this.items.find((b) => b.dataset.back === undefined) ?? this.items[0]), false);
   }
@@ -92,7 +96,9 @@ export class Menu {
         return;
       }
     }
-    // HOW TO PLAY has one button and more text than room: the arrows read it.
+    // HOW TO PLAY has one button and more text than room: up and down read it, left and right turn its parts.
+    if (this.page === 'rules' && (a === 'left' || a === 'right')) { this.part(partOf($('rules')) + (a === 'left' ? -1 : 1)); return; }
+    if (this.page === 'rules' && a === 'ok' && document.activeElement instanceof HTMLElement && document.activeElement.dataset.part) { document.activeElement.click(); return; }
     if ((a === 'up' || a === 'down') && l.length === 1) turn($('title'), a);
     else if (a === 'up' || a === 'down') this.focus(l[(i + (a === 'up' ? l.length - 1 : 1)) % l.length]);
     else if (a === 'back') this.back(); else if (a === 'ok') c.click(); else if (c.dataset.setting) this.change(c, a === 'left' ? -1 : 1); else if (this.page === 'news') this.turn(a === 'left' ? 1 : -1);

@@ -6,6 +6,74 @@ What a player can notice, the newest version first. The game reads this file: WH
 - Five lines at most per version, 110 characters at most per line, so that a version fits on a phone.
 - Versions up to 0.4.5 were numbered afterwards, on 2026-12-23: several publications of the same hours share one.
 
+## 0.6.100 · 2026-12-29 · Eye to Eye
+- Every portrait has one size: the same head at the same height, in every room of a career and on every card.
+- The five invited clubs and the Cyber Maniacs have a painted portrait for everybody.
+- Eleven men of the league have a new face of their own, Rourke, Calloway, Drozdov and Navarro among them.
+- A player's card shows the whole helmet and the shoulders.
+
+## 0.6.99 · 2026-12-28 · Known Faces
+- Every man of the five rival clubs has a painted portrait: season, market, player cards and poster.
+- When the star of a rival is out, the poster shows another of their nine.
+- In a new career, nobody comes up with the face of a man who is still in the team.
+
+## 0.6.98 · 2026-12-28 · Fight Night
+- On a computer or a tablet, the day of a career is the poster of the match: your man against theirs.
+- THIS MORNING says what waits for you. Press a line, and you are where it is dealt with.
+- PASSING OF THE STEEL shows the implant a man leaves behind. Nine implants have their own painting.
+- Morozov of the Anvil wears the red of his club on his head: title screen, player card and icon of the game.
+- One size for each kind of text, and the same colours on every page.
+
+## 0.6.97 · 2026-12-28 · Two Faces
+- In a career, your man of the day no longer has the same face as theirs: another of your nine takes his place.
+
+## 0.6.96 · 2026-12-28 · Shoulder First
+- On the title screen, the next star charges in and knocks the last one down. The wall is never empty.
+- The icon of the game and the portrait of Morozov come from his new painting.
+
+## 0.6.95 · 2026-12-28 · Heads Up
+- In a career, on a phone or tablet held upright, the two men of the day show their whole face, horns and all.
+
+## 0.6.94 · 2026-12-28 · Three New Faces
+- Wragg, Oakes and Cinder have painted portraits, like the men who start.
+- Each wears his own number, and Oakes, who is 34, looks it.
+
+## 0.6.92 · 2026-12-28 · Face First
+- A player's card opens on his face, as big as the screen allows, with his Overall beside his name.
+- It shows the same numbers as LOCKER: the two of his trade first, then the six others.
+- Each implant says what it is worth: how much Overall it gives, or would give.
+- Turn to another player, and the card still tells how much more or less he has than the first.
+- BACK stands on the left of the card, like everywhere else.
+
+## 0.6.91 · 2026-12-28 · The Roar of the Anvil
+- The star of the Anvil has a new portrait on the title screen: Morozov, number 8, in his horned helmet.
+- On a phone held upright, BACK is first again on the page of the final, when two other clubs play it.
+
+## 0.6.90 · 2026-12-28 · The Whole Manual
+- HOW TO PLAY now has four parts: MATCH, KICK OFF, CAREER and TRAINING.
+- CAREER explains the table, tired and hurt men, credits, MARKET, GAME PLAN, the terminal and the winter.
+- TRAINING says what each of its five drills teaches, and how to pick one.
+- Left and right change part, up and down read on. On a phone, press the name of a part.
+
+## 0.6.89 · 2026-12-28 · Know Your Rival
+- In a career, GAME PLAN shows what your next opponent was last seen playing. It is a clue, not a promise.
+- A club that loses twice in a row may turn to PACK PRESS. Two more defeats, and it gives it up.
+- TEMPO wears out a club that presses. Against the others, it tires your own men a little.
+- In a career, the plans of all six clubs count from the first day.
+
+## 0.6.88 · 2026-12-28 · Twelve Faces
+- The stars take turns on the title screen: a new one every nine seconds, from the newest club to the first.
+- The game always opens on the star of the newest club: today, Ravok of the Cyber Maniacs.
+- With a career under way, coming back to the title shows the star of your club first.
+- The turns wait while a menu is open, and stop if your device asks for less motion.
+
+## 0.6.87 · 2026-12-28 · One Way Back
+- The logo of a club always stands right before its name, on every screen and on both sides of the score.
+- QUIT? and RESTART?: KEEP PLAYING takes the place of BACK, and B, Escape or Back return to the match.
+- A finished BLIND TEST can be left without naming the clubs: MAIN MENU.
+- BACK closes SCOUT DETAILS and MESSAGES, and B goes on after The Raid. Both used to leave the career.
+- On a phone lying down, the menus have larger buttons, and The Raid and DRILLS read well again.
+
 ## 0.6.86 · 2026-12-28 · Pause on the Sofa
 - On a television, in 8 and 16 bits: Options, or Back on the remote, pauses the match and opens a menu.
 - CONTROLS, in that menu: choose the button of every action on your gamepad. Your choice is kept.

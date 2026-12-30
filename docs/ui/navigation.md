@@ -1,0 +1,42 @@
+# Navigation
+
+One rule for the whole game, decided on 2026-12-27. `tools/ui/rule.cjs` replays it on every screen: see [checks.md](checks.md).
+
+## The rule
+
+1. **One way back.** The BACK button, Escape, B on a gamepad and the Back of a phone do the same thing: one step back. On the title, the Back of a phone leaves the game; in a match, it pauses.
+2. **One place.** BACK is the first button at the foot of the screen, on the left, in sight without scrolling.
+3. **Back where you came from.** The cursor is on the button that opened the page.
+4. **A result is not skipped.** Where there is only GO ON, B does what GO ON does: the next page, never two.
+5. **What can be read can be scrolled.** Up and down go to the next button; where there is none, the page scrolls. The right stick (Page Up, Page Down) scrolls the text even next to buttons.
+6. **A says yes, B goes back.** With a gamepad in hand, the letter stands on BACK.
+
+## Where BACK has another name
+
+| Screen | Button | B, Escape, Back of a phone |
+| :--- | :--- | :--- |
+| QUIT?, RESTART? | KEEP PLAYING, in the place of BACK | the match goes on |
+| WHO IS YELLOW?, match over | MAIN MENU, in the place of BACK | the title, without an answer |
+| SCOUT DETAILS, MESSAGES | CLOSE, and BACK | closes the panel |
+
+## Where there is no BACK
+
+- Pause: RESUME. Bench: PLAY ON, and B goes back to the pause it was opened from.
+- Pages with only GO ON: result of the day, receipts, transfer wire, The Raid, gala, winter.
+- A decision that must be taken: a story, The Subpoena, The Scandal, who takes a place, who takes an implant. B leaves for the title and the question waits there.
+- Result of a match: B waits 1.2 seconds, because it is also the sprint.
+
+## Paths
+
+- Title: HOW TO PLAY, CONTROLS, SETTINGS, WHAT'S NEW, KICK OFF, CAREER, TRAINING, WATCH
+- KICK OFF: LOCKER (GAME PLAN, MARKET), then the match. WATCH: MATCH LOG, BLIND TEST
+- Match: pause (BENCH and player cards, SETTINGS, CONTROLS, RESTART?, QUIT?), result
+- Career: choose a club (CAREER FILE), goal of the season, page of the career
+- Page of the career: SCOUT DETAILS, MESSAGES, CALENDAR (HONOURS, CAREER FILE, START OVER), LOCKER (GAME PLAN, MARKET, TERMINAL)
+- A day: PLAY, transfer wire, the press, facing the rival, match, result (YOUR MEN), receipts
+- End of a season: the final, gala, end of the season (TROPHIES, HONOURS, NEW CLUB), relief, implant, winter, new goal
+
+## In the code
+
+- `compass.ts` picks the next button that way, `reader.ts` scrolls, `way-back.ts` ties the history of the browser to the game, `foot.css` draws the foot and the sign of BACK.
+- A new screen: BACK gets the class `back` and comes first in the foot; the screen answers `act('back')`; add it to `tools/ui/rule.cjs`.

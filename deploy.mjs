@@ -5,6 +5,7 @@ import { execFileSync, execSync } from 'node:child_process';
 import { copyFileSync, cpSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
+import { lentTrouble } from './desktop/stale.mjs';
 
 const OWNER = 'MarcoLefrancois', REPO = `${OWNER}/pure-brutalism`, BRANCH = 'gh-pages';
 const dry = process.argv.includes('--dry');
@@ -32,6 +33,7 @@ if (online && !process.argv.includes('--quiet') && git('ls-tree', '--name-only',
 const lent = [...new Set(readFileSync('src/game/lent.ts', 'utf8').match(/mix-\d+/g))].filter((f) => !existsSync(`public/lent/${f}.mp3`));
 if (lent.length) stop(`public/lent has no ${lent.join(', ')}. Run tools/sounds/lent.py first.`);
 execSync('npm run check && npm run build', { stdio: 'inherit' });
+const trouble = lentTrouble('.'); if (trouble) stop(trouble);
 writeFileSync('dist/.nojekyll', '');
 copyFileSync('node_modules/three/LICENSE', 'dist/three-license.txt');
 // A page left open reads it to learn that a newer version is out.
