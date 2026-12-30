@@ -607,7 +607,7 @@ export class Stage {
   smoke(x: number, y: number, z: number): void { this.shock.smoke(x, y, z); }
   dust(x: number, z: number, r: number): void { this.shock.dust(x, z, r); }
   clean(): void { this.shock.clear(); this.marks.forEach((q) => { q.visible = false; }); }
-  sign!: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>;
+  private sign!: THREE.Object3D;
   /** Moves the crowd, the steam and the furnaces. */
   animate(dt: number): void {
     this.shock.update(dt, this.camera.quaternion);
