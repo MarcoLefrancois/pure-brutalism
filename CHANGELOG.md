@@ -6,6 +6,12 @@ What a player can notice, the newest version first. The game reads this file: WH
 - Five lines at most per version, 110 characters at most per line, so that a version fits on a phone.
 - Versions up to 0.4.5 were numbered afterwards, on 2026-12-23: several publications of the same hours share one.
 
+## 0.6.102 · 2026-12-30 · Feet on the Floor
+- Legs and arms no longer go through the floor in a slide, a dive or a fall, whoever the player is.
+- A slide folds the back leg flat under the other. A keeper lands on his side, then pushes himself up.
+- Number 9 of the Boilermen, Ramsden, wears plates that stand out from his body.
+- His hands open to catch, to land and to hold a man off, and close to hit. His face is rounder.
+
 ## 0.6.101 · 2026-12-30 · Room to Breathe
 - On a television, the 8 and 16 bit versions slow down less when a gamepad is in play.
 - Their arenas ring a little shorter after a big hit. The full game keeps its whole echo.
