@@ -3,7 +3,7 @@ import './style.css';
 import './home.css';
 import './clubs.css'; import './ceremony.css'; import './summons.css'; import './changes.css'; import './commands.css'; import './options.css'; import './guide.css';
 import './versus.css';
-import './locker.css'; import './season.css'; import './clash.css'; import './result.css'; import './carried.css'; import './calendar.css'; import './records.css'; import './scout.css'; import './planning.css'; import './messages.css'; import './ending.css'; import './gala.css'; import './winter.css'; import './receipts.css'; import './word.css'; import './offseason.css'; import './signing.css'; import './evening.css'; import './rooms.css';
+import './locker.css'; import './season.css'; import './clash.css'; import './result.css'; import './carried.css'; import './calendar.css'; import './records.css'; import './scout.css'; import './planning.css'; import './messages.css'; import './lockers.css'; import './ending.css'; import './gala.css'; import './winter.css'; import './receipts.css'; import './word.css'; import './offseason.css'; import './signing.css'; import './evening.css'; import './rooms.css';
 import './inspection.css';
 import './news.css';
 import './walkin.css'; import './press.css';
@@ -813,7 +813,7 @@ const halt = new Halt({
 });
 const ask = new Ask({ tick: () => sound.move(), press: () => sound.click() });
 const tale = new Tale({ tick: () => sound.move(), press: () => sound.click(), speak: (t) => { speak(season!, t); keepSeason(); go(going); }, leave: () => open('season') });
-const desk = new Table({ ask: (q) => ask.open(q), cards: (l, at, against) => card.open(l, at, against), tick: () => sound.move(), press: () => sound.click(), changed: () => keepSeason(), play: () => go('play'), simulate: () => { if (mine(season!)) go('simulate'); else void simulated(); }, watch: () => { if (mine(season!)) go('watch'); else { fill(); open('match', true); } }, onward: () => go(going), fresh: (club) => { shelf.clear(); resume(start((Math.random() * 1e9) | 0, club)); }, again: () => { const was = season!; resume(next(was, (Math.random() * 1e9) | 0)); desk.winter(was); }, honours: () => shelf.honours(), older: () => !!shelf.older(), resume: () => { const s = shelf.swap(season!); if (s) resume(s); return !!s; }, unkept: () => unkept,
+const desk = new Table({ ask: (q) => ask.open(q), cards: (l, at, against) => card.open(l, at, against), tick: () => sound.move(), press: () => sound.click(), changed: () => keepSeason(), play: () => go('play'), kick: () => { fill(); open('match', false); }, simulate: () => { if (mine(season!)) go('simulate'); else void simulated(); }, watch: () => { if (mine(season!)) go('watch'); else { fill(); open('match', true); } }, onward: () => go(going), fresh: (club) => { shelf.clear(); resume(start((Math.random() * 1e9) | 0, club)); }, again: () => { const was = season!; resume(next(was, (Math.random() * 1e9) | 0)); desk.winter(was); }, honours: () => shelf.honours(), older: () => !!shelf.older(), resume: () => { const s = shelf.swap(season!); if (s) resume(s); return !!s; }, unkept: () => unkept,
   save: () => { const name = fileName(season!); save(name, shelf.pack(season!)); return name; },
   open: (no) => pick((text) => { if (screens.now !== 'season' || !desk.filing) return; const s = shelf.take(text, season); if (typeof s === 'string') no(s); else resume(s); }), anew, dressed: () => open('lineup'), leave: () => open('title') });
 $('foe').parentElement!.addEventListener('pointerdown', stare);
