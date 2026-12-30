@@ -8,6 +8,12 @@ What a player can notice, the newest version first. The game reads this file: WH
 - WHAT'S NEW tells the last versions one by one, and sums up the others: `src/game/past.md`. `npm test` says when to write a summary.
 - Versions up to 0.4.5 were numbered afterwards, on 2026-12-23: several publications of the same hours share one.
 
+## 0.6.107 · 2026-12-30 · Straight In
+<!-- picture: scene rules/drop -->
+- The first match after you open the game no longer freezes for a second at KICK OFF.
+- The men get ready while you are in the menus. Go straight to KICK OFF, and a short wait is still there.
+- In the pause on a phone, BENCH, SETTINGS and CONTROLS are wider, and SETTINGS shows its whole picture.
+
 ## 0.6.106 · 2026-12-30 · Whole Picture
 <!-- picture: things devices/panel devices/gamepad-offset -->
 - In the pause, SETTINGS and CONTROLS show their whole picture, and stand in line with the numbers above.

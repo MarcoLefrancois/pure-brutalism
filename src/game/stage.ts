@@ -1,5 +1,6 @@
 import { HAND, LIGHT, TV } from './device';
 import { UNSEEN } from './look';
+import { Rehearsals } from './rehearsals';
 import { dots } from './pace';
 import { Queue } from './queue';
 import { SIDES } from './colours';
@@ -315,11 +316,26 @@ export class Stage {
   /** The closing door of Oakhaven, as its own arena shows it. */
   shut(n: number): void { this.hall.shut?.(n); }
   private alarm = 0;
-  private work(): void { clearTimeout(this.brush); this.brush = window.setTimeout(() => { (this.arriving.shift() ?? this.todo.shift())?.(); if (this.arriving.length + this.todo.length) this.work(); }, 60); }
+  private work(): void { clearTimeout(this.brush); this.brush = window.setTimeout(() => { const must = this.arriving.shift() ?? this.todo.shift(); if (must) must(); else if (!this.direct) this.rehearsals.next(); if (this.arriving.length + this.todo.length + (this.direct ? 0 : this.rehearsals.left)) this.work(); }, 60); }
+  private readonly rehearsals = new Rehearsals();
+  /** Nothing between the scene and the page: a phone or a television in low quality. */
+  private get direct(): boolean { return this.quality !== 'high' && LIGHT; }
+  /** Something the menus hide and the match shows at once is drawn ahead, its programs first. Drawn into the page, it waits for an image that covers it: see `prepare`. `gone`: he has left meanwhile. */
+  expect(o: THREE.Object3D, gone = () => false): void {
+    const target = () => (this.direct ? null : this.composer.readBuffer), into = (f: () => void) => { const { renderer } = this, was = renderer.getRenderTarget(); renderer.setRenderTarget(target()); f(); renderer.setRenderTarget(was); };
+    const off = () => gone() || this.lost;
+    this.rehearsals.add(
+      () => { if (!off()) into(() => this.renderer.compile(o, this.camera, this.scene)); },
+      // `isReady` is missing from the types.
+      () => off() || (this.renderer.info.programs as (THREE.WebGLProgram & { isReady(): boolean })[]).every((p) => p.isReady()),
+      () => { if (off()) return; const seen = o.visible; o.visible = true; into(() => this.rehearse(o)); o.visible = seen; },
+    );
+    this.work();
+  }
   /** What a man needs before he walks out, his body or his painting, each in its turn: a whole club at once would freeze the picture. */
   bring(then: () => void): void { this.arriving.push(then); this.work(); }
   /** Somebody walks out: the paint has to be dry. */
-  dry(): void { clearTimeout(this.brush); for (const f of [...this.arriving.splice(0), ...this.todo.splice(0)]) f(); }
+  dry(): void { clearTimeout(this.brush); this.rehearsals.drop(); for (const f of [...this.arriving.splice(0), ...this.todo.splice(0)]) f(); }
   private buildArena(): void {
     const { halfX: hx, halfY: hy } = ARENA, s = this.scene;
     this.lay(HOUSES.BOILERMEN); this.under = { value: this.ruin[0] }; this.ground = new THREE.MeshStandardMaterial({ map: this.paint[0], roughness: 0.62, metalness: 0.12 }); weather(this.ground, this.wear, this.under);
@@ -563,10 +579,14 @@ export class Stage {
     if (!o.visible || o instanceof THREE.Light) return;
     const hidden = this.scene.children.filter((c) => c !== o && c.visible && !(c instanceof THREE.Light)); for (const c of hidden) c.visible = false;
     const culled: THREE.Object3D[] = []; o.traverse((c) => { if (c.frustumCulled) { c.frustumCulled = false; culled.push(c); } }); // Out of sight now, in sight a moment later.
-    this.renderer.setScissor(0, 0, 1, 1); this.renderer.setScissorTest(true); this.renderer.render(this.scene, this.camera); this.renderer.setScissorTest(false);
+    // A picture off the page has a scissor of its own.
+    const t = this.renderer.getRenderTarget(), full = t?.scissor.clone();
+    if (t) { t.scissor.set(0, 0, 1, 1); t.scissorTest = true; this.renderer.setRenderTarget(t); } else { this.renderer.setScissor(0, 0, 1, 1); this.renderer.setScissorTest(true); }
+    this.renderer.render(this.scene, this.camera);
+    if (t) { t.scissor.copy(full!); t.scissorTest = false; } else this.renderer.setScissorTest(false);
     for (const c of hidden) c.visible = true; for (const c of culled) c.frustumCulled = true;
   }
-  private prepare(): void { for (const end = performance.now() + SHARE; this.due.length && performance.now() < end; this.due.shift()) if (this.due[0]() === false) return; }
+  private prepare(): void { if (!this.due.length && this.direct) this.rehearsals.next(); for (const end = performance.now() + SHARE; this.due.length && performance.now() < end; this.due.shift()) if (this.due[0]() === false) return; }
   /** Damage stays: cracks where heavy bodies land, scars where the ball bites the wall, rings of dust. */
   private buildMarks(): void {
     const tex = canvas(256, 256, (g) => {
