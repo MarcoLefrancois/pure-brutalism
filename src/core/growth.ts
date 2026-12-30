@@ -27,7 +27,7 @@ export const SEASONED = 1200;
 export type Life = [xp: number, points: number, left: number];
 
 const learning = (s: Pick<Season, 'year' | 'relief'>, name: string): boolean => { const age = ageOf(s, name); return age !== undefined && stageOf(age) === 'learning'; };
-const each = (s: Season, name: string): number => (learning(s, name) ? COST.young : COST.grown);
+export const costs = (s: Season, name: string): number => (learning(s, name) ? COST.young : COST.grown);
 /** What one evening teaches, before any story. */
 export const lesson = (mark: number, share: number, pace = 1): number => Math.round(mark * SCHOOL.mark * Math.min(1, share / SCHOOL.full) * pace);
 /** A boy learns faster beside a veteran of his trade, in handed-down steel, and as the story of his mentor has it. `led`: the trades that have such a veteran. */
@@ -68,7 +68,7 @@ const before = (s: Season, name: string): Life => (s.lore ? s.lore[name] ?? [0, 
 export function ripen(s: Season): Record<string, Life> {
   const got = harvest(s), here = new Set(ALL.flatMap((c) => crew(s, c).map((p) => p.name))), away = new Set([...FREE, ...WANTED.map((w) => w.boy)].map((p) => p.name!).filter((name) => !here.has(name) && !got[name]));
   // A year without a club is one more year he will arrive with.
-  return Object.fromEntries([...new Set([...Object.keys(s.lore ?? s.past ?? {}), ...Object.keys(got), ...away])].map((name) => { const [xp, points, left] = before(s, name), bank = left + (got[name] ?? 0), cost = each(s, name); return [name, [xp + (got[name] ?? 0) + (away.has(name) ? ARRIVAL.year : 0), points + Math.floor(bank / cost), bank % cost]]; }));
+  return Object.fromEntries([...new Set([...Object.keys(s.lore ?? s.past ?? {}), ...Object.keys(got), ...away])].map((name) => { const [xp, points, left] = before(s, name), bank = left + (got[name] ?? 0), cost = costs(s, name); return [name, [xp + (got[name] ?? 0) + (away.has(name) ? ARRIVAL.year : 0), points + Math.floor(bank / cost), bank % cost]]; }));
 }
 
 /** One in the two numbers his trade is made of, two anywhere else. */
@@ -77,7 +77,7 @@ const spent = (role: Role, d: Partial<Attributes> = {}): number => (Object.entri
 /** `total`: with what he had when he arrived. `free`: points he has not placed. `next`: experience still missing for another one. */
 export interface Standing { xp: number; total: number; earned: number; spent: number; free: number; next: number }
 export function standing(s: Season, p: Pick<Member, 'name' | 'role'>, got = harvest(s)): Standing {
-  const name = p.name!, now = got[name] ?? 0, [xp, points, left] = before(s, name), cost = each(s, name), earned = points + Math.floor((left + now) / cost), out = spent(p.role, s.grown?.[name]); return { xp: xp + now, total: arrival(name) + xp + now, earned, spent: out, free: earned - out, next: cost - ((left + now) % cost) };
+  const name = p.name!, now = got[name] ?? 0, [xp, points, left] = before(s, name), cost = costs(s, name), earned = points + Math.floor((left + now) / cost), out = spent(p.role, s.grown?.[name]); return { xp: xp + now, total: arrival(name) + xp + now, earned, spent: out, free: earned - out, next: cost - ((left + now) % cost) };
 }
 /** How many points further a boy can go: what he has in him, less what the winters taught him when they still did, less what was placed. A boy who came up has what the scout spoke of. Nobody holds a grown man back. */
 function room(s: Season, p: Member): number {

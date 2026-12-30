@@ -76,7 +76,7 @@ export class Halt {
     const bench: Item = { name: 'BENCH', act: t.bench, tile: { cls: 'hl-tile hl-bench', draw: (b) => { const w = benchWord(match), c = clubOf(match, 0); b.classList.toggle('low', w.low); b.append(el('span', '', 'hl-res', ...match.bench[0].slice(0, 3).map((p) => (c >= 0 && pictured(p, c) ? img(face(p.name!, c, t.season())) : badge(el('i', '', 'hl-crest'), match.squads[0].short)))), el('b', 'BENCH'), el('small', w.text)); } } };
     const which: Item = { name: 'NAME THE CLUBS', act: () => this.go('yellow'), tile: { cls: 'hl-tile hl-which', draw: (b) => { b.append(el('span', '', 'hl-ico'), el('b', 'NAME THE CLUBS')); b.querySelector('.hl-ico')!.innerHTML = figure(0) + figure(2) + figure(4); } } };
     return [...((watching && !led) || !match.bench[0].length ? [] : [bench]), ...(blind && !blind.answer ? [which] : []),
-      { ...settings, tile: { cls: 'hl-tile', draw: picture('./settings/impact.webp') } }, { ...keys, tile: { cls: 'hl-tile', draw: picture(`./devices/${touch ? 'phone' : 'gamepad-offset'}.webp`) } },
+      { ...settings, tile: { cls: 'hl-tile', draw: picture('./devices/panel.webp') } }, { ...keys, tile: { cls: 'hl-tile', draw: picture(`./devices/${touch ? 'phone' : 'gamepad-offset'}.webp`) } },
       { name: 'QUIT MATCH', act: () => this.go('quit') }, ...(blind ? [] : [{ name: 'RESTART', act: () => this.go('restart') }]), resume];
   }
 

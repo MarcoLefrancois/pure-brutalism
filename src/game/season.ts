@@ -1,5 +1,5 @@
 import { CLUBS, DAYS, FOUNDED, RETURN, bout, champion, foeOf, isFinal, mine, ours, over, propose, side, states, table, today, yearOf, type Club, type Honour, type Result, type Season, type State } from '../core/season';
-import { PRICE, buy, crew, everybody, isOpen, known, market, offer, sell } from '../core/purse';
+import { PRICE, buy, crew, everybody, isOpen, market, offer, sell } from '../core/purse';
 import { chemistry } from '../core/bond';
 import { HYPE, airOf, hypeOf } from '../core/air';
 import { choose, leaving, waiting, type Relief } from '../core/relief';
@@ -8,7 +8,7 @@ import { awaited, endOf, returns, scarsOf } from '../core/scars';
 import { answer, asking, lived, type Tale } from '../core/tales';
 import { TROPHIES, crowned, medalsOf, runners } from '../core/awards';
 import { ageOf, deeds } from '../core/years';
-import { drill, full, harvest, nightOf, place, ready, standing, stop } from '../core/growth';
+import { drill, full, harvest, place, ready, standing, stop } from '../core/growth';
 import { sold, banned, called, docked, reply, type Case, PRINTED, hunter, hush, numb, silences, stage } from '../core/underworld';
 import { LINE, TONES } from '../core/story';
 import { STRONG, fitted, type Member } from '../core/squads';
@@ -291,7 +291,7 @@ export class Table {
   /** Every season finished here, the latest on top, beside the Hall of Fame and trophy marks. */
   private honours(): void {
     const l = this.on.honours().reverse(), cups = l.filter((h) => h.champion === h.club).length, old = l.reduce((n, h) => n + (h.hall?.length ?? 0), 0);
-    this.title('HONOURS', l.length ? `${many(l.length, 'season', 'seasons')}, ${cups ? many(cups, 'cup', 'cups') : 'no cup yet'}. ${old ? `${many(old, 'legend', 'legends')} in the hall.` : 'The hall is still empty.'}` : 'A season hangs here once its final is over.'); $('season-body').append(honoursPage(l, this.s));
+    this.title('HONOURS', l.length ? `${many(l.length, 'season', 'seasons')}, ${cups ? many(cups, 'cup', 'cups') : 'no cup yet'}. ${old ? `${many(old, 'legend', 'legends')} in the hall.` : 'The hall is still empty: these come closest.'}` : 'A season hangs here once its final is over.'); $('season-body').append(honoursPage(l, this.s));
     $('season-acts').append(this.back());
   }
   private older(): HTMLElement[] { return this.on.older() ? [this.button('OLD CAREER', () => { if (!this.on.resume()) { const l = $('season-line'); l.setAttribute('role', 'status'); l.textContent = FULL; } }, 'btn-secondary')] : []; }
@@ -462,7 +462,11 @@ export class Table {
     const word = cup !== undefined && (cup === this.me || !mineToo) ? 'CHAMPIONS' : a === b ? 'DRAWN' : (a > b) === (at === 0) ? 'WON' : 'LOST', line = turning(s, own), how = mineToo ? `${own.played ? 'Full time' : 'Simulated'}. ` : '';
     this.title(word, `${how}${line}`, d === DAYS ? 'FINAL REPORT' : `DAY ${d + 1} OF ${DAYS}`);
     const men = mineToo ? own.marks?.[at] : undefined;
-    if (men && this.view === 'marks') { const got = harvest(s), due = over(s) ? 0 : crew(s, this.me).filter((p) => ready(s, p, got)).length; body.append(evening(Object.entries(men).map(([n, q]) => { const p = known(this.me).find((v) => v.number === +n)!; return { number: +n, name: p.name!, role: p.role, evening: q }; }), Object.values(men).some((q) => q.extra) ? nightOf(s, own, at as 0 | 1) : undefined, due)); $('season-acts').append(this.toDay('THE DAY', 'day'), ...(due ? [this.button('LOCKER', () => { this.leave(); /* The money of the day comes after, all the same. */ this.came = 'bill'; this.view = 'locker'; this.draw(); })] : []), this.onward(own)); return; }
+    if (men && this.view === 'marks') {
+      const got = harvest(s), due = over(s) ? 0 : crew(s, this.me).filter((p) => ready(s, p, got)).length, [x, y] = own.clubs, locker = this.button('LOCKER', () => { this.leave(); /* The money of the day comes after, all the same. */ this.came = 'bill'; this.view = 'locker'; this.draw(); }); locker.append(el('em', String(due), 'due')); locker.setAttribute('aria-label', `LOCKER, ${many(due, 'man has', 'men have')} points to place`);
+      $('season-line').textContent = `${CLUBS[x].short} ${a} – ${b} ${CLUBS[y].short}. A mark of 6 is an ordinary evening.`;
+      body.append(evening({ s, me: this.me, own, eyed: this.eyed, button: (text, go, cls) => this.button(text, go, cls), look: (n) => { this.eyed = n; this.draw(`m${n}`); } })); $('season-acts').append(this.toDay('THE DAY', 'day'), ...(due ? [locker] : []), this.onward(own)); return;
+    }
 
     // The stage goes to whoever won it: the champions, the winner, or my own men when nobody did.
     const side = (cup !== undefined ? own.clubs.indexOf(cup) : a === b ? Math.max(0, at) : a > b ? 0 : 1) as 0 | 1, code = `${s.root ?? s.seed}/${s.year ?? 0}/${d}`, still = this.shown === code; this.shown = code;
@@ -484,7 +488,9 @@ export class Table {
     const p = top ? all.find((v) => v.name === top.name)! : poster(s, c, propose(s, c)), kind = p && isWoman(p.name) ? 'woman' : 'man';
     return { head: top ? `${theirs ? `Their ${kind}` : `${kind[0].toUpperCase()}${kind.slice(1)}`} of the match` : CLUBS[c].club, name: p?.name ?? CLUBS[c].short, mark: top?.evening.mark?.toFixed(1), text: top ? tell(top.evening.did) : '', picture: p ? painting(s, c, p) : el('i', '', 'logo'), club: c };
   }
-  private toDay(text: string, view: 'day' | 'marks'): HTMLElement { const b = this.button(text, () => { this.view = view; this.draw(view === 'marks' ? 'day' : 'marks'); $('season').scrollTop = 0; }); b.dataset.key = view; return b; }
+  /** Whose evening is shown in large in YOUR MEN: the best one, until another is chosen. */
+  private eyed?: number;
+  private toDay(text: string, view: 'day' | 'marks'): HTMLElement { const b = this.button(text, () => { this.view = view; this.eyed = undefined; this.draw(view === 'marks' ? 'day' : 'marks'); $('season').scrollTop = 0; }); b.dataset.key = view; return b; }
   /** What that evening changes for good: a scar, the end of a career, the end of a story. It has a page of its own, after the result. */
   private aftermath(): void { this.title('WHAT STAYS', closing(this.s)); $('season-body').append(staysPage(this.s, (key, go) => { const b = this.button('', go, 'st-tab'); b.dataset.key = key; return b; })); $('season-acts').append(this.onward(this.last)); }
   private onward(own: Result): HTMLElement { const s = this.s; return this.button('GO ON', () => { this.view = this.view !== 'after' && marksOf(s).length ? 'after' : over(s) && runners(s).length ? 'gala' : own.clubs[0] !== this.me || over(s) ? 'table' : 'bill'; this.draw(); }, 'btn-primary go'); }

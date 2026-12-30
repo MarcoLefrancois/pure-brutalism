@@ -69,7 +69,7 @@ The better your last season, the harder the three. The calendar under them light
 | **WATCH** | You are on the bench: you make the changes, and send two orders, *Press high* or *Fall back* |
 | **SIMULATE** | The result, at once |
 
-5. **After the match.** The score, the man of the match, who was carried off (red for yours, green for theirs, with the matches each one misses), what the press made of your promise, and what the crowd thinks. YOUR MEN gives the mark of each man out of ten. GO ON leads to what stays for good, if anything does (a scar, the end of a career, the end of a story: one in large, the others a press away), then to the receipts.
+5. **After the match.** The score, the man of the match, who was carried off (red for yours, green for theirs, with the matches each one misses), what the press made of your promise, and what the crowd thinks. YOUR MEN gives the mark of each man out of ten: press a face to see his evening, his season so far and what he learned. GO ON leads to what stays for good, if anything does (a scar, the end of a career, the end of a story: one in large, the others a press away), then to the receipts.
 
    ![WHAT STAYS: Ludlam and her bad ribs, 4 points of Stamina less and 3 of Aggression more, and who did it](career/stays.jpg)
 
@@ -304,7 +304,7 @@ The champions stand in large, in gold when the cup is yours. Beside them: whethe
 
 The page of the winter shows your twelve from the youngest to the oldest: green is learning, amber is at his best, red is slowing down. In the corner of a card, the points you can place.
 
-HONOURS keeps every season you finished, and the Hall of Fame. An empty niche says what opens it.
+HONOURS keeps every season you finished, and the Hall of Fame. An empty niche says what opens it, and which of your men is closest.
 
 **To last more than two seasons:** always have a young man learning behind each old Tank and Enforcer, and give an implant to somebody who will wear it for years.
 
