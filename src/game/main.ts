@@ -61,7 +61,7 @@ import { Changes } from './changes';
 import { calls } from './trade';
 import { RING, fate } from './drop-words';
 import { ImpactCam } from './impact';
-import { CAMERAS, keptCamera, liesDown, nextCamera, OVERHEAD, turned, type Camera } from './overhead';
+import { CAMERAS, keptCamera, liesDown, nextCamera, OVERHEAD, screenOf, turned, VIEWS, type Camera } from './overhead';
 import { LinkUps } from './linkups';
 import { Halt, type Scene } from './halt';
 import { Menu } from './menu';
@@ -520,12 +520,12 @@ function draw(dt: number, a: number, pace = 1): void {
   trauma = Math.max(0, trauma - dt * 2.4); kick.multiplyScalar(Math.exp(-dt * 11));
   // Both views lead toward the ball, pull back when it is far, and never let the player leave the frame.
   // On a phone held upright the men would be specks: the picture comes closer and follows them sideways.
-  const upright = touch.on && innerHeight > innerWidth, across = upright ? OVERHEAD.phone : 1.5, end = upright ? OVERHEAD.phoneEnd : OVERHEAD.end;
+  const { rows, across, end } = VIEWS[screenOf(innerWidth, innerHeight, { touch: touch.on, hand: HAND, tv: TV })];
   const who = match.active >= 0 ? me : truth, k = 1 - Math.exp(-dt * 5), lie = !secret && lying(), whole = !!secret || lie, over = view !== 'broadcast' && !lie, { clamp, lerp } = THREE.MathUtils;
   let tx = THREE.MathUtils.clamp(THREE.MathUtils.clamp(who.x * 0.42 + truth.x * 0.58, who.x - 14, who.x + 14), -18, 18), tz = THREE.MathUtils.clamp(THREE.MathUtils.clamp(who.z * 0.42 + truth.z * 0.58, who.z - 6, who.z + 6), -9, 8);
   if (over) {
     // The whole width fits on a wide screen: only a narrow one slides sideways.
-    const side = Math.max(0, ARENA.halfY + 1.5 - (OVERHEAD.rows * Math.max(across, stage.camera.aspect)) / 2), mid = who.x * 0.42 + truth.x * 0.58 + (owner ? attackDir(match, owner.team) * OVERHEAD.lead : 0);
+    const side = Math.max(0, ARENA.halfY + 1.5 - (rows * Math.max(across, stage.camera.aspect)) / 2), mid = who.x * 0.42 + truth.x * 0.58 + (owner ? attackDir(match, owner.team) * OVERHEAD.lead : 0);
     tx = clamp(clamp(mid, who.x - 8, who.x + 8), -end, end); tz = clamp(tz, -side, side);
   }
   focus.x += (tx - focus.x) * k; focus.z += (tz - focus.z) * k;
@@ -535,7 +535,7 @@ function draw(dt: number, a: number, pace = 1): void {
   const cx = focus.x + kick.x * feel.shake + j(), cz = focus.z + kick.y * feel.shake + j();
   // Broadcast is low and close, from the side. Classic hangs over the pitch. The switch glides.
   tilt += ((secret || view !== 'broadcast' ? 1 : 0) - tilt) * (1 - Math.exp(-dt * 6));
-  const far = 0.84 + (zoom - 1.08) * 1.15, high = (OVERHEAD.rows * clamp(far / 0.84, 1, 1.3)) / 2 / Math.tan((OVERHEAD.fov * Math.PI) / 360), lean = (OVERHEAD.lean * Math.PI) / 180;
+  const far = 0.84 + (zoom - 1.08) * 1.15, high = (rows * clamp(far / 0.84, 1, 1.3)) / 2 / Math.tan((OVERHEAD.fov * Math.PI) / 360), lean = (OVERHEAD.lean * Math.PI) / 180;
   eye.set(cx - Math.sin(lean) * high * tilt, lerp(17.5 * far, Math.cos(lean) * high, tilt), cz + 22.5 * far * (1 - tilt)); look.set(cx, 0.8 * (1 - tilt), cz - 0.6 * (1 - tilt));
   if (whole) { const long = ARENA.halfX * 2 + 6, wide = ARENA.halfY * 2 + 6, a = stage.camera.aspect, rows = lying() ? Math.max(wide, long / a) : Math.max(long, wide / a), up = rows / 2 / Math.tan((WHOLE * Math.PI) / 360), glide = secret ? 1 : tilt, sx = j(), sz = j(); eye.lerp(tagAt.set(sx, up, sz), glide); look.lerp(tagAt.set(sx, 0, sz), glide); }
   // A goal belongs to its scorer: the camera drops to their eye level.

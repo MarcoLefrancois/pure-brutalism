@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { NO_INPUT } from '../src/core/match';
-import { CAMERAS, keptCamera, liesDown, nextCamera, turned } from '../src/game/overhead';
+import { CAMERAS, keptCamera, liesDown, nextCamera, screenOf, turned, VIEWS } from '../src/game/overhead';
 
 it('in Classic View the stick follows the picture: up runs at the far goal, right at the near wall', () => {
   expect(turned({ ...NO_INPUT, y: -1 })).toMatchObject({ x: 1, y: 0 });
@@ -21,4 +21,27 @@ it('the pitch lies down in Side View on a wide screen only', () => {
   expect(liesDown('side', 16 / 9)).toBe(true);
   expect(liesDown('side', 9 / 16)).toBe(false);
   expect(liesDown('classic', 16 / 9) || liesDown('broadcast', 16 / 9)).toBe(false);
+});
+
+it('each kind of screen has its own view', () => {
+  const none = { touch: false, hand: false, tv: false }, thumbs = { touch: true, hand: true, tv: false }, pad = { ...thumbs, touch: false };
+  expect(screenOf(1920, 1080, none)).toBe('desk');
+  expect(screenOf(3440, 1440, none)).toBe('desk');
+  expect(screenOf(1280, 800, none)).toBe('desk');
+  expect(screenOf(915, 412, thumbs)).toBe('flat');
+  expect(screenOf(412, 915, thumbs)).toBe('phone');
+  expect(screenOf(1024, 768, thumbs)).toBe('desk');
+  expect(screenOf(768, 1024, thumbs)).toBe('tablet');
+  expect(screenOf(960, 540, { ...none, tv: true })).toBe('tv');
+  // Played with a gamepad, a phone is as small.
+  expect(screenOf(915, 412, pad)).toBe('flat');
+  expect(screenOf(412, 915, pad)).toBe('phone');
+  // A small window on a computer is no phone.
+  expect(screenOf(915, 412, none)).toBe('desk');
+  expect(screenOf(412, 915, none)).toBe('desk');
+});
+
+it('the goal at the top clears the scoreboard as much on every screen that shows the whole width', () => {
+  // The back of the net, 32.5 m from the centre, stays an eighth of the picture or more under its top edge.
+  for (const v of [VIEWS.desk, VIEWS.tv, VIEWS.flat]) expect((v.end + v.rows / 2 - 32.5) / v.rows).toBeGreaterThan(0.125);
 });
