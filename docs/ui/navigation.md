@@ -16,8 +16,18 @@ One rule for the whole game, decided on 2026-12-27. `tools/ui/rule.cjs` replays 
 | Screen | Button | B, Escape, Back of a phone |
 | :--- | :--- | :--- |
 | QUIT?, RESTART? | KEEP PLAYING, in the place of BACK | the match goes on |
+| QUIT WITHOUT SAVING? | BACK | nothing has happened |
 | WHO IS YELLOW?, match over | MAIN MENU, in the place of BACK | the title, without an answer |
 | TABLE | TABLE again, and BACK | closes the panel, or goes back to the message that opened it |
+
+## Out of the game
+
+QUIT GAME closes the game, from the foot of the title and from QUIT? in the pause. It is only there where the page can close (`way-out.ts`): the Windows, Linux and Android apps.
+
+- On the title it closes at once: careers and settings are written as they change. It asks only about a career the device refused to keep.
+- In a match, QUIT? asks first. The match waits from its kick-off, as with QUIT MATCH.
+- In a browser, and from a home screen, there is no button. Chrome lets a page close its own window only while it has no history, and `way-back.ts` gives it one at the first menu. The window has its cross, a phone its own way out.
+- On Android, Back on the title still puts the game aside without closing it.
 
 ## Where there is no BACK
 
