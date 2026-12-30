@@ -520,13 +520,13 @@ function draw(dt: number, a: number, pace = 1): void {
   trauma = Math.max(0, trauma - dt * 2.4); kick.multiplyScalar(Math.exp(-dt * 11));
   // Both views lead toward the ball, pull back when it is far, and never let the player leave the frame.
   // On a phone held upright the men would be specks: the picture comes closer and follows them sideways.
-  const across = touch.on && innerHeight > innerWidth ? OVERHEAD.phone : 1.5;
+  const upright = touch.on && innerHeight > innerWidth, across = upright ? OVERHEAD.phone : 1.5, end = upright ? OVERHEAD.phoneEnd : OVERHEAD.end;
   const who = match.active >= 0 ? me : truth, k = 1 - Math.exp(-dt * 5), lie = !secret && lying(), whole = !!secret || lie, over = view !== 'broadcast' && !lie, { clamp, lerp } = THREE.MathUtils;
   let tx = THREE.MathUtils.clamp(THREE.MathUtils.clamp(who.x * 0.42 + truth.x * 0.58, who.x - 14, who.x + 14), -18, 18), tz = THREE.MathUtils.clamp(THREE.MathUtils.clamp(who.z * 0.42 + truth.z * 0.58, who.z - 6, who.z + 6), -9, 8);
   if (over) {
     // The whole width fits on a wide screen: only a narrow one slides sideways.
     const side = Math.max(0, ARENA.halfY + 1.5 - (OVERHEAD.rows * Math.max(across, stage.camera.aspect)) / 2), mid = who.x * 0.42 + truth.x * 0.58 + (owner ? attackDir(match, owner.team) * OVERHEAD.lead : 0);
-    tx = clamp(clamp(mid, who.x - 8, who.x + 8), -OVERHEAD.end, OVERHEAD.end); tz = clamp(tz, -side, side);
+    tx = clamp(clamp(mid, who.x - 8, who.x + 8), -end, end); tz = clamp(tz, -side, side);
   }
   focus.x += (tx - focus.x) * k; focus.z += (tz - focus.z) * k;
   const gx = Math.abs(who.x - truth.x), gz = Math.abs(who.z - truth.z), gap = over ? Math.max(gx, gz / 1.8) : Math.max(gx / 1.8, gz);
