@@ -8,7 +8,7 @@ What a player can notice, the newest version first. The game reads this file: WH
 - WHAT'S NEW tells the last versions one by one, and sums up the others: `src/game/past.md`. `npm test` says when to write a summary.
 - Versions up to 0.4.5 were numbered afterwards, on 2026-12-23: several publications of the same hours share one.
 
-## 0.6.116 · 2026-12-30 · Wide Open
+## 0.6.117 · 2026-12-30 · Wide Open
 <!-- picture: things settings/classic -->
 - You told us you wanted more room: the Classic camera now shows 33 m of the arena instead of 24.
 - You see more men around the ball, and more of the pitch in front of each goal.
