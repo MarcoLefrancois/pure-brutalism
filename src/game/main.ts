@@ -6,7 +6,7 @@ import './versus.css';
 import './locker.css'; import './season.css'; import './clash.css'; import './result.css'; import './carried.css'; import './calendar.css'; import './records.css'; import './scout.css'; import './planning.css'; import './messages.css'; import './lockers.css'; import './markets.css'; import './terminal.css'; import './ending.css'; import './gala.css'; import './winter.css'; import './receipts.css'; import './word.css'; import './offseason.css'; import './signing.css'; import './evening.css';
 import './inspection.css';
 import './news.css';
-import './walkin.css'; import './press.css';
+import './walkin.css'; import './press.css'; import './halt.css'; import './board.css';
 import './foot.css'; import './ask.css';
 import { flip, layersOf, Music, other, songOf, walkOf, tuneOf, type Usual } from './music';
 import { KEPT as HEARD_NOW, TRYING, trying, type Trying } from './kept';
@@ -20,7 +20,7 @@ import { frontPage, signed } from './front';
 import { Options, TENTHS, type Option } from './options';
 import { TitleHero } from './title-hero';
 import { Guide } from './guide';
-import { giveOrder, type Order, EMPTY, keeping, unkept as deserted, raging, notchOf, pressure, dashOf, ARENA, shotOf, bending, onceFor, powerOf, LOB, loftOf, STRIKE, NO_INPUT, synergy, INJURY_TICKS, BREAKER, ENERGY, breathOf, KINDS, OVERLOAD, SPOTS, charged, SHUTTERS, heldBy, multiplier, shutterLift, shutterWarns, BALL_R, TICK, attackDir, createMatch, faceOff, dueling, momentOf, DROP, type GameEvent, type Match, GOAL_TICKS, rivalOf } from '../core/match';
+import { giveOrder, type Order, EMPTY, keeping, unkept as deserted, raging, notchOf, pressure, dashOf, ARENA, shotOf, bending, onceFor, powerOf, LOB, loftOf, STRIKE, NO_INPUT, synergy, INJURY_TICKS, BREAKER, ENERGY, KINDS, OVERLOAD, SPOTS, charged, SHUTTERS, heldBy, multiplier, shutterLift, shutterWarns, BALL_R, TICK, attackDir, createMatch, faceOff, dueling, momentOf, DROP, type GameEvent, type Match, GOAL_TICKS, rivalOf } from '../core/match';
 import { play } from '../core/session';
 import { PAYS, ROOM, salute } from './salute';
 import { SIGNATURES, STRIKES, WHEEL, acclaimed, dark, type Celebration, type Signature } from './celebrate';
@@ -92,6 +92,7 @@ import { Versus, drawn, honestPair, houseOf, opening, type Pair } from './versus
 import { Log, write } from './log';
 import { DRILLS, Training } from '../core/training';
 import { Lesson } from './lesson';
+import { Me } from './me';
 import { Watcher } from '../core/watch-log';
 import { NEWEST, PLAYABLE } from '../core/invited';
 import { Dash } from './dash';
@@ -553,11 +554,13 @@ function draw(dt: number, a: number, pace = 1): void {
   const tag = $('tag'); tag.hidden = wide || match.active < 0; /* At the drop it stays out of the way: over the ball from the side, behind him from above. */ tagAt.set(me.x + (d && attackDir(match, 0) > 0 ? -2.5 : 1.5) * above, (d ? 5.2 : 3.75) * (1 - above) + me.y * 0.9, me.z).project(stage.camera);
   tag.style.transform = `translate(${(((tagAt.x + 1) / 2) * innerWidth).toFixed(1)}px, ${(((1 - tagAt.y) / 2) * stage.height).toFixed(1)}px) translate(-50%, -100%)`; const mine = match.links[0]; const press = dueling(match)?.press[0] === undefined && dueling(match); put('tag-text', press ? `${touch.on ? 'Shoot' : written('shoot')} · when the ring closes` : wordLeft > 0 ? word : mine?.kind === SHOWSTOPPER && mine.a === match.active ? 'Strike it!' : offer ? `${touch.on ? '' : `${written('link')} · `}${MOVES[offer.kind]}` : p0.name ?? p0.role); tag.classList.toggle('offer', !!press || !!offer || (mine?.kind === SHOWSTOPPER && mine.a === match.active));
   hunted(wide); if (touch.on) { const ours = owner && owner.id === match.active; const bend = bending(match, match.active), once = onceFor(match)?.team === 0; touch.label(ours ? 'Pass' : bend ? 'Curve' : 'Slide', ours || once || dueling(match) ? 'Shoot' : bend ? 'Curve' : 'Tackle', !ours && !bend && !once, offer ? MOVES[offer.kind] : ''); touch.teach((match.phase === 'play' || match.phase === 'kickoff') && !wide && !demo); }
-  const left = p0.energy / ENERGY.full; $('energy').style.transform = `scaleX(${left})`; $('stamina').style.transform = `scaleX(${left * Math.min(1, p0.stamina / breathOf(p0))})`; $('energy').parentElement!.dataset.state = p0.energy < ENERGY.low ? 'low' : p0.energy < ENERGY.tires ? 'tired' : ''; $('who').textContent = label(lead); $('worn').textContent = p0.piece === undefined ? '' : `${PIECES[p0.piece].name}: ${PIECES[p0.piece].says.toLowerCase()}`;
+  vital.draw(p0, secret ? `Number ${shirtOf(p0)}` : p0.name ?? p0.role, p0.piece === undefined ? '' : `${PIECES[p0.piece].name}: ${PIECES[p0.piece].says.toLowerCase()}`);
   board();
   stage.animate(fdt); stage.render();
 }
 
+/** The man I play, as the foot of the screen shows him. */
+const vital = new Me();
 const feed = new Feed(), feedView = new FeedView($('feed'));
 /** The two orders: what I called for stays lit, and each carries its key. */
 const orders = [...document.querySelectorAll<HTMLButtonElement>('#orders button')];
@@ -576,7 +579,7 @@ function board(): void {
   match.breakers.forEach((h, i) => { const el = $(`br${i}`); el.dataset.team = String(h); el.style.setProperty('--left', h < 0 ? '1' : (match.springs[i] / BREAKER.holds).toFixed(2)); });
   // Shown only while one is held. Of three breakers, one club at most holds two.
   const power = $('power'), idle = match.breakers.every((h) => h < 0), lead = ([0, 1] as const).find((t) => heldBy(match, t) > 1); if (power.hidden !== idle) power.hidden = idle;
-  power.dataset.lead = String(lead ?? ''); put('mult', lead === undefined ? 'Breakers' : `Goals ×${multiplier(match, lead)}`);
+  power.dataset.lead = String(lead ?? ''); put('mult', lead === undefined ? '' : `×${multiplier(match, lead)}`);
   const now = performance.now(), effects = match.power.flatMap((left, team) => left.flatMap((n, kind): Item[] => (n > 0 ? [{ key: `${team}${kind}`, team: team as 0 | 1, text: KINDS[kind], sort: 'effect', left: n / OVERLOAD.lasts, tint: `#${OVERLOAD_COLORS[kind].toString(16)}` }] : [])));
   for (const team of [0, 1] as const) if (raging(match, team)) effects.push({ key: `melt${team}`, team, text: 'MELTDOWN', sort: 'effect', left: pressure(match, team), tint: `#${SIDES[team].toString(16).padStart(6, '0')}` });
   for (const team of [0, 1] as const) if (match.gamble?.out[team]) effects.push({ key: `empty${team}`, team, text: 'EMPTY NET', sort: 'effect', left: Math.min(1, match.clock / EMPTY.for), tint: `#${SIDES[team].toString(16).padStart(6, '0')}` });
@@ -584,11 +587,10 @@ function board(): void {
   const asked = String(match.swaps[0].length), call = String((!demo || led()) && calls(match)); if ($('bench-a').dataset.asked !== asked) $('bench-a').dataset.asked = asked; if (document.body.dataset.call !== call) document.body.dataset.call = call;
   orders.forEach((b) => { const on = String(match.orders?.[0] === b.dataset.order); if (b.getAttribute('aria-pressed') !== on) b.setAttribute('aria-pressed', on); });
   feed.bench(call === 'true' && !touch.on, `${written('bench')} · Bench`, now); feedView.draw(feed.show(effects, now));
-  // The club's own strength: lit while it works, fewer letters with every starter carried off.
-  (['syn-a', 'syn-b'] as const).forEach((id, team) => { const hot = match.squads[team].synergy === 'Meltdown', on = raging(match, team as 0 | 1), name = $(team ? 'name-b' : 'name-a'), melt = hot ? (on ? 'on' : 'up') : undefined, at = hot ? `${Math.round(pressure(match, team as 0 | 1) * 100)}%` : ''; if (name.dataset.melt !== melt) { if (melt) name.dataset.melt = melt; else delete name.dataset.melt; } if (hot && name.dataset.at !== at) { name.dataset.at = at; name.style.setProperty('--melt', at); }
-    const door = match.squads[team].style?.door ? String(notchOf(match, team as 0 | 1)) : undefined, box = name.closest<HTMLElement>('.club')!; if (door) stage.shut(+door + 1); if (box.dataset.door !== door) { if (door) { box.dataset.door = door; box.style.setProperty('--bolts', ['33%', '67%', '100%'][+door]); } else delete box.dataset.door; }
-    put(id, hot && !on ? 'Pressure' : match.squads[team].synergy ?? ''); const lit = `${Math.round(Math.max(0, Math.min(1, synergy(match, team as 0 | 1))) * 100)}%`, el = $(id); if (el.dataset.lit !== lit) { el.dataset.lit = lit; el.style.setProperty('--lit', lit); } });
-  const [to, from] = (secret ? !lying() : view === 'classic') ? ['▲', '▼'] : ['▶', '◀']; put('arrow-a', right ? to : from); put('arrow-b', right ? from : to); document.body.classList.toggle('classic', view === 'classic');
+  // What two of the clubs' own strengths show of themselves: Meltdown fills the name, the closing door shoots its bolts.
+  ([0, 1] as const).forEach((team) => { const hot = match.squads[team].synergy === 'Meltdown', on = raging(match, team as 0 | 1), name = $(team ? 'name-b' : 'name-a'), melt = hot ? (on ? 'on' : 'up') : undefined, at = hot ? `${Math.round(pressure(match, team as 0 | 1) * 100)}%` : ''; if (name.dataset.melt !== melt) { if (melt) name.dataset.melt = melt; else delete name.dataset.melt; } if (hot && name.dataset.at !== at) { name.dataset.at = at; name.style.setProperty('--melt', at); }
+    const door = match.squads[team].style?.door ? String(notchOf(match, team as 0 | 1)) : undefined, box = name.closest<HTMLElement>('.club')!; if (door) stage.shut(+door + 1); if (box.dataset.door !== door) { if (door) { box.dataset.door = door; box.style.setProperty('--bolts', ['33%', '67%', '100%'][+door]); } else delete box.dataset.door; } });
+  document.body.classList.toggle('classic', view === 'classic');
   stage.goals.forEach((g, i) => g.emissive.setHex(SIDES[(i === 1) === right ? 0 : 1]));
 }
 
@@ -755,7 +757,7 @@ function open(to: Screen, watch = false, lessonAt = -1): void {
   if (to !== 'season') inside = false;
   if (to === 'title') { locker = undefined; if (season) held = unkept ? season : undefined; season = undefined; }
   paused = false; halt.close(); if (to !== 'title') sound.unlock();
-  if (to === 'match') { demo = watch; hintLeft = !watch && drill < 0 && !touch.on && saved.matches < HINT.matches ? HINT.lasts : 0; if (!watch) lag.clear(); if (pacer.retry()) { stage.scale = pacer.scale; stage.resize(); } if (hintLeft) { saved.matches++; keep(); } hint(); reset(); if (!demo || led()) changes.meet(match); /* A match played over keeps its song: `again` does not come here. */ if (drill < 0 && songOf(match) !== 'great') usual = other(usual); stage.dry(); stage.crowd.excite(1); sound.kickoff(); if (drill < 0 && !secret && !matchMedia('(prefers-reduced-motion: reduce)').matches) { grand = season && headline(season, !!match.mood?.risk); arrival = grand ? WALK_LASTS : ARRIVAL.lasts; document.body.classList.add('arrival'); if (grand) { document.body.classList.add('grand', 'full'); figures.forEach((f) => f.cover()); } } figures.forEach((f, i) => { f.root.rotation.y = Math.atan2(match.players[i].fx, match.players[i].fy); }); }
+  if (to === 'match') { demo = watch; hintLeft = !watch && drill < 0 && !touch.on && saved.matches < HINT.matches ? HINT.lasts : 0; if (!watch) lag.clear(); if (pacer.retry()) { stage.scale = pacer.scale; stage.resize(); } if (hintLeft) { saved.matches++; keep(); } hint(); reset(); halt.meet(match); vital.meet(match, season); if (!demo || led()) changes.meet(match); /* A match played over keeps its song: `again` does not come here. */ if (drill < 0 && songOf(match) !== 'great') usual = other(usual); stage.dry(); stage.crowd.excite(1); sound.kickoff(); if (drill < 0 && !secret && !matchMedia('(prefers-reduced-motion: reduce)').matches) { grand = season && headline(season, !!match.mood?.risk); arrival = grand ? WALK_LASTS : ARRIVAL.lasts; document.body.classList.add('arrival'); if (grand) { document.body.classList.add('grand', 'full'); figures.forEach((f) => f.cover()); } } figures.forEach((f, i) => { f.root.rotation.y = Math.atan2(match.players[i].fx, match.players[i].fy); }); }
   closing.visible = false; marker.visible = aim.visible = holder.visible = trail.visible = to === 'match'; $('tag').hidden = true;
   if (to !== 'match') { record(); demo = false; overloads.clear(); lootView.clear(); gantry.park(); reset(); stage.wear.reset(0.5); figures.forEach((f) => { f.root.position.y = 0; f.hit(0); }); }
   if (to === 'rival') figures.forEach((f) => f.cover());
@@ -806,6 +808,7 @@ $('get').hidden = inApp(location); $('get').onclick = () => { sound.unlock(); so
 if (installed()) { const home = new Home($('get'), LIGHT); $('get').hidden = false; $('get').onclick = () => { sound.unlock(); sound.click(); void home.save(); }; news.load = () => { $('new').textContent = 'Loading'; void home.update(); }; void home.start(); }
 else if (apple()) { const b = $('get'); b.textContent = 'Home screen'; b.dataset.about = 'In Safari: Share, then Add to Home Screen. It opens full screen, and can play with no network.'; b.onclick = () => { sound.unlock(); sound.click(); menu.about(b.dataset.about); }; }
 const halt = new Halt({
+  season: () => season,
   keys: (behind) => controlsOver(behind), settings: (behind) => options.open(settings, behind), pauses: (code) => controls.is(code, 'pause'),
   tick: () => sound.move(), press: () => sound.click(), resume: () => pause(false), bench: () => { pause(false); recall = true; changes.open(match, false, told); }, restart: () => { paused = false; again(); }, random: () => { paused = false; if (secret) secret = drawn(secret, Math.random, CLUBS.length); else pair = drawn(pair); again(); },
   scene: () => scene(), call: (said) => { const two = secret!.map((c, i): Call => [c, said[i]]) as [Call, Call]; saved.named = [...saved.named, ...two].slice(-KEPT); keep(); answer = verdict(two, saved.named); },
@@ -878,10 +881,10 @@ addEventListener('keydown', (e) => {
 for (const type of ['click', 'keyup']) addEventListener(type, (e) => { if (e.isTrusted) way.pressed(); });
 /** The other camera. Not in a blind test. */
 function swing(): void { if (secret || screens.now !== 'match') return; view = saved.view = view === 'classic' ? 'broadcast' : 'classic'; keep(); }
-const scene = (): Scene => ({ match, tally: told, season: !!season, watching: demo, led: led(), blind: secret && { answer }, update: news.out?.id, training: school && { at: drill, drills: DRILLS.map((d, i) => ({ name: d.name, done: !!(saved.drills >> i & 1) })) }, note: watching ? (watching.kept ? 'Written in the match log.' : 'This browser did not keep the match.') : undefined });
+const scene = (): Scene => ({ match, tally: told, half: tuning.halfSeconds, season: !!season, watching: demo, led: led(), blind: secret && { answer }, update: news.out?.id, training: school && { at: drill, drills: DRILLS.map((d, i) => ({ name: d.name, done: !!(saved.drills >> i & 1) })) }, note: watching ? (watching.kept ? 'Written in the match log.' : 'This browser did not keep the match.') : undefined });
 function pause(on: boolean): void { if (on && (screens.now !== 'match' || match.phase === 'over' || changes.on || halt.on)) return; paused = on; if (on) halt.pause(scene()); else halt.close(); controls.drop(); }
 /** The same two clubs, from the kick-off. */
-function again(): void { reset(); if (!demo || led()) changes.meet(match); closeUp = 0; stage.dry(); sound.kickoff(); music.play(anthem()); controls.drop(); }
+function again(): void { reset(); halt.meet(match); vital.meet(match, season); if (!demo || led()) changes.meet(match); closeUp = 0; stage.dry(); sound.kickoff(); music.play(anthem()); controls.drop(); }
 /** Straight to the numbers, for whoever has seen enough. */
 function skip(): void { if (!halt.on && performance.now() - whistled > 900) halt.finish(scene()); }
 $('t-pause').onclick = () => { if (match.phase === 'over') skip(); else pause(true); };

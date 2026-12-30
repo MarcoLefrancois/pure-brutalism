@@ -47,11 +47,11 @@
 <div id="walk" role="status" hidden><i class="logo" aria-hidden="true"></i><div class="copy"><div class="kicker"><span class="pill"></span><span class="meta"></span></div><h2></h2><p><span class="lead"></span><span class="syn"></span></p></div></div>
 <div id="rival" hidden></div>
 <header id="board">
-  <div class="club a"><span id="arrow-a"></span><b><span id="name-a">BOILERMEN</span><em id="syn-a"></em><i class="bench" id="bench-a" title="Bench"><u></u><u></u><u></u></i></b><strong id="score-a">0</strong></div>
-  <div class="time"><strong id="clock">1:30</strong><span id="half">1st half</span><div id="power" aria-label="Breakers" hidden><b id="mult">Breakers</b><i id="br0"></i><i id="br1"></i><i id="br2"></i></div></div>
-  <div class="club b"><strong id="score-b">0</strong><b><span id="name-b">ANVIL</span><em id="syn-b"></em><i class="bench" id="bench-b" title="Bench"><u></u><u></u><u></u></i></b><span id="arrow-b"></span></div>
+  <div class="club a"><i class="crest"></i><b><span id="name-a">BOILERMEN</span><i class="bench" id="bench-a" title="Bench"><u></u><u></u><u></u></i></b><strong id="score-a">0</strong></div>
+  <div class="time"><strong id="clock">1:30</strong><span id="half">1st half</span><div id="power" aria-label="Breakers" hidden><i id="br0"></i><i id="br1"></i><i id="br2"></i><b id="mult"></b></div></div>
+  <div class="club b"><i class="crest"></i><b><span id="name-b">ANVIL</span><i class="bench" id="bench-b" title="Bench"><u></u><u></u><u></u></i></b><strong id="score-b">0</strong></div>
 </header>
-<section id="lesson" role="status" hidden><b id="lesson-name"></b><p id="lesson-say"></p><div id="lesson-have" role="img"></div></section>
+<section id="lesson" role="status" hidden><strong id="lesson-no"></strong><div class="task"><b id="lesson-name"></b><p id="lesson-say"></p></div><div id="lesson-have" role="img"></div></section>
 <div id="feed" aria-label="Events"></div>
 <div id="flash" aria-hidden="true"></div>
 <div id="fps" hidden></div>
@@ -63,11 +63,10 @@
 <section id="news" class="ct hw nw" role="dialog" aria-labelledby="news-title" hidden></section>
 <section id="options" class="ct ss" role="dialog" aria-labelledby="options-title" hidden></section>
 <section id="controls" class="ct" role="dialog" aria-labelledby="controls-title" hidden></section>
-<section id="halt" role="dialog" aria-labelledby="halt-title" hidden>
-  <header id="halt-score"></header>
-  <div class="side"><h2 id="halt-title"></h2><p id="halt-note"></p><div id="halt-list"></div></div>
+<section id="halt" class="hl" role="dialog" aria-labelledby="halt-title" hidden>
+  <header class="hl-top"><div class="hl-title"><h2 id="halt-title"></h2><p id="halt-note"></p></div><div id="halt-score"></div></header>
   <div id="halt-body"></div>
-  <footer id="halt-foot" class="foot" hidden></footer>
+  <footer id="halt-foot" class="foot"></footer>
 </section>
 <div id="touch">
   <div id="deck"></div><div id="thumb-left"></div>
@@ -75,7 +74,7 @@
   <div id="stick"><i></i></div><div id="teach" role="status" hidden></div>
   <button id="t-pause" aria-label="Pause"><i></i></button><button id="t-bench">BENCH</button>
 </div>
-<div class="stamina"><span id="worn"></span><span id="who"></span><div><i id="energy"></i><i id="stamina"></i></div></div>
+<div id="me"><span id="worn"></span><div id="me-face"></div><div class="vitals"><b id="who"></b><span><i id="energy"></i></span><span><i id="stamina"></i></span></div><strong id="left"></strong></div>
 <div id="orders" role="group" aria-label="Orders"><button data-order="press" tabindex="-1" aria-pressed="false"><kbd></kbd>Press high</button><button data-order="fold" tabindex="-1" aria-pressed="false"><kbd></kbd>Fall back</button></div>
 <div id="hint" hidden>
   <span><kbd data-act="move"></kbd>Move</span><span><kbd data-act="pass"></kbd>Pass / slide</span><span><kbd data-act="shoot"></kbd>Shoot (hold: power) / tackle</span><span><kbd data-act="sprint"></kbd>Sprint</span>

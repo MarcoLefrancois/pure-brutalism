@@ -5,8 +5,8 @@
 :is(#title, #halt, #log, #card) .foot button { flex: 0 0 auto; width: auto; min-height: var(--foot-tap); margin: 0; padding: 4px clamp(12px, 1.8vw, 24px); font: 400 var(--size-subtitle)/1.1 var(--heavy); text-align: center; white-space: nowrap; color: var(--text-main); transition: none; }
 
 /* A whole screen stops where its foot begins. */
-:is(#halt, #log) > .foot { position: fixed; z-index: 1; left: 0; right: 0; bottom: 0; height: var(--foot-h); }
-#log, #halt:has(> .foot:not([hidden])) { bottom: var(--foot-h); }
+#log > .foot { position: fixed; z-index: 1; left: 0; right: 0; bottom: 0; height: var(--foot-h); }
+#log { bottom: var(--foot-h); }
 
 
 /* The sign of a step back. With a gamepad in hand, the button that does it. */

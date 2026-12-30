@@ -57,6 +57,9 @@ The files are named in `src/game/lettering.css`. In LOCKER, the market and the t
 | Tag | `.mini-tag` with `.hurt`, `.bad`, `.bond`, `.warn` or `.info` | `season.css` | The state of a man, on his card |
 | Face to face | `clash()` | `clash.ts`, `clash.css` | The page of a day: two men, two clubs, the gauges. A `.board` opens over them |
 | Choice | `Offer`, `#ask[data-kind="offer"]` | `ask.ts`, `ask.css` | Several ways of doing one thing, each a card with its picture (`public/ways/`, cut out by `tools/ui/ways.py`). BACK closes it |
+| Match display | `Me`, `#board`, `#me` | `me.ts`, `board.css` | The score hangs from the top, the man I play stands at the foot: his face, his energy in figures, his breath. See "During the match" |
+| Pause and full time | `Halt`, `.hl` | `halt.ts`, `halt.css` | One page for both: the best man, the match on one line, four duels, tiles with a picture |
+| Drill card | `Lesson`, `#lesson` | `lesson.ts`, `board.css` | Hangs where the score does: the sentence with its buttons drawn, one ball per success |
 | Result | `result()` | `result.ts`, `result.css` | The stage of the evening: told once in three seconds, still when seen again or when motion is reduced |
 | Calendar | `road()` | `calendar.ts`, `calendar.css` | Five rivals, the first match and the return under each, the final, the men the league talks about. Every rule is under `.road` |
 | Locker | `lockerRoom()` | `locker-room.ts`, `lockers.css` | The twelve by line, always in sight; under them, up to three things to settle before the match (`shortlist()`) and five figures; beside them, always one man in large. It opens on a hurt man, then a tired one, then the first striker (`firstOf()`). A press puts a man in large, a second one takes the cursor to what can be done with him; passing over him changes nothing. SWAP and SEND IN light those who can trade places and put the two face to face; another man is a press away, the button sends him in. MATCH DAY asks how to take the match, as in MESSAGES; KICK OFF starts a single match. Every rule is under `.lk` or has an `lk-` name |
@@ -180,6 +183,18 @@ The files are named in `src/game/lettering.css`. In LOCKER, the market and the t
 - `fit()` keeps every letter of a drawing at 12 pixels or more. The names of the two small buttons of a gamepad go first: the lines have them.
 - The drawn keyboard is a QWERTY. Keys are kept by place, not by letter.
 - In a blind test the crests stay away until the clubs are named.
+
+## During the match
+
+What is drawn at every image of the match stays cheap: `me.ts` writes to the page only what changed, a bar moves by `transform`, nothing blurs, and the faces are cut small once, at the kick-off.
+
+- Three lamps for the breakers. Each empties as its time runs out. `×1.5` is written only when one side leads.
+- The energy turns amber, then red, at the thresholds of the match itself (`ENERGY`). It never says 0 while something is left.
+- The pause names the best man so far, or the star of my club before anything has happened. He is a hero when he has his painting, else a portrait in a frame.
+- The line of the match places every goal and every man carried off at his minute, my side above, the other below. A goal carries its scorer, an injury the man hurt. `fit()` hides a name that has no room; its ball or its cross stays.
+- The BENCH tile says who is spent, or how many changes are asked for (`benchWord()`).
+- In a blind test there is no painting, no crest and no name.
+- On a phone, `--lesson` holds the height of the drill card, and the pause button goes under it.
 
 ## The press room
 
