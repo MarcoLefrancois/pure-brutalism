@@ -17,7 +17,7 @@ What a player can notice, the newest version first. The game reads this file: WH
 - Promises to the press can be kept: one man lost, one goal, or the man you named. Ravok is on the icon.
 
 ## 0.6.104 · 2026-12-30 · Clean Hands
-<!-- picture: men ramsden -->
+<!-- picture: crests boilermen -->
 - Ramsden's gloves match the rest of him: brown leather, bare fingers, a teal plate on the back of the hand.
 - His belt and his sleeves run clean all the way round, with no smear at the hip or under the shoulder.
 - A black band down the inside of his arms is gone.
