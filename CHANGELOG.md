@@ -12,6 +12,7 @@ What a player can notice, the newest version first. The game reads this file: WH
 <!-- picture: things devices/panel devices/gamepad-offset -->
 - In the pause, SETTINGS and CONTROLS show their whole picture, and stand in line with the numbers above.
 - When you only watch, the two are larger on a wide screen.
+- The game takes less memory as you meet more clubs: only the men of the match are kept ready.
 
 ## 0.6.105 · 2026-12-30 · Heavy Plate
 <!-- picture: things names/crack -->
