@@ -50,7 +50,7 @@ cd android; .\gradlew assembleRelease           # app/build/outputs/apk/release 
 
 ### On a television
 
-The 3D game is the Android file made for phones: `adb connect <tv>`, then `adb -s <tv> install -r <file>`. It shows among the apps of the TV. Tried on a TCL, it turns there at about 16 images a second. The TV versions, 8 and 16 bits, are on [their own page](https://github.com/MarcoLefrancois/pure-brutalism/releases/tag/tv-v0.6.86).
+The 3D game is the Android file made for phones: `adb connect <tv>`, then `adb -s <tv> install -r <file>`. It shows among the apps of the TV. Tried on a TCL, it turns there at about 16 images a second. The TV versions, 8 and 16 bits, are on [their own page](https://github.com/MarcoLefrancois/pure-brutalism/releases/tag/tv-v0.6.101).
 
 ### Offline, from a home screen
 

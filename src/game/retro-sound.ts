@@ -11,7 +11,7 @@ import { atGoal } from './throwing';
 import { defaultTuning as tuning } from '../core/tuning';
 
 /** The sounds and the music of the game, for the flat versions: the same calls as `main.ts`, without its pictures. */
-const sound = new Sound(); sound.doors(false); sound.prepare(undefined, MADE); sound.keep(KEPT);
+const sound = new Sound(); sound.doors(false); sound.prepare(undefined, MADE, true); sound.keep(KEPT);
 const music = new Music(sound.ctx!, sound.loaded), BEAT = 10;
 let x = 0, y = 0, second = -1, usual: Usual | undefined, played = 0; const near = (ex: number, ey: number, reach = 26) => Math.max(0, 1 - Math.hypot(ex - x, ey - y) / reach);
 // Away from the game, silence: the match stands still too.
