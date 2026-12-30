@@ -138,7 +138,7 @@ const build = (p: Who, i: number) => {
   const look = season && lookOf(season, p.name), gk = p.role === 'Goalkeeper', kit = p.club in GUESTS ? GUESTS[p.club as keyof typeof GUESTS] : p.club === 'ANVIL' ? (gk ? KITS.anvilKeeper : KITS.anvil) : gk ? KITS.boilermenKeeper : KITS.boilermen;
   return new Figure({ role: p.role, number: shirtOf(p), name: p.name, paint: look ? recruit(look, p.club, shirtOf(p), p.name!) : portrait(p.name, p.club), crest: p.club, kit, seed: i }, BULK[p.role], MASS[p.role]);
 };
-/** Everyone who has appeared, the bench included, each built once. `figures` holds who stands in each place right now. A recruit is known by his face too: it changes when he is thirty, and another career has another man under his number. */
+/** The men of both clubs, the bench included: whoever is not in the match leaves (`gather`). `figures` holds who stands in each place right now. A recruit is known by his face too: it changes when he is thirty, and another career has another man under his number. */
 const cast = new Map<string, Figure>(), keyOf = (p: { team: 0 | 1; number: number; back?: number; name?: string }) => `${match.squads[p.team].short}|${p.number}|${shirtOf(p)}|${(season && lookOf(season, p.name)) ?? ''}`;
 const crewOf = (m: Match): Who[] => [...m.players, ...m.bench.flatMap((l, team) => l.map((q) => ({ ...q, team: team as 0 | 1 })))].map((p) => ({ ...p, club: m.squads[p.team].short }));
 const figures: Figure[] = [];
@@ -147,8 +147,10 @@ const struck = new THREE.Vector3();
 const nearby = (x: number, z: number) => Math.max(0, 1 - Math.hypot(x - focus.x, z - focus.z) / 26);
 /** The wrestling moves on screen, and how fast each man was going before the tick: a tackle turns the man it hits round, and overwrites his speed. */
 let said: Said | undefined; const moves = new Moves(), ran = new Float32Array(36);
+/** How many were ever put together: no two men on the floor run in step. */
+let joined = 0;
 function join(who: Who): void {
-  const f = build(who, cast.size); cast.set(keyOf(who), f); f.root.visible = false; stage.scene.add(f.root); stage.bring(null, () => f.cover()); const mass = MASS[who.role], at = f.root.position;
+  const key = keyOf(who), f = build(who, joined++); cast.set(key, f); f.root.visible = false; stage.scene.add(f.root); stage.bring(() => f.cover()); /* His painting reaches the chip behind the menus, one man at a time, or the first image of the match would wait for all of them. */ if (figures.length) f.onPaint = (map) => stage.bring(() => { if (cast.get(key) === f && screens.now !== 'match') stage.renderer.initTexture(map); }); const mass = MASS[who.role], at = f.root.position;
   f.onStep = (v) => { const n = nearby(at.x, at.z); /* Seen, not heard: one boot is fine, five men running are an endless drum roll. */ if (mass > 1.5) trauma = Math.max(trauma, 0.17 * n); if (v > 7) debris.burst(at.x, 0.05, at.z, mass > 1.2 ? 4 : 1, 1.6, 0x6d6a66, 0.07 * mass); };
   f.onStrike = (floor, by, power) => {
     if (screens.staged) return;
@@ -188,9 +190,9 @@ let clubs = ''; const playing = (key: string) => match.squads.some((s) => key.st
 /** The bodies of both clubs are there before anybody walks out. */
 const gather = () => {
   const crew = new Set(crewOf(match).map((p) => { const k = keyOf(p); if (!cast.has(k)) join(p); cast.get(k)!.wear(p.implant); return k; }));
-  // A long career has hundreds of recruits: one who is not here tonight leaves for good, and is put together again if he comes back.
+  // Eleven clubs, and hundreds of recruits in a long career: who is not here tonight leaves, and is put together again if he comes back.
   const here = (key: string) => (raw(key) ? crew.has(key) : playing(key));
-  const now = [...match.squads.map((s) => s.short), ...[...crew].filter(raw)].join(); if (now !== clubs) { clubs = now; for (const [k, f] of cast) if (here(k)) { if (f.resting) stage.bring(f.material.map, () => { if (clubs === now) f.wake(); }); } else { f.root.visible = false; f.rest(); if (raw(k)) { f.leave(); cast.delete(k); } } }
+  const now = [...match.squads.map((s) => s.short), ...[...crew].filter(raw)].join(); if (now !== clubs) { clubs = now; for (const [k, f] of cast) if (!here(k)) { f.leave(); cast.delete(k); } }
 };
 /** Seconds of the walk-in still to come. */
 let arrival = 0; /** What the announcer opens with, on an evening that counts: the teams walk in one after the other. */ let grand: Words | undefined;

@@ -316,8 +316,8 @@ export class Stage {
   shut(n: number): void { this.hall.shut?.(n); }
   private alarm = 0;
   private work(): void { clearTimeout(this.brush); this.brush = window.setTimeout(() => { (this.arriving.shift() ?? this.todo.shift())?.(); if (this.arriving.length + this.todo.length) this.work(); }, 60); }
-  /** A painting goes back to the graphics memory, each in its turn: a whole club at once would freeze the picture. */
-  bring(map: THREE.Texture | null | undefined, then: () => void): void { this.arriving.push(() => { if (map) this.renderer.initTexture(map); then(); }); this.work(); }
+  /** What a man needs before he walks out, his body or his painting, each in its turn: a whole club at once would freeze the picture. */
+  bring(then: () => void): void { this.arriving.push(then); this.work(); }
   /** Somebody walks out: the paint has to be dry. */
   dry(): void { clearTimeout(this.brush); for (const f of [...this.arriving.splice(0), ...this.todo.splice(0)]) f(); }
   private buildArena(): void {
