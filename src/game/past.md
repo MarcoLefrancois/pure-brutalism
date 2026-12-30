@@ -5,6 +5,14 @@ WHAT'S NEW shows the last versions of `CHANGELOG.md` one by one, then these summ
 - Heading: `## first–last · name`, the newest first, with no version left out between two of them. Then a picture, and lines as in `CHANGELOG.md`.
 - Past sixteen versions told one by one, `npm test` asks for a new summary here: take the eight oldest of them.
 
+## 0.6.101–0.6.108 · Heavy Plate
+<!-- picture: things names/crack -->
+- Nearly every screen is drawn again: big paintings of your men, and one way of moving through all of them.
+- The title screen has five looks in turn, and Side View shows the whole arena lying down.
+- The Boilermen are painted again: calm colours, smoother faces, softer light, clean numbers.
+- Legs and arms no longer go through the floor in a slide, a dive or a fall.
+- The first match after you open the game no longer freezes for a second at KICK OFF.
+
 ## 0.6.92–0.6.100 · A Face for Everybody
 <!-- picture: men vespera/calloway anvil/drozdov tarragona/navarro -->
 - Every man of every club has a painted portrait, all of one size, and nobody faces his double.

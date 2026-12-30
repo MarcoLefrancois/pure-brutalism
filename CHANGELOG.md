@@ -15,6 +15,11 @@ What a player can notice, the newest version first. The game reads this file: WH
 - The arena, the rules and the speed are the same. On an upright phone, the picture does not change.
 - To see the whole arena at once, choose the Side camera in SETTINGS, or press C.
 
+## 0.6.116 · 2026-12-30 · Heads Up
+<!-- picture: star anvil -->
+- On an upright phone or tablet, the name of the game stands higher on the title screen.
+- It no longer covers the twelve stars: their helmets and horns stand in front of it.
+
 ## 0.6.115 · 2026-12-30 · Sound Check
 <!-- picture: star shinkuro -->
 - On an iPhone or an iPad, the game asks Safari to play its music and sounds with Silent mode on.
