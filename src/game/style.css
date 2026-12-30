@@ -89,25 +89,19 @@ body:is(.goal, .arrival) :is(#hint, .stamina, #panel, #power, #feed) { visibilit
 @media --tablet, --phone { #feed, .keys #feed { top: 112px; bottom: auto; } #feed span, #feed .effect { font-size: var(--size-button); } .club em { display: none; } }
 .touch #feed { top: 112px; bottom: auto; }
 
-/* The title screen is in home.css. Here, the panels it opens: HOW TO PLAY and WHAT'S NEW. */
+/* The title screen is in home.css. */
 #title { --sill-h: clamp(46px, 6.2vh, 62px); position: fixed; inset: 0; overflow: hidden; background: var(--steel-12); }
 #title[data-theme="steel"] { background: var(--steel-1); }
 #wall { position: absolute; inset: 0; width: 100%; height: 100%; } .art { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
 .menu { position: absolute; inset: 0; pointer-events: none; }
 .menu > * { pointer-events: auto; }
 .menu nav { position: absolute; inset: 0; }
-.menu section { position: absolute; left: max(3.3vw, env(safe-area-inset-left)); bottom: calc(var(--sill-h) + 4vh); width: min(46vw, 640px); max-height: calc(100vh - var(--sill-h) - 8vh); overflow: auto; scrollbar-width: none; display: grid; justify-items: start; background: var(--brushed), linear-gradient(var(--steel-3), var(--steel-2)); border: 2px solid var(--steel-highlight); border-left: 8px solid var(--neon-amber); border-radius: var(--radius-panel); box-shadow: 0 10px 30px rgba(0, 0, 0, .55); padding: 18px 24px; }
 .menu button { font: 400 var(--size-title)/1.12 var(--heavy); min-height: 44px; padding: 0 .5em 0 .32em; color: var(--text-soft); outline: 0; transition: padding .09s ease-out; }
 .menu button.on { background: var(--neon-amber); color: var(--steel-2); padding-left: .62em; box-shadow: inset .2em 0 0 var(--text-main); }
 .menu button:active { background: var(--text-main); }
 
 .menu p { margin: 14px 0 0; max-width: 46ch; font-size: var(--size-button); color: var(--text-main); min-height: 1.4em; text-wrap: balance; }
-.menu h2 { margin: 0 0 10px; font: 400 var(--size-number)/1 var(--heavy); color: var(--text-main); }
-.menu section button { border-radius: var(--radius-sharp); } .menu section button.on { color: #fff; background: linear-gradient(var(--cyan-2), var(--cyan-1)); box-shadow: inset 0 0 0 2px var(--neon-cyan), var(--glow-cyan); }
-.menu table { border-collapse: collapse; font-size: var(--size-text); width: 100%; } .menu th, .menu td { text-align: left; padding: .28em 1.1em .28em 0; font-weight: 600; } .menu td { color: #fff; } .menu thead th { color: var(--neon-amber); } .menu tbody th { color: var(--text-soft); }
-@media --tablet, --phone { .menu section:not([hidden]) { position: fixed; left: 0; right: 0; bottom: 0; width: auto; max-height: 100vh; border-left: 0; border-top: 8px solid var(--neon-amber); padding: 18px 5vw max(18px, env(safe-area-inset-bottom)); z-index: 4; } }
-@media --phone { .menu th, .menu td { padding: .2em .7em .2em 0; } .menu section p { font-size: var(--size-text); } }
-@media --flat { #title { --sill-h: 42px; } .menu section { top: 2vh; bottom: 2vh; width: min(60vw, 640px); max-height: 96vh; padding: 10px 16px; z-index: 4; } .menu section p { font-size: var(--size-text); margin-top: 6px; } }
+@media --flat { #title { --sill-h: 42px; } }
 /* Three men on the bench, one mark each. */
 .bench { display: flex; gap: 4px; }
 .bench u { width: 16px; height: 4px; background: rgba(233, 226, 210, .2); } .a .bench u { --on: var(--side-a); } .b .bench u { --on: var(--side-b); }
@@ -118,7 +112,6 @@ body:is(.goal, .arrival) :is(#hint, .stamina, #panel, #power, #feed) { visibilit
 #tag.offer { color: var(--steel-2); background: var(--neon-amber); padding: 2px 10px; font-size: var(--size-button); }
 @media --phone { .club { gap: 5px; } .club.a { padding-left: 5px; } .club.b { padding-right: 5px; } .club b { font-size: var(--size-button); } .club strong { font-size: var(--size-number); } .time { padding: 4px 7px; } .time strong { font-size: var(--size-number); } }
 #tag { z-index: 1; }
-@media --desk and (max-height: 760px), --flat { .menu th, .menu td { padding-block: .1em; } .menu section p { font-size: var(--size-text); margin-top: 6px; } }
 /* One frame of amber at the moment of a great impact. */
 #flash { position: fixed; inset: 0; background: var(--rust-5); opacity: 0; pointer-events: none; } #flash.on { opacity: .42; }
 @media (prefers-reduced-motion: reduce) { #flash { display: none; } }

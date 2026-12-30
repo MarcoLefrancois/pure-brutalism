@@ -1,11 +1,29 @@
-/* WHAT'S NEW: a red dot on its button when unread, a red button when the page is out of date. */
+/* The button of WHAT'S NEW: a red dot when unread, a red button when the page is out of date. */
 .hm #new i { display: inline-block; width: 10px; height: 10px; margin-left: 8px; border-radius: 50%; background: var(--neon-red); box-shadow: var(--glow-red); }
 .hm .hm-foot #new.out:not(.on) { background: var(--blood-3); border-color: var(--neon-red); box-shadow: var(--glow-red); }
-#news i { font: 400 .62em/1 var(--heavy); padding: .16em .4em .12em; color: #fff; background: var(--blood-4); border-radius: var(--radius-sharp); }
-#news { width: 100%; min-height: clamp(210px, 37vh, 420px); }
-#news h3 { display: flex; align-items: center; gap: .4em; margin: 0; font: 400 var(--size-number)/1.1 var(--heavy); text-transform: uppercase; color: var(--neon-amber); }
-#news p { margin: 2px 0 0; min-height: 0; max-width: none; font-size: var(--size-text); color: var(--text-soft); }
-#news ul { display: grid; gap: clamp(4px, 1vh, 10px); margin: clamp(8px, 1.6vh, 16px) 0 0; padding: 0; list-style: none; } #news li { padding-left: 14px; border-left: 3px solid var(--neon-cyan); font-size: var(--size-button); line-height: 1.3; text-wrap: pretty; color: var(--text-main); }
-.menu [data-page="news"] .foot button[aria-disabled="true"] { opacity: .4; }
-@media --tablet, --phone, --flat { #title [data-page="news"] h2 { margin: 0; } #news { margin-top: 8px; } }
-@media --flat { .menu:has([data-page="news"]:not([hidden])) { width: min(620px, calc(100vw - 44px)); max-width: none; } #title [data-page="news"] h2 { font-size: var(--size-subtitle); } #news { min-height: 0; margin-top: 2px; } #news p { margin: 0; } #news li { font-size: var(--size-text); line-height: 1.2; } }
+/* The page, over the title screen (news.ts): the frame of CONTROLS (commands.css, .ct), the pictures of HOW TO PLAY (guide.css, .hw), and what is its own under .nw or named nw-. */
+.ct.nw { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); }
+.ct.nw em { flex: none; padding: .3em .45em .22em; font-size: var(--size-text); color: #fff; background: var(--blood-4); }
+.ct.nw .hw-pic > strong { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 12px; max-width: 100%; } .ct.nw .hw-pic > strong span { font: inherit; } .ct.nw .hw-pic > strong small { color: var(--steel-1); }
+.nw-say { display: flex; flex-direction: column; gap: clamp(6px, 1.2vh, 14px); } .ct .nw-say { min-height: calc(var(--size-button) * 13.4 + var(--size-title) + 30px); } .nw-say header { display: flex; align-items: center; gap: 12px; } .ct .nw-say h3 { margin: 0; font-size: var(--size-title); }
+.nw-say ul { display: grid; gap: clamp(4px, .9vh, 10px); margin: 0; padding: 0; list-style: none; } .nw-say li { padding-left: 12px; border-left: 3px solid var(--neon-cyan); font: 600 var(--size-button)/1.25 var(--plain); text-wrap: pretty; }
+/* Eight versions. The one being read is amber, the cursor is cyan. */
+.nw-list { flex: 1; min-height: 0; display: grid; grid-template-rows: repeat(8, minmax(0, 1fr)); gap: 5px; }
+.ct .nw-list button { max-height: 92px; display: flex; align-items: center; gap: 10px; padding: 4px 14px; text-align: left; background: linear-gradient(var(--steel-4), var(--steel-2)); border: 0; border-bottom: 3px solid var(--steel-6); } .ct .nw-list button:hover { background: var(--steel-5); } .ct .nw-list [aria-current] { border-color: var(--neon-amber); } .ct .nw-list [aria-current] b { color: var(--neon-amber); }
+.ct .nw-list b { font-size: var(--size-subtitle); } .ct .nw-list small { margin-left: auto; white-space: nowrap; color: var(--steel-16); }
+.ct .ct-foot .newer { margin-left: auto; } .ct .ct-foot [aria-disabled="true"] { opacity: .4; }
+/* What only a version shows: crests in rows. */
+.hw-crests { --cols: 1; --rows: 1; position: absolute; inset: 5cqh 4cqw 25cqh; display: grid; grid-template-columns: repeat(var(--cols), auto); place-content: center; place-items: center; gap: 4cqh 3cqw; } .ct .hw-crests .hw-crest { width: min(80cqw / var(--cols), 62cqh / var(--rows)); }
+.hw-crests[data-of="2"] { --cols: 2; } .hw-crests[data-of="3"] { --cols: 3; } .hw-crests[data-of="6"] { --cols: 3; --rows: 2; } .hw-crests[data-of="12"] { --cols: 6; --rows: 2; }
+.nw .hw-fig { bottom: 24cqh; } .nw .hw-fig .figure { width: min(88cqw, 118cqh); }
+/* A picture taller than wide keeps one man. */
+@container (max-aspect-ratio: 1/1) { .nw .hw-hero.l, .nw .hw-man ~ .hw-man { display: none; } .nw .hw-hero.r { left: 50%; } .ct.nw .hw-man { height: min(80cqh, 100cqw); } .nw .hw-ways { flex-direction: column; } .nw .hw-ways img:not(:only-child) { max-width: 70%; min-height: 0; } .hw-crests[data-of="2"] { --cols: 1; --rows: 2; } .hw-crests[data-of="3"] { --cols: 1; --rows: 3; } .hw-crests[data-of="6"] { --cols: 2; --rows: 3; } .hw-crests[data-of="12"] { --cols: 3; --rows: 4; } }
+@media --desk and (max-height: 760px) { .nw .hw-pic { min-height: 170px; } }
+@media --tablet, --phone { .ct.nw { grid-template-columns: minmax(0, 1fr); } .ct.nw em { font-size: var(--size-label); } .nw-list { grid-template: none / 1fr 1fr; grid-auto-rows: minmax(52px, auto); } .ct .nw-list button { flex-wrap: wrap; align-content: center; gap: 2px 8px; } .ct .nw-list b { font-size: var(--size-button); } .ct .nw-list small { width: 100%; margin: 0; } }
+@media --tablet and (max-height: 900px) { .ct.nw .hw-pic > strong { font-size: var(--size-subtitle); } .nw .nw-left { grid-template-columns: .5fr 1.5fr; } .ct .nw-say { min-height: 0; } .nw-say header { flex-wrap: wrap; gap: 4px 10px; } .ct .nw-say h3 { font-size: var(--size-number); } .nw-say li { font-size: var(--size-text); } }
+@media --phone { .ct .nw-say { min-height: 330px; gap: 6px; } .nw-say header { flex-wrap: wrap; gap: 2px 8px; } .ct .nw-say h3 { font-size: var(--size-number); } .nw-say li { padding-left: 9px; font-size: var(--size-text); line-height: 1.22; } .nw-list { gap: 4px; grid-auto-rows: minmax(44px, auto); } .ct .nw-list button { padding: 2px 9px; border-bottom-width: 2px; } .ct .nw-list b { font-size: var(--size-text); } .ct .nw-list small { font-size: var(--size-label); } }
+@media --phone and (max-height: 800px) { .ct .nw-say { min-height: 296px; } .nw-list { gap: 3px; grid-auto-rows: minmax(40px, auto); } }
+/* A phone on its side: the foot stays under the version, the list takes the whole height. */
+@media --flat { .ct.nw { grid-template: auto minmax(0, 1fr) auto / minmax(0, 1.5fr) minmax(0, 1fr); } .nw .nw-side { grid-area: 1 / 2 / 4 / 3; padding-block: calc(5px + env(safe-area-inset-top, 0px)) calc(5px + env(safe-area-inset-bottom, 0px)); } .nw .nw-left { display: grid; grid-template-columns: .5fr 1fr; } .ct.nw em { font-size: var(--size-label); }
+  .ct .nw-say { min-height: 0; padding: 4px 10px; gap: 5px; } .ct .nw-say h3 { font-size: var(--size-subtitle); } .nw-say li { padding-left: 8px; font-size: var(--size-text); line-height: 1.16; } .nw-list { gap: 3px; } .ct .nw-list button { padding: 0 9px; border-bottom-width: 2px; } .ct .nw-list b { font-size: var(--size-text); } .ct .nw-list small { font-size: var(--size-label); } }
+@media --flat and (max-width: 860px) { .ct.nw { grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr); } .nw .nw-left { grid-template-columns: .42fr 1fr; } .ct.nw .hw-pic > strong small { font-size: var(--size-label); } .ct .nw-list small { display: none; } }

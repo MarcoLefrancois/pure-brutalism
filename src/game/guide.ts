@@ -1,28 +1,18 @@
 import { PLAYABLE } from '../core/invited';
 import { head } from './commands';
 import { inRow } from './compass';
-import { heroOf } from './home';
 import { Stick, actionOf, type Action } from './menu';
 import { el } from './parts';
+import { crest, duel, men, plan, relics, shot, star, ways, type Show } from './pictures';
 import { drillOf, parts, type Part } from './rules';
-import { figure } from './versus';
 
-/** What is seen beside a rule, and the club whose light is behind it. */
-interface Show { club?: number; draw(): HTMLElement[] }
-const image = (src: string, cls = ''): HTMLImageElement => { const i = document.createElement('img'); i.src = src; i.alt = ''; i.className = cls; return i; };
-const crest = (club: number): HTMLElement => { const i = el('i', '', 'hw-crest'); i.dataset.club = String(club); return i; };
 /** The arena, as a match shows it. */
-const scene = (file: string): Show => ({ draw: () => [image(`./rules/${file}.webp`, 'hw-shot')] });
-const star = (club: number, cls = ''): Show => ({ club, draw: () => [image(heroOf(club).src, `hw-hero ${cls}`)] });
-const relics = (...l: string[]): Show => ({ draw: () => { const s = el('span', '', 'hw-things'); s.append(...l.map((n) => image(`./relics/${n}.webp`))); return [s]; } });
-const ways = (...l: string[]): Show => ({ draw: () => { const s = el('span', '', 'hw-ways'); s.append(...l.map((n) => image(`./ways/${n}.webp`))); return [s]; } });
-const men = (...l: [string, string?][]): Show => ({ draw: () => l.map(([n, cls = '']) => { const i = el('span', '', `hw-man ${cls}`); i.style.backgroundImage = `url("./portraits/${n}.webp")`; return i; }) });
-const plan = (club: number): Show => ({ club, draw: () => { const s = el('span', '', 'hw-fig'); s.innerHTML = figure(club); return [s]; } });
+const scene = (file: string): Show => shot(`rules/${file}`);
 
 /** One picture for each rule, part by part, under its name. */
 export const SHOWN: readonly Record<string, Show>[] = [
-  { 'The match': scene('points'), 'The drop': scene('drop'), Breakers: scene('breakers'), Shutters: scene('shutters'), Overloads: scene('overloads'), 'Link-Ups': scene('links'), Energy: { draw: () => [image('./settings/impact.webp', 'hw-shot')] }, 'Two buttons': scene('shot') },
-  { 'One match': scene('free'), 'Two clubs': { draw: () => [image(heroOf(0).src, 'hw-hero l'), image(heroOf(PLAYABLE.length - 1).src, 'hw-hero r')] }, 'A way to play': plan(0), 'The arena': scene('arena'), Level: star(11), Locker: relics('impact-visor', 'shock-gauntlets', 'servo-knee-slides'), WATCH: ways('watch') },
+  { 'The match': scene('points'), 'The drop': scene('drop'), Breakers: scene('breakers'), Shutters: scene('shutters'), Overloads: scene('overloads'), 'Link-Ups': scene('links'), Energy: shot('settings/impact'), 'Two buttons': scene('shot') },
+  { 'One match': scene('free'), 'Two clubs': duel(0, PLAYABLE.length - 1), 'A way to play': plan(0), 'The arena': scene('arena'), Level: star(11), Locker: relics('impact-visor', 'shock-gauntlets', 'servo-knee-slides'), WATCH: ways('watch') },
   {
     'The season': star(0), 'The table': { draw: () => { const t = el('span', '', 'hw-table'); [0, 2, 4, 1, 3, 5].forEach((c, i) => { const s = el('span', String(i + 1)); s.append(crest(c)); t.append(s); }); return [t]; } },
     'Season goal': star(5), 'Match day': ways('play', 'simulate', 'watch'), 'Tired men': men(['mercer', 'tired'], ['holloway']), 'Hurt men': star(1, 'hurt'), LOCKER: men(['mercer'], ['marsden'], ['ramsden']), 'GAME PLAN': plan(2),

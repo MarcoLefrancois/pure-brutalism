@@ -148,6 +148,16 @@ The files are named in `src/game/lettering.css`. In the locker room, words stop 
 - A mouse passing over a name does not open it: on its way to TRY IT, it would change the rule.
 - MATCH and TRAINING show the real arena (`public/rules`). A new rule needs a `tag` and a picture in `SHOWN`; `tests/guide.test.ts` asks for both.
 
+## WHAT'S NEW
+
+`src/game/news.ts` and `news.css`, in the frame of CONTROLS with the pictures of HOW TO PLAY, own rules under `.nw` or named `nw-`. One page over the title screen. The words are those of `CHANGELOG.md`.
+
+- The last versions one by one, then summaries of the older ones (`src/game/past.md`). `CHANGELOG.md` keeps them all.
+- One of them in large: its picture, its number and date on amber, its name, all its lines. Eight in sight; NEWER and OLDER turn by eight, and are dim at either end.
+- Left and right go to the next column, then to the eight before or after. OK goes to the version before it in time. Down past the last one leads to OLDER.
+- NEW marks each version that came out since the last look. The dot on the button of the title screen goes when the page opens. UPDATE takes the place of WHAT'S NEW when the site has a newer game.
+- The picture is named in `CHANGELOG.md`, under the heading: `<!-- picture: star anvil -->`. The kinds (`scene`, `things`, `steel`, `men`, `star`, `plan`, `crests`) are in `src/game/pictures.ts`, shared with HOW TO PLAY. `tests/news.test.ts` refuses a version without one, a file that is missing, the same picture twice in a row, and more than sixteen versions told one by one.
+
 ## SETTINGS
 
 `src/game/options.ts` and `options.css`, in the frame of CONTROLS (`.ct`), own rules under `.ss` or named `ss-`. One page over the title screen and over the pause, which adds the score and leaves the difficulty out.
