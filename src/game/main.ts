@@ -150,7 +150,7 @@ let said: Said | undefined; const moves = new Moves(), ran = new Float32Array(36
 /** How many were ever put together: no two men on the floor run in step. */
 let joined = 0;
 function join(who: Who): void {
-  const key = keyOf(who), f = build(who, joined++); cast.set(key, f); f.root.visible = false; stage.scene.add(f.root); stage.bring(() => f.cover()); /* His painting reaches the chip behind the menus, one man at a time, or the first image of the match would wait for all of them. */ f.onPaint = (map) => stage.bring(() => { if (cast.get(key) === f && screens.now !== 'match') stage.renderer.initTexture(map); }); const mass = MASS[who.role], at = f.root.position;
+  const key = keyOf(who), f = build(who, joined++); cast.set(key, f); f.root.visible = false; stage.scene.add(f.root); stage.bring(() => f.cover()); /* His painting reaches the chip behind the menus, one man at a time, or the first image of the match would wait for all of them. */ f.onPaint = (map) => stage.bring(() => { if (cast.get(key) !== f || screens.now === 'match') return; stage.renderer.initTexture(map); stage.expect(f.root, () => cast.get(key) !== f); }); const mass = MASS[who.role], at = f.root.position;
   f.onStep = (v) => { const n = nearby(at.x, at.z); /* Seen, not heard: one boot is fine, five men running are an endless drum roll. */ if (mass > 1.5) trauma = Math.max(trauma, 0.17 * n); if (v > 7) debris.burst(at.x, 0.05, at.z, mass > 1.2 ? 4 : 1, 1.6, 0x6d6a66, 0.07 * mass); };
   f.onStrike = (floor, by, power) => {
     if (screens.staged) return;
@@ -231,7 +231,7 @@ stage.scene.add(marker, aim, holder, closing);
 const steel = new Ball(stage.scene), ball = steel.mesh, ballMat = steel.mat;
 /** Perfect Geometry: seconds the trail of the ball still wears the colour of the team that played the wall. */
 let mirrored = 0, mirrorOf: 0 | 1 = 0;
-const tail = new BallTrail(stage.scene), trail = tail.mesh;
+const tail = new BallTrail(stage.scene), trail = tail.mesh; for (const o of [marker, holder, trail]) stage.expect(o);
 const screens = new Screens(stage, figures, ball), eye = new THREE.Vector3(), look = new THREE.Vector3(), tagAt = new THREE.Vector3();
 const lootView = new LootView(stage.scene, match.players.length);
 const overloads = new Overloads(stage.scene, stage.shutters[0].slab.material as THREE.MeshStandardMaterial, match.players.length); let sparkIn = 0;
