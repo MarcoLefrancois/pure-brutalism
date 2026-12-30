@@ -20,6 +20,11 @@ const LEVELS: Record<Loop, number> = { calm: 0.05, lively: 1.5, foundry: 0.06, b
 const AIRS: Partial<Record<Club, number>> = { SHINKURO: 0.043, AETHERIS: 0.03, CINDERFALL: 0.04, DUSTHAVEN: 0.022, OAKHAVEN: 0.06 };
 const SATURATION = Float32Array.from({ length: 1025 }, (_, i) => Math.tanh((i / 512 - 1) * 2.4));
 
+/** Safari has one more state than the others: `interrupted`, when the phone took the sound away. */
+type Clock = AudioContextState | 'interrupted';
+/** On an iPhone, sounds made by code obey the Silent switch, unless the page says that it plays media. Safari alone knows this word. The music of another app stops then. */
+export function aloud(n: object = navigator): void { const s = (n as { audioSession?: { type: string } }).audioSession; if (s) try { s.type = 'playback'; } catch { /* an older Safari: the switch decides */ } }
+
 export class Sound {
   /** Lent to the music (`music.ts`). */
   ctx?: AudioContext;
@@ -59,14 +64,17 @@ export class Sound {
   private settle(): void { const r = this.rooms.get(this.club); if (r && this.echo.buffer !== r) this.echo.buffer = r; }
 
   /** Browsers only allow audio after a key press or a click. */
-  unlock(): void { if (this.ctx?.state === 'suspended') void this.ctx.resume(); }
+  unlock(): void { const c = this.ctx; if (c && !this.hidden && (c.state as Clock) !== 'running' && (c.state as Clock) !== 'closed') void c.resume().catch(() => {}); }
+  /** Every touch, click and key wakes the sound, for as long as the page lives: an iPhone cuts it for a call, for Siri or behind a locked screen, and does not always give it back.
+   *  A finger counts for a browser when it lifts, not when it lands. */
+  listen(on: Pick<EventTarget, 'addEventListener'> = window): void { for (const e of ['touchend', 'click', 'keydown']) on.addEventListener(e, () => this.unlock(), { capture: true, passive: true }); }
   private hidden = false;
   /** The page went away, or came back: silence in between, the crowd and the hall included. What was silent before stays silent. */
-  away(on: boolean): void { const c = this.ctx; if (!c) return; if (!on) { if (this.hidden) void c.resume(); this.hidden = false; } else if (c.state === 'running') { this.hidden = true; void c.suspend(); } }
+  away(on: boolean): void { const c = this.ctx; if (!c) return; if (!on) { if (this.hidden) void c.resume().catch(() => {}); this.hidden = false; } else if (['running', 'interrupted'].includes(c.state as Clock)) { this.hidden = true; void c.suspend().catch(() => {}); } }
 
   /** Built at load time: doing it on the first key press caused a visible hitch. */
   prepare(into?: BaseAudioContext, ahead?: string, /** For a television: one short echo instead of two long ones. */ light = false): void {
-    this.light = light;
+    this.light = light; if (!into) aloud();
     const c = (this.ctx = (into ?? new AudioContext({ latencyHint: 'interactive' })) as AudioContext);
     const comp = c.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 6; comp.attack.value = 0.002; comp.release.value = 0.12;
     this.master = c.createGain(); this.master.gain.value = this.volume; 

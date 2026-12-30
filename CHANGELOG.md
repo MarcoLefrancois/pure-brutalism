@@ -15,6 +15,12 @@ What a player can notice, the newest version first. The game reads this file: WH
 - The arena, the rules and the speed are the same. On an upright phone, the picture does not change.
 - To see the whole arena at once, choose the Side camera in SETTINGS, or press C.
 
+## 0.6.115 · 2026-12-30 · Sound Check
+<!-- picture: star shinkuro -->
+- On an iPhone or an iPad, the game asks Safari to play its music and sounds with Silent mode on.
+- After a call or a locked screen, the sound wakes when you come back, or at your next touch.
+- The music of another app stops while the game plays its own.
+
 ## 0.6.114 · 2026-12-30 · Two Sticks
 <!-- picture: things devices/gamepad-offset devices/gamepad-symmetric -->
 - With a gamepad, run with the left stick and aim with the right one. RT or R2 shoots, LT or L2 sprints.
