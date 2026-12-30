@@ -2,6 +2,7 @@
 import copy
 import nine_marks as _n
 from nine_marks import *
+FILES = dict(front='repaint/9-front.jpeg', back='repaint/9-back.jpeg', side='repaint/9-left.jpeg')  # Painted again on 2026-12-30, in the same outline: calm colours, the light of the game does the rest.
 P = copy.deepcopy(_n.P); _r = lambda part, i: _n.P[part]['relief'][i][:2]
 HIPS, SPINE, CHEST, HEAD, LEG, SHIN, FOOT = 0, 1, 2, 4, 13, 14, 15
 # Part, its outlines by picture, what another plate takes from it, thickness in pixels, the bones it follows (none: those of the part). What becomes a plate no longer swells the skin.
@@ -18,3 +19,10 @@ P['arm']['rows'] = (640, 1190)
 _rows, _out, _ = RUNNER
 P['face']['front'] = [(742, 360), (912, 360), (916, 455), (908, 490), (893, 522), (872, 552), (858, 580), (800, 580), (784, 552), (764, 522), (750, 490), (742, 455)]
 carve(P['face'], (_rows, _out, 42), **{**_n._nine, 'bone': .7, 'deep': 9}); SOFT = {'face': 250, 'torso': 60, 'leg': 12, 'arm': 60, 'pad': 60, 'head': 60, 'neck': 60}
+INK = {'face': .45, 'neck': .45}  # marks the bare skin where the neon edge would turn white
+# Even colours need no long fade from one picture to the next: it only smeared the belt and the straps.
+SEAMS = {'torso': 5, 'leg': 3}
+def CLEAN(view, im, folder):
+    """His steel was painted a warm grey that reads as leather: every pale pixel that is almost grey, and leans to yellow, turns cold."""
+    f = im.astype(np.float32); most, least = f.max(2), f.min(2); ramp = lambda v, a, b: np.clip((v - a) / (b - a), 0, 1)
+    w = ramp(most, 45, 80) * ramp(-most, -185, -165) * ramp(-(most - least) / np.maximum(most, 1), -.22, -.16) * (f[..., 2] >= f[..., 0]); im[:] = np.clip(f * (1 + w[..., None] * np.array([.17, .02, -.07], np.float32)), 0, 255).astype(np.uint8)

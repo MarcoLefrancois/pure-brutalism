@@ -15,7 +15,7 @@ const perBone = (of: (part: string) => number): string => `float[${JOINTS.length
 
 export interface PaintOptions { /** How far longer legs raise the trunk: the logo is placed on the first skeleton. */ lift?: number; /** The logo on his shoulder. */ badge?: THREE.Texture; rim: number; rimPower?: number }
 /** What a figure turns while he plays. One set for each man: the body itself may be shared. */
-export interface Paint { rim: { value: THREE.Color }; uHitFlash: { value: number }; pulse: { value: THREE.Color }; /** 1 on a man sculpted from a painting, 0 on a body made in code. */ painted: { value: number }; self: { value: number }; /** 1: the neon edge spares his face, known by its thin contour (tools/sculpt/faces.py, INK). */ bareRim: { value: number }; /** How wide the light fades from one band to the next, on the scale of `LOOK.cel.edges`. 0: the hard edge of a drawing. */ soft: { value: number } }
+export interface Paint { rim: { value: THREE.Color }; uHitFlash: { value: number }; pulse: { value: THREE.Color }; /** 1 on a man sculpted from a painting, 0 on a body made in code. */ painted: { value: number }; self: { value: number }; /** 1: the neon edge spares his face and his neck, known by their thin contour (tools/sculpt/faces.py, INK). */ bareRim: { value: number }; /** How wide the light fades from one band to the next, on the scale of `LOOK.cel.edges`. 0: the hard edge of a drawing. */ soft: { value: number } }
 /** The players: banded light, hard highlights on steel, a neon edge in the colour of the club, and the flash of a blow. */
 export function playerPaint({ lift = 0, rim, rimPower = 1, badge }: PaintOptions): { material: THREE.MeshToonMaterial; paint: Paint } {
   const m = new THREE.MeshToonMaterial({ vertexColors: true });

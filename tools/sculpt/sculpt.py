@@ -149,7 +149,7 @@ def sheets():
             shirt = im[S(SHIRT[0]):S(SHIRT[1]), S(SHIRT[2]):S(SHIRT[3])]; hole = np.zeros(m.shape, np.uint8); cv2.fillPoly(hole, [(np.array(HOLE) * k).astype(np.int32)], 1); soft = shirt.reshape(-1, 3).mean(0); shirt = (soft + (shirt - soft) * globals().get('FOLDS', 1)).astype(np.uint8) if 'FOLDS' in globals() else shirt; tile = np.vstack([shirt, shirt[::-1]]); tile = np.hstack([tile, tile[:, ::-1]]); big = np.tile(tile, (im.shape[0] // tile.shape[0] + 1, im.shape[1] // tile.shape[1] + 1, 1))[:im.shape[0], :im.shape[1]]; im[hole > 0] = big[hole > 0]; m[hole > 0] = 1
         _, lab = cv2.distanceTransformWithLabels((m == 0).astype(np.uint8), cv2.DIST_L2, 5, labelType=cv2.DIST_LABEL_PIXEL); ys, xs = np.where(m > 0); look = np.zeros((lab.max() + 1, 3), np.uint8); look[lab[ys, xs]] = im[ys, xs]; out[s] = (np.where(m[..., None] > 0, im, look[lab]).astype(np.uint8), k)
     return out
-BAND = {'arm': 13, 'torso': 7, 'head': 9, 'face': 7, 'leg': 5}
+BAND = {'arm': 13, 'torso': 7, 'head': 9, 'face': 7, 'leg': 5, **globals().get('SEAMS', {})}
 def unroll(n, grid, sh):
     """One part laid flat like the label of a tin: round it from left to right, top to bottom; the pictures melt into each other."""
     x0, y0, w, h = CELL[n]; q = P[n]; r, c = next(iter(grid.values())).shape[:2]; mx, my = np.meshgrid(np.linspace(0, c - 1, w).astype(np.float32), np.linspace(0, r - 1, h).astype(np.float32)); th = np.linspace(0, 360, w); up, side = 90 - np.abs(th - 90), None
