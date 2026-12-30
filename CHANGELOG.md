@@ -8,6 +8,14 @@ What a player can notice, the newest version first. The game reads this file: WH
 - WHAT'S NEW tells the last versions one by one, and sums up the others: `src/game/past.md`. `npm test` says when to write a summary.
 - Versions up to 0.4.5 were numbered afterwards, on 2026-12-23: several publications of the same hours share one.
 
+## 0.6.105 · 2026-12-30 · Heavy Plate
+<!-- picture: things names/crack -->
+- Nearly every screen is drawn again: big paintings of your men, and one way of moving through all of them.
+- The title screen has five looks in turn, with three new names of the game: the crack, the ball and the slab.
+- Side View, a third camera, shows the whole arena lying down, goals left and right. Press C, or see SETTINGS.
+- WATCH, HOW TO PLAY and WHAT'S NEW have pages of their own. The pause gives the numbers and your bench.
+- Promises to the press can be kept: one man lost, one goal, or the man you named. Ravok is on the icon.
+
 ## 0.6.103 · 2026-12-30 · Fresh Paint
 <!-- picture: men ramsden -->
 - Ramsden, number 9 of the Boilermen, is painted again: calm colours, fewer scratches, a smoother face.

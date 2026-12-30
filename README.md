@@ -1,6 +1,6 @@
 # PURE BRUTALISM
 
-[![Title screen of PURE BRUTALISM: Morozov, number 8 of the Anvil, roaring in his red horned helmet next to the main menu](docs/title.jpg)](https://marcolefrancois.github.io/pure-brutalism/)
+[![Title screen of PURE BRUTALISM: the name in torn and stapled steel, and Morozov of the Anvil roaring in his red horned helmet](docs/title.jpg)](https://marcolefrancois.github.io/pure-brutalism/)
 
 **An original arena sport game, in your browser.** Nine against nine, two halves of 90 seconds, a steel ball, and no fouls. Score, light the walls, or put their men out of the match.
 
@@ -37,7 +37,7 @@ Most points wins:
 - **TRAINING**: five short drills, then the arena to yourself.
 - **WATCH**: two clubs play without you. BLIND TEST hides their names: say who is who by the way they play.
 
-![Club selection: the Boilermen and the Anvil, their stars Mercer and Morozov, and eight ratings compared](docs/clubs.jpg)
+![KICK OFF: the Boilermen and the Cyber Maniacs, their stars Mercer and Ravok, and eight ratings compared](docs/clubs.jpg)
 
 *Pick your club, then theirs*
 

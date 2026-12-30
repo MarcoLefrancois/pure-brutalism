@@ -4,7 +4,7 @@ import { pictured } from '../src/game/pictures';
 import past from '../src/game/past.md?raw';
 import { PER, SEEN, beyond, look, missed, newer, shelfOf, spanOf, told, versions } from '../src/game/news';
 
-const all = versions(), page = told(all), sums = page.filter((v) => v.since), files = Object.keys(import.meta.glob(['../public/{rules,relics,ways,settings,devices}/*.webp', '../public/portraits/**/*.webp', '../public/icons/*.png', '../public/name.webp'])).map((f) => f.replace('../public/', './'));
+const all = versions(), page = told(all), sums = page.filter((v) => v.since), files = Object.keys(import.meta.glob(['../public/{rules,relics,ways,settings,devices}/*.webp', '../public/portraits/**/*.webp', '../public/icons/*.png', '../public/name.webp', '../public/names/*.webp'])).map((f) => f.replace('../public/', './'));
 const shelf = (kept: Record<string, string> = {}) => ({ kept, getItem: (k: string) => kept[k] ?? null, setItem: (k: string, v: string) => { kept[k] = v; } });
 const order = (id: string) => id.split('.').reduce((n, p) => n * 1000 + Number(p), 0);
 
