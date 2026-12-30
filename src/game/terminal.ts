@@ -15,12 +15,14 @@ export interface Terminal {
   button(text: string, go: () => void, cls?: string): HTMLElement;
   choose(k: Pact['kind']): void; aim(n: number): void;
 }
+/** The picture of a deal, cut out by tools/ui/deals.py. */
+const thing = (k: Pact['kind']): HTMLImageElement => { const i = document.createElement('img'); i.src = `./deals/${k}.webp`; i.alt = ''; i.className = 'tm-thing'; return i; };
 const box = (cls: string, ...l: (Node | string)[]): HTMLElement => { const d = el('div', '', cls); d.append(...l); return d; };
 
 function deals(q: Terminal): HTMLElement {
   const { s, me, pact } = q, them = foe(s);
   return box('tm-deals', ...PACTS.map((p) => {
-    const b = keyed(q.button('', () => q.choose(p.kind), 'tm-deal'), p.kind), cost = el('span', '', 'tm-cost'), none = p.theirs && them === undefined; cost.append(el('strong', money(p.price)), el('em', `+${p.rise}`)); b.append(el('b', p.name), el('small', none ? 'No match to play' : p.does), cost);
+    const b = keyed(q.button('', () => q.choose(p.kind), 'tm-deal'), p.kind), cost = el('span', '', 'tm-cost'), none = p.theirs && them === undefined; cost.append(el('strong', money(p.price)), el('em', `+${p.rise}`)); b.append(el('b', p.name), el('small', none ? 'No match to play' : p.does), thing(p.kind), cost);
     b.setAttribute('aria-pressed', String(p === pact)); b.setAttribute('aria-label', `${p.name}: ${p.does}. ${money(p.price)} credits, scrutiny +${p.rise}`); if (s.purse[me] < p.price) b.classList.add('dear'); return none ? shut(b) : b;
   }));
 }
@@ -44,7 +46,7 @@ function shown(q: Terminal, o: Outcome): HTMLElement[] {
   const { s, me, pact, on, done } = q, them = foe(s), [first, ...rest] = o.shifts;
   if (pact.kind === 'leak') { const two = side(s, them!).members.filter((p) => p.role !== 'Goalkeeper').sort((a, b) => Number(!!b.star) - Number(!!a.star) || overall(b) - overall(a)).slice(0, 2); return [box('lk-duo tm-split', ...two.map((p, i) => pic(s, them!, p, ...(i ? [] : [el('em', PLAYABLE[them!].short)]), el('h3', p.name)))), turn(first, 'big')]; }
   const p = on!.man, name = el('h3', p.name);
-  if (pact.kind === 'stim') { const surge = el('i', '', 'tm-surge'); surge.style.setProperty('--was', `${first.from}%`); return [box('tm-hero', pic(s, me, p, name, el('em', done || on!.hurt ? on!.word : 'Tired', done ? 'done' : 'bad'))), box('tm-pulse', box('', el('span', first.name), step(first)), surge), ...rest.map((v) => turn(v))]; }
+  if (pact.kind === 'stim') { const surge = el('i', '', 'tm-surge'); surge.style.setProperty('--was', `${first.from}%`); return [box('tm-hero', pic(s, me, p, name, el('em', done || on!.hurt ? on!.word : 'Tired', done ? 'done' : 'bad')), thing('stim')), box('tm-pulse', box('', el('span', first.name), step(first)), surge), ...rest.map((v) => turn(v))]; }
   if (pact.kind === 'clock') return [box('tm-hero split', pic(s, me, p, name), box('tm-relic', relic(p.implant!), el('em', done ? 'Overclocked' : '×2'), el('b', p.implant!))), box('tm-gets', ...o.shifts.map((v) => turn(v)))];
   if (pact.kind === 'papers') {
     const born = el('p', '', 'tm-born'), land = rest[0]; if (!done) born.append(el('s', land.from)); born.append(el('b', land.to));
@@ -60,7 +62,7 @@ function settled(q: Terminal): string {
   return pact.kind === 'bounty' ? `${sent(s)?.name ?? 'Nobody'} ${sent(s) ? 'knows what to do' : 'can do it: it takes an Enforcer or a Tank in your nine'}.` : 'It is printed for the morning of the match.';
 }
 function effect(q: Terminal): HTMLElement[] {
-  const { s, pact, on, done } = q; if (!on && pact.kind !== 'leak') return [box('tm-none', el('b', 'Nobody can take it'), el('p', `${pact.rule}.`))];
+  const { s, pact, on, done } = q; if (!on && pact.kind !== 'leak') return [box('tm-none', thing(pact.kind), el('b', 'Nobody can take it'), el('p', `${pact.rule}.`))];
   const o = outcome(s, pact.kind, on); return [...shown(q, o), done ? box('tm-made', el('b', 'Done'), el('p', settled(q))) : box('tm-risk', el('b', pact.kind === 'leak' ? 'Limit' : 'Risk'), el('p', o.risk))];
 }
 

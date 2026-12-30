@@ -8,12 +8,14 @@ import { fitted } from '../src/core/squads';
 const copy = <T>(v: T): T => structuredClone(v);
 /** Let in, with money, one man tired, one hurt, one out for long, and one implant. */
 const inside = (scrutiny = 20): Season => { const s = start(3); s.under = { scrutiny, worn: [] }; s.purse[0] = 5000; s.men[0][4].energy = 40; Object.assign(s.men[0][6], { miss: 1 }); Object.assign(s.men[0][3], { miss: 2, grave: true }); s.buys.push({ day: -1, club: 0, deal: 'fit', number: 8 }); return s; };
+const PICTURES = Object.keys(import.meta.glob('../public/deals/*.webp'));
 const KINDS = PACTS.map((p) => p.kind), pact = (k: Kind) => PACTS.find((p) => p.kind === k)!, man = (s: Season, n: number) => crew(s, 0).find((p) => p.number === n)!;
 
 describe('who a deal can be about', () => {
   it('greys out exactly those the game refuses, for every deal and every man', () => { const s = inside(); for (const k of KINDS) for (const m of marks(s, k)) { const t = copy(s); expect([k, m.man.name, !m.no]).toEqual([k, m.man.name, strike(t, k, m.man.number)]); } });
   it('says why about the man, even when I have no money or have dealt already', () => { const s = inside(), why = (t: Season) => KINDS.map((k) => marks(t, k).map((m) => m.no)), was = why(s); s.purse[0] = 0; expect(why(s)).toEqual(was); s.under!.dealt = true; expect(why(s)).toEqual(was); expect(marks(s, 'clock').filter((m) => !m.no).map((m) => m.man.number)).toEqual([8]); expect(marks(s, 'bounty')[0].no).toBe('Keeper'); });
   it('goes first to the man who needs it the most, and never to one it cannot be', () => { const s = inside(); for (const k of KINDS) expect(first(s, k, marks(s, k))?.no).toBeUndefined(); expect(first(s, 'stim', marks(s, 'stim'))!.hurt).toBe(true); expect(first(s, 'leak', marks(s, 'leak'))).toBeUndefined(); });
+  it('has a picture for every deal, and none left over', () => { expect(PICTURES.sort()).toEqual(KINDS.map((k) => `../public/deals/${k}.webp`).sort()); });
   it('has nobody to hunt when there is no match to play', () => { const s = inside(); s.day = DAYS + 1; expect(marks(s, 'bounty')).toEqual([]); expect(marks(s, 'leak')).toEqual([]); });
 });
 
