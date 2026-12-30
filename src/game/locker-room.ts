@@ -35,6 +35,9 @@ export function firstOf(s: Season, c: Club, nine: number[], single = false): Mem
 /** The one he would trade places with now: the one I pressed, or the best. None when nobody can. */
 export const facing = (l: Change[], n?: number): Change | undefined => l.find((c) => c.man.number === n && !c.no) ?? l.find((c) => c.best && !c.no) ?? l.find((c) => !c.no);
 
+/** His name on a tile. On a phone a long family name is cut short, never the II or III that tells the son from his father. */
+export function called(name = ''): HTMLElement { const b = el('b'), [, family, rank] = /^(.+?)( [IVX]+)?$/.exec(name) ?? [, name]; b.append(el('span', family), rank ?? ''); return b; }
+
 /** The twelve by the line they play in, the bench apart. The market stands them in the same places. */
 export function byLine(s: Season, me: Club, nine: number[], tile: (p: Member) => HTMLElement): HTMLElement {
   const all = crew(s, me), box = el('div', '', 'lk-twelve'), line = (name: string, men: Member[]) => { const r = el('div', '', `lk-line${name === 'Bench' ? ' bench' : ''}`), row = el('div'); row.append(...men.map(tile)); r.append(el('h3', name), row); return r; };
@@ -45,7 +48,7 @@ function lockers(q: Room, l: Change[], other?: Change): HTMLElement {
   const { s, me, nine, man } = q, got = harvest(s);
   const tile = (p: Member) => {
     const n = p.number, to = q.swapping ? l.find((v) => v.man.number === n) : undefined, can = to && !to.no, mine = man.number === n, b = keyed(q.button('', () => (can ? q.weigh(n) : q.pick(n)), 'lk-tile'), String(n)), name = el('span', '', 'lk-name'), tag = q.badge(n), points = q.single || q.swapping ? 0 : ready(s, p, got), worth = el('strong', String(overall(p)));
-    worth.setAttribute('aria-label', `Overall ${overall(p)}`); name.append(el('b', p.name), el('small', p.role), gauge(s.men[me][n].energy)); b.append(portrait(p, me, s), worth);
+    worth.setAttribute('aria-label', `Overall ${overall(p)}`); name.append(called(p.name), el('small', p.role), gauge(s.men[me][n].energy)); b.append(portrait(p, me, s), worth);
     if (can) b.append(el('em', `Chem ${signed(to.chem)}`, to.chem < 0 ? 'bad' : 'good')); else if (tag) b.append(el('em', tag.text, tag.kind === 'warn' ? 'pts' : 'bad')); else if (points) { const d = el('em', `+${points}`, 'pts'); d.setAttribute('aria-label', `${many(points, 'point', 'points')} to place`); b.append(d); }
     b.append(name); b.setAttribute('aria-pressed', String(mine)); b.classList.toggle('out', stuck(s, me, n));
     if (q.swapping && !mine) { b.classList.add(can ? 'can' : 'off'); b.classList.toggle('best', to === other); if (!can) { shut(b); if (to?.no) b.title = to.no; } } return b;
