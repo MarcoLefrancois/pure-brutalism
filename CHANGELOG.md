@@ -8,6 +8,67 @@ What a player can notice, the newest version first. The game reads this file: WH
 - WHAT'S NEW tells the last versions one by one, and sums up the others: `src/game/past.md`. `npm test` says when to write a summary.
 - Versions up to 0.4.5 were numbered afterwards, on 2026-12-23: several publications of the same hours share one.
 
+## 0.6.118 · 2026-12-30 · Closer Look
+<!-- picture: star anvil -->
+- On a phone lying down, the Classic camera comes closer: 30 m of the arena, so that the men are bigger.
+- A computer keeps its 33 m, and an upright phone its picture.
+- With a gamepad on an upright phone, the men no longer shrink.
+
+## 0.6.117 · 2026-12-30 · Wide Open
+<!-- picture: things settings/classic -->
+- You told us you wanted more room: the Classic camera now shows 33 m of the arena instead of 24.
+- You see more men around the ball, and more of the pitch in front of each goal.
+- The arena, the rules and the speed are the same. On an upright phone, the picture does not change.
+- To see the whole arena at once, choose the Side camera in SETTINGS, or press C.
+
+## 0.6.116 · 2026-12-30 · Heads Up
+<!-- picture: star anvil -->
+- On an upright phone or tablet, the name of the game stands higher on the title screen.
+- It no longer covers the twelve stars: their helmets and horns stand in front of it.
+
+## 0.6.115 · 2026-12-30 · Sound Check
+<!-- picture: star shinkuro -->
+- On an iPhone or an iPad, the game asks Safari to play its music and sounds with Silent mode on.
+- After a call or a locked screen, the sound wakes when you come back, or at your next touch.
+- The music of another app stops while the game plays its own.
+
+## 0.6.114 · 2026-12-30 · Two Sticks
+<!-- picture: things devices/gamepad-offset devices/gamepad-symmetric -->
+- With a gamepad, run with the left stick and aim with the right one. RT or R2 shoots, LT or L2 sprints.
+- Your pass, your shot and your tackle go where you aim. Near their goal, the stick picks the place in it.
+- In CONTROLS, one act takes up to four buttons. Press one it has to take it off.
+- ADVANCED, in CONTROLS: aim on or off, free or to the corners, dead zones and vibration.
+- MATCH LOG keeps what you aimed at and where the ball went, on your device only. EXPORT saves it.
+
+## 0.6.113 · 2026-12-30 · Way Out
+<!-- picture: star maniacs -->
+- The Windows, Linux and Android apps have a way out: QUIT GAME, at the foot of the title screen.
+- In a match, it is in the pause, behind QUIT MATCH. It asks first, and the cursor waits on KEEP PLAYING.
+- Your career and your settings are kept. A career match you leave waits for you, from the kick-off.
+- The picture of a match takes a little less work, with nothing changed to see: 2 ms an image on a Pixel 10.
+
+## 0.6.112 · 2026-12-30 · Last Man Out
+<!-- picture: star ironport -->
+- A new song in CAREER and where you choose the clubs: Last Man Out, slow and heavy, after the shift.
+- No Whistle stays where the teams walk in.
+
+## 0.6.111 · 2026-12-30 · New Colours
+<!-- picture: men vespera/thackray anvil/quill tarragona/ludlam -->
+- A man you sell now wears the colours of his new club, on the sale card and in SCOUT.
+- The sale card no longer shows a broken picture. It works for all six clubs of a career.
+
+## 0.6.110 · 2026-12-30 · Four Beams
+<!-- picture: star boilermen maniacs -->
+- On a Rivalry Night and in the final, four beams look for each team as it walks in, then hold it.
+- Two beams wear the colours of the club, two are white. The floor lights up under the men.
+- After a goal, they find the man who scored. The hero of a won match gets them too.
+- Not on a television for now.
+
+## 0.6.109 · 2026-12-30 · Face to Face
+<!-- picture: men thackray ludlam priestley -->
+- On a phone, no name covers a face any more in LOCKER and MARKET. Your twelve men look at you.
+- The points to place, HURT and what a swap changes stand beside the Overall of the man.
+
 ## 0.6.108 · 2026-12-30 · Team Colours
 <!-- picture: crests boilermen -->
 - The other eleven Boilermen are painted again like Ramsden: calm colours, fewer scratches, smoother faces.

@@ -20,7 +20,7 @@ import { frontPage, signed } from './front';
 import { Options, TENTHS, type Option } from './options';
 import { TitleHero } from './title-hero';
 import { Guide } from './guide';
-import { giveOrder, type Order, EMPTY, keeping, unkept as deserted, raging, notchOf, pressure, dashOf, ARENA, shotOf, bending, onceFor, powerOf, LOB, loftOf, STRIKE, NO_INPUT, synergy, INJURY_TICKS, BREAKER, ENERGY, KINDS, OVERLOAD, SPOTS, charged, SHUTTERS, heldBy, multiplier, shutterLift, shutterWarns, BALL_R, TICK, attackDir, createMatch, faceOff, dueling, momentOf, DROP, type GameEvent, type Match, GOAL_TICKS, rivalOf } from '../core/match';
+import { giveOrder, type Order, EMPTY, keeping, unkept as deserted, raging, notchOf, pressure, dashOf, ARENA, shotOf, bending, onceFor, powerOf, LOB, loftOf, STRIKE, NO_INPUT, synergy, INJURY_TICKS, BREAKER, ENERGY, KINDS, OVERLOAD, SPOTS, charged, SHUTTERS, heldBy, multiplier, shutterLift, shutterWarns, BALL_R, TICK, attackDir, createMatch, faceOff, dueling, momentOf, DROP, type GameEvent, type Input, type Match, GOAL_TICKS, rivalOf } from '../core/match';
 import { play } from '../core/session';
 import { PAYS, ROOM, salute } from './salute';
 import { SIGNATURES, STRIKES, WHEEL, acclaimed, dark, type Celebration, type Signature } from './celebrate';
@@ -29,12 +29,13 @@ import { Wardrobe, dusted, vent } from './props';
 import { Contact } from './contact';
 import { Sparks } from './sparks';
 import { SPOT, Spotlight } from './spotlight';
+import { Beams } from './beams';
 import { shirtOf, MASS, type Role, type Squad } from '../core/squads';
 import { rival } from '../core/story';
 import { defaultTuning, type Tuning } from '../core/tuning';
 import { Sound } from './audio';
 import { Controls, type Setup } from './controls';
-import { defaults, honestBinds, honestPlay, backMark, namesOf, type Act } from './bindings';
+import { defaults, feelOf, honestBinds, honestFeel, honestPlay, LAYOUT, WIDEST, backMark, namesOf, type Act } from './bindings';
 import { codeOf, orderOf, ORDER_ACTS, ORDER_NAMES } from './orders';
 import { Commands, type Behind } from './commands'; import { Keys } from './keys';
 import { Lag } from './lag';
@@ -60,12 +61,13 @@ import { Changes } from './changes';
 import { calls } from './trade';
 import { RING, fate } from './drop-words';
 import { ImpactCam } from './impact';
-import { CAMERAS, keptCamera, liesDown, nextCamera, OVERHEAD, turned, type Camera } from './overhead';
+import { CAMERAS, keptCamera, liesDown, nextCamera, OVERHEAD, screenOf, turned, VIEWS, type Camera } from './overhead';
 import { LinkUps } from './linkups';
 import { Halt, type Scene } from './halt';
 import { Menu } from './menu';
 import { pads } from './pads';
 import { Meter } from './meter';
+import { thrown as noted, Throws } from './throw-log';
 import { NOTCH, forceOf } from './force';
 import { Feed, FeedView, type Item } from './feed';
 import { OVERLOAD_COLORS, Overloads } from './overloads';
@@ -76,6 +78,7 @@ import { Tale, why } from './tale';
 import { Touch } from './touch';
 import { Table } from './season';
 import { Shelf } from './shelf';
+import { leaving, wayOut } from './way-out';
 import { away, pace } from './simulate';
 import { pass } from '../core/purse';
 import { changes as altered, dressed, room } from '../core/friendly';
@@ -119,10 +122,10 @@ await lettered();
 const stage = new Stage($<HTMLCanvasElement>('view'), match.pylons);
 stage.setQuality(quality);
 const sound = new Sound(), debris = new Debris(stage.scene), sparks = new Sparks(stage.scene), contact = new Contact(stage.scene, 18), meter = new Meter();
-sound.doors(false); sound.prepare(); sound.keep(HEARD_NOW);
+sound.doors(false); sound.prepare(); sound.listen(); sound.keep(HEARD_NOW);
 const music = new Music(sound.ctx!, sound.loaded);
 /** What the person plays with, and which button does what. */
-const setup: Setup = { play: 'auto', binds: defaults() };
+const setup: Setup = { play: 'auto', binds: defaults(), feel: feelOf() };
 $('force').style.setProperty('--notch', `${NOTCH * 100}%`);
 const controls = new Controls(() => { sound.unlock(); }, setup);
 const touch = controls.touch = new Touch({ mode: () => seat(), any: () => sound.unlock() });
@@ -210,10 +213,10 @@ function field(): void {
     f.root.visible = !p.out; f.root.rotation.z = 0;
   });
 }
-const gantry = new Gantry(stage.scene), harness = new THREE.Vector3(), spotlight = new Spotlight(stage.scene, gantry.beam); let hailed: Figure | undefined; /** How far the show of a goal has been heard: the money, the music. */ let played = 0;
+const gantry = new Gantry(stage.scene), harness = new THREE.Vector3(), spotlight = new Spotlight(stage.scene, gantry.beam), beams = new Beams(); let hailed: Figure | undefined; /** How far the show of a goal has been heard: the money, the music. */ let played = 0;
 /** The lamp finds the man who scored; the arena steps back, and his edge burns in the colour of his club. */
-function hail(f: Figure, team: number, beam = true): void { unhail(); hailed = f; spotlight.start(SIDES[team], beam, beam ? litFor(act) : undefined); }
-function unhail(): void { spotlight.stop(); stage.dim(0); hailed?.rim(1); hailed = undefined; blackout(0); }
+function hail(f: Figure, team: number, beam = true): void { if (beam) unhail(); hailed = f; if (beam) beams.start('goal', SIDES[team]); spotlight.start(SIDES[team], beam, beam ? litFor(act) : undefined); }
+function unhail(): void { spotlight.stop(); beams.stop(); stage.dim(0); hailed?.rim(1); hailed = undefined; blackout(0); }
 /** With the arena out, nobody but the man of the moment keeps his edge. */
 let night = 0;
 function blackout(k: number): void { if (k === night) return; night = k; figures.forEach((f) => { if (f !== hailed) f.rim(1 - k); }); }
@@ -232,6 +235,8 @@ const steel = new Ball(stage.scene), ball = steel.mesh, ballMat = steel.mat;
 /** Perfect Geometry: seconds the trail of the ball still wears the colour of the team that played the wall. */
 let mirrored = 0, mirrorOf: 0 | 1 = 0;
 const tail = new BallTrail(stage.scene), trail = tail.mesh; for (const o of [marker, holder, trail]) stage.expect(o);
+// A television has not been measured: it goes without the beams.
+if (!TV) { stage.scene.add(beams.group); stage.expect(beams.group); }
 const screens = new Screens(stage, figures, ball), eye = new THREE.Vector3(), look = new THREE.Vector3(), tagAt = new THREE.Vector3();
 const lootView = new LootView(stage.scene, match.players.length);
 const overloads = new Overloads(stage.scene, stage.shutters[0].slab.material as THREE.MeshStandardMaterial, match.players.length); let sparkIn = 0;
@@ -374,6 +379,7 @@ function onEvent(e: GameEvent): void {
       if (keeping(match, match.players[e.by])) thrown[e.by] = 0.38;
       // The person's own is a shot when the button was SHOOT, the others' when it goes at the goal. Not a ball struck as it comes: that one never was in his hand.
       else if (!e.once) { kindOf[e.by] = e.lob ? 'lob' : match.ball.to === undefined && (match.active === e.by ? shooter === e.by : atGoal(match.ball, attackDir(match, match.players[e.by].team))) ? 'shot' : 'pass'; throwing[e.by] = THROW.time; armOf[e.by] = carry.side; if (carry.by === e.by) { carry.late = THROW.hold; carry.from = e.by; } }
+      if (aiming.aim && e.by === match.active && !demo) { const p = match.players[e.by], { ball } = match; throws.add(noted({ kind: e.lob ? 'lob' : e.once || shooter === e.by ? 'shot' : 'pass', aim: aiming.aim, ball, from: p, dir: attackDir(match, p.team), line: ARENA.halfX, speed: e.speed, to: ball.to, once: e.once }, new Date().toISOString(), __BUILD__, view)); }
       break;
     }
     case 'call': if (e.by === match.active) controls.rumble(0.1, 0.4, 60); break;
@@ -394,9 +400,12 @@ function walled(x: number, y: number, power: number): void {
 let shooter = -1;
 /** The throw he is winding up. The pass becomes a lob when it is held, and the arm goes from below to over the head. */
 const winding = (i: number): Throw | undefined => { const p = match.players[i]; return !p || match.ball.owner !== i || p.mode !== 'free' || keeping(match, p) ? undefined : p.strikeHeld > 0 ? 'shot' : p.fireHeld >= LOB.from ? 'lob' : p.fireHeld > 0 ? 'pass' : undefined; };
+/** What the person asked for last: the arrow shows where his shot would go. */
+let aiming: Input = NO_INPUT; const throws = new Throws(); addEventListener('pagehide', () => throws.save());
 function tick(): void {
   { const p = match.players[match.active]; shooter = p && (winding(p.id) === 'shot' || (p.buffer > 0 && p.first === 'shot')) ? p.id : -1; }
-  const raw = controls.read(), input = view !== 'broadcast' && !lying() ? turned(raw) : raw, pressed = input.curve && !switchHeld; switchHeld = input.curve;
+  const raw = controls.read(), input = view !== 'broadcast' && !lying() ? turned(raw) : raw; aiming = input;
+  const pressed = input.curve && !switchHeld; switchHeld = input.curve;
   match.players.forEach((p, i) => { ran[i * 2] = p.vx; ran[i * 2 + 1] = p.vy; });
   const was = match.phase; prev = now; const orders = school ? (school.play(input, pressed, tuning), []) : play(match, demo ? undefined : input, pressed, tuning); if (watching && was !== 'over') { watching.by.see(orders); if (match.phase === 'over') record(); } now = snap(); if (was !== 'over') count(told, match); if (season && demo && !led() && was !== 'over') follow(log, match); if (season && (!demo || led())) { follow(log, match); if (match.phase === 'over' && !season.mine) { enter(season, log, true); keepSeason(); } }
   // Kickoff teleports everyone: do not interpolate across it.
@@ -484,7 +493,7 @@ function draw(dt: number, a: number, pace = 1): void {
   holder.visible = !!owner && !feted; if (owner) holder.position.set(figures[owner.id].root.position.x, 0.025, figures[owner.id].root.position.z);
   const d = dueling(match), own = d && match.active >= 0 ? d.press[0] : undefined; closing.visible = !!d && d.at >= DROP.wait; wordLeft = Math.max(0, wordLeft - fdt);
   if (d) { const e = own ?? Math.min(0, momentOf(d) + a), r = RING.mark + (RING.from - RING.mark) * Math.max(0, -e / DROP.up); closing.position.set(0, 0.035, 0); closing.scale.set(r, r, 1); closing.material.color.setHex(own === undefined ? COLORS.amber : SIDES[0]); holder.visible = true; holder.position.set(0, 0.025, 0); }
-  marker.position.set(me.x, 0.03, me.z); aim.position.set(me.x + p0.fx * 1.5, 0.12, me.z + p0.fy * 1.5); aim.rotation.z = -Math.atan2(p0.fx, p0.fy);
+  marker.position.set(me.x, 0.03, me.z); { const way = aiming.aim && owner === p0 && match.phase === 'play' && p0.fireHeld <= 0 ? shotOf(match, p0, aiming, tuning) : { x: p0.fx, y: p0.fy }; aim.position.set(me.x + way.x * 1.5, 0.12, me.z + way.y * 1.5); aim.rotation.z = -Math.atan2(way.x, way.y); }
   // The arrow grows with the shot. The meter under the name, and the button on a phone, fill up for a shot and a pass.
   const wind = match.ball.owner === match.active && match.active >= 0 && match.phase === 'play' ? powerOf(p0.strikeHeld) : 0; aim.scale.set(1 + wind * 0.6, 1 + wind * 2.4, 1); const force = forceOf(match, tuning), bar = $('force'); bar.hidden = !force; document.body.classList.toggle('winding', force?.kind === 'shot'); document.body.classList.toggle('lofting', force?.kind === 'pass');
   if (force) { document.body.style.setProperty('--wind', `${Math.round(force.fill * 100)}%`); bar.dataset.kind = force.kind; bar.dataset.full = String(force.fill === 1); bar.dataset.shutter = force.shutter ?? ''; }
@@ -507,17 +516,17 @@ function draw(dt: number, a: number, pace = 1): void {
   const shot = match.phase === 'goal' ? salute(hall, (GOAL_TICKS - match.timer) * TICK, scorer >= 0 ? figures[scorer].root.position.x : 0) : undefined; if (shot && hailed) unhail();
   // Its music comes in with the picture, and the till with the first notes: a pause holds them back too.
   { const since = match.phase === 'goal' ? (GOAL_TICKS - match.timer) * TICK : 0, due = shot ? 2 : since >= PAYS ? 1 : 0; if (due > played) sound.show(due === 2 ? 'music' : 'money'); played = due; }
-  if (hailed) { const on = spotlight.update(fdt, hailed.root.position.x, hailed.root.position.z); /* Vance puts the arena out: the lamp goes with it, and only his edge is left. */ blackout(on ? dark(act, hailed.cheered) : 0); if (night) spotlight.shade(1 - night); stage.dim(Math.max(SPOT.dims * on, 0.985 * night)); hailed.rim(1 + 1.2 * on + 4 * night); }
+  if (hailed) { const on = spotlight.update(fdt, hailed.root.position.x, hailed.root.position.z); /* Vance puts the arena out: the lamp goes with it, and only his edge is left. */ blackout(on ? dark(act, hailed.cheered) : 0); if (night) spotlight.shade(1 - night); beams.update(fdt, hailed.root.position.x, hailed.root.position.z, /* From above they would hang across the picture: they come with the camera. */ on * (1 - night) * closeUp ** 2); stage.dim(Math.max(SPOT.dims * on, 0.985 * night)); hailed.rim(1 + 1.2 * on + 4 * night); }
   trauma = Math.max(0, trauma - dt * 2.4); kick.multiplyScalar(Math.exp(-dt * 11));
   // Both views lead toward the ball, pull back when it is far, and never let the player leave the frame.
   // On a phone held upright the men would be specks: the picture comes closer and follows them sideways.
-  const across = touch.on && innerHeight > innerWidth ? OVERHEAD.phone : 1.5;
+  const { rows, across, end } = VIEWS[screenOf(innerWidth, innerHeight, { touch: touch.on, hand: HAND, tv: TV })];
   const who = match.active >= 0 ? me : truth, k = 1 - Math.exp(-dt * 5), lie = !secret && lying(), whole = !!secret || lie, over = view !== 'broadcast' && !lie, { clamp, lerp } = THREE.MathUtils;
   let tx = THREE.MathUtils.clamp(THREE.MathUtils.clamp(who.x * 0.42 + truth.x * 0.58, who.x - 14, who.x + 14), -18, 18), tz = THREE.MathUtils.clamp(THREE.MathUtils.clamp(who.z * 0.42 + truth.z * 0.58, who.z - 6, who.z + 6), -9, 8);
   if (over) {
     // The whole width fits on a wide screen: only a narrow one slides sideways.
-    const side = Math.max(0, ARENA.halfY + 1.5 - (OVERHEAD.rows * Math.max(across, stage.camera.aspect)) / 2), mid = who.x * 0.42 + truth.x * 0.58 + (owner ? attackDir(match, owner.team) * OVERHEAD.lead : 0);
-    tx = clamp(clamp(mid, who.x - 8, who.x + 8), -OVERHEAD.end, OVERHEAD.end); tz = clamp(tz, -side, side);
+    const side = Math.max(0, ARENA.halfY + 1.5 - (rows * Math.max(across, stage.camera.aspect)) / 2), mid = who.x * 0.42 + truth.x * 0.58 + (owner ? attackDir(match, owner.team) * OVERHEAD.lead : 0);
+    tx = clamp(clamp(mid, who.x - 8, who.x + 8), -end, end); tz = clamp(tz, -side, side);
   }
   focus.x += (tx - focus.x) * k; focus.z += (tz - focus.z) * k;
   const gx = Math.abs(who.x - truth.x), gz = Math.abs(who.z - truth.z), gap = over ? Math.max(gx, gz / 1.8) : Math.max(gx / 1.8, gz);
@@ -526,7 +535,7 @@ function draw(dt: number, a: number, pace = 1): void {
   const cx = focus.x + kick.x * feel.shake + j(), cz = focus.z + kick.y * feel.shake + j();
   // Broadcast is low and close, from the side. Classic hangs over the pitch. The switch glides.
   tilt += ((secret || view !== 'broadcast' ? 1 : 0) - tilt) * (1 - Math.exp(-dt * 6));
-  const far = 0.84 + (zoom - 1.08) * 1.15, high = (OVERHEAD.rows * clamp(far / 0.84, 1, 1.3)) / 2 / Math.tan((OVERHEAD.fov * Math.PI) / 360), lean = (OVERHEAD.lean * Math.PI) / 180;
+  const far = 0.84 + (zoom - 1.08) * 1.15, high = (rows * clamp(far / 0.84, 1, 1.3)) / 2 / Math.tan((OVERHEAD.fov * Math.PI) / 360), lean = (OVERHEAD.lean * Math.PI) / 180;
   eye.set(cx - Math.sin(lean) * high * tilt, lerp(17.5 * far, Math.cos(lean) * high, tilt), cz + 22.5 * far * (1 - tilt)); look.set(cx, 0.8 * (1 - tilt), cz - 0.6 * (1 - tilt));
   if (whole) { const long = ARENA.halfX * 2 + 6, wide = ARENA.halfY * 2 + 6, a = stage.camera.aspect, rows = lying() ? Math.max(wide, long / a) : Math.max(long, wide / a), up = rows / 2 / Math.tan((WHOLE * Math.PI) / 360), glide = secret ? 1 : tilt, sx = j(), sz = j(); eye.lerp(tagAt.set(sx, up, sz), glide); look.lerp(tagAt.set(sx, 0, sz), glide); }
   // A goal belongs to its scorer: the camera drops to their eye level.
@@ -612,7 +621,7 @@ function announce(key: string, words?: Words, team?: 0 | 1): void {
 /** One club walks towards the camera and stands. The rest of the hall is empty: nobody else is in the picture. */
 function parade(dt: number, beat: 'away' | 'home', t: number): void {
   const host = match.squads[0].short === CLUBS[today(season!)[0][0]].short ? 0 : 1, team = (beat === 'home' ? host : 1 - host) as 0 | 1, squad = match.squads[team], line = arrow(match.players.filter((p) => p.team === team && !p.out)), man = line[0];
-  if (told0 !== beat) { boot = mist = 0; unhail(); if (beat === 'home') { sound.packed(); stage.crowd.excite(2.4); } }
+  if (told0 !== beat) { boot = mist = 0; unhail(); beams.start('walkin', SIDES[team]); if (beat === 'home') { sound.packed(); stage.crowd.excite(2.4); } }
   const clubIdx = CLUBS.findIndex((c) => c.short === squad.short);
   const meta = season && clubIdx >= 0 ? recordOf(season, clubIdx as Club) : '';
   announce(beat, { pill: billing(squad, man.number, beat === 'home'), meta, big: squad.club, small: `#${shirtOf(man)} ${(man.name ?? man.role).toUpperCase()} · ${man.role.toUpperCase()}`, synergy: squad.synergy }, team);
@@ -625,7 +634,7 @@ function parade(dt: number, beat: 'away' | 'home', t: number): void {
   mist -= dt; if (mist <= 0) { mist = 0.16; const side = Math.sin(t * 17) >= 0 ? 1 : -1; stage.smoke(side * (2.2 + ((t * 7) % 3.6)), 0.28, -1.8 - ((t * 5) % 1.4)); }
   if (!walks && !hailed) { hail(figures[man.id], team, false); if (beat === 'home') sound.rally(); }
   const on = hailed ? spotlight.update(dt, front.x, front.z) : 0;
-  stage.prematch(0.76 + 0.24 * on, SIDES[team]);
+  beams.update(dt, front.x, front.z - 1.3); stage.prematch(0.76 + 0.24 * on, SIDES[team]);
   if (hailed) hailed.rim(1 + (beat === 'home' ? 1.35 : 0.95) * on);
   ball.visible = marker.visible = aim.visible = closing.visible = holder.visible = trail.visible = false; $('tag').hidden = true;
   const shot = shotAt(stage.camera.aspect, t), cam = stage.camera;
@@ -768,15 +777,15 @@ function open(to: Screen, watch = false, lessonAt = -1): void {
   // The giant board behind him is only written while a match is drawn: it would still name the clubs of the last one.
   if (to === 'rival') { board(); faced = performance.now(); screens.face = match.players.findIndex((p) => p.team === 1 && p.number === match.grudge?.number); sound.land(1.6, 1); }
   if (to === 'match' && match.mood) { const { breath, risk, team = 0 } = match.mood; if (breath > 1) { stage.crowd.excite(2.2); sound.packed(); } if (risk) say('RIVALRY NIGHT', breath > 1 ? `The crowd carries ${match.squads[team].short}` : 'Men break more easily'); else say('FULL HOUSE', `The crowd carries ${match.squads[team].short}`, team); }
-  if (to !== 'match') { unhail(); sparks.clear(); contact.begin(); contact.end(); ball.visible = true; } screens.go(to); sound.doors(to === 'match'); music.play(to === 'match' ? anthem() : tuneOf(to), /* The walk-in may be the same song, from another place: the two must not be heard together. */ arrival > 0 ? 0.3 : 1, arrival > 0 ? walkOf(hall, !!match.golden) : undefined); if (to !== 'match') music.stock(); document.body.classList.toggle('demo', demo); document.body.classList.toggle('led', led()); controls.drop(); seat(); if (to === 'season') { if (inside) desk.dress(locker!, pair[1] as Club); else if (season) desk.show(season); else if (shelf.read()) desk.lost(); else desk.choose(); } if (to === 'tale') tale.show(feud(season!)!, season!); if (to === 'title') { stageTitle(); menu.arm(); void news.check(); } if (to === 'lineup') versus.show(pair, watch); if (to === 'log') book.show();
+  if (to !== 'match') { throws.save(); unhail(); sparks.clear(); contact.begin(); contact.end(); ball.visible = true; } screens.go(to); sound.doors(to === 'match'); music.play(to === 'match' ? anthem() : tuneOf(to), /* The walk-in may be the same song, from another place: the two must not be heard together. */ arrival > 0 ? 0.3 : 1, arrival > 0 ? walkOf(hall, !!match.golden) : undefined); if (to !== 'match') music.stock(); document.body.classList.toggle('demo', demo); document.body.classList.toggle('led', led()); controls.drop(); seat(); if (to === 'season') { if (inside) desk.dress(locker!, pair[1] as Club); else if (season) desk.show(season); else if (shelf.read()) desk.lost(); else desk.choose(); } if (to === 'tale') tale.show(feud(season!)!, season!); if (to === 'title') { stageTitle(); menu.arm(); void news.check(); } if (to === 'lineup') versus.show(pair, watch); if (to === 'log') book.show();
 }
 /** How fast the match is fed. The rules see the same ticks at every speed, so nothing in the balance moves; only the time to read and react does. */
 const SPEEDS = [{ name: 'Slow', rate: 0.8 }, { name: 'Medium', rate: 0.9 }, { name: 'Fast', rate: 1 }] as const;
 paintClubs(document.documentElement); paintCrests(document.documentElement);
 /** Kept between visits. A blocked or damaged store falls back to the defaults. */
 const saved = { /** One bit per drill done. */ drills: 0, /** Blind tests: what it was, what was said. Counted afresh since the clubs have figures (it was `calls`). */ named: [] as Call[], /** The clubs of KICK OFF: what is looked at in WATCH is not kept. */ pair: [0, NEWEST] as Pair, matches: 0, level: 0, speed: 1, volume: 0.8, music: 0.6, /** The last level that was not silence. */ loud: 0.6, shake: 1, view: 'classic' as Camera, quality: (TV ? 'low' : 'high') as Quality, /** The quality was chosen by hand: a television only draws in high when asked to. */ picked: false, slow: !matchMedia('(prefers-reduced-motion: reduce)').matches };
-try { const o = JSON.parse(localStorage.getItem('pure-brutalism') ?? '{}'); if (o.matches > 0) saved.matches = o.matches; if (Number.isInteger(o.drills)) saved.drills = o.drills & ((1 << (DRILLS.length - 1)) - 1); saved.named = honestCalls(o.named); if (LEVELS[o.level]) saved.level = o.level; saved.pair = honestPair(o.pair); pair = opening(saved.pair[0], false); if (SPEEDS[o.speed]) saved.speed = o.speed; if (o.volume >= 0 && o.volume <= 1) saved.volume = o.volume; if (o.music >= 0 && o.music <= 1) saved.music = o.music; if (o.loud > 0 && o.loud <= 1) saved.loud = o.loud; if (o.shake >= 0 && o.shake <= 1.5) saved.shake = o.shake; saved.view = keptCamera(o.view); saved.picked = o.picked === true; if (o.quality === 'low' || (o.quality === 'high' && (!TV || saved.picked))) saved.quality = o.quality; if (typeof o.slow === 'boolean') saved.slow = o.slow; setup.play = honestPlay(o.play); setup.binds = honestBinds(o.binds); } catch { /* defaults */ }
-const keep = () => { try { localStorage.setItem('pure-brutalism', JSON.stringify({ ...saved, play: setup.play, binds: JSON.stringify(setup.binds) === JSON.stringify(defaults()) ? undefined : setup.binds })); } catch { /* private window */ } };
+try { const o = JSON.parse(localStorage.getItem('pure-brutalism') ?? '{}'); if (o.matches > 0) saved.matches = o.matches; if (Number.isInteger(o.drills)) saved.drills = o.drills & ((1 << (DRILLS.length - 1)) - 1); saved.named = honestCalls(o.named); if (LEVELS[o.level]) saved.level = o.level; saved.pair = honestPair(o.pair); pair = opening(saved.pair[0], false); if (SPEEDS[o.speed]) saved.speed = o.speed; if (o.volume >= 0 && o.volume <= 1) saved.volume = o.volume; if (o.music >= 0 && o.music <= 1) saved.music = o.music; if (o.loud > 0 && o.loud <= 1) saved.loud = o.loud; if (o.shake >= 0 && o.shake <= 1.5) saved.shake = o.shake; saved.view = keptCamera(o.view); saved.picked = o.picked === true; if (o.quality === 'low' || (o.quality === 'high' && (!TV || saved.picked))) saved.quality = o.quality; if (typeof o.slow === 'boolean') saved.slow = o.slow; setup.play = honestPlay(o.play); setup.binds = honestBinds(o.binds, o.layout); setup.feel = honestFeel(o.feel); } catch { /* defaults */ }
+const keep = () => { try { localStorage.setItem('pure-brutalism', JSON.stringify({ ...saved, play: setup.play, feel: setup.feel, layout: LAYOUT, binds: JSON.stringify(setup.binds) === JSON.stringify(defaults()) ? undefined : setup.binds })); } catch { /* private window */ } };
 const setQuality = (q: Quality) => { quality = q; stage.setQuality(q); $('quality').textContent = `Quality: ${q === 'high' ? 'high' : 'low'}`; };
 feel.volume = saved.volume; sound.setVolume(saved.volume); music.setVolume(saved.music); feel.shake = saved.shake; view = saved.view; impact.enabled = saved.slow; if (saved.quality !== quality) setQuality(saved.quality);
 const SHAKES: [number, string][] = [[0, 'Off'], [0.5, 'Low'], [1, 'Full'], [1.5, 'Brutal']];
@@ -795,11 +804,19 @@ const settings: Option[] = [
 ];
 const news = new News($('new'), () => localStorage, { tick: () => { sound.unlock(); sound.move(); }, closed: () => released() });
 /** CONTROLS, on the title screen and in the pause. */
+/** For the gamepad, from CONTROLS. */
+const { feel: grip } = setup, dead = (name: string, of: 'rest' | 'restAim'): Option => ({ name, group: 'Sticks', values: TENTHS, bar: true, at: () => Math.round((grip[of] / WIDEST) * 10), set: (i) => { grip[of] = (i / 10) * WIDEST; keep(); } });
+const advanced: Option[] = [
+  { name: 'Right stick', group: 'Aiming', values: ['Off', 'Aim'], at: () => Number(grip.aim), set: (i) => { grip.aim = !!i; keep(); } },
+  { name: 'Aim at goal', group: 'Aiming', values: ['Free', 'Corners'], at: () => Number(grip.corners), set: (i) => { grip.corners = !!i; keep(); } },
+  dead('Left dead zone', 'rest'), dead('Right dead zone', 'restAim'),
+  { name: 'Vibration', group: 'Hands', values: TENTHS, bar: true, at: () => Math.round(grip.rumble * 10), set: (i) => { grip.rumble = i / 10; keep(); controls.rumble(0.8, 0.5, 160); } },
+];
 const keys = new Keys(setup, { pads, keep: () => keep(), paint: () => commands.paint(), press: () => sound.click(), tick: () => sound.move(), touch: () => touch.on });
-const commands = new Commands(keys, { tick: () => sound.move(), press: () => sound.click(), touch: () => touch.on, closed: () => released(), last: () => (lag.told ? lag.text + (HAND ? ` Picture ${quality === 'high' ? `at ${Math.round(pacer.scale * 100)}%` : 'on low'}.` : '') : '') });
+const commands = new Commands(keys, { tick: () => sound.move(), press: () => sound.click(), touch: () => touch.on, closed: () => released(), aims: () => setup.feel.aim, more: () => options.open(advanced, undefined, 'Advanced'), last: () => (lag.told ? lag.text + (HAND ? ` Picture ${quality === 'high' ? `at ${Math.round(pacer.scale * 100)}%` : 'on low'}.` : '') : '') });
 const controlsOver = (behind?: Behind): void => commands.open(controls.device === 'pad' ? 'pad' : 'keys', behind);
 /** SETTINGS, the same way. The difficulty is set at the kick-off: it is not offered in the middle of a match. */
-const options = new Options({ tick: () => { sound.unlock(); sound.move(); }, closed: () => released() });
+const options = new Options({ tick: () => { sound.unlock(); sound.move(); }, closed: () => { if (commands.on) commands.back(); else released(); } });
 /** The first drill not done yet, then the arena. */
 const train = (at = DRILLS.findIndex((_, i) => !(saved.drills >> i & 1))): void => { fill(); open('match', false, at); };
 const guide = new Guide({ tick: () => { sound.unlock(); sound.move(); }, press: () => { sound.unlock(); sound.click(); }, closed: () => released(), train: (at) => train(at < 0 ? undefined : at) });
@@ -811,12 +828,15 @@ $('get').hidden = inApp(location); $('get').onclick = () => { sound.unlock(); so
 // On a home screen the same button keeps the game for when there is no network. On an iPhone, where none of those apps opens, it says how to get there.
 if (installed()) { const home = new Home($('get'), LIGHT); $('get').hidden = false; $('get').onclick = () => { sound.unlock(); sound.click(); void home.save(); }; news.load = () => { $('new').textContent = 'Loading'; void home.update(); }; void home.start(); }
 else if (apple()) { const b = $('get'); b.textContent = 'Home screen'; b.dataset.about = 'In Safari: Share, then Add to Home Screen. It opens full screen, and can play with no network.'; b.onclick = () => { sound.unlock(); sound.click(); menu.about(b.dataset.about); }; }
+// Only where the game can close itself: the Windows, Linux and Android apps.
+const out = wayOut(), exit = out && leaving(out, () => (unkept ? season ?? held : undefined), (s) => shelf.keep(s), (q) => ask.open(q));
+$('exit').hidden = !exit; $('exit').onclick = () => { sound.click(); exit?.(); };
 const halt = new Halt({
   season: () => season,
   keys: (behind) => controlsOver(behind), settings: (behind) => options.open(settings, behind), pauses: (code) => controls.is(code, 'pause'),
   tick: () => sound.move(), press: () => sound.click(), resume: () => pause(false), bench: () => { pause(false); recall = true; changes.open(match, false, told); }, restart: () => { paused = false; again(); }, random: () => { paused = false; if (secret) secret = drawn(secret, Math.random, CLUBS.length); else pair = drawn(pair); again(); },
   scene: () => scene(), call: (said) => { const two = secret!.map((c, i): Call => [c, said[i]]) as [Call, Call]; saved.named = [...saved.named, ...two].slice(-KEPT); keep(); answer = verdict(two, saved.named); },
-  leave: () => open(season ? 'season' : 'title'), onward: () => onward(), title: () => open('title'), update: () => { news.reload(); }, drill: (i) => { paused = false; drill = i; again(); },
+  leave: () => open(season ? 'season' : 'title'), exit, onward: () => onward(), title: () => open('title'), update: () => { news.reload(); }, drill: (i) => { paused = false; drill = i; again(); },
 });
 const ask = new Ask({ tick: () => sound.move(), press: () => sound.click() });
 const tale = new Tale({ tick: () => sound.move(), press: () => sound.click(), speak: (t) => { speak(season!, t); keepSeason(); go(going); }, leave: () => open('season') });
@@ -825,7 +845,7 @@ const desk = new Table({ ask: (q) => ask.open(q), cards: (l, at, against) => car
   open: (no) => pick((text) => { if (screens.now !== 'season' || !desk.filing) return; const s = shelf.take(text, season); if (typeof s === 'string') no(s); else resume(s); }), anew, dressed: () => open('lineup'), leave: () => open('title') });
 $('foe').parentElement!.addEventListener('pointerdown', stare);
 /** What is in front, to be read: nothing while a match is played. */
-const page = (): HTMLElement | undefined => (ask.on ? $('ask') : commands.on ? $('controls') : options.on ? $('options') : guide.on ? $('guide') : news.on ? $('news') : card.on ? $('card') : halt.on ? $('halt') : changes.on ? $('change') : screens.staged && screens.now !== 'rival' ? $(screens.now) : undefined);
+const page = (): HTMLElement | undefined => (ask.on ? $('ask') : options.on ? $('options') : commands.on ? $('controls') : guide.on ? $('guide') : news.on ? $('news') : card.on ? $('card') : halt.on ? $('halt') : changes.on ? $('change') : screens.staged && screens.now !== 'rival' ? $(screens.now) : undefined);
 /** Back in the browser is Escape in the game, so that the two can never part ways. */
 const way = new WayBack(history, () => screens.now === 'title' && !card.on && !commands.on && !options.on && !guide.on && !news.on, () => { for (const type of ['keydown', 'keyup']) document.body.dispatchEvent(new KeyboardEvent(type, { code: 'Escape', key: 'Escape', bubbles: true, cancelable: true })); });
 addEventListener('popstate', (e) => way.moved(e.state));
@@ -838,7 +858,7 @@ function menuPad(t: number): void {
   way.look(); const since = t - readAt, y = pushed(controls.pad()?.axes[3]); readAt = t; if (y) { const p = page(); if (p) glide(p, y, since); }
   if (keys.busy(t)) { padS = padA = padB = padV = padC = padO = true; return; }
   const g = controls.pad(), a = !!g?.buttons[0]?.pressed, b = !!g?.buttons[1]?.pressed, v = controls.holds('bench'), s = controls.holds('pause'), c = controls.holds('camera'), o = orderOf((act) => controls.holds(act));
-  if (ask.pad(g, t)) { /* The question first. */ } else if (commands.on) commands.pad(g, t); else if (options.on) options.pad(g, t); else if (guide.on) guide.pad(g, t); else if (news.on) news.pad(g, t); else if (card.pad(g, t)) { /* The card has it. */ } else if (screens.now === 'title') menu.pad(g, t); else if (screens.now === 'lineup') versus.pad(g, t); else if (screens.now === 'log') book.pad(g, t);
+  if (ask.pad(g, t)) { /* The question first. */ } else if (options.on) options.pad(g, t); else if (commands.on) commands.pad(g, t); else if (guide.on) guide.pad(g, t); else if (news.on) news.pad(g, t); else if (card.pad(g, t)) { /* The card has it. */ } else if (screens.now === 'title') menu.pad(g, t); else if (screens.now === 'lineup') versus.pad(g, t); else if (screens.now === 'log') book.pad(g, t);
   else if (screens.now === 'tale') tale.pad(g, t); else if (screens.now === 'season') desk.pad(g, t); else if (screens.now === 'rival') { if (b && !padB) flinch(); else if (a && !padA) stare(); } else if (halt.on) halt.pad(g, t); else if (match.phase === 'over') { if ((a && !padA) || (b && !padB)) skip(); }
   else if (changes.on) changes.pad(g, t); else if (v && !padV && (!demo || led()) && !school && !paused) changes.open(match, false, told);
   else if (s && !padS) pause(true); else if (c && !padC) swing(); else if (!padO) shout(o);
@@ -858,8 +878,8 @@ const versus = new Versus({
 addEventListener('keydown', (e) => {
   if (e.code === 'PageUp' || e.code === 'PageDown') { const p = page(); if (p) { e.preventDefault(); turn(p, e.code === 'PageUp' ? 'up' : 'down', 0.8); return; } }
   if (ask.on) { ask.key(e); return; }
-  if (commands.on) { commands.key(e); return; }
   if (options.on) { options.key(e); return; }
+  if (commands.on) { commands.key(e); return; }
   if (guide.on) { guide.key(e); return; }
   if (news.on) { news.key(e); return; }
   if (card.on) { card.key(e); return; }
@@ -886,7 +906,7 @@ for (const type of ['click', 'keyup']) addEventListener(type, (e) => { if (e.isT
 /** The next camera. Not in a blind test. */
 function swing(): void { if (secret || screens.now !== 'match') return; view = saved.view = nextCamera(view); keep(); }
 const scene = (): Scene => ({ match, tally: told, half: tuning.halfSeconds, season: !!season, watching: demo, led: led(), blind: secret && { answer }, update: news.out?.id, training: school && { at: drill, drills: DRILLS.map((d, i) => ({ name: d.name, done: !!(saved.drills >> i & 1) })) }, note: watching ? (watching.kept ? 'Written in the match log.' : 'This browser did not keep the match.') : undefined });
-function pause(on: boolean): void { if (on && (screens.now !== 'match' || match.phase === 'over' || changes.on || halt.on)) return; paused = on; if (on) halt.pause(scene()); else halt.close(); controls.drop(); }
+function pause(on: boolean): void { if (on && (screens.now !== 'match' || match.phase === 'over' || changes.on || halt.on)) return; paused = on; if (on) { throws.save(); halt.pause(scene()); } else halt.close(); controls.drop(); }
 /** The same two clubs, from the kick-off. */
 function again(): void { reset(); halt.meet(match); vital.meet(match, season); if (!demo || led()) changes.meet(match); closeUp = 0; stage.dry(); sound.kickoff(); music.play(anthem()); controls.drop(); }
 /** Straight to the numbers, for whoever has seen enough. */

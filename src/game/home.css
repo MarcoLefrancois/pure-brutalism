@@ -1,11 +1,13 @@
 /* The title screen (index.html #title, front.ts, title-hero.ts): the wall in one of two looks, the game's name, one star in full, and first what the player comes back for.
    The menu is under .hm or named hm-. HOW TO PLAY and WHAT'S NEW are panels of style.css. */
 #title { --edge: max(clamp(12px, 3.6vw, 72px), calc((100vw - 1800px) / 2), env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px)); --gap: clamp(6px, 1.5vh, 18px); --tap: clamp(40px, 6.4vh, 70px); --foot: calc(var(--tap) + var(--gap) * 1.4 + 2px + env(safe-area-inset-bottom, 0px)); --lead: 19vh; --more: 12vh; --under: 4vh; color: #fff; }
+/* The name stands before the star on a wide screen, behind his head on a tall one: it comes first in the page. */
+.art { isolation: isolate; }
 .art::before { content: ''; position: absolute; inset: 0; background: radial-gradient(52% 74% at 74% 46%, color-mix(in srgb, var(--club) 46%, transparent), transparent), linear-gradient(90deg, rgb(0 0 0 / .5), transparent 56%); }
 /* The foot stays under him when a panel hides the menu. */
 .art::after { content: ''; position: absolute; inset: auto 0 0; height: var(--foot); background: linear-gradient(var(--steel-4), var(--steel-2)); border-top: 2px solid var(--steel-6); }
 .hm-mark { position: absolute; right: -4vw; top: -8vh; height: 104vh; aspect-ratio: 1; background: var(--logo) center / contain no-repeat; opacity: .16; }
-#name { position: absolute; margin: 0; left: var(--edge); top: calc(4vh + env(safe-area-inset-top, 0px)); width: min(41vw, 74vh); } #name img { display: block; width: 100%; height: auto; filter: drop-shadow(0 6px 12px rgb(0 0 0 / .8)); }
+#name { position: absolute; z-index: 1; margin: 0; left: var(--edge); top: calc(4vh + env(safe-area-inset-top, 0px)); width: min(41vw, 74vh); } #name img { display: block; width: 100%; height: auto; filter: drop-shadow(0 6px 12px rgb(0 0 0 / .8)); }
 .art .man { position: absolute; right: max(1vw, calc(25vw - 46vh)); bottom: 8.5vh; width: auto; height: 90vh; max-width: 66vw; object-fit: contain; object-position: 50% 100%; filter: drop-shadow(0 0 34px rgb(0 0 0 / .8)); } .art .man.away { opacity: 0; }
 /* The three looks in ink: no light and no blur, a hard shadow. The names carry their own. */
 #title:is([data-theme="crack"], [data-theme="ball"], [data-theme="slab"]) { .art::before { display: none; } .hm-mark { display: none; } #name img { filter: none; } .man { filter: drop-shadow(12px 12px 0 var(--steel-0)); } }
@@ -33,14 +35,14 @@
 @media --tablet, --phone {
   #title { --tap: 44px; --foot: calc(var(--tap) * 2 + 5px + var(--gap) * 1.4 + 2px + env(safe-area-inset-bottom, 0px)); --lead: max(12vh, 96px); --more: max(8.6vh, 58px); --under: 12px; }
   .art::before { background: radial-gradient(70% 40% at 50% 34%, color-mix(in srgb, var(--club) 50%, transparent), transparent), linear-gradient(transparent 38%, var(--steel-1) 66%); }
-  #name { left: 50%; translate: -50% 0; top: calc(2vh + env(safe-area-inset-top, 0px)); width: min(66vw, 38vh); }
-  .art .man { right: 50%; translate: 50% 0; bottom: auto; top: 15.5vh; height: 51vh; max-width: none; } .art .man.charge { --far: 112vw; } .hm-mark { right: 50%; translate: 50% 0; top: 4vh; height: 58vh; }
+  #name { z-index: auto; left: 50%; translate: -50% 0; top: max(1vh, calc(env(safe-area-inset-top, 0px) - 8px)); width: min(60vw, 34vh); }
+  .art .man { right: 50%; translate: 50% 0; bottom: auto; top: calc(16vh + env(safe-area-inset-top, 0px) / 2); height: 51vh; max-width: none; } .art .man.charge { --far: 112vw; } .hm-mark { right: 50%; translate: 50% 0; top: 4vh; height: 58vh; }
   .hm:not([hidden]) { display: flex; flex-direction: column; justify-content: end; } .hm > * { position: static; } .hm-side { order: -1; align-self: end; margin: 0 var(--edge) 8px; max-width: none; } .hm-modes { width: auto; margin: 0 var(--edge) var(--under); }
-  .hm-foot { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; } .hm .hm-foot button { padding: 2px 6px; font-size: var(--size-text); } .hm-foot #tune:has(~ #get[hidden]) { grid-column: 1 / 3; }
+  .hm-foot { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; } .hm .hm-foot button { padding: 2px 6px; font-size: var(--size-text); } .hm-foot #tune:has(~ #get[hidden] + #exit[hidden]) { grid-column: 1 / 3; }
 }
 /* Nearly square: the star beside what I choose, not above it. */
-@media --tablet and (max-height: 900px) { #name { left: var(--edge); translate: none; width: 47vw; } .art .man { right: 27vw; top: 6vh; height: 66vh; } .hm-mark { right: 26vw; } }
-@media --phone { #name { width: min(60vw, 34vh); } .lead .hm-words b { font-size: var(--size-title); } .hm .hm-modes button:not(.lead) { padding: 6px 9px; } .hm-modes button:not(.lead) b { font-size: var(--size-button); } .hm .hm-modes button:not(.lead) small { font-size: var(--size-label); line-height: 1.15; } .hm-bill { padding: 6px 8px; gap: 5px; } .hm-bill .hm-crest { width: 44px; } .hm-bill .hm-vs { font-size: var(--size-text); }
+@media --tablet and (max-height: 900px) { #name { z-index: 1; left: var(--edge); translate: none; width: 47vw; } .art .man { right: 27vw; top: 6vh; height: 66vh; } .hm-mark { right: 26vw; } }
+@media --phone { .art .man { top: calc(14.5vh + env(safe-area-inset-top, 0px) / 2); } .lead .hm-words b { font-size: var(--size-title); } .hm .hm-modes button:not(.lead) { padding: 6px 9px; } .hm-modes button:not(.lead) b { font-size: var(--size-button); } .hm .hm-modes button:not(.lead) small { font-size: var(--size-label); line-height: 1.15; } .hm-bill { padding: 6px 8px; gap: 5px; } .hm-bill .hm-crest { width: 44px; } .hm-bill .hm-vs { font-size: var(--size-text); }
   .hm-plate { padding: 4px 9px 4px 6px; } .hm-plate .hm-crest { width: 32px; } .hm-plate b { font-size: var(--size-button); } .hm .hm-plate small { font-size: var(--size-label); } .hm-plate strong { font-size: var(--size-number); } }
 @media --flat { #title { --tap: 40px; --gap: 6px; --lead: 21vh; --more: 13vh; --under: 8px; } #name { width: 34vw; } .art .man { bottom: 48px; } .hm-modes { width: 50vw; } .hm .hm-modes button { padding: 4px 10px; } .hm .hm-modes .lead { padding: 5px 14px; } .lead .hm-words b { font-size: var(--size-title); } .hm-modes button:not(.lead) b { font-size: var(--size-button); } .hm .hm-modes button:not(.lead) small { font-size: var(--size-label); } .hm .hm-foot button { font-size: var(--size-text); } .hm-foot { gap: 6px; }
   .hm-side { bottom: calc(var(--foot) + 8px); } .hm-plate { padding: 4px 9px; } .hm-plate b { font-size: var(--size-button); } .hm .hm-plate small { font-size: var(--size-label); } .hm-plate strong { font-size: var(--size-number); } }

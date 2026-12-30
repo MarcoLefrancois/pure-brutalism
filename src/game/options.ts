@@ -17,12 +17,16 @@ const SAYS: Record<string, Says> = {
   Camera: { now: ['From above. The goals are at the top and the bottom.', 'From the side, as on television.', 'From above. The goals are left and right. On an upright screen, as Classic.'], more: 'In a match, one button goes from one to the next.' },
   'Screen shake': { now: 'How hard the picture jumps when somebody is hit.' },
   'Impact Cam': { now: 'The hardest hits, up close and slowed down.', more: 'The match goes on as soon as the hit is over.' },
+  'Right stick': { now: ['It does nothing in a match. You aim where you run.', 'You run with the left stick and aim with the right one.'], more: 'A pass, a shot and a tackle go where you aim.' },
+  'Aim at goal': { now: ['Anywhere in the goal: straight for the middle, slanted for a corner.', 'Slant the stick a little: the shot goes to that corner.'] },
+  'Left dead zone': { now: 'How far the stick moves before your man runs.', more: 'Higher if your man walks without you.' }, 'Right dead zone': { now: 'How far the stick moves before you aim.', more: 'Higher if your man looks away without you.' },
+  Vibration: { now: 'How hard the gamepad shakes in your hands.' },
   Graphics: { now: ['Without shadows or glow. For a phone or an older computer.', 'Shadows and glow.'] },
 };
 export const saysOf = (name: string, at: number): string[] => { const s = SAYS[name]; return s ? [typeof s.now === 'string' ? s.now : s.now[at], ...(s.more ? [s.more] : [])] : []; };
 
 /** The arena as each value shows it. */
-const VIEWS: Record<string, readonly string[]> = { Camera: ['classic', 'broadcast', 'side'], 'Screen shake': ['broadcast', 'broadcast', 'broadcast', 'broadcast'], 'Impact Cam': ['classic', 'impact'], Graphics: ['low', 'classic'] };
+const VIEWS: Record<string, readonly string[]> = { Camera: ['classic', 'broadcast', 'side'], 'Right stick': ['classic', 'classic'], 'Aim at goal': ['classic', 'classic'], 'Screen shake': ['broadcast', 'broadcast', 'broadcast', 'broadcast'], 'Impact Cam': ['classic', 'impact'], Graphics: ['low', 'classic'] };
 /** Where the arena would show nothing: a man for each, by club. */
 const MEN: Record<string, readonly number[]> = { Difficulty: [9, 0, 11], 'Game speed': [1, 0, 4] };
 const photo = (src: string, cls = ''): HTMLImageElement => { const i = document.createElement('img'); i.src = src; i.alt = ''; i.className = cls; return i; };
@@ -37,18 +41,19 @@ function picture(o: Option, at: number): HTMLElement {
 
 const $ = (id: string) => document.getElementById(id)!;
 interface Told { tick(): void; closed(): void }
+const UNDER = ['title', 'halt', 'controls'];
 
 /** SETTINGS: one page over the title screen and over the pause, in the frame of CONTROLS. What the chosen setting changes, seen, then every setting with all its values. */
 export class Options {
-  on = false; private at = ''; private list: Option[] = []; private behind?: Behind; private from?: HTMLElement; private readonly stick = new Stick();
+  on = false; private title = ''; private at = ''; private list: Option[] = []; private behind?: Behind; private from?: HTMLElement; private readonly stick = new Stick();
   constructor(private readonly told: Told) {}
 
-  open(list: Option[], behind?: Behind): void {
-    this.on = true; this.list = list; this.behind = behind; this.from = document.activeElement instanceof HTMLElement ? document.activeElement : undefined; this.stick.arm();
-    for (const id of ['title', 'halt']) $(id).inert = true;
+  open(list: Option[], behind?: Behind, title = 'Settings'): void {
+    this.on = true; this.title = title; this.list = list; this.behind = behind; this.from = document.activeElement instanceof HTMLElement ? document.activeElement : undefined; this.stick.arm();
+    for (const id of UNDER) $(id).inert = true;
     this.at = this.enter(0); $('options').hidden = false; this.draw();
   }
-  close(): void { if (!this.on) return; this.on = false; $('options').hidden = true; for (const id of ['title', 'halt']) $(id).inert = false; this.told.tick(); this.from?.focus({ preventScroll: true }); this.told.closed(); }
+  close(): void { if (!this.on) return; this.on = false; $('options').hidden = true; /* Over CONTROLS, the pages under CONTROLS stay out of reach. */ for (const id of $('controls').hidden ? UNDER : ['controls']) $(id).inert = false; this.told.tick(); this.from?.focus({ preventScroll: true }); this.told.closed(); }
 
   /** The button the cursor takes in a line: the value it has, or the plus of a level. */
   private enter(i: number): string { const o = this.list[i]; return o ? `${i}:${o.bar ? 'more' : o.at()}` : 'back'; }
@@ -79,7 +84,7 @@ export class Options {
     });
     groups.forEach((g) => g.style.setProperty('--rows', String(g.childElementCount - 1)));
     const left = el('div', '', 'ct-hand ss-hand'), foot = el('footer', '', 'ct-foot'); foot.append(this.button('back', 'Back', () => this.close(), 'back'));
-    $('options').replaceChildren(head('Settings', 'options-title', this.behind), left, side, foot); this.refresh(); this.mark();
+    $('options').replaceChildren(head(this.title, 'options-title', this.behind), left, side, foot); this.refresh(); this.mark();
   }
   /** The cursor, and on the left what its line changes. At the foot, the last line stays. */
   private mark(): void {

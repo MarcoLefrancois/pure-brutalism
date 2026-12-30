@@ -93,6 +93,9 @@ The files are named in `src/game/lettering.css`. In LOCKER, the market and the t
 - The rule lives in one place, `framed` in `tools/portraits/portraits.py`. Every tool that makes a portrait goes through it, whatever the distance of the painting. A picture that looks too large is painted again there; no screen zooms on some portraits and not on others (`tests/faces.test.ts`).
 - A small square frame shows him from the crest to the collar: `50% 6% / 125%`, in `neon-brutalism.css` for the career, and in `style.css` for the change of players. The television of the press room shows the whole width of the portrait. The player card adds no zoom of its own.
 
+- **No word over a face.** On an upright phone, the twelve tiles of LOCKER and of MARKET, BUY, are wide and low: the face stands on the right, the name on the left, the points and HURT beside the Overall. Those of SELL are nearly square: the face stands above the name. The rules are together in `lockers.css`. The terminal shares the classes `lk mk` but keeps its own tiles (`.tm`): leave it out of any new rule.
+- **A long name is cut, its rank never.** `called()` in `locker-room.ts` keeps the family name and the II or III apart, so that a son is not taken for his father. Try HEBBLETHWAITE VIII, not only the short names of a new career.
+
 ## Sizes and windows
 
 - **Six sizes**, in `src/game/type.css`: `--size-label`, `--size-text`, `--size-button`, `--size-subtitle`, `--size-number`, `--size-title`. Nothing goes under 12 px. A piece may take a share of its parent (`em`, `cqw`). Lettering drawn with its picture (a shirt number, a score, the goal across the screen) has its own size: the short list is in `tests/palette.test.ts`.
@@ -183,6 +186,10 @@ The files are named in `src/game/lettering.css`. In LOCKER, the market and the t
 
 - What is in the hands is drawn: keyboard and mouse, one of two gamepads, or a phone. The five paintings are in `public/devices`. They carry no letter and no light: both are written over them, from the buttons really set.
 - Lit: it plays. Dark: it does nothing. Amber: it belongs to the chosen line. The cursor is the cyan frame.
+- An act has up to four buttons. Press a line, then a button: a new one is added, one it has is taken off, never the last. An act that loses its only button gets one in exchange.
+- AIM is the right stick, on a gamepad only. It gives no button: ADVANCED turns it off.
+- What the right stick asked for and where the ball went is kept on the device (`throw-log.ts`), shown and exported by MATCH LOG.
+- ADVANCED is SETTINGS (`options.ts`) with the list of the gamepad, laid over CONTROLS: in `index.html` it comes after it, or it would open underneath.
 - The four ways share one line, and each has its button on the keyboard.
 - `fit()` keeps every letter of a drawing at 12 pixels or more. The names of the two small buttons of a gamepad go first: the lines have them.
 - The drawn keyboard is a QWERTY. Keys are kept by place, not by letter.

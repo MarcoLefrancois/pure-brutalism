@@ -7,16 +7,16 @@ import { Stick, actionOf, type Action } from './menu';
 import { el } from './parts';
 
 /** One line of the page. The four ways are one thing to the hand: they share theirs. */
-export type Line = 'move' | Exclude<Act, 'up' | 'down' | 'left' | 'right'>;
+export type Line = 'move' | 'aim' | Exclude<Act, 'up' | 'down' | 'left' | 'right'>;
 type Hand = Device | 'touch';
 const WAYS = ['up', 'down', 'left', 'right'] as const;
 export const lineOf = (act: Act): Line => ((WAYS as readonly string[]).includes(act) ? 'move' : (act as Line));
 /** The lines, in the order they are needed. A finger has no other camera. */
-export const linesOf = (hand: Hand): Line[] => ['move', 'pass', 'shoot', 'sprint', 'switch', 'link', 'bench', ...(hand === 'touch' ? [] : ['camera' as const]), 'pause'];
-const NAMES: Record<Line, string> = { move: 'Move', pass: 'Pass, slide', shoot: 'Shoot, tackle', sprint: 'Sprint', switch: 'Switch player', link: 'Link-Up', bench: 'Bench', camera: 'Camera', pause: 'Pause' };
-const SAYS: Record<Line, string> = { move: '', pass: 'Hold it for a lob: longer, higher, over a shutter. Without the ball, it slides.', shoot: 'Hold it for power. Press again while the ball flies, and steer, to curve it. Without the ball, it tackles.', sprint: 'Hold it to run.', switch: 'Without the ball: takes another of your players.', link: 'It works when the floor lights up: two of your players make a move together.', bench: 'The match waits while you change a player.', camera: 'The next view of the arena.', pause: 'Stops the match.' };
+export const linesOf = (hand: Hand): Line[] => ['move', ...(hand === 'pad' ? ['aim' as const] : []), 'pass', 'shoot', 'sprint', 'switch', 'link', 'bench', ...(hand === 'touch' ? [] : ['camera' as const]), 'pause'];
+const NAMES: Record<Line, string> = { move: 'Move', aim: 'Aim', pass: 'Pass, slide', shoot: 'Shoot, tackle', sprint: 'Sprint', switch: 'Switch player', link: 'Link-Up', bench: 'Bench', camera: 'Camera', pause: 'Pause' };
+const SAYS: Record<Line, string> = { move: '', aim: '', pass: 'Hold it for a lob: longer, higher, over a shutter. Without the ball, it slides.', shoot: 'Hold it for power. Press again while the ball flies, and steer, to curve it. Without the ball, it tackles.', sprint: 'Hold it to run.', switch: 'Without the ball: takes another of your players.', link: 'It works when the floor lights up: two of your players make a move together.', bench: 'The match waits while you change a player.', camera: 'The next view of the arena.', pause: 'Stops the match.' };
 /** Where the hand changes the answer. */
-const OWN: Record<Hand, Partial<Record<Line, string>>> = { keys: { move: 'One key for each way. Press one of the four to change it.' }, pad: { move: 'Left stick or D-pad, always.' }, touch: { move: 'Left thumb, anywhere on that side.', sprint: 'Push your thumb past the ring.', switch: 'Its button shows up when you do not have the ball.' } };
+const OWN: Record<Hand, Partial<Record<Line, string>>> = { keys: { move: 'One key for each way. Press one of the four to change it.' }, pad: { move: 'Left stick or D-pad, always.', aim: 'Run one way, aim another. Your pass, your shot and your tackle go where the right stick points.' }, touch: { move: 'Left thumb, anywhere on that side.', sprint: 'Push your thumb past the ring.', switch: 'Its button shows up when you do not have the ball.' } };
 export const saysOf = (hand: Hand, line: Line): string => OWN[hand][line] ?? SAYS[line];
 const THUMB: Partial<Record<Line, string>> = { move: 'Left thumb', pass: 'Hold: lob', shoot: 'Hold: power', sprint: 'Past the ring', switch: 'When it shows', link: 'When it shows', bench: 'Top right', pause: 'Top left' };
 
@@ -58,9 +58,10 @@ function gamepad(of: Of, id: string): SVGElement {
   const sony = isSony(id), s = svg('svg', { viewBox: '0 -62 658 497', class: 'ct-pad' }), [lx, ly, dx, dy, k] = sony ? [226, 239, 144, 140, 55] : [142, 134, 233, 246, 50];
   s.append(art(sony ? 'gamepad-symmetric' : 'gamepad-offset', 658, 435));
   for (const [code, x] of [['B6', 84], ['B4', 160], ['B5', 428], ['B7', 504]] as const) s.append(lit(of(code), svg('path', { class: 'ct-plate', d: `M${x + 8} -56 H${x + 62} L${x + 70} -48 V-14 H${x} V-48 Z` }), word(x + 35, -34, 29, nameOf(code, id))));
+  const [rx, ry] = sony ? [424, 240] : [422, 240]; s.append(lit('aim', svg('circle', { class: 'ct-ring', cx: rx, cy: ry, r: 34 })));
   s.append(lit('move', svg('circle', { class: 'ct-ring', cx: lx, cy: ly, r: 34 })), lit('move', svg('path', { class: 'ct-ring', d: `M-15 -${k} h30 v${k - 15} h${k - 15} v30 h-${k - 15} v${k - 15} h-30 v-${k - 15} h-${k - 15} v-30 h${k - 15} z`, transform: `translate(${dx} ${dy})` })));
-  // A stick pressed in, and the right one, only show when something was put there.
-  for (const [code, x, y] of [['B10', lx, ly], ['B11', sony ? 412 : 422, sony ? 239 : 240]] as const) if (of(code)) s.append(lit(of(code), svg('circle', { cx: x, cy: y, r: 24 }), word(x, y, 27, nameOf(code, id))));
+  // A stick pressed in only shows when something was put there.
+  for (const [code, x, y] of [['B10', lx, ly], ['B11', rx, ry]] as const) if (of(code)) s.append(lit(of(code), svg('circle', { cx: x, cy: y, r: 24 }), word(x, y, 27, nameOf(code, id))));
   for (const [code, x, y, sign] of [['B3', 512, 95, '△'], ['B2', 466, 139, '□'], ['B1', 557, 139, '○'], ['B0', 512, 184, '✕']] as const) s.append(lit(of(code), svg('circle', { cx: x, cy: y, r: 22 }), word(x, y, 30, sony ? sign : nameOf(code, id))));
   for (const [code, x, at] of [['B8', 283, 276], ['B9', 376, 385]] as const) { s.append(lit(of(code), svg('rect', { x: x - 19, y: 130, width: 38, height: 20, rx: 10 }))); if (of(code)) s.append(word(at, 82, 27, nameOf(code, id), 'ct-out')); }
   return s;
@@ -82,7 +83,7 @@ export function head(name: string, id: string, behind?: Behind): HTMLElement {
   const { match, clock, named } = behind, score = el('div', '', 'ct-score'), crest = (k: 0 | 1) => { const c = el('i', '', 'ct-crest'), club = PLAYABLE.findIndex((q) => q.club === match.squads[k].club); if (!named || club < 0) return []; c.dataset.club = String(club); return [c]; };
   score.append(...crest(0), el('strong', String(match.score[0])), el('span', clock), el('strong', String(match.score[1])), ...crest(1)); top.append(score); return top;
 }
-interface Told { tick(): void; press(): void; /** The last match in numbers, or nothing. */ last(): string; touch(): boolean; closed(): void }
+interface Told { tick(): void; press(): void; /** The last match in numbers, or nothing. */ last(): string; touch(): boolean; closed(): void; /** ADVANCED, over this page. */ more(): void; /** Does the right stick aim? */ aims(): boolean }
 const PLAYS: [Play, string][] = [['auto', 'Auto'], ['keys', 'Keyboard'], ['pad', 'Gamepad']];
 
 /** CONTROLS: one page over the title screen and over the pause. What is in the hands, drawn, then the lines, and what the chosen one does. */
@@ -99,6 +100,8 @@ export class Commands {
     $('controls').hidden = false; this.draw();
   }
   close(): void { if (!this.on) return; this.on = false; this.eye?.disconnect(); $('controls').hidden = true; for (const id of ['title', 'halt']) $(id).inert = false; this.told.tick(); this.from?.focus({ preventScroll: true }); this.told.closed(); }
+  /** ADVANCED is closed: its button has the cursor again, and B must be let go. */
+  back(): void { this.at = 'advanced'; this.stick.arm(); this.draw(); }
   /** Something changed under the hand. */
   paint(): void { if (this.on) this.draw(); }
 
@@ -122,15 +125,15 @@ export class Commands {
     if (hand !== 'touch') { const p = el('div', '', 'ct-play'); p.append(el('span', 'Play with')); for (const [play, name] of PLAYS) { const b = this.button(`play-${play}`, name, () => { this.told.press(); keys.lock(play); }); b.setAttribute('aria-pressed', String(play === keys.play)); p.append(b); } if (keys.play === 'pad' && !keys.there) p.append(el('small', 'No gamepad found')); right.append(p); }
     const caps = (l: string[]) => { const s = el('span', '', 'ct-caps'), all = [...new Set(l)]; s.append(...(all.length ? all.map((c) => el('kbd', c)) : [el('small', 'Not set')])); return s; }, set = (a: Act) => keys.binds[a].map((c) => capOf(c, keys.pad));
     for (const line of lines) {
-      const four = line === 'move' && hand === 'keys', name = el('b', NAMES[line]), r = four ? el('div') : this.button(line, '', () => { if (hand === 'touch' || line === 'move') { this.told.tick(); this.mark(); } else { this.told.press(); keys.wait(line); } }); r.classList.add('ct-row'); r.dataset.line = line; r.append(name);
+      const four = line === 'move' && hand === 'keys', name = el('b', NAMES[line]), r = four ? el('div') : this.button(line, '', () => { if (hand === 'touch' || line === 'move' || line === 'aim') { this.told.tick(); this.mark(); } else { this.told.press(); keys.wait(line); } }); r.classList.add('ct-row'); r.dataset.line = line; r.append(name);
       if (four) { const g = el('span', '', 'ct-four'); g.setAttribute('role', 'group'); g.setAttribute('aria-label', 'Move'); for (const w of WAYS) { const b = this.button(w, '', () => { this.told.press(); keys.wait(w); }), l = set(w); b.dataset.line = line; b.append(wait === w ? caps(['?']) : caps(l)); b.setAttribute('aria-label', `Move ${w}: ${wait === w ? 'press a key' : l.join(' or ')}`); g.append(b); } r.append(g); }
       else if (hand === 'touch') r.append(el('small', THUMB[line]));
-      else r.append(wait === line ? el('em', hand === 'pad' ? 'Press a button' : 'Press a key') : no?.act === line ? el('em', no.why, 'no') : line === 'move' ? caps(['Left stick', 'D-pad']) : caps([...set(line), ...(line === 'pause' && hand === 'keys' ? ['Esc'] : [])]));
+      else r.append(wait === line ? el('em', hand === 'pad' ? 'Press a button' : 'Press a key') : no?.act === line ? el('em', no.why, 'no') : line === 'move' ? caps(['Left stick', 'D-pad']) : line === 'aim' ? (this.told.aims() ? caps(['Right stick']) : el('small', 'Off')) : caps([...set(line), ...(line === 'pause' && hand === 'keys' ? ['Esc'] : [])]));
       list.append(r);
     }
     right.append(list);
 
-    const foot = el('footer', '', 'ct-foot'), last = this.told.last(); foot.append(this.button('back', 'Back', () => this.close(), 'back')); if (hand !== 'touch') foot.append(this.button('defaults', 'Defaults', () => { this.told.press(); keys.reset(); })); if (last) foot.append(el('small', `Last match: ${last}`));
+    const foot = el('footer', '', 'ct-foot'), last = this.told.last(); foot.append(this.button('back', 'Back', () => this.close(), 'back')); if (hand !== 'touch') foot.append(this.button('defaults', 'Defaults', () => { this.told.press(); keys.reset(); })); if (hand === 'pad') foot.append(this.button('advanced', 'Advanced', () => { this.told.press(); this.told.more(); })); if (last) foot.append(el('small', `Last match: ${last}`));
     box.dataset.hand = hand; box.replaceChildren(head('Controls', 'controls-title', this.behind), left, right, foot); this.eye?.disconnect(); this.eye?.observe(pic); this.fit();
     this.mark();
   }
@@ -145,7 +148,7 @@ export class Commands {
     l.forEach((q) => q.classList.toggle('on', q === b)); if (document.activeElement !== b) b.focus({ preventScroll: true });
     document.querySelectorAll<HTMLElement>('#controls [data-is]').forEach((q) => q.classList.toggle('ct-on', q.dataset.is === this.line)); document.querySelectorAll<HTMLElement>('#controls .ct-row').forEach((q) => q.classList.toggle('ct-on', q.dataset.line === this.line));
     const say = document.querySelector<HTMLElement>('#controls .ct-say')!, way = wait && this.line === 'move' ? ` ${wait}` : ''; say.classList.toggle('ct-wait', !!wait);
-    say.replaceChildren(el('h3', NAMES[this.line] + way), ...(wait ? [el('p', hand === 'pad' ? 'Press the button you want.' : 'Press the key or the mouse button you want.'), el('small', hand === 'pad' ? 'Wait 8 seconds to keep the one you have.' : 'Esc keeps the one you have.')] : [el('p', saysOf(hand, this.line)), ...(this.line === 'shoot' ? [el('small', 'One-timer, near their goal: pass, then shoot before the ball gets there.')] : [])]));
+    say.replaceChildren(el('h3', NAMES[this.line] + way), ...(wait ? [el('p', hand === 'pad' ? 'A new button is added. One it has is taken off.' : 'A new key or mouse button is added. One it has is taken off.'), el('small', hand === 'pad' ? 'Wait 8 seconds to change nothing.' : 'Esc changes nothing.')] : [el('p', saysOf(hand, this.line)), ...(this.line === 'shoot' ? [el('small', 'One-timer, near their goal: pass, then shoot before the ball gets there.')] : [])]));
   }
   private go(b: HTMLElement): void { if (b.dataset.key === this.at || this.keys.waiting) return; this.at = b.dataset.key!; this.told.tick(); this.mark(); }
   act(a: Action): void {

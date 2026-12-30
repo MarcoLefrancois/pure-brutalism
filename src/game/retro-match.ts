@@ -4,7 +4,7 @@ import { MOVES, SHOWSTOPPER, SLINGSHOT, TRAP } from '../core/links';
 import { LEVELS } from '../core/skill';
 import { shirtOf } from '../core/squads';
 import { defaultTuning as tuning } from '../core/tuning';
-import { honestBinds, honestPlay, isSony, LABELS, namesOf, type Act } from './bindings';
+import { honestBinds, honestFeel, honestPlay, LAYOUT, isSony, LABELS, namesOf, type Act } from './bindings';
 import { Controls, type Setup } from './controls';
 import { fate, RING } from './drop-words';
 import { forceOf, NOTCH } from './force';
@@ -38,7 +38,7 @@ const cycle = (at: number, step: number, last: number) => (at + step + last + 1)
 /** What the television kept. Anything that makes no sense gives way to what the full game starts with. */
 export function honestSettings(o: unknown): { level: number; speed: number; volume: number; music: number; shake: number; slow: boolean; matches: number } & Setup {
   const k = (o && typeof o === 'object' ? o : {}) as Record<string, unknown>, share = (v: unknown, or: number) => (typeof v === 'number' && v >= 0 && v <= 1 ? v : or), pick = (v: unknown, n: number, or: number) => (Number.isInteger(v) && (v as number) >= 0 && (v as number) < n ? (v as number) : or);
-  return { level: pick(k.level, LEVELS.length, 0), speed: pick(k.speed, SPEEDS.length, 1), volume: share(k.volume, 0.8), music: share(k.music, 0.6), shake: SHAKES.some(([v]) => v === k.shake) ? (k.shake as number) : 1, slow: k.slow !== false, matches: pick(k.matches, 1e6, 0), play: honestPlay(k.play), binds: honestBinds(k.binds) };
+  return { level: pick(k.level, LEVELS.length, 0), speed: pick(k.speed, SPEEDS.length, 1), volume: share(k.volume, 0.8), music: share(k.music, 0.6), shake: SHAKES.some(([v]) => v === k.shake) ? (k.shake as number) : 1, slow: k.slow !== false, matches: pick(k.matches, 1e6, 0), play: honestPlay(k.play), binds: honestBinds(k.binds, k.layout), feel: honestFeel(k.feel) };
 }
 const add = (id: string, html = '', cls = 'seat') => { const e = document.createElement('div'); e.id = id; e.className = cls; e.innerHTML = html; document.body.append(e); return e; };
 
@@ -72,7 +72,7 @@ export class Seat {
     const wait = () => { if (h.playing() && h.match().phase !== 'over') this.stop('root'); };
     addEventListener('blur', () => { if (controls.device === 'pad') wait(); }); addEventListener('gamepaddisconnected', () => { if (this.hand === 'pad') wait(); }); document.addEventListener('visibilitychange', () => { if (document.hidden) wait(); });
   }
-  private keep(): void { try { localStorage.setItem(KEPT, JSON.stringify(this.saved)); } catch { /* no room: the defaults next time */ } }
+  private keep(): void { try { localStorage.setItem(KEPT, JSON.stringify({ ...this.saved, layout: LAYOUT })); } catch { /* no room: the defaults next time */ } }
   /** What the person set for the shaking of the picture. */
   get shake(): number { return this.saved.shake; }
   /** The match waits behind a page. */

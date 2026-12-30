@@ -50,7 +50,9 @@ function open(w: (typeof WAYS)[number], s: Season | undefined, near: Near | unde
   if (near && s) { const me = ours(s), p = crew(s, me).find((q) => q.name === near.name)!, box = tint(el('article', '', 'niche'), me), bar = el('i', '', 'hn-bar'); bar.style.setProperty('--n', `${Math.min(100, (near.n / near.of) * 100)}%`); shot(box, near.name, me, s, pictured(p, me)); box.append(el('div', '', 'plaque', el('small', what), el('b', near.name), bar, el('span', near.n >= near.of ? `${near.n}: a niche waits` : `${near.n} of ${near.of}`))); return box; }
   const box = el('article', '', 'niche three'); box.append(w.key === 'others' ? el('ul', '', '', ...OTHERS.map(([a, b]) => el('li', '', '', el('b', a), el('span', b)))) : el('strong', String(w.count), 'much'), el('div', '', 'plaque', el('small', what), el('b', 'Nobody yet'))); return box;
 }
-const row = (k: string, name: string, c: Club, pic?: string, more = '') => tint(el('div', '', pic ? 'yr-row more' : 'yr-row', pic ? paint(pic) : tint(el('i', '', 'yr-crest'), c), el('small', k), el('b', name), ...(more ? [el('span', more)] : [])), c);
+/** The face of a recruit is only known in his own career: in another one, the crest takes its place. */
+const faced = (pic: string, c: Club) => { const img = paint(pic); img.onerror = () => img.replaceWith(tint(el('i', '', 'yr-crest'), c)); return img; };
+const row = (k: string, name: string, c: Club, pic?: string, more = '') => tint(el('div', '', pic ? 'yr-row more' : 'yr-row', pic ? faced(pic, c) : tint(el('i', '', 'yr-crest'), c), el('small', k), el('b', name), ...(more ? [el('span', more)] : [])), c);
 const hung = (c: Club) => { const img = emblem(c); img.classList.add('yr-pic'); return img; };
 function banner(h: Honour, s: Season | undefined): HTMLElement {
   const won = h.champion === h.club, rows = el('div', '', 'yr-rows'), box = tint(el('article', '', won ? 'year cup' : 'year', hung(h.champion), el('div', '', 'yr-head', el('h3', String(h.year)), el('strong', won ? 'Champions' : nth(h.place))), rows), h.club);

@@ -8,7 +8,7 @@ import { TRIALS } from '../src/game/trials';
 import { TUNED } from '../src/game/tunelist';
 
 /** Not heard by themselves: they set things up, or are parts of the others. */
-const INSIDE = ['away', 'casting', 'lend', 'constructor', 'doors', 'place', 'settle', 'unlock', 'prepare', 'load', 'forge', 'unpack', 'setVolume', 'keep', 'furnish', 'hit', 'env', 'hiss', 'strike', 'stone', 'gong', 'send', 'voice', 'thud', 'cheer', 'stopped', 'shower', 'poured'];
+const INSIDE = ['away', 'casting', 'lend', 'constructor', 'doors', 'place', 'settle', 'unlock', 'listen', 'prepare', 'load', 'forge', 'unpack', 'setVolume', 'keep', 'furnish', 'hit', 'env', 'hiss', 'strike', 'stone', 'gong', 'send', 'voice', 'thud', 'cheer', 'stopped', 'shower', 'poured'];
 
 describe('the sounds that are kept', () => {
   it('knows every sound the game can make', () => expect(Object.getOwnPropertyNames(Sound.prototype).filter((n) => !INSIDE.includes(n)).sort()).toEqual([...VOICES].sort()));
