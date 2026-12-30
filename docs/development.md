@@ -6,7 +6,7 @@ For players, see the [README](../README.md) and the [career guide](career-guide.
 
 ```powershell
 npm install
-npm run dev      # game: http://localhost:5175  test bench: /bench.html
+npm run dev      # game: http://localhost:5175  test bench: /bench.html  lights on trial: /lights.html
 npm run check    # types and tests
 npm run lab      # 600 simulated matches: clubs, swapped sides, mirror
 npm run deploy   # publishes the game page, from a `main` that is already pushed, with its version in CHANGELOG.md

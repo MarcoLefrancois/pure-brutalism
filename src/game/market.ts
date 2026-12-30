@@ -7,7 +7,7 @@ import type { Member } from '../core/squads';
 import { ageOf } from '../core/years';
 import { bargain, leavers, plates, type Leaver, type Ware } from './choices';
 import { NAMES, el, gauge, keyed, many, money, relic, shut, signed, tone, type Gap } from './parts';
-import { byLine, large } from './locker-room';
+import { byLine, called, large } from './locker-room';
 import { painting } from './poster';
 import { portrait, worn } from './roster';
 import { about } from '../core/women';
@@ -28,7 +28,7 @@ const named = (...l: HTMLElement[]): HTMLElement => { const d = el('span', '', '
 
 /** One of my twelve. `no`: why he stays; his face goes dark, and the reason stands where his role was. */
 export function mine(s: Season, me: Club, p: Member, b: HTMLElement, q: { on: boolean; word: string; tag?: [string, string]; no?: string }): HTMLElement {
-  keyed(b, String(p.number)).append(portrait(p, me, s), worthy(p)); if (q.tag && !q.no) b.append(el('em', ...q.tag)); b.append(named(el('b', p.name), el('small', q.no ?? q.word), gauge(s.men[me][p.number].energy)));
+  keyed(b, String(p.number)).append(portrait(p, me, s), worthy(p)); if (q.tag && !q.no) b.append(el('em', ...q.tag)); b.append(named(called(p.name), el('small', q.no ?? q.word), gauge(s.men[me][p.number].energy)));
   b.setAttribute('aria-pressed', String(q.on)); if (q.no) { b.classList.add('off'); shut(b); } return b;
 }
 

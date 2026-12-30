@@ -5,6 +5,14 @@ WHAT'S NEW shows the last versions of `CHANGELOG.md` one by one, then these summ
 - Heading: `## first–last · name`, the newest first, with no version left out between two of them. Then a picture, and lines as in `CHANGELOG.md`.
 - Past sixteen versions told one by one, `npm test` asks for a new summary here: take the eight oldest of them.
 
+## 0.6.92–0.6.100 · A Face for Everybody
+<!-- picture: men vespera/calloway anvil/drozdov tarragona/navarro -->
+- Every man of every club has a painted portrait, all of one size, and nobody faces his double.
+- On a computer or a tablet, the day of a career is the poster of the match: your man against theirs.
+- THIS MORNING says what waits for you: press a line, and you are where it is dealt with.
+- A player's card opens on his face, and says how much Overall each implant gives or would give.
+- PASSING OF THE STEEL shows the implant a man leaves behind.
+
 ## 0.6.79–0.6.91 · Twelve Clubs
 <!-- picture: crests boilermen anvil ironport vespera valkyrion tarragona shinkuro aetheris cinderfall dusthaven oakhaven maniacs -->
 - Two more clubs, Oakhaven Sentinels and Cyber Maniacs, make twelve in KICK OFF and WATCH.

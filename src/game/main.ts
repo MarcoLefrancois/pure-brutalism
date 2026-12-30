@@ -29,6 +29,7 @@ import { Wardrobe, dusted, vent } from './props';
 import { Contact } from './contact';
 import { Sparks } from './sparks';
 import { SPOT, Spotlight } from './spotlight';
+import { Beams } from './beams';
 import { shirtOf, MASS, type Role, type Squad } from '../core/squads';
 import { rival } from '../core/story';
 import { defaultTuning, type Tuning } from '../core/tuning';
@@ -210,10 +211,10 @@ function field(): void {
     f.root.visible = !p.out; f.root.rotation.z = 0;
   });
 }
-const gantry = new Gantry(stage.scene), harness = new THREE.Vector3(), spotlight = new Spotlight(stage.scene, gantry.beam); let hailed: Figure | undefined; /** How far the show of a goal has been heard: the money, the music. */ let played = 0;
+const gantry = new Gantry(stage.scene), harness = new THREE.Vector3(), spotlight = new Spotlight(stage.scene, gantry.beam), beams = new Beams(); let hailed: Figure | undefined; /** How far the show of a goal has been heard: the money, the music. */ let played = 0;
 /** The lamp finds the man who scored; the arena steps back, and his edge burns in the colour of his club. */
-function hail(f: Figure, team: number, beam = true): void { unhail(); hailed = f; spotlight.start(SIDES[team], beam, beam ? litFor(act) : undefined); }
-function unhail(): void { spotlight.stop(); stage.dim(0); hailed?.rim(1); hailed = undefined; blackout(0); }
+function hail(f: Figure, team: number, beam = true): void { if (beam) unhail(); hailed = f; if (beam) beams.start('goal', SIDES[team]); spotlight.start(SIDES[team], beam, beam ? litFor(act) : undefined); }
+function unhail(): void { spotlight.stop(); beams.stop(); stage.dim(0); hailed?.rim(1); hailed = undefined; blackout(0); }
 /** With the arena out, nobody but the man of the moment keeps his edge. */
 let night = 0;
 function blackout(k: number): void { if (k === night) return; night = k; figures.forEach((f) => { if (f !== hailed) f.rim(1 - k); }); }
@@ -232,6 +233,8 @@ const steel = new Ball(stage.scene), ball = steel.mesh, ballMat = steel.mat;
 /** Perfect Geometry: seconds the trail of the ball still wears the colour of the team that played the wall. */
 let mirrored = 0, mirrorOf: 0 | 1 = 0;
 const tail = new BallTrail(stage.scene), trail = tail.mesh; for (const o of [marker, holder, trail]) stage.expect(o);
+// A television has not been measured: it goes without the beams.
+if (!TV) { stage.scene.add(beams.group); stage.expect(beams.group); }
 const screens = new Screens(stage, figures, ball), eye = new THREE.Vector3(), look = new THREE.Vector3(), tagAt = new THREE.Vector3();
 const lootView = new LootView(stage.scene, match.players.length);
 const overloads = new Overloads(stage.scene, stage.shutters[0].slab.material as THREE.MeshStandardMaterial, match.players.length); let sparkIn = 0;
@@ -507,7 +510,7 @@ function draw(dt: number, a: number, pace = 1): void {
   const shot = match.phase === 'goal' ? salute(hall, (GOAL_TICKS - match.timer) * TICK, scorer >= 0 ? figures[scorer].root.position.x : 0) : undefined; if (shot && hailed) unhail();
   // Its music comes in with the picture, and the till with the first notes: a pause holds them back too.
   { const since = match.phase === 'goal' ? (GOAL_TICKS - match.timer) * TICK : 0, due = shot ? 2 : since >= PAYS ? 1 : 0; if (due > played) sound.show(due === 2 ? 'music' : 'money'); played = due; }
-  if (hailed) { const on = spotlight.update(fdt, hailed.root.position.x, hailed.root.position.z); /* Vance puts the arena out: the lamp goes with it, and only his edge is left. */ blackout(on ? dark(act, hailed.cheered) : 0); if (night) spotlight.shade(1 - night); stage.dim(Math.max(SPOT.dims * on, 0.985 * night)); hailed.rim(1 + 1.2 * on + 4 * night); }
+  if (hailed) { const on = spotlight.update(fdt, hailed.root.position.x, hailed.root.position.z); /* Vance puts the arena out: the lamp goes with it, and only his edge is left. */ blackout(on ? dark(act, hailed.cheered) : 0); if (night) spotlight.shade(1 - night); beams.update(fdt, hailed.root.position.x, hailed.root.position.z, /* From above they would hang across the picture: they come with the camera. */ on * (1 - night) * closeUp ** 2); stage.dim(Math.max(SPOT.dims * on, 0.985 * night)); hailed.rim(1 + 1.2 * on + 4 * night); }
   trauma = Math.max(0, trauma - dt * 2.4); kick.multiplyScalar(Math.exp(-dt * 11));
   // Both views lead toward the ball, pull back when it is far, and never let the player leave the frame.
   // On a phone held upright the men would be specks: the picture comes closer and follows them sideways.
@@ -612,7 +615,7 @@ function announce(key: string, words?: Words, team?: 0 | 1): void {
 /** One club walks towards the camera and stands. The rest of the hall is empty: nobody else is in the picture. */
 function parade(dt: number, beat: 'away' | 'home', t: number): void {
   const host = match.squads[0].short === CLUBS[today(season!)[0][0]].short ? 0 : 1, team = (beat === 'home' ? host : 1 - host) as 0 | 1, squad = match.squads[team], line = arrow(match.players.filter((p) => p.team === team && !p.out)), man = line[0];
-  if (told0 !== beat) { boot = mist = 0; unhail(); if (beat === 'home') { sound.packed(); stage.crowd.excite(2.4); } }
+  if (told0 !== beat) { boot = mist = 0; unhail(); beams.start('walkin', SIDES[team]); if (beat === 'home') { sound.packed(); stage.crowd.excite(2.4); } }
   const clubIdx = CLUBS.findIndex((c) => c.short === squad.short);
   const meta = season && clubIdx >= 0 ? recordOf(season, clubIdx as Club) : '';
   announce(beat, { pill: billing(squad, man.number, beat === 'home'), meta, big: squad.club, small: `#${shirtOf(man)} ${(man.name ?? man.role).toUpperCase()} · ${man.role.toUpperCase()}`, synergy: squad.synergy }, team);
@@ -625,7 +628,7 @@ function parade(dt: number, beat: 'away' | 'home', t: number): void {
   mist -= dt; if (mist <= 0) { mist = 0.16; const side = Math.sin(t * 17) >= 0 ? 1 : -1; stage.smoke(side * (2.2 + ((t * 7) % 3.6)), 0.28, -1.8 - ((t * 5) % 1.4)); }
   if (!walks && !hailed) { hail(figures[man.id], team, false); if (beat === 'home') sound.rally(); }
   const on = hailed ? spotlight.update(dt, front.x, front.z) : 0;
-  stage.prematch(0.76 + 0.24 * on, SIDES[team]);
+  beams.update(dt, front.x, front.z - 1.3); stage.prematch(0.76 + 0.24 * on, SIDES[team]);
   if (hailed) hailed.rim(1 + (beat === 'home' ? 1.35 : 0.95) * on);
   ball.visible = marker.visible = aim.visible = closing.visible = holder.visible = trail.visible = false; $('tag').hidden = true;
   const shot = shotAt(stage.camera.aspect, t), cam = stage.camera;
