@@ -8,6 +8,13 @@ What a player can notice, the newest version first. The game reads this file: WH
 - WHAT'S NEW tells the last versions one by one, and sums up the others: `src/game/past.md`. `npm test` says when to write a summary.
 - Versions up to 0.4.5 were numbered afterwards, on 2026-12-23: several publications of the same hours share one.
 
+## 0.6.113 · 2026-12-30 · Way Out
+<!-- picture: star maniacs -->
+- The Windows, Linux and Android apps have a way out: QUIT GAME, at the foot of the title screen.
+- In a match, it is in the pause, behind QUIT MATCH. It asks first, and the cursor waits on KEEP PLAYING.
+- Your career and your settings are kept. A career match you leave waits for you, from the kick-off.
+- The picture of a match takes a little less work, with nothing changed to see: 2 ms an image on a Pixel 10.
+
 ## 0.6.112 · 2026-12-30 · Last Man Out
 <!-- picture: star ironport -->
 - A new song in CAREER and where you choose the clubs: Last Man Out, slow and heavy, after the shift.
