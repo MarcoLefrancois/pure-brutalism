@@ -46,7 +46,8 @@ export function receiptsPage(s: Season): HTMLElement {
   const side = el('div', '', 'rc-side'), head = el('h3'), up = t.lines.filter((q) => q[2] > 0), wages = t.lines.find((q) => q[0] === 'wages'), list = el('ul', '', up.length > 4 ? 'rc-in rows' : 'rc-in'), wide = spans(up.length);
   head.append(el('span', 'What the evening paid'), el('span', signed(t.gross))); if (up.length % 2) list.classList.add('odd');
   // One each while they can be counted at a glance; past four, or in a low row, a single large one and how many.
-  const some = (n: number, name: 'ball' | 'coin'): HTMLElement => { const d = el('div', '', n > 4 ? 'rc-some lots' : 'rc-some'); d.style.setProperty('--n', String(Math.min(n, 4))); d.append(...Array.from({ length: n > 4 ? 1 : n }, () => { const i = document.createElement('img'); i.src = `./receipts/${name}.webp`; i.alt = ''; return i; })); if (n > 1) d.append(el('b', `×${n}`)); return d; };
+  const art = (name: 'ball' | 'coin' | 'promise'): HTMLImageElement => { const i = document.createElement('img'); i.src = `./receipts/${name}.webp`; i.alt = ''; return i; };
+  const some = (n: number, name: 'ball' | 'coin'): HTMLElement => { const d = el('div', '', n > 4 ? 'rc-some lots' : 'rc-some'); d.style.setProperty('--n', String(Math.min(n, 4))); d.append(...Array.from({ length: n > 4 ? 1 : n }, () => art(name))); if (n > 1) d.append(el('b', `×${n}`)); return d; };
   const ART: Record<Exclude<Line[0], 'wages'>, (n: number) => [string, string, ...HTMLElement[]]> = {
     door: () => { const g = tint(el('i', '', 'rc-gate'), t.home); g.style.setProperty('--at', `${t.hype}%`); return ['door', `${t.home === me ? 'Our' : said(t.home)} crowd, ${t.hype}`, crest(t.home), g]; },
     goal: (n) => ['many', many(n, 'goal', 'goals'), some(n, 'ball')],
@@ -55,7 +56,7 @@ export function receiptsPage(s: Season): HTMLElement {
     heel: () => ['grey', 'They came to see you lose', crest(me)],
     late: () => ['clock', 'Late winner', el('b', `0:${String(Math.round(r.turn!.left)).padStart(2, '0')}`)],
     win: () => ['score', 'Win', el('b', String(r.score[0])), el('span', '–'), el('b', String(r.score[1]))],
-    promise: () => ['says', 'Promise kept', el('b', r.said!.promise)],
+    promise: () => ['says', 'Promise kept', art('promise'), el('b', r.said!.promise)],
     coins: (n) => ['many', `${many(n, 'coin', 'coins')} picked up`, some(n, 'coin')],
   };
   up.forEach(([what, n, sum], i) => { const [cls, words, ...e] = ART[what as Exclude<Line[0], 'wages'>](n), li = el('li'), art = el('div', '', `rc-art rc-${cls}`), cap = el('div', '', 'rc-cap'); li.style.setProperty('--w', String(wide[i])); li.style.setProperty('--i', String(i)); art.setAttribute('aria-hidden', 'true'); art.append(...e); cap.append(el('span', words), el('b', signed(sum))); li.append(art, cap); list.append(li); });

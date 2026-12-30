@@ -1,7 +1,7 @@
 """Cut painted objects out of their magenta ground.
 
 py tools/ui/magenta.py <deals|receipts> <folder of the .jpeg> : writes public/<set>/<name>.webp
-deals: the five pictures of the TERMINAL. receipts: the ball of a goal and the coin.
+deals: the five pictures of the TERMINAL. receipts: the ball of a goal, the coin, the handshake of a promise kept.
 
 How much of a pixel is ground is min(red, blue) - green: steel, leather and amber never have
 both more red and more blue than green. The ground is then taken out of the colour as well,
@@ -14,7 +14,7 @@ from PIL import Image
 
 SETS = {
     'deals': {'stims': 'stim', 'overclock': 'clock', 'false-papers': 'papers', 'bounty': 'bounty', 'leak': 'leak'},
-    'receipts': {'goal-ball': 'ball', 'coin': 'coin'},
+    'receipts': {'goal-ball': 'ball', 'coin': 'coin', 'promise': 'promise'},
 }
 SIDE = 384
 names, source, out = SETS[sys.argv[1]], Path(sys.argv[2]), Path(__file__).resolve().parents[2] / 'public' / sys.argv[1]
