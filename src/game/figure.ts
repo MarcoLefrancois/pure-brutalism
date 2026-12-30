@@ -10,8 +10,7 @@ import { THROW, cocked, released, type Throw } from './gestures';
 import { outline, playerPaint, wearPainting, type Paint } from './player-paint';
 import { TV } from './device';
 import { bend, closed as fist, FINGERS, REACH } from './fingers';
-import { isRecruit } from './recruit';
-import { arrival, isSculpted, legsOf } from './sculpt';
+import { arrival, forget, isSculpted, legsOf } from './sculpt';
 import { closed } from './suit';
 import { given, taken, type Move } from './wrestle';
 
@@ -34,7 +33,7 @@ function plate(number: number, kit: Kit, name = '', shut = false): THREE.CanvasT
 }
 
 interface Made { geometry: THREE.BufferGeometry; shade: THREE.BufferGeometry; map: THREE.Texture }
-/** Bodies made in code, for the men of the clubs: a list that ends. Recruits never do, so theirs is not kept here (`own`, below). */
+/** Bodies made in code, for those who have no sculpture. One that only stands in for a sculpture is not kept here (`own`, below). */
 const cache = new Map<string, Made>();
 /** Top of the helmet on the first skeleton. */
 const TALL = 2.12;
@@ -103,7 +102,7 @@ export class Figure {
   readonly material: THREE.MeshToonMaterial; readonly paint: Paint;
   readonly bones = {} as Record<Bone, THREE.Bone>;
   /** Called when a foot takes the weight, and when the body hits the floor. */
-  onStep?: (speed: number) => void; onLand?: () => void; onStrike?: (floor: boolean, by: Bone[], power: number) => void;
+  onStep?: (speed: number) => void; onLand?: () => void; onStrike?: (floor: boolean, by: Bone[], power: number) => void; /** His painting has come. */ onPaint?: (map: THREE.Texture) => void;
   private readonly line: THREE.SkinnedMesh; private readonly skin = new THREE.Group();
   private readonly spring = {} as Record<Bone, Float64Array>;
   private readonly scale: number;
@@ -138,10 +137,10 @@ export class Figure {
     const put = (full: THREE.BufferGeometry, rough: THREE.BufferGeometry, map: THREE.Texture) => { const g = TV ? rough : full; this.bare = false; mesh.visible = this.line.visible = shade.visible = true; mesh.geometry = this.line.geometry = g; this.draw = drawIn(g, lift); this.shoulder('L'); this.shoulder('R'); shade.geometry = rough; this.material.map = map; this.material.needsUpdate = true; this.bolt(); };
     this.make = () => {
       const key = `${look.role}|${look.number}|${look.kit.main}|${look.name ?? ''}|${legs}`; let c = cache.get(key);
-      if (!c) { c = { geometry: lengthen(buildBody(look), legs), shade: lengthen(light(look), legs), map: plate(look.number, look.kit, look.name, closed(look.role)) }; if (isRecruit(look.paint)) this.own = c; else cache.set(key, c); } put(c.geometry, c.shade, c.map);
+      if (!c) { c = { geometry: lengthen(buildBody(look), legs), shade: lengthen(light(look), legs), map: plate(look.number, look.kit, look.name, closed(look.role)) }; if (isSculpted(look.paint ?? look.name)) this.own = c; else cache.set(key, c); } put(c.geometry, c.shade, c.map);
     };
     // The painting already holds its shadows: the lamps only tint it.
-    if (!isSculpted(look.paint ?? look.name)) this.make(); else void arrival(look.paint ?? look.name).then((s) => { if (this.gone) return; if (!s) { this.cover(); return; } put(s.geometry, s.shade, s.map); this.shed(); wearPainting(this.material, this.paint); const pilot = (look.paint ?? look.name) === 'Ramsden'; this.paint.bareRim.value = +pilot; this.paint.soft.value = pilot ? LOOK.painted.soft : 0; });
+    if (!isSculpted(look.paint ?? look.name)) this.make(); else void arrival(look.paint ?? look.name).then((s) => { if (this.gone) return; if (!s) { this.cover(); return; } put(s.geometry, s.shade, s.map); this.shed(); this.onPaint?.(s.map); wearPainting(this.material, this.paint); const pilot = (look.paint ?? look.name) === 'Ramsden'; this.paint.bareRim.value = +pilot; this.paint.soft.value = pilot ? LOOK.painted.soft : 0; });
     this.skin.add(mesh, shade); /* The black line draws every man a second time: too dear for a television. */ if (!TV) this.skin.add(this.line); this.root.add(this.skin);
     // Longer legs do not make a taller man: he keeps his height, and the rest of him comes down a little.
     const size = (1.45 * TALL) / (TALL + lift); this.scale = size * (1 + (bulk - 1) * 0.6);
@@ -153,7 +152,7 @@ export class Figure {
   private bare = true; private readonly make: () => void;
   /** Nobody walks out without a body: one made in code stands in for a sculpture still on its way. It takes 80 ms, so only when it is needed. */
   cover(): void { if (this.bare && !this.gone) this.make(); }
-  /** The body that stands in for a recruit: his alone, and freed once he no longer wears it. */
+  /** The body that stands in for his sculpture: his alone, and freed once he no longer wears it. */
   private own?: Made; private gone = false;
   private shed(): void { const o = this.own; if (!o) return; this.own = undefined; for (const g of [o.geometry, o.shade]) { scrap(g); g.dispose(); } o.map.dispose(); }
   private worn?: string; private rig?: { mesh: THREE.SkinnedMesh; line: THREE.SkinnedMesh; paint: Paint };
@@ -188,12 +187,8 @@ export class Figure {
   get cheering(): boolean { return this.was === 'cheer'; }
   /** Seconds since the gesture started, below zero when there is none. */
   get cheered(): number { return this.cheering ? this.since : -1; }
-  /** His club is not in this match: his painting leaves the graphics memory, and comes back by itself if he does. */
-  rest(): void { this.material.map?.dispose(); this.skin.visible = false; }
-  wake(): void { this.skin.visible = true; }
-  /** He does not come back: nothing of his own stays behind. A sculpture is shared, and stays. */
-  leave(): void { this.gone = true; this.root.removeFromParent(); this.rest(); this.shed(); this.material.dispose(); (this.rig?.mesh.material as THREE.Material | undefined)?.dispose(); this.line.skeleton.dispose(); }
-  get resting(): boolean { return !this.skin.visible; }
+  /** He is not in this match: nothing of his own stays behind, and he is put together again if he comes back. The body of a sculpture is shared, and stays. */
+  leave(): void { this.gone = true; this.root.removeFromParent(); this.material.map?.dispose(); forget(this.look.paint ?? this.look.name); this.shed(); this.material.dispose(); (this.rig?.mesh.material as THREE.Material | undefined)?.dispose(); this.line.skeleton.dispose(); }
   set outlined(on: boolean) { this.line.visible = on; if (this.rig) this.rig.line.visible = on && this.rig.mesh.visible; }
 
   update(dt: number, q: Motion): void {
