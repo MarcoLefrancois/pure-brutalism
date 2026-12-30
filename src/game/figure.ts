@@ -10,7 +10,7 @@ import { THROW, cocked, released, type Throw } from './gestures';
 import { outline, playerPaint, wearPainting, type Paint } from './player-paint';
 import { TV } from './device';
 import { bend, closed as fist, FINGERS, REACH } from './fingers';
-import { arrival, forget, isSculpted, legsOf } from './sculpt';
+import { arrival, forget, isCalm, isSculpted, legsOf } from './sculpt';
 import { closed } from './suit';
 import { given, taken, type Move } from './wrestle';
 
@@ -140,7 +140,7 @@ export class Figure {
       if (!c) { c = { geometry: lengthen(buildBody(look), legs), shade: lengthen(light(look), legs), map: plate(look.number, look.kit, look.name, closed(look.role)) }; if (isSculpted(look.paint ?? look.name)) this.own = c; else cache.set(key, c); } put(c.geometry, c.shade, c.map);
     };
     // The painting already holds its shadows: the lamps only tint it.
-    if (!isSculpted(look.paint ?? look.name)) this.make(); else void arrival(look.paint ?? look.name).then((s) => { if (this.gone) return; if (!s) { this.cover(); return; } put(s.geometry, s.shade, s.map); this.shed(); this.onPaint?.(s.map); wearPainting(this.material, this.paint); const pilot = (look.paint ?? look.name) === 'Ramsden'; this.paint.bareRim.value = +pilot; this.paint.soft.value = pilot ? LOOK.painted.soft : 0; });
+    if (!isSculpted(look.paint ?? look.name)) this.make(); else void arrival(look.paint ?? look.name).then((s) => { if (this.gone) return; if (!s) { this.cover(); return; } put(s.geometry, s.shade, s.map); this.shed(); this.onPaint?.(s.map); wearPainting(this.material, this.paint); const calm = isCalm(look.paint ?? look.name); this.paint.bareRim.value = +calm; this.paint.soft.value = calm ? LOOK.painted.soft : 0; });
     this.skin.add(mesh, shade); /* The black line draws every man a second time: too dear for a television. */ if (!TV) this.skin.add(this.line); this.root.add(this.skin);
     // Longer legs do not make a taller man: he keeps his height, and the rest of him comes down a little.
     const size = (1.45 * TALL) / (TALL + lift); this.scale = size * (1 + (bulk - 1) * 0.6);

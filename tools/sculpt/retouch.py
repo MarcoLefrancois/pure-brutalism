@@ -6,6 +6,7 @@ def lay(im, patch, alpha, x, y):
     h, w = patch.shape[:2]; a = alpha[..., None]; im[y:y + h, x:x + w] = (im[y:y + h, x:x + w] * (1 - a) + patch * a).astype(np.uint8)
 def borrow(im, other, spot):
     """Inside this outline the picture gives way to another one painted on the same spot, or to one colour."""
+    if other.ndim == 3 and other.shape != im.shape: other = cv2.resize(other, im.shape[1::-1], interpolation=cv2.INTER_AREA)
     k = im.shape[1] / 1659; a = np.zeros(im.shape[:2], np.float32); cv2.fillPoly(a, [(np.array(spot) * k).astype(np.int32)], 1, cv2.LINE_AA); lay(im, np.broadcast_to(other, im.shape), a, 0, 0)
 
 # Each figure, traced on his own illustration: what is painted, then what is not.

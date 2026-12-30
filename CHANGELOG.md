@@ -8,6 +8,13 @@ What a player can notice, the newest version first. The game reads this file: WH
 - WHAT'S NEW tells the last versions one by one, and sums up the others: `src/game/past.md`. `npm test` says when to write a summary.
 - Versions up to 0.4.5 were numbered afterwards, on 2026-12-23: several publications of the same hours share one.
 
+## 0.6.108 · 2026-12-30 · Team Colours
+<!-- picture: crests boilermen -->
+- The other eleven Boilermen are painted again like Ramsden: calm colours, fewer scratches, smoother faces.
+- Light rounds their armour and their arms softly, where it used to break into hard facets.
+- Shirt numbers are clean and easier to read. The number on the front of Ludlam is a 6, no longer an 8.
+- Cyber Maniacs: the three front men stand 5 metres higher. Their matches bring more points.
+
 ## 0.6.107 · 2026-12-30 · Straight In
 <!-- picture: scene rules/drop -->
 - The first match after you open the game no longer freezes for a second at KICK OFF.
