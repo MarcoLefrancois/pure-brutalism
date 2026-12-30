@@ -8,6 +8,11 @@ What a player can notice, the newest version first. The game reads this file: WH
 - WHAT'S NEW tells the last versions one by one, and sums up the others: `src/game/past.md`. `npm test` says when to write a summary.
 - Versions up to 0.4.5 were numbered afterwards, on 2026-12-23: several publications of the same hours share one.
 
+## 0.6.115 · 2026-12-30 · Heads Up
+<!-- picture: star anvil -->
+- On an upright phone or tablet, the name of the game stands higher on the title screen.
+- It no longer covers the twelve stars: their helmets and horns stand in front of it.
+
 ## 0.6.114 · 2026-12-30 · Two Sticks
 <!-- picture: things devices/gamepad-offset devices/gamepad-symmetric -->
 - With a gamepad, run with the left stick and aim with the right one. RT or R2 shoots, LT or L2 sprints.
