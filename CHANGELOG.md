@@ -8,6 +8,12 @@ What a player can notice, the newest version first. The game reads this file: WH
 - WHAT'S NEW tells the last versions one by one, and sums up the others: `src/game/past.md`. `npm test` says when to write a summary.
 - Versions up to 0.4.5 were numbered afterwards, on 2026-12-23: several publications of the same hours share one.
 
+## 0.6.106 · 2026-12-30 · Whole Picture
+<!-- picture: things devices/panel devices/gamepad-offset -->
+- In the pause, SETTINGS and CONTROLS show their whole picture, and stand in line with the numbers above.
+- When you only watch, the two are larger on a wide screen.
+- The game takes less memory as you meet more clubs: only the men of the match are kept ready.
+
 ## 0.6.105 · 2026-12-30 · Heavy Plate
 <!-- picture: things names/crack -->
 - Nearly every screen is drawn again: big paintings of your men, and one way of moving through all of them.
