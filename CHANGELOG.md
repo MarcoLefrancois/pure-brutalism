@@ -8,6 +8,12 @@ What a player can notice, the newest version first. The game reads this file: WH
 - WHAT'S NEW tells the last versions one by one, and sums up the others: `src/game/past.md`. `npm test` says when to write a summary.
 - Versions up to 0.4.5 were numbered afterwards, on 2026-12-23: several publications of the same hours share one.
 
+## 0.6.118 · 2026-12-30 · Closer Look
+<!-- picture: star anvil -->
+- On a phone lying down, the Classic camera comes closer: 30 m of the arena, so that the men are bigger.
+- A computer keeps its 33 m, and an upright phone its picture.
+- With a gamepad on an upright phone, the men no longer shrink.
+
 ## 0.6.117 · 2026-12-30 · Wide Open
 <!-- picture: things settings/classic -->
 - You told us you wanted more room: the Classic camera now shows 33 m of the arena instead of 24.
