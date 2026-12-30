@@ -39,8 +39,20 @@ def portrait(folder, n):
     a = cv2.resize(cv2.GaussianBlur(man.astype(np.float32), (0, 0), 1.2)[box], (W, H), interpolation=cv2.INTER_AREA)[..., None]
     return (pic * a + backdrop() * (1 - a)).astype(np.uint8)
 
+def title(folder):
+    """Ravok for the title screen (public/heroes/maniacs.webp): the same front picture, cut out to the thighs, numbered on his chest only."""
+    im = cv2.resize(read(folder, FRONT[6]), (1659, 2212), interpolation=cv2.INTER_AREA); man = figure(im); inside = cv2.erode(man, np.ones((7, 7), np.uint8)); hide = np.zeros(man.shape, np.uint8)
+    for x0, y0, x1, y1 in [(1122, 455, 1220, 590), (552, 1195, 635, 1350), (1024, 1195, 1108, 1350)]:
+        box = np.s_[y0:y1, x0:x1]; hide[box] = cv2.dilate((im[box].min(2) > 165).astype(np.uint8) * 255, np.ones((9, 9), np.uint8)) * inside[box]
+    hue = cv2.cvtColor(im, cv2.COLOR_BGR2HSV); amber = (abs(hue[..., 0].astype(int) - 19) < 7) & (hue[..., 1] > 150) & (hue[..., 2] > 140)
+    im[hide > 0] = np.median(im[amber], 0)
+    alpha = cv2.GaussianBlur(cv2.erode(man, np.ones((3, 3), np.uint8)).astype(np.float32) * 255, (0, 0), 1)
+    top, h = 70, 1310; w = round(h * 1125 / 1164); box = np.s_[top:top + h, 829 - w // 2:829 - w // 2 + w]
+    return cv2.resize(np.dstack([im, alpha.astype(np.uint8)])[box], (1125, 1164), interpolation=cv2.INTER_AREA)
+
 if __name__ == '__main__':
     for n, name in enumerate(NAMES, 1):
         path = os.path.join(OUT, *(() if name == 'ravok' else ('maniacs',)), name + '.webp')
         cv2.imencode('.webp', portrait(sys.argv[1], n), [cv2.IMWRITE_WEBP_QUALITY, 90])[1].tofile(path)
-    print('12 portraits')
+    cv2.imencode('.webp', title(sys.argv[1]), [cv2.IMWRITE_WEBP_QUALITY, 90])[1].tofile(os.path.join(OUT, '..', 'heroes', 'maniacs.webp'))
+    print('12 portraits and the title picture')
