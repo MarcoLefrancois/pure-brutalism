@@ -6,6 +6,11 @@ What a player can notice, the newest version first. The game reads this file: WH
 - Five lines at most per version, 110 characters at most per line, so that a version fits on a phone.
 - Versions up to 0.4.5 were numbered afterwards, on 2026-12-23: several publications of the same hours share one.
 
+## 0.6.104 · 2026-12-30 · Clean Hands
+- Ramsden's gloves match the rest of him: brown leather, bare fingers, a teal plate on the back of the hand.
+- His belt and his sleeves run clean all the way round, with no smear at the hip or under the shoulder.
+- A black band down the inside of his arms is gone.
+
 ## 0.6.103 · 2026-12-30 · Fresh Paint
 - Ramsden, number 9 of the Boilermen, is painted again: calm colours, fewer scratches, a smoother face.
 - Light rounds his armour and his arms softly, where it used to break into hard facets.
