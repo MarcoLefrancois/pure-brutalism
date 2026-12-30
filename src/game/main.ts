@@ -122,7 +122,7 @@ await lettered();
 const stage = new Stage($<HTMLCanvasElement>('view'), match.pylons);
 stage.setQuality(quality);
 const sound = new Sound(), debris = new Debris(stage.scene), sparks = new Sparks(stage.scene), contact = new Contact(stage.scene, 18), meter = new Meter();
-sound.doors(false); sound.prepare(); sound.keep(HEARD_NOW);
+sound.doors(false); sound.prepare(); sound.listen(); sound.keep(HEARD_NOW);
 const music = new Music(sound.ctx!, sound.loaded);
 /** What the person plays with, and which button does what. */
 const setup: Setup = { play: 'auto', binds: defaults(), feel: feelOf() };
