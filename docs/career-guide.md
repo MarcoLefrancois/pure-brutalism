@@ -36,11 +36,11 @@ NEW CLUB, once a season is over, starts a career with another one.
 
 - **Ten matches**: every club twice, once at home and once away. The return matches start on day 6.
 - **The table**: a win is 3 points, a draw 1. Level on points, the better margin goes first.
-- **The final**: after day 10, the first two of the table play it, in the arena of the leader. If it ends level, the next point wins.
+- **The final**: after day 10, the first two of the table play it, in the arena of the leader. If it ends level, the next point wins. When you are not in it, THE FINAL asks whether you *watch* it from the stand or *simulate* it: it is the same match.
 
 ### The goal of the season
 
-![The three goals offered before the first match: careful, fair and bold, with what each one pays](career/goal.jpg)
+![The three goals of the season in large figures, what each one pays, and the days of the calendar the chosen one is played on](career/goal.jpg)
 
 Before the first match you pick one goal out of three. It is paid in the winter:
 
@@ -50,16 +50,18 @@ Before the first match you pick one goal out of three. It is paid in the winter:
 | Fair | 600 |
 | Bold | 1,500 |
 
-The better your last season, the harder the three. Missing a goal costs no credits, but after three misses in a row the crowd starts the next season cold (Crowd Hype 35 instead of 50).
+The better your last season, the harder the three. The calendar under them lights the days the chosen goal is played on. Missing a goal costs no credits, but after three misses in a row the crowd starts the next season cold (Crowd Hype 35 instead of 50).
 
 ## 3. A day, step by step
 
-![The page of the career: the poster of the match, Crowd Hype and Heat, the starting nine, what waits this morning, and the table](career/day.jpg)
+![The page of the career: the two clubs face to face, Crowd Hype and Heat, and the buttons](career/day.jpg)
 
-1. **Read the page.** The match, the table, the goal, and what is in the air: Crowd Hype and Heat. On a computer or a tablet, THIS MORNING lists what waits for you: press a line to go there.
-2. **MESSAGES and SCOUT.** What happened, and what is known of the other club. On a phone, the button is SCOUT DETAILS.
-3. **LOCKER.** Choose the nine, place points, fit implants. From there: GAME PLAN, MARKET, and later the TERMINAL.
-4. **Play it, or not.**
+1. **Read the page.** The two clubs face to face: rank, points, chemistry, the man to watch, who is out and what the other club did. Under them, Crowd Hype and Heat.
+2. **MESSAGES, TABLE and SCOUT.** MESSAGES is what waits and what has moved since the last match, six at most: *To do*, *Tonight*, *Our club*, *The league*. One is shown in large; the button beside BACK goes where it is settled. At the foot, the ten days: press one for its score and the moment that turned it. **TABLE** is the standings with your goal of the season, over the two men: press it again, or BACK, to close it. **SCOUT** is a page of its own: their nine where they stand, what each is good at, who is tired, and the way in.
+   ![MESSAGES: one message in large, the others under their headings, the ten days at the foot](career/messages.jpg)
+
+3. **LOCKER.** Your twelve, and one of them in large: press a man to see him. Under them is what waits before the match (points to place, a hurt man, a tired one), each settled by one button. To change a man, press him, then *Send in* or *Swap*: those who can trade places light up with what it does to the chemistry, the staff suggests one and says why (same role first, then who is hurt, tired, or the weakest), and you can press another before you send him in. *Proposed nine* undoes your changes. From there: GAME PLAN, MARKET, later the TERMINAL, and MATCH DAY.
+4. **MATCH DAY.** One button, three ways:
 
 | Button | What you do |
 | :--- | :--- |
@@ -67,11 +69,23 @@ The better your last season, the harder the three. Missing a goal costs no credi
 | **WATCH** | You are on the bench: you make the changes, and send two orders, *Press high* or *Fall back* |
 | **SIMULATE** | The result, at once |
 
-5. **After the match.** The result, the mark of each man out of ten (YOUR MEN), then the receipts: what came in and what went out.
+5. **After the match.** The score, the man of the match, who was carried off (red for yours, green for theirs, with the matches each one misses), what the press made of your promise, and what the crowd thinks. YOUR MEN gives the mark of each man out of ten: press a face to see his evening, his season so far and what he learned. GO ON leads to what stays for good, if anything does (a scar, the end of a career, the end of a story: one in large, the others a press away), then to the receipts.
+
+   ![WHAT STAYS: Ludlam and her bad ribs, 4 points of Stamina less and 3 of Aggression more, and who did it](career/stays.jpg)
+
+6. **The receipts.** What the club has now, and one picture for each thing the crowd paid: the gate, every goal and every man carried off on both sides, a win, a late winner, a promise kept, a Rivalry Night, the coins. The man in large is the one of yours who brought the most. Then the wages, and what the clinic asks for whoever misses a match: LOCKER is where you pay it.
+
+   ![The receipts: Mercer and the credits of the club, five things the crowd paid, the wages of the twelve, and a man for the clinic](career/receipts.jpg)
+
+CALENDAR shows your five rivals side by side, with your two matches against each of them, and how far you are from the final.
+
+![CALENDAR: the five rivals, the first match and the return against each, the final and the best scorers](career/calendar.jpg)
+
+![The result of a match: the man of the match, the score, who was carried off, and what the press made of a promise](career/result.jpg)
 
 ## 4. Keep twelve men standing
 
-![LOCKER: the starting nine by line, the bench, and everything about Mercer](locker-room.jpg)
+![LOCKER: the twelve by line, what waits before the match, and Mercer in large](locker-room.jpg)
 
 **Energy.** After a week of Rest, a man who played gets back 55, and a man who did not gets back 75, up to 100. A tired man is slower and is hurt more easily.
 
@@ -94,7 +108,7 @@ The better your last season, the harder the three. Missing a goal costs no credi
 
 ![GAME PLAN: formation, strategy, what to do when behind, the session of the week, and the last known plan of the Anvil](career/game-plan.jpg)
 
-The corner mark shows how your club plays by itself. At the top right is the plan of the other club the last time it was seen.
+Look at a choice and your nine play it on the floor, before you take it. The corner mark shows how your club plays by itself, and BACK TO OUR HABITS returns to it. At the top is the plan of the other club the last time it was seen.
 
 | Formation | What it does | Good | Bad |
 | :--- | :--- | :--- | :--- |
@@ -148,7 +162,9 @@ You start with 600. After each match the crowd pays both clubs for the whole sho
 
 ## 7. Implants and the MARKET
 
-![MARKET: three men for sale, who would leave, and what changes in your team](career/market.jpg)
+![MARKET: four men for sale, who would leave, and what the exchange changes](career/market.jpg)
+
+One in, one out. Choose who comes, then who leaves: the figure on each of your men is the Overall you would gain. When a free agent is there, the page also shows who comes on the next days, so you can wait. On days 4 and 5, SELL shows what each of your men would bring. An amber price is one a club pays today; you can sell one man a season.
 
 | What | Price | When |
 | :--- | ---: | :--- |
@@ -170,7 +186,10 @@ One operation per man and per season. An implant always takes something away:
 | Striker | *Reflex Boosters*: +10 Speed, +12 Power, −8 Defence | *Curve Stabilizers*: +12 Throwing, +10 Intelligence, −10 Stamina |
 
 - **One in, one out.** Whoever you buy takes the place of a man you choose, never your keeper or your star. Look at Team Chemistry and at your four local men before you sign.
-- **The man you pass on** goes to the club you are about to meet, if it can pay.
+- **The man you pass on** goes to the club you are about to meet, if it can pay. The page that tells you so compares him with the man he replaces, and shows who you can sign next: the day, the Overall and the price, in red when you cannot pay it today. Keep your credits for the one you want.
+
+  ![Vespera sign Steenkamp: what he has more than Montoya, and the next four men you can sign](career/signing.jpg)
+
 - **SELL.** On days 4 and 5 you may sell one man, and a recruit takes his place. An ordinary one brings about 400, a better one more. The keeper and the star are not for sale.
 
 ## 8. Points to place
@@ -205,9 +224,9 @@ From day 6 you meet every club again, and it remembers the first time. If one of
 
 | Tone | At once | You promise | Kept | Broken |
 | :--- | :--- | :--- | :--- | :--- |
-| **Respectful** | Heat −20 | None of your nine is carried off | Hype +8 | Hype −5 |
-| **Cocky** | Hype +15 | Your star scores twice | Hype +15, Heat +8 | Hype −12 |
-| **Aggressive** | Heat +20 | You put one of theirs out of the match | Heat +20 | Hype −10 |
+| **Respectful** | Heat −20 | At most one of your nine is carried off | Hype +8 | Hype −5 |
+| **Cocky** | Hype +15 | Your star scores | Hype +15, Heat +8 | Hype −12 |
+| **Aggressive** | Heat +20 | You take out the man named or two others, or one of theirs if nobody is named | Heat +20 | Hype −10 |
 
 - **Crowd Hype** belongs to a club. From 75, the crowd carries the home side: more breath, cheaper Link-Ups. Wins, goals, Link-Ups and kept promises raise it.
 - **Heat** lies between two clubs. Above 75 it is a **Rivalry Night**: more men break, for both sides, and it pays 150 more.
@@ -216,9 +235,9 @@ Tired or short of men? Be respectful. At home, with a full bench and Hype close 
 
 ## 10. The four stories
 
-![THE LAST STAND: Garrick, 34, asks for one more year](career/last-stand.jpg)
+![THE LAST STAND: Garrick, 34, asks for one more year. What the winter would take from him, and the two recruits who could replace him](career/last-stand.jpg)
 
-Twice a season at most, what happens to a man becomes a question. Your word is final.
+Twice a season at most, what happens to a man becomes a question. Your word is final. The page shows what each answer does. For The Last Stand it is exact: his numbers after the winter if he stays, the two recruits you would choose from if he goes.
 
 | Story | Say yes | Say no |
 | :--- | :--- | :--- |
@@ -229,7 +248,7 @@ Twice a season at most, what happens to a man becomes a question. Your word is f
 
 ## 11. The terminal
 
-![TERMINAL: five forbidden deals, the man who takes the Stims, and League Scrutiny](career/terminal.jpg)
+![TERMINAL: the five deals, the man you send against the one you want gone, and League Scrutiny](career/terminal.jpg)
 
 It opens in LOCKER after a first grave injury in your club, or a lost Rivalry Night. What it sells works, and is forbidden. One deal before each match.
 
@@ -250,27 +269,45 @@ A match without a deal, and without an overclocked man on the floor, takes 5 off
 | 85 | **The Raid**: 4 points off the table, a man suspended for 2 matches, his overclocked implant gone |
 | 95 | **The Scandal**: every club is after you until the winter, Team Chemistry −25, and your best man wants to leave |
 
+![The Raid: Garrick suspended for two matches, his Titanium Core in a sealed bag, and the four points off the table](career/raid.jpg)
+
+The page of The Subpoena shows your credits after paying, and the chances of being believed. The page of The Scandal shows Team Chemistry if you hold the man, and your credits if you let him go.
+
 Stay under 40 and nobody asks anything.
 
 ## 12. The end of a season
 
-![The end of a season: the champions, the table, the best men, and what comes next](career/final.jpg)
+![The end of a season: the champions in large, the six places, your goal, the men it is remembered by, and the winter ahead](career/final.jpg)
 
-**Four trophies**: The Chrome Sphere (best man), The Golden Stretcher (most men sent to the crane), The Vault Award (best keeper) and The Spark Plug (best young man). The holder of the Sphere ages less that winter, and is hunted all the next season.
+The champions stand in large, in gold when the cup is yours. Beside them: whether your goal was reached, the men the season is remembered by, and the winter: who leaves, the credits you start again with (the goal and the help of the league are in them) and what your men will ask for.
+
+![The Chrome Sphere: the best man of the season, his votes out of a hundred, the two behind him and the three other trophies](career/trophies.jpg)
+
+**Four trophies**: The Chrome Sphere (best man), The Golden Stretcher (most men sent to the crane), The Vault Award (best keeper) and The Spark Plug (best young man). The holder of the Sphere ages less that winter, and is hunted all the next season. The vote is out of a hundred: goals and blows 40, the club 25, big moments 20, always there 15.
 
 **Then the winter:**
 
 1. Everybody is healed, rested and a year older. From 27, a man loses Speed, Stamina and Power. Tanks and Enforcers wear out first, Playmakers last.
 2. The oldest leave. The last season of a Tank or an Enforcer is at 34, of a Disruptor or a Striker at 35, of a Playmaker at 37, of a Goalkeeper at 38.
 3. **You choose one of two recruits** for each empty place. The scout is wrong about one time in four.
-4. **An implant left behind** goes to a team-mate of the same trade. It keeps the names of those who wore it, and gives 3 points more for each of the last three.
+
+   ![Two recruits in large, their Overall and the word of the scout, and Prat, who leaves, in the dark](career/recruits.jpg)
+
+4. **An implant left behind** goes to a team-mate of the same trade. It keeps the names of those who wore it, and gives 3 points more for each of the last three. Each card says how much Overall that man would gain: somebody who wears the same kind already gains little, for his own is scrapped.
+
+   ![Rask leaves his Reflex Boosters: the five Strikers who can wear them, and what they change for Fagerberg](career/steel.jpg)
+
 5. Your goal is paid, and the last two clubs of the table get 1,200 credits: a bad season is never the end.
 6. A new goal, and NEXT SEASON.
 
-HONOURS keeps every season you finished, and the Hall of Fame.
+![The winter: the twelve men from the youngest to the oldest, what the year did to each, the money, and who left the others](career/winter.jpg)
+
+The page of the winter shows your twelve from the youngest to the oldest: green is learning, amber is at his best, red is slowing down. In the corner of a card, the points you can place.
+
+HONOURS keeps every season you finished, and the Hall of Fame. An empty niche says what opens it, and which of your men is closest.
 
 **To last more than two seasons:** always have a young man learning behind each old Tank and Enforcer, and give an implant to somebody who will wear it for years.
 
 ## 13. Your file
 
-A career is kept on the device after every match, and each device or app has its own. CAREER FILE, on the CALENDAR page, saves a copy or carries it to another device. Save one before you clear the data of your browser.
+A career is kept on the device after every match, and each device or app has its own. CAREER FILE, on the CALENDAR page, saves a copy or carries it to another device. Save one before you clear the data of your browser. START OVER shows what you leave behind, and asks before a career ends.

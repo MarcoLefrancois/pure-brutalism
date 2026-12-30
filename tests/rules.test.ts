@@ -5,7 +5,8 @@ import { defaultTuning } from '../src/core/tuning';
 import { DRILLS } from '../src/core/training';
 import { PRICE } from '../src/core/purse';
 import { chapters, rules } from '../src/game/rules';
-import page from '../index.html?raw';
+import front from '../src/game/front.ts?raw';
+import { schooled } from '../src/game/front';
 
 describe('HOW TO PLAY', () => {
   it('gives the points a match really counts', () => {
@@ -21,12 +22,12 @@ describe('HOW TO PLAY', () => {
   });
   it('follows the numbers when they change', () => { const r = rules({ ...defaultTuning, goalPoints: 20, pylonPoints: 3, halfSeconds: 125 }); expect(r.points.map((p) => p.worth)).toEqual([20, 10, 3]); expect(r.intro).toContain('2:05'); });
   it('has a part for each way to play, by the name on its button', () => {
-    for (const c of chapters()) { expect(page).toMatch(new RegExp(`>${c.name}<`)); expect(c.more.every((m) => m.name && m.says), c.name).toBe(true); }
+    for (const c of chapters()) { expect(front.toUpperCase()).toContain(`'${c.name}'`); expect(c.more.every((m) => m.name && m.says), c.name).toBe(true); }
     expect(chapters().map((c) => c.name)).toEqual(['KICK OFF', 'CAREER', 'TRAINING']);
   });
   it('tells every drill, and as many as the title screen says', () => {
     const t = chapters()[2]; for (const d of DRILLS) expect(t.more.some((m) => m.name === d.name), d.name).toBe(true);
-    expect(page).toContain(`${t.intro.split(',')[0]}, then the arena to yourself`); expect(DRILLS.length - 1).toBe(5);
+    expect(t.intro.startsWith(schooled(0, DRILLS.length - 1))).toBe(true); expect(DRILLS.length - 1).toBe(5);
   });
   it('gives the prices of the career', () => { const all = chapters()[1].more.map((m) => m.says).join(' '); for (const p of Object.values(PRICE)) expect(all).toContain(p.toLocaleString('en-US')); expect(all).not.toMatch(/undefined|NaN/); });
   it('tells the breakers and the overloads as they are', () => {

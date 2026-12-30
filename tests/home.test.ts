@@ -2,15 +2,25 @@ import { describe, expect, it } from 'vitest';
 import { NEWEST, PLAYABLE } from '../src/core/invited';
 import { DAYS, start } from '../src/core/season';
 import page from '../index.html?raw';
-import { APPS, heroOf, inApp, nextClub, pickClub, pickTheme, seasonTag } from '../src/game/home';
+import { APPS, NAMES, NEXT_LOOK, THEMES, heroOf, inApp, nextClub, nextTheme, pickClub, themeOf, careerOf } from '../src/game/home';
 
 const images = Object.keys(import.meta.glob('../public/heroes/*.webp'));
 describe('home screen theme rotation', () => {
-  it('picks randomly on first visit, then alternates on every return', () => {
-    expect(pickTheme(undefined, () => 0.2)).toBe('poster');
-    expect(pickTheme(undefined, () => 0.8)).toBe('steel');
-    expect(pickTheme('poster')).toBe('steel');
-    expect(pickTheme('steel')).toBe('poster');
+  it('gives every look its turn, then starts again', () => {
+    const turns = [THEMES[0]]; while (turns.length < THEMES.length) turns.push(nextTheme(turns[turns.length - 1]));
+    expect(turns).toEqual(['poster', 'crack', 'steel', 'ball', 'slab']); expect(nextTheme('slab')).toBe('poster');
+  });
+
+  it('starts from the look the page has put up, or from the first one', () => {
+    expect(themeOf('ball')).toBe('ball'); expect(themeOf(undefined)).toBe('poster'); expect(themeOf('neon')).toBe('poster');
+    expect(page).toContain(`getItem('${NEXT_LOOK}')`);
+    const known = page.match(/\^\(([a-z|]+)\)\$/g)!.map((r) => r.slice(2, -2).split('|')); expect(known[0].sort()).toEqual([...THEMES].sort());
+    expect(known[1]).toEqual(THEMES.filter((t) => NAMES[t] === `./names/${t}.webp`));
+  });
+
+  it('has a name for every look', () => {
+    const names = Object.keys(import.meta.glob(['../public/name.webp', '../public/names/*.webp'])).map((f) => f.replace('../public/', './'));
+    expect([...new Set(Object.values(NAMES))].sort()).toEqual(names.sort());
   });
 });
 
@@ -25,7 +35,6 @@ describe('home screen hero selection', () => {
     const s = start(42, 4);
     expect(pickClub(s, 4)).toBe(4);
     expect(heroOf(4).src).toBe('./heroes/valkyrion.webp');
-    expect(heroOf(4).shape).toBe('tall');
   });
 
   it('gives every star his turn, from the newest club back to the first, then starts again', () => {
@@ -59,16 +68,13 @@ describe('the way to the apps', () => {
   it('leads to the latest release, whatever its number', () => { expect(APPS.endsWith('/releases/latest')).toBe(true); });
 });
 
-describe('season tag on the title menu', () => {
-  it('is absent without a season and tracks day, final and completion', () => {
-    expect(seasonTag(undefined)).toBeUndefined();
-    const s = start(7, 0);
-    expect(seasonTag(s)).toBe('DAY 1 · BOILERMEN');
-    s.day = 8;
-    expect(seasonTag(s)).toBe('DAY 9 · BOILERMEN');
-    s.day = DAYS;
-    expect(seasonTag(s)).toBe('FINAL · BOILERMEN');
-    s.day = DAYS + 1;
-    expect(seasonTag(s)).toBe('COMPLETE · BOILERMEN');
+describe('the career on the title menu', () => {
+  it('is absent without a career, then says the day, the clubs, the final and the end', () => {
+    expect(careerOf(undefined)).toBeUndefined();
+    const s = start(7, 0), said = () => careerOf(s)!;
+    expect(said()).toEqual({ line: expect.stringMatching(/^Day 1\. Boilermen against [A-Z][a-z]+\.$/), me: 0, foe: expect.any(Number) }); expect(said().foe).not.toBe(0);
+    s.day = 8; expect(said().line).toMatch(/^Day 9\. /);
+    s.day = DAYS; expect(said().line).toMatch(/^The final\. /); if (said().foe === undefined) expect(said().line).toMatch(/, without you\.$/);
+    s.day = DAYS + 1; expect(said()).toEqual({ line: 'Boilermen. The season is over.', me: 0 });
   });
 });

@@ -1,11 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
 import { PLAYABLE } from '../src/core/invited';
-import { FIRST } from '../src/core/faces';
 import { crew } from '../src/core/purse';
-import { ALL, close, enter, isFinal, mine, next, over, propose, sheet, start, type Club, type Season } from '../src/core/season';
+import { close, enter, isFinal, mine, next, over, propose, sheet, start, type Club, type Season } from '../src/core/season';
 import { boys, choose, waiting } from '../src/core/relief';
 vi.stubGlobal('matchMedia', () => ({ matches: false }));
-const { drawnFrom, poster } = await import('../src/game/poster'), { byHand, face, starOf } = await import('../src/game/versus');
+const { FRAMES, poster } = await import('../src/game/poster'), { byHand, face, starOf } = await import('../src/game/versus'), { heroOf } = await import('../src/game/home');
 
 const won = { ...sheet(), score: [10, 0] as [number, number] };
 /** The first day of each year of a career. */
@@ -16,31 +15,16 @@ function years(seed: number, n: number): Season[] {
 }
 const all = [0, 1, 2].flatMap((seed) => years(seed, 8));
 
-describe('the two men on the plates of the day', () => {
-  it('knows two men for one face, and a star for himself', () => {
-    const s = start(1, 0), of = (name: string) => drawnFrom(s, name); expect(FIRST.Prat).toBe(FIRST.Penhallow); expect(of('Prat')).toBe(of('Penhallow'));
-    expect(of('Garrick')).toBe('Garrick'); expect(of('Morozov')).toBe('Morozov'); expect(of('Lisenko')).not.toBe(of('Gromov'));
-  });
-  it('never have the same face while my nine hold another painted man, and mine is the one who gives way', () => {
-    let before = 0;
-    for (const s of all) { const nines = ALL.map((c) => propose(s, c)), men = ALL.map((c) => poster(s, c, nines[c])!); for (const c of ALL) for (const foe of ALL) {
-      if (c === foe) continue;
-      const nine = nines[c], his = men[foe], alone = men[c], man = poster(s, c, nine, { man: his, club: foe }), taken = his && drawnFrom(s, his.name!);
-      if (!man || !alone || !nine.includes(man.number)) { expect(man?.name).toBe(alone?.name); if (man) expect(man.name).toBe(starOf(c).name); continue; }
-      const others = crew(s, c).some((p) => nine.includes(p.number) && byHand(p.name!, c, s) && drawnFrom(s, p.name!) !== taken);
-      if (others) expect(drawnFrom(s, man.name!), `${PLAYABLE[c].short} ${man.name}, ${his?.name}`).not.toBe(taken);
-      if (drawnFrom(s, alone.name!) === taken) before++; else expect(man.name).toBe(alone.name);
-    } }
-    expect(before).toBeGreaterThan(0); // It did happen.
-  });
-  it('keeps the star while he plays, and the first choice when all of them look alike', () => {
-    const s = start(1, 0), nine = propose(s, 0), man = poster(s, 0, nine)!; expect(man.name).toBe('Mercer');
-    expect(poster(s, 0, [man.number], { man, club: 0 })).toBe(crew(s, 0).find((p) => p.name === 'Mercer') ?? man);
+const PAINTED = import.meta.glob('../public/portraits/**/*.webp'), there = (file: string) => file.replace('./', '../public/') in PAINTED;
+const HEROES = Object.keys(import.meta.glob('../public/heroes/*.webp'));
+const CLUBS: Club[] = [0, 1, 2, 3, 4, 5];
+
+describe('two clubs set side by side', () => {
+  it('have a big painting each, cut out of its ground, all different: no portrait in a frame ever stands beside a hero', () => {
+    const art = CLUBS.map((c) => heroOf(c)); expect(new Set(art.map((h) => h.src)).size).toBe(6);
+    for (const h of art) { expect(FRAMES[h.short], h.short).toBeTruthy(); expect(HEROES).toContain(h.src.replace('./', '../public/')); }
   });
 });
-
-const PAINTED = import.meta.glob('../public/portraits/**/*.webp'), there = (file: string) => file.replace('./', '../public/') in PAINTED;
-const CLUBS: Club[] = [0, 1, 2, 3, 4, 5];
 
 describe('always a painting, never a picture of the figure in the arena', () => {
   it('shows the star while he plays', () => {

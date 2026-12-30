@@ -1,17 +1,16 @@
 import type { Attributes, Member, Squad, Synergy } from '../core/squads';
-import { NEWEST, PLAYABLE, wordOn } from '../core/invited';
+import { NEWEST, PLAYABLE } from '../core/invited';
 import { known } from '../core/purse';
 import { FIRST, lookOf } from '../core/faces';
 import type { Season } from '../core/season';
 import { ALL, type Club as Index } from '../core/season';
-import { painted } from './crest';
+import { inRow } from './compass';
+import { heroOf } from './home';
 import { HOUSES, type Club } from './houses';
 import { layoutOf, NOTICE } from './layout';
 import { actionOf, Stick, type Action } from './menu';
 
 export type Pair = [mine: number, theirs: number];
-/** One club further, stepping over the one across the floor: nobody plays against himself. */
-export function turn(now: number, other: number, step: number): number { const n = PLAYABLE.length, to = (now + step + n) % n; return to === other ? (to + step + n) % n : to; }
 /** Two different clubs that exist, or the match everybody starts with. */
 export const honestPair = (v: unknown): Pair => (Array.isArray(v) && v.length === 2 && v.every((c) => Number.isInteger(c) && c >= 0 && c < PLAYABLE.length) && v[0] !== v[1] ? [v[0], v[1]] : [0, NEWEST]);
 /** Who is on offer when the page opens from the menu: the newest club across the floor, always. WATCH starts with the Boilermen, KICK OFF with the club played last. */
@@ -69,50 +68,51 @@ export const byHand = (name: string, club: number, s: Season | undefined): boole
 export const starOf = (club: number) => PLAYABLE[club].members.find((p) => p.star)!;
 
 const $ = (id: string) => document.getElementById(id)!;
-export interface Asks { tick(): void; press(): void; /** Another club on one side. */ changed(p: Pair): void; /** Its name, after `step` levels up or down. */ level(step: number): string; go(watch: boolean): void; /** Two clubs in yellow and purple, to be named. */ blind(): void; /** Into the locker room of this match, and in a few words what was done there. */ dress(): void; room(): string; /** The two clubs as they will walk out. */ squads(watch: boolean): readonly Squad[]; log(): void; leave(): void }
+export interface Asks { tick(): void; press(): void; /** Another club on one side. */ changed(p: Pair): void; /** The names of the levels. */ levels: readonly string[]; level(): number; grade(i: number): void; go(watch: boolean): void; /** Two clubs in yellow and purple, to be named. */ blind(): void; /** Into the locker room of this match, and in a few words what was done there. */ dress(): void; room(): string; /** The two clubs as they will walk out. */ squads(watch: boolean): readonly Squad[]; log(): void; leave(): void }
+/** A crest pressed for one side. The club across the floor changes places: nobody plays against himself. */
+export const picked = (now: Pair, side: 0 | 1, club: number): Pair => (now[1 - side] === club ? [now[1], now[0]] : side ? [now[0], club] : [club, now[1]]);
 
-/** Two clubs face to face, each behind its star. Every row answers to the arrows, a stick or a finger. */
+/** Two stars shoulder to shoulder, the eight numbers between them, and the twelve crests under the thumb. My club first, then theirs. */
 export class Versus {
-  watch = false; /** The door taken last, LOCKER or MATCH LOG: the cursor is there again on the way back. */ private door?: 'dress' | 'log-open'; private pair: Pair = [0, NEWEST]; private readonly stick = new Stick();
+  watch = false; /** The door taken last, LOCKER or MATCH LOG: the cursor is there again on the way back. */ private door?: 'dress' | 'log-open'; private pair: Pair = [0, NEWEST]; /** Whose club the crests change, until the other star is pressed: a second thought must not land on the other side. */ private side: 0 | 1 = 0; private ready = false; private readonly stick = new Stick();
   constructor(private readonly on: Asks) {
-    ([0, 1] as const).forEach((side) => { const s = $(`side-${side}`); s.querySelectorAll('button').forEach((b, i) => { b.onclick = () => { this.mark(s); this.other(side, i ? 1 : -1); }; }); s.onfocus = () => this.mark(s); });
-    $('level').onclick = () => { this.mark($('level')); this.harder(1); }; $('kick').onclick = () => { on.press(); on.go(this.watch); }; $('random').onclick = () => this.shuffle(); $('blind').onclick = () => { on.press(); on.blind(); }; $('dress').onclick = () => { this.door = 'dress'; on.press(); on.dress(); }; $('log-open').onclick = () => { this.door = 'log-open'; on.press(); on.log(); }; $('back').onclick = () => { on.press(); on.leave(); };
-    for (const id of ['level', 'dress', 'kick', 'random', 'blind', 'back', 'log-open']) { const b = $(id); b.onfocus = () => this.mark(b); b.onpointermove = (e) => { if (e.pointerType === 'mouse') this.mark(b); }; }
-    PLAYABLE.forEach((_, i) => { new Image().src = this.poster(i); }); // No blank frame at the first press.
+    const make = (cls = '', text = '') => { const b = document.createElement('button'); b.className = cls; b.textContent = text; return b; };
+    $('clubs').append(...PLAYABLE.map((c, i) => { const b = make(), k = document.createElement('i'); k.className = 'kk-crest'; b.dataset.club = String(i); b.setAttribute('aria-label', c.short); b.append(k, document.createElement('small')); b.onclick = () => this.choose(i); return b; }));
+    $('level').append(...on.levels.map((name, i) => { const b = make('', name); b.onclick = () => { on.grade(i); on.tick(); this.grades(); }; return b; }));
+    ([0, 1] as const).forEach((side) => { $(`side-${side}`).onclick = () => { on.tick(); this.side = side; this.draw(); }; });
+    $('kick').onclick = () => { on.press(); on.go(this.watch); }; $('random').onclick = () => { this.pair = drawn(this.pair); on.press(); on.changed([...this.pair]); this.draw(); this.arrive(0); this.arrive(1); }; $('blind').onclick = () => { on.press(); on.blind(); }; $('back').onclick = () => { on.press(); on.leave(); };
+    for (const [id, go] of [['dress', on.dress], ['log-open', on.log]] as const) $(id).onclick = () => { this.door = id; on.press(); go(); };
+    for (const b of document.querySelectorAll<HTMLElement>('#lineup button')) { b.onfocus = () => this.mark(b); /* A mouse on its way to the crests crosses the two stars: it must not seem to choose one. */ if (!b.classList.contains('kk-side')) b.onpointermove = (e) => { if (e.pointerType === 'mouse') this.mark(b); }; }
   }
-  /** The star of a club, or its logo until he has been painted. */
-  private poster(club: number): string { const { name } = starOf(club); return name! in LINES ? face(name!, club, undefined) : painted(PLAYABLE[club].short as Club); }
-  private get rows(): HTMLElement[] { return ['side-0', 'side-1', 'level', 'dress', 'kick', 'random', 'blind', 'back', 'log-open'].map($).filter((e) => !e.hidden); }
-  private get at(): HTMLElement { return this.rows.find((e) => e.classList.contains('on')) ?? $('kick'); }
+  private get items(): HTMLElement[] { return [...document.querySelectorAll<HTMLElement>('#lineup button')].filter((b) => b.getClientRects().length); }
   show(pair: Pair, watch: boolean): void {
-    this.pair = [...pair]; this.watch = watch; $('level').hidden = watch; $('random').hidden = $('blind').hidden = $('log-open').hidden = !watch; $('kick').textContent = watch ? 'WATCH' : 'KICK OFF'; $('you').textContent = watch ? '' : 'YOU'; this.stick.arm();
-    $('level').querySelector('span')!.textContent = this.on.level(0); this.draw(); const door = $(this.door ?? 'kick'); this.door = undefined; $('lineup').scrollTop = 0; this.mark(door.hidden ? $('kick') : door);
+    if (!this.ready) { this.ready = true; PLAYABLE.forEach((_, i) => { new Image().src = heroOf(i).src; }); } // No blank wall at the first press.
+    this.pair = [...pair]; this.watch = watch; $('lineup').dataset.mode = watch ? 'watch' : 'kick'; $('lineup-title').textContent = watch ? 'Watch' : 'Kick off'; $('kick').textContent = watch ? 'Watch' : 'Kick off'; $('random').hidden = $('blind').hidden = $('log-open').hidden = !watch; $('dress').hidden = $('level').parentElement!.hidden = watch;
+    const door = this.door; this.door = undefined; if (!door) this.side = 0; this.stick.arm(); this.grades(); this.draw(); this.mark($(door && !$(door).hidden ? door : 'kick'));
   }
+  private grades(): void { [...$('level').children].forEach((b, i) => b.setAttribute('aria-pressed', String(i === this.on.level()))); }
   private draw(): void {
-    $('dress').hidden = this.watch;
-    this.pair.forEach((club, side) => {
-      const c = PLAYABLE[club], s = $(`side-${side}`), p = starOf(club), put = (q: string, t: string) => { s.querySelector(q)!.textContent = t; }, img = s.querySelector('img')!;
-      s.dataset.club = String(club); s.setAttribute('aria-label', c.club); put('h2', c.short); put('.from', restOf(club)); put('.motto', mottoOf(club));
-      put('h3', p.name!); put('.role', `${p.role}, number ${p.number}`); put('.line', LINES[p.name!] ?? wordOn(p.name!) ?? ''); s.querySelector('.plays')!.innerHTML = figure(club) + PLAYS[c.short]; put('.synergy b', c.synergy ?? ''); put('.synergy span', c.synergy ? STRENGTHS[c.synergy] : ''); img.src = this.poster(club); img.alt = p.name!; s.dataset.logo = String(!(p.name! in LINES));
+    const { pair, watch } = this, who = watch ? ['Home', 'Away'] : ['Yours', 'Theirs'];
+    pair.forEach((club, k) => {
+      const c = PLAYABLE[club], s = $(`side-${k}`), h = heroOf(club), img = s.querySelector('img')!; s.dataset.club = String(club); s.classList.toggle('picking', k === this.side); s.setAttribute('aria-pressed', String(k === this.side)); s.setAttribute('aria-label', `${who[k]}: ${c.club}`);
+      s.querySelector('em')!.textContent = who[k]; s.querySelector('b')!.textContent = c.short; s.querySelector('small')!.textContent = `${c.synergy}. ${STRENGTHS[c.synergy!]}`; if (!img.src.endsWith(h.src.slice(1))) { img.src = h.src; img.alt = h.alt; }
     });
-    const home = PLAYABLE[this.pair[0]].short, floor = NOTICE[layoutOf(home)]; $('hall').textContent = houseOf(home).hall; $('floor').textContent = floor; $('floor').hidden = !floor;
-    $('dress').querySelector('span')!.textContent = this.on.room(); const squads = this.on.squads(this.watch), mean = (side: number, k: keyof Attributes) => { const l = squads[side].members; return Math.round(l.reduce((n, p) => n + p.attr[k], 0) / l.length); };
-    $('stats').innerHTML = STATS.map(([k, name]) => { const [a, b] = [mean(0, k), mean(1, k)], w = (v: number) => `${Math.max(4, (v - 40) * 2)}%`; return `<div class="${a > b ? 'win-a' : a < b ? 'win-b' : ''}"><b>${a}</b><i><u style="width:${w(a)}"></u></i><span>${name}</span><i><u style="width:${w(b)}"></u></i><b>${b}</b></div>`; }).join('');
+    const home = PLAYABLE[pair[0]].short, floor = NOTICE[layoutOf(home)]; $('hall').textContent = houseOf(home).hall; $('floor').textContent = floor; $('floor').hidden = !floor;
+    $('dress').querySelector('small')!.textContent = this.on.room(); $('pick').textContent = watch ? (this.side ? 'Pick the away club' : 'Pick the home club') : this.side ? 'Pick theirs' : 'Pick yours';
+    [...$('clubs').children].forEach((b, i) => { const at = pair.indexOf(i); b.classList.toggle('now', at === this.side); b.classList.toggle('taken', at === 1 - this.side); b.setAttribute('aria-pressed', String(at === this.side)); b.querySelector('small')!.textContent = at === 1 - this.side ? who[at] : ''; });
+    const squads = this.on.squads(watch), mean = (side: number, k: keyof Attributes) => { const l = squads[side].members; return Math.round(l.reduce((n, p) => n + p.attr[k], 0) / l.length); }, w = (v: number) => `${Math.max(4, (v - 40) * 2)}%`;
+    $('stats').innerHTML = STATS.map(([k, name]) => { const [a, b] = [mean(0, k), mean(1, k)]; return `<div class="${a > b ? 'a' : a < b ? 'b' : ''}" style="--a:${w(a)};--b:${w(b)}"><b>${a}</b><span>${name}</span><b>${b}</b><i></i></div>`; }).join('');
+    $('ways').innerHTML = pair.map((club) => `<p>${figure(club)}<span>${PLAYS[PLAYABLE[club].short]}</span></p>`).join('');
   }
-  private other(side: 0 | 1, step: number): void {
-    this.pair[side] = turn(this.pair[side], this.pair[1 - side], step); this.on.tick(); this.on.changed([...this.pair]); this.draw();
-    this.arrive(side);
+  private choose(club: number): void {
+    const { side } = this, was = this.pair; this.on.tick(); if (was[side] !== club) { this.pair = picked(was, side, club); this.on.changed([...this.pair]); }
+    this.draw(); ([0, 1] as const).forEach((k) => { if (was[k] !== this.pair[k]) this.arrive(k); });
   }
-  private shuffle(): void { this.pair = drawn(this.pair); this.on.press(); this.on.changed([...this.pair]); this.draw(); this.arrive(0); this.arrive(1); }
   private arrive(side: 0 | 1): void { const s = $(`side-${side}`); s.classList.remove('new'); void s.offsetWidth; s.classList.add('new'); }
-  private harder(step: number): void { $('level').querySelector('span')!.textContent = this.on.level(step); this.on.tick(); }
-  private mark(e: HTMLElement): void { if (e.classList.contains('on')) return; this.rows.forEach((o) => o.classList.toggle('on', o === e)); if (document.activeElement !== e) e.focus({ preventScroll: true }); e.scrollIntoView({ block: 'nearest' }); }
+  private mark(e: HTMLElement): void { if (e.classList.contains('on')) return; document.querySelectorAll('#lineup button').forEach((o) => o.classList.toggle('on', o === e)); if (document.activeElement !== e) e.focus({ preventScroll: true }); }
   act(a: Action): void {
-    const l = this.rows, c = this.at, i = l.indexOf(c), side = c.id === 'side-0' ? 0 : c.id === 'side-1' ? 1 : -1, go = (e: HTMLElement) => { this.on.tick(); this.mark(e); };
-    if (a === 'back') { this.on.press(); this.on.leave(); }
-    else if (a === 'up' || a === 'down') go(l[(i + (a === 'up' ? l.length - 1 : 1)) % l.length]);
-    else if (a === 'ok') { if (side >= 0) go(l[i + 1]); else c.click(); }
-    else { const step = a === 'left' ? -1 : 1; if (side >= 0) this.other(side as 0 | 1, step); else if (c.id === 'level') this.harder(step); else if (this.watch && c.id === (step < 0 ? 'log-open' : 'back')) go($(step < 0 ? 'back' : 'log-open')); else go($(step < 0 ? 'side-0' : 'side-1')); }
+    const l = this.items, c = l.find((b) => b.classList.contains('on')) ?? $('kick'); if (a === 'back') { this.on.press(); this.on.leave(); return; } if (a === 'ok') { c.click(); return; }
+    const all = l.filter((b) => b !== c), to = all[inRow(c.getBoundingClientRect(), all.map((b) => b.getBoundingClientRect()), a)]; if (to) { this.on.tick(); this.mark(to); }
   }
   key(e: KeyboardEvent): void { const a = actionOf(e); if (a) this.act(a); }
   pad(g: Gamepad | undefined, now: number): void { const a = this.stick.read(g, now); if (a) this.act(a); }

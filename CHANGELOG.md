@@ -4,6 +4,8 @@ What a player can notice, the newest version first. The game reads this file: WH
 
 - Heading: `## number · date · name`. The middle number is the stage of the roadmap (2 The Match, 3 The Season, 4 The Legacy, 5 The Underworld, 6 The World), the last one goes up at each publication.
 - Five lines at most per version, 110 characters at most per line, so that a version fits on a phone.
+- Picture, under the heading: `<!-- picture: kind names -->`, out of what the game already has. The kinds are in `src/game/pictures.ts`.
+- WHAT'S NEW tells the last versions one by one, and sums up the others: `src/game/past.md`. `npm test` says when to write a summary.
 - Versions up to 0.4.5 were numbered afterwards, on 2026-12-23: several publications of the same hours share one.
 
 ## 0.6.103 · 2026-12-30 · Fresh Paint
@@ -22,17 +24,20 @@ What a player can notice, the newest version first. The game reads this file: WH
 - Their arenas ring a little shorter after a big hit. The full game keeps its whole echo.
 
 ## 0.6.100 · 2026-12-29 · Eye to Eye
+<!-- picture: men vespera/calloway anvil/drozdov tarragona/navarro -->
 - Every portrait has one size: the same head at the same height, in every room of a career and on every card.
 - The five invited clubs and the Cyber Maniacs have a painted portrait for everybody.
 - Eleven men of the league have a new face of their own, Rourke, Calloway, Drozdov and Navarro among them.
 - A player's card shows the whole helmet and the shoulders.
 
 ## 0.6.99 · 2026-12-28 · Known Faces
+<!-- picture: men vespera/rourke ironport/kinnaird valkyrion/brekke -->
 - Every man of the five rival clubs has a painted portrait: season, market, player cards and poster.
 - When the star of a rival is out, the poster shows another of their nine.
 - In a new career, nobody comes up with the face of a man who is still in the team.
 
 ## 0.6.98 · 2026-12-28 · Fight Night
+<!-- picture: star boilermen anvil -->
 - On a computer or a tablet, the day of a career is the poster of the match: your man against theirs.
 - THIS MORNING says what waits for you. Press a line, and you are where it is dealt with.
 - PASSING OF THE STEEL shows the implant a man leaves behind. Nine implants have their own painting.
@@ -40,20 +45,25 @@ What a player can notice, the newest version first. The game reads this file: WH
 - One size for each kind of text, and the same colours on every page.
 
 ## 0.6.97 · 2026-12-28 · Two Faces
+<!-- picture: men mercer holloway -->
 - In a career, your man of the day no longer has the same face as theirs: another of your nine takes his place.
 
 ## 0.6.96 · 2026-12-28 · Shoulder First
+<!-- picture: scene settings/impact -->
 - On the title screen, the next star charges in and knocks the last one down. The wall is never empty.
 - The icon of the game and the portrait of Morozov come from his new painting.
 
 ## 0.6.95 · 2026-12-28 · Heads Up
+<!-- picture: star tarragona anvil -->
 - In a career, on a phone or tablet held upright, the two men of the day show their whole face, horns and all.
 
 ## 0.6.94 · 2026-12-28 · Three New Faces
+<!-- picture: men wragg oakes cinder -->
 - Wragg, Oakes and Cinder have painted portraits, like the men who start.
 - Each wears his own number, and Oakes, who is 34, looks it.
 
 ## 0.6.92 · 2026-12-28 · Face First
+<!-- picture: men vance -->
 - A player's card opens on his face, as big as the screen allows, with his Overall beside his name.
 - It shows the same numbers as LOCKER: the two of his trade first, then the six others.
 - Each implant says what it is worth: how much Overall it gives, or would give.

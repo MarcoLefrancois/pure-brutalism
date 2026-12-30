@@ -1,17 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { createMatch, step } from '../src/core/match';
 import { NEWEST, PLAYABLE } from '../src/core/invited';
-import { drawn, honestPair, LINES, opening, restOf, starOf, STRENGTHS, turn } from '../src/game/versus';
+import { drawn, honestPair, LINES, opening, restOf, starOf, STRENGTHS, picked } from '../src/game/versus';
 
 const portraits = Object.keys(import.meta.glob('../public/portraits/*.webp'));
 const all = PLAYABLE.map((_, i) => i);
 describe('choosing the two clubs', () => {
-  it('goes round every club but the one across the floor, both ways', () => {
-    for (const other of all) for (const way of [1, -1]) {
-      const from = (other + 1) % PLAYABLE.length, seen = new Set<number>(); let at = from;
-      do { at = turn(at, other, way); expect(at).not.toBe(other); seen.add(at); } while (at !== from);
-      expect(seen.size).toBe(PLAYABLE.length - 1);
-    }
+  it('puts a crest on the side that asked, and swaps the two rather than play a club against itself', () => {
+    for (const club of all) for (const side of [0, 1] as const) { const now = picked([3, 7], side, club); expect(now[0]).not.toBe(now[1]); expect(now[side]).toBe(club); expect(now[1 - side]).toBe(club === [7, 3][side] ? [3, 7][side] : [7, 3][side]); }
   });
   it('keeps a good pair and refuses the rest of what a store may hold', () => {
     expect(honestPair([4, 2])).toEqual([4, 2]);

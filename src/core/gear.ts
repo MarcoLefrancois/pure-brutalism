@@ -59,6 +59,11 @@ export function heirs(s: Season, g: Gear): Member[] {
 export function give(s: Season, g: Gear, number: number): void {
   if (!g.open || !heirs(s, g).some((p) => p.number === number)) return; const other = twin(s, g); if (other) s.gear = s.gear!.filter((q) => q !== other); g.number = number; delete g.open; if (!g.second) s.buys = s.buys.filter((b) => b.deal !== 'fit' || b.club !== g.club || b.number !== number);
 }
+/** The man without this piece, and with it: tried on a copy, the season does not move. */
+export function worth(s: Season, g: Gear, number: number): { was: Member; now: Member } | undefined {
+  if (!g.open || !heirs(s, g).some((p) => p.number === number)) return undefined; const other = twin(s, g), copy = structuredClone(s), at = (q: Season) => crew(q, g.club).find((p) => p.number === number)!; give(copy, copy.gear![s.gear!.indexOf(g)], number);
+  return { was: at({ ...s, gear: s.gear!.filter((q) => q !== g && q !== other) }), now: at(copy) };
+}
 /** A man I sold wears it over there: the only way a second one is anywhere but with me. */
 const brought = (s: Season, g: Gear): boolean => Array.isArray(s.buys) && s.buys.some((b) => b?.deal === 'sale' && b.to === g.club && shirt(b.out) === g.number);
 /** A file from the shelf: one piece of each kind for each man, men who can have worn it, and one piece at most from each of them, unless both are still on the table. Whether somebody has a first one under his second is for the purse to say. */

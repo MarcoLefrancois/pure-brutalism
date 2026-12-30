@@ -1,6 +1,6 @@
 import { heroOf, nextClub, type Hero } from './home';
 
-/** How long a star holds the title, and how long two of them share the wall, in milliseconds: the charge and the fall in style.css. */
+/** How long a star holds the title, and how long two of them share the wall, in milliseconds: the charge and the fall in home.css. */
 export const HOLDS = 9000, SHARES = 620;
 
 /** The star of the title screen. While nobody leaves the main menu, the next one takes his place. */
@@ -13,7 +13,7 @@ export class TitleHero {
   show(club: number): void { this.last?.remove(); this.put(heroOf(club)); this.img.classList.remove('away', 'charge'); this.wait(club); }
 
   private put(h: Hero): void {
-    this.club = h.club; this.img.src = h.src; this.img.alt = h.alt; this.img.dataset.shape = h.shape; this.img.parentElement!.parentElement!.dataset.club = String(h.club); this.worn(h);
+    this.club = h.club; this.img.src = h.src; this.img.alt = h.alt; this.img.parentElement!.parentElement!.dataset.club = String(h.club); this.worn(h);
   }
   private wait(next: number): void { clearTimeout(this.timer); this.timer = window.setTimeout(() => void this.turn(nextClub(next)), HOLDS); }
 

@@ -1,5 +1,6 @@
 import { shirtOf, type Member } from '../core/squads';
 import { SEASONED, standing } from '../core/growth';
+import { overall } from '../core/overall';
 import { PRICE, crew, refusal } from '../core/purse';
 import { fatherOf } from '../core/relief';
 import { PRIZE, SAD, goalOf, met, missedAfter, reached, type Goal } from '../core/goals';
@@ -14,10 +15,11 @@ const el = (tag: string, text = '', cls = '') => { const e = document.createElem
 export const ROWS = ['DEFENSE', 'MIDFIELD', 'ATTACK'] as const;
 /** The nine after two men trade places, whichever of them is on the floor. */
 export function swapped(nine: number[], a: number, b: number): number[] { const [off, on] = nine.includes(a) ? [a, b] : [b, a]; return nine.map((q) => (q === off ? on : q)); }
-/** Who trades places with him best: same trade first, then the freshest to come in, or the most tired to go out. Nobody when no change is allowed. */
+/** Who trades places with him best. Same trade first. Going out: the hurt, then the tired, then the weakest. Coming in: the healthy, then the rested, then the strongest. Nobody when no change is allowed. */
 export function standIn(s: Season, c: Club, nine: number[], n: number): number | undefined {
-  const all = crew(s, c), st = states(s, c), role = all.find((p) => p.number === n)?.role, starts = nine.includes(n); if (st[n] === 'grave' || st[n] === 'banned' || st[n] === 'over') return undefined;
-  return all.filter((p) => nine.includes(p.number) !== starts && allowed(s, c, swapped(nine, n, p.number))).sort((p, q) => Number(q.role === role) - Number(p.role === role) || (s.men[c][q.number].energy - s.men[c][p.number].energy) * (starts ? 1 : -1))[0]?.number;
+  const all = crew(s, c), st = states(s, c), role = all.find((p) => p.number === n)?.role, starts = nine.includes(n), m = s.men[c]; if (st[n] === 'grave' || st[n] === 'banned' || st[n] === 'over') return undefined;
+  const rest = (p: Member) => ['low', 'tired', 'fresh'].indexOf(fuel(m[p.number].energy)), sound = (p: Member) => Number(!m[p.number].miss), way = starts ? -1 : 1;
+  return all.filter((p) => nine.includes(p.number) !== starts && allowed(s, c, swapped(nine, n, p.number))).sort((p, q) => Number(q.role === role) - Number(p.role === role) || way * (sound(p) - sound(q) || rest(p) - rest(q) || overall(p) - overall(q) || m[p.number].energy - m[q.number].energy))[0]?.number;
 }
 export const fuel = (energy: number): 'low' | 'tired' | 'fresh' => (energy < 40 ? 'low' : energy < 70 ? 'tired' : 'fresh');
 
@@ -72,7 +74,7 @@ export function judged(was: Season, me: Club): string[] {
 /** What a scar costs and gives, in the words of a card. */
 export const toll = (q: Scar): string => `${PLACES[q.place]} −${SCAR.loss}, AGR +${SCAR.gain}`;
 /** Every scar he carries: where, who, when. */
-export function carved(l: Scar[]): HTMLElement[] { return l.map((q) => { const d = el('p', '', 'scar'); d.append(el('b', `BAD ${q.place.toUpperCase()}`), el('span', `${q.by}, ${CLUBS[q.foe].short}, ${2075 + q.year}. ${toll(q)}`)); return d; }); }
+export const scarred = (q: Scar): { head: string; text: string } => ({ head: `BAD ${q.place.toUpperCase()}`, text: `${q.by}, ${CLUBS[q.foe].short}, ${2075 + q.year}. ${toll(q)}` });
 
 export interface SmallBadge { text: string; kind: 'hurt' | 'bond' | 'bad' | 'warn' | 'info' }
 

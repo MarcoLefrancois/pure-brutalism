@@ -10,3 +10,12 @@ export const OVERHEAD = { rows: 24, fov: 20, lean: 10, lead: 2.5, end: 25, phone
 
 /** On that screen up is the far goal (+x) and right is the near wall (+y): the stick follows the picture. */
 export const turned = (i: Input): Input => ({ ...i, x: -i.y || 0, y: i.x });
+
+/** The cameras of a match, in the order the key turns them and SETTINGS lists them. */
+export const CAMERAS = ['classic', 'broadcast', 'side'] as const;
+export type Camera = (typeof CAMERAS)[number];
+export const nextCamera = (v: Camera): Camera => CAMERAS[(CAMERAS.indexOf(v) + 1) % CAMERAS.length];
+/** A save made before the third camera, or by nobody, reads as it always did. */
+export const keptCamera = (v: unknown): Camera => CAMERAS.find((c) => c === v) ?? 'classic';
+/** Side View: the pitch lies down, goals left and right. On an upright screen it stands, as the blind test does: it is then Classic View. */
+export const liesDown = (v: Camera, aspect: number): boolean => v === 'side' && aspect > 1;

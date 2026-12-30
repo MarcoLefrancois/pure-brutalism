@@ -7,10 +7,10 @@ const sheets = Object.keys(text).filter((f) => !/^(retro|sounds)/.test(f)), read
 const named = new Set([...sheets.flatMap((f) => [...read(f).matchAll(/(--[\w-]+)\s*:/g)].map((m) => m[1]!))]);
 
 /** Lettering drawn with its picture: the number on a shirt, a crest without its painting, the goal across the screen, the name of the rival, a score, the money of the club, the name and the mark of a man on his own face. */
-const DRAWN = /\.p-man text$|\.frame span$|\.sphere > \.face\[data-club\]$|\.purse-hero strong$|#banner-big$|#foe h2$|\.own \.score strong$|^#card (h2|\.mark b)$/;
+const DRAWN = /\.p-man text$|#banner-big$|#foe h2$|\.own \.score strong$|^\.pc h2$|\.pc-(ov|shirt)$/;
 
 describe('the palette', () => {
-  it('is really read', () => { expect(sheets.length).toBeGreaterThan(15); expect(read('palette.css')).toContain('--steel-0'); expect(read('style.css').length).toBeGreaterThan(50_000); });
+  it('is really read', () => { expect(sheets.length).toBeGreaterThan(15); expect(read('palette.css')).toContain('--steel-0'); expect(read('style.css').length).toBeGreaterThan(20_000); });
   it('holds every colour: elsewhere, only pure white and black are written by hand', () => {
     const stray = sheets.filter((f) => f !== 'palette.css').flatMap((f) => [...read(f).matchAll(/:[^;{}]*?(#[0-9a-f]{3,8})\b(?=[^{}]*[;}])/gi)].map((m) => `${f} ${m[1]}`)).filter((x) => !/#(fff|000)[0-9a-f]?$|#(ffffff|000000)([0-9a-f]{2})?$/i.test(x));
     expect(stray).toEqual([]);
