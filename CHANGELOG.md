@@ -8,6 +8,14 @@ What a player can notice, the newest version first. The game reads this file: WH
 - WHAT'S NEW tells the last versions one by one, and sums up the others: `src/game/past.md`. `npm test` says when to write a summary.
 - Versions up to 0.4.5 were numbered afterwards, on 2026-12-23: several publications of the same hours share one.
 
+## 0.6.114 · 2026-12-30 · Two Sticks
+<!-- picture: things devices/gamepad-offset devices/gamepad-symmetric -->
+- With a gamepad, run with the left stick and aim with the right one. RT or R2 shoots, LT or L2 sprints.
+- Your pass, your shot and your tackle go where you aim. Near their goal, the stick picks the place in it.
+- In CONTROLS, one act takes up to four buttons. Press one it has to take it off.
+- ADVANCED, in CONTROLS: aim on or off, free or to the corners, dead zones and vibration.
+- MATCH LOG keeps what you aimed at and where the ball went, on your device only. EXPORT saves it.
+
 ## 0.6.113 · 2026-12-30 · Way Out
 <!-- picture: star maniacs -->
 - The Windows, Linux and Android apps have a way out: QUIT GAME, at the foot of the title screen.

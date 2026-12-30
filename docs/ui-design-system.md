@@ -186,6 +186,10 @@ The files are named in `src/game/lettering.css`. In LOCKER, the market and the t
 
 - What is in the hands is drawn: keyboard and mouse, one of two gamepads, or a phone. The five paintings are in `public/devices`. They carry no letter and no light: both are written over them, from the buttons really set.
 - Lit: it plays. Dark: it does nothing. Amber: it belongs to the chosen line. The cursor is the cyan frame.
+- An act has up to four buttons. Press a line, then a button: a new one is added, one it has is taken off, never the last. An act that loses its only button gets one in exchange.
+- AIM is the right stick, on a gamepad only. It gives no button: ADVANCED turns it off.
+- What the right stick asked for and where the ball went is kept on the device (`throw-log.ts`), shown and exported by MATCH LOG.
+- ADVANCED is SETTINGS (`options.ts`) with the list of the gamepad, laid over CONTROLS: in `index.html` it comes after it, or it would open underneath.
 - The four ways share one line, and each has its button on the keyboard.
 - `fit()` keeps every letter of a drawing at 12 pixels or more. The names of the two small buttons of a gamepad go first: the lines have them.
 - The drawn keyboard is a QWERTY. Keys are kept by place, not by letter.

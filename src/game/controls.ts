@@ -1,9 +1,11 @@
 import { NO_INPUT, type Input } from '../core/match';
-import { tilt, type Act, type Binds, type Play } from './bindings';
+import { pointed, tilt, type Act, type Binds, type Feel, type Play } from './bindings';
 import { pads } from './pads';
 import type { Touch } from './touch';
 
-export interface Setup { play: Play; binds: Binds }
+export interface Setup { play: Play; binds: Binds; feel: Feel }
+/** Ticks the aim outlives the stick: a thumb often lets go of it a moment before the trigger. */
+const LINGER = 6;
 /** Where a click is a click, and not a tackle. */
 const PAGES = 'button, input, aside, #halt, #change, #card';
 
@@ -16,6 +18,7 @@ export class Controls {
   private down = new Set<string>(); private spent = new Set<string>();
   /** Two thumbs on a phone, the third way to play. */
   touch?: Touch;
+  private aim?: { x: number; y: number }; private aged = 0;
   private held: 'keys' | 'pad' = 'keys'; private index = -1;
   /** `onAny`: a key, a button of the mouse or one of the gamepad was just pressed. */
   constructor(private readonly onAny: () => void, readonly setup: Setup) {
@@ -54,7 +57,7 @@ export class Controls {
   /** Is that held on the gamepad? */
   holds(act: Act): boolean { const g = this.pad(); return this.setup.binds.pad[act].some((c) => !!g?.buttons[Number(c.slice(1))]?.pressed); }
   /** Leaves a menu: whatever is still held down there does not shoot here. */
-  drop(): void { this.poll(); this.spent = new Set(this.down); this.keys.clear(); this.tapped.clear(); this.touch?.drop(); }
+  drop(): void { this.poll(); this.aim = undefined; this.spent = new Set(this.down); this.keys.clear(); this.tapped.clear(); this.touch?.drop(); }
   /** Once per image, even when no tick is due: a slowed-down match must not lose a tap. */
   poll(): void {
     const g = this.pad(), now = new Set<string>(); g?.buttons.forEach((b, n) => { if (b.pressed) now.add(`B${n}`); });
@@ -64,7 +67,7 @@ export class Controls {
     if (fresh) this.onAny();
   }
   /** Which hand is at work, in the menus too. */
-  grip(): void { const g = this.pad(); if (g && (g.buttons.some((b) => b.pressed) || Math.hypot(g.axes[0] ?? 0, g.axes[1] ?? 0) > 0.5)) { this.held = 'pad'; this.touch?.away(); } }
+  grip(): void { const g = this.pad(); if (g && (g.buttons.some((b) => b.pressed) || Math.hypot(g.axes[0] ?? 0, g.axes[1] ?? 0) > 0.5 || Math.hypot(g.axes[2] ?? 0, g.axes[3] ?? 0) > 0.5)) { this.held = 'pad'; this.touch?.away(); } }
   read(): Input {
     this.poll(); const g = this.pad(), { keys, pad } = this.setup.binds, typed = this.typed;
     const pressed = (c: string) => (this.down.has(c) || this.tapped.has(c)) && !this.spent.has(c), free = (c: string) => !Object.values(pad).some((l) => l.includes(c));
@@ -75,7 +78,10 @@ export class Controls {
       y: Number(on('down') || cross('B13')) - Number(on('up') || cross('B12')),
       fire: on('pass'), strike: on('shoot'), sprint: on('sprint'), link: on('link'), curve: on('switch'),
     };
-    const lean = tilt(g?.axes[0], g?.axes[1]); if (lean.x || lean.y) { i.x = lean.x; i.y = lean.y; }
+    const { feel } = this.setup, lean = tilt(g?.axes[0], g?.axes[1], feel.rest), aim = g && feel.aim ? pointed(g.axes[2], g.axes[3], feel.restAim) : undefined;
+    if (aim) { this.aim = aim; this.aged = 0; } else if (!g || !feel.aim || ++this.aged > LINGER) this.aim = undefined;
+    if (this.aim) i.aim = { ...this.aim, ...(feel.corners && { corners: true }) };
+    if (lean.x || lean.y) { i.x = lean.x; i.y = lean.y; }
     const t = this.touch?.read(); if (t) { if (t.x || t.y) { i.x = t.x!; i.y = t.y!; } i.sprint ||= !!t.sprint; i.fire ||= !!t.fire; i.strike ||= !!t.strike; i.curve ||= !!t.curve; i.link ||= !!t.link; }
     this.tapped.clear();
     return i;
@@ -83,6 +89,6 @@ export class Controls {
   rumble(strong: number, weak: number, ms: number): void {
     // A phone has one motor and no strength to choose: a harder blow lasts longer.
     if (this.touch?.on) navigator.vibrate?.(Math.round(Math.min(220, ms * Math.max(strong, weak) * 0.45)));
-    void this.pad()?.vibrationActuator?.playEffect('dual-rumble', { duration: ms, strongMagnitude: strong, weakMagnitude: weak }).catch(() => {});
+    const k = this.setup.feel.rumble; if (k) void this.pad()?.vibrationActuator?.playEffect('dual-rumble', { duration: ms, strongMagnitude: strong * k, weakMagnitude: weak * k }).catch(() => {});
   }
 }

@@ -2,6 +2,7 @@ import { FAULTS, totals, type Entry, type Fault } from '../core/watch-log';
 import { PLAYABLE } from '../core/invited';
 import { actionOf, Stick, type Action } from './menu';
 import type { Question } from './ask';
+import { lineOf, readThrows, THROWS } from './throw-log';
 
 const KEY = 'pure-brutalism-watch-log', MOST = 1000;
 const $ = (id: string) => document.getElementById(id)!;
@@ -26,7 +27,7 @@ export class Log {
   constructor(private readonly on: Asks, private readonly build: string) {}
   show(): void { this.at = 1; this.stick.arm(); this.draw(); $('log-body').scrollTop = 0; }
   private draw(): void {
-    const all = read(), done = all.filter((e) => e.over).length, bad = all.filter((e) => e.faults.length).length, builds = new Set(all.map((e) => e.build)).size, { clubs, fixtures } = totals(all);
+    const all = read(), aimed = readThrows(), kept = [all.length && `${all.length} ${all.length === 1 ? 'match' : 'matches'}`, aimed.length && `${aimed.length} aimed ${aimed.length === 1 ? 'throw' : 'throws'}`].filter(Boolean).join(' and '), done = all.filter((e) => e.over).length, bad = all.filter((e) => e.faults.length).length, builds = new Set(all.map((e) => e.build)).size, { clubs, fixtures } = totals(all);
     $('log-line').textContent = all.length ? `${done} ${done === 1 ? 'match' : 'matches'} watched to the end. ${bad ? `Something went wrong in ${bad}.` : 'Nothing went wrong.'}${builds > 1 ? ` Played on ${builds} versions of the game.` : ''}` : 'Watch a match to the end and it is written here, on this device only.';
     const body: HTMLElement[] = [];
     if (clubs.length) {
@@ -41,15 +42,18 @@ export class Log {
       right.append(el('h3', 'Last matches'), ...all.slice(-30).reverse().map((e) => { const d = el('div', '', 'line'), [a, b] = e.clubs, name = el('b'); name.append(clubOf(el('span', a), a), ` ${e.score[0]} – ${e.score[1]} `, clubOf(el('span', b), b)); d.append(name, el('i', `${new Date(e.at).toLocaleString('en-CA', { dateStyle: 'medium', timeStyle: 'short' })}${e.over ? '' : ', left before the end'}`), ...e.faults.map((f) => el('em', told(f)))); return d; }));
       two.append(left, right); body.push(two);
     }
+    if (aimed.length) {
+      const box = el('section', '', 'panel-steel'); box.append(el('h3', 'Your aim, right stick'), el('p', '0° is straight at their goal. Near it, the stick picks a place in the goal, so the two angles differ.', 'note'), ...aimed.slice(-30).reverse().map((t) => { const d = el('div', '', 'line'), [what, how] = lineOf(t); d.append(el('b', what), el('i', how)); return d; })); body.push(box);
+    }
     $('log-body').replaceChildren(...body);
     const b = (name: string, act: () => void, cls = '') => { const e = el('button', name, cls) as HTMLButtonElement; e.onclick = () => { this.on.press(); act(); }; e.onpointermove = (p) => { if (p.pointerType === 'mouse') this.mark([...$('log-acts').children].indexOf(e)); }; e.onfocus = () => { const i = [...$('log-acts').children].indexOf(e); if (i >= 0 && i !== this.at) this.mark(i); }; return e; };
-    $('log-acts').replaceChildren(b('BACK', () => this.on.leave(), 'btn-secondary back'), ...(all.length ? [b('EXPORT', () => this.save(all), 'btn-primary'), b('ERASE', () => this.on.ask({ head: 'Erase the match log?', text: `${all.length} ${all.length === 1 ? 'match is' : 'matches are'} written on this device. Erased, they cannot be brought back. EXPORT keeps a copy.`, go: 'Erase', lost: true, then: () => { try { localStorage.removeItem(KEY); } catch { /* nothing was kept */ } this.at = 0; this.draw(); } }), 'btn-danger')] : []));
+    $('log-acts').replaceChildren(b('BACK', () => this.on.leave(), 'btn-secondary back'), ...(kept ? [b('EXPORT', () => this.save(all), 'btn-primary'), b('ERASE', () => this.on.ask({ head: 'Erase the match log?', text: `On this device: ${kept}. Erased, they cannot be brought back. EXPORT keeps a copy.`, go: 'Erase', lost: true, then: () => { try { localStorage.removeItem(KEY); localStorage.removeItem(THROWS); } catch { /* nothing was kept */ } this.at = 0; this.draw(); } }), 'btn-danger')] : []));
     this.mark(Math.min(this.at, $('log-acts').children.length - 1));
   }
   private mark(i: number): void { this.at = i; const l = [...$('log-acts').children] as HTMLElement[]; l.forEach((e, n) => e.classList.toggle('on', n === i)); l[i]?.focus({ preventScroll: true }); }
-  /** One file: every match as it was written, and the totals. */
+  /** One file: every match as it was written, the totals, and what the right stick threw. */
   private save(log: Entry[]): void {
-    const url = URL.createObjectURL(new Blob([JSON.stringify({ game: 'PURE BRUTALISM', build: this.build, totals: totals(log), matches: log }, null, 1)], { type: 'application/json' })), a = document.createElement('a');
+    const url = URL.createObjectURL(new Blob([JSON.stringify({ game: 'PURE BRUTALISM', build: this.build, totals: totals(log), matches: log, throws: readThrows() }, null, 1)], { type: 'application/json' })), a = document.createElement('a');
     a.href = url; a.download = `pure-brutalism-watch-log-${new Date().toISOString().slice(0, 10)}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(url), 5000);
   }
   act(a: Action): void {
