@@ -7,7 +7,7 @@ const PLAYS = [['auto', 'Auto'], ['pad', 'Gamepad'], ['keys', 'Keyboard and mous
 const PATIENCE = 8;
 interface Told { /** Every gamepad there is, whatever was chosen. */ pads(): Gamepad[]; /** Something changed, keep it. */ keep(): void; /** Show the list again. */ paint(): void; press(): void; tick(): void; /** A finger has nothing to choose here. */ touch(): boolean }
 
-/** What CONTROLS changes: what to play with, then one line per act. A line waits for the next button and takes it. */
+/** What CONTROLS changes: what to play with, then one line per act. A line waits for the next button: a new one is added, one it has is taken off. */
 export class Keys {
   private of: Device = 'keys'; private act?: Act; private until = 0; /** Down already when the wait began, or just taken: not an answer. */ private old = new Set<string>(); private leaving = false; private no?: { act: Act; why: string };
   constructor(private readonly setup: Setup, private readonly told: Told) {
@@ -53,7 +53,7 @@ export class Keys {
   private take(code: string): void {
     const act = this.act!, d = this.of; if (code.startsWith('Mouse')) this.clicked = performance.now(); if (!takes(d, act, code)) { this.told.tick(); return; }
     const map = rebind(this.setup.binds[d], act, code); this.act = undefined; this.leaving = true;
-    if (map) { this.setup.binds[d] = map; this.told.press(); this.done(); } else { this.no = { act, why: 'Already in use' }; this.told.tick(); this.told.paint(); }
+    if (typeof map !== 'string') { this.setup.binds[d] = map; this.told.press(); this.done(); } else { this.no = { act, why: map }; this.told.tick(); this.told.paint(); }
   }
   /** Once per image. True while the gamepad belongs to this list: waiting for a button, then for that button to be let go. */
   busy(now: number): boolean {

@@ -28,7 +28,7 @@ One rule for the whole game, decided on 2026-12-27. `tools/ui/rule.cjs` replays 
 
 ## Paths
 
-- Title: HOW TO PLAY (TRY IT opens TRAINING, which leads back to the title, on the same button), CONTROLS, SETTINGS, WHAT'S NEW, KICK OFF, CAREER, TRAINING, WATCH. The career under way comes first
+- Title: HOW TO PLAY (TRY IT opens TRAINING, which leads back to the title, on the same button), CONTROLS (ADVANCED, for a gamepad), SETTINGS, WHAT'S NEW, KICK OFF, CAREER, TRAINING, WATCH. The career under way comes first
 - KICK OFF: LOCKER (GAME PLAN), then the match. WATCH: MATCH LOG, BLIND TEST
 - Match: pause (BENCH and player cards, SETTINGS, CONTROLS, RESTART?, QUIT?), result
 - Career: choose a club (CAREER FILE), goal of the season, page of the career

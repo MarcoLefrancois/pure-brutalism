@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createMatch, faceOff, NO_INPUT, type Match } from '../src/core/match';
 import { play } from '../src/core/session';
-import { defaults } from '../src/game/bindings';
+import { defaults, feelOf } from '../src/game/bindings';
 import { fate } from '../src/game/drop-words';
 import { ImpactClock } from '../src/game/impact-clock';
 import { drawLinks, type Pen } from '../src/game/link-marks';
@@ -10,11 +10,11 @@ import { honestSettings } from '../src/game/retro-match';
 describe('what the television keeps', () => {
   it('starts like the full game', () => {
     for (const o of [undefined, null, 'x', {}, { level: 9, speed: -1, volume: 4, music: 'loud', shake: 3, matches: 1.5, play: 'feet', binds: { pad: 3 } }])
-      expect(honestSettings(o)).toEqual({ level: 0, speed: 1, volume: 0.8, music: 0.6, shake: 1, slow: true, matches: 0, play: 'auto', binds: defaults() });
+      expect(honestSettings(o)).toEqual({ level: 0, speed: 1, volume: 0.8, music: 0.6, shake: 1, slow: true, matches: 0, play: 'auto', binds: defaults(), feel: feelOf() });
   });
   it('keeps a button that was chosen', () => {
-    const binds = defaults(); binds.pad.link = ['B5']; const kept = honestSettings(JSON.parse(JSON.stringify({ level: 2, slow: false, binds })));
-    expect(kept.binds.pad.link).toEqual(['B5']); expect(kept.level).toBe(2); expect(kept.slow).toBe(false);
+    const binds = defaults(); binds.pad.link = ['B10']; const kept = honestSettings(JSON.parse(JSON.stringify({ level: 2, slow: false, binds })));
+    expect(kept.binds.pad.link).toEqual(['B10']); expect(kept.level).toBe(2); expect(kept.slow).toBe(false);
   });
 });
 

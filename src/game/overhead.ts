@@ -9,7 +9,7 @@ import type { Input } from '../core/match';
 export const OVERHEAD = { rows: 24, fov: 20, lean: 10, lead: 2.5, end: 25, phone: 1.05 };
 
 /** On that screen up is the far goal (+x) and right is the near wall (+y): the stick follows the picture. */
-export const turned = (i: Input): Input => ({ ...i, x: -i.y || 0, y: i.x });
+export const turned = (i: Input): Input => ({ ...i, x: -i.y || 0, y: i.x, ...(i.aim && { aim: { ...i.aim, x: -i.aim.y || 0, y: i.aim.x } }) });
 
 /** The cameras of a match, in the order the key turns them and SETTINGS lists them. */
 export const CAMERAS = ['classic', 'broadcast', 'side'] as const;

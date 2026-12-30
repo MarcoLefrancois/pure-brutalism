@@ -55,7 +55,7 @@ export const DIVE_TICKS = 58;
 export const DIVE_GROUND = 36;
 
 /** Two buttons. `fire`: pass, or slide without the ball. `strike`: shoot, the longer the harder, or tackle without the ball. */
-export interface Input { x: number; y: number; fire: boolean; strike?: boolean; sprint: boolean; curve: boolean; link?: boolean; kick?: Kick; dive?: Dive }
+export interface Input { x: number; y: number; fire: boolean; strike?: boolean; sprint: boolean; curve: boolean; link?: boolean; /** Where a person aims, apart from where he runs: a direction, one long. `corners`: the shot goes to the nearest corner. */ aim?: { x: number; y: number; corners?: boolean }; kick?: Kick; dive?: Dive }
 /** A keeper's leap: sideways speed, and the height of the hands. */
 export interface Dive { vy: number; z: number; feet?: boolean }
 /** A deliberate kick from the AI: exact direction, speed in m/s. People go through FIRE and the aim assist instead. */
@@ -444,7 +444,7 @@ function duel(m: Match, d: Drop, inputs: (Input | undefined)[], t: Tuning): void
 }
 /** Where the winner strikes it: the mate the stick points at, or straight that way. Without the stick, a mate with room around him. */
 function send(m: Match, p: Player, input: Input, t: Tuning): void {
-  const b = m.ball, n = len(input.x, input.y), aimed = n > 0.3; let best = aimed ? DROP.cos : -Infinity, x = aimed ? input.x / n : attackDir(m, p.team), y = aimed ? input.y / n : 0, speed = DROP.speed, to: number | undefined;
+  const way = input.aim ?? input, b = m.ball, n = len(way.x, way.y), aimed = n > 0.3; let best = aimed ? DROP.cos : -Infinity, x = aimed ? way.x / n : attackDir(m, p.team), y = aimed ? way.y / n : 0, speed = DROP.speed, to: number | undefined;
   for (const q of m.players) {
     if (q.team !== p.team || q === p || q.out || q.role === 'Goalkeeper') continue; const dx = q.x - b.x, dy = q.y - b.y, d = len(dx, dy); if (d < DROP.near || d > DROP.far) continue;
     const room = Math.min(...m.players.filter((o) => o.team !== p.team && !o.out).map((o) => len(o.x - q.x, o.y - q.y)));
@@ -670,8 +670,12 @@ export const damageOf = (a: Attributes, b: Attributes) => Math.max(5, a.POW * 0.
 const speedOf = (p: Player) => (1 + (p.attr.SPD - 70) * 0.004) * (1 - ENERGY.slow * worn(p));
 const throwOf = (p: Player) => 1 + (p.attr.THR - 70) * 0.005;
 
+/** On his feet, he looks where he aims, whichever way he runs: the pass, the shot and the charge all follow his eyes. */
+function look(p: Player, input: Input): void { if (input.aim && p.mode === 'free') { p.fx = input.aim.x; p.fy = input.aim.y; } }
+
 function readFire(m: Match, p: Player, i: number, input: Input, t: Tuning): void {
   if (p.buffer > 0) p.buffer--;
+  look(p, input);
   const pressed = input.fire && p.fireHeld === 0;
   const released = !input.fire && p.fireHeld > 0;
   const held = p.fireHeld, wind = p.strikeHeld, struck = !!input.strike && wind === 0, loosed = !input.strike && wind > 0, b = m.ball;
@@ -757,9 +761,18 @@ function volley(m: Match, p: Player, wound: number, input: Input, t: Tuning): vo
   kick(m, p, p.id, k, true); b.curb = mine && !!input.strike;
 }
 
+/**
+ * The goal under the stick that aims. From afar it is too narrow for a thumb to point at: the slant of the stick is read
+ * across it instead. `corner`: how far a corner is from the middle. `slant`: the sideways part that is already the corner,
+ * a little less than a diagonal. `front`: how much the stick must point at that end, or he shoots the way it says.
+ */
+export const AIM = { corner: 2.8, slant: 0.65, front: 0.2 };
+const across = (a: { y: number; corners?: boolean }): number => (a.corners ? (Math.abs(a.y) < 0.1 ? 0 : Math.sign(a.y)) : Math.max(-1, Math.min(1, a.y / AIM.slant))) * AIM.corner;
+
 /** A corner of the goal: the one the stick asks for, or the one he looks at. */
 function atGoal(m: Match, p: Player, input: Input, speed: number, lob = false): Kick {
   const gx = attackDir(m, p.team) * ARENA.halfX - p.x;
+  if (input.aim) { const ty = across(input.aim), n = len(gx, ty - p.y); return { x: gx / n, y: (ty - p.y) / n, speed, lob }; }
   let ty = input.y ? Math.sign(input.y) * 2.8 : Math.max(-2.7, Math.min(2.7, p.y + (p.fy / Math.max(0.2, Math.abs(p.fx))) * Math.abs(gx)));
   // No corner chosen and the keeper right in the way: the shot looks for the open side by itself.
   const k = m.players.find((o) => o.team !== p.team && o.role === 'Goalkeeper'), at = k ? (k.x - p.x) / gx : 0;
@@ -792,7 +805,7 @@ function instinct(m: Match, p: Player, lob: boolean, input: Input, t: Tuning): K
 export function shotOf(m: Match, p: Player, input: Input, t: Tuning, power = 0): Kick & { breaker?: number } {
   const speed = t.shotSpeed * throwOf(p) * cannon(m, p.team) * (STRIKE.tap + (STRIKE.full - STRIKE.tap) * power), d = attackDir(m, p.team);
   const gx = d * ARENA.halfX - p.x, gd = len(gx, p.y);
-  if (gd < 27 && (gx * p.fx - p.y * p.fy) / gd > 0.75) return atGoal(m, p, input, speed);
+  if (gd < 27 && ((gx * p.fx - p.y * p.fy) / gd > 0.75 || (input.aim && input.aim.x * d > AIM.front))) return atGoal(m, p, input, speed);
   let best = 0.9, aim: Kick & { breaker?: number } = { x: p.fx, y: p.fy, speed, lob: false };
   BREAKERS.forEach((q, index) => {
     const x = q.x - p.x, y = q.y - p.y, n = len(x, y), cos = (x * p.fx + y * p.fy) / n;
@@ -906,7 +919,7 @@ function prey(m: Match, p: Player): { x: number; y: number; d: number } | undefi
 
 /** Down on the floor, feet first. The stick says which way, and the eye does the rest: only a man right behind is out of it. */
 function slide(m: Match, p: Player, input: Input): void {
-  const mag = len(input.x, input.y); if (mag > 0.15) { p.fx = input.x / mag; p.fy = input.y / mag; }
+  const way = input.aim ?? input, mag = len(way.x, way.y); if (mag > 0.15) { p.fx = way.x / mag; p.fy = way.y / mag; }
   const to = prey(m, p); if (to && to.x * p.fx + to.y * p.fy > SLIDE.cone) { p.fx = to.x; p.fy = to.y; }
   const own = slideOf(p); p.vx = p.fx * own.speed; p.vy = p.fy * own.speed;
   // The press is spent: letting go later must never shoot a ball won on the way.
@@ -957,6 +970,7 @@ function movePlayer(p: Player, input: Input, hasBall: boolean, t: Tuning, load =
     const k = a > max ? max / a : 1;
     p.vx += ax * k; p.vy += ay * k;
     if (moving) { p.fx = input.x / mag; p.fy = input.y / mag; }
+    look(p, input);
   } else {
     if (p.mode !== 'tackle' && p.mode !== 'slide' && p.mode !== 'air' && !(p.mode === 'dive' && p.timer > DIVE_GROUND)) { const v = len(p.vx, p.vy), k = v > 0 ? Math.max(0, 1 - (t.slide * TICK) / v) : 0; p.vx *= k; p.vy *= k; }
     if (p.mode === 'slide') { const v = len(p.vx, p.vy), k = v > 0 ? Math.max(0, 1 - (SLIDE.drag * TICK) / v) : 0, on = Math.max(0, input.x * p.fx + input.y * p.fy); p.vx = p.vx * k + (input.x - on * p.fx) * SLIDE.steer * TICK; p.vy = p.vy * k + (input.y - on * p.fy) * SLIDE.steer * TICK; }
@@ -1180,7 +1194,7 @@ function moveBall(m: Match, inputs: (Input | undefined)[], t: Tuning): void {
     const input = inputs[b.shooter], v = len(b.vx, b.vy);
     if (input && (input.curve || (b.shooter === m.active && (input.fire || (input.strike && !b.curb)))) && v > 1) {
       // Only the sideways part of the stick bends the ball: it turns, it never speeds up.
-      const nx = -b.vy / v, ny = b.vx / v, side = input.x * nx + input.y * ny;
+      const way = input.aim ?? input, nx = -b.vy / v, ny = b.vx / v, side = way.x * nx + way.y * ny;
       b.vx += nx * side * t.curve * TICK; b.vy += ny * side * t.curve * TICK;
       const k = v / len(b.vx, b.vy);
       b.vx *= k; b.vy *= k;
