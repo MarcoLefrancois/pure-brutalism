@@ -89,6 +89,6 @@ Then open http://localhost:5175. The folders, the checks, the rules of the code 
 ## Credits
 
 - **Game, clubs and paintings:** Marco Lefrançois.
-- **Music:** *The Cascade*, *Gridlock*, *Feed the Crane*, *Meltdown Protocol*, *No Whistle* and *The Iron Boiler*, made by Marco with Suno.
+- **Music:** *The Cascade*, *Gridlock*, *Feed the Crane*, *Meltdown Protocol*, *Last Man Out*, *No Whistle* and *The Iron Boiler*, made by Marco with Suno.
 - **Sound:** made by the game itself, by `tools/sounds` and from songs made with Suno, with 21 sounds from [Mixkit](https://mixkit.co/license/#sfxFree). The Mixkit files are not in this repository: their licence does not let us hand them on.
 - **Fonts:** Archivo, Barlow and Inconsolata, under the SIL Open Font License.
