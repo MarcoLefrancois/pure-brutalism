@@ -2,7 +2,7 @@
 Author: Marco ("Frame both", 2026-12-24). Status: accepted by Marco, 2026-12-24 ("I confirm").
 Format: visual
 
-Translated on 2026-12-24 from the French working copy in `C:\git\projects\SpeedBall\analyse\second-implant-and-player-points`. **No code before the end of the freeze.**
+Translated on 2026-12-24 from the French working copy in `design-notes:analyse/second-implant-and-player-points`. **No code before the end of the freeze.**
 
 ## At a glance
 - **Delivers**: a mark for each man after each match, points that Marco places himself, and a second implant for men with experience.
@@ -55,7 +55,7 @@ flowchart LR
 - **Current season**: a season saved before this change opens and can be finished.
 - **Management does not crush the match**: the critical review aims at a single strong decision a week[^5].
 - **Reference matches**: the 200 matches are never recorded again.
-- **Nothing borrowed**: the training room of the 1990 game serves neither as a name, nor as a screen, nor as text.
+- **Nothing borrowed**: the training room of an existing game serves neither as a name, nor as a screen, nor as text.
 - **Out of scope**: third slot, ranks I and II, Breakout Moments, painted images of the new implants.
 
 ## Open questions
@@ -148,14 +148,14 @@ Measurement of 2026-12-24, 0.6.26, 36 careers of three seasons, simulated matche
 - Doubling the effects of an implant: +3 wins out of 100 for one man, +9 for three[^8].
 
 [^1]: `src/game/roster.ts:14`
-[^2]: `SpeedBall:analyse/measure-points.ts:1`
+[^2]: `design-notes:analyse/measure-points.ts:1`
 [^3]: `src/core/squads.ts:99`
-[^4]: `SpeedBall:analyse/roadmap.md:39`
-[^5]: `SpeedBall:analyse/critical-review.md:22`
-[^6]: `SpeedBall:analyse/action-plan.md:152`
-[^7]: `SpeedBall:design/06-cyber-implants-gear.md:13`
-[^8]: `SpeedBall:analyse/underworld-plan.md:33`
-[^9]: `SpeedBall:analyse/measure-match-notes.ts:1`
+[^4]: `design-notes:analyse/roadmap.md:39`
+[^5]: `design-notes:analyse/critical-review.md:22`
+[^6]: `design-notes:analyse/action-plan.md:152`
+[^7]: `design-notes:design/06-cyber-implants-gear.md:13`
+[^8]: `design-notes:analyse/underworld-plan.md:33`
+[^9]: `design-notes:analyse/measure-match-notes.ts:1`
 [^10]: `src/core/tally.ts:5`
-[^11]: `SpeedBall:design/15-storylines.md:24`
-[^12]: `SpeedBall:analyse/measure-story-nights.ts:1`
+[^11]: `design-notes:design/15-storylines.md:24`
+[^12]: `design-notes:analyse/measure-story-nights.ts:1`

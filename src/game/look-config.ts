@@ -3,7 +3,7 @@ export const LOOK = {
   /** Three flat bands of light. `edges`: how squarely a face must turn to the lamp to leave the shade, then to be fully lit (-1 to 1). */
   cel: { shade: 0.26, mid: 0.62, light: 1, edges: [-0.05, 0.42] as [number, number] },
   /** A painting already holds its own shading: how much the lamps tint it, and how much of it shows without them. */
-  painted: { tint: 0.62, self: 0.16 },
+  painted: { tint: 0.62, self: 0.16, /** How wide the light fades between two bands, on the men painted in calm colours only. */ soft: 0.24 },
   /** The neon edge, in the colour of the club. `from`: 0 facing the lens, 1 seen edge on. A body made in code takes a little more. */
   rim: { painted: 0.5, made: 0.5, from: 0.7 },
   /** Bare steel, told from paint by how grey and how bright it is. `shine`: the hard highlight and its thinner echo. `dark`: the black band a polished plate reflects. */

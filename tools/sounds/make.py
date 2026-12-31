@@ -1,7 +1,7 @@
 """Makes the sounds of `public/sounds`: the drums of the stand, the crowd, the foundry of Tarragona and the ball that trails.
 Drums and voices are cut from the stems of two songs Marco made with Suno, which stay out of the repository; the last two are built here.
 
-    python tools/sounds/make.py C:/git/projects/SpeedBall/reference/music
+    python tools/sounds/make.py <folder of the songs>
 
 Needs numpy, scipy, soundfile and ffmpeg.
 """

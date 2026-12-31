@@ -33,6 +33,22 @@ export class Lessons {
   }
 }
 
+/** The finger that holds the stick. Safari on an iPhone gives its fingers any number, huge or below zero: only the absence of one says that nobody holds it. */
+export class Hold {
+  private id?: number; from = { x: 0, y: 0 }; to = { x: 0, y: 0 };
+  get live(): boolean { return this.id !== undefined; }
+  /** False when another finger already holds it. */
+  land(id: number, x: number, y: number): boolean { if (this.live) return false; this.id = id; this.from = this.to = { x, y }; return true; }
+  move(id: number, x: number, y: number): boolean {
+    if (!this.live || id !== this.id) return false; this.to = { x, y };
+    // A thumb that travels drags the stick along: turning back answers at once.
+    const dx = x - this.from.x, dy = y - this.from.y, d = Math.hypot(dx, dy), far = STICK.radius * 1.5; if (d > far) this.from = { x: x - (dx / d) * far, y: y - (dy / d) * far };
+    return true;
+  }
+  lift(id: number): boolean { if (!this.live || id !== this.id) return false; this.id = undefined; return true; }
+  drop(): void { this.id = undefined; }
+}
+
 const $ = (id: string) => document.getElementById(id)!;
 /** Two thumbs: a stick that appears under the left one, two big buttons under the right one. */
 export class Touch {
@@ -40,28 +56,24 @@ export class Touch {
   on = false;
   private readonly tapped = new Set<Key>(); private readonly thumbs = new Map<number, Key>();
   private readonly lessons = new Lessons((() => { try { return !!localStorage.getItem('pure-brutalism-taught-2'); } catch { return false; } })());
-  private stick = -1; private from = { x: 0, y: 0 }; private to = { x: 0, y: 0 }; private shown = '';
+  private readonly stick = new Hold(); private shown = '';
   constructor(private readonly told: { mode(): void; any(): void }) {
     this.set(matchMedia('(pointer: coarse)').matches);
     addEventListener('pointerdown', (e) => { if (e.pointerType === 'touch') this.set(true); }, true); addEventListener('keydown', () => this.set(false), true);
     const left = $('thumb-left'), right = $('thumb-right');
     left.addEventListener('pointerdown', (e) => {
-      if (this.stick >= 0) return; e.preventDefault(); left.setPointerCapture(e.pointerId); told.any();
-      this.stick = e.pointerId; this.from = this.to = { x: e.clientX, y: e.clientY }; this.show();
+      if (!this.stick.land(e.pointerId, e.clientX, e.clientY)) return; e.preventDefault(); left.setPointerCapture(e.pointerId); told.any(); this.show();
     });
-    left.addEventListener('pointermove', (e) => {
-      if (e.pointerId !== this.stick) return; this.to = { x: e.clientX, y: e.clientY };
-      // A thumb that travels drags the stick along: turning back answers at once.
-      const dx = this.to.x - this.from.x, dy = this.to.y - this.from.y, d = Math.hypot(dx, dy), far = STICK.radius * 1.5; if (d > far) this.from = { x: this.to.x - (dx / d) * far, y: this.to.y - (dy / d) * far };
-      this.show();
-    });
-    const lift = (e: PointerEvent) => { if (e.pointerId === this.stick) { this.stick = -1; this.show(); } };
+    left.addEventListener('pointermove', (e) => { if (this.stick.move(e.pointerId, e.clientX, e.clientY)) this.show(); });
+    const lift = (e: PointerEvent) => { if (this.stick.lift(e.pointerId)) this.show(); };
     left.addEventListener('pointerup', lift); left.addEventListener('pointercancel', lift);
     right.addEventListener('pointerdown', (e) => { e.preventDefault(); right.setPointerCapture(e.pointerId); told.any(); this.press(e, under({ x: e.clientX, y: e.clientY }, this.keys())); });
     // A thumb keeps the button it landed on: drifting while a shot builds must not let it go.
     const free = (e: PointerEvent) => { this.thumbs.delete(e.pointerId); this.light(); };
     right.addEventListener('pointerup', free); right.addEventListener('pointercancel', free);
     for (const el of [left, right]) el.addEventListener('contextmenu', (e) => e.preventDefault());
+    // Safari zooms on two quick taps whatever `touch-action` says of a placed element, and the picture stays zoomed: only a refused touch stops it.
+    for (const el of [left, right, $('view')]) el.addEventListener('touchstart', (e) => { if (e.cancelable) e.preventDefault(); }, { passive: false });
     addEventListener('blur', () => this.drop());
   }
   /** Something else is being played with. */
@@ -71,20 +83,20 @@ export class Touch {
   private press(e: PointerEvent, k: Key): void { this.thumbs.set(e.pointerId, k); this.tapped.add(k); this.light(); }
   private light(): void { const l = [...this.thumbs.values()]; for (const k of KEYS) $(`t-${k}`).classList.toggle('down', l.includes(k)); }
   private show(): void {
-    const s = $('stick'), live = this.stick >= 0, r = STICK.radius, dx = this.to.x - this.from.x, dy = this.to.y - this.from.y, d = Math.hypot(dx, dy) || 1, k = Math.min(1, (r * STICK.sprint) / d);
+    const s = $('stick'), { live, from, to } = this.stick, r = STICK.radius, dx = to.x - from.x, dy = to.y - from.y, d = Math.hypot(dx, dy) || 1, k = Math.min(1, (r * STICK.sprint) / d);
     s.classList.toggle('live', live); s.classList.toggle('sprint', live && lean(dx, dy).sprint);
-    s.style.transform = live ? `translate(${this.from.x}px, ${this.from.y}px)` : ''; s.style.left = live ? '0' : ''; s.style.top = live ? '0' : ''; s.style.bottom = live ? 'auto' : '';
+    s.style.transform = live ? `translate(${from.x}px, ${from.y}px)` : ''; s.style.left = live ? '0' : ''; s.style.top = live ? '0' : ''; s.style.bottom = live ? 'auto' : '';
     (s.firstElementChild as HTMLElement).style.transform = live ? `translate(${dx * k}px, ${dy * k}px)` : '';
   }
   /** What the thumbs ask for. A tap shorter than a tick still counts for one. */
   read(): Partial<Input> | undefined {
     if (!this.on) return undefined; const held = new Set([...this.thumbs.values(), ...this.tapped]); this.tapped.clear();
-    const i = { ...(this.stick >= 0 ? lean(this.to.x - this.from.x, this.to.y - this.from.y) : {}), fire: held.has('fire'), strike: held.has('strike'), curve: held.has('curve'), link: held.has('link') };
+    const i = { ...(this.stick.live ? lean(this.stick.to.x - this.stick.from.x, this.stick.to.y - this.stick.from.y) : {}), fire: held.has('fire'), strike: held.has('strike'), curve: held.has('curve'), link: held.has('link') };
     if (!$('teach').hidden && this.lessons.step(i)) { try { localStorage.setItem('pure-brutalism-taught-2', '1'); } catch { /* private window */ } }
     return i;
   }
   /** Whatever is held down now belongs to the screen before. */
-  drop(): void { this.tapped.clear(); this.thumbs.clear(); this.stick = -1; this.light(); this.show(); }
+  drop(): void { this.tapped.clear(); this.thumbs.clear(); this.stick.drop(); this.light(); this.show(); }
   /** The line of the moment, only while the ball is in play. */
   teach(live: boolean): void { const el = $('teach'), s = live ? this.lessons.line : ''; if (el.textContent !== s) el.textContent = s; el.hidden = !s; }
   /** Each button says what it does right now; the Link-Up lights only when the floor offers one. */

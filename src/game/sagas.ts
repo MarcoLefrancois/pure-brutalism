@@ -3,11 +3,13 @@ import { SON, sagaOf, stakes, tally, type Ended, type Plot, type Saga } from '..
 import { crew } from '../core/purse';
 import { ageOf } from '../core/years';
 import { about } from '../core/women';
-import { STATS } from './versus';
+import { everybody } from '../core/purse';
+import { painting } from './poster';
+import { STATS, pictured } from './versus';
 
 /** The words and the figures of the big stories. What they do is decided in core/sagas.ts. */
 export const NAME: Record<Plot, string> = { son: 'THE CHOSEN SON' };
-const TITLE: Record<Plot, string> = { son: 'The Chosen Son' };
+export const TITLE: Record<Plot, string> = { son: 'The Chosen Son' };
 const sign = (v: number) => `${v < 0 ? '−' : '+'}${Math.abs(v)}`, STAT = Object.fromEntries(STATS) as Record<string, string>;
 /** One figure of a card: what it is, or what it was and what it becomes. */
 export interface Num { name: string; from?: number | string; to: number | string }
@@ -52,3 +54,19 @@ export function soFar(g: Saga, t?: [done: number, need: number]): string {
 export const recall = (g: Saga): string => `${TITLE[g.plot]}, ${FOUNDED + g.year}: ${g.end === 'won' ? 'answered the city' : 'never answered the city'}`;
 /** One line of the honours. */
 export const engraved = (e: Ended): string => `${TITLE[e.plot]}${e.name ? `, ${e.name}` : ''}: ${e.end === 'won' ? 'won' : 'lost'}`;
+
+const el = (tag: string, text = '', cls = '') => { const e = document.createElement(tag); e.textContent = text; e.className = cls; return e; };
+/** The page (sagas.css): him under the lamp, the three moments, the sentence that matters, and two cards of figures. `make`: the button of an answer, on the morning it turns. */
+export function sagaPage(s: Season, f: Frame, make: (w: 'yes' | 'no') => HTMLElement): { root: HTMLElement; light(w: 'yes' | 'no'): void } {
+  const me = ours(s), { n } = who(s), man = crew(s, me).find((p) => p.name === n) ?? everybody(s, me).find((p) => p.name === n), root = el('section', '', 'big-story'), lamp = el('div', '', 'saga-man'), talk = el('div', '', 'saga-talk'), steps = el('ol', '', 'saga-steps'), pair = el('div', '', 'saga-pair'), lead = el('p', f.lead, 'saga-lead');
+  root.dataset.club = String(me); if (f.is) root.dataset.is = f.is; const logo = el('i', '', 'saga-logo'); logo.setAttribute('aria-hidden', 'true'); lamp.append(man && pictured(man, me) ? painting(s, me, man) : logo);
+  if (man) { const id = el('div', '', 'saga-id'); id.append(el('b', n), el('span', `${man.role}, ${ageOf(s, n)}`)); lamp.append(id); }
+  ['It begins', 'It turns', 'It ends'].forEach((t, i) => { const li = el('li', t, i < f.moment ? 'past' : i === f.moment ? 'now' : ''); if (i === f.moment) li.setAttribute('aria-current', 'step'); li.append(el('small', f.steps[i])); steps.append(li); });
+  const cards = f.cards.map((c) => {
+    const b = c.word ? make(c.word) : el('section', '', `saga-card fate${c.off ? ' off' : ''}`), nums = el('span', '', 'saga-nums'); if (c.is) b.dataset.is = c.is;
+    for (const q of c.nums) { const l = el('span', q.name), v = el('b', q.from === undefined ? '' : `${q.from} › `); v.append(el('i', String(q.to))); l.append(v); nums.append(l); }
+    b.append(el('b', c.head, 'saga-head'), el('span', c.text, 'saga-says'), nums, ...(c.cost ? [el('span', c.cost, 'saga-cost')] : [])); return b;
+  });
+  talk.append(el('em', NAME[sagaOf(s)!.plot]), el('p', f.text), lead); pair.append(...cards); root.append(lamp, steps, talk, pair);
+  return { root, light: (w) => cards.forEach((b, i) => b.setAttribute('aria-pressed', String(f.cards[i].word === w))) };
+}

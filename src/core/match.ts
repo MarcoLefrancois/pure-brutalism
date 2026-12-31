@@ -1,5 +1,5 @@
 import { FULL, skillOf, type Skill } from './skill';
-import { TACTICS, pressLoadOf, pressShareOf, retuneSquad, type Tactics } from './tactics';
+import { TACTICS, chaseOf, holdOf, pressLoadOf, pressShareOf, pressesNow, retuneSquad, type Tactics } from './tactics';
 import { SHOW, SLING, oneTwo, sling, steer, trap } from './combos';
 import { helped } from './bank';
 import { closest, coach, type Swap } from './coach';
@@ -55,7 +55,7 @@ export const DIVE_TICKS = 58;
 export const DIVE_GROUND = 36;
 
 /** Two buttons. `fire`: pass, or slide without the ball. `strike`: shoot, the longer the harder, or tackle without the ball. */
-export interface Input { x: number; y: number; fire: boolean; strike?: boolean; sprint: boolean; curve: boolean; link?: boolean; kick?: Kick; dive?: Dive }
+export interface Input { x: number; y: number; fire: boolean; strike?: boolean; sprint: boolean; curve: boolean; link?: boolean; /** Where a person aims, apart from where he runs: a direction, one long. `corners`: the shot goes to the nearest corner. */ aim?: { x: number; y: number; corners?: boolean }; kick?: Kick; dive?: Dive }
 /** A keeper's leap: sideways speed, and the height of the hands. */
 export interface Dive { vy: number; z: number; feet?: boolean }
 /** A deliberate kick from the AI: exact direction, speed in m/s. People go through FIRE and the aim assist instead. */
@@ -113,6 +113,8 @@ export type GameEvent =
   | { type: 'meltdown'; team: 0 | 1; move: 'start' | 'end' }
   /** Nothing to Lose: their keeper leaves his goal to attack. Then he is needed there again. */
   | { type: 'gamble'; team: 0 | 1; move: 'start' | 'end' }
+  /** The closing door: this team has just stepped up to that notch, 1 or 2, or is back at 0 for the second half. */
+  | { type: 'notch'; team: 0 | 1; to: Notch }
   | { type: 'spent'; by: number; victim: number; x: number; y: number }
   | { type: 'spring'; index: number; x: number; y: number }
   | { type: 'breaker'; index: number; team: 0 | 1; by: number; held: number; speed: number; x: number; y: number }
@@ -189,6 +191,8 @@ export interface Match {
   melt?: { falls: [number, number]; left: [number, number] };
   /** Nothing to Lose: whose keeper has left his goal to attack. Absent when neither club has it. */
   gamble?: { out: [boolean, boolean] };
+  /** The closing door: ticks in a half, and the notch each team was last told to be at. Absent when neither club has it. */
+  door?: { half: number; at: [Notch, Notch] };
   /** The Link-Up Move each team has under way. */
   links: [Link | undefined, Link | undefined];
   events: GameEvent[];
@@ -239,6 +243,8 @@ export const INJURY_TICKS = 200;
  * Perfect Geometry: the first wall a throw of theirs meets sends the ball back like a mirror, and faster. After that it belongs to whoever takes it.
  * Meltdown: every one of theirs put on the floor raises the pressure. Full, they all leave their places for the men, ball or no ball, and hit harder. One carried off fills it at once.
  * Nothing to Lose: behind, in the last seconds of a half, their keeper leaves his goal and attacks with the others. Each starter carried off takes a third of those seconds away.
+ * Outlast: all match long, hits cost them less energy and running costs them less breath.
+ * Reboot: whatever put them on the floor, they are back on their feet in half the time. Each starter carried off takes a third of it away.
  * `might`, in squads.ts, takes some of it from a club: the Boilermen have half of the first. Whole, it was worth 14 wins in a hundred to them.
  * Tuned on 2026-12-25, figures and duel included: 43 to 61 % of single matches for everybody, and 10 to 27 % of the cups over 96 careers of six seasons. Before, 37 to 59 % and 6 to 34 %. intent/club-balance/plan.md.
  */
@@ -250,6 +256,8 @@ export const PHANTOM = { late: 30, by: 0.1, for: 120, lateBy: 0.4, lateFor: 180 
 export const GEOMETRY = { by: 0.15, top: 40 };
 /** Meltdown. `falls`: how many fill the pressure. `for`: ticks of play it lasts. `by`: how much harder they hit meanwhile. */
 export const MELT = { falls: 8, for: 480, by: 0.2 };
+/** Reboot. `by`: how much faster a man gets back up, 1 for twice as fast. */
+export const REBOOT = { by: 1 };
 /** Is this team in a rage right now? */
 export const raging = (m: Match, team: 0 | 1): boolean => !!m.melt && m.melt.left[team] > 0;
 /** How close to it they are, 0 to 1. While it lasts, what is left of it. */
@@ -283,6 +291,20 @@ function dare(m: Match): void {
     if (go !== g.out[team]) { g.out[team] = go; m.events.push({ type: 'gamble', team, move: go ? 'start' : 'end' }); }
   }
 }
+/** The closing door. `every`: ticks of the clock between two notches. */
+export type Notch = 0 | 1 | 2;
+export const DOOR = { every: 1800 };
+/** Which notch this team is at. Read off the clock and nothing else: a goal or an injury stops it, half time starts it again, overtime has it shut. */
+export function notchOf(m: Match, team: 0 | 1): Notch {
+  if (!m.door || !m.squads[team].style?.door) return 0;
+  return m.half === 3 ? 2 : (Math.max(0, Math.min(2, Math.floor((m.door.half - m.clock) / DOOR.every))) as Notch);
+}
+/** Told while play is on, so that it never drowns under a goal. */
+function shutIn(m: Match): void { for (const team of [0, 1] as const) { const at = notchOf(m, team); if (at !== m.door!.at[team]) { m.door!.at[team] = at; m.events.push({ type: 'notch', team, to: at }); } } }
+/** Outlast. `wear`: share of the energy a hit costs that they keep. `breath`: the same for the breath a run costs. */
+export const OUTLAST = { wear: 0.4, breath: 0.4 };
+/** What is left to pay. Exactly 1 for everybody else. */
+const spare = (m: Match, team: 0 | 1, by: number): number => (m.squads[team].synergy === 'Outlast' ? 1 - by * synergy(m, team) : 1);
 /** How fast a ball of this team leaves its first wall, whatever the angle. Undefined when the wall is only a wall. */
 export function mirror(m: Match, team: 0 | 1, speed: number): number | undefined {
   const on = m.squads[team].synergy === 'Perfect Geometry' ? synergy(m, team) : 0; return on > 0 ? Math.max(speed, Math.min(GEOMETRY.top, speed * (1 + GEOMETRY.by * on))) : undefined;
@@ -294,13 +316,15 @@ const knit = (m: Match, team: 0 | 1) => { const c = m.squads[team].chemistry; re
 /** How much further apart two men may be and still find each other. Exactly 1 outside a season. */
 export const roomOf = (m: Match, team: 0 | 1): number => (1 + knit(m, team) * CHEMISTRY.room) * (team === (m.mood?.team ?? 0) ? m.mood?.room ?? 1 : 1);
 export function synergy(m: Match, team: 0 | 1): number {
-  const name = m.squads[team].synergy, on = name === 'Heavy Impact' || name === 'Phantom Step' || name === 'Perfect Geometry' || (name === 'Pack Mentality' && m.score[team] < m.score[1 - team]) || (name === 'Glass Cannon' && m.half > 1 && m.score[team] <= m.score[1 - team]) || (name === 'Bunker Down' && m.ball.x * attackDir(m, team) < 0) || (name === 'Meltdown' && raging(m, team)) || (name === 'Nothing to Lose' && !!m.gamble?.out[team]) || m.burst[team] > 0;
+  const name = m.squads[team].synergy, on = name === 'Heavy Impact' || name === 'Outlast' || name === 'Phantom Step' || name === 'Perfect Geometry' || name === 'Reboot' || (name === 'Pack Mentality' && m.score[team] < m.score[1 - team]) || (name === 'Glass Cannon' && m.half > 1 && m.score[team] <= m.score[1 - team]) || (name === 'Bunker Down' && m.ball.x * attackDir(m, team) < 0) || (name === 'Meltdown' && raging(m, team)) || (name === 'Nothing to Lose' && !!m.gamble?.out[team]) || m.burst[team] > 0;
   return on ? Math.max(0, 1 - m.lost[team] * SYNERGY.fade) * (1 + knit(m, team)) : 0;
 }
 const might = (m: Match, team: 0 | 1) => m.squads[team].might ?? 1;
 const pack = (m: Match, team: 0 | 1) => (m.squads[team].synergy === 'Pack Mentality' ? 1 + SYNERGY.pack * might(m, team) * synergy(m, team) : 1);
 const impact = (m: Match, team: 0 | 1) => (m.squads[team].synergy === 'Heavy Impact' ? 1 + SYNERGY.impact * might(m, team) * synergy(m, team) : 1);
 const rage = (m: Match, team: 0 | 1) => (raging(m, team) ? 1 + MELT.by * synergy(m, team) : 1);
+/** How long this man stays on the floor, out of the ticks it takes anybody else. A man who is hurt waits for the crane. */
+const downFor = (m: Match, o: Player, ticks: number): number => (m.squads[o.team].synergy === 'Reboot' ? Math.round(ticks / (1 + REBOOT.by * synergy(m, o.team))) : ticks);
 /** What a burst is worth right now, for the club that has that strength. Exactly 1 for all the others. */
 export const gripOf = (m: Match, team: 0 | 1, by: number) => (m.squads[team].synergy === 'Iron Grip' ? 1 + by * synergy(m, team) : 1);
 const drive = (m: Match, team: 0 | 1) => { const name = m.squads[team].synergy; return name === 'Overdrive' ? 1 + SYNERGY.drive * synergy(m, team) : name === 'Glass Cannon' ? 1 + SYNERGY.dash * synergy(m, team) : 1; };
@@ -341,6 +365,7 @@ export function createMatch(seed = 2075, squads: [Squad, Squad] = [BOILERMEN, AN
   if (squads.some((s) => s.synergy === 'Phantom Step')) m.phantom = { left: players.map(() => 0), by: players.map(() => 0), through: SHUTTERS.map(() => []) };
   if (squads.some((s) => s.synergy === 'Meltdown')) m.melt = { falls: [0, 0], left: [0, 0] };
   if (squads.some((s) => s.synergy === 'Nothing to Lose')) m.gamble = { out: [false, false] };
+  if (squads.some((s) => s.style?.door)) m.door = { half: t.halfSeconds * 60, at: [0, 0] };
   if (squads.some((s) => s.synergy === 'Perfect Geometry')) m.geometry = { fresh: false, x: 0, y: 0 };
   kickoff(m);
   return m;
@@ -419,7 +444,7 @@ function duel(m: Match, d: Drop, inputs: (Input | undefined)[], t: Tuning): void
 }
 /** Where the winner strikes it: the mate the stick points at, or straight that way. Without the stick, a mate with room around him. */
 function send(m: Match, p: Player, input: Input, t: Tuning): void {
-  const b = m.ball, n = len(input.x, input.y), aimed = n > 0.3; let best = aimed ? DROP.cos : -Infinity, x = aimed ? input.x / n : attackDir(m, p.team), y = aimed ? input.y / n : 0, speed = DROP.speed, to: number | undefined;
+  const way = input.aim ?? input, b = m.ball, n = len(way.x, way.y), aimed = n > 0.3; let best = aimed ? DROP.cos : -Infinity, x = aimed ? way.x / n : attackDir(m, p.team), y = aimed ? way.y / n : 0, speed = DROP.speed, to: number | undefined;
   for (const q of m.players) {
     if (q.team !== p.team || q === p || q.out || q.role === 'Goalkeeper') continue; const dx = q.x - b.x, dy = q.y - b.y, d = len(dx, dy); if (d < DROP.near || d > DROP.far) continue;
     const room = Math.min(...m.players.filter((o) => o.team !== p.team && !o.out).map((o) => len(o.x - q.x, o.y - q.y)));
@@ -493,7 +518,7 @@ function overloads(m: Match): void {
 function shock(m: Match, p: Player, dx: number, dy: number, t: Tuning): void {
   const team = charged(m) as 0 | 1, frozen = m.active === p.id || m.ball.owner === m.active;
   m.power[team][SURGE] = 0;
-  Object.assign(p, { mode: 'down', timer: OVERLOAD.shock, heavy: false, buffer: 0, fireHeld: 0, strikeHeld: 0, noPickup: 30, vx: (dx * 11) / p.mass, vy: (dy * 11) / p.mass, fx: -dx, fy: -dy });
+  Object.assign(p, { mode: 'down', timer: downFor(m, p, OVERLOAD.shock), heavy: false, buffer: 0, fireHeld: 0, strikeHeld: 0, noPickup: 30, vx: (dx * 11) / p.mass, vy: (dy * 11) / p.mass, fx: -dx, fy: -dy });
   if (frozen) m.freeze = t.heavyHitstopTicks;
   m.events.push({ type: 'shock', victim: p.id, team, x: p.x, y: p.y, dx, dy, frozen });
 }
@@ -526,7 +551,7 @@ export function step(m: Match, inputs: (Input | undefined)[], t: Tuning = defaul
   if (!live && --m.timer <= 0) return nextPhase(m, t);
   if (live) {
     if (m.orders) toil(m);
-    m.gate++; for (const team of [0, 1] as const) if (m.burst[team] > 0) m.burst[team]--; if (m.melt) simmer(m); overloads(m); if (m.loot) loot(m, turnOrder(m)); springs(m); links(m, t);
+    m.gate++; for (const team of [0, 1] as const) if (m.burst[team] > 0) m.burst[team]--; if (m.melt) simmer(m); if (m.door) shutIn(m); overloads(m); if (m.loot) loot(m, turnOrder(m)); springs(m); links(m, t);
     // Told once play is on again, so that it never drowns under a goal.
     for (const team of [0, 1] as const) { const name = m.squads[team].synergy, up = (name === 'Pack Mentality' || name === 'Glass Cannon') && synergy(m, team) > 0; if (up && !m.rally[team]) m.events.push({ type: 'rally', team }); m.rally[team] = up; }
     SHUTTERS.forEach((_, index) => { const b = beat(m, index, 0); if (b === SHUTTER.open - SHUTTER.warn) m.events.push({ type: 'shutter', index, move: 'warn' }); if (b === SHUTTER.open) m.events.push({ type: 'shutter', index, move: 'shut' }); if (b === 0) m.events.push({ type: 'shutter', index, move: 'open' }); });
@@ -534,15 +559,15 @@ export function step(m: Match, inputs: (Input | undefined)[], t: Tuning = defaul
   // Winding up to strike a pass costs the legs too, and he turns to the goal whichever way he runs.
   const b = m.ball, man = b.once === undefined ? undefined : onceFor(m), was = man && [man.fx, man.fy] as const, heavy = (i: number) => (man?.id === i ? 1 - STRIKE.legs * powerOf(b.once!) : 1);
   const grit = [pack(m, 0), pack(m, 1)], legs = [drive(m, 0), drive(m, 1)], was0 = m.phantom && m.players.map((p) => p.x);
-  // Pressing chosen in the GAME PLAN costs stamina (never energy). PRESS HIGH from the bench has its own price, in energy: see toil(). The plan's price is reduced by Team Chemistry, Conditioning and Pack Mentality.
+  // Pressing chosen in the GAME PLAN costs stamina (never energy). PRESS HIGH from the bench has its own price, in energy: see toil(). The plan's price is reduced by Team Chemistry, Conditioning and Pack Mentality. Choosing to hold the shape while behind saves some.
   const loadOf = (team: 0 | 1): number => {
     const sq = m.squads[team]; if (!sq.tactics) return 1;
     const behind = m.score[team] < m.score[1 - team], st = sq.style;
-    const isPress = behind && st?.trailing?.press !== undefined ? st.trailing.press : !!st?.press;
-    return isPress ? pressLoadOf(sq.chemistry, sq.tactics.training, pressShareOf(sq.own ?? st, st)) : 1;
+    const own = sq.own ?? st, load = pressesNow(st, behind) ? pressLoadOf(sq.chemistry, sq.tactics.training, pressShareOf(own, st)) * chaseOf(own, m.squads[1 - team].tactics) : 1;
+    return (behind ? load * holdOf(own, sq.tactics) : load) * (calm(m, team) ? TACTICS.calmBreath : 1);
   };
-  const drain = [loadOf(0), loadOf(1)];
-  m.players.forEach((p, i) => movePlayer(p, read(i), m.ball.owner === i, t, (m.power[p.team ? 0 : 1][DEAD_WEIGHT] > 0 ? OVERLOAD.slow : 1) * legs[p.team] * heavy(i) * dashOf(m, p), grit[p.team] / drain[p.team], p.team === (m.mood?.team ?? 0) ? m.mood?.breath ?? 1 : 1, keeping(m, p) ? 1.7 : 1));
+  const drain = [loadOf(0), loadOf(1)], saved = [spare(m, 0, OUTLAST.breath), spare(m, 1, OUTLAST.breath)];
+  m.players.forEach((p, i) => movePlayer(p, read(i), m.ball.owner === i, t, (m.power[p.team ? 0 : 1][DEAD_WEIGHT] > 0 ? OVERLOAD.slow : 1) * legs[p.team] * heavy(i) * dashOf(m, p), grit[p.team] / drain[p.team], p.team === (m.mood?.team ?? 0) ? m.mood?.breath ?? 1 : 1, keeping(m, p) ? 1.7 : 1, saved[p.team]));
   if (was0 && live) dashes(m, was0);
   if (man && was) square(m, man, ...was);
   // A keeper shuffles sideways with the eyes on the ball.
@@ -565,6 +590,8 @@ export function replan(m: Match, team: 0 | 1, tactics: Tactics): void {
   const s = m.squads[team] = retuneSquad(m.squads[team], tactics);
   for (const p of m.players) if (p.team === team) p.home = s.style?.posts?.[(p.id % 9) - 1] ?? s.members[p.id % 9].home;
 }
+/** A club in Tempo that nobody presses: there is no second man to leave behind, and its hurry only costs. */
+export const calm = (m: Match, team: 0 | 1): boolean => m.squads[team].tactics?.strategy === 'tempo' && !pressesNow(m.squads[1 - team].style, m.score[1 - team] < m.score[team]);
 function toil(m: Match): void { for (const p of m.players) if (m.orders![p.team] === 'press' && !p.out && !keeping(m, p)) p.energy = Math.max(0, p.energy - ORDER.toll * TICK); }
 
 /** Ties go to whoever is handled first, so the order flips every tick: neither team is favoured. */
@@ -643,8 +670,12 @@ export const damageOf = (a: Attributes, b: Attributes) => Math.max(5, a.POW * 0.
 const speedOf = (p: Player) => (1 + (p.attr.SPD - 70) * 0.004) * (1 - ENERGY.slow * worn(p));
 const throwOf = (p: Player) => 1 + (p.attr.THR - 70) * 0.005;
 
+/** On his feet, he looks where he aims, whichever way he runs: the pass, the shot and the charge all follow his eyes. */
+function look(p: Player, input: Input): void { if (input.aim && p.mode === 'free') { p.fx = input.aim.x; p.fy = input.aim.y; } }
+
 function readFire(m: Match, p: Player, i: number, input: Input, t: Tuning): void {
   if (p.buffer > 0) p.buffer--;
+  look(p, input);
   const pressed = input.fire && p.fireHeld === 0;
   const released = !input.fire && p.fireHeld > 0;
   const held = p.fireHeld, wind = p.strikeHeld, struck = !!input.strike && wind === 0, loosed = !input.strike && wind > 0, b = m.ball;
@@ -730,9 +761,18 @@ function volley(m: Match, p: Player, wound: number, input: Input, t: Tuning): vo
   kick(m, p, p.id, k, true); b.curb = mine && !!input.strike;
 }
 
+/**
+ * The goal under the stick that aims. From afar it is too narrow for a thumb to point at: the slant of the stick is read
+ * across it instead. `corner`: how far a corner is from the middle. `slant`: the sideways part that is already the corner,
+ * a little less than a diagonal. `front`: how much the stick must point at that end, or he shoots the way it says.
+ */
+export const AIM = { corner: 2.8, slant: 0.65, front: 0.2 };
+const across = (a: { y: number; corners?: boolean }): number => (a.corners ? (Math.abs(a.y) < 0.1 ? 0 : Math.sign(a.y)) : Math.max(-1, Math.min(1, a.y / AIM.slant))) * AIM.corner;
+
 /** A corner of the goal: the one the stick asks for, or the one he looks at. */
 function atGoal(m: Match, p: Player, input: Input, speed: number, lob = false): Kick {
   const gx = attackDir(m, p.team) * ARENA.halfX - p.x;
+  if (input.aim) { const ty = across(input.aim), n = len(gx, ty - p.y); return { x: gx / n, y: (ty - p.y) / n, speed, lob }; }
   let ty = input.y ? Math.sign(input.y) * 2.8 : Math.max(-2.7, Math.min(2.7, p.y + (p.fy / Math.max(0.2, Math.abs(p.fx))) * Math.abs(gx)));
   // No corner chosen and the keeper right in the way: the shot looks for the open side by itself.
   const k = m.players.find((o) => o.team !== p.team && o.role === 'Goalkeeper'), at = k ? (k.x - p.x) / gx : 0;
@@ -765,7 +805,7 @@ function instinct(m: Match, p: Player, lob: boolean, input: Input, t: Tuning): K
 export function shotOf(m: Match, p: Player, input: Input, t: Tuning, power = 0): Kick & { breaker?: number } {
   const speed = t.shotSpeed * throwOf(p) * cannon(m, p.team) * (STRIKE.tap + (STRIKE.full - STRIKE.tap) * power), d = attackDir(m, p.team);
   const gx = d * ARENA.halfX - p.x, gd = len(gx, p.y);
-  if (gd < 27 && (gx * p.fx - p.y * p.fy) / gd > 0.75) return atGoal(m, p, input, speed);
+  if (gd < 27 && ((gx * p.fx - p.y * p.fy) / gd > 0.75 || (input.aim && input.aim.x * d > AIM.front))) return atGoal(m, p, input, speed);
   let best = 0.9, aim: Kick & { breaker?: number } = { x: p.fx, y: p.fy, speed, lob: false };
   BREAKERS.forEach((q, index) => {
     const x = q.x - p.x, y = q.y - p.y, n = len(x, y), cos = (x * p.fx + y * p.fy) / n;
@@ -879,7 +919,7 @@ function prey(m: Match, p: Player): { x: number; y: number; d: number } | undefi
 
 /** Down on the floor, feet first. The stick says which way, and the eye does the rest: only a man right behind is out of it. */
 function slide(m: Match, p: Player, input: Input): void {
-  const mag = len(input.x, input.y); if (mag > 0.15) { p.fx = input.x / mag; p.fy = input.y / mag; }
+  const way = input.aim ?? input, mag = len(way.x, way.y); if (mag > 0.15) { p.fx = way.x / mag; p.fy = way.y / mag; }
   const to = prey(m, p); if (to && to.x * p.fx + to.y * p.fy > SLIDE.cone) { p.fx = to.x; p.fy = to.y; }
   const own = slideOf(p); p.vx = p.fx * own.speed; p.vy = p.fy * own.speed;
   // The press is spent: letting go later must never shoot a ball won on the way.
@@ -897,7 +937,7 @@ function resolveSlide(m: Match, p: Player, t: Tuning): void {
   };
   const c = m.players[m.ball.owner], o = c && hit(c) ? c : m.players.find(hit); if (!o) return;
   const b = m.ball, stripped = c === o; if (stripped && charged(m) === o.team) { shock(m, p, -p.fx, -p.fy, t); return; }
-  Object.assign(o, { mode: 'down', timer: SLIDE.down, buffer: 0, fireHeld: 0, strikeHeld: 0, noPickup: 30, vx: o.vx * 0.5 + p.fx * 4, vy: o.vy * 0.5 + p.fy * 4 });
+  Object.assign(o, { mode: 'down', timer: downFor(m, o, SLIDE.down), buffer: 0, fireHeld: 0, strikeHeld: 0, noPickup: 30, vx: o.vx * 0.5 + p.fx * 4, vy: o.vy * 0.5 + p.fy * 4 });
   heat(m, o); wear(m, p, o, SLIDE.harm);
   const clean = stripped && (p.role === 'Disruptor' || keeping(m, p)), frozen = m.active === p.id || m.active === o.id;
   if (stripped) Object.assign(b, { owner: clean ? p.id : -1, shooter: -1, aftertouch: 0, chain: 0, x: p.x + p.fx, y: p.y + p.fy, vx: p.fx * 5, vy: p.fy * 5, vz: 2, z: 0.5 });
@@ -911,14 +951,14 @@ function dive(m: Match, p: Player, d: Dive): void {
   p.vy = d.vy; p.vx *= 0.2; m.events.push({ type: 'dive', by: p.id });
 }
 
-function movePlayer(p: Player, input: Input, hasBall: boolean, t: Tuning, load = 1, grit = 1, lung = 1, steps = 1): void {
+function movePlayer(p: Player, input: Input, hasBall: boolean, t: Tuning, load = 1, grit = 1, lung = 1, steps = 1, saved = 1): void {
   if (p.out) return;
   if (p.noPickup > 0) p.noPickup--;
   const mag = len(input.x, input.y);
   const moving = mag > 0.15;
   // Winding up a shot costs the legs: that is the moment to hit him.
   const wound = hasBall ? powerOf(p.strikeHeld) : 0, sprinting = p.mode === 'free' && input.sprint && moving && p.stamina > 0 && !wound;
-  p.stamina = Math.max(0, Math.min(breathOf(p), p.stamina + (sprinting ? (-0.45 * (1.7 - p.attr.STA / 100)) / grit : 0.22 * grit * lung) * TICK));
+  p.stamina = Math.max(0, Math.min(breathOf(p), p.stamina + (sprinting ? (-0.45 * (1.7 - p.attr.STA / 100)) / grit * saved : 0.22 * grit * lung) * TICK));
   if (p.mode === 'free') {
     const nx = moving ? input.x / Math.max(1, mag) : 0;
     const ny = moving ? input.y / Math.max(1, mag) : 0;
@@ -930,6 +970,7 @@ function movePlayer(p: Player, input: Input, hasBall: boolean, t: Tuning, load =
     const k = a > max ? max / a : 1;
     p.vx += ax * k; p.vy += ay * k;
     if (moving) { p.fx = input.x / mag; p.fy = input.y / mag; }
+    look(p, input);
   } else {
     if (p.mode !== 'tackle' && p.mode !== 'slide' && p.mode !== 'air' && !(p.mode === 'dive' && p.timer > DIVE_GROUND)) { const v = len(p.vx, p.vy), k = v > 0 ? Math.max(0, 1 - (t.slide * TICK) / v) : 0; p.vx *= k; p.vy *= k; }
     if (p.mode === 'slide') { const v = len(p.vx, p.vy), k = v > 0 ? Math.max(0, 1 - (SLIDE.drag * TICK) / v) : 0, on = Math.max(0, input.x * p.fx + input.y * p.fy); p.vx = p.vx * k + (input.x - on * p.fx) * SLIDE.steer * TICK; p.vy = p.vy * k + (input.y - on * p.fy) * SLIDE.steer * TICK; }
@@ -996,7 +1037,7 @@ const UNTOUCHED = -Infinity;
 function wear(m: Match, p: Player, o: Player, harm = 1): number {
   // Armour from the floor goes with the first tackle. The plate goes instead of the man.
   if (o.piece !== undefined) { const whole = o.piece === BULWARK; shed(m, o); if (whole) return UNTOUCHED; }
-  const damage = (damageOf({ ...p.attr, POW: p.attr.POW * pack(m, p.team) }, o.attr) * impact(m, p.team) * rage(m, p.team) * harm) / pack(m, o.team) / wall(m, o.team), had = o.energy; o.energy = Math.max(0, had - damage);
+  const damage = (damageOf({ ...p.attr, POW: p.attr.POW * pack(m, p.team) }, o.attr) * impact(m, p.team) * rage(m, p.team) * harm) / pack(m, o.team) / wall(m, o.team) * spare(m, o.team, OUTLAST.wear), had = o.energy; o.energy = Math.max(0, had - damage);
   if (had > 0 && o.energy === 0) m.events.push({ type: 'spent', by: p.id, victim: o.id, x: o.x, y: o.y });
   return damage - had;
 }
@@ -1065,7 +1106,7 @@ function guillotine(m: Match, l: Link, t: Tuning): void {
 function slam(m: Match, l: Link, o: Player, men: Player[], t: Tuning): void {
   const p = damageOf(men[0].attr, o.attr) >= damageOf(men[1].attr, o.attr) ? men[0] : men[1], b = m.ball, side = random(m) < 0.5 ? -1 : 1;
   for (const q of men) { q.mode = 'recover'; q.timer = 14; q.vx *= 0.15; q.vy *= 0.15; }
-  Object.assign(o, { mode: 'down', timer: LINK.down, buffer: 0, fireHeld: 0, strikeHeld: 0, noPickup: 30, vx: p.fx * 3, vy: p.fy * 3, fx: -p.fx, fy: -p.fy });
+  Object.assign(o, { mode: 'down', timer: downFor(m, o, LINK.down), buffer: 0, fireHeld: 0, strikeHeld: 0, noPickup: 30, vx: p.fx * 3, vy: p.fy * 3, fx: -p.fx, fy: -p.fy });
   Object.assign(b, { owner: -1, shooter: -1, aftertouch: 0, chain: 0, vx: -p.fy * side * 6, vy: p.fx * side * 6, vz: 6, z: 1 });
   heat(m, o); const excess = wear(m, p, o, LINK.harm); m.freeze = t.heavyHitstopTicks + 3; endLink(m, l, 'made');
   m.events.push({ type: 'tackle', by: p.id, frozen: true, x: o.x, y: o.y, dx: p.fx, dy: p.fy, heavy: true, power: 1, mass: (men[0].mass + men[1].mass) / 2, victim: o.id, stripped: true });
@@ -1109,7 +1150,7 @@ function resolveTackle(m: Match, i: number, t: Tuning, input: Input = NO_INPUT):
   p.timer = holds ? 26 : 8;
   if (holds) { o.vx *= 0.4; o.vy *= 0.4; } else {
     const push = (p.heavy ? t.heavyKnockback : t.knockback) * Math.max(0.7, Math.min(1.35, Math.sqrt(p.mass / o.mass))) * (1 - ENERGY.soft * worn(p));
-    o.mode = 'down'; o.timer = p.heavy ? t.heavyDownTicks : t.downTicks; o.buffer = 0; o.fireHeld = o.strikeHeld = 0;
+    o.mode = 'down'; o.timer = downFor(m, o, p.heavy ? t.heavyDownTicks : t.downTicks); o.buffer = 0; o.fireHeld = o.strikeHeld = 0;
     o.vx = p.fx * push; o.vy = p.fy * push; o.fx = -p.fx; o.fy = -p.fy; heat(m, o);
   }
   const excess = wear(m, p, o);
@@ -1153,7 +1194,7 @@ function moveBall(m: Match, inputs: (Input | undefined)[], t: Tuning): void {
     const input = inputs[b.shooter], v = len(b.vx, b.vy);
     if (input && (input.curve || (b.shooter === m.active && (input.fire || (input.strike && !b.curb)))) && v > 1) {
       // Only the sideways part of the stick bends the ball: it turns, it never speeds up.
-      const nx = -b.vy / v, ny = b.vx / v, side = input.x * nx + input.y * ny;
+      const way = input.aim ?? input, nx = -b.vy / v, ny = b.vx / v, side = way.x * nx + way.y * ny;
       b.vx += nx * side * t.curve * TICK; b.vy += ny * side * t.curve * TICK;
       const k = v / len(b.vx, b.vy);
       b.vx *= k; b.vy *= k;

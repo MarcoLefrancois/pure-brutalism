@@ -53,6 +53,14 @@ Asked by Marco the same day ("Code both", in a copy apart, not published). Branc
 - **Weight**: all the music together is 2.99 MB, for a limit of 3 (R13). Another song means a lighter format or a higher limit.
 - **Not judged yet**: the level (about 4 dB above the song of the match) against the crowd, the boots and the opening siren; the two phones.
 
+## Feed the Crane, 2026-12-28
+Asked by Marco ("Code the plan. Every other time with Gridlock, limit at 4.2 MB, on a local branch"). Branch `feed-the-crane`.
+
+- **What plays**: 8 bars without a voice (162.11 to 178.11 s of the song), chosen by Marco out of two, in three layers like *Meltdown Protocol*. Ordinary evenings take turns with *Gridlock*; Rivalry Night and the final do not count in the turns.
+- **Weight**: all the music together is 4.12 MB, for a limit of 4.2 (R13). One song at a time in memory, as before.
+- **Known**: the band stops for about 0.75 s in the middle of the loop, every 16 s. With the drums alone, it is a real hole. If it bothers, a second loop without it is ready.
+- **Not judged yet**: the level in a match (as loud as *Gridlock* by measure), the hole, the two phones.
+
 ## Risks
 - **Riskiest step**: slice 1, because of the phones. An audible turn or a stuttering image would show there before the rest is built. The image already froze at each touch on Android before 0.6.31, and the iPhone 11 was still to be judged. Both phones have since been tried, and the music plays well on them.
 - **The format**: AAC (`.m4a`) proposed, lighter than MP3 for the same quality. If it fails on one of the devices, every file goes to MP3, with no other change.

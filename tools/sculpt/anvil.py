@@ -9,11 +9,11 @@ def red(lum):
 TEAL = np.array([1.36, 1.2, .42], np.float32)
 def teal(lum): c = lum[..., None] * TEAL; shine = np.clip((lum - 150) / 105, 0, 1)[..., None]; return c * (1 - shine) + (c * .5 + lum[..., None] * .5) * shine
 
-def kit(shell=True, strip=True, ours=False, dye=red, cloth=BROWN):
+def kit(shell=True, strip=True, ours=False, dye=red, cloth=BROWN, helmet=None):
     """The last coat, on the unrolled painting: teal turns red, navy cloth turns brown, and the helmet may be painted with a bare steel strip.
     `ours`: a Boilerman keeps his colours, and his helmet turns teal. `dye`, `cloth`: another club's paint."""
     def coat(atlas, cell):
-        f = atlas.astype(np.float32); seen = atlas if dye is red else atlas.copy(); own = teal if ours else dye; b, r = f[..., 0], f[..., 2]; lum = light(f); a = cv2.GaussianBlur(np.clip((b - r - 9) / 16, 0, 1), (0, 0), .8)[..., None]
+        f = atlas.astype(np.float32); seen = atlas if dye is red else atlas.copy(); own = helmet or (teal if ours else dye); b, r = f[..., 0], f[..., 2]; lum = light(f); a = cv2.GaussianBlur(np.clip((b - r - 9) / 16, 0, 1), (0, 0), .8)[..., None]
         if ours: a = a * 0
         blue = np.clip(((b - r) / np.maximum(b, 1) - .3) / .16, 0, 1)[..., None]; atlas[:] = np.clip(f * (1 - a) + (dye(lum) * blue + lum[..., None] * cloth * (1 - blue)) * a, 0, 255).astype(np.uint8)
         if not ours:  # a dent the painter lit with warm light would look like skin on red paint: bare steel shows there instead.

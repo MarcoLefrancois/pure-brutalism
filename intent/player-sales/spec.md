@@ -10,6 +10,6 @@
 - **S8.** The sale is a line of the ledger (`buys`), with `out`, `number`, `to`, `gone`, `paid`, `top` and `kit`. `crew` replays it for both clubs.
 - **S9.** At the end of the season the boy moves to `relief`, marked `sold`. The line stays, on day -1, for as long as the man plays over there.
 - **S10.** A file is refused when the sale cannot have been. Older seasons open as before. A season with a sale does not open in an older version: say so in the release note.
-- **S11.** No portrait exists of my men in another armour: his number is shown there, in the colour of that club.
+- **S11.** He is shown in the colours of the club that bought him, on every screen (Marco, 2026-12-30; until then, his number stood for him). The ten men each club may sell on the first day are painted for the five others by `tools/portraits/sold.py`.
 - **S13.** The man who leaves in a transfer brings the same price. One who came this season, signed, bought or a boy, brings nothing: signing a man at 900 to sell him on at 960 would pay.
 - **S12.** The winter report has a section SOLD BY YOU: his club, his age, what the year changed, or his career when he stops.

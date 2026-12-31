@@ -20,7 +20,7 @@ async function body(name: string): Promise<Body> {
   return { geometry: dress(whole), shade: dress(rough) };
 }
 /** Who has been sculpted so far. Anyone missing, or a file that will not load, keeps the body made in code. */
-const SCULPTED: Record<string, string> = { Stannard: 'one', Garrick: 'two', Thackray: 'three', Boothroyd: 'four', Quill: 'five', Ludlam: 'boiler_six', Priestley: 'seven', Mercer: 'eight', Ramsden: 'nine', Wragg: 'ten', Oakes: 'eleven', Cinder: 'twelve', Zatvorov: 'anvil_one', Gromov: 'anvil_two', Lisenko: 'anvil_three', Volkov: 'anvil_four', Sorokin: 'anvil_five', Drozdov: 'anvil_six', Kasatkin: 'anvil_seven', Morozov: 'anvil_eight', Ryabin: 'anvil_nine', Zimin: 'anvil_ten', Kuvaldin: 'anvil_eleven', Medvedko: 'anvil_twelve',
+export const SCULPTED: Record<string, string> = { Ravok: 'maniac_six', Hexley: 'maniac_one', Brandt: 'maniac_two', Marrow: 'maniac_twelve:maniac_two', Quint: 'maniac_nine', Voss: 'maniac_three:maniac_nine', Krieg: 'maniac_four', Corvin: 'maniac_five:maniac_nine', Lazar: 'maniac_seven:maniac_nine', Riggs: 'maniac_eight:maniac_nine', Tasker: 'maniac_ten:maniac_nine', Nemeth: 'maniac_eleven:maniac_nine', Stannard: 'calm_one', Garrick: 'calm_two', Thackray: 'calm_three', Boothroyd: 'calm_four', Quill: 'calm_five', Ludlam: 'calm_six', Priestley: 'calm_seven', Mercer: 'calm_eight', Ramsden: 'nine_pilot', Wragg: 'calm_ten', Oakes: 'calm_eleven', Cinder: 'calm_twelve', Zatvorov: 'anvil_one', Gromov: 'anvil_two', Lisenko: 'anvil_three', Volkov: 'anvil_four', Sorokin: 'anvil_five', Drozdov: 'anvil_six', Kasatkin: 'anvil_seven', Morozov: 'anvil_eight', Ryabin: 'anvil_nine', Zimin: 'anvil_ten', Kuvaldin: 'anvil_eleven', Medvedko: 'anvil_twelve',
   // Paint of their own on a body already here: file, then whose body.
   Reid: 'iron_one', Galbraith: 'iron_two:anvil_twelve', Struthers: 'iron_three:anvil_six', Tulloch: 'iron_four:eleven', Penhallow: 'iron_five:ten', Haldane: 'iron_six:anvil_three', Lockhart: 'iron_seven:four', Rennick: 'iron_eight:five', Kinnaird: 'iron_nine:nine', Muir: 'iron_ten:anvil_ten', Dunmore: 'iron_eleven:anvil_five', Balfour: 'iron_twelve:twelve',
   Calloway: 'night_one:one', Broussard: 'night_two:two', Vance: 'night_three', Rourke: 'night_four:twelve', Delacroix: 'night_five:six', Montoya: 'night_six:anvil_five', Fontaine: 'night_seven:seven', Escarra: 'night_eight:anvil_three', Whitlock: 'night_nine:anvil_nine', Ledoux: 'night_ten:anvil_seven', Barragan: 'night_eleven:anvil_eleven', Pruitt: 'night_twelve:eleven',
@@ -34,6 +34,8 @@ const SCULPTED: Record<string, string> = { Stannard: 'one', Garrick: 'two', Thac
   Doyle: 'coral_one:one', Washington: 'coral_two:two', Petrakis: 'coral_three:three', Kowalski: 'coral_four', Mazur: 'coral_five:anvil_five', Tully: 'coral_six:twelve', Okafor: 'coral_seven:anvil_seven', Hatcher: 'coral_eight:anvil_four', Slagle: 'coral_nine:nine', Grady: 'coral_ten:ten', Haskins: 'coral_eleven:four', Dombrowski: 'coral_twelve:anvil_six',
   // The same rule, with the men of Cinderfall too.
   Purvis: 'sodium_one:anvil_one', Boone: 'sodium_two:anvil_six', Delgado: 'sodium_three:eleven', Ochoa: 'sodium_four:anvil_three', Weldon: 'sodium_five:ten', Trejo: 'sodium_six:four', Miller: 'sodium_seven', Dawkins: 'sodium_eight:twelve', Lomax: 'sodium_nine:seven', Pike: 'sodium_ten:anvil_seven', Sosa: 'sodium_eleven:five', Burdette: 'sodium_twelve:three',
+  // The same rule, with the men of Dusthaven too.
+  Steiner: 'moss_one:one', Hruby: 'moss_two:three', Brunner: 'moss_three:anvil_six', Horvath: 'moss_four:anvil_five', Novak: 'moss_five', Kovar: 'moss_six:anvil_three', Zelenka: 'moss_seven:anvil_twelve', Gruber: 'moss_eight:anvil_nine', Toman: 'moss_nine:anvil_ten', Hofer: 'moss_ten:seven', Varga: 'moss_eleven:six', Bartos: 'moss_twelve:anvil_eleven',
   // The man everybody wants, once he is ours, and the boy who takes his place over there.
   Gromov_BOILERMEN: 'free_twentyone:anvil_twelve', Yegorov: 'anvil_twentyone:anvil_eight', Lockhart_BOILERMEN: 'free_twentytwo:four', Sorley: 'iron_twentytwo:anvil_ten', Delacroix_BOILERMEN: 'free_twentythree:six', Beckett: 'night_twentythree:five', Dahl_BOILERMEN: 'free_twentyfour:seven', Lund: 'frost_twentyfour:anvil_ten', Olmos_BOILERMEN: 'free_twentyfive:six', Ortega: 'forge_twentyfive:anvil_five',
   // Without a club: in our colours first, then in those of the only club that may sign him instead.
@@ -50,7 +52,7 @@ const SCULPTED: Record<string, string> = { Stannard: 'one', Garrick: 'two', Thac
 const LEGS = 1.169;
 export const legsOf = (who?: string): number => (isSculpted(who) ? LEGS : 1);
 /** A player is fetched the first time he is built, so only the clubs of the match are. Those who start come first; the bench waits for them. */
-const bench = /_?(ten|eleven|twelve)$/, first: Promise<unknown>[] = [], coming = new Map<string, Promise<Sculpt | undefined>>(), bodies = new Map<string, Promise<Body>>();
+const bench = /_?(ten|eleven|twelve)$/, first = new Set<Promise<void>>(), coming = new Map<string, Promise<Sculpt | undefined>>(), bodies = new Map<string, Promise<Body>>();
 const fetched = async (file: string, whose = file, painted = paint): Promise<Sculpt | undefined> => {
   if (bench.test(file)) { await null; await Promise.all(first); }
   try { let b = bodies.get(whose); if (!b) bodies.set(whose, (b = body(whose))); const [shape, map] = await Promise.all([b, painted(file)]); return { ...shape, map }; } catch (e) { bodies.delete(whose); console.warn('sculpt', e); return undefined; }
@@ -59,15 +61,19 @@ export function arrival(who?: string): Promise<Sculpt | undefined> {
   if (!who || !isSculpted(who)) return Promise.resolve(undefined);
   // Put together for the one figure that asks: nothing of him is kept here, or every recruit of every career would stay in memory.
   if (isRecruit(who)) return fetched(who, bodyOf(who), dressed);
-  let s = coming.get(who); if (!s) { const [file, whose] = SCULPTED[who].split(':'); coming.set(who, (s = fetched(file, whose))); if (!bench.test(file)) first.push(s); } return s;
+  let s = coming.get(who); if (!s) { const [file, whose] = SCULPTED[who].split(':'); coming.set(who, (s = fetched(file, whose))); if (!bench.test(file)) { const landed: Promise<void> = s.then(() => { first.delete(landed); }); first.add(landed); } } return s;
 }
+/** His club has left: his painting is fetched again if it comes back. The bodies stay, all the clubs stand on the same few. */
+export function forget(who?: string): void { if (who) coming.delete(who); }
 /** Whose colours a painting wears, by the first word of its file. */
-const COLOURS: Record<string, string> = { anvil: 'ANVIL', iron: 'IRONPORT', night: 'VESPERA', frost: 'VALKYRION', forge: 'TARRAGONA', neon: 'SHINKURO', mint: 'AETHERIS', coral: 'CINDERFALL', sodium: 'DUSTHAVEN' };
+const COLOURS: Record<string, string> = { maniac: 'MANIACS', anvil: 'ANVIL', iron: 'IRONPORT', night: 'VESPERA', frost: 'VALKYRION', forge: 'TARRAGONA', neon: 'SHINKURO', mint: 'AETHERIS', coral: 'CINDERFALL', sodium: 'DUSTHAVEN', moss: 'OAKHAVEN' };
 /** Under which name his painting is kept: a man who may play for two clubs has one for each. Nothing when he was only ever painted for somebody else: the body made in code wears the right colours. */
 export function portrait(name: string | undefined, club: string): string | undefined {
   if (!name) return name; if (`${name}_${club}` in SCULPTED) return `${name}_${club}`;
   const file = SCULPTED[name]; return file && (COLOURS[file.split('_')[0]] ?? 'BOILERMEN') !== club ? '' : name;
 }
+/** Painted in even colours: the light of the game rounds him, and the neon edge spares his skin (tools/sculpt/calm.py). */
+export const isCalm = (who?: string): boolean => /^(calm_|maniac_|nine_pilot$)/.test(SCULPTED[who ?? ''] ?? '');
 /** Whose body he stands on: a file of public/sculpt. */
 export const bodyOf = (who: string): string | undefined => (isRecruit(who) ? STAND[readRecruit(who).build] : SCULPTED[who]?.split(':').pop());
 export const isSculpted = (who?: string): boolean => !!who && (isRecruit(who) || who in SCULPTED);

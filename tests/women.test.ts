@@ -1,14 +1,11 @@
 import { parseSync } from 'rolldown/experimental';
 import { describe, expect, it } from 'vitest';
-import { ARCHETYPE, CLUBS } from '../src/core/squads';
-import { fitted } from '../src/core/squads';
+import { CLUBS } from '../src/core/squads';
 import { ALL, start } from '../src/core/season';
 import { STAGES, trap } from '../src/core/underworld';
 import { NEW, SON, boys } from '../src/core/relief';
 import { about, isWoman } from '../src/core/women';
-import { bareOf, read } from '../src/game/card';
 import { marks, outcome, sent } from '../src/game/deals';
-import { slots } from '../src/game/roster';
 import { charge, ending, page } from '../src/game/stories';
 import { why } from '../src/game/tale';
 
@@ -43,7 +40,7 @@ describe('the stories', () => {
     expect(she.text).toContain('Mercer, who taught her everything'); expect(she.yes.head).toBe('LINDQVIST, THE YOUNG ONE'); expect(she.no.head).toBe('MERCER, THE OLD MAN'); expect(she.no.text).toContain('plays with his head');
     expect(he.text).toContain('Lindqvist, who taught him everything'); expect(he.yes.head).toBe('MERCER, THE BOY'); expect(he.no.head).toBe('LINDQVIST, THE VETERAN'); expect(he.no.text).toContain('plays with her head');
   });
-  it('and so does the league', () => { for (const kind of ['raid', 'scandal'] as const) for (const took of ['Core', undefined]) { const c = (name: string) => WORDS(charge({ kind, name, took, odds: 80 } as Parameters<typeof charge>[0], { cost: 1, have: 2, points: 3 })); expect(c(HER)).not.toMatch(HIM); expect(c(MAN)).toMatch(HIM); expect(c(MAN)).not.toMatch(/\b(she|her)\b/i); } });
+  it('and so does the league', () => { for (const kind of ['raid', 'scandal'] as const) for (const took of ['Core', undefined]) { const c = (name: string) => WORDS(charge({ kind, name, took, odds: 80 } as Parameters<typeof charge>[0], { cost: 1, have: 2 })); expect(c(HER)).not.toMatch(HIM); expect(c(MAN)).toMatch(HIM); expect(c(MAN)).not.toMatch(/\b(she|her)\b/i); } });
   it('and a rival who left a mark', () => { const r = (name: string) => why({ man: { name }, mark: 'marked', over: { name: MAN } } as unknown as Parameters<typeof why>[0]); expect(r(HER)).toBe('Left her mark on Mercer, for good.'); expect(r(MAN)).toBe('Left his mark on Mercer, for good.'); });
 });
 
@@ -55,17 +52,11 @@ describe('two people in one sentence', () => {
   it('and the press asks about the right one', () => { const ask = (stim: string) => { const s = start(3); s.under = { scrutiny: STAGES.press, worn: [], stim }; return trap(s)!.ask; }; expect(ask(HER)).toContain('What did you give her?'); expect(ask(MAN)).toContain('What did you give him?'); });
 });
 
-describe('the card', () => {
-  it('of a woman says her', () => {
-    const p = { ...CLUBS[4].members.find((v) => v.name === HER)!, attr: { ...ARCHETYPE.Striker } }; expect(read(p, p).says).toBe('The usual numbers for her trade.'); expect(slots(p).map((v) => v.word)).toContain('Not her trade'); expect(bareOf(fitted(p))).toMatch(/^ Without her implant: /);
-  });
-});
-
 /** Texts with he or his that speak of nobody in particular, and those of men written by hand. A new one goes through about(), or here if it is about everybody. */
 const GENERAL = ['core/invited', 'core/loot', 'core/ratings', 'core/squads', 'core/training', 'core/watch-log', 'game/cues', 'game/soundlist', 'game/rules', 'game/player-paint'];
 const EVERYBODY = ['He plays, hurt or tired', 'His implant works twice', 'He must wear one', 'He counts as a local man', 'What he did', 'A mark of 6 is an ordinary evening for a man of his trade.', 'The scout has seen each of them once. He is wrong one time in four.', 'Any player from any club enters when he retires, provided he earned one of the four marks below.'];
 /** Lists of texts about one player: each time one is read, it goes through about(). */
-const TABLES = ['DOES', 'NO', 'ABOUT', 'SCOUT', 'HELD'], MEN = ['LINES'];
+const TABLES = ['NO', 'ABOUT', 'SCOUT', 'HELD'], MEN = ['LINES'];
 /** Two files give about() a shorter name for the player at hand. */
 const SHORT: Record<string, string> = { 'game/stories': 'of', 'game/sagas': 'of', 'game/locker-room': 'add' };
 const sources = import.meta.glob('../src/{core,game}/*.ts', { query: '?raw', import: 'default', eager: true }) as Record<string, string>;

@@ -1,6 +1,6 @@
 # Spec: second implant and player points
 From: intent.md (Marco, accepted 2026-12-24). Status: accepted by Marco, 2026-12-24 ("I accept").
-Rules applied: `AGENTS.md` of the project (order of work, language, nothing borrowed from the 1990 game); freeze of the match rules; `framing` skill.
+Rules applied: `AGENTS.md` of the project (order of work, language, nothing borrowed from an existing game); freeze of the match rules; `framing` skill.
 Format: visual
 
 Rules proposed by the agent from Marco's answers (Q1 to Q12), then accepted by Marco on 2026-12-24 with the mockup.
@@ -124,7 +124,7 @@ The first-to-last gap rises by 6% on average over the four seasons. In these tri
 | **Current season**: a season saved before this change opens and can be finished. | R17, R18. |
 | **Management does not crush the match**: the critical review aims at a single strong decision a week. | R7, R8: the points wait, and a button places them (C6). |
 | **Reference matches**: the 200 matches are never recorded again. | R21. |
-| **Nothing borrowed**: the training room of the 1990 game serves neither as a name, nor as a screen, nor as text. | R12, R19: names taken from the notebook, the game's own screens; no training screen. |
+| **Nothing borrowed**: the training room of an existing game serves neither as a name, nor as a screen, nor as text. | R12, R19: names taken from the notebook, the game's own screens; no training screen. |
 | **Out of scope**: third slot, ranks I and II, Breakout Moments, painted images of the new implants. | R19, R20: the third slot stays shut; ranks, Breakout Moments and painted images are not touched. |
 
 ## Open questions from the intent
@@ -148,6 +148,6 @@ The first-to-last gap rises by 6% on average over the four seasons. In these tri
 [^2]: `src/core/years.ts:32`
 [^3]: `src/core/purse.ts:130`
 [^4]: `src/core/purse.ts:26`
-[^5]: `SpeedBall:analyse/measure-marks.ts:1`
-[^6]: `SpeedBall:analyse/measure-second-implants.ts:1`
-[^7]: `SpeedBall:analyse/measure-growth-careers.ts:1`
+[^5]: `design-notes:analyse/measure-marks.ts:1`
+[^6]: `design-notes:analyse/measure-second-implants.ts:1`
+[^7]: `design-notes:analyse/measure-growth-careers.ts:1`

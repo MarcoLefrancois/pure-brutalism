@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { implantOn } from './implants';
+import { implantOn, scrap } from './implants';
 import { ANKLE, AT, BONES, HIP_X, HIP_Y, PARENT, SHIN, THIGH, buildBody, lengthen, type Bone, type Kit, type Look, drawIn } from './body';
 import { STRIKES, celebrate, type Celebration } from './celebrate';
 import { badgeOf } from './crest';
@@ -9,19 +9,22 @@ import { LOOK } from './look-config';
 import { THROW, cocked, released, type Throw } from './gestures';
 import { outline, playerPaint, wearPainting, type Paint } from './player-paint';
 import { TV } from './device';
-import { arrival, isSculpted, legsOf } from './sculpt';
+import { bend, closed as fist, FINGERS, REACH } from './fingers';
+import { arrival, forget, isCalm, isSculpted, legsOf } from './sculpt';
+import { closed } from './suit';
 import { given, taken, type Move } from './wrestle';
 
 /** The cuirass, painted: dented steel, a stencilled number in front, the name over it on the back. The left strip stays white for plain paint. */
-function plate(number: number, kit: Kit, name = ''): THREE.CanvasTexture {
+function plate(number: number, kit: Kit, name = '', shut = false): THREE.CanvasTexture {
   const c = document.createElement('canvas'); c.width = 768; c.height = 384; const g = c.getContext('2d')!, css = (n: number) => `#${n.toString(16).padStart(6, '0')}`;
-  let r = number * 977 + name.length * 131 + 7; const rnd = () => (r = (r * 16807) % 2147483647) / 2147483647;
-  g.fillStyle = css(kit.steel); g.fillRect(0, 0, 768, 384); g.fillStyle = '#fff'; g.fillRect(0, 0, 80, 384);
+  // Sealed armour (suit.ts) carries a number and never a name. Left, the number on paint; right, the same on bare steel, but for the keeper, who is painted all over.
+  if (kit.sealed) name = ''; const ink = kit.sealed && !shut ? 0xd9d4c6 : kit.trim, grounds = kit.sealed ? [kit.main, shut ? kit.main : kit.steel] : [kit.steel, kit.steel]; let r = number * 977 + name.length * 131 + 7; const rnd = () => (r = (r * 16807) % 2147483647) / 2147483647;
+  grounds.forEach((c, i) => { g.fillStyle = css(c); g.fillRect(i * 434, 0, 434, 384); }); g.fillStyle = '#fff'; g.fillRect(0, 0, 80, 384);
   g.save(); g.beginPath(); g.rect(80, 0, 688, 384); g.clip();
   // Pectorals: one keel down the middle, a hard shadow under each.
-  g.strokeStyle = 'rgba(12, 13, 16, .8)'; g.lineWidth = 5; for (const x of [261, 607]) { g.beginPath(); g.moveTo(x - 130, 236); g.quadraticCurveTo(x - 60, 300, x, 262); g.quadraticCurveTo(x + 60, 300, x + 130, 236); g.stroke(); g.lineWidth = 3; g.beginPath(); g.moveTo(x, 262); g.lineTo(x, 330); g.stroke(); g.lineWidth = 5; }
-  g.fillStyle = css(kit.trim); g.textAlign = 'center'; g.textBaseline = 'middle';
-  const digits = (x: number, y: number, size: number) => { g.font = `900 ${size}px ${PLAIN}`; const t = String(number); g.save(); g.translate(x, y); g.scale(t.length > 1 ? 0.8 : 1.05, 1.12); g.fillText(t, 0, 0); g.restore(); g.fillStyle = css(kit.steel); g.fillRect(x - 3, y - size * 0.55, 6, size * 1.1); g.fillStyle = css(kit.trim); };
+  if (!kit.sealed) { g.strokeStyle = 'rgba(12, 13, 16, .8)'; g.lineWidth = 5; for (const x of [261, 607]) { g.beginPath(); g.moveTo(x - 130, 236); g.quadraticCurveTo(x - 60, 300, x, 262); g.quadraticCurveTo(x + 60, 300, x + 130, 236); g.stroke(); g.lineWidth = 3; g.beginPath(); g.moveTo(x, 262); g.lineTo(x, 330); g.stroke(); g.lineWidth = 5; } }
+  g.fillStyle = css(ink); g.textAlign = 'center'; g.textBaseline = 'middle';
+  const digits = (x: number, y: number, size: number) => { g.font = `900 ${size}px ${PLAIN}`; const t = String(number); g.save(); g.translate(x, y); g.scale(t.length > 1 ? 0.8 : 1.05, 1.12); g.fillText(t, 0, 0); g.restore(); g.fillStyle = css(grounds[+(x > 434)]); g.fillRect(x - 3, y - size * 0.55, 6, size * 1.1); g.fillStyle = css(ink); };
   digits(261, 188, 196); digits(607, name ? 206 : 200, name ? 112 : 170); if (name) { g.font = `400 42px ${HEAVY}`; g.fillText(name.toUpperCase(), 607, 128, 180); }
   // Wear goes over the paint: flakes, scratches, a few dents.
   for (let i = 0; i < 150; i++) { g.globalAlpha = 0.35 + 0.4 * rnd(); g.fillStyle = css(kit.steel); g.fillRect(80 + rnd() * 688, rnd() * 384, 1 + rnd() * 5, 1 + rnd() * 3); }
@@ -29,9 +32,15 @@ function plate(number: number, kit: Kit, name = ''): THREE.CanvasTexture {
   g.restore(); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
 }
 
-const cache = new Map<string, { geometry: THREE.BufferGeometry; shade: THREE.BufferGeometry; map: THREE.Texture }>();
+interface Made { geometry: THREE.BufferGeometry; shade: THREE.BufferGeometry; map: THREE.Texture }
+/** Bodies made in code, for those who have no sculpture. One that only stands in for a sculpture is not kept here (`own`, below). */
+const cache = new Map<string, Made>();
 /** Top of the helmet on the first skeleton. */
 const TALL = 2.12;
+/** Around a man in any pose, in the frame of his mesh, contour and implant included (tests/reach.test.ts). Three.js would measure it once, standing still, and lose him in a dive. */
+export const REACH_OF = new THREE.Sphere(new THREE.Vector3(0, 1.1, 0), 2.3);
+/** Outside the picture he is not drawn. His shadow is, always: it may fall inside. */
+const bounded = (m: THREE.SkinnedMesh): void => { m.boundingSphere = REACH_OF; };
 /** Drawn only into the shadow map. */
 const light = (look: Look) => { detail.value = 0.45; const g = buildBody(look); detail.value = 1; return g; };
 export type Pose = 'run' | 'tackle' | 'down' | 'windup' | 'recover' | 'dive' | 'proud' | 'fists' | 'folded' | 'ball' | 'cheer' | 'hung' | 'air' | 'grip' | 'hurl' | 'wall' | 'slide' | 'throw' | 'punch' | 'cock' | 'release' | 'finish';
@@ -77,6 +86,8 @@ const HELD: Partial<Record<Pose, Held>> = {
   folded: { drop: 0.04, feet: [0.28, 0.02, -0.28, 0.02], turns: { chest: [-0.08, 0], head: [0.12, 0], armL: [-0.55, 0.12], armR: [-0.62, -0.12], foreL: [-1.15, -1.25], foreR: [-1.05, 1.3] } },
   ball: { drop: 0.07, feet: [0.3, 0.12, -0.2, -0.1], turns: { hips: [0, -0.05, -0.2], spine: [0, 0.06], chest: [-0.03, 0.04], head: [0.04, 0, 0.22], armL: [0.1, 0.4], foreL: [-0.4, -0.25], armR: [-0.5, -0.24], foreR: [-1.25, 0.1], handR: [-0.2, 0] } },
 };
+/** The ends of a boot and of a hand, from the ankle and from the wrist. */
+const SOLE = new THREE.Vector3(0, -0.06, 0.18), TIPS = new THREE.Vector3(0, -0.26, 0);
 const smooth = (a: number, b: number, v: number) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 
@@ -92,10 +103,10 @@ const RAISED = [0.06, 0.3], /** Under a raised arm the plate comes in toward the
  */
 export class Figure {
   readonly root = new THREE.Group();
-  readonly material: THREE.MeshToonMaterial; private readonly paint: Paint;
+  readonly material: THREE.MeshToonMaterial; readonly paint: Paint;
   readonly bones = {} as Record<Bone, THREE.Bone>;
   /** Called when a foot takes the weight, and when the body hits the floor. */
-  onStep?: (speed: number) => void; onLand?: () => void; onStrike?: (floor: boolean, by: Bone[], power: number) => void;
+  onStep?: (speed: number) => void; onLand?: () => void; onStrike?: (floor: boolean, by: Bone[], power: number) => void; /** His painting has come. */ onPaint?: (map: THREE.Texture) => void;
   private readonly line: THREE.SkinnedMesh; private readonly skin = new THREE.Group();
   private readonly spring = {} as Record<Bone, Float64Array>;
   private readonly scale: number;
@@ -117,38 +128,49 @@ export class Figure {
     });
     this.neon = new THREE.Color(look.kit.rim); this.edge = isSculpted(look.paint ?? look.name) ? LOOK.rim.painted : LOOK.rim.made; const { material, paint } = playerPaint({ lift, rim: look.kit.rim, rimPower: this.edge, badge: look.crest ? badgeOf(look.crest) : undefined }); this.material = material; this.paint = paint;
     const mesh = new THREE.SkinnedMesh(new THREE.BufferGeometry(), this.material);
-    mesh.frustumCulled = false; mesh.add(this.bones.hips); mesh.updateMatrixWorld(true);
+    bounded(mesh); mesh.add(this.bones.hips); mesh.updateMatrixWorld(true);
     // Nothing but the shoulder plates hangs on a collarbone: its place in the skin goes to a bone of their own (shoulder(), below).
-    for (const k of ['L', 'R'] as const) { const b = (this.rides[k] = new THREE.Bone()); b.matrixAutoUpdate = false; this.bones[`clav${k}`].add(b); } mesh.updateMatrixWorld(true);
-    const skeleton = new THREE.Skeleton(list.map((b) => (b === this.bones.clavL ? this.rides.L : b === this.bones.clavR ? this.rides.R : b))); mesh.bind(skeleton);
-    this.line = new THREE.SkinnedMesh(mesh.geometry, outline); this.line.frustumCulled = false; this.line.bind(skeleton, mesh.bindMatrix);
+    for (const k of ['L', 'R'] as const) { const b = (this.rides[k] = new THREE.Bone()); b.matrixAutoUpdate = false; this.bones[`clav${k}`].add(b); }
+    for (const name of FINGERS) { const b = (this.fingers[name] = new THREE.Bone()), k = name.slice(-1) as 'L' | 'R', tip = name.startsWith('tip'); b.position.y = tip ? REACH.tip : REACH.grip; (tip ? this.fingers[`grip${k}`] : this.bones[`hand${k}`]).add(b); }
+    mesh.updateMatrixWorld(true);
+    const skeleton = new THREE.Skeleton([...list.map((b) => (b === this.bones.clavL ? this.rides.L : b === this.bones.clavR ? this.rides.R : b)), ...FINGERS.map((n) => this.fingers[n])]); mesh.bind(skeleton);
+    this.line = new THREE.SkinnedMesh(mesh.geometry, outline); bounded(this.line); this.line.bind(skeleton, mesh.bindMatrix);
     const shade = new THREE.SkinnedMesh(mesh.geometry, UNSEEN); shade.castShadow = true; shade.frustumCulled = false; shade.bind(skeleton, mesh.bindMatrix);
-    mesh.visible = this.line.visible = shade.visible = false;
+    mesh.visible = this.line.visible = shade.visible = false; this.mesh = mesh; mesh.onAfterRender = () => { this.seen = true; };
     // A television draws the body made for the shadow: a fifth of the triangles, seen from the couch.
-    const put = (full: THREE.BufferGeometry, rough: THREE.BufferGeometry, map: THREE.Texture) => { const g = TV ? rough : full; this.bare = false; mesh.visible = this.line.visible = shade.visible = true; mesh.geometry = this.line.geometry = g; this.draw = drawIn(g, lift); this.shoulder('L'); this.shoulder('R'); shade.geometry = rough; this.material.map = map; this.material.needsUpdate = true; this.bolt(); };
+    const put = (full: THREE.BufferGeometry, rough: THREE.BufferGeometry, map: THREE.Texture) => { const g = TV ? rough : full; this.bare = false; mesh.visible = this.line.visible = shade.visible = true; mesh.geometry = this.line.geometry = this.full = g; this.light = rough; this.seen = false; this.draw = drawIn(g, lift); this.shoulder('L'); this.shoulder('R'); shade.geometry = rough; this.material.map = map; this.material.needsUpdate = true; this.bolt(); };
     this.make = () => {
       const key = `${look.role}|${look.number}|${look.kit.main}|${look.name ?? ''}|${legs}`; let c = cache.get(key);
-      if (!c) cache.set(key, (c = { geometry: lengthen(buildBody(look), legs), shade: lengthen(light(look), legs), map: plate(look.number, look.kit, look.name) })); put(c.geometry, c.shade, c.map);
+      if (!c) { c = { geometry: lengthen(buildBody(look), legs), shade: lengthen(light(look), legs), map: plate(look.number, look.kit, look.name, closed(look.role)) }; if (isSculpted(look.paint ?? look.name)) this.own = c; else cache.set(key, c); } put(c.geometry, c.shade, c.map);
     };
     // The painting already holds its shadows: the lamps only tint it.
-    if (!isSculpted(look.paint ?? look.name)) this.make(); else void arrival(look.paint ?? look.name).then((s) => { if (!s) { this.cover(); return; } put(s.geometry, s.shade, s.map); wearPainting(this.material, this.paint); });
+    if (!isSculpted(look.paint ?? look.name)) this.make(); else void arrival(look.paint ?? look.name).then((s) => { if (this.gone) return; if (!s) { this.cover(); return; } put(s.geometry, s.shade, s.map); this.shed(); this.onPaint?.(s.map); wearPainting(this.material, this.paint); const calm = isCalm(look.paint ?? look.name); this.paint.bareRim.value = +calm; this.paint.soft.value = calm ? LOOK.painted.soft : 0; });
     this.skin.add(mesh, shade); /* The black line draws every man a second time: too dear for a television. */ if (!TV) this.skin.add(this.line); this.root.add(this.skin);
     // Longer legs do not make a taller man: he keeps his height, and the rest of him comes down a little.
     const size = (1.45 * TALL) / (TALL + lift); this.scale = size * (1 + (bulk - 1) * 0.6);
     this.root.scale.set(size * bulk, this.scale, size * bulk);
   }
+  private readonly fingers = {} as Record<(typeof FINGERS)[number], THREE.Bone>; private readonly clench = { L: 0.6, R: 0.6 };
+  /** Fingers follow in about a tenth of a second: a hand opens before the ball arrives. */
+  private hand(k: 'L' | 'R', q: Motion, dt: number): void { this.clench[k] += (fist(q, k === 'L' ? 1 : -1) - this.clench[k]) * (1 - Math.exp(-dt * 16)); const { grip, tip } = bend(this.clench[k]); this.fingers[`grip${k}`].rotation.x = grip; this.fingers[`tip${k}`].rotation.x = tip; }
+  private readonly mesh: THREE.SkinnedMesh; private full!: THREE.BufferGeometry; private light!: THREE.BufferGeometry; /** His full body has been drawn: it is on the chip. */ private seen = false;
+  /** Seen from high above on a phone, he and his black line take the body made for the shadow: 4.6 ms less per image on a Pixel 10, and no eye tells. Never before his full body was drawn once: it would reach the chip in the middle of a goal. */
+  afar(on: boolean): void { if (this.bare) return; const g = on && this.seen ? this.light : this.full; if (this.mesh.geometry !== g) this.mesh.geometry = this.line.geometry = g; }
   private bare = true; private readonly make: () => void;
   /** Nobody walks out without a body: one made in code stands in for a sculpture still on its way. It takes 80 ms, so only when it is needed. */
-  cover(): void { if (this.bare) this.make(); }
+  cover(): void { if (this.bare && !this.gone) this.make(); }
+  /** The body that stands in for his sculpture: his alone, and freed once he no longer wears it. */
+  private own?: Made; private gone = false;
+  private shed(): void { const o = this.own; if (!o) return; this.own = undefined; for (const g of [o.geometry, o.shade]) { scrap(g); g.dispose(); } o.map.dispose(); }
   private worn?: string; private rig?: { mesh: THREE.SkinnedMesh; line: THREE.SkinnedMesh; paint: Paint };
   /** What the clinic bolted on him (implants.ts). */
   wear(implant?: string): void { this.worn = implant; this.bolt(); }
   /** His implant follows his skeleton. It is forged on the body he has: again when the sculpture arrives. */
   private bolt(): void {
     if (this.bare) return; if (!this.worn) { if (this.rig) this.rig.mesh.visible = this.rig.line.visible = false; return; }
-    const g = implantOn(this.worn, this.line.geometry, this.look.kit, this.legs); let r = this.rig;
+    const g = implantOn(this.worn, this.full, this.look.kit, this.legs); let r = this.rig;
     if (!r) {
-      const { material, paint } = playerPaint({ rim: this.look.kit.rim }), on = (m: THREE.Material) => { const s = new THREE.SkinnedMesh(g, m); s.frustumCulled = false; s.bind(this.line.skeleton, this.line.bindMatrix); return s; };
+      const { material, paint } = playerPaint({ rim: this.look.kit.rim }), on = (m: THREE.Material) => { const s = new THREE.SkinnedMesh(g, m); bounded(s); s.bind(this.line.skeleton, this.line.bindMatrix); return s; };
       paint.rim.value = this.paint.rim.value; paint.pulse.value = this.paint.pulse.value; r = this.rig = { mesh: on(material), line: on(outline), paint }; this.skin.add(r.mesh); if (!TV) this.skin.add(r.line);
     }
     r.mesh.geometry = r.line.geometry = g; r.mesh.visible = true; r.line.visible = this.line.visible;
@@ -172,12 +194,8 @@ export class Figure {
   get cheering(): boolean { return this.was === 'cheer'; }
   /** Seconds since the gesture started, below zero when there is none. */
   get cheered(): number { return this.cheering ? this.since : -1; }
-  /** His club is not in this match: his painting leaves the graphics memory, and comes back by itself if he does. */
-  rest(): void { this.material.map?.dispose(); this.skin.visible = false; }
-  wake(): void { this.skin.visible = true; }
-  /** He does not come back: nothing of his own stays behind. The body is shared, and stays. */
-  leave(): void { this.root.removeFromParent(); this.rest(); this.material.dispose(); this.line.skeleton.dispose(); }
-  get resting(): boolean { return !this.skin.visible; }
+  /** He is not in this match: nothing of his own stays behind, and he is put together again if he comes back. The body of a sculpture is shared, and stays. */
+  leave(): void { this.gone = true; this.root.removeFromParent(); this.material.map?.dispose(); forget(this.look.paint ?? this.look.name); this.shed(); this.material.dispose(); (this.rig?.mesh.material as THREE.Material | undefined)?.dispose(); this.line.skeleton.dispose(); }
   set outlined(on: boolean) { this.line.visible = on; if (this.rig) this.rig.line.visible = on && this.rig.mesh.visible; }
 
   update(dt: number, q: Motion): void {
@@ -209,11 +227,11 @@ export class Figure {
       set('armL', -1.0, 0.1); set('armR', -1.0, -0.1); set('foreL', -1.25, -0.5); set('foreR', -1.25, 0.5);
       set('legL', 0.12 + k - 1.0 * e, 0.12); set('legR', 0.28 - k - 0.7 * e, -0.12); set('shinL', 0.35 + 0.5 * e); set('shinR', 0.6 + 0.3 * e); set('footL', 0.7 * (1 - e)); set('footR', 0.7 * (1 - e));
     } else if (pose === 'slide') {
-      // Sat back on one hip, lead boot out, the other leg folded under, a hand dragging behind.
-      plant = false; drop = 0.86; stiff = 26; damp = 0.8;
+      // Sat back on one hip, lead boot out, the other leg turned out and folded flat under it, a hand dragging behind.
+      plant = false; drop = 0.75; stiff = 26; damp = 0.8;
       set('hips', -0.62, 0.22, 0.3); set('spine', 0.1, 0, -0.08); set('chest', 0.18, 0, -0.1); set('neck', 0.2); set('head', 0.24, 0, -0.1);
       set('legL', -0.98, 0.1); set('shinL', 0.12); set('footL', -0.35);
-      set('legR', -0.9, -0.42); set('shinR', 1.75); set('footR', 0.5);
+      set('legR', -1, -0.5, -1.6); set('shinR', 1.9); set('footR', -0.4);
       set('armL', -0.85, 0.75); set('foreL', -0.5); set('armR', 0.95, -0.6); set('foreR', -0.35); set('handR', -0.6);
     } else if (pose === 'down' && q.move && (q.left ?? 60) >= 26) {
       const s = taken(q.move, this.since, q.walled); Object.assign(T, s.turns); plant = false; high = s.y; spin = s.spin; stiff = s.stiff; damp = s.damp;
@@ -301,11 +319,13 @@ export class Figure {
     const hips = this.bones.hips; hips.position.y = Math.max(0.17, this.y) * this.legs;
     this.planted += ((plant ? 1 : 0) - this.planted) * (1 - Math.exp(-dt * 13));
     if (plant) {
+      if (!this.stood) { hips.updateMatrix(); this.stand('L', HIP_X, 0); this.stand('R', -HIP_X, 4); }
       const e = 1 - Math.exp(-dt * swift), f = this.feet, goal = [...fl, hop[0], ...fr, hop[1]];
       for (let i = 0; i < 8; i += 4) { f[i] += (goal[i] - f[i]) * e; f[i + 2] += (goal[i + 1] - f[i + 2]) * e; f[i + 1] += (ANKLE + goal[i + 2] - f[i + 1]) * e; f[i + 3] += (goal[i + 3] - f[i + 3]) * e; }
       hips.updateMatrix(); this.leg('L', HIP_X, 0); this.leg('R', -HIP_X, 4);
     }
-    this.shoulder('L'); this.shoulder('R');
+    this.stood = plant; if (this.planted < 0.98) this.settle();
+    this.shoulder('L'); this.shoulder('R'); this.hand('L', q, dt); this.hand('R', q, dt);
   }
 
   /** Where the arm hangs on the collarbone at rest, and how far in it comes when it goes up. */
@@ -332,6 +352,35 @@ export class Figure {
   }
 
   private readonly target = new THREE.Vector3(); private readonly inverse = new THREE.Matrix4();
+  private readonly spin = new THREE.Quaternion(); private readonly upper = new THREE.Quaternion(); private readonly axis = new THREE.Vector3(); private readonly joints = [new THREE.Vector3(), new THREE.Vector3()];
+  /** Off his boots nothing solves the limbs: one that would go through the floor turns at the hip or the shoulder, just enough to lie on it. */
+  private settle(): void {
+    const b = this.bones, floor = -this.root.position.y / this.scale, m = this.whole; for (const n of BONES) b[n].updateMatrix();
+    for (const k of ['L', 'R'] as const) {
+      m.copy(b.hips.matrix); this.lie(m, b[`leg${k}`], b[`shin${k}`], b[`foot${k}`], SOLE, floor);
+      m.multiply(b.spine.matrix).multiply(b.chest.matrix).multiply(b[`clav${k}`].matrix); this.lie(m, b[`arm${k}`], b[`fore${k}`], b[`hand${k}`], TIPS, floor);
+    }
+  }
+  private lie(parent: THREE.Matrix4, root: THREE.Bone, mid: THREE.Bone, end: THREE.Bone, tip: THREE.Vector3, floor: number): void {
+    const [from, at] = this.joints, up = this.upper.setFromRotationMatrix(parent);
+    // The furthest joint last: it has the final word.
+    for (const [part, room] of [[0, 0.12], [1, 0.12], [2, 0.06]]) {
+      const m = this.half.multiplyMatrices(parent, root.matrix); from.setFromMatrixPosition(m);
+      if (part === 0) at.copy(mid.position); else { m.multiply(mid.matrix); if (part === 1) at.copy(end.position); else { m.multiply(end.matrix); at.copy(tip); } }
+      at.applyMatrix4(m); if (at.y >= floor + room) continue;
+      const v = at.sub(from), far = v.length(), rise = Math.asin(clamp((floor + room - from.y) / far, -1, 0.9)) - Math.asin(clamp(v.y / far, -1, 1)); if (rise <= 0) continue;
+      this.axis.set(-v.z, 0, v.x); if (this.axis.lengthSq() < 1e-6) this.axis.set(-1, 0, 0); this.spin.setFromAxisAngle(this.axis.normalize(), rise);
+      // The turn is about the floor; the bone wants it in the frame of its parent.
+      root.quaternion.premultiply(up).premultiply(this.spin).premultiply(up.invert()); up.invert(); root.updateMatrix();
+    }
+  }
+  private stood = true;
+  /** The boots take the weight again: they start from where the ankles are, never from under the floor, or the legs would swing through it on the way up. */
+  private stand(k: 'L' | 'R', x: number, i: number): void {
+    const l = this.legs, leg = this.bones[`leg${k}`], shin = this.bones[`shin${k}`]; leg.updateMatrix(); shin.updateMatrix();
+    const a = this.target.copy(this.bones[`foot${k}`].position).applyMatrix4(shin.matrix).applyMatrix4(leg.matrix).applyMatrix4(this.bones.hips.matrix).divideScalar(l);
+    this.feet[i] = a.x + x - x / l; this.feet[i + 1] = Math.max(ANKLE, a.y); this.feet[i + 2] = a.z;
+  }
   /** Two-bone solve from hip to ankle: knee forward, boot flat unless the gait tips it. */
   private leg(k: 'L' | 'R', x: number, i: number): void {
     const l = this.legs, t = this.target.set(x + (this.feet[i] - x) * l, this.feet[i + 1] * l, this.feet[i + 2] * l).applyMatrix4(this.inverse.copy(this.bones.hips.matrix).invert()); t.x -= x; t.y += (HIP_Y - 0.95) * l; t.divideScalar(l);
@@ -347,11 +396,14 @@ export class Figure {
   private land(): void { if (!this.landed) { this.landed = true; this.yv = -1.4 * this.mass; this.onLand?.(); } }
 
   /** Knocked off the feet, a flight, the floor, a dead stop, then the climb back up. */
+  private span = 0;
   private fallen(left: number, set: (n: Bone, x: number, z?: number, y?: number) => void, fl: number[], fr: number[]): [number, boolean, number, number] {
     const t = this.since, air = 0.2 + 0.05 / this.mass, sway = Math.sin(this.clock * 3 + this.mass * 9) > 0 ? 1 : -1;
-    if (left < 26) {
+    // Somebody who is up again in half the time climbs faster too, or nobody would see him fall.
+    if (!t) this.span = left; const rise = this.span < 40 ? this.span / 2 : 26;
+    if (left < rise) {
       // Up through one knee, a hand on the ground, head last.
-      const p = 1 - left / 26, e = smooth(0.25, 1, p); fl[0] = 0.24; fl[1] = 0.22; fr[0] = -0.24; fr[1] = -0.3 * (1 - e) - 0.05;
+      const p = 1 - left / rise, e = smooth(0.25, 1, p); fl[0] = 0.24; fl[1] = 0.22; fr[0] = -0.24; fr[1] = -0.3 * (1 - e) - 0.05;
       set('hips', 0.55 * (1 - e) + 0.1); set('spine', 0.35 * (1 - e)); set('chest', 0.25 * (1 - e)); set('head', 0.3 * (1 - e) - 0.1);
       set('armL', -0.75 * (1 - e), 0.25); set('foreL', -0.8); set('armR', -0.5 * (1 - e), -0.3); set('foreR', -0.25 - 0.4 * e); return [0.5 * (1 - e) + 0.09, true, 12 / Math.sqrt(this.mass), 0.95];
     }
@@ -369,14 +421,16 @@ export class Figure {
   /** The keeper's dive: push, full stretch, hip and shoulder on the floor, slide, up. */
   private diving(q: Motion, set: (n: Bone, x: number, z?: number, y?: number) => void, fl: number[], fr: number[]): [number, boolean, number, number] {
     const left = q.left ?? 0, s = q.side ?? 1, hold = q.carrying, high = clamp((q.reach ?? 1) / 2.3, 0, 1);
-    if (left < 20) { const e = smooth(0.2, 1, 1 - left / 20); fl[0] = 0.26; fl[1] = 0.12; fr[0] = -0.26; fr[1] = -0.12; set('hips', 0.4 * (1 - e) + 0.1); set('spine', 0.25 * (1 - e)); set('armL', -0.7, 0.3); set('armR', -0.7, -0.3); set('foreL', -1, hold ? -0.4 : 0); set('foreR', -1, hold ? 0.4 : 0); return [0.42 * (1 - e) + 0.12, true, 14, 0.9]; }
-    // Lying along the dive: the whole trunk rolls toward the side, both arms past the head.
+    // Back up: the knees come under him first, and only then do the boots take the weight.
+    if (left < 20 && left >= 11) { set('hips', 0.5, -s * (left > 16 ? 1.1 : 0.3)); set('spine', 0.3); set('armL', -0.9, 0.35); set('armR', -0.9, -0.35); set('foreL', -0.9, hold ? -0.4 : 0); set('foreR', -0.9, hold ? 0.4 : 0); set('legL', -2.1, 0.1); set('legR', -2.1, -0.1); set('shinL', 2.4); set('shinR', 2.4); set('footL', 0.2); set('footR', 0.2); return [left > 16 ? 0.62 : 0.45, false, 26, 0.9]; }
+    if (left < 20) { const e = smooth(0, 1, 1 - left / 11); fl[0] = 0.26; fl[1] = 0.12; fr[0] = -0.26; fr[1] = -0.12; set('hips', 0.4 * (1 - e) + 0.1); set('spine', 0.25 * (1 - e)); set('armL', -0.7, 0.3); set('armR', -0.7, -0.3); set('foreL', -1, hold ? -0.4 : 0); set('foreR', -1, hold ? 0.4 : 0); return [0.42 * (1 - e) + 0.12, true, 14, 0.9]; }
+    // Lying along the dive: the whole trunk rolls toward the side, both arms past the head. Near the floor the chest and the lower arm come up, the lower leg comes in: they lie on it.
     const air = left > 36, p = air ? 1 - (left - 36) / 22 : 1; if (!air) this.land();
-    const lean = -s * (0.45 + 0.95 * smooth(0, 0.6, p)), tuck = hold && !air ? 1 : 0;
-    set('hips', 0.05, lean); set('spine', 0, -s * 0.12); set('chest', -0.05, -s * 0.12, 0); set('neck', 0, s * 0.25); set('head', -0.05, s * 0.3);
-    set('armL', tuck ? -0.9 : -0.15, tuck ? 0.1 : s > 0 ? 2.5 : 2.85); set('armR', tuck ? -0.9 : -0.15, tuck ? -0.1 : s > 0 ? -2.85 : -2.5); set('foreL', tuck ? -1.7 : -0.12, tuck ? -0.5 : 0); set('foreR', tuck ? -1.7 : -0.12, tuck ? 0.5 : 0);
-    set('legL', s > 0 ? -0.75 * p : 0.1, s > 0 ? 0.05 : 0.18); set('legR', s > 0 ? 0.1 : -0.75 * p, s > 0 ? -0.18 : -0.05); set('shinL', s > 0 ? 1.15 * p : 0.2); set('shinR', s > 0 ? 0.2 : 1.15 * p); set('footL', 0.5); set('footR', 0.5);
-    const y = air ? HIP_Y - 0.12 + (0.05 + 0.3 * high) * Math.sin(p * Math.PI) - 0.45 * p * p * (1 - 0.35 * high) : 0.24;
+    const flat = smooth(0.4, 0.9, p), lean = -s * (0.45 + 0.95 * smooth(0, 0.6, p)), tuck = hold && !air ? 1 : 0, low = 2.5 + 0.3 * flat, bow = -0.12 + 0.3 * flat, under = 0.05 - 0.32 * flat;
+    set('hips', 0.05, lean); set('spine', 0, s * bow); set('chest', -0.05, s * bow, 0); set('neck', 0, s * 0.2); set('head', -0.05, s * 0.2);
+    set('armL', tuck ? -0.9 : -0.15, tuck ? 0.1 : s > 0 ? low : 2.85); set('armR', tuck ? -0.9 : -0.15, tuck ? -0.1 : s > 0 ? -2.85 : -low); set('foreL', tuck ? -1.7 : -0.12, tuck ? -0.5 : 0); set('foreR', tuck ? -1.7 : -0.12, tuck ? 0.5 : 0);
+    set('legL', s > 0 ? -0.75 * p : 0.1, s > 0 ? under : 0.18); set('legR', s > 0 ? 0.1 : -0.75 * p, s > 0 ? -0.18 : -under); set('shinL', s > 0 ? 1.15 * p : 0.2); set('shinR', s > 0 ? 0.2 : 1.15 * p); set('footL', 0.5); set('footR', 0.5);
+    const y = air ? HIP_Y - 0.12 + (0.05 + 0.3 * high) * Math.sin(p * Math.PI) - 0.45 * p * p * (1 - 0.35 * high) : 0.3;
     return [HIP_Y - y, false, 27, 0.75];
   }
 }

@@ -56,7 +56,7 @@ flowchart LR
 | **The rules do not move**: the 200 reference matches stay identical. | Display only; the matches are played again |
 | **Players already painted keep their pictures**: they do not age in this work. | R3.12 |
 | **The 8 and 16 bit versions do not change**. | R3.12 |
-| **Nothing from the game of 1990**. | The folder of the paintings is an argument of the script |
+| **Nothing from an existing game**. | The folder of the paintings is an argument of the script |
 
 ## Open questions from the intent
 - « Can the second age of a face be drawn from the first picture by a tool, or does it take a second picture, so up to 36 more? To settle with a trial on one face. » Answered by part 2: by a tool. The marked face holds in a match too.

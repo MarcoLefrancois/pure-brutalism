@@ -7,6 +7,7 @@ import { answer, asking } from '../src/core/tales';
 import { overall } from '../src/core/overall';
 import { WANTED, FREE } from '../src/core/squads';
 import { chemistry } from '../src/core/bond';
+import { byHand, face, pictured } from '../src/game/versus';
 
 const copy = <T>(v: T): T => structuredClone(v);
 const day = (s: Season): void => { if (asking(s)) answer(s, 'no'); const res = today(s).map((_, k) => simulate(bout(s, k))); if (mine(s)) { const [f, ...r] = res; enter(s, f, false); close(s, ...r); } else close(s, ...res); };
@@ -22,6 +23,14 @@ describe('the price of a man', () => {
   const at = (n: number) => ({ role: 'Tank' as const, attr: { AGR: n, ATT: n, DEF: n, SPD: n, THR: n, POW: n, STA: n, INT: n } });
   it('follows his Overall, and never falls under the least', () => { expect(worth(at(72))).toBe(400); expect(worth(at(80))).toBe(720); expect(worth(at(67))).toBe(200); expect(worth(at(40))).toBe(WORTH.least); });
   it('counts his implant', () => { const s = open(), p = crew(s, 0).find((q) => !q.implant && q.role === 'Playmaker' && !q.star)!, was = worth(p); expect(buy(s, 0, 'fit', p.number)).toBe(true); expect(worth(crew(s, 0).find((q) => q.number === p.number)!)).toBeGreaterThan(was); });
+});
+
+const files = import.meta.glob('../public/portraits/**/*.webp'), painted = (s: Season, c: Club, name: string) => { expect(pictured({ name } as never, c), name).toBe(true); expect(byHand(name, c, s), name).toBe(true); expect(face(name, c, s).replace('./', '../public/') in files, face(name, c, s)).toBe(true); };
+describe('the portrait of a man I sold', () => {
+  it.each(ALL)('is there whoever buys any man of club %i', (c) => { const s = open(c); for (const p of crew(s, c).filter((q) => !q.star && q.role !== 'Goalkeeper')) for (const to of ALL) painted(s, to, p.name!); });
+  it.each(ALL)('is there for a boy of club %i, in a new career and in one begun before the bank', (c) => {
+    for (const apart of [true, undefined]) for (const b of boys(c).slice(0, 40)) { const s = { ...copy(open(c)), apart, relief: [{ year: 0, club: c, slot: 2, out: crew(open(c), c)[2].name!, number: b.number, other: b.number, tops: [0, 0] as [number, number] }] } as Season; for (const to of ALL) painted(s, to, b.name!); }
+  });
 });
 
 describe('a sale', () => {

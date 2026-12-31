@@ -33,16 +33,22 @@ export function changes(s: Season, c: Club, nine: number[], n: number): Change[]
 /** One implant of a man: worn, for sale, or waiting for one reason. */
 export interface Plate { deal: 'fit' | 'second'; name: string; says: string; state: 'worn' | 'open' | 'shut'; /** A word on the plate of one he wears. */ word?: string; why?: string; price: number; /** Overall without it, and with it. */ from: number; to: number; effects: [keyof Attributes, number][]; /** Who wore it before him. */ heirs?: { names: string[]; gives: [keyof Attributes, number][] } }
 const pairs = (...l: Partial<Attributes>[]) => l.flatMap((d) => Object.entries(d) as [keyof Attributes, number][]);
+/** What an implant is worth to him, on him already or if he had it. No season is needed, so a card in a match can tell it too. */
+export type Worth = Pick<Plate, 'deal' | 'name' | 'says' | 'word' | 'from' | 'to' | 'effects' | 'heirs'>;
+export function worthOf(p: Member, deal: Plate['deal']): Worth {
+  const now = overall(p), without = (worn: Member) => overall({ role: p.role, attr: bare(worn) });
+  if (deal === 'fit') {
+    const one = IMPLANTS[p.role], w = { deal, name: one.name, says: one.says, effects: pairs(...Object.values(total(p))) };
+    return p.implant ? { ...w, word: p.proto ? 'Overclocked' : p.legacy ? 'Legacy' : 'Fitted', from: without({ ...p, second: undefined }), to: now, ...(p.legacy && { heirs: { names: p.legacy, gives: pairs(perks(p.legacy, p.role, p.glory)) } }) } : { ...w, from: now, to: overall(fitted(p)) };
+  }
+  const two = SECOND[p.role], w = { deal, name: two.name, says: two.says, effects: pairs(two.gain, two.loss) };
+  return p.second ? { ...w, word: p.heirloom ? 'Legacy' : 'Fitted', from: without({ ...p, implant: undefined }), to: now, ...(p.heirloom && { heirs: { names: p.heirloom.from, gives: pairs(perks(p.heirloom.from, p.role, p.heirloom.cups)) } }) } : { ...w, from: now, to: overall(doubled(p)) };
+}
 /** Both his implants, the first one first. A single match knows only the first. */
 export function plates(s: Season, c: Club, p: Member, single = false): Plate[] {
-  const now = overall(p), without = (worn: Member) => overall({ role: p.role, attr: bare(worn) }), one = IMPLANTS[p.role], two = SECOND[p.role], no = refusal(s, c, 'fit', p.number), l: Plate[] = [];
-  const first = { deal: 'fit' as const, name: one.name, says: one.says, price: PRICE.fit, effects: pairs(...Object.values(total(p))) };
-  l.push(p.implant ? { ...first, state: 'worn', word: p.proto ? 'Overclocked' : p.legacy ? 'Legacy' : 'Fitted', from: without({ ...p, second: undefined }), to: now, ...(p.legacy && { heirs: { names: p.legacy, gives: pairs(perks(p.legacy, p.role, p.glory)) } }) }
-    : { ...first, state: no ? 'shut' : 'open', why: no && about(p.name, NO[no]), from: now, to: overall(fitted(p)) });
+  const no = refusal(s, c, 'fit', p.number), l: Plate[] = [{ ...worthOf(p, 'fit'), price: PRICE.fit, ...(p.implant ? { state: 'worn' } : { state: no ? 'shut' : 'open', why: no && about(p.name, NO[no]) }) }];
   if (single) return l;
-  const next = later(s, c, p), second = { deal: 'second' as const, name: two.name, says: two.says, price: PRICE.second, effects: pairs(two.gain, two.loss) };
-  l.push(p.second ? { ...second, state: 'worn', word: p.heirloom ? 'Legacy' : 'Fitted', from: without({ ...p, implant: undefined }), to: now, ...(p.heirloom && { heirs: { names: p.heirloom.from, gives: pairs(perks(p.heirloom.from, p.role, p.heirloom.cups)) } }) }
-    : { ...second, state: next?.shut ? 'shut' : 'open', why: next?.shut, from: now, to: overall(doubled(p)) });
+  const next = later(s, c, p); l.push({ ...worthOf(p, 'second'), price: PRICE.second, ...(p.second ? { state: 'worn' } : { state: next?.shut ? 'shut' : 'open', why: next?.shut }) });
   return l;
 }
 

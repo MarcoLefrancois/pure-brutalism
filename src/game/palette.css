@@ -1,0 +1,24 @@
+/* Every colour of the screens. tests/palette.test.ts refuses one written anywhere else.
+   First by use: look here first, docs/ui-design-system.md says what each one means. Then by shade, for the grounds, the edges and the light of the pieces. */
+:root {
+  /* By use. */
+  --concrete-bg: #0f1114; --concrete-elev: #15181c; --steel-panel: #1a1d22; --steel-border: var(--steel-5); --steel-highlight: #3a414d;
+  --text-main: var(--steel-18); --text-muted: #8b94a3; --text-soft: #aab2bf;
+  --neon-cyan: #00e5ff; --neon-amber: var(--amber-lit); --neon-red: #ff2a2a; --team-violet: #b388ff;
+  /* Steel, from the gap between two plates to a lit edge. */
+  --steel-0: #07080a; --steel-1: #0c0e11; --steel-2: #14161a; --steel-3: #1a1e24; --steel-4: #23282f; --steel-5: #2c313a; --steel-6: #353c47; --steel-7: #434a55; --steel-8: #4b525d; --steel-9: #59606c; --steel-10: #6b7380; --steel-11: #7a828f; --steel-12: #8c96a5; --steel-13: #9ea7b4; --steel-14: #aab4c0; --steel-15: #b9c2ce; --steel-16: #c8d0db; --steel-17: #d5dce6; --steel-18: #e6eaef; --steel-19: #f4f7fb;
+  /* Red: danger, from the ground of a panel to a word on it. */
+  --red-1: #170807; --red-2: #2b1214; --red-3: #4d1714; --red-4: #7a2a26; --red-5: #a5302a; --red-6: #d8483f; --red-7: #ff4a3a; --red-8: #ff7468; --red-9: #ff8a80; --red-10: #ff9d94;
+  /* Deeper red: stamps and the paper of the press. */
+  --blood-1: #7a120d; --blood-2: #8d1712; --blood-3: #a81c15; --blood-4: #c21f1f;
+  /* Amber: grounds, edges, lit faces. */
+  --amber-1: #221a0c; --amber-2: #3c2e0e; --amber-3: #4a3708; --amber-4: #7a5608; --amber-5: #8a6414; --amber-6: #e89a00; --amber-7: #ffc13b; --amber-8: #ffd067; --amber-9: #fff2d0; --amber-lit: #ffae00;
+  /* Cyan: grounds, edges, words. */
+  --cyan-1: #14272f; --cyan-2: #17414d; --cyan-3: #1d5b6b; --cyan-4: #2f6f7b; --cyan-5: #7fe9f7;
+  /* Green: a win, a gain, a bond. */
+  --green-1: #46c266; --green-2: #69e8b8; --green-3: #7fe093; --green-4: #9be8a8;
+  /* Rust and skin: the bank, the market, the terminal. */
+  --rust-1: #2e1a0c; --rust-2: #56352c; --rust-3: #ff7a45; --rust-4: #ffc48a; --rust-5: #ffd9c2;
+  /* The brass of a plaque. */
+  --brass: #c9ad62; --skin: #d9a88c;
+}

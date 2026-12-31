@@ -75,7 +75,10 @@ public final class GameActivity extends Activity {
             WebViewCompat.addWebMessageListener(web, "PhoneFiles", Set.of(SITE), (v, m, from, main, reply) -> save(m.getData()));
             WebViewCompat.addDocumentStartJavaScript(web, read("files.js"), Set.of(SITE));
         }
-        if (Build.VERSION.SDK_INT >= 33) getOnBackInvokedDispatcher().registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT, this::aside);
+        // QUIT GAME in the page (`way-out.ts`) is only shown when this is there. Back still puts the game aside, with its match.
+        if (WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER))
+            WebViewCompat.addWebMessageListener(web, "PhoneExit", Set.of(SITE), (v, m, from, main, reply) -> finishAndRemoveTask());
+        if (Build.VERSION.SDK_INT >= 33) getOnBackInvokedDispatcher().registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT, this::back);
         setContentView(web);
         web.requestFocus();
         // A television has the memory of a phone and no finger: the page cannot tell by itself.
@@ -136,12 +139,13 @@ public final class GameActivity extends Activity {
         return used || KeyEvent.isGamepadButton(e.getKeyCode());
     }
 
-    /** Back puts the game aside, with its match. Closing it would lose the match. */
-    private void aside() { moveTaskToBack(true); }
+    /** Back is the BACK of the game, one step, as in a browser: the game keeps pages behind it (`way-back.ts`) until it is on its title.
+     *  With none left, the game is put aside with all it holds. Closing it would lose the match. */
+    private void back() { if (web.canGoBack()) web.goBack(); else moveTaskToBack(true); }
 
     /** Up to Android 12; `onCreate` says the same to later versions. */
     @SuppressWarnings("deprecation")
-    @Override public void onBackPressed() { aside(); }
+    @Override public void onBackPressed() { back(); }
 
     @Override protected void onPause() { super.onPause(); web.onPause(); }
     @Override protected void onResume() { super.onResume(); web.onResume(); }

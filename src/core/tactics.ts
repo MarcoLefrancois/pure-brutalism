@@ -26,6 +26,16 @@ export const TACTICS = {
   conditioningCardio: 0.85,
   filmRoomInt: 2,
   tempoOnce: 0.55,
+  /** Tempo is played in a hurry: how much wider the passes fly at a Chemistry of 67. Nothing at 100, half as much again at 50. */
+  tempoRush: 0.6,
+  /** What the legs spend, and how slowly breath comes back, while a club that chose to hold its shape is behind. One that always does gains nothing: measured on 2026-12-28, Anvil went from 53 to 66 wins in a hundred with it. */
+  holdBreath: 0.8,
+  /** The chase: how much more breath a side that presses spends against Tempo. The ball has left when the second man gets there. Measured on 2026-12-28 over 4,200 pairs: Tempo wins 6.6 points more than Balanced against a press. */
+  chase: 1.5,
+  /** Tempo against a side that does not press: the part of its one-timers that is left, how much wider its passes fly, and how much more breath it spends. The breath is what counts: 10% more costs about two wins in a hundred, 25% nearly seven. */
+  calmOnce: 0.5,
+  calmSpread: 3,
+  calmBreath: 1.1,
   trapLong: 0.2,
   directLong: 0.15,
   directLine: 2,
@@ -65,10 +75,18 @@ export function pressLoadOf(chemistry?: number, training?: TrainingSession, shar
   return Math.max(1, 1 + TACTICS.alphaPress * (1 - TACTICS.chemPressSlope * cohesionOf(chemistry)) * cardio * share);
 }
 
+/** Whether a side sends two men on the carrier right now. `behind`: on the scoreboard. */
+export const pressesNow = (style: Style | undefined, behind: boolean): boolean => (behind ? style?.trailing?.press : undefined) ?? !!style?.press;
+/** What a side that presses pays on top when the other one plays Tempo. A club that presses by nature pays the same small part of it as of the press itself. */
+export const chaseOf = (own: Style | undefined, foe: Tactics | undefined): number => (foe?.strategy === 'tempo' ? 1 + (TACTICS.chase - 1) * (own?.press ? TACTICS.pressByNature : 1) : 1);
+/** What holding the shape saves, for a club whose habit is something else. */
+export const holdOf = (own: Style | undefined, t: Tactics): number => (t.trailing === 'hold-shape' && defaultTactics(own).trailing !== 'hold-shape' ? TACTICS.holdBreath : 1);
 /** How cleanly one player slides with the ball in a Zone formation. */
 export const zonePullFactor = (int: number): number => clamp(1 + TACTICS.zonePullSlope * senseOf(int), TACTICS.zonePullMin, TACTICS.zonePullMax);
 /** How often one player strikes a one-timer, scaled by his INT and the club's Chemistry. */
 export const onceFactor = (int: number, chemistry?: number): number => clamp(1 + TACTICS.onceIntSlope * senseOf(int) + TACTICS.onceChemSlope * cohesionOf(chemistry), TACTICS.onceMin, TACTICS.onceMax);
+/** How much wider the passes of a club in Tempo fly: men who know each other find each other without looking. */
+export const rushOf = (chemistry?: number): number => 1 + TACTICS.tempoRush * Math.max(0, 1 - cohesionOf(chemistry));
 /** How strongly one player favours long forward balls, scaled by his INT. */
 export const longFactor = (int: number): number => clamp(1 + TACTICS.longIntSlope * senseOf(int), TACTICS.longMin, TACTICS.longMax);
 
@@ -80,8 +98,8 @@ export const isFieldTraining = (t?: TrainingSession): boolean => t === 'pack-dri
 
 /** Energy recovered between matches after a field training session (zero injury risk, slightly less rest). */
 export const REST_FIELD = { played: 45, spared: 75 } as const;
-/** After Film Room: an evening in front of a screen is not a rest. */
-export const REST_FILM = { played: 50, spared: 70 } as const;
+/** After Film Room: they study all night, and pay for it at the next match. Measured over 1,260 seasons on 2026-12-28: at 50 a club won 11 matches in a hundred more by never resting; at 30, every week is worth no more than Rest, and the right night still is. */
+export const REST_FILM = { played: 30, spared: 50 } as const;
 
 const FORMATIONS: readonly Formation[] = ['compact-zone', 'man-to-man', 'trap-counter'];
 const STRATEGIES: readonly BaseStrategy[] = ['balanced', 'tempo', 'pack-press'];
@@ -124,7 +142,7 @@ export function retuneSquad(squad: Squad, tactics: Tactics): Squad {
   return { ...squad, tactics: next, own, style: styleFromTactics(own, next) };
 }
 
-/** Builds the concrete AI Style from a club's base shape and the manager's tactical choices. */
+/** Builds the concrete AI Style from a club's base shape and the manager's tactical choices. A choice changes what it names and nothing else: whatever the club keeps of its usual plan, it keeps as it plays it. */
 export function styleFromTactics(base: Style | undefined, tactics: Tactics): Style {
   // The club's usual plan is the club itself, to the last number: no preset stands in for it.
   const usual = defaultTactics(base);
@@ -132,13 +150,19 @@ export function styleFromTactics(base: Style | undefined, tactics: Tactics): Sty
   const posts = tactics.formation === 'trap-counter' ? TRAP_POSTS : base?.posts;
   const pull: [number, number] = tactics.formation === 'trap-counter' ? [0.4, 0.15] : (base?.pull ?? [0.5, 0.1]);
   const zone = tactics.formation !== 'man-to-man';
-  const baseLine = tactics.strategy === 'pack-press' ? 2 : 0;
-  const press = tactics.strategy === 'pack-press';
+  const press = tactics.strategy === 'pack-press', chosen = press && usual.strategy !== 'pack-press';
+  // How high it stands is its own habit, unless that belonged to a press it gives up or to places it leaves.
+  const habit = (usual.strategy === 'pack-press' && !press) || tactics.formation === 'trap-counter' ? 0 : (base?.line ?? 0);
+  const baseLine = chosen ? Math.max(2, habit) : habit;
   const once = tactics.strategy === 'tempo' ? TACTICS.tempoOnce : base?.once;
   const long = (tactics.formation === 'trap-counter' ? TACTICS.trapLong : 0) + (base?.long ?? 0);
 
   let trailing: Style['trailing'];
-  if (tactics.trailing === 'unleash-pack') {
+  if (base?.trailing && usual.trailing === tactics.trailing) {
+    trailing = { ...base.trailing };
+    if (chosen && trailing.press) trailing.line = Math.max(trailing.line ?? 0, baseLine + 1);
+    if (press && !trailing.press) trailing.press = false;
+  } else if (tactics.trailing === 'unleash-pack') {
     trailing = { line: baseLine + (press ? 1 : 2), press: true };
   } else if (tactics.trailing === 'direct-play') {
     trailing = { line: Math.max(baseLine, TACTICS.directLine), press: false, long: long + TACTICS.directLong };

@@ -1,4 +1,4 @@
-import { blast, buzz, cast, CAST_NAMES, hall, hum, rain, ROOMS, TAKES, type Cast } from './foundry';
+import { blast, buzz, cast, CAST_NAMES, hall, hum, rain, ROOMS, stomp, TAKES, type Cast } from './foundry';
 import { ONCE } from './samples';
 
 /**
@@ -14,7 +14,7 @@ export function pack(used: (name: Cast) => boolean = () => true): Uint8Array {
   const list: [string, Float32Array][] = [];
   for (const n of CAST_NAMES) if (used(n) && !(n in ONCE)) for (let k = 0; k < (TAKES[n] ?? 1); k++) list.push([n + k, cast(n, k, RATE)]);
   for (const r of Object.keys(ROOMS)) for (const w of hall(RATE, r)) list.push([`hall ${r}`, w]);
-  for (const [k, make] of Object.entries({ rain, hum, blast, buzz })) list.push([k, make(RATE)]);
+  for (const [k, make] of Object.entries({ rain, hum, blast, buzz, stomp })) list.push([k, make(RATE)]);
   let at = 0; const index: Entry[] = list.map(([key, w]) => { let top = 0; for (const v of w) { if (!Number.isFinite(v)) throw new Error(`${key} is not a sound`); top = Math.max(top, Math.abs(v)); } const e: Entry = [key, at, w.length, top || 1]; at += w.length; return e; });
   let head = JSON.stringify(index); while (head.length % 2) head += ' ';
   const out = new Uint8Array(4 + head.length + at * 2), view = new DataView(out.buffer); view.setUint32(0, head.length, true); out.set(new TextEncoder().encode(head), 4);

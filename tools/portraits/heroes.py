@@ -9,9 +9,11 @@ PUBLIC = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'p
 # file to write, painting, bottom of the frame (fraction of the painting): above the line that closes the drawing
 HEROES = [('shinkuro', 'Shinkuro-8-KaitoSato.jpeg', .943)]
 # file to write, painting, paint of the club, middle of his face, bottom of the frame: for a man who has no painting in action yet
-STANDING = [('aetheris', 'Ren Takahashi (#5).jpeg', 'mint', .5, .165, .492), ('cinderfall', 'Jax Kowalski.jpg', 'coral', .5, .18, .5), ('dusthaven', 'ColeDustMiller7.jpeg', 'sodium', .5, .205, .5)]
+STANDING = [('aetheris', 'Ren Takahashi (#5).jpeg', 'mint', .5, .165, .492), ('cinderfall', 'Jax Kowalski.jpg', 'coral', .5, .18, .5), ('dusthaven', 'ColeDustMiller7.jpeg', 'sodium', .5, .205, .5), ('oakhaven', '5-Tomas-Novak-front.jpeg', 'moss', .5, .205, .5), ('maniacs', '6-front-ravok.jpeg', 'amber', .5, .136, .478)]
 # Their blue is duller than the others'. On Miller, whose blue is right, the same help would paint his shirt too.
 PALE = {'Ren Takahashi (#5).jpeg', 'Jax Kowalski.jpg'}
+# file to write, painting on a dark wall, bottom of the frame: under his number, just after his elbows meet the sides. Then the wall seen between arm and chest
+WALL = [('anvil', 'portrait-anvil-8-red-helmet.jpeg', .9, [(.195, .9), (.81, .9)])]
 def framed(f, a):
     """Him alone, 1164 pixels high. Blue, green, red, and how much of him there is."""
     ys, xs = np.where(a > .5); box = np.s_[ys.min() - 4:, xs.min() - 12:xs.max() + 12]; f, a = f[box], a[box]; size = (round(a.shape[1] * HIGH / len(a)), HIGH)
@@ -26,10 +28,21 @@ def hero(folder, file, bottom):
     n, l, st, _ = cv2.connectedComponentsWithStats((a > .1).astype(np.uint8)); a[l != 1 + st[1:, 4].argmax()] = 0  # Specks of the sheet.
     f = np.where(a[..., None] > .02, (f - sheet * (1 - a[..., None])) / np.maximum(a[..., None], .02), 0).clip(0, 255); f[..., 1] = np.minimum(f[..., 1], np.maximum(f[..., 0], f[..., 2]))
     return framed(f, a)
+def wall(folder, file, bottom, holes):
+    """The wall goes from grey to nearly black and his steel has its colour: only the ink around him tells them apart."""
+    f = cv2.imdecode(np.fromfile(os.path.join(folder, file), np.uint8), 1); high, wide = f.shape[:2]
+    ink = cv2.dilate((f.mean(2) < 30).astype(np.uint8), np.ones((5, 5), np.uint8)); _, l, _, _ = cv2.connectedComponentsWithStats(1 - ink, connectivity=4)
+    out = np.isin(l, [l[int(y * high), int(x * wide)] for x, y in [(.5, .01), *holes]]); f = f[:int(bottom * high)].astype(np.float32); out = out[:len(f)]
+    # Between the wall and the ink, a pixel is black over wall: how far it is from the wall says how much black.
+    k = out.astype(np.float32); sheet = cv2.GaussianBlur(f * k[..., None], (0, 0), 6) / np.maximum(cv2.GaussianBlur(k, (0, 0), 6), 1e-3)[..., None]
+    edge = (cv2.dilate(out.astype(np.uint8), np.ones((9, 9), np.uint8)) > 0) & ~out; a = (~out).astype(np.float32); a[edge] = np.clip(1.1 - 1.1 * f[edge].mean(1) / np.maximum(sheet[edge].mean(1), 1), 0, 1); f[edge] = 8
+    return framed(np.pad(f, ((0, 0), (16, 16), (0, 0))), np.pad(a, ((0, 0), (16, 16))))  # He touches both sides.
 if __name__ == '__main__':
     only = sys.argv[2:]
     for to, *q in STANDING:
         if not only or to in only: p = standing(sys.argv[1], *q); p.save(os.path.join(PUBLIC, 'heroes', to + '.webp'), quality=88, method=6); print(to, p.size)
+    for to, *q in WALL:
+        if not only or to in only: p = wall(sys.argv[1], *q); p.save(os.path.join(PUBLIC, 'heroes', to + '.webp'), quality=88, method=6); print(to, p.size)
     for to, *q in HEROES:
         if only and to not in only: continue
         p = hero(sys.argv[1], *q); p.save(os.path.join(PUBLIC, 'heroes', to + '.webp'), quality=88, method=6); o = np.asarray(p).astype(int); left = (o[..., 1] - np.maximum(o[..., 0], o[..., 2]) > 12) & (o[..., 3] > 20)

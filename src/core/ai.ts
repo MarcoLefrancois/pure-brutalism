@@ -1,17 +1,17 @@
 import { bankTo, type Bank } from './bank';
 import { SHOW, SLING } from './combos';
 import { skillOf } from './skill';
-import { longFactor, onceFactor, zonePullFactor } from './tactics';
+import { TACTICS, longFactor, onceFactor, rushOf, zonePullFactor } from './tactics';
 import { GUILLOTINE, LINK, costOf, RELAY, SHOWSTOPPER, SLINGSHOT, TRAP, linkFor, linkOf } from './links';
 import { LOOT, PLACES } from './loot';
 import type { Squad, Style } from './squads';
 import { defaultTuning } from './tuning';
-import { EMPTY, keeping, unkept, raging, dueling, momentOf, roomOf, gripOf, cannon, onceFor, SYNERGY, ARENA, KEEPER, SLIDE, BREAKERS, SPOTS, SURGE, LOCKDOWN, charged, sealed, GOAL, SHUTTER, SHUTTERS, shutterAcross, shutterIn, shutterShut, heldBy, NO_INPUT, attackDir, pylonRadius, random, paidMan, rivalOf, startOf, type Grudge, type Input, type Kick, type Match, type Player } from './match';
+import { EMPTY, calm, keeping, unkept, raging, notchOf, dueling, momentOf, roomOf, gripOf, cannon, onceFor, SYNERGY, ARENA, KEEPER, SLIDE, BREAKERS, SPOTS, SURGE, LOCKDOWN, charged, sealed, GOAL, SHUTTER, SHUTTERS, shutterAcross, shutterIn, shutterShut, heldBy, NO_INPUT, attackDir, pylonRadius, random, paidMan, rivalOf, startOf, type Grudge, type Input, type Kick, type Match, type Player } from './match';
 
 const len = (x: number, y: number) => Math.sqrt(x * x + y * y);
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 
-type Plan = Required<Omit<Style, 'trailing' | 'posts'>> & { /** Called back by the bench: behind the ball without it, and only the Strikers forward with it. */ fold: boolean };
+type Plan = Required<Omit<Style, 'trailing' | 'posts' | 'door'>> & { /** Called back by the bench: behind the ball without it, and only the Strikers forward with it. */ fold: boolean };
 /** No style at all: every number leaves the shape exactly where it was. */
 const PLAIN: Plan = { pull: [0.55, 0.22], zone: false, gates: false, bank: false, strays: 0, line: 0, press: false, long: 0, once: 0, fold: false };
 /** One-timers: how often a club with a style goes for one when it is on, and the ticks its man takes to see the pass. */
@@ -158,7 +158,7 @@ function gather(m: Match, p: Player): Input | undefined {
 function first(m: Match, p: Player, v: View): boolean {
   if (!v.plan.once || m.ball.once !== undefined || m.ball.aftertouch !== 40 - SEES || onceFor(m) !== p || m.players[m.active]?.team === p.team || sealed(m, v.dir)) return false;
   const gx = v.dir * ARENA.halfX, keeper = v.foes.find((o) => o.role === 'Goalkeeper');
-  const sq = m.squads[p.team], onceK = sq.tactics ? onceFactor(p.attr.INT, sq.chemistry) : 1;
+  const sq = m.squads[p.team], onceK = sq.tactics ? onceFactor(p.attr.INT, sq.chemistry) * (calm(m, p.team) ? TACTICS.calmOnce : 1) : 1;
   return len(gx - p.x, p.y) < rangeOf(p) + 3 && lane(v.foes.filter((o) => o !== keeper || !keeping(m, o)), p.x, p.y, gx, 0) > 0.8 && random(m) < v.plan.once * onceK * skillOf(m, p).once;
 }
 /** From how far out he fancies a shot. */
@@ -283,12 +283,14 @@ function door(m: Match, p: Player, v: View): Input | undefined {
 export const STRAYS = { lead: 0.3 };
 /** Where a keeper who has left his goal plays: in front of everybody. */
 const FORWARD: [number, number] = [14, 0];
+/** Metres higher the notch of the clock puts him. The first few of a club that keeps a guard never leave it. */
+const doorOf = (m: Match, p: Player): number => { const d = m.squads[p.team].style?.door; return d && p.id % 9 > d.stay ? d.line[notchOf(m, p.team)] : 0; };
 /** Formation, stretched toward the ball. Each role bends it in its own way. */
 function shape(m: Match, p: Player, v: View): Input {
   if (v.plan.gates && v.ours) { const at = door(m, p, v); if (at) return at; }
   const b = m.ball, bx = b.x * v.dir, [hx, hy] = p.role === 'Goalkeeper' ? FORWARD : p.home, brain = m.brains[p.id];
   const zoneK = m.squads[p.team].tactics && v.plan.zone ? zonePullFactor(p.attr.INT) : 1;
-  let x = hx * 0.8 + bx * v.plan.pull[0] * zoneK + (v.ours ? 5 : -5) + v.plan.line, y = hy * v.dir * (v.ours ? 1.1 : 0.8) + b.y * v.plan.pull[1] * zoneK;
+  let x = hx * 0.8 + bx * v.plan.pull[0] * zoneK + (v.ours ? 5 : -5) + v.plan.line + doorOf(m, p), y = hy * v.dir * (v.ours ? 1.1 : 0.8) + b.y * v.plan.pull[1] * zoneK;
   if (v.ours && (p.role === 'Striker' || p.role === 'Playmaker')) {
     if (--brain.roam < -70) brain.roam = 40 + Math.floor(random(m) * 60);
     y += (brain.roam > 0 ? 3.2 : -3.2); if (p.role === 'Striker') x += 3;
@@ -361,7 +363,8 @@ function lane(foes: Player[], x: number, y: number, tx: number, ty: number): num
 }
 
 function aimed(m: Match, p: Player, tx: number, ty: number, speed: number, lob: boolean, pass = false, to?: number): Input {
-  const spread = (100 - p.attr.THR) * 0.0032, dx = tx - p.x, dy = ty - p.y, d = len(dx, dy) || 1;
+  const sq = m.squads[p.team], rush = pass && sq.tactics?.strategy === 'tempo' ? rushOf(sq.chemistry) * (calm(m, p.team) ? TACTICS.calmSpread : 1) : 1;
+  const spread = (100 - p.attr.THR) * 0.0032 * rush, dx = tx - p.x, dy = ty - p.y, d = len(dx, dy) || 1;
   const e = (random(m) + random(m) - 1) * spread, x = dx / d - (dy / d) * e, y = dy / d + (dx / d) * e, n = len(x, y);
   const kick: Kick = { x: x / n, y: y / n, speed: speed * (1 + (p.attr.THR - 70) * 0.005) * (pass ? gripOf(m, p.team, SYNERGY.throw) : cannon(m, p.team)), lob, to };
   return { ...NO_INPUT, kick };

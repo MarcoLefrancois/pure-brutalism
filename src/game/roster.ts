@@ -1,6 +1,6 @@
-import { shirtOf, IMPLANTS, SECOND, total, type Attributes, type Member, type Role } from '../core/squads';
-import { perks } from '../core/gear';
+import { shirtOf, type Member } from '../core/squads';
 import { SEASONED, standing } from '../core/growth';
+import { overall } from '../core/overall';
 import { PRICE, crew, refusal } from '../core/purse';
 import { fatherOf } from '../core/relief';
 import { PRIZE, SAD, goalOf, met, missedAfter, reached, type Goal } from '../core/goals';
@@ -11,19 +11,15 @@ import { about } from '../core/women';
 
 /** What the rooms, the card and the choices share about a man: where he plays, who can stand in for him, what he wears. */
 const el = (tag: string, text = '', cls = '') => { const e = document.createElement(tag); e.textContent = text; if (cls) e.className = cls; return e; };
-export const SLOTS = ['Neural', 'Core', 'Limbs'] as const;
-export type Slot = (typeof SLOTS)[number];
-/** Where the implant of each trade goes, and where the second one goes after it. The third place is for other trades. */
-export const PLACE: Record<Role, Slot> = { Goalkeeper: 'Limbs', Tank: 'Core', Enforcer: 'Core', Disruptor: 'Limbs', Playmaker: 'Neural', Striker: 'Limbs' };
-export const AFTER: Record<Role, Slot> = { Goalkeeper: 'Neural', Tank: 'Limbs', Enforcer: 'Limbs', Disruptor: 'Neural', Playmaker: 'Limbs', Striker: 'Neural' };
 /** The nine by the place they hold, which is not always their trade. */
 export const ROWS = ['DEFENSE', 'MIDFIELD', 'ATTACK'] as const;
 /** The nine after two men trade places, whichever of them is on the floor. */
 export function swapped(nine: number[], a: number, b: number): number[] { const [off, on] = nine.includes(a) ? [a, b] : [b, a]; return nine.map((q) => (q === off ? on : q)); }
-/** Who trades places with him best: same trade first, then the freshest to come in, or the most tired to go out. Nobody when no change is allowed. */
+/** Who trades places with him best. Same trade first. Going out: the hurt, then the tired, then the weakest. Coming in: the healthy, then the rested, then the strongest. Nobody when no change is allowed. */
 export function standIn(s: Season, c: Club, nine: number[], n: number): number | undefined {
-  const all = crew(s, c), st = states(s, c), role = all.find((p) => p.number === n)?.role, starts = nine.includes(n); if (st[n] === 'grave' || st[n] === 'banned' || st[n] === 'kept' || st[n] === 'over') return undefined;
-  return all.filter((p) => nine.includes(p.number) !== starts && allowed(s, c, swapped(nine, n, p.number))).sort((p, q) => Number(q.role === role) - Number(p.role === role) || (s.men[c][q.number].energy - s.men[c][p.number].energy) * (starts ? 1 : -1))[0]?.number;
+  const all = crew(s, c), st = states(s, c), role = all.find((p) => p.number === n)?.role, starts = nine.includes(n), m = s.men[c]; if (st[n] === 'grave' || st[n] === 'banned' || st[n] === 'kept' || st[n] === 'over') return undefined;
+  const rest = (p: Member) => ['low', 'tired', 'fresh'].indexOf(fuel(m[p.number].energy)), sound = (p: Member) => Number(!m[p.number].miss), way = starts ? -1 : 1;
+  return all.filter((p) => nine.includes(p.number) !== starts && allowed(s, c, swapped(nine, n, p.number))).sort((p, q) => Number(q.role === role) - Number(p.role === role) || way * (sound(p) - sound(q) || rest(p) - rest(q) || overall(p) - overall(q) || m[p.number].energy - m[q.number].energy))[0]?.number;
 }
 export const fuel = (energy: number): 'low' | 'tired' | 'fresh' => (energy < 40 ? 'low' : energy < 70 ? 'tired' : 'fresh');
 
@@ -78,7 +74,7 @@ export function judged(was: Season, me: Club): string[] {
 /** What a scar costs and gives, in the words of a card. */
 export const toll = (q: Scar): string => `${PLACES[q.place]} −${SCAR.loss}, AGR +${SCAR.gain}`;
 /** Every scar he carries: where, who, when. */
-export function carved(l: Scar[]): HTMLElement[] { return l.map((q) => { const d = el('p', '', 'scar'); d.append(el('b', `BAD ${q.place.toUpperCase()}`), el('span', `${q.by}, ${CLUBS[q.foe].short}, ${2075 + q.year}. ${toll(q)}`)); return d; }); }
+export const scarred = (q: Scar): { head: string; text: string } => ({ head: `BAD ${q.place.toUpperCase()}`, text: `${q.by}, ${CLUBS[q.foe].short}, ${2075 + q.year}. ${toll(q)}` });
 
 export interface SmallBadge { text: string; kind: 'hurt' | 'bond' | 'bad' | 'warn' | 'info' }
 
@@ -92,20 +88,4 @@ export function later(s: Season, c: Club, p: Member): Later | undefined {
     case 'green': return locked(`${shown(SEASONED - standing(s, p).total)} more experience`); case 'money': return { word: 'Open', shut: `${shown(PRICE.second - s.purse[c])} credits short of ${shown(PRICE.second)}` }; default: return locked(about(p.name, no === 'watched' ? 'The league took his first one' : 'His career is over'));
   }
 }
-/** The three places of a man, the same on every screen. A price is written on the place it would fill. */
-export function slots(p: Member, next?: Later, price?: string | HTMLElement): { slot: Slot; state: 'lit' | 'open' | 'shut'; word: string }[] {
-  const cost = (word: string, v?: string | HTMLElement) => (typeof v === 'string' ? `${word} · ${v}` : word);
-  return SLOTS.map((slot) => slot === PLACE[p.role] ? { slot, state: p.implant ? 'lit' : 'open', word: !p.implant ? cost('Empty', price) : p.proto ? 'Overclocked' : p.legacy ? 'Legacy' : 'Fitted' } : slot === AFTER[p.role] ? { slot, state: p.second ? 'lit' : next?.word === 'Open' ? 'open' : 'shut', word: p.second ? (p.heirloom ? 'Legacy' : 'Fitted') : next ? cost(next.word, next.price) : 'Not fitted' } : { slot, state: 'shut', word: about(p.name, 'Not his trade') });
-}
-/** The three places, a way to pay on the one it opens, then what goes in the first and in the second, each under its own. The second is told only when there is something to say about it. */
-export function socket(p: Member, price?: string | HTMLElement, next?: Later): HTMLElement[] {
-  const list = (l: Partial<Attributes>, cls: string) => Object.entries(l).map(([k, v]) => el('span', `${v > 0 ? '+' : '−'}${Math.abs(v)} ${k}`, cls));
-  const piece = (name: string, says: string, { gain, loss }: { gain: Partial<Attributes>; loss: Partial<Attributes> }, cls: string) => { const d = el('div', '', `gear ${cls}`.trim()), sum = el('p', '', 'sum'); sum.append(...list(gain, 'gain'), ...list(loss, 'loss')); d.append(el('b', name), el('p', says, 'does'), sum); return d; };
-  const first = piece(IMPLANTS[p.role].name, IMPLANTS[p.role].says, total(p), p.implant ? 'lit' : ''), two = SECOND[p.role], second = p.second || next?.shut || next?.price ? piece(two.name, next?.shut ?? two.says, two, p.second ? 'lit' : next?.price ? '' : 'wait') : undefined;
-  const own = (on: HTMLElement, from: string[], cups?: string[]) => { const line = el('p', `From ${from.join(', then ')}: `, 'sum'); line.append(...list(perks(from, p.role, cups), 'gain')); on.append(line); };
-  if (p.implant && p.legacy) own(first, p.legacy, p.glory); if (second && p.heirloom) own(second, p.heirloom.from, p.heirloom.cups);
-  const all = slots(p, next, price), pair = el('div', '', `gears${second ? ' both' : ''}`); for (const v of all) if (v.slot === PLACE[p.role]) pair.append(first); else if (v.slot === AFTER[p.role] && second) pair.append(second);
-  return [...all.map((v) => { const d = el('div', '', `socket ${v.state}`); const way = v.slot === PLACE[p.role] ? price : v.slot === AFTER[p.role] ? next?.price : undefined; d.append(el('b', `[ ${v.slot} ]`), way instanceof HTMLElement ? way : el('small', v.word)); return d; }), pair];
-}
-
 const shown = (n: number) => n.toLocaleString('en-US');

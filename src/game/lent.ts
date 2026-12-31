@@ -1,6 +1,6 @@
 import type { Cast } from './foundry';
 
-/** Sounds that take the place of our own at some moments (Marco, 2026-12-26): one in the manner of an old arcade, cast in `foundry.ts`, and the rest from Mixkit. Those are files of `public/lent`, made by `tools/sounds/lent.py` and never committed: their licence lets a game carry them, not a public repository. Without them the game plays its own sound, as before. */
+/** Sounds that take the place of our own at some moments (Marco, 2026-12-26): one in the manner of an old arcade, cast in `foundry.ts`, and the rest from Mixkit. Those are files of `public/lent`, made by `tools/sounds/lent.py` and never committed: their licence lets a game carry them, not hand them on alone. A build packs them in one file (`lent-pack.ts`). Without them the game plays its own sound, as before. */
 export interface Lent {
   /** One after the other when there are several. `mix-…` is a file, the rest a cast. */
   from: readonly (`mix-${number}` | Cast)[];
@@ -18,6 +18,8 @@ export const LENT: Readonly<Record<string, Lent>> = {
   hurt: { from: ['mix-220'], db: -15, at: 1 }, 'hurt vault': { from: ['mix-272'], db: -15, at: 1 },
   // The crane that carries him off.
   lift: { from: ['mix-200'], db: -18, at: 0.34 },
+  // The machine that pays, at every second goal of the Maniacs' hall: poured from a bag of coins by `tools/sounds/show.py`.
+  jackpot: { from: ['mix-3187'], db: -15, at: 1 },
   gamble: { from: ['mix-2712'], db: -14, at: 1 }, meltdown: { from: ['mix-231'], db: -14, at: 1 }, move: { from: ['mix-237'], db: -29, at: 0.5 },
 };
 /** The loudest tenth of a second. */

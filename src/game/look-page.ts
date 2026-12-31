@@ -21,8 +21,8 @@ await lettered();
 const stage = new Stage(document.getElementById('view') as HTMLCanvasElement, createMatch().pylons), contact = new Contact(stage.scene, 18);
 if (q.has('hall')) stage.host(q.get('hall') as Club); stage.dry(); stage.pylons.forEach((p) => { p.group.visible = false; });
 const KIT = [KITS.boilermen, KITS.anvil, ...Object.values(GUESTS)], POSES: Pose[] = ['run', 'fists', 'proud', 'ball', 'wall', 'folded'];
-const men = (q.get('clubs') ?? '0,1').split(',').flatMap((c, row, all) => { const club = PLAYABLE[+c]; return club.members.slice(0, 6).map((p, i) => {
-  const paint = portrait(p.name, club.short), f = new Figure({ role: p.role, number: p.number, name: p.name, paint, crest: club.short, kit: KIT[+c], seed: p.number }, BULK[p.role], MASS[p.role]);
+const men = (q.get('clubs') ?? '0,1').split(',').flatMap((c, row, all) => { const club = PLAYABLE[+c] ?? PLAYABLE[0], bare = !PLAYABLE[+c]; return club.members.slice(0, 6).map((p, i) => {
+  const paint = bare ? undefined : portrait(p.name, club.short), f = new Figure({ role: p.role, number: p.number, name: bare ? undefined : p.name, paint, crest: bare ? undefined : club.short, kit: KIT[+c], seed: p.number }, BULK[p.role], MASS[p.role]);
   f.root.position.set((i - 2.5) * 2.6 + (row % 2) * 0.9, 0, (row - (all.length - 1) / 2) * -3.4); f.root.rotation.y = [0.3, -0.5, 0, 2.9, -0.2, 0.6][i]; stage.scene.add(f.root); return { f, paint, pose: POSES[i], bulk: BULK[p.role] };
 }); });
 await Promise.all(men.map((m) => arrival(m.paint))); await new Promise((ok) => setTimeout(ok, 50));

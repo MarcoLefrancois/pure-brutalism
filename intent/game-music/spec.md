@@ -29,7 +29,7 @@ flowchart LR
 
 ## Requirements
 - **R1**: on the title screen, *The Cascade* version 1 starts at the player's first gesture, voice included, then turns without end on 16 bars without a voice (from 38.2 to 70.6 s).
-- **R2**: a match plays *Meltdown Protocol* if Heat is above 75 or if it is the final; all the others play *Gridlock*, KICK OFF and WATCH included. Training has no music.
+- **R2**: a match plays *Meltdown Protocol* if Heat is above 75 or if it is the final; all the others take turns between *Gridlock* and *Feed the Crane*, KICK OFF and WATCH included (since 2026-12-28): the first by chance, then one after the other. A match played over keeps its song. Training has no music.
 - **R3**: the base plays alone until the first point. After that, the guitars play as long as the gap is one goal or less.
 - **R4**: when the house is at 75 of Crowd Hype or more, the guitars play from start to end.
 - **R5**: the bass comes in for the last 20 seconds of the second half, whatever the score, and stays for the whole of overtime.
@@ -40,7 +40,7 @@ flowchart LR
 - **R10**: the music downloads after the game, without delaying the title screen or the kick-off. A file that is missing or unreadable gives a match without music, with no message and no failure.
 - **R11**: nothing changes under `src/core`; a match played again gives exactly the same result, with or without music.
 - **R12**: the present sounds keep their level and their colour.
-- **R13**: all the music files together weigh 3 MB at most. Only one song at a time stays in memory.
+- **R13**: all the music files together weigh 4.2 MB at most (3 at first, 3.6 with the menus, 4.2 with *Feed the Crane*: Marco, 2026-12-28). Only one song at a time stays in memory.
 - **R14**: the README says that the music is made by Marco with Suno, and the mention of Suno stays in the files. Nothing from the `promo/` folder enters the repository.
 
 ## Design

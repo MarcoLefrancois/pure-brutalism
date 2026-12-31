@@ -1,7 +1,6 @@
 import './retro-front.css';
-import { PLAYABLE } from '../core/invited';
 import type { Squad } from '../core/squads';
-import { SUITS } from './retro-clubs';
+import { FLAT, SUITS } from './retro-clubs';
 
 /** What both flat games show before a match: your club, then the other one. Arrows and OK are enough, which is all a television has. */
 
@@ -9,27 +8,29 @@ import { SUITS } from './retro-clubs';
 for (const type of ['keydown', 'keyup'] as const) addEventListener(type, (e) => { if (e.code || !['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Enter'].includes(e.key)) return; e.stopImmediatePropagation(); e.preventDefault(); dispatchEvent(new KeyboardEvent(type, { code: e.key, key: e.key, repeat: e.repeat })); }, true);
 
 export interface Chosen { pair: readonly [Squad, Squad]; /** Nobody chose: the two clubs play alone. */ alone: boolean }
-const WIDE = 5, KEPT = 'retro-clubs', /** Seconds without a button before two clubs play alone. */ IDLE = 40;
+const WIDE = 6, KEPT = 'retro-clubs', /** Seconds without a button before two clubs play alone. */ IDLE = 40;
 const KEYS: Record<string, number | 'ok' | 'back'> = { ArrowLeft: -1, KeyA: -1, ArrowRight: 1, KeyD: 1, ArrowUp: -WIDE, KeyW: -WIDE, ArrowDown: WIDE, KeyS: WIDE, Enter: 'ok', Space: 'ok', NumpadEnter: 'ok', Escape: 'back', Backspace: 'back' };
-/** The square an arrow leads to; it stays where it is at the edges. */
-export const toward = (at: number, by: number, count: number): number => { const to = at + by; return to < 0 || to >= count || (Math.abs(by) === 1 && Math.floor(to / WIDE) !== Math.floor(at / WIDE)) ? at : to; };
+/** The square an arrow leads to; it stays where it is at the edges. Down to a row that is too short, it takes the last one. */
+export const toward = (at: number, by: number, count: number): number => { const to = by === WIDE && at + by >= count && Math.floor(at / WIDE) < Math.floor((count - 1) / WIDE) ? count - 1 : at + by; return to < 0 || to >= count || (Math.abs(by) === 1 && Math.floor(to / WIDE) !== Math.floor(at / WIDE)) ? at : to; };
 
 const page = document.createElement('div'); page.id = 'choice'; page.hidden = true;
-page.innerHTML = `<h1></h1><div class="clubs">${PLAYABLE.map((c) => `<button type="button" tabindex="-1" style="--c:${SUITS[c.short].light}"><img alt="" src="${import.meta.env.BASE_URL}logos/${c.short.toLowerCase()}.webp">${c.short}</button>`).join('')}</div><div class="versus"><p></p><b>VS</b><p></p></div><div class="help"></div>`;
+page.innerHTML = `<h1></h1><div class="clubs">${FLAT.map((c) => `<button type="button" tabindex="-1" style="--c:${SUITS[c.short].light}"><img alt="" src="${import.meta.env.BASE_URL}logos/${c.short.toLowerCase()}.webp">${c.short}</button>`).join('')}</div><div class="versus"><p></p><b>VS</b><p></p></div><div class="help"></div>`;
 document.body.append(page);
 const tiles = [...page.querySelectorAll('button')], [left, right] = page.querySelectorAll('p'), title = page.querySelector('h1')!, help = page.querySelector<HTMLElement>('.help')!;
-let last: [number, number] = [0, PLAYABLE.length - 1]; try { const l = JSON.parse(localStorage.getItem(KEPT) ?? '') as [number, number]; if (l.length === 2 && l[0] !== l[1] && l.every((i) => PLAYABLE[i])) last = l; } catch { /* the first time */ }
+let last: [number, number] = [0, FLAT.length - 1]; try { const l = JSON.parse(localStorage.getItem(KEPT) ?? '') as [number, number]; if (l.length === 2 && l[0] !== l[1] && l.every((i) => FLAT[i])) last = l; } catch { /* the first time */ }
 
-/** Shows the ten clubs until two are chosen. `any`: at each button; `moved` and `taken`: for the sounds. */
+/** The first of the two choices is on screen: nothing to go back to. */
+export const first = (): boolean => !page.hidden && page.dataset.step === 'yours';
+/** Shows the clubs until two are chosen. `any`: at each button; `moved` and `taken`: for the sounds. */
 export function choose(on: { any: () => void; moved: () => void; taken: () => void }): Promise<Chosen> {
   return new Promise((done) => {
     let mine = -1, at = last[0], idle = 0, before = new Set<string>(); page.hidden = false;
-    const words = (i: number) => { const c = PLAYABLE[i]; return `<span style="color:${SUITS[c.short].light}">${c.club}</span><small>${c.synergy ?? ''}</small>`; };
+    const words = (i: number) => { const c = FLAT[i]; return `<span style="color:${SUITS[c.short].light}">${c.club}</span><small>${c.synergy ?? ''}</small>`; };
     const show = () => {
-      title.textContent = mine < 0 ? 'YOUR CLUB' : 'YOUR OPPONENT'; tiles.forEach((t, i) => { t.classList.toggle('on', i === at); t.classList.toggle('mine', i === mine); });
+      page.dataset.step = mine < 0 ? 'yours' : 'theirs'; title.textContent = mine < 0 ? 'YOUR CLUB' : 'YOUR OPPONENT'; tiles.forEach((t, i) => { t.classList.toggle('on', i === at); t.classList.toggle('mine', i === mine); });
       left.innerHTML = words(mine < 0 ? at : mine); right.innerHTML = mine < 0 || at === mine ? '' : words(at); help.textContent = mine < 0 ? 'ARROWS TO MOVE, OK TO CHOOSE' : at === mine ? 'OK TO CHANGE YOUR CLUB' : 'OK TO START';
     };
-    const leave = (pair: [number, number], alone: boolean) => { stop.abort(); clearInterval(pads); page.hidden = true; done({ pair: [PLAYABLE[pair[0]], PLAYABLE[pair[1]]], alone }); };
+    const leave = (pair: [number, number], alone: boolean) => { stop.abort(); clearInterval(pads); page.hidden = true; done({ pair: [FLAT[pair[0]], FLAT[pair[1]]], alone }); };
     const act = (what: number | 'ok' | 'back') => {
       idle = 0; on.any(); if (typeof what === 'number') { const to = toward(at, what, tiles.length); if (to !== at) { at = to; on.moved(); show(); } return; }
       if (what === 'back' || at === mine) { if (mine >= 0) { at = mine; mine = -1; on.moved(); show(); } return; }

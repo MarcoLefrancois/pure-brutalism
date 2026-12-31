@@ -22,7 +22,7 @@ export class Screens {
     document.body.dataset.screen = to; if (to === 'title') this.wall.show();
     // The match may have left the camera hanging over the pitch: upright again.
     this.stage.camera.up.set(0, 1, 0); this.stage.above(0); this.ball.scale.setScalar(this.staged ? 0.55 : 1);
-    this.figures.forEach((f, i) => { f.root.visible = !this.staged || (to === 'rival' && i === this.face); });
+    this.figures.forEach((f, i) => { f.afar(false); f.root.visible = !this.staged || (to === 'rival' && i === this.face); });
   }
   draw(dt: number): void {
     // The wall hides the arena: nothing to move, nothing to draw.

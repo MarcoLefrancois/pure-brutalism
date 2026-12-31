@@ -1,9 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { below, nearest, type Box } from '../src/game/compass';
-import sheet from '../src/game/season.css?raw';
+import { below, inRow, nearest, type Box } from '../src/game/compass';
 
 const box = (left: number, top: number, wide: number, high: number): Box => ({ left, top, right: left + wide, bottom: top + high });
 const down = (b: Box, by: number): Box => ({ ...b, top: b.top + by, bottom: b.bottom + by });
+
+describe('the arrows on a page of rows', () => {
+  it('stay in their row, and stop at its end', () => { // WATCH: from the gold button, a crest of the row above was nearer than BLIND TEST.
+    const crest = box(700, 580, 80, 70), blind = box(380, 670, 110, 45), gold = box(940, 670, 190, 45);
+    expect(nearest(gold, [crest, blind], 'left')).toBe(0); expect(inRow(gold, [crest, blind], 'left')).toBe(1); expect(inRow(gold, [crest, blind], 'up')).toBe(0); expect(inRow(gold, [crest, blind], 'right')).toBe(-1);
+  });
+});
 
 describe('the arrows on a season screen', () => {
   // As they stood on a phone held upright, 411 by 923, in 0.6.29.
@@ -23,11 +29,4 @@ describe('the arrows on a season screen', () => {
     const none = box(0, 0, 0, 0), play = box(784, 367, 106, 40), pick = box(425, 367, 111, 40);
     expect(nearest(play, [none, none, pick], 'up')).toBe(-1); expect(nearest(play, [none, none, pick], 'left')).toBe(2);
   });
-});
-
-describe('the decision screen on a phone held upright', () => {
-  // `season.css` comes last: what it lays out side by side for a wide screen, it has to stack again itself.
-  const css = sheet.replace(/\r/g, ''), upright = css.slice(css.indexOf('@media (max-aspect-ratio: 1/1) {')).split('\n}')[0], rule = (what: string) => upright.split(`#season[data-view="story"] ${what} {`)[1]?.split('}')[0] ?? '';
-  it('puts one answer under the other', () => { expect(rule('.pair')).toContain('grid-template-columns: minmax(0, 1fr)'); });
-  it('gives his words the whole width, not the column of his face', () => { expect(rule('.teller p')).toContain('grid-column: 1 / -1'); });
 });

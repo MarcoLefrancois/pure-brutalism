@@ -1,14 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { chemistry } from '../src/core/bond';
-import { createMatch, faceOff, giveOrder, replan, type Match } from '../src/core/match';
+import { calm, createMatch, faceOff, giveOrder, replan, step, type Match } from '../src/core/match';
 import { changes, dressed, room } from '../src/core/friendly';
 import { PLAYABLE } from '../src/core/invited';
-import { PLAN, planStep } from '../src/game/changes';
-import { fitNine, shortPlanLabel } from '../src/game/tactics-room';
+import { fitNine, pressesIn, shortPlanLabel } from '../src/game/tactics-room';
 import { crew } from '../src/core/purse';
 import { ALL, REST, bout, close, enter, propose, revive, sheet, side, simulate, start, today, type Club, type Sheet } from '../src/core/season';
 import type { Man } from '../src/core/story';
 import { play } from '../src/core/session';
+import { defaultTuning } from '../src/core/tuning';
 import { ANVIL, BOILERMEN, type Member } from '../src/core/squads';
 import {
   REST_FIELD,
@@ -18,13 +18,17 @@ import {
   applyTactics,
   availableTraining,
   canRunFieldTraining,
+  chaseOf,
   chooseAiTraining,
   defaultTactics,
+  holdOf,
   longFactor,
   onceFactor,
   pressLoadOf,
   pressShareOf,
+  pressesNow,
   retuneSquad,
+  rushOf,
   styleFromTactics,
   zonePullFactor,
 } from '../src/core/tactics';
@@ -72,7 +76,7 @@ describe('tactics equations and presets', () => {
     expect(pack.trailing).toEqual({ line: 3, press: true });
   });
 
-  it('applies Film Room +3 INT without mutating the source squad', () => {
+  it('applies the INT of Film Room without mutating the source squad', () => {
     const baseInt = BOILERMEN.members.map((m) => m.attr.INT);
     const ready = applyTactics(BOILERMEN, {
       formation: 'compact-zone',
@@ -179,7 +183,7 @@ describe('a plan and the club under it', () => {
 
   it('leaves every club exactly as it is when its usual plan is kept', () => {
     for (const c of PLAYABLE) expect(styleFromTactics(c.style, defaultTactics(c.style))).toBe(c.style);
-    expect(PLAYABLE.filter((c) => defaultTactics(c.style).formation === 'compact-zone').map((c) => c.short)).toEqual(['BOILERMEN', 'ANVIL', 'TARRAGONA']);
+    expect(PLAYABLE.filter((c) => defaultTactics(c.style).formation === 'compact-zone').map((c) => c.short)).toEqual(['BOILERMEN', 'ANVIL', 'TARRAGONA', 'OAKHAVEN']);
   });
   it('gives the same style at half time as from the kick-off, whatever came before', () => {
     const l = (['compact-zone', 'man-to-man', 'trap-counter'] as const).flatMap((formation) => (['balanced', 'tempo', 'pack-press'] as const).map((strategy) => ({ ...base, formation, strategy })));
@@ -235,11 +239,43 @@ describe('the price of each choice', () => {
     expect(breath('BOILERMEN', unleash, 10)).not.toBeCloseTo(breath('BOILERMEN', quiet, 10), 10);
   });
   it('steps up two metres for Direct Play', () => { expect(styleFromTactics(by('BOILERMEN').style, { ...unleash, trailing: 'direct-play' }).trailing?.line).toBe(2); });
-  it('gives two points of INT for an evening of Film Room, and takes five of rest', () => {
+  it('gives two points of INT for a night of Film Room, and takes twenty-five of rest', () => {
     const night = (training: 'rest' | 'film-room') => { const s = start(777, 0); s.tactics = { ...defaultTactics(BOILERMEN.style), training: 'rest' }; const l = today(s).map((_, i) => simulate(bout(s, i))); s.tactics.training = training; enter(s, l[0], false); close(s, ...l.slice(1)); return { s, spent: l[0].spent[0] }; };
     const a = night('rest'), b = night('film-room'); let low = 0;
     for (const [n, left] of Object.entries(b.spent)) { expect(b.s.men[0][+n].energy).toBe(Math.min(100, left + REST_FILM.played)); expect(a.s.men[0][+n].energy).toBe(Math.min(100, left + REST.played)); if (left < 45) low++; }
-    expect(low).toBeGreaterThan(0); expect(REST.played - REST_FILM.played).toBe(5); expect(TACTICS.filmRoomInt).toBe(2);
+    expect(low).toBeGreaterThan(0); expect(REST.played - REST_FILM.played).toBe(25); expect(TACTICS.filmRoomInt).toBe(2);
+  });
+});
+
+describe('a choice changes what it names, and nothing else', () => {
+  const by = (short: string) => PLAYABLE.find((c) => c.short === short)!, plan = (short: string, over: Partial<ReturnType<typeof defaultTactics>>) => styleFromTactics(by(short).style, { ...defaultTactics(by(short).style), ...over });
+
+  it('keeps how far a club steps up when it is behind, whatever else is chosen', () => {
+    for (const over of [{ strategy: 'tempo' }, { formation: 'man-to-man' }, { formation: 'trap-counter' }] as const) expect(plan('TARRAGONA', over).trailing).toEqual({ line: 5 });
+    expect(plan('VALKYRION', { formation: 'compact-zone' })).toMatchObject({ line: 1, zone: true, trailing: { line: 3 } }); expect(plan('IRONPORT', { strategy: 'tempo' }).trailing).toEqual({ press: true });
+  });
+  it('gives up the line of a press with the press, and the line of its places with its places', () => {
+    expect(plan('VESPERA', { formation: 'compact-zone' })).toMatchObject({ line: 2, press: true }); expect(plan('VESPERA', { strategy: 'balanced' })).toMatchObject({ line: 0, press: false }); expect(plan('VALKYRION', { formation: 'trap-counter' }).line).toBe(0);
+  });
+  it('never presses for a club that chose Direct Play', () => { expect(plan('TARRAGONA', { strategy: 'pack-press' })).toMatchObject({ press: true, line: 2, trailing: { line: 5, press: false } }); });
+  it('makes the passes of Tempo fly wider the less the men know each other', () => {
+    expect(rushOf(100)).toBe(1); expect(rushOf(67)).toBeCloseTo(1 + TACTICS.tempoRush, 10); expect(rushOf(50)).toBeGreaterThan(rushOf(67)); expect(rushOf()).toBe(rushOf(67));
+  });
+  it('saves breath for a club that holds its shape, only while it is behind', () => {
+    const breath = (score: [number, number], trailing: 'hold-shape' | 'direct-play') => {
+      const m = faceOff(createMatch(21, [applyTactics({ ...by('BOILERMEN'), chemistry: 67 }, { formation: 'man-to-man', strategy: 'balanced', trailing }), ANVIL])); while (m.phase !== 'play') play(m);
+      m.score = score; for (const p of m.players) p.stamina = 0.5; const still = m.players.map(() => ({ x: 0, y: 0, sprint: false, fire: false, strike: false })); step(m, still as never, defaultTuning); return m.players[4].stamina - 0.5;
+    };
+    expect(breath([0, 0], 'hold-shape')).toBeCloseTo(breath([0, 0], 'direct-play'), 12); expect(breath([0, 10], 'hold-shape')).toBeCloseTo(breath([0, 10], 'direct-play') / TACTICS.holdBreath, 10);
+  });
+  it('gives that breath to a club that chooses it, never to one that always plays so', () => {
+    const hold = (short: string) => holdOf(by(short).style, { ...defaultTactics(by(short).style), trailing: 'hold-shape' });
+    expect(hold('BOILERMEN')).toBe(TACTICS.holdBreath); expect(hold('ANVIL')).toBe(1); expect(holdOf(BOILERMEN.style, defaultTactics(BOILERMEN.style))).toBe(1);
+  });
+  it('knows who presses, and when: without it Conditioning is worth nothing', () => {
+    const t = { formation: 'man-to-man', strategy: 'balanced', trailing: 'hold-shape' } as const, own = BOILERMEN.style;
+    expect(pressesIn(own, t)).toBe('never'); expect(pressesIn(own, { ...t, trailing: 'unleash-pack' })).toBe('behind'); expect(pressesIn(own, { ...t, strategy: 'pack-press' })).toBe('always');
+    const score = (training: 'rest' | 'conditioning') => { const m = faceOff(createMatch(5, [applyTactics(BOILERMEN, { ...t, training }), ANVIL])); while (m.phase !== 'over') play(m); return [...m.score, m.rng]; }; expect(score('conditioning')).toEqual(score('rest'));
   });
 });
 
@@ -259,14 +295,29 @@ describe('the sessions of a career', () => {
   });
 });
 
-describe('the plan of half time under the arrows', () => {
-  const men = 8, last = men + PLAN.rows * PLAN.wide;
-  it('lies between the men and the bar, both ways', () => {
-    expect(planStep(men - 1, men, 'down')).toBe(men); expect(planStep(men, men, 'up')).toBe(men - 1); expect(planStep(last - 1, men, 'down')).toBe(last); expect(planStep(last, men, 'up')).toBe(last - PLAN.wide);
-    expect(planStep(men - 1, men, 'right')).toBeUndefined(); expect(planStep(last + 1, men, 'up')).toBeUndefined(); expect(planStep(men, men, 'ok')).toBeUndefined();
+describe('Tempo against a press', () => {
+  const plan = (b: typeof BOILERMEN, strategy: 'balanced' | 'tempo' | 'pack-press') => applyTactics({ ...b, chemistry: 67 }, { ...defaultTactics(b.style), strategy });
+  it('knows who presses right now', () => {
+    const boil = styleFromTactics(BOILERMEN.style, defaultTactics(BOILERMEN.style)); expect([pressesNow(boil, false), pressesNow(boil, true)]).toEqual([false, true]);
+    const pack = styleFromTactics(ANVIL.style, { ...defaultTactics(ANVIL.style), strategy: 'pack-press' }); expect(pressesNow(pack, false)).toBe(true);
+    const direct = styleFromTactics(BOILERMEN.style, { formation: 'compact-zone', strategy: 'pack-press', trailing: 'direct-play' }); expect([pressesNow(direct, false), pressesNow(direct, true)]).toEqual([true, false]);
+    expect(pressesNow(undefined, true)).toBe(false);
   });
-  it('reaches all nine choices, and stays inside a row', () => {
-    const seen = new Set<number>(); for (let r = 0; r < PLAN.rows; r++) for (let c = 0; c < PLAN.wide; c++) { let at = men; for (let i = 0; i < r; i++) at = planStep(at, men, 'down')!; for (let i = 0; i < c; i++) at = planStep(at, men, 'right')!; seen.add(at); }
-    expect(seen.size).toBe(9); expect(planStep(men, men, 'left')).toBe(men); expect(planStep(men + 2, men, 'right')).toBe(men + 2);
+  it('makes the pressers pay for the chase, and a club that presses by nature only a little', () => {
+    const tempo = { ...defaultTactics(ANVIL.style), strategy: 'tempo' as const }; expect(chaseOf(ANVIL.style, tempo)).toBe(TACTICS.chase); expect(chaseOf(ANVIL.style, defaultTactics(ANVIL.style))).toBe(1); expect(chaseOf(ANVIL.style, undefined)).toBe(1);
+    expect(chaseOf(PLAYABLE[3].style, tempo)).toBeCloseTo(1 + (TACTICS.chase - 1) * TACTICS.pressByNature, 5);
   });
+  it('leaves them shorter of breath, on either side, and from half-time on', () => {
+    const breath = (mine: 'balanced' | 'tempo', side: 0 | 1, late = false) => {
+      let sum = 0, n = 0; for (let seed = 1; seed <= 6; seed++) { const me = plan(BOILERMEN, late ? 'balanced' : mine), foe = plan(ANVIL, 'pack-press'), m = createMatch(seed, side ? [foe, me] : [me, foe]); let done = !late;
+        while (m.phase !== 'over') { play(m); if (!done && m.half === 2) { replan(m, side, { ...defaultTactics(BOILERMEN.style), strategy: mine }); done = true; } if (m.phase === 'play' && (!late || m.half === 2)) for (const p of m.players) if (p.team !== side && !p.out && p.role !== 'Goalkeeper') { sum += p.stamina; n++; } } } return sum / n; };
+    for (const side of [0, 1] as const) expect(breath('tempo', side)).toBeLessThan(breath('balanced', side) - 0.01);
+    expect(breath('tempo', 0, true)).toBeLessThan(breath('balanced', 0, true) - 0.01);
+  }, 90_000);
+  it('tires the club that plays it when nobody presses', () => {
+    // Anvil never presses, ahead or behind. Its opponent changes its strategy, nothing else.
+    const m = createMatch(1, [plan(BOILERMEN, 'tempo'), plan(ANVIL, 'balanced')]); expect([calm(m, 0), calm(m, 1)]).toEqual([true, false]); expect(calm(createMatch(1, [plan(BOILERMEN, 'tempo'), plan(ANVIL, 'pack-press')]), 0)).toBe(false);
+    const own = (strategy: 'balanced' | 'tempo') => { let sum = 0, n = 0; for (let seed = 1; seed <= 16; seed++) { const q = createMatch(seed, [plan(BOILERMEN, strategy), plan(ANVIL, 'balanced')]); while (q.phase !== 'over') { play(q); if (q.phase === 'play') for (const p of q.players) if (p.team === 0 && !p.out && p.role !== 'Goalkeeper') { sum += p.stamina; n++; } } } return sum / n; };
+    expect(own('tempo')).toBeLessThan(own('balanced'));
+  }, 90_000);
 });

@@ -76,8 +76,8 @@ Measurements, 300 AI against AI matches, New Sheffield against Anvil:
 - Average energy at the final whistle: 56 out of 100 at New Sheffield, 68 at Anvil. Below 40, the threshold where a player slows down: 34% and 22% of the players.
 - A simulated match is computed in 0.115 seconds on the workstation, three computations in parallel.
 
-[^1]: `C:/git/projects/SpeedBall/analyse/roadmap.md:11`
+[^1]: `design-notes:analyse/roadmap.md:11`
 [^2]: `src/core/story.ts:4`
 [^3]: `src/core/match.ts:168`
-[^4]: `C:/git/projects/SpeedBall/analyse/roadmap.md:43`
-[^5]: `C:/git/projects/SpeedBall/design/05-franchises-rivalries.md:10`
+[^4]: `design-notes:analyse/roadmap.md:43`
+[^5]: `design-notes:design/05-franchises-rivalries.md:10`

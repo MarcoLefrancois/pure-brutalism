@@ -42,7 +42,7 @@ flowchart LR
 
 ## Constraints
 - **Marco's notebook**: names, towns, arenas, synergies, stars and rivalries come from it.
-- **Originality**: no name, picture, text, sound or arena plan taken from the game of 1990.
+- **Originality**: no name, picture, text, sound or arena plan taken from an existing game.
 - **References**: the 200 reference matches are never recorded again.
 - **Seasons under way**: a save of today opens and goes on.
 - **No code**: nothing is coded before Marco agrees to the plan.
