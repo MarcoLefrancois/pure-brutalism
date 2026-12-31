@@ -1,4 +1,4 @@
-import { CLUBS, DAYS, FOUNDED, foeOf, ours, table, yearOf, type Season } from '../core/season';
+import { CLUBS, DAYS, FOUNDED, foeOf, ours, table, yearOf, type Club, type Season } from '../core/season';
 import { BETRAYAL, ECHO, FIX, SNUB, SON, UNDERDOG, duel, duelDay, sagaOf, stakes, tally, type Ended, type Plot, type Saga } from '../core/sagas';
 import { courted, crew, everybody } from '../core/purse';
 import { hypeOf } from '../core/air';
@@ -14,6 +14,7 @@ export const NAME: Record<Plot, string> = { son: 'THE CHOSEN SON', betrayal: 'TH
 export const TITLE: Record<Plot, string> = { son: 'The Chosen Son', betrayal: 'The Betrayal', underdog: 'Underdog Run', snub: 'The Snub', fix: 'Commissioner Interference' };
 /** How each one ends, well then badly, in a few words. */
 const WENT: Record<Plot, readonly [string, string]> = { son: ['answered the city', 'never answered the city'], betrayal: ['beat the club that came', 'lost to the club that came'], underdog: ['proved them wrong', 'finished where they said'], snub: ['won the duel', 'lost the duel'], fix: ['won that evening', 'lost that evening'] };
+const said = (c: Club) => { const w = CLUBS[c].short; return w[0] + w.slice(1).toLowerCase(); };
 const NTH = ['1st', '2nd', '3rd', '4th', '5th', '6th'];
 const sign = (v: number) => `${v < 0 ? '−' : '+'}${Math.abs(v)}`, STAT = Object.fromEntries(STATS) as Record<string, string>;
 /** One figure of a card: what it is, or what it was and what it becomes. */
@@ -24,7 +25,7 @@ export interface Card { head: string; text: string; nums: Num[]; cost?: string; 
 export interface Frame { moment: 0 | 1 | 2; title: string; line: string; pill: string; text: string; steps: [string, string, string]; lead: string; is?: 'won' | 'lost' | 'void'; cards: [Card, Card] }
 
 /** `n`: whose story it is. `them`: the club on the other side. `on`: the day of the last match against it. */
-const who = (s: Season) => { const g = sagaOf(s)!, n = g.name ?? ''; return { g, n, of: (text: string) => about(n, text), them: g.foe === undefined ? '' : CLUBS[g.foe].short, on: g.foe === undefined ? 0 : duelDay(s, g.foe) + 1 }; };
+const who = (s: Season) => { const g = sagaOf(s)!, n = g.name ?? ''; return { g, n, of: (text: string) => about(n, text), them: g.foe === undefined ? '' : said(g.foe), on: g.foe === undefined ? 0 : duelDay(s, g.foe) + 1 }; };
 type Who = ReturnType<typeof who>;
 const crowd = (v: number): Num => ({ name: 'Crowd Hype next season', to: sign(v) });
 /** What an end is called once it came, and what it did. */
@@ -46,7 +47,7 @@ const fates = (s: Season): [Fate, Fate] => { const w = who(s); return FATES[w.g.
 /** How each one begins: the title, then the story. */
 const OPENS: Record<Plot, (s: Season, w: Who) => [title: string, text: string]> = {
   son: (_, { n, of }) => [`THE CITY HAS CHOSEN ${n.toUpperCase()}`, of(`They paint his name on the bridges. Children wear his number. ${n} was born six streets from the arena, and this year the whole city plays through him.`)],
-  betrayal: (_, { n, of, them }) => [`${them} WANT ${n.toUpperCase()}`, of(`Their people were seen at his door last night. ${n} says it was nothing. The money is already on their table, and everybody in the locker room knows it.`)],
+  betrayal: (_, { n, of, them }) => [`${them.toUpperCase()} WANT ${n.toUpperCase()}`, of(`Their people were seen at his door last night. ${n} says it was nothing. The money is already on their table, and everybody in the locker room knows it.`)],
   underdog: () => ['THEY HAVE YOU DEAD LAST', 'Six papers, one forecast: your club at the bottom. Somebody pinned them all in the locker room. Nobody has taken them down.'],
   snub: (_, { g, n, of, them }) => [`THE VOTE FORGOT ${n.toUpperCase()}`, of(`${g.rival} of ${them} went home with the Chrome Sphere. ${n} watched it from the last row. He has not said a word about it, and everybody has noticed.`)],
   fix: () => ['SOMEBODY UPSTAIRS IS WATCHING', 'Somebody from the league sits in the same seat every night, and never takes a note. They know what is in your file up there. They would like to be your friend.'],
@@ -82,8 +83,8 @@ const TURNS: Record<Plot, (s: Season, w: Who) => Pick<Frame, 'title' | 'line' | 
       cards: [{ head: of('PLAY FOR HIS REVENGE'), text: 'The nine is built around one name.', word: 'yes', nums: [{ name: of('Matches he must start'), to: on - s.day }], cost: of('You cannot rest him, even tired.') }, { head: of('TELL HIM TO WAIT'), text: 'You choose your nine as you like.', word: 'no', nums: [{ name: 'Team Chemistry', to: sign(-SNUB.bond) }], cost: 'Until that match is played.' }] };
   },
   fix: (s) => {
-    const foe = CLUBS[foeOf(s)].short, seen = s.under?.scrutiny ?? 0;
-    return { title: 'THE MAN FROM THE LEAGUE TALKS', line: `Tonight, against ${foe}.`, text: '“The league would like you to win tonight. Things can be arranged: a long trip for them, a warm house for you. Or the other way round. It is up to you.”', last: `Tonight: ${foe}`, lead: `Win tonight against ${foe}. The rules of the match do not change, whatever you answer.`,
+    const foe = said(foeOf(s)), seen = s.under?.scrutiny ?? 0;
+    return { title: 'THE LEAGUE MAKES AN OFFER', line: `Tonight, against ${foe}.`, text: '“The league would like you to win tonight. Things can be arranged: a long trip for them, a warm house for you. Or the other way round. It is up to you.”', last: `Tonight: ${foe}`, lead: `Win tonight against ${foe}. The rules of the match do not change, whatever you answer.`,
       cards: [{ head: 'TAKE THE DEAL', text: 'The evening leans your way.', word: 'yes', nums: [{ name: 'Their energy tonight', to: sign(-FIX.energy) }, { name: 'Your crowd, and not theirs', to: sign(FIX.crowd) }], cost: `Scrutiny ${seen} › ${Math.min(SCRUTINY.most, seen + FIX.watch)}.` }, { head: 'REFUSE THE DEAL', text: 'The evening leans against you.', word: 'no', nums: [{ name: 'Your energy tonight', to: sign(-FIX.energy) }, { name: 'Your crowd, and not theirs', to: sign(-FIX.crowd) }], cost: `Scrutiny stays at ${seen}.` }] };
   },
 };
@@ -96,7 +97,7 @@ const SAID: Record<Plot, (w: Who) => [yes: string, no: string]> = { son: ({ of }
 /** The last page: the title and the story of each end, what was counted, and the sentence that matters. */
 const CLOSES: Record<Plot, (s: Season, w: Who) => Record<'won' | 'lost', [title: string, text: string, lead: string]> & { count: string }> = {
   son: (s, { n, of }) => { const t = tally(s) ?? [0, 0], count = `${t[0]} of ${t[1]}`; return { count, won: [`${n.toUpperCase()} ANSWERED THE CITY`, of('He could not sleep, and he played. His name stays on the bridges.'), of('He did it on the floor, in front of everybody.')], lost: [`${n.toUpperCase()} NEVER ANSWERED`, of('They have painted over his name. Nobody shouts it in the street any more.'), `${t[0] ? `Only ${count}` : 'Not one goal, not one man on the crane'}, and the season is over.`] }; },
-  betrayal: (_, { g, n, of, them }) => ({ count: them, won: [`${them} GO HOME WITH NOTHING`, g.said === 'yes' ? of(`${n} walked off in their colours, and did not look up.`) : of(`${n} shook your hand before he took his helmet off. The bag is unpacked.`), `You beat ${them} when it counted.`], lost: [`${them} HAD THE LAST WORD`, g.said === 'yes' ? of(`${n} wore their colours tonight. The city knows who sold him.`) : of('You held him for this match, and this match is lost.'), `You did not beat ${them} when it counted.`] }),
+  betrayal: (_, { g, n, of, them }) => ({ count: them, won: [`${them.toUpperCase()} GO HOME WITH NOTHING`, g.said === 'yes' ? of(`${n} walked off in their colours, and did not look up.`) : of(`${n} shook your hand before he took his helmet off. The bag is unpacked.`), `You beat ${them} when it counted.`], lost: [`${them.toUpperCase()} HAD THE LAST WORD`, g.said === 'yes' ? of(`${n} wore their colours tonight. The city knows who sold him.`) : of('You held him for this match, and this match is lost.'), `You did not beat ${them} when it counted.`] }),
   underdog: (s) => { const place = NTH[tableAt(s)]; return { count: place, won: ['THE PAPERS WERE WRONG', 'Somebody took the six forecasts down, and framed them.', `You finish ${place}. Nobody had written that.`], lost: ['THE PAPERS WERE RIGHT', 'The six forecasts are still on the wall. Nobody looks at them.', `You finish ${place}. ${NTH[UNDERDOG.place - 1]} was the line.`] }; },
   snub: (s, { g, n, of }) => { const [his, theirs] = duel(s, g) ?? [], v = (m?: number) => m?.toFixed(1) ?? 'none'; return { count: `${v(his)} to ${v(theirs)}`, won: [`${n.toUpperCase()} HAD THE DUEL`, of('He picked up the ball at the end, and kept it. That will do for a trophy.'), `A mark of ${v(his)}, against ${v(theirs)} for ${g.rival}.`], lost: [`${g.rival!.toUpperCase()} HAD THE DUEL`, of('He emptied his locker the same evening. He will finish the season, and that is all.'), his === undefined ? of('He was not on the floor long enough to be marked.') : `A mark of ${v(his)}, against ${v(theirs)} for ${g.rival}.`] }; },
   fix: (s, { g }) => { const r = s.results.find((q) => q.day === g.day && q.clubs.includes(ours(s))), at = r?.clubs[0] === ours(s) ? 0 : 1, count = r ? `${r.score[at]}-${r.score[1 - at]}` : ''; return { count, won: ['YOU WON THAT EVENING', g.said === 'yes' ? 'The seat was empty at the end. They had seen enough.' : 'The seat was empty before the end. Nobody has sat in it since.', `${count}, and the city was there.`], lost: ['YOU LOST THAT EVENING', g.said === 'yes' ? 'Everything was arranged, and it was not enough.' : 'Somebody stayed in that seat to the end, and waved at you.', `${count}, and the city was there.`] }; },
@@ -110,7 +111,7 @@ export function ends(s: Season): Frame {
 /** Where it stands, in a few words under the table. */
 export function soFar(g: Saga, t?: [done: number, need: number], on?: number): string {
   if (g.end) { const v = g.end === 'void' ? 'cut short' : WENT[g.plot][g.end === 'won' ? 0 : 1]; return v[0].toUpperCase() + v.slice(1); } if (!g.said) return 'Waiting for its turn';
-  return g.plot === 'son' && t ? `${Math.min(...t)} of ${t[1]} goals or men on the crane` : g.plot === 'underdog' && t ? `${NTH[t[0] - 1]} today, ${NTH[t[1] - 1]} or better wanted` : g.foe !== undefined && on !== undefined ? `${g.plot === 'snub' ? `the duel with ${g.rival}` : `beat ${CLUBS[g.foe].short}`} on day ${on + 1}` : 'Win tonight';
+  return g.plot === 'son' && t ? `${Math.min(...t)} of ${t[1]} goals or men on the crane` : g.plot === 'underdog' && t ? `${NTH[t[0] - 1]} today, ${NTH[t[1] - 1]} or better wanted` : g.foe !== undefined && on !== undefined ? `${g.plot === 'snub' ? `the duel with ${g.rival}` : `beat ${said(g.foe)}`} on day ${on + 1}` : 'Win tonight';
 }
 /** One line on his card. */
 export const recall = (g: Saga): string => `${TITLE[g.plot]}, ${FOUNDED + g.year}: ${WENT[g.plot][g.end === 'won' ? 0 : 1]}`;

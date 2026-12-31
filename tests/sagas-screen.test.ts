@@ -49,13 +49,13 @@ describe('the same page for the four others', () => {
     const v = morning(plot); day(v); const e = ends(v); fit(e); expect(e.is).toBe('void'); expect(e.cards.every((c) => c.off)).toBe(true);
   });
   it('gives the figures the rules use', () => {
-    const b = morning('betrayal'), g = sagaOf(b)!; expect(turns(b).cards[0].nums[0].to).toBe(`+${courted(b, him(b).number, g.foe!)!.price}`); expect(turns(b).lead).toContain(`day ${duelDay(b, g.foe!) + 1}`); expect(begins(told('betrayal')).text).toContain(g.name); expect(turns(b).title + turns(b).lead).toContain(CLUBS[g.foe!].short);
+    const b = morning('betrayal'), g = sagaOf(b)!; expect(turns(b).cards[0].nums[0].to).toBe(`+${courted(b, him(b).number, g.foe!)!.price}`); expect(turns(b).lead).toContain(`day ${duelDay(b, g.foe!) + 1}`); expect(begins(told('betrayal')).text).toContain(g.name); expect((turns(b).title + turns(b).lead).toUpperCase()).toContain(CLUBS[g.foe!].short);
     const u = morning('underdog'); expect(turns(u).cards[0].nums[0].to).toBe(UNDERDOG.energy); expect(begins(told('underdog')).cards.map((c) => c.nums[0].to)).toEqual([`+${ECHO}`, `−${ECHO}`]);
     const x = morning('fix'), had = x.under!.scrutiny; expect(turns(x).cards[0].cost).toBe(`Scrutiny ${had} › ${had + FIX.watch}.`); decide(x, 'yes'); expect(x.under!.scrutiny).toBe(had + FIX.watch);
   });
   it('the line under the table says what is left to do', () => {
     const say = (s: Season) => { const g = sagaOf(s)!; return soFar(g, tally(s), g.foe === undefined ? undefined : duelDay(s, g.foe)); }, at = (p: Plot) => { const s = morning(p); expect(say(s)).toBe('Waiting for its turn'); decide(s, 'no'); return say(s); };
-    expect(at('betrayal')).toMatch(/^beat [A-Z]+ on day \d+$/); expect(at('underdog')).toMatch(/^\d.. today, 4th or better wanted$/); expect(at('snub')).toMatch(/^the duel with .+ on day \d+$/); expect(at('fix')).toBe('Win tonight');
+    expect(at('betrayal')).toMatch(/^beat [A-Z][a-z]+ on day \d+$/); expect(at('underdog')).toMatch(/^\d.. today, 4th or better wanted$/); expect(at('snub')).toMatch(/^the duel with .+ on day \d+$/); expect(at('fix')).toBe('Win tonight');
   });
 });
 describe('its place among the pages', () => {
