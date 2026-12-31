@@ -8,6 +8,12 @@ What a player can notice, the newest version first. The game reads this file: WH
 - WHAT'S NEW tells the last versions one by one, and sums up the others: `src/game/past.md`. `npm test` says when to write a summary.
 - Versions up to 0.4.5 were numbered afterwards, on 2026-12-23: several publications of the same hours share one.
 
+## 0.6.120 · 2026-12-30 · Safe Hands
+<!-- picture: star boilermen -->
+- On an iPhone, in Safari, the stick under your left thumb could stay dead: it now answers.
+- Two quick taps on a button should no longer zoom the picture.
+- Thank you to the player who told us. If it still happens to you, tell us which iPhone you have.
+
 ## 0.6.119 · 2026-12-30 · Light Work
 <!-- picture: things devices/phone -->
 - On a phone, the Classic and Side cameras draw lighter men: less work for the chip at each image.
