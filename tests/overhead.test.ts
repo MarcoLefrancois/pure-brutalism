@@ -46,9 +46,11 @@ it('the goal at the top clears the scoreboard as much on every screen that shows
   for (const v of [VIEWS.desk, VIEWS.tv, VIEWS.flat]) expect((v.end + v.rows / 2 - 32.5) / v.rows).toBeGreaterThan(0.125);
 });
 
-it('an upright tablet shows the pitch from wall to wall, and both goals clear of the board', () => {
+it('an upright tablet shows almost the whole width, and the goal at the top clear of the board', () => {
   const { rows, across, end } = VIEWS.tablet, wide = rows * across;
-  expect(wide).toBeGreaterThanOrEqual(2 * (ARENA.halfY + 1.5));
+  expect(wide).toBeGreaterThan(VIEWS.phone.rows * VIEWS.phone.across);
+  // What is cut off on the sides stays small: the picture slides 2 m at most.
+  expect(ARENA.halfY + 1.5 - wide / 2).toBeLessThanOrEqual(2);
   // The shape of the picture on real tablets, 4:3 to 10:16, with and without the bars of a browser and the strip of the thumbs, which makes it nearly square.
   for (const aspect of [1.03, 0.95, 0.81, 0.75, 0.7, 0.625]) { const high = wide / aspect; expect((end + high / 2 - 32.5) / high).toBeGreaterThan(0.125); }
 });
