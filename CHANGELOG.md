@@ -8,6 +8,12 @@ What a player can notice, the newest version first. The game reads this file: WH
 - WHAT'S NEW tells the last versions one by one, and sums up the others: `src/game/past.md`. `npm test` says when to write a summary.
 - Versions up to 0.4.5 were numbered afterwards, on 2026-12-23: several publications of the same hours share one.
 
+## 0.6.119 · 2026-12-30 · Light Work
+<!-- picture: things devices/phone -->
+- On a phone, the Classic and Side cameras draw lighter men: less work for the chip at each image.
+- From up there you should see no difference. For a goal or a celebration, every man is back in full detail.
+- Tablets, computers and televisions do not change.
+
 ## 0.6.118 · 2026-12-30 · Closer Look
 <!-- picture: star maniacs -->
 - The twelve Cyber Maniacs have new armour, smoother, and wear their masks in their portraits too.
