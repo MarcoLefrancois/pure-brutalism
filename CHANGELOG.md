@@ -8,6 +8,12 @@ What a player can notice, the newest version first. The game reads this file: WH
 - WHAT'S NEW tells the last versions one by one, and sums up the others: `src/game/past.md`. `npm test` says when to write a summary.
 - Versions up to 0.4.5 were numbered afterwards, on 2026-12-23: several publications of the same hours share one.
 
+## 0.6.121 · 2026-12-31 · First Goal
+<!-- picture: star anvil -->
+- The first goal of a match no longer makes the picture catch, even when you start right after opening the game.
+- Its four beams are now made ready ahead. On a Pixel 10, its slowest image takes 20 ms instead of 40.
+- LOCKER and MARKET in a phone browser: ratings and badges no longer cover the names of your men.
+
 ## 0.6.120 · 2026-12-30 · Safe Hands
 <!-- picture: star boilermen -->
 - On an iPhone, in Safari, the stick under your left thumb could stay dead: it now answers.
