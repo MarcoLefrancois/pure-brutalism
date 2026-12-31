@@ -7,11 +7,13 @@ import { boyOf, hint, type Relief } from '../core/relief';
 import { PLACES, SCAR, endOf, type Scar } from '../core/scars';
 import type { Attributes, Member } from '../core/squads';
 import { CROWN, type Tale } from '../core/tales';
+import { PLACE, PROVE, RISEN, STEEL, heroOf, type Part, type Sequel } from '../core/sequels';
 import { about } from '../core/women';
 import { ageOf, deeds, greenAge } from '../core/years';
 import { painting, pose, poster } from './poster';
 import { sonOf, wish, worn } from './roster';
 import { PLOT, ending } from './stories';
+import { sequelEnd } from './sequels';
 import { pictured } from './versus';
 
 /* Three pages between two seasons (offseason.css): what an evening changes for good, who takes the place of a man who leaves, and what the club plays for. Rules are in core; these pages only show them, large. */
@@ -26,7 +28,7 @@ const matches = (n: number) => (n === 1 ? 'match' : 'matches'), goals = (n: numb
 export function service(s: Season, name: string): string { const [m, g, b] = whole(s, name); return m ? `${[`${m} ${matches(m)}`, g ? `${g} ${goals(g)}` : '', b ? `${b} to the crane` : ''].filter(Boolean).join(', ')}.` : about(name, 'He never set foot on the floor for you.'); }
 
 /* What stays */
-export type Mark = { name: string; head: string; label: string } & ({ kind: 'scar' | 'ended'; scar: Scar } | { kind: Tale['plot']; tale: Tale });
+export type Mark = { name: string; head: string; label: string } & ({ kind: 'scar' | 'ended'; scar: Scar } | { kind: Tale['plot']; tale: Tale } | { kind: Part; sequel: Sequel });
 /** What the last evening changed for good in my club: the scars, the ends of careers, then the ends of stories. */
 export function marksOf(s: Season): Mark[] {
   const me = ours(s), d = s.day - 1, year = s.year ?? 0;
@@ -36,6 +38,7 @@ export function marksOf(s: Season): Mark[] {
       const won = t.end === 'won', name = t.plot === 'heir' && t.said === 'yes' ? t.other! : t.name, right = won ? 'You were right.' : 'You were wrong.';
       const head = t.plot === 'stand' ? about(name, won ? 'He got his cup.' : 'One more year. No cup.') : t.plot === 'crown' ? about(name, won ? 'He answered them.' : 'He never answered them.') : t.plot === 'back' ? (won ? right : 'It was not enough.') : right; return { kind: t.plot, tale: t, name, head, label: head.replace(/\.$/, '') };
     }),
+    ...(s.sequels ?? []).filter((t) => (t.end === 'won' || t.end === 'lost') && t.closed === d && t.year === year).map((t): Mark => { const { head } = sequelEnd(t); return { kind: t.plot, sequel: t, name: heroOf(t), head, label: head.replace(/\.$/, '') }; }),
   ];
 }
 const NAMES: Partial<Record<keyof Attributes, string>> = { SPD: 'Speed', THR: 'Throwing', STA: 'Stamina' }, sign = (n: number) => `${n < 0 ? '−' : '+'}${Math.abs(n)}`;
@@ -57,6 +60,9 @@ export function staysPage(s: Season, make: (key: string, go: () => void) => HTML
       t.append(el('b', `${c.by}, ${CLUBS[c.foe].short}`), el('p', ended ? `did it${c.stims ? ', and the Stims hid it' : `: the ${c.place}`}.` : `did it. The crowd rises when ${c.name} comes back: Crowd Hype +${HYPE.back}.`)); who.append(nil(pose(el('i', '', 'of-face'), c.by, c.foe, s)), t);
       const n = ended ? worn(p).length : 0; speak(q, `${c.name}, ${p.role}, ${ageOf(s, c.name)}`, ended ? about(c.name, `He sits with the others until the winter, then a recruit takes his place${['', ' and his implant goes to a team-mate', ' and one of his two implants goes to a team-mate'][n]}.`) : '');
       end.replaceChildren(ended ? count(c.name) : row(...tolls(s, c).map((v) => card(sign(v.by), v.name, `${v.was} › ${v.now}`, v.by > 0 ? 'gain' : ''))), who);
+    } else if ('sequel' in q) {
+      const t = q.sequel, e = sequelEnd(t), bad = { prove: ['Crowd Hype', PROVE.lost], place: ['Team Chemistry', -PLACE.bond], steel: ['Crowd Hype', STEEL.lost], wound: undefined }[t.plot] as [string, number] | undefined; speak(q, e.title, e.text); men.replaceChildren(large(s, me, p));
+      end.replaceChildren(t.end === 'won' ? row(card(sign(RISEN), about(q.name, 'Both numbers of his trade'), 'for good', 'gain')) : bad ? row(card(sign(bad[1]), bad[0], '', '')) : count(q.name, t.day));
     } else {
       // What is already said in large is not said again.
       const t = q.tale, won = t.end === 'won', says = ending(t).text.replace(q.head, '').trim(); speak(q, PLOT[t.plot], says);

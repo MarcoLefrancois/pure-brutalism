@@ -5,6 +5,8 @@ import { airOf } from '../core/air';
 import { LINE } from '../core/story';
 import { goalOf, met, sad, SAD } from '../core/goals';
 import { resting } from '../core/sagas';
+import { heroOf } from '../core/sequels';
+import { sequelEnd } from './sequels';
 import { harvest, ready } from '../core/growth';
 import { lastSeen } from '../core/rival-plan';
 import { awaited } from '../core/scars';
@@ -74,6 +76,7 @@ export function everything(s: Season): Message[] {
   const risen = nine.filter((p) => awaited(s, me, p.name!)); if (risen.length) add('risen', 2, 'Back with a scar', `${list(risen.map((p) => p.name!))}. The crowd will remember it.`, risen.flatMap((p) => show(me, p)), 'locker');
   const back = all.filter((p) => !risen.includes(p) && st[p.number] === 'fit' && home(s, me, p, played)); if (back.length) add('back', 2, back.length > 1 ? `${back.length} players are back` : `${back[0].name} is back`, `${back.length > 1 ? `${list(back.map((p) => p.name!))}. ` : ''}Fit to play tonight.`, back.flatMap((p) => show(me, p)), 'locker');
   for (const t of (s.tales ?? []).filter((q) => q.end && q.closed === last && q.year === year)) { const e = ending(t); add('tale', 2, `${e.title[0]}${e.title.slice(1).toLowerCase()}`, e.text, called(me, t.plot === 'heir' && t.said === 'yes' ? t.other! : t.name)); }
+  for (const t of (s.sequels ?? []).filter((q) => (q.end === 'won' || q.end === 'lost') && q.closed === last && q.year === year)) { const e = sequelEnd(t); add('tale', 2, `${e.title[0]}${e.title.slice(1).toLowerCase()}`, e.text, called(me, heroOf(t))); }
   const goal = goalOf(s, me); if (goal && s.day && met(s, me, goal) && !met(was, me, goal)) add('goal', 2, 'Goal reached', `${wish(goal)}: done. The club pays in the winter.`, [], 'table');
   const signs = played.map((r) => Math.sign(r.score[of(r)] - r.score[1 - of(r)])).reverse(), stop = signs.findIndex((v) => v !== signs[0]), run = stop < 0 ? signs.length : stop; if (signs[0] && run === 3) add('run', 2, `Three ${signs[0] > 0 ? 'wins' : 'defeats'} in a row`, signs[0] > 0 ? 'Nobody has stopped you since.' : 'The crowd has noticed.', [], 'table');
   // Before the fourth match the table says little.

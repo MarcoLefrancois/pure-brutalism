@@ -5,19 +5,26 @@ import { overall } from '../core/overall';
 import { boyOf } from '../core/relief';
 import { IMPLANTS, type Attributes, type Member } from '../core/squads';
 import { STAND, answer, type Tale } from '../core/tales';
+import type { Sequel } from '../core/sequels';
 import { LEGS, ageOf, deeds, greenAge } from '../core/years';
 import { painting, pose } from './poster';
 import { worn } from './roster';
 import { PLOT, page, type Page } from './stories';
+import { PART, sequelPage } from './sequels';
 import { pictured } from './versus';
 
 /* One of my men wants my word (word.css): him in large under the lamp of the locker room, what he says, and the two answers with what each of them does. */
 const el = (tag: string, text = '', cls = '') => { const e = document.createElement(tag); e.textContent = text; e.className = cls; return e; };
 const LEG: Partial<Record<keyof Attributes, string>> = { SPD: 'Speed', STA: 'Stamina', POW: 'Power' };
 export type Word = 'yes' | 'no';
+/** A small story, or one that came back. */
+type Told = Tale | Sequel;
+const first = (t: Told): t is Tale => t.plot in PLOT;
+/** Whose light goes out with each answer, by the story that already does the same (word.css). */
+const LAMP: Partial<Record<Told['plot'], Tale['plot']>> = { prove: 'back', wound: 'back', place: 'crown', steel: 'heir' };
 
 /** What he and I would say of it. */
-export function sayOf(s: Season, t: Tale): Page { const p = crew(s, ours(s)).find((q) => q.name === t.name)!, age = ageOf(s, t.name)!; return page(t, { role: p.role, age, old: age >= 30, steel: worn(p).length > 0, final: isFinal(s) }); }
+export function sayOf(s: Season, t: Told): Page { const p = crew(s, ours(s)).find((q) => q.name === t.name)!, age = ageOf(s, t.name)!; if (!first(t)) return sequelPage(t, { role: p.role, age, final: isFinal(s) }); return page(t, { role: p.role, age, old: age >= 30, steel: worn(p).length > 0, final: isFinal(s) }); }
 export interface Futures { /** The man after the winter, if I keep him. */ stays: Member; legs: { key: keyof Attributes; name: string; was: number; now: number }[]; overall: [was: number, now: number]; /** The two who may take his place if I do not. None when the club has nobody left to call up. */ boys: { man: Member; age: number; overall: number }[]; /** Each of them bare: the first one stands in until I choose, and wears whatever the man left. The season they would come up in: their faces are known there. */ then: Season }
 /** Both winters, played by the very rules that will play the one I choose. Nothing in them is drawn: neither what the years take, nor who comes up. The season itself is left alone. */
 export function futures(s: Season, t: Tale): Futures {
@@ -28,17 +35,17 @@ export function futures(s: Season, t: Tale): Futures {
 /** What the winter takes, when it takes the same everywhere: it nearly always does. */
 export const toll = (f: Futures): string => { const l = new Set(f.legs.map((q) => q.was - q.now)), [n] = l; return l.size === 1 && n > 0 ? `−${n}\u00a0each` : ''; };
 /** What he has done in his life, and the cup he never had. */
-export function life(s: Season, t: Tale): { n: number; what: string; none?: true }[] {
+export function life(s: Season, t: Told): { n: number; what: string; none?: true }[] {
   const past = s.past?.[t.name] ?? [0, 0, 0], [m, g, b] = (deeds(s)[t.name] ?? [0, 0, 0]).map((v, i) => v + past[i]);
   return [{ n: m, what: m === 1 ? 'match' : 'matches' }, ...(g ? [{ n: g, what: g === 1 ? 'goal' : 'goals' }] : []), ...(b ? [{ n: b, what: 'to the crane' }] : []), ...(t.plot === 'stand' ? [{ n: 0, what: 'cups', none: true as const }] : [])];
 }
 
 /** `make`: the button of an answer, which the page of the season knows how to press. `light` shows the other answer: the lamp and his words change, never his place. */
-export function wordPage(s: Season, t: Tale, make: (w: Word) => HTMLElement): { root: HTMLElement; says: Page; light(w: Word): void } {
+export function wordPage(s: Season, t: Told, make: (w: Word) => HTMLElement): { root: HTMLElement; says: Page; light(w: Word): void } {
   const me = ours(s), all = crew(s, me), man = all.find((p) => p.name === t.name)!, other = all.find((p) => p.name === t.other), says = sayOf(s, t), root = el('section', '', 'asked'), lamp = el('div', '', 'wd-man'), talk = el('div', '', 'wd-talk'), ways = el('div', '', 'wd-ways'), nil = (e: HTMLElement) => { e.setAttribute('aria-hidden', 'true'); return e; };
   const face = (p: Member, at = s) => nil(pose(el('i', '', 'wd-face'), p.name!, me, at));
-  root.dataset.club = String(me); root.dataset.plot = t.plot;
-  const two = t.plot === 'heir' || t.plot === 'crown' ? other : undefined; if (two) lamp.classList.add('two');
+  root.dataset.club = String(me); root.dataset.plot = LAMP[t.plot] ?? t.plot;
+  const two = ['heir', 'crown', 'place', 'steel'].includes(t.plot) ? other : undefined; if (two) lamp.classList.add('two');
   for (const p of two ? [man, two] : [man]) lamp.append(pictured(p, me) ? painting(s, me, p) : nil(el('i', '', 'wd-logo')));
   const did = el('div', '', 'wd-life'); for (const q of life(s, t)) { const e = el('span', '', q.none ? 'none' : ''); e.append(el('b', String(q.n)), ` ${q.what}`); did.append(e); } lamp.append(did);
 
@@ -64,7 +71,7 @@ export function wordPage(s: Season, t: Tale, make: (w: Word) => HTMLElement): { 
     root.dataset.word = w; cards.forEach((b, i) => b.setAttribute('aria-pressed', String((i ? 'no' : 'yes') === w))); const voice = says.voice?.[w], was = talk.querySelector('h3');
     if (was && (!voice || was.dataset.says === voice)) return;
     const h = el('h3', '', voice ? '' : 'long'); h.dataset.says = voice ?? ''; if (voice) voice.split(' ').forEach((v, i) => { const e = el('span', v); e.style.setProperty('--n', String(i)); h.append(e, ' '); }); else h.textContent = says.text;
-    talk.replaceChildren(el('em', PLOT[t.plot]), h, ...(says.why ? [el('p', says.why)] : []));
+    talk.replaceChildren(el('em', first(t) ? PLOT[t.plot] : PART[t.plot]), h, ...(says.why ? [el('p', says.why)] : []));
   };
   return { root, says, light };
 }

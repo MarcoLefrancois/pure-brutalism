@@ -126,6 +126,7 @@ function raid(s: Season): void {
   open(s, { kind: 'raid', name: p.name!, ...(p.proto && { took: p.implant }) }); if (p.proto) { u.worn = u.worn.filter((n) => n !== p.name); u.seized = [...(u.seized ?? []), p.name!]; } u.scrutiny = LAW.after;
   // Four points may cost the place in the final: whoever wanted to play it hurt has nothing to ask any more.
   if (s.tales && !mine(s)) { s.tales = s.tales.filter((t) => t.said); if (!s.tales.length) delete s.tales; }
+  if (s.sequels && !mine(s)) { s.sequels = s.sequels.filter((q) => q.said); if (!s.sequels.length) delete s.sequels; }
 }
 /** The best man who is not leaving anyway: the name on the poster, or the next one. */
 function wanted(s: Season): Member { const l = crew(s, ours(s)).filter((p) => !leaving(s, p) && p.role !== 'Goalkeeper'), sum = (p: Member) => Object.values(p.attr).reduce((n, v) => n + v, 0); return l.find((p) => p.star) ?? l.reduce((a, b) => (sum(b) > sum(a) ? b : a)); }

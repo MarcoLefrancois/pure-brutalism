@@ -2,6 +2,7 @@ import { AID, CLUBS, aided, epilogue, ours, over, table, yearOf, type Club, type
 import { awards, legends, type Medal } from '../core/awards';
 import { goalOf, met, prize } from '../core/goals';
 import { ended, snubbed } from '../core/sagas';
+import { parting } from '../core/sequels';
 import { TITLE } from './sagas';
 import { crew, numbered, payroll } from '../core/purse';
 import { leaving } from '../core/relief';
@@ -32,7 +33,7 @@ export interface Leaver { man: Member; why: string }
 /** Who goes this winter, and how. */
 export function leavers(s: Season): Leaver[] {
   const me = ours(s), hall = over(s) ? legends(s) : [];
-  return crew(s, me).filter((p) => leaving(s, p)).map((man) => ({ man, why: hall.some((g) => g.club === me && g.name === man.name) ? 'Hall of Fame' : endOf(s, man.name!) ? 'Career over' : sold(s, man.name) ? 'Sold' : snubbed(s, man.name) ? 'Lost the duel' : man.implant ? 'Leaves an implant' : 'Leaves us' }));
+  return crew(s, me).filter((p) => leaving(s, p)).map((man) => ({ man, why: hall.some((g) => g.club === me && g.name === man.name) ? 'Hall of Fame' : endOf(s, man.name!) ? 'Career over' : sold(s, man.name) ? 'Sold' : parting(s, man.name) ? 'You let go' : snubbed(s, man.name) ? 'Lost the duel' : man.implant ? 'Leaves an implant' : 'Leaves us' }));
 }
 
 /** The line under the title: our season, in one breath. */

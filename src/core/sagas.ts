@@ -8,6 +8,7 @@ import { seen, sold } from './underworld';
 import { runners } from './awards';
 import { overall } from './overall';
 import { roll } from './story';
+import { owed, parting, spared } from './sequels';
 
 /** The big story of a season: drawn on the first morning, it turns once, and it ends on the floor. My club alone lives one. Rules only: no screen, no sound, no clock. */
 
@@ -29,7 +30,7 @@ export const FIX = { days: [3, 6], energy: 15, crowd: 12, watch: 15 } as const;
 /** Crowd Hype on the first morning of the next season, when a story of the club ends well, or less of it. */
 export const ECHO = 8;
 
-type Told = Pick<Season, 'sagas' | 'year'>;
+type Told = Pick<Season, 'sagas' | 'sequels' | 'year'>;
 const now = (s: Pick<Season, 'year'>): number => s.year ?? 0;
 /** The story of this season, if it has one. */
 export const sagaOf = (s: Told): Saga | undefined => s.sagas?.find((g) => g.year === now(s));
@@ -101,8 +102,8 @@ export function decide(s: Season, word: 'yes' | 'no'): void {
   if (g.plot === 'fix') { for (const p of Object.values(s.men[yes ? foeOf(s) : me])) p.energy = Math.max(0, p.energy - FIX.energy); if (yes) seen(s, FIX.watch); }
 }
 
-/** I promised him two quiet matches: he does not play. */
-export const resting = (s: Season, c: Club, name = ''): boolean => { const g = c === ours(s) ? sagaOf(s) : undefined; return g?.plot === 'son' && g.said === 'yes' && g.name === name && s.day < g.day! + SON.rest; };
+/** I promised him two quiet matches, or I spare his old wound tonight: he does not play. */
+export const resting = (s: Season, c: Club, name = ''): boolean => { const g = c === ours(s) ? sagaOf(s) : undefined; return g?.plot === 'son' && g.said === 'yes' && g.name === name && s.day < g.day! + SON.rest || spared(s, c, name); };
 /** What the story adds to my Crowd Hype on the morning of a day. */
 export function stir(s: Season, c: Club, day: number): number {
   const g = sagaOf(s), me = c === ours(s); if (!g?.said || g.day !== day) return 0; const yes = g.said === 'yes';
@@ -117,10 +118,10 @@ export function echo(s: Pick<Season, 'club' | 'sagas' | 'year'>, c: Club): numbe
 const gone = (g: Saga): boolean => g.plot === 'betrayal' && g.said === 'yes';
 /** Team Chemistry lost to a man who is here against his will, or who waits for his day. */
 export const grudging = (s: Season, c: Club): number => { const g = c === ours(s) ? sagaOf(s) : undefined; return !g || g.end || g.said !== 'no' ? 0 : g.plot === 'betrayal' ? BETRAYAL.bond : g.plot === 'snub' ? SNUB.bond : 0; };
-/** I gave him my word: he starts every match he can, until the duel. */
-export const promised = (s: Season, c: Club, name = ''): boolean => { const g = c === ours(s) ? sagaOf(s) : undefined; return g?.plot === 'snub' && g.said === 'yes' && !g.end && g.name === name; };
-/** He lost his duel, and he leaves this winter. */
-export const snubbed = (s: Told, name = ''): boolean => { const g = sagaOf(s); return g?.plot === 'snub' && g.end === 'lost' && g.name === name; };
+/** I gave him my word: he starts every match he can, until the duel, or for as long as a sequel says. */
+export const promised = (s: Season, c: Club, name = ''): boolean => { const g = c === ours(s) ? sagaOf(s) : undefined; return g?.plot === 'snub' && g.said === 'yes' && !g.end && g.name === name || owed(s, c, name); };
+/** He lost his duel, or I let him go, and he leaves this winter. */
+export const snubbed = (s: Told, name = ''): boolean => { const g = sagaOf(s); return g?.plot === 'snub' && g.end === 'lost' && g.name === name || parting(s, name); };
 /** What the club that came for my man has put aside for him, from the first morning to my answer: it buys nothing with it. */
 export function heldBy(s: Season, c: Club): number { const g = sagaOf(s); if (g?.plot !== 'betrayal' || g.foe !== c || g.said || g.end) return 0; const p = manOf(s, g); return p ? worth(p) : 0; }
 /** Points a story has put in a man, for good: one who answered, one who had his revenge, one who stayed and won. */

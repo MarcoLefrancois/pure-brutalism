@@ -10,6 +10,7 @@ import { SEASONED, standing } from './growth';
 import { endOf } from './scars';
 import { asking, rushed } from './tales';
 import { heldBy } from './sagas';
+import { queried } from './sequels';
 import { LAW, banned, overclocked, stripped, tuned } from './underworld';
 import { LINE, START, roll, type Gauges } from './story';
 
@@ -174,7 +175,7 @@ function rooms(s: Season, p: Member): { club: Club; gone: Member; gain: number }
 }
 /** What keeps a man here whatever the day and the others. */
 function bound(s: Season, number: number): Kept | undefined {
-  const me = ours(s), all = crew(s, me), p = all.find((q) => q.number === number), t = asking(s); if (!p || p === all[0] || p.role === 'Goalkeeper') return 'keeper';
+  const me = ours(s), all = crew(s, me), p = all.find((q) => q.number === number), t = asking(s) ?? queried(s); if (!p || p === all[0] || p.role === 'Goalkeeper') return 'keeper';
   if (endOf(s, p.name)) return 'over'; if (p.star) return 'hero'; if (arrived(s, me, number)) return 'new'; if (leaving(s, p) || (ageOf(s, p.name) ?? 0) >= LAST[p.role]) return 'last'; if (banned(s, me, p.name)) return 'banned'; if (t && (t.name === p.name || t.other === p.name)) return 'asked'; return undefined;
 }
 /** Who would buy this man of mine today, or why nobody does. Of the clubs that can pay, the one that gains the most. */
