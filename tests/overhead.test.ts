@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { NO_INPUT } from '../src/core/match';
+import { ARENA, NO_INPUT } from '../src/core/match';
 import { CAMERAS, keptCamera, liesDown, nextCamera, screenOf, turned, VIEWS } from '../src/game/overhead';
 
 it('in Classic View the stick follows the picture: up runs at the far goal, right at the near wall', () => {
@@ -44,4 +44,11 @@ it('each kind of screen has its own view', () => {
 it('the goal at the top clears the scoreboard as much on every screen that shows the whole width', () => {
   // The back of the net, 32.5 m from the centre, stays an eighth of the picture or more under its top edge.
   for (const v of [VIEWS.desk, VIEWS.tv, VIEWS.flat]) expect((v.end + v.rows / 2 - 32.5) / v.rows).toBeGreaterThan(0.125);
+});
+
+it('an upright tablet shows the pitch from wall to wall, and both goals clear of the board', () => {
+  const { rows, across, end } = VIEWS.tablet, wide = rows * across;
+  expect(wide).toBeGreaterThanOrEqual(2 * (ARENA.halfY + 1.5));
+  // The shape of the picture on real tablets, 4:3 to 10:16, with and without the bars of a browser and the strip of the thumbs, which makes it nearly square.
+  for (const aspect of [1.03, 0.95, 0.81, 0.75, 0.7, 0.625]) { const high = wide / aspect; expect((end + high / 2 - 32.5) / high).toBeGreaterThan(0.125); }
 });

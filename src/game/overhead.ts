@@ -17,7 +17,7 @@ export const VIEWS = {
   /** Seen from the couch. */ tv: { rows: OVERHEAD.rows, across: 1.5, end: 21 },
   /** A phone lying down. */ flat: { rows: 30, across: 1.5, end: 22 },
   /** A phone held upright sees almost the whole length: what counts is the width, 25 m. */ phone: { rows: 33, across: 0.764, end: 25 },
-  /** A tablet held upright. */ tablet: { rows: 33, across: 0.764, end: 25 },
+  /** A tablet held upright is over twice as wide in the hands: the pitch from wall to wall, 37 m, and the picture never slides sideways. */ tablet: { rows: 33, across: 37 / 33, end: 20 },
 };
 export type Screen = keyof typeof VIEWS;
 /** `touch`: the buttons are on the screen. `hand`: a phone or a tablet, even played with a gamepad. The limits are those of formats.ts. A narrow window on a computer stays a computer. */
