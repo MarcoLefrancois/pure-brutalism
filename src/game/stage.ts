@@ -323,11 +323,11 @@ export class Stage {
   private readonly rehearsals = new Rehearsals();
   /** Nothing between the scene and the page: a phone or a television in low quality. */
   private get direct(): boolean { return this.quality !== 'high' && LIGHT; }
-  /** Something the menus hide and the match shows at once is drawn ahead, its programs first. Drawn into the page, it waits for an image that covers it: see `prepare`. `gone`: he has left meanwhile. */
-  expect(o: THREE.Object3D, gone = () => false): void {
+  /** Something the menus hide and the match shows at once is drawn ahead, its programs first. Drawn into the page, it waits for an image that covers it: see `prepare`. `gone`: he has left meanwhile. `later`: the match shows it well after its first image, so it is still prepared once the match is on. */
+  expect(o: THREE.Object3D, gone = () => false, later = false): void {
     const target = () => (this.direct ? null : this.composer.readBuffer), into = (f: () => void) => { const { renderer } = this, was = renderer.getRenderTarget(); renderer.setRenderTarget(target()); f(); renderer.setRenderTarget(was); };
     const off = () => gone() || this.lost;
-    this.rehearsals.add(
+    this.rehearsals[later ? 'keep' : 'add'](
       () => { if (!off()) into(() => this.renderer.compile(o, this.camera, this.scene)); },
       // `isReady` is missing from the types.
       () => off() || (this.renderer.info.programs as (THREE.WebGLProgram & { isReady(): boolean })[]).every((p) => p.isReady()),
@@ -338,7 +338,7 @@ export class Stage {
   /** What a man needs before he walks out, his body or his painting, each in its turn: a whole club at once would freeze the picture. */
   bring(then: () => void): void { this.arriving.push(then); this.work(); }
   /** Somebody walks out: the paint has to be dry. */
-  dry(): void { clearTimeout(this.brush); this.rehearsals.drop(); for (const f of [...this.arriving.splice(0), ...this.todo.splice(0)]) f(); }
+  dry(): void { clearTimeout(this.brush); this.rehearsals.drop(); for (const f of [...this.arriving.splice(0), ...this.todo.splice(0)]) f(); if (this.rehearsals.left) this.work(); }
   private buildArena(): void {
     const { halfX: hx, halfY: hy } = ARENA, s = this.scene;
     this.lay(HOUSES.BOILERMEN); this.under = { value: this.ruin[0] }; this.ground = new THREE.MeshStandardMaterial({ map: this.paint[0], roughness: 0.62, metalness: 0.12, emissive: 0xffffff, emissiveMap: lightArt(HOUSES.BOILERMEN) }); weather(this.ground, this.wear, this.under);

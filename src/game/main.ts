@@ -236,7 +236,7 @@ const steel = new Ball(stage.scene), ball = steel.mesh, ballMat = steel.mat;
 let mirrored = 0, mirrorOf: 0 | 1 = 0;
 const tail = new BallTrail(stage.scene), trail = tail.mesh; for (const o of [marker, holder, trail]) stage.expect(o);
 // A television has not been measured: it goes without the beams.
-if (!TV) { stage.scene.add(beams.group); stage.expect(beams.group); }
+if (!TV) { stage.scene.add(beams.group); stage.expect(beams.group, undefined, true); /* First seen at a goal: a match started within seconds of the menu must not build them there. */ }
 const screens = new Screens(stage, figures, ball), eye = new THREE.Vector3(), look = new THREE.Vector3(), tagAt = new THREE.Vector3();
 const lootView = new LootView(stage.scene, match.players.length);
 const overloads = new Overloads(stage.scene, stage.shutters[0].slab.material as THREE.MeshStandardMaterial, match.players.length); let sparkIn = 0;

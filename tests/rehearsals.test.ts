@@ -16,4 +16,8 @@ describe('What is drawn ahead of a match', () => {
   it('keeps what is added after a step has emptied the list', () => {
     const r = new Rehearsals(); let later = 0; r.add(() => { r.drop(); r.add(() => { later++; }); }); r.next(); r.next(); expect(later).toBe(1);
   });
+  it('keeps what a match only shows later, from the step it had reached', () => {
+    const r = new Rehearsals(), done: string[] = []; r.add(() => { done.push('marker'); }); r.keep(() => { done.push('built'); }, () => { done.push('drawn'); }); r.add(() => { done.push('trail'); });
+    r.next(); r.next(); r.drop(); expect(r.left).toBe(1); r.next(); r.next(); expect(done).toEqual(['marker', 'built', 'drawn']);
+  });
 });
