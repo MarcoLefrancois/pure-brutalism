@@ -4,7 +4,7 @@ import type { Tubes } from './tubes';
 export type Club = 'BOILERMEN' | 'ANVIL' | 'IRONPORT' | 'VESPERA' | 'VALKYRION' | 'TARRAGONA' | 'SHINKURO' | 'AETHERIS' | 'CINDERFALL' | 'DUSTHAVEN' | 'OAKHAVEN' | 'MANIACS' | 'RHEINWERK';
 type Words = [text: string, ink: string, paper: string];
 /** What the floor and the far wall are made of. */
-export type Matter = 'plate' | 'concrete' | 'hull' | 'vault' | 'ice' | 'brick' | 'glass' | 'alloy' | 'sand' | 'scrap' | 'bunker' | 'slab';
+export type Matter = 'plate' | 'concrete' | 'hull' | 'vault' | 'ice' | 'brick' | 'glass' | 'alloy' | 'sand' | 'scrap' | 'bunker' | 'slab' | 'keys';
 /** Everything steel that changes colour from one arena to the next, by the name of its material. */
 export type Coat = 'plate' | 'cap' | 'step' | 'rail' | 'iron';
 /** The light of the place and what it falls on. Colours and strengths only: an arena never costs a new shader. */
@@ -24,7 +24,7 @@ export interface House {
   coat: number; share: number; scarf: number; cap: number;
 }
 const BONE = '#a9a493', COAL = '#1a1b1c', GOLD = '#b98a2c', BRASS = '#96702a', SOOT = '#151617';
-const BUILT: Record<Exclude<Club, 'RHEINWERK'>, House> = {
+export const HOUSES: Record<Club, House> = {
   BOILERMEN: {
     club: 'BOILERMEN',
     air: { matter: 'plate', dark: 0x07080b, haze: 0x0a090c, sky: [0x9aa9b4, 0x2c2622, 1.1], sun: [0xfff0da, 3.1], rear: [0x79b4c6, 0.7], lamp: 0xeaf6ff, neon: '#ffae3a', fire: [0xc85a1c, 1, 1], gloss: 0.62, tubes: { club: '#13b8dc', yard: '#ff9d1e' }, coats: {} },
@@ -127,6 +127,13 @@ const BUILT: Record<Exclude<Club, 'RHEINWERK'>, House> = {
     banners: [['MANIACS', '#e2cda6', '#5f4115'], ['GET UP', '#bfc2bd', '#171918'], ['NO ADDRESS', '#bfc2bd', '#171918'], ['MANIACS', '#e2cda6', '#5f4115']],
     wash: '#87622a', wheel: '#4c391d', mark: '#c9ae82', coat: 0x5f4115, share: 0.32, scarf: 0x74501c, cap: 0x4a3310,
   },
+  /** Wreckers who work with a ruler. Steel like four others, but neither riveted, wet nor polished: graphite keys laid across the pitch, brass in every joint, and thin beams at one same distance. Slate belongs to the club, never to the floor nor to the light. */
+  RHEINWERK: {
+    club: 'RHEINWERK',
+    air: { matter: 'keys', dark: 0x08080a, haze: 0x101113, sky: [0xb0b6bc, 0x2a2824, 1.12], sun: [0xfaf9f5, 3], rear: [0xe6cf9c, 0.75], lamp: 0xfcfbf6, neon: '#f4d894', fire: [0xd2a244, 1.05, 0.03], gloss: 0.68, coats: { plate: 0x9a9da0, cap: 0xb0b3b5, step: 0x222427, rail: 0x7a6334, iron: 0x33363a } },
+    hall: 'THE PENDULUM HALL', ends: ['RHEINWERK', 'PENDULUM HALL'], caps: ['RHEINWERK WRECKERS', 'IT ALWAYS SWINGS BACK.'],
+    boards: [['STAND CLEAR OF THE ARC', BONE, '#232830'], ['RHEINWERK WRECKERS', '#8da3cc', COAL], ['IT ALWAYS SWINGS BACK.', COAL, '#93969a'], ['MEASURE. THEN BREAK.', BONE, '#2f3d59'], ['THE PENDULUM HALL', '#8da3cc', COAL]],
+    banners: [['RHEINWERK', '#c3cfe6', '#34425f'], ['ON THE BEAT', '#cdb980', '#17181a'], ['FOUR SECONDS', '#cdb980', '#17181a'], ['RHEINWERK', '#c3cfe6', '#34425f']],
+    wash: '#4f6186', wheel: '#333d50', mark: '#a4b0c6', coat: 0x34425f, share: 0.32, scarf: 0x43547a, cap: 0x2b3750,
+  },
 };
-/** Rheinwerk has no arena yet: it plays in that of Oakhaven, under its own motto. */
-export const HOUSES: Record<Club, House> = { ...BUILT, RHEINWERK: { ...BUILT.OAKHAVEN, caps: ['RHEINWERK WRECKERS', 'IT ALWAYS SWINGS BACK.'] } };

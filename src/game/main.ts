@@ -318,7 +318,7 @@ function onEvent(e: GameEvent): void {
       if (e.move === 'end') break; const k = match.players[e.team * 9]; sound.gamble(); stage.crowd.excite(1.4); trauma = Math.min(1, trauma + 0.2);
       wake[k.id] = 1; stage.dust(k.x, k.y, 1.8); debris.burst(k.x, 1.2, k.y, 26, 8, SIDES[e.team], 0.12); controls.rumble(0.5, 0.6, 260); break;
     }
-    case 'swing': if (!e.on) break; sound.swing(); stage.crowd.excite(0.6); trauma = Math.min(1, trauma + 0.12); match.players.forEach((p) => { if (p.team === e.team && !p.out) wake[p.id] = 0.7; }); controls.rumble(0.4, 0.2, 120); break;
+    case 'swing': if (!e.on) break; sound.swing(); stage.wave(attackDir(match, e.team)); stage.crowd.excite(0.6); trauma = Math.min(1, trauma + 0.12); match.players.forEach((p) => { if (p.team === e.team && !p.out) wake[p.id] = 0.7; }); controls.rumble(0.4, 0.2, 120); break;
     case 'notch': if (!e.to) break; sound.notch(e.to); stage.crowd.excite(0.6); trauma = Math.min(1, trauma + 0.12); match.players.forEach((p) => { if (p.team === e.team && !p.out) wake[p.id] = 0.7; }); controls.rumble(0.4, 0.2, 120); break;
     case 'meltdown': if (e.move === 'end') break; sound.meltdown(); stage.crowd.excite(1.6); trauma = Math.min(1, trauma + 0.35); match.players.forEach((p) => { if (p.team === e.team && !p.out) { wake[p.id] = 1; stage.dust(p.x, p.y, 1.4); debris.burst(p.x, 1.4, p.y, 14, 7, SIDES[e.team], 0.1); } }); controls.rumble(0.8, 0.4, 420); break;
     case 'injury': {
