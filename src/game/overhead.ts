@@ -24,6 +24,9 @@ export type Screen = keyof typeof VIEWS;
 export const screenOf = (width: number, height: number, on: { touch: boolean; hand: boolean; tv: boolean }): Screen =>
   on.tv ? 'tv' : !on.touch && !on.hand ? 'desk' : height > width ? (width > 700 ? 'tablet' : 'phone') : on.hand && height <= 480 ? 'flat' : 'desk';
 
+/** Whether the men are small enough for a lighter body: on a phone, the camera all the way up. `above` runs from 0 to 1, and any close shot brings it down. */
+export const speck = (screen: Screen, above: number): boolean => (screen === 'phone' || screen === 'flat') && above > 0.97;
+
 /** On that screen up is the far goal (+x) and right is the near wall (+y): the stick follows the picture. */
 export const turned = (i: Input): Input => ({ ...i, x: -i.y || 0, y: i.x, ...(i.aim && { aim: { ...i.aim, x: -i.aim.y || 0, y: i.aim.x } }) });
 

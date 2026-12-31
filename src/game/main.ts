@@ -61,7 +61,7 @@ import { Changes } from './changes';
 import { calls } from './trade';
 import { RING, fate } from './drop-words';
 import { ImpactCam } from './impact';
-import { CAMERAS, keptCamera, liesDown, nextCamera, OVERHEAD, screenOf, turned, VIEWS, type Camera } from './overhead';
+import { CAMERAS, keptCamera, liesDown, nextCamera, OVERHEAD, screenOf, speck, turned, VIEWS, type Camera } from './overhead';
 import { LinkUps } from './linkups';
 import { Halt, type Scene } from './halt';
 import { Menu } from './menu';
@@ -520,7 +520,7 @@ function draw(dt: number, a: number, pace = 1): void {
   trauma = Math.max(0, trauma - dt * 2.4); kick.multiplyScalar(Math.exp(-dt * 11));
   // Both views lead toward the ball, pull back when it is far, and never let the player leave the frame.
   // On a phone held upright the men would be specks: the picture comes closer and follows them sideways.
-  const { rows, across, end } = VIEWS[screenOf(innerWidth, innerHeight, { touch: touch.on, hand: HAND, tv: TV })];
+  const screen = screenOf(innerWidth, innerHeight, { touch: touch.on, hand: HAND, tv: TV }), { rows, across, end } = VIEWS[screen];
   const who = match.active >= 0 ? me : truth, k = 1 - Math.exp(-dt * 5), lie = !secret && lying(), whole = !!secret || lie, over = view !== 'broadcast' && !lie, { clamp, lerp } = THREE.MathUtils;
   let tx = THREE.MathUtils.clamp(THREE.MathUtils.clamp(who.x * 0.42 + truth.x * 0.58, who.x - 14, who.x + 14), -18, 18), tz = THREE.MathUtils.clamp(THREE.MathUtils.clamp(who.z * 0.42 + truth.z * 0.58, who.z - 6, who.z + 6), -9, 8);
   if (over) {
@@ -559,7 +559,7 @@ function draw(dt: number, a: number, pace = 1): void {
   if (low) document.body.classList.add('goal');
   // Close shots stand upright again, whatever the view.
   const come = THREE.MathUtils.smoothstep(arrival, 0, ARRIVAL.glide); if (come) { const slim = stage.camera.aspect < 1, near = grand ? Math.min(1, (WALK_LASTS - arrival) / ARRIVAL.lasts) : 1 - arrival / ARRIVAL.lasts; eye.lerp(tagAt.set(-2.5 + 2 * near, 3, 15.5 - 2.5 * near), come); look.lerp(tagAt.set(0, slim ? 9 : 10.5, -30), come); }
-  const above = tilt * (1 - Math.max(low, hero ? closeUp : 0, shot ? 1 : 0, come)); stage.above(above, lying()); sparks.above = stage.shock.above = above; if (lying()) stage.camera.up.set(0, 1 - above, -above).normalize(); else stage.camera.up.set(above, 1 - above, 0).normalize();
+  const above = tilt * (1 - Math.max(low, hero ? closeUp : 0, shot ? 1 : 0, come)); stage.above(above, lying()); const small = HAND && speck(screen, above); for (const f of figures) f.afar(small); sparks.above = stage.shock.above = above; if (lying()) stage.camera.up.set(0, 1 - above, -above).normalize(); else stage.camera.up.set(above, 1 - above, 0).normalize();
   stage.lens(34 + 10 * come + 14 * low + (shot ? shot.fov - 34 : 0) - (34 - (whole ? WHOLE : OVERHEAD.fov)) * above, secret ? 0 : THREE.MathUtils.lerp(1.5, whole ? 0 : across, above)); stage.camera.position.copy(eye); stage.camera.lookAt(look); stage.camera.updateMatrixWorld();
   marker.visible &&= !wide; aim.visible &&= !wide; holder.visible &&= !wide; closing.visible &&= !wide;
   const tag = $('tag'); tag.hidden = wide || match.active < 0; /* At the drop it stays out of the way: over the ball from the side, behind him from above. */ tagAt.set(me.x + (lie ? 0 : (d && attackDir(match, 0) > 0 ? -2.5 : 1.5) * above), (d ? 5.2 : 3.75) * (1 - above) + me.y * 0.9, me.z + (lie ? aside(me.z) * above : 0)).project(stage.camera);
@@ -627,7 +627,7 @@ function parade(dt: number, beat: 'away' | 'home', t: number): void {
   announce(beat, { pill: billing(squad, man.number, beat === 'home'), meta, big: squad.club, small: `#${shirtOf(man)} ${(man.name ?? man.role).toUpperCase()} · ${man.role.toUpperCase()}`, synergy: squad.synergy }, team);
   match.players.forEach((_, i) => { figures[i].root.visible = false; }); contact.begin();
   line.forEach((p, k) => {
-    const q = placeOf(k, t), f = figures[p.id]; f.root.visible = true; f.root.position.set(q.x, 0, q.z); f.root.rotation.set(0, q.vz ? 0 : q.yaw, 0);
+    const q = placeOf(k, t), f = figures[p.id]; f.afar(false); f.root.visible = true; f.root.position.set(q.x, 0, q.z); f.root.rotation.set(0, q.vz ? 0 : q.yaw, 0);
     f.update(dt, { pose: q.vz ? 'run' : stanceOf(p.role, k), vx: 0, vz: q.vz }); contact.add(q.x, 0, q.z, 0.95 * BULK[p.role]);
   }); contact.end();
   const front = placeOf(0, t), walks = front.vz > 0; boot -= dt; if (walks && boot <= 0) { boot = 0.42; sound.march(); }
