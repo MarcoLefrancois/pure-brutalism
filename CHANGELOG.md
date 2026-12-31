@@ -12,7 +12,8 @@ What a player can notice, the newest version first. The game reads this file: WH
 <!-- picture: things devices/phone -->
 - On a phone, the Classic and Side cameras draw lighter men: less work for the chip at each image.
 - From up there you should see no difference. For a goal or a celebration, every man is back in full detail.
-- Tablets, computers and televisions do not change.
+- On a tablet, a computer or a television, the men keep their full detail all the time.
+- On an upright tablet, the Classic camera shows 33 m of the width of the arena instead of 25.
 
 ## 0.6.118 · 2026-12-30 · Closer Look
 <!-- picture: star maniacs -->
