@@ -9,6 +9,7 @@ import { TOP, overall } from './overall';
 import { SEASONED, standing } from './growth';
 import { endOf } from './scars';
 import { asking, rushed } from './tales';
+import { heldBy } from './sagas';
 import { LAW, banned, overclocked, stripped, tuned } from './underworld';
 import { LINE, START, roll, type Gauges } from './story';
 
@@ -138,7 +139,7 @@ export function refusal(s: Season, c: Club, deal: Deal, number: number, out?: nu
     if (i > 0 && all.filter((q) => local(q === all[i] ? on : q, PLAYABLE[c])).length < QUOTA.twelve) return 'quota';
   }
   else if (!p) return 'gone'; else if (endOf(s, p.name)) return 'over'; else if (deal === 'heal') { if (!shape.miss) return 'needless'; if (shape.healed) return 'done'; if (rushed(s, c, p.name)) return 'late'; } else if (deal === 'second' && (p.second || p.implant)) { if (p.second) return 'done'; if (!rested(s, c, number)) return 'season'; if (standing(s, p).total < SEASONED) return 'green'; } else if (stripped(s, c, p.name)) return 'watched'; else if (deal === 'second') return 'first'; else if (p.implant) return 'done'; else if (!rested(s, c, number)) return 'season';
-  return s.purse[c] < PRICE[deal] ? 'money' : undefined;
+  return s.purse[c] - heldBy(s, c) < PRICE[deal] ? 'money' : undefined;
 }
 /** Paid at once and for good. Nothing happens when it is refused. */
 export function buy(s: Season, c: Club, deal: Deal, number: number, out?: number): boolean {
@@ -164,20 +165,37 @@ const arrived = (s: Season, c: Club, number: number): boolean => s.buys.some((b)
 export const brings = (s: Season, c: Club, number: number): number => { const p = crew(s, c).find((q) => q.number === number); return !p || arrived(s, c, number) ? 0 : worth(p); };
 /** The next boy of that trade who never came up nor was turned away. */
 const heirOf = (s: Season, c: Club, p: Member): Member | undefined => { const used = new Set([...(s.relief ?? []).filter((r) => r.club === c).flatMap((r) => [r.number, r.other]), ...sales(s).filter((b) => b.club === c).map((b) => b.number)]); return boys(c).find((q) => q.role === p.role && q.number < SON && !used.has(q.number)); };
-/** Who would buy this man of mine today, or why nobody does. Of the clubs that can pay, the one that gains the most over a man of the same trade, who is never its star, the man everybody wants, nor one I sold it. */
-export function bid(s: Season, number: number): Bid | Kept {
-  const me = ours(s), all = crew(s, me), p = all.find((q) => q.number === number), t = asking(s); if (!p || p === all[0] || p.role === 'Goalkeeper') return 'keeper';
-  if (endOf(s, p.name)) return 'over'; if (p.star) return 'hero'; if (arrived(s, me, number)) return 'new'; if (leaving(s, p) || (ageOf(s, p.name) ?? 0) >= LAST[p.role]) return 'last'; if (banned(s, me, p.name)) return 'banned'; if (t && (t.name === p.name || t.other === p.name)) return 'asked';
-  if (!isOpen(s)) return 'shut'; if (sales(s).some((b) => b.day > BEFORE)) return 'sold'; if (!heirOf(s, me, p)) return 'nobody';
-  const price = worth(p), from = known(me, me).find((q) => q.number === number)!, l = ALL.filter((c) => c !== me).flatMap((club) => {
+/** Where he would have a place, the club that gains the most first: over a man of the same trade, who is never its star, the man everybody wants, nor one I sold it. */
+function rooms(s: Season, p: Member): { club: Club; gone: Member; gain: number }[] {
+  const me = ours(s), from = known(me, me).find((q) => q.number === p.number)!; return ALL.filter((c) => c !== me).flatMap((club) => {
     const land = PLAYABLE[club], twelve = crew(s, club), mine = new Set(hired(s, club).map((q) => q.number)), free = twelve.filter((gone, i) => i && gone.role === p.role && !gone.star && gone.number !== WANTED[club - 1]?.was && gone.number !== 20 + club && !mine.has(gone.number) && twelve.filter((q) => local(q === gone ? from : q, land)).length >= QUOTA.twelve);
-    return free.map((gone) => ({ club, gone, price, gain: overall(p) - overall(gone) }));
-  }).filter((q) => q.gain > 0).sort((a, b) => b.gain - a.gain || a.club - b.club), on = l.find((q) => s.purse[q.club] >= price);
+    return free.map((gone) => ({ club, gone, gain: overall(p) - overall(gone) }));
+  }).sort((a, b) => b.gain - a.gain || a.club - b.club);
+}
+/** What keeps a man here whatever the day and the others. */
+function bound(s: Season, number: number): Kept | undefined {
+  const me = ours(s), all = crew(s, me), p = all.find((q) => q.number === number), t = asking(s); if (!p || p === all[0] || p.role === 'Goalkeeper') return 'keeper';
+  if (endOf(s, p.name)) return 'over'; if (p.star) return 'hero'; if (arrived(s, me, number)) return 'new'; if (leaving(s, p) || (ageOf(s, p.name) ?? 0) >= LAST[p.role]) return 'last'; if (banned(s, me, p.name)) return 'banned'; if (t && (t.name === p.name || t.other === p.name)) return 'asked'; return undefined;
+}
+/** Who would buy this man of mine today, or why nobody does. Of the clubs that can pay, the one that gains the most. */
+export function bid(s: Season, number: number): Bid | Kept {
+  const no = bound(s, number); if (no) return no; const p = crew(s, ours(s)).find((q) => q.number === number)!;
+  if (!isOpen(s)) return 'shut'; if (sales(s).some((b) => b.day > BEFORE)) return 'sold'; if (!heirOf(s, ours(s), p)) return 'nobody';
+  const price = worth(p), l = rooms(s, p).filter((q) => q.gain > 0), on = l.find((q) => s.purse[q.club] >= price);
   return on ? { club: on.club, gone: on.gone, price } : l.length ? 'poor' : 'useless';
 }
-/** Paid at once and for good: he goes with all he has and all he wears, and a boy of the house takes the place. */
-export function sell(s: Season, number: number): boolean {
-  const q = bid(s, number); if (typeof q === 'string') return false; const me = ours(s), p = crew(s, me).find((v) => v.number === number)!, boy = heirOf(s, me, p)!, n = shirt(number), [here, there] = [s.men[me], s.men[q.club]], kit = [...(p.implant ? ['fit' as const] : []), ...(p.second && !p.heirloom ? ['second' as const] : [])];
+/** The best man of mine another club would come for, and that club. On the first morning: nobody asks yet whether it can pay. */
+export function courtship(s: Season): { man: Member; club: Club } | undefined {
+  const me = ours(s); for (const man of crew(s, me).sort((a, b) => overall(b) - overall(a) || a.number - b.number)) { if (bound(s, man.number) || !heirOf(s, me, man)) continue; const on = rooms(s, man)[0]; if (on && on.gain > 0) return { man, club: on.club }; } return undefined;
+}
+/** What the club that came for him pays today, or nothing when it cannot be done. The price of every sale, or all it has put aside when he is worth more since this morning. */
+export function courted(s: Season, number: number, club: Club): Bid | undefined {
+  const me = ours(s), p = crew(s, me).find((q) => q.number === number); if (!p || p.role === 'Goalkeeper' || endOf(s, p.name) || !isOpen(s) || sales(s).some((b) => b.day > BEFORE) || !heirOf(s, me, p) || s.purse[club] < WORTH.least) return undefined;
+  const on = rooms(s, p).find((q) => q.club === club); return on && { club, gone: on.gone, price: Math.min(worth(p), WORTH.least + Math.floor((s.purse[club] - WORTH.least) / WORTH.point) * WORTH.point) };
+}
+/** Paid at once and for good: he goes with all he has and all he wears, and a boy of the house takes the place. `to`: the club that came for him, when a story brought it. */
+export function sell(s: Season, number: number, to?: Club): boolean {
+  const q = to === undefined ? bid(s, number) : courted(s, number, to); if (!q || typeof q === 'string') return false; const me = ours(s), p = crew(s, me).find((v) => v.number === number)!, boy = heirOf(s, me, p)!, n = shirt(number), [here, there] = [s.men[me], s.men[q.club]], kit = [...(p.implant ? ['fit' as const] : []), ...(p.second && !p.heirloom ? ['second' as const] : [])];
   s.buys.push({ day: s.day, club: me, deal: 'sale', number: boy.number, out: number, to: q.club, gone: q.gone.number, paid: q.price, top: luckOf(LUCK.middle, roll((s.root ?? s.seed) ^ mark(boy.name!))()), ...(kit.length && { kit }) });
   s.purse[me] += q.price; s.purse[q.club] -= q.price; there[n] = here[number]; delete here[number]; delete there[q.gone.number]; here[boy.number] = { energy: 100, miss: 0, grave: false }; if (s.nine) s.nine = s.nine.map((v) => (v === number ? boy.number : v));
   // Steel that was handed down goes with him, and every name in it. What the man who made room wore stays written until the winter: something may have been bought to go over it.

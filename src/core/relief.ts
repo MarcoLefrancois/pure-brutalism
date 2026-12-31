@@ -9,6 +9,7 @@ import { gearOf, leave, prune } from './gear';
 import { endOf } from './scars';
 import { staying } from './tales';
 import { sold } from './underworld';
+import { snubbed } from './sagas';
 
 /** Men leave when they are too old, and a boy of the same trade and the same country takes the place. Rules only: no screen, no sound, no clock. */
 
@@ -63,7 +64,7 @@ export function arrivalOf(s: Pick<Season, 'relief'> & Partial<Pick<Season, 'buys
 export const luckOf = (l: number[], draw: number): number => { let v = draw * 10; const i = l.findIndex((w) => (v -= w) < 0); return i < 0 ? 0 : i; };
 
 /** This season is his last: he has said so, or somebody said it for him. Not when I have just asked him for one more. */
-export const leaving = (s: Season, p: Member): boolean => sold(s, p.name) || (((ageOf(s, p.name) ?? 0) >= LAST[p.role] || !!endOf(s, p.name)) && !staying(s, p.name));
+export const leaving = (s: Season, p: Member): boolean => sold(s, p.name) || snubbed(s, p.name) || (((ageOf(s, p.name) ?? 0) >= LAST[p.role] || !!endOf(s, p.name)) && !staying(s, p.name));
 /** The season that ended was the last of some. Changes the new one, `n`, before its first day: a boy in each empty place, and the implant of the man who left is in his hands. */
 export function relieve(s: Season, n: Season): void {
   const rank = table(s).map((r) => r.club), me = ours(n), dice = roll((s.root ?? s.seed) ^ (n.year! * 7919)), /* Their own, so that a son changes nothing in what the others have in them. */ born = roll((s.root ?? s.seed) ^ (n.year! * 104729) ^ 0x50f5);

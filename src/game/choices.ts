@@ -11,6 +11,7 @@ import { later, standIn, swapped } from './roster';
 import type { Gap } from './parts';
 import { STATS } from './versus';
 import { about } from '../core/women';
+import { promised } from '../core/sagas';
 
 /** What the locker room can offer, and why not. Nothing is drawn here, and no rule is written twice: every refusal is the one the game gives. */
 export const NO: Record<Refusal, string> = { money: 'Not enough credits', done: '', needless: 'Not hurt', keeper: 'The keeper stays', gone: 'Not available', hero: 'The star stays', quota: 'Too few local men', over: 'His career is over', late: 'No time before this match', watched: 'The league took his', first: 'First implant first', season: 'Next season', green: 'Not enough experience' };
@@ -25,7 +26,7 @@ export function changes(s: Season, c: Club, nine: number[], n: number): Change[]
   const all = crew(s, c), role = all.find((p) => p.number === n)?.role, starts = nine.includes(n), now = chemistry(s, c, nine), best = standIn(s, c, nine, n);
   const list = all.filter((p) => nine.includes(p.number) !== starts).map((man): Change => {
     const next = swapped(nine, n, man.number), can = allowed(s, c, next), out = stuck(s, c, man.number);
-    return { man, energy: s.men[c][man.number].energy, next, chem: can ? chemistry(s, c, next) - now : 0, no: can ? undefined : out ? 'Cannot play' : locals(s, c, next) < needed(s, c) ? 'Too few local men' : 'Cannot swap', best: man.number === best };
+    return { man, energy: s.men[c][man.number].energy, next, chem: can ? chemistry(s, c, next) - now : 0, no: can ? undefined : out ? 'Cannot play' : all.some((p) => promised(s, c, p.name) && nine.includes(p.number) && !next.includes(p.number)) ? 'Your word: must start' : locals(s, c, next) < needed(s, c) ? 'Too few local men' : 'Cannot swap', best: man.number === best };
   });
   return list.sort((a, b) => Number(!!a.no) - Number(!!b.no) || Number(b.best) - Number(a.best) || Number(b.man.role === role) - Number(a.man.role === role) || (b.energy - a.energy) * (starts ? 1 : -1));
 }

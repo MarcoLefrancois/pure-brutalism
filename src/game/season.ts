@@ -15,7 +15,7 @@ import { STRONG, fitted, type Member } from '../core/squads';
 import { PLAYABLE } from '../core/invited';
 import { defaultTactics } from '../core/tactics';
 import type { Career, Shown } from './card';
-import { decide, foretell, heralded, livedBig, pending, resting, sagaOf, tally, unread } from '../core/sagas';
+import { decide, duelDay, foretell, heralded, livedBig, pending, resting, sagaOf, snubbed, tally, unread } from '../core/sagas';
 import { NAME, begins, ends, recall, sagaPage, soFar, turns } from './sagas';
 import { asked, begin, goalOf, take, type Risk } from '../core/goals';
 import { prizeOf, sofar, wish, type SmallBadge, later, type Later } from './roster';
@@ -272,7 +272,7 @@ export class Table {
     $('season-acts').append(...(g.end ? [] : [this.button('BACK', this.on.leave, 'btn-secondary back')]), ...(f.moment === 1 ? [el('p', 'Your word is final.', 'saga-final')] : []), go);
   }
   /** The story of the season and where it stands, on the line under the goal. */
-  private plot(tag: string): HTMLElement[] { const g = sagaOf(this.s); if (!g) return []; const p = el(tag, '', 'aim plot'); p.dataset.is = g.end === 'won' ? 'reached' : g.end ? 'missed' : ''; p.append(el('em', 'STORY'), ' ', el('b', g.name ?? NAME[g.plot]), ' ', el('span', soFar(g, tally(this.s)))); return [p]; }
+  private plot(tag: string): HTMLElement[] { const g = sagaOf(this.s); if (!g) return []; const p = el(tag, '', 'aim plot'); p.dataset.is = g.end === 'won' ? 'reached' : g.end ? 'missed' : ''; p.append(el('em', 'STORY'), ' ', el('b', g.name ?? NAME[g.plot]), ' ', el('span', soFar(g, tally(this.s), g.foe === undefined ? undefined : duelDay(this.s, g.foe)))); return [p]; }
   /** Three goals on the table before the first match, and one of them for the whole season. */
   private risk: Risk = 1;
   private goals(): void {
@@ -298,7 +298,7 @@ export class Table {
   /** Everything a man has done since the career began, this season included. */
   private lifeOf(name = ''): Career | undefined {
     const now = (this.did ??= deeds(this.s))[name] ?? [0, 0, 0], [matches, goals, crane] = (this.s.past?.[name] ?? [0, 0, 0]).map((v, i) => v + now[i]), p = crew(this.s, this.me).find((q) => q.name === name);
-    const last = p && !waiting(this.s) && leaving(this.s, p) ? about(name, endOf(this.s, name) ? 'His career is over.' : sold(this.s, name) ? 'Sold, he leaves this winter.' : 'His last season.') : '';
+    const last = p && !waiting(this.s) && leaving(this.s, p) ? about(name, endOf(this.s, name) ? 'His career is over.' : sold(this.s, name) ? 'Sold, he leaves this winter.' : snubbed(this.s, name) ? 'He leaves us this winter.' : 'His last season.') : '';
     return matches || last ? { last, medals: medalsOf(this.s, name).map((q) => `${TROPHIES[q.trophy].replace('The ', '')} ${FOUNDED + q.year}`), matches, goals, crane } : undefined;
   }
   /** The same in one line, for the evening he hands his steel down. */

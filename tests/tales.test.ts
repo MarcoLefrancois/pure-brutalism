@@ -65,7 +65,7 @@ describe('the return', () => {
   it('is no story when he stays on the bench', () => { const s = broken(); answer(s, 'yes'); delete s.nine; const spent = { ...nine } as Record<number, number>; delete spent[9]; day(s, { spent: [spent, nine] }); const t = s.tales!.find((q) => q.plot === 'back')!; expect(t.said).toBe('no'); expect(t.end).toBeUndefined(); });
 });
 /** Two years on, Ramsden is thirty and Wragg, 23, has caught up with him. */
-const caught = (): Season => { const s = start(1); s.year = 2; s.drift = { Ramsden: { THR: -20, SPD: -20, ATT: -20, POW: -20 } }; return day(quiet(s, HEIR.days[0] - 1)); };
+const caught = (): Season => { const s = start(1); delete s.sagas; s.year = 2; s.drift = { Ramsden: { THR: -20, SPD: -20, ATT: -20, POW: -20 } }; return day(quiet(s, HEIR.days[0] - 1)); };
 describe('mentor and protege', () => {
   it('is asked once the boy is as good, and changes what he learns and how the room feels', () => {
     const s = caught(), t = asking(s)!; expect(t).toMatchObject({ plot: 'heir', name: 'Ramsden', other: 'Wragg' }); whole(s); const list = propose(s, 0), was = chemistry(s, 0, list), head = man(s, t.name).attr.INT, yes = structuredClone(s), no = structuredClone(s); answer(yes, 'yes'); answer(no, 'no');

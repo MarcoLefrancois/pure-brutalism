@@ -15,7 +15,7 @@ import { banned, burned, called, contract, docked, heel, numb, reply, shady, str
 import { bare, planOf, type Plan } from './rival-plan';
 import { airOf, heatOf, hypeOf, moodIn } from './air';
 import { aimed, aims, goalOf, levelOf, met, prize, type Aims, type Goal } from './goals';
-import { chronicled, ended, foretell, resting, unfold, type Ended, type Saga } from './sagas';
+import { chronicled, ended, foretell, promised, resting, unfold, type Ended, type Saga } from './sagas';
 import { PLAYABLE } from './invited';
 import { CLUBS, local, type Attributes, type Member, type Squad } from './squads';
 import { LIGHT, TONES, blank, headline, kept, roll, second, starOf, target, witness, type Man, type Report, type Story, type Tone } from './story';
@@ -68,7 +68,7 @@ export const aided = (s: Season): Club[] => table(s).slice(-AID.clubs).map((r) =
 export function next(s: Season, seed: number): Season {
   const keptTactics = s.tactics ? { formation: s.tactics.formation, strategy: s.tactics.strategy, trailing: s.tactics.trailing } : undefined;
   const help = aided(s), n: Season = { ...blankSeason(seed, ours(s)), ...(s.apart && { apart: s.apart }), year: (s.year ?? 0) + 1, root: s.root ?? s.seed, ...winter(s), lore: ripen(s), ...(s.grown && { grown: structuredClone(s.grown) }), relief: structuredClone(raised(s)), ...(s.gear && { gear: structuredClone(s.gear) }), medals: [...(s.medals ?? []), ...awards(s)], ...(s.scars && { scars: structuredClone(s.scars) }), ...(s.tales?.some((t) => t.said) && { tales: structuredClone(s.tales.filter((t) => t.said)) }), ...(s.sagas && { sagas: structuredClone(s.sagas) }), cups: [...(s.cups ?? []), ...(champion(s) === ours(s) ? [s.year ?? 0] : [])], ...(keptTactics && { tactics: keptTactics }), purse: s.purse.map((v, c) => v + (help.includes(c as Club) ? AID.credits : 0) + prize(s, c as Club)), buys: stay(s) }; strip(s, n); relieve(s, n); thaw(s, n); n.men = ALL.map((c) => Object.fromEntries(crew(n, c).map((p) => [p.number, fresh()])));
-  const won = table(s); n.aims = aims(n, ALL.map((c) => levelOf(won.find((r) => r.club === c)!.won)), s); foretell(n);
+  const won = table(s); n.aims = aims(n, ALL.map((c) => levelOf(won.find((r) => r.club === c)!.won)), s); foretell(n, s);
   for (const c of rivals(n)) { drill(n, c); spend(n, c); } return planned(n);
 }
 /** One line of the honours: what is remembered of a season once it is over. */
@@ -118,18 +118,18 @@ const gap = (a: Member, b: Member) => (Object.keys(a.attr) as (keyof Attributes)
 export const TIRED = 25;
 /** The nine a club sends out by itself, by place on the floor. The hurt rest whenever somebody can stand in. */
 export function propose(s: Season, c: Club): number[] {
-  const st = states(s, c), men = s.men[c], all = crew(s, c), first = all.slice(0, 9), free = all.filter((p) => st[p.number] === 'fit' || st[p.number] === 'forced'), bench = free.filter((p) => !first.includes(p));
+  const st = states(s, c), men = s.men[c], all = crew(s, c), tied = (p: Member) => hunted(s, c, p) || promised(s, c, p.name), first = all.slice(0, 9), free = all.filter((p) => st[p.number] === 'fit' || st[p.number] === 'forced'), bench = free.filter((p) => !first.includes(p));
   const best = (p: Member) => bench.reduce<Member | undefined>((b, q) => (b && gap(p, b) <= gap(p, q) ? b : q), undefined), take = (q: Member) => { bench.splice(bench.indexOf(q), 1); return q; };
   const nine = first.map((p) => (free.includes(p) ? p : take(best(p)!)));
   [...nine].sort((p, q) => men[p.number].energy - men[q.number].energy).forEach((p) => {
     const on = bench.filter((q) => q.role === p.role).sort((a, b) => men[b.number].energy - men[a.number].energy)[0];
-    if (on && !hunted(s, c, p) && men[on.number].energy - men[p.number].energy >= TIRED) { nine[nine.indexOf(p)] = take(on); bench.push(p); }
+    if (on && !tied(p) && men[on.number].energy - men[p.number].energy >= TIRED) { nine[nine.indexOf(p)] = take(on); bench.push(p); }
   });
-  // I paid for a man who was to play: whoever came since does not take his place.
-  const prey = bench.find((p) => hunted(s, c, p)); if (prey) { const p = nine.slice(1).reduce((a, b) => (gap(prey, b) < gap(prey, a) ? b : a)); nine[nine.indexOf(p)] = take(prey); bench.push(p); }
+  // I paid for a man who was to play, or gave one of mine my word: whoever came since does not take his place.
+  const prey = bench.find(tied); if (prey) { const p = prey.role === 'Goalkeeper' ? nine[0] : nine.slice(1).reduce((a, b) => (gap(prey, b) < gap(prey, a) ? b : a)); nine[nine.indexOf(p)] = take(prey); bench.push(p); }
   // Two men of the country at least: the nearest thing to a local reserve goes in for somebody from abroad.
   while (nine.filter((p) => local(p, PLAYABLE[c])).length < needed(s, c)) {
-    const on = bench.filter((p) => local(p, PLAYABLE[c])), l = nine.slice(1).filter((p) => !local(p, PLAYABLE[c]) && !hunted(s, c, p)).flatMap((p) => on.map((q) => ({ p, q, far: gap(p, q) }))).sort((a, b) => a.far - b.far)[0]; if (!l) break;
+    const on = bench.filter((p) => local(p, PLAYABLE[c])), l = nine.slice(1).filter((p) => !local(p, PLAYABLE[c]) && !tied(p)).flatMap((p) => on.map((q) => ({ p, q, far: gap(p, q) }))).sort((a, b) => a.far - b.far)[0]; if (!l) break;
     nine[nine.indexOf(l.p)] = take(l.q); bench.push(l.p);
   }
   return nine.map((p) => p.number);
@@ -139,8 +139,8 @@ export const QUOTA = { twelve: 4, nine: 2 };
 /** The league does not ask for men who cannot stand. */
 export const needed = (s: Season, c: Club): number => { const st = states(s, c); return Math.min(QUOTA.nine, crew(s, c).filter((p) => local(p, PLAYABLE[c]) && (st[p.number] === 'fit' || st[p.number] === 'forced')).length); };
 export const locals = (s: Season, c: Club, l?: number[]): number => crew(s, c).filter((p) => local(p, PLAYABLE[c]) && (!l || l.includes(p.number))).length;
-/** Nine different men, none who has to stay home, and enough of them local. */
-export const allowed = (s: Season, c: Club, nine: number[]): boolean => { const st = states(s, c); return nine.length === 9 && new Set(nine).size === 9 && nine.every((n) => st[n] && st[n] !== 'grave' && st[n] !== 'banned' && st[n] !== 'kept' && st[n] !== 'over') && locals(s, c, nine) >= needed(s, c); };
+/** Nine different men, none who has to stay home, the one who has my word, and enough of them local. */
+export const allowed = (s: Season, c: Club, nine: number[]): boolean => { const st = states(s, c), owed = crew(s, c).find((p) => promised(s, c, p.name)); return !(owed && (st[owed.number] === 'fit' || st[owed.number] === 'forced') && !nine.includes(owed.number)) && nine.length === 9 && new Set(nine).size === 9 && nine.every((n) => st[n] && st[n] !== 'grave' && st[n] !== 'banned' && st[n] !== 'kept' && st[n] !== 'over') && locals(s, c, nine) >= needed(s, c); };
 /** The club as it walks out: these nine in their places, whoever is fit on the bench, everybody with what he has left. */
 export function side(s: Season, c: Club, asked?: number[]): Squad {
   const nine = asked && allowed(s, c, asked) ? asked : propose(s, c), st = states(s, c), club = PLAYABLE[c], all = crew(s, c);

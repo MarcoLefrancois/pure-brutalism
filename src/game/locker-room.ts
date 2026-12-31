@@ -13,6 +13,7 @@ import { NO, changes, checks, figures, plates, schooling, stuck, type Change, ty
 import { NAMES, el, gauge, keyed, many, money, shut, signed, tone } from './parts';
 import { fuel, portrait, toll, type SmallBadge } from './roster';
 import { painting } from './poster';
+import { snubbed } from '../core/sagas';
 import { about } from '../core/women';
 import { paying, type Question } from './ask';
 
@@ -92,7 +93,7 @@ export function reason(s: Season, me: Club, l: Change[], man: Member, on: boolea
 function notes(q: Room, p: Member): HTMLElement {
   const { s, me } = q, n = p.number, m = s.men[me][n], st = states(s, me)[n], l: HTMLElement[] = [], add = (t: string, cls: string) => l.push(el('span', about(p.name, t), cls));
   if (st === 'over') add('His career is over', 'loss'); else if (st === 'banned') add('Suspended for the next match', 'loss'); else if (st === 'kept') add('Out of the lights, as you promised', 'due'); else if (st === 'grave') add(`Out for ${many(m.miss, 'match', 'matches')}`, 'loss'); else if (numb(s, me, p.name)) add('On Stims. He feels nothing', 'due'); else if (st === 'forced') add('Hurt, and nobody can replace him', 'loss'); else if (st === 'light') add('Hurt. He can still play', 'loss');
-  if (!q.single && leaving(s, p) && !endOf(s, p.name)) add('His last season', 'due'); if (p.papers) add('False papers: he counts as a local man', 'due');
+  if (!q.single && leaving(s, p) && !endOf(s, p.name)) add(snubbed(s, p.name) ? 'He leaves us this winter' : 'His last season', 'due'); if (p.papers) add('False papers: he counts as a local man', 'due');
   for (const v of scarsOf(s, p.name)) { const d = el('span', `Bad ${v.place}: ${toll(v)}`, 'loss'); d.title = `${v.by}, ${PLAYABLE[v.foe].short}, ${2075 + v.year}`; l.push(d); }
   if (!l.length && !q.single) { const f = form(s, me, n), more = endOf(s, p.name) ? '' : schooling(s, p); if (f.last !== undefined) add(`Last match ${f.last.toFixed(1)}`, ''); if (more) l.push(el('span', more)); }
   const box = el('p', '', 'lk-state'); box.append(...l); return box;

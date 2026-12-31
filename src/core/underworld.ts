@@ -47,6 +47,8 @@ export function barred(s: Season, number: number): No | undefined {
   return endOf(s, p.name) ? 'over' : p.proto ? 'done' : s.under.dealt ? 'today' : s.purse[me] < PROTO.price ? 'money' : undefined;
 }
 const more = (u: Under, v: number): void => { u.scrutiny = Math.max(0, Math.min(SCRUTINY.most, u.scrutiny + v)); };
+/** Something the league has seen, or been told. */
+export const seen = (s: Season, v: number): void => { if (s.under) more(s.under, v); };
 export function overclock(s: Season, number: number): boolean {
   if (barred(s, number)) return false; const me = ours(s), u = s.under!; s.purse[me] -= PROTO.price; u.worn.push(crew(s, me).find((p) => p.number === number)!.name!); u.dealt = true; more(u, SCRUTINY.deal); return true;
 }
