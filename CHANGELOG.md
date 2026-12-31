@@ -8,6 +8,14 @@ What a player can notice, the newest version first. The game reads this file: WH
 - WHAT'S NEW tells the last versions one by one, and sums up the others: `src/game/past.md`. `npm test` says when to write a summary.
 - Versions up to 0.4.5 were numbered afterwards, on 2026-12-23: several publications of the same hours share one.
 
+## 0.6.122 · 2026-12-31 · Season Stories
+<!-- picture: star tarragona -->
+- A season of your career can have a big story: a boy the city believes in, a rival after your man, and more.
+- Five of them. Each begins on the first morning, turns on a day nobody tells you, and ends on the floor.
+- One question, two answers, and your word is final. The end leaves a mark on a man, or on your crowd.
+- The four small stories can come back in a later season, once each: a year later, the old wound wakes up.
+- A career under way keeps everything. If its season has started, the first big story comes next season.
+
 ## 0.6.121 · 2026-12-31 · First Goal
 <!-- picture: star anvil -->
 - The first goal of a match no longer makes the picture catch, even when you start right after opening the game.
