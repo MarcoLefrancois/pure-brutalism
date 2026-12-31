@@ -40,7 +40,7 @@ export function called(name = ''): HTMLElement { const b = el('b'), [, family, r
 
 /** The twelve by the line they play in, the bench apart. The market stands them in the same places. */
 export function byLine(s: Season, me: Club, nine: number[], tile: (p: Member) => HTMLElement): HTMLElement {
-  const all = crew(s, me), box = el('div', '', 'lk-twelve'), line = (name: string, men: Member[]) => { const r = el('div', '', `lk-line${name === 'Bench' ? ' bench' : ''}`), row = el('div'); row.append(...men.map(tile)); r.append(el('h3', name), row); return r; };
+  const all = crew(s, me), box = el('div', '', 'lk-twelve'), line = (name: string, men: Member[]) => { const r = el('div', '', `lk-line${name === 'Bench' ? ' bench' : ''}`), row = el('div'); row.append(...men.map(tile)); const cut = name === 'Bench' ? 5 : 3, h = el('h3', name.slice(0, cut)); /* A low line keeps DEF, MID and ATT. */ h.append(el('span', name.slice(cut))); r.append(h, row); return r; };
   box.append(...['Defense', 'Midfield', 'Attack'].map((r, i) => line(r, nine.slice(i * 3, i * 3 + 3).map((n) => all.find((p) => p.number === n)!))), line('Bench', all.filter((p) => !nine.includes(p.number)))); return box;
 }
 /** While two men trade places, only those who can are lit. */
