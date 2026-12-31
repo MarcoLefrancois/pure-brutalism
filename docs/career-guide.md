@@ -2,7 +2,7 @@
 
 One club, year after year. This guide says what every page of CAREER does, what each choice costs, and what to do with it. Its numbers are those of the game, and `tests/career-guide.test.ts` checks the main ones. The short version is in the game: HOW TO PLAY, CAREER.
 
-**In this guide:** [ten tips](#ten-tips-for-a-first-season) · [your club](#1-choose-a-club) · [the season](#2-the-season) · [a day](#3-a-day-step-by-step) · [your men](#4-keep-twelve-men-standing) · [GAME PLAN](#5-game-plan) · [credits](#6-credits) · [implants and MARKET](#7-implants-and-the-market) · [points](#8-points-to-place) · [press and rivals](#9-the-press-and-the-rivals) · [stories](#10-the-four-stories) · [the terminal](#11-the-terminal) · [the end of a season](#12-the-end-of-a-season) · [your file](#13-your-file)
+**In this guide:** [ten tips](#ten-tips-for-a-first-season) · [your club](#1-choose-a-club) · [the season](#2-the-season) · [a day](#3-a-day-step-by-step) · [your men](#4-keep-twelve-men-standing) · [GAME PLAN](#5-game-plan) · [credits](#6-credits) · [implants and MARKET](#7-implants-and-the-market) · [points](#8-points-to-place) · [press and rivals](#9-the-press-and-the-rivals) · [stories](#10-the-stories) · [the terminal](#11-the-terminal) · [the end of a season](#12-the-end-of-a-season) · [your file](#13-your-file)
 
 ## Ten tips for a first season
 
@@ -233,11 +233,31 @@ From day 6 you meet every club again, and it remembers the first time. If one of
 
 Tired or short of men? Be respectful. At home, with a full bench and Hype close to 75? Be cocky.
 
-## 10. The four stories
+## 10. The stories
+
+### The big story of a season
+
+From the first morning, a season may have a story of its own, told before you pick your goal. There are five. One is drawn among those that can happen to your club, and none comes twice in a career. When none can, the season has none.
+
+1. **It begins** on the first morning. The page says who it is about, and what a good and a bad end leave behind.
+2. **It turns** one morning between day 4 and day 7. You have one question, two answers and their price. You cannot put it off, and your word is final.
+3. **It ends** on the floor, and leaves a mark. The end itself pays no credits, and your goal is judged apart.
+
+| Story | When it can come | The two answers | What you need | Ends well | Ends badly |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| **The Chosen Son**: the city believes in a boy of the country | An outfield man of the country, 24 or younger | *Protect him*: he misses 2 matches. *Let him face them*: Hype −8 | His goals and men sent to the crane: 2 if protected, 3 if not | +2 for good in his two numbers | He learns half as fast next season |
+| **The Betrayal**: a rival wants the best man you can sell | A rival can pay for him | *Sell him to them*, at the usual price. *Hold him here*: Team Chemistry −3 until that match | Win your last match against them | Held: +2 for good in his two numbers. Sold: Hype +8 next season | Hype −8 next season |
+| **Underdog Run**: the papers have you last | 3 wins or fewer last season | *Let them rest*: all your men back to 100 energy, Hype −8. *Ride the wave*: Hype +8, still tired | Finish 4th or better | Hype +8 next season | Hype −8 next season |
+| **The Snub**: the vote forgot your best man | The Chrome Sphere went to another club | *Play for his revenge*: he starts every match until the duel. *Tell him to wait*: Team Chemistry −3 until then | A better mark than the winner, the last time they meet | +2 for good in his two numbers | He leaves this winter |
+| **Commissioner Interference**: the league offers you an evening | The terminal is open | *Take the deal*: they start with 15 less energy, Hype +12 for you and −12 for them, Scrutiny +15. *Refuse*: the same, against you, and no Scrutiny | Win that evening | Hype +8 next season | Hype −8 next season |
+
+If the man of the story leaves or ends his career first, the story stops there and leaves nothing.
+
+### The four small stories
 
 ![THE LAST STAND: Garrick, 34, asks for one more year. What the winter would take from him, and the two recruits who could replace him](career/last-stand.jpg)
 
-Twice a season at most, what happens to a man becomes a question. Your word is final. The page shows what each answer does. For The Last Stand it is exact: his numbers after the winter if he stays, the two recruits you would choose from if he goes.
+Twice a season at most, what happens to a man becomes a question, never on the morning the big story turns. Your word is final. The page shows what each answer does. For The Last Stand it is exact: his numbers after the winter if he stays, the two recruits you would choose from if he goes.
 
 | Story | Say yes | Say no |
 | :--- | :--- | :--- |
@@ -245,6 +265,17 @@ Twice a season at most, what happens to a man becomes a question. Your word is f
 | **The Return**: a hurt man wants to play a decisive match | He starts, Crowd Hype +8, with twice the risk of a scar and, from 30, of a last match | He rests and comes back healed |
 | **Mentor vs. Protege**: a young man is now as good as his teacher | You back the young one: he learns 50% faster, Team Chemistry −3 | You back the old one: +3 Intelligence this season, the young one learns half as much |
 | **The Weight of the Crown**: the crowd boos the heir of an implant | You stand by him: Hype −8, and three matches to answer. If he does, Hype +15 and +2 for good in his two numbers | The implant goes to a team-mate |
+
+### When they come back
+
+Each of the four can come back once, in a later season, if you said yes the first time (Mentor vs. Protege comes back whatever you said). It counts as one of the two questions of its season. A good end gives +2 for good in both numbers of his trade.
+
+| Part two | First answer | Second answer |
+| :--- | :--- | :--- |
+| **The Last Stand**: the recruit who waited behind the old man | *Say his name*: Hype +8, and 4 matches to score or send a man to the crane. If nothing comes, Hype −8 | *Give him time*: he learns 50% faster this season, Team Chemistry −3 |
+| **The Return**: a year later, the old wound wakes up before a big match | *He plays again*, with 30 less energy: you have to win | *Spare him*: he misses this one, Team Chemistry +3 |
+| **Mentor vs. Protege**: the man you did not choose | *Give him his place*: he starts 4 matches, and must do more than the other. If not, Team Chemistry −3 | *Let him go*: Team Chemistry +3, and he leaves this winter |
+| **The Weight of the Crown**: 3 seasons later or more, he wants to pass the implant on | *Give it* to a man of 24 or younger: Hype +8, and 4 matches to score or send a man to the crane. If nothing comes, Hype −8 | *He keeps it*: Hype −6 |
 
 ## 11. The terminal
 

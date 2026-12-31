@@ -10,6 +10,8 @@ import { SCAR, END } from '../src/core/scars';
 import { CLUBS, IMPLANTS, SECOND, STRONG, type Attributes, type Implant, type Role } from '../src/core/squads';
 import { BOUNTY, LAW, LEAK, PAPERS, PROTO, SCRUTINY, STAGES, STIM } from '../src/core/underworld';
 import { REST_FIELD, REST_FILM } from '../src/core/tactics';
+import { BETRAYAL, ECHO, FIX, SNUB, SON, UNDERDOG } from '../src/core/sagas';
+import { PLACE, PROVE, RISEN, STEEL, WOUND } from '../src/core/sequels';
 import { TONES } from '../src/core/story';
 import { INJURY, MULTIPLIER, injuryPoints } from '../src/core/match';
 import { defaultTuning as T } from '../src/core/tuning';
@@ -39,6 +41,16 @@ describe('the career guide', () => {
   it('has what a man learns, and when he leaves', () => {
     has(`${SCHOOL.mark} for each point of it`, `| Under ${PRIME.from} | ${COST.young} |`, `| ${PRIME.from} and over | ${COST.grown} |`, `From ${PRIME.to}, a man loses`, `Tank or an Enforcer is at ${LAST.Tank}, of a Disruptor or a Striker at ${LAST.Disruptor}, of a Playmaker at ${LAST.Playmaker}, of a Goalkeeper at ${LAST.Goalkeeper}`);
     expect([LAST.Enforcer, LAST.Striker]).toEqual([LAST.Tank, LAST.Disruptor]);
+  });
+  it('has what the stories ask, cost and leave', () => {
+    const row = (name: string, ...l: string[]) => { const line = guide.split('\n').find((q) => q.startsWith(`| **${name}**: `) && l.every((t) => q.includes(t))); expect(line, `${name}: ${l.join(' / ')}`).toBeTruthy(); };
+    row('The Chosen Son', `${SON.young} or younger`, `misses ${SON.rest} matches`, `Hype ${sign(SON.boo)}`, `${SON.need.yes} if protected, ${SON.need.no} if not`, `${sign(SON.gain)} for good`); expect(SON.slow).toBe(0.5);
+    row('The Betrayal', `Team Chemistry −${BETRAYAL.bond}`, `Hype ${sign(ECHO)} next season`, `Hype ${sign(-ECHO)} next season`); row('The Snub', `Team Chemistry −${SNUB.bond}`);
+    row('Underdog Run', `${UNDERDOG.won} wins or fewer`, `back to ${UNDERDOG.energy} energy, Hype ${sign(-UNDERDOG.crowd)}`, `Hype ${sign(UNDERDOG.crowd)}, still tired`, `Finish ${UNDERDOG.place}th`);
+    row('Commissioner Interference', `${FIX.energy} less energy`, `Hype ${sign(FIX.crowd)} for you and ${sign(-FIX.crowd)} for them`, `Scrutiny ${sign(FIX.watch)}`);
+    const days = [SON, BETRAYAL, UNDERDOG, SNUB, FIX].flatMap((q) => [...q.days]); has(`between day ${Math.min(...days) + 1} and day ${Math.max(...days) + 1}`, `A good end gives ${sign(RISEN)} for good`);
+    row('The Last Stand', `Hype ${sign(PROVE.cheer)}, and ${PROVE.tries} matches`, `Hype ${sign(PROVE.lost)}`, `${Math.round((PROVE.learn - 1) * 100)}% faster`, `Team Chemistry −${PROVE.bond}`); row('The Return', `${WOUND.energy} less energy`, `Team Chemistry +${WOUND.bond}`);
+    row('Mentor vs. Protege', `starts ${PLACE.games} matches`, `Team Chemistry −${PLACE.bond}`, `Team Chemistry +${PLACE.bond}`); row('The Weight of the Crown', `${STEEL.after} seasons later`, `${STEEL.young} or younger`, `Hype ${sign(STEEL.cheer)}, and ${STEEL.tries} matches`, `Hype ${sign(STEEL.lost)}`, `Hype ${sign(STEEL.keep)}`);
   });
   it('has what the press and the terminal cost', () => {
     has(`| Heat ${sign(TONES.Respectful.now[1])} |`, `| Hype ${sign(TONES.Cocky.now[0])} |`, `| Heat ${sign(TONES.Aggressive.now[1])} |`, `| Hype ${sign(TONES.Respectful.kept[0])} | Hype ${sign(TONES.Respectful.broken[0])} |`, `| Hype ${sign(TONES.Cocky.kept[0])}, Heat ${sign(TONES.Cocky.kept[1])} | Hype ${sign(TONES.Cocky.broken[0])} |`, `| Heat ${sign(TONES.Aggressive.kept[1])} | Hype ${sign(TONES.Aggressive.broken[0])} |`);
