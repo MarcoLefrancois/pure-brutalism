@@ -6,12 +6,12 @@ import { GUILLOTINE, LINK, costOf, RELAY, SHOWSTOPPER, SLINGSHOT, TRAP, linkFor,
 import { LOOT, PLACES } from './loot';
 import type { Squad, Style } from './squads';
 import { defaultTuning } from './tuning';
-import { EMPTY, calm, keeping, unkept, raging, notchOf, dueling, momentOf, roomOf, gripOf, cannon, onceFor, SYNERGY, ARENA, KEEPER, SLIDE, BREAKERS, SPOTS, SURGE, LOCKDOWN, charged, sealed, GOAL, SHUTTER, SHUTTERS, shutterAcross, shutterIn, shutterShut, heldBy, NO_INPUT, attackDir, pylonRadius, random, paidMan, rivalOf, startOf, type Grudge, type Input, type Kick, type Match, type Player } from './match';
+import { EMPTY, calm, keeping, unkept, raging, notchOf, swinging, watchful, dueling, momentOf, roomOf, gripOf, cannon, onceFor, SYNERGY, WATCH, ARENA, KEEPER, SLIDE, BREAKERS, SPOTS, SURGE, LOCKDOWN, charged, sealed, GOAL, SHUTTER, SHUTTERS, shutterAcross, shutterIn, shutterShut, heldBy, NO_INPUT, attackDir, pylonRadius, random, paidMan, rivalOf, startOf, type Grudge, type Input, type Kick, type Match, type Player } from './match';
 
 const len = (x: number, y: number) => Math.sqrt(x * x + y * y);
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 
-type Plan = Required<Omit<Style, 'trailing' | 'posts' | 'door'>> & { /** Called back by the bench: behind the ball without it, and only the Strikers forward with it. */ fold: boolean };
+type Plan = Required<Omit<Style, 'trailing' | 'posts' | 'door' | 'swing'>> & { /** Called back by the bench: behind the ball without it, and only the Strikers forward with it. */ fold: boolean };
 /** No style at all: every number leaves the shape exactly where it was. */
 const PLAIN: Plan = { pull: [0.55, 0.22], zone: false, gates: false, bank: false, strays: 0, line: 0, press: false, long: 0, once: 0, fold: false };
 /** One-timers: how often a club with a style goes for one when it is on, and the ticks its man takes to see the pass. */
@@ -285,12 +285,14 @@ export const STRAYS = { lead: 0.3 };
 const FORWARD: [number, number] = [14, 0];
 /** Metres higher the notch of the clock puts him. The first few of a club that keeps a guard never leave it. */
 const doorOf = (m: Match, p: Player): number => { const d = m.squads[p.team].style?.door; return d && p.id % 9 > d.stay ? d.line[notchOf(m, p.team)] : 0; };
+/** Metres higher while the pendulum swings. */
+const swingOf = (m: Match, p: Player): number => (swinging(m, p.team) ? m.squads[p.team].style!.swing!.line : 0);
 /** Formation, stretched toward the ball. Each role bends it in its own way. */
 function shape(m: Match, p: Player, v: View): Input {
   if (v.plan.gates && v.ours) { const at = door(m, p, v); if (at) return at; }
   const b = m.ball, bx = b.x * v.dir, [hx, hy] = p.role === 'Goalkeeper' ? FORWARD : p.home, brain = m.brains[p.id];
   const zoneK = m.squads[p.team].tactics && v.plan.zone ? zonePullFactor(p.attr.INT) : 1;
-  let x = hx * 0.8 + bx * v.plan.pull[0] * zoneK + (v.ours ? 5 : -5) + v.plan.line + doorOf(m, p), y = hy * v.dir * (v.ours ? 1.1 : 0.8) + b.y * v.plan.pull[1] * zoneK;
+  let x = hx * 0.8 + bx * v.plan.pull[0] * zoneK + (v.ours ? 5 : -5) + v.plan.line + doorOf(m, p) + swingOf(m, p), y = hy * v.dir * (v.ours ? 1.1 : 0.8) + b.y * v.plan.pull[1] * zoneK;
   if (v.ours && (p.role === 'Striker' || p.role === 'Playmaker')) {
     if (--brain.roam < -70) brain.roam = 40 + Math.floor(random(m) * 60);
     y += (brain.roam > 0 ? 3.2 : -3.2); if (p.role === 'Striker') x += 3;
@@ -366,7 +368,7 @@ function aimed(m: Match, p: Player, tx: number, ty: number, speed: number, lob: 
   const sq = m.squads[p.team], rush = pass && sq.tactics?.strategy === 'tempo' ? rushOf(sq.chemistry) * (calm(m, p.team) ? TACTICS.calmSpread : 1) : 1;
   const spread = (100 - p.attr.THR) * 0.0032 * rush, dx = tx - p.x, dy = ty - p.y, d = len(dx, dy) || 1;
   const e = (random(m) + random(m) - 1) * spread, x = dx / d - (dy / d) * e, y = dy / d + (dx / d) * e, n = len(x, y);
-  const kick: Kick = { x: x / n, y: y / n, speed: speed * (1 + (p.attr.THR - 70) * 0.005) * (pass ? gripOf(m, p.team, SYNERGY.throw) : cannon(m, p.team)), lob, to };
+  const kick: Kick = { x: x / n, y: y / n, speed: speed * (1 + (p.attr.THR - 70) * 0.005) * (pass ? gripOf(m, p.team, SYNERGY.throw) * (lob ? 1 : watchful(m, p.team, WATCH.pass)) : cannon(m, p.team)), lob, to };
   return { ...NO_INPUT, kick };
 }
 

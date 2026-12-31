@@ -30,6 +30,7 @@ const ART: Record<Short, { src: string; alt: string }> = {
   DUSTHAVEN: { src: './heroes/dusthaven.webp', alt: 'Cole Miller, Dusthaven Strays' },
   OAKHAVEN: { src: './heroes/oakhaven.webp', alt: 'Tomas Novak, Oakhaven Sentinels' },
   MANIACS: { src: './heroes/maniacs.webp', alt: 'Ravok, Cyber Maniacs' },
+  /* On trial: its star has not been painted yet, the logo stands in. */ RHEINWERK: { src: './logos/rheinwerk.webp', alt: 'Rheinwerk Wreckers' },
 };
 
 /** Every opening and every return to the title screen takes the next look. */
@@ -37,8 +38,8 @@ export const nextTheme = (shown: Theme): Theme => THEMES[(THEMES.indexOf(shown) 
 /** What the page put up by itself, or the first look. */
 export const themeOf = (kept: string | undefined): Theme => THEMES.find((t) => t === kept) ?? THEMES[0];
 
-/** The stars take turns from the newest club back to the first one, then again: PLAYABLE is in the order the clubs came. */
-export const nextClub = (shown: number): number => (shown + PLAYABLE.length - 1) % PLAYABLE.length;
+/** The stars take turns from the newest club back to the first one, then again: PLAYABLE is in the order the clubs came. A star nobody has painted yet waits. */
+export const nextClub = (shown: number): number => (shown + NEWEST) % (NEWEST + 1);
 
 /** The star of the newest club when the game opens. After that, the star of the season under way, or the next in turn. */
 export function pickClub(season: Season | undefined, previous?: number): number {

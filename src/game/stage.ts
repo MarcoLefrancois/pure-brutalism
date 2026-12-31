@@ -42,6 +42,7 @@ export const GUESTS = {
   OAKHAVEN: { main: 0x5f6c3b, dark: 0x12140f, trim: 0xa8aca0, rim: 0x9fb068, steel: 0x5c6064 },
   /** Amber plates over bare steel, from Marco's sheet; their keeper is amber all over. */
   MANIACS: { main: 0xc87c0a, dark: 0x15120c, trim: 0x15130f, rim: 0xffa51f, steel: 0x5f6368, sealed: true },
+  RHEINWERK: { main: 0x56657f, dark: 0x101318, trim: 0xa2a8b0, rim: 0x8fa2c4, steel: 0x5c6269 },
 } as const;
 /** A blind test, Marco's choice of 2026-12-23: yellow against purple. Drawn by lot, so the purple of Vespera says nothing. */
 export const PLAIN = {

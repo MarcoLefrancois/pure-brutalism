@@ -86,6 +86,7 @@ const ROWS: Row[] = [
   ['rally', 'The crowd', "Pack Mentality", "The drums in the stands, then an “oh” from the whole crowd.", (s) => s.rally(), 3.6],
   ['packed', 'The crowd', "The stand rises", "On a great night, the whole stand roars.", (s) => s.packed(), 3.6],
   ['gamble', 'In the game', "Nothing to Lose", "The keeper of Dusthaven leaves his goal: an old engine that misfires, and the stand that gets up.", (s) => s.gamble(), 3],
+  ['swing', 'In the game', "The pendulum swings", "Rheinwerk has stolen the ball at home: a weight goes over, low, then strikes.", (s) => s.swing(), 2],
   ['notch', 'In the game', "The door closes a notch", "Oakhaven moves up: a bolt slides, then strikes home.", (s) => s.notch(2), 2],
   ['meltdown', 'In the game', "Meltdown", "Cinderfall boils over: an arcade tone that climbs and climbs.", (s) => s.meltdown(), 2.6],
   ['dash', 'The arena', "Phantom Step", "A man goes through a shutter just before it closes.", (s) => s.dash(1), 1.2, true],

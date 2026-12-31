@@ -372,5 +372,5 @@ const colossus: Build = (w) => {
 /** How long a goal keeps the colossus awake, in seconds. Its eyes catch at once; it stands when the camera turns to it. */
 const WAKE = RISES + 2.8;
 
-const RAISED: Record<Club, Build> = { BOILERMEN: boiler, ANVIL: hammer, IRONPORT: ship, VESPERA: vault, VALKYRION: frost, TARRAGONA: foundry, SHINKURO: bearing, AETHERIS: spire, CINDERFALL: furnace, DUSTHAVEN: magnet, OAKHAVEN: slabs, MANIACS: colossus };
+const RAISED: Record<Club, Build> = { BOILERMEN: boiler, ANVIL: hammer, IRONPORT: ship, VESPERA: vault, VALKYRION: frost, TARRAGONA: foundry, SHINKURO: bearing, AETHERIS: spire, CINDERFALL: furnace, DUSTHAVEN: magnet, OAKHAVEN: slabs, MANIACS: colossus, /* Until its own is built. */ RHEINWERK: slabs };
 export const raise = (club: Club, fire: THREE.MeshBasicMaterial[]): Hall => RAISED[club](new Works(fire));

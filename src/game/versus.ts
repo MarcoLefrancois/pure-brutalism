@@ -1,5 +1,5 @@
 import type { Attributes, Member, Squad, Synergy } from '../core/squads';
-import { NEWEST, PLAYABLE } from '../core/invited';
+import { NEWEST, PLAYABLE, RHEINWERK } from '../core/invited';
 import { known } from '../core/purse';
 import { FIRST, lookOf } from '../core/faces';
 import { KIN, boys } from '../core/relief';
@@ -38,6 +38,7 @@ export const STRENGTHS: Record<Synergy, string> = {
   Reboot: 'Whatever puts them on the floor, they are up twice as fast.',
   Meltdown: 'Drop eight of them, and they all come for you, ball or not.',
   Outlast: 'All match long, hits and running cost them less.',
+  'Guillotine Watch': 'In their own half, they pick off more passes, and throw faster along the floor.',
 };
 /** How they play, whoever wears the shirt: `style` in squads.ts, in words. */
 export const PLAYS: Record<string, string> = {
@@ -46,6 +47,7 @@ export const PLAYS: Record<string, string> = {
   SHINKURO: 'High up, on the two lanes of the shutters.', AETHERIS: 'Two blades set on a slant, and the walls between them.', CINDERFALL: 'Straight down the middle, until they lose their temper.', DUSTHAVEN: 'Loose lines, and three of them on every loose ball.',
   OAKHAVEN: 'A slow wall, a step higher every thirty seconds.',
   MANIACS: 'A ring round the ball. Break it, and it closes again.',
+  RHEINWERK: 'They wait at home. A stolen ball, and all of them swing up the floor.',
 };
 /** The same, drawn: eight dots, attacking to the right. */
 export const figure = (club: number): string => `<svg class="figure" viewBox="-30 -17 60 34" aria-hidden="true"><path d="M0-17V17M-30-3.5h3v7h-3M30-3.5h-3v7h3"/>${PLAYABLE[club].style!.posts!.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="2"/>`).join('')}</svg>`;
@@ -67,7 +69,7 @@ export const face = (name: string, club: number, s: Season | undefined): string 
   return f ? `./portraits/bank/${PLAYABLE[club].short.toLowerCase()}/${f}.webp` : `./portraits/${at && !(name in LINES) ? `${PLAYABLE[at].short.toLowerCase()}/` : ''}${name.toLowerCase()}.webp`;
 };
 /** Whether there is one: every man who can ever wear them has his. */
-export const pictured = (p: Member, club: number): boolean => known(club as Index).some((q) => q.name === p.name) || (club < ALL.length && (SOLD.has(p.name!) || RAISED.has(p.name!)));
+export const pictured = (p: Member, club: number): boolean => /* Nobody has painted them yet. */ PLAYABLE[club] !== RHEINWERK && known(club as Index).some((q) => q.name === p.name) || (club < ALL.length && (SOLD.has(p.name!) || RAISED.has(p.name!)));
 /** Whether his portrait is a painting, and not a picture of his figure in the arena: everybody in the six clubs of a career, and the twelve of each of the others. */
 export const byHand = (name: string, club: number, s: Season | undefined): boolean => !!(s && lookOf(s, name)) || name in LINES || (club < ALL.length && (name in FIRST || SOLD.has(name))) || [...PLAYABLE[club].members, ...PLAYABLE[club].bench!].some((p) => p.name === name);
 export const starOf = (club: number) => PLAYABLE[club].members.find((p) => p.star)!;

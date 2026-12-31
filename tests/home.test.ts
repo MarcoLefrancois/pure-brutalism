@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { NEWEST, PLAYABLE } from '../src/core/invited';
+import { NEWEST, PLAYABLE, RHEINWERK } from '../src/core/invited';
 import { DAYS, start } from '../src/core/season';
 import page from '../index.html?raw';
 import { APPS, NAMES, NEXT_LOOK, THEMES, heroOf, inApp, nextClub, nextTheme, pickClub, themeOf, careerOf } from '../src/game/home';
@@ -38,15 +38,15 @@ describe('home screen hero selection', () => {
   });
 
   it('gives every star his turn, from the newest club back to the first, then starts again', () => {
-    const turns = [NEWEST]; while (turns.length < PLAYABLE.length) turns.push(nextClub(turns[turns.length - 1]));
+    /* Rheinwerk is on trial: its star has not been painted yet, and never comes to the title. */ const painted = PLAYABLE.filter((c) => c !== RHEINWERK); const turns = [NEWEST]; while (turns.length < painted.length) turns.push(nextClub(turns[turns.length - 1]));
     expect(turns.slice(0, 3).map((c) => PLAYABLE[c].short)).toEqual(['MANIACS', 'OAKHAVEN', 'DUSTHAVEN']);
-    expect(new Set(turns).size).toBe(PLAYABLE.length); expect(nextClub(turns[turns.length - 1])).toBe(NEWEST);
+    expect(new Set(turns).size).toBe(painted.length); expect(turns).not.toContain(PLAYABLE.indexOf(RHEINWERK)); expect(nextClub(turns[turns.length - 1])).toBe(NEWEST);
     expect(pickClub(undefined, NEWEST)).toBe(nextClub(NEWEST));
   });
 
   it('maps every club to a hero image', () => {
     const seen = new Set<string>();
-    const painted = PLAYABLE.map((_, i) => i);
+    const painted = PLAYABLE.map((_, i) => i).filter((c) => PLAYABLE[c] !== RHEINWERK);
     for (const c of painted) {
       const h = heroOf(c);
       expect(images).toContain(`../public/${h.src.slice(2)}`);

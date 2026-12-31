@@ -20,7 +20,7 @@ import { frontPage, signed } from './front';
 import { Options, TENTHS, type Option } from './options';
 import { TitleHero } from './title-hero';
 import { Guide } from './guide';
-import { giveOrder, type Order, EMPTY, keeping, unkept as deserted, raging, notchOf, pressure, dashOf, ARENA, shotOf, bending, onceFor, powerOf, LOB, loftOf, STRIKE, NO_INPUT, synergy, INJURY_TICKS, BREAKER, ENERGY, KINDS, OVERLOAD, SPOTS, charged, SHUTTERS, heldBy, multiplier, shutterLift, shutterWarns, BALL_R, TICK, attackDir, createMatch, faceOff, dueling, momentOf, DROP, type GameEvent, type Input, type Match, GOAL_TICKS, rivalOf } from '../core/match';
+import { giveOrder, type Order, EMPTY, keeping, unkept as deserted, raging, notchOf, swinging, pressure, dashOf, ARENA, shotOf, bending, onceFor, powerOf, LOB, loftOf, STRIKE, NO_INPUT, synergy, INJURY_TICKS, BREAKER, ENERGY, KINDS, OVERLOAD, SPOTS, charged, SHUTTERS, heldBy, multiplier, shutterLift, shutterWarns, BALL_R, TICK, attackDir, createMatch, faceOff, dueling, momentOf, DROP, type GameEvent, type Input, type Match, GOAL_TICKS, rivalOf } from '../core/match';
 import { play } from '../core/session';
 import { PAYS, ROOM, salute } from './salute';
 import { SIGNATURES, STRIKES, WHEEL, acclaimed, dark, type Celebration, type Signature } from './celebrate';
@@ -318,6 +318,7 @@ function onEvent(e: GameEvent): void {
       if (e.move === 'end') break; const k = match.players[e.team * 9]; sound.gamble(); stage.crowd.excite(1.4); trauma = Math.min(1, trauma + 0.2);
       wake[k.id] = 1; stage.dust(k.x, k.y, 1.8); debris.burst(k.x, 1.2, k.y, 26, 8, SIDES[e.team], 0.12); controls.rumble(0.5, 0.6, 260); break;
     }
+    case 'swing': if (!e.on) break; sound.swing(); stage.crowd.excite(0.6); trauma = Math.min(1, trauma + 0.12); match.players.forEach((p) => { if (p.team === e.team && !p.out) wake[p.id] = 0.7; }); controls.rumble(0.4, 0.2, 120); break;
     case 'notch': if (!e.to) break; sound.notch(e.to); stage.crowd.excite(0.6); trauma = Math.min(1, trauma + 0.12); match.players.forEach((p) => { if (p.team === e.team && !p.out) wake[p.id] = 0.7; }); controls.rumble(0.4, 0.2, 120); break;
     case 'meltdown': if (e.move === 'end') break; sound.meltdown(); stage.crowd.excite(1.6); trauma = Math.min(1, trauma + 0.35); match.players.forEach((p) => { if (p.team === e.team && !p.out) { wake[p.id] = 1; stage.dust(p.x, p.y, 1.4); debris.burst(p.x, 1.4, p.y, 14, 7, SIDES[e.team], 0.1); } }); controls.rumble(0.8, 0.4, 420); break;
     case 'injury': {
@@ -598,9 +599,10 @@ function board(): void {
   const asked = String(match.swaps[0].length), call = String((!demo || led()) && calls(match)); if ($('bench-a').dataset.asked !== asked) $('bench-a').dataset.asked = asked; if (document.body.dataset.call !== call) document.body.dataset.call = call;
   orders.forEach((b) => { const on = String(match.orders?.[0] === b.dataset.order); if (b.getAttribute('aria-pressed') !== on) b.setAttribute('aria-pressed', on); });
   feed.bench(call === 'true' && !touch.on, `${written('bench')} · Bench`, now); feedView.draw(feed.show(effects, now));
-  // What two of the clubs' own strengths show of themselves: Meltdown fills the name, the closing door shoots its bolts.
+  // What three of the clubs' own strengths show of themselves: Meltdown fills the name, the closing door shoots its bolts, the pendulum goes over.
   ([0, 1] as const).forEach((team) => { const hot = match.squads[team].synergy === 'Meltdown', on = raging(match, team as 0 | 1), name = $(team ? 'name-b' : 'name-a'), melt = hot ? (on ? 'on' : 'up') : undefined, at = hot ? `${Math.round(pressure(match, team as 0 | 1) * 100)}%` : ''; if (name.dataset.melt !== melt) { if (melt) name.dataset.melt = melt; else delete name.dataset.melt; } if (hot && name.dataset.at !== at) { name.dataset.at = at; name.style.setProperty('--melt', at); }
-    const door = match.squads[team].style?.door ? String(notchOf(match, team as 0 | 1)) : undefined, box = name.closest<HTMLElement>('.club')!; if (door) stage.shut(+door + 1); if (box.dataset.door !== door) { if (door) { box.dataset.door = door; box.style.setProperty('--bolts', ['33%', '67%', '100%'][+door]); } else delete box.dataset.door; } });
+    const door = match.squads[team].style?.door ? String(notchOf(match, team as 0 | 1)) : undefined, box = name.closest<HTMLElement>('.club')!; if (door) stage.shut(+door + 1); if (box.dataset.door !== door) { if (door) { box.dataset.door = door; box.style.setProperty('--bolts', ['33%', '67%', '100%'][+door]); } else delete box.dataset.door; }
+    const swing = match.squads[team].style?.swing ? (swinging(match, team as 0 | 1) ? 'on' : 'off') : undefined; if (box.dataset.swing !== swing) { if (swing) box.dataset.swing = swing; else delete box.dataset.swing; } });
   document.body.classList.toggle('classic', view === 'classic');
   stage.goals.forEach((g, i) => g.emissive.setHex(SIDES[(i === 1) === right ? 0 : 1]));
 }

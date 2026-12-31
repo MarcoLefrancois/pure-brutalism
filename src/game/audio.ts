@@ -299,6 +299,8 @@ export class Sound {
   meltdown(): void { if (!this.ctx) return; if (this.lend('meltdown', 1)) { this.cheer(0.1, 2); return; } this.hit('sink', 0.7, { rate: 0.8, wet: 0.35 }); this.hiss(500, 0.5, 0.5, 0.7, 0.1); this.hit('drums', 0.8, { at: 0.15, wet: 0.4 }); this.cheer(0.1, 2); }
   /** The closing door, made of sounds already here: a bolt slides, then strikes home, deeper at the last notch. */
   notch(to: number): void { if (!this.ctx) return; const deep = to > 1 ? 0.82 : 1; this.hit('plate', 0.3, { rate: 1.5 * deep, dull: 3200, wet: 0.25 }); this.hit('plate', 0.62, { at: 0.17, rate: 0.7 * deep, wet: 0.4 }); this.hit('quake', 0.22, { at: 0.18, wet: 0.35 }); }
+  /** The pendulum, made of sounds already here: a great weight goes over, then strikes, and the floor answers. */
+  swing(): void { if (!this.ctx) return; this.hit('sink', 0.5, { rate: 0.7, wet: 0.35 }); this.hit('plate', 0.6, { at: 0.24, rate: 0.55, wet: 0.45 }); this.hit('quake', 0.3, { at: 0.25, wet: 0.4 }); }
   /** Heavy Impact: something big gives way a moment after the hit. */
   press(near: number): void { if (near >= 0.08) this.hit('sink', 0.24 * near, { at: 0.05, wet: 0.25 }); }
   /** The boots of a club that walks in. Apart from Heavy Impact, so that one can be kept without the other. */

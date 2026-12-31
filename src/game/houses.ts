@@ -1,7 +1,7 @@
 import type { Tubes } from './tubes';
 
 /** The club at home dresses the arena: its light, its floor, its emblem, its boards, its banners, its scarves. Walls and rules never change; where the pylons stand is in layout.ts. */
-export type Club = 'BOILERMEN' | 'ANVIL' | 'IRONPORT' | 'VESPERA' | 'VALKYRION' | 'TARRAGONA' | 'SHINKURO' | 'AETHERIS' | 'CINDERFALL' | 'DUSTHAVEN' | 'OAKHAVEN' | 'MANIACS';
+export type Club = 'BOILERMEN' | 'ANVIL' | 'IRONPORT' | 'VESPERA' | 'VALKYRION' | 'TARRAGONA' | 'SHINKURO' | 'AETHERIS' | 'CINDERFALL' | 'DUSTHAVEN' | 'OAKHAVEN' | 'MANIACS' | 'RHEINWERK';
 type Words = [text: string, ink: string, paper: string];
 /** What the floor and the far wall are made of. */
 export type Matter = 'plate' | 'concrete' | 'hull' | 'vault' | 'ice' | 'brick' | 'glass' | 'alloy' | 'sand' | 'scrap' | 'bunker' | 'slab';
@@ -24,7 +24,7 @@ export interface House {
   coat: number; share: number; scarf: number; cap: number;
 }
 const BONE = '#a9a493', COAL = '#1a1b1c', GOLD = '#b98a2c', BRASS = '#96702a', SOOT = '#151617';
-export const HOUSES: Record<Club, House> = {
+const BUILT: Record<Exclude<Club, 'RHEINWERK'>, House> = {
   BOILERMEN: {
     club: 'BOILERMEN',
     air: { matter: 'plate', dark: 0x07080b, haze: 0x0a090c, sky: [0x9aa9b4, 0x2c2622, 1.1], sun: [0xfff0da, 3.1], rear: [0x79b4c6, 0.7], lamp: 0xeaf6ff, neon: '#ffae3a', fire: [0xc85a1c, 1, 1], gloss: 0.62, tubes: { club: '#13b8dc', yard: '#ff9d1e' }, coats: {} },
@@ -128,3 +128,5 @@ export const HOUSES: Record<Club, House> = {
     wash: '#87622a', wheel: '#4c391d', mark: '#c9ae82', coat: 0x5f4115, share: 0.32, scarf: 0x74501c, cap: 0x4a3310,
   },
 };
+/** Rheinwerk has no arena yet: it plays in that of Oakhaven, under its own motto. */
+export const HOUSES: Record<Club, House> = { ...BUILT, RHEINWERK: { ...BUILT.OAKHAVEN, caps: ['RHEINWERK WRECKERS', 'IT ALWAYS SWINGS BACK.'] } };
