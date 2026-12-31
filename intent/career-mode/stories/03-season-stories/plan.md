@@ -77,7 +77,8 @@ The answers and figures of the sequels are **proposed**: Marco has not judged th
   Every gap measured is under 5 points and no figure had to be set again, but the margin of error of six of them goes past 5. For the sequels, the story they follow was written by hand.
 - **R3.20**: 908 club seasons with stories, 906 without, before the sequels were written. One goal is at its limit of 40 %, "finish 4th or better" for the weakest clubs: 40 % with stories, 41 % without. The stories are not the cause.
 - **Screens**: 18 pages in 1280×720, 412×915 and 740×360, by mouse or touch, keyboard and simulated gamepad: 891 checks, 0 fault. The rule of navigation holds on 139 screens.
-- **Not shown yet**: a real phone, a real gamepad, a season played by hand.
+- **Pixel 10, in Chrome**: 18 pages by touch, 2026-12-31. The bar of the browser leaves 697 px of height: texts ran under the cards, which the checks above did not see. Corrected in `sagas.css`, then measured without a fault in sizes from 640 to 915 px high upright and two lying down.
+- **Not shown yet**: the corrected pages on the phone itself, a real gamepad, a season played by hand.
 
 ## Anti-rationalization table
 | Excuse / Temptation | Reality and guard |
