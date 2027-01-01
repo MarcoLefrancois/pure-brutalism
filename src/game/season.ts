@@ -105,6 +105,12 @@ export class Table {
   /** What to light on the way back from there: nothing when the page came by itself. */
   private door(view: View): string | undefined { const k = this.doors[view]; delete this.doors[view]; return k; }
   show(s: Season, view: View = 'table', single?: Club): void { this.single = single; if (single === undefined && view === 'table' && !s.aims && !s.day && !s.mine) { begin(s); this.on.changed(); } if (single === undefined && view === 'table' && foretell(s)) this.on.changed(); this.stall = false; this.came = 'table'; this.s = s; this.view = view === 'table' || view === 'winter' ? this.due(view) : view; this.taken = 0; this.read = ''; this.sent = undefined; this.did = undefined; this.doors = {}; this.busy = false; this.leave(); this.since = performance.now(); this.stick.arm(); this.draw(this.watched ? 'match' : undefined); this.watched = false; $('season').scrollTop = 0; }
+  /** Nothing is under way that another window's news would break. */
+  get idle(): boolean { return !this.busy && !['choose', 'lost', 'winter', 'file'].includes(this.view); }
+  /** The same career, as another window left it: the page stays when it still has a sense. */
+  follow(s: Season): void { const at = this.view, stay = (at === 'locker' || at === 'tactics') && !over(s) && this.due(at) === at; this.show(s, stay ? at : 'table'); }
+  /** The career is kept again: the page stops saying it is not. */
+  kept(): void { if (!this.busy) this.draw(); }
   /** What still waits for my word goes first: who takes the place, then who takes the implant. */
   private due(view: View): View { return waiting(this.s) ? 'relief' : unclaimed(this.s) ? 'steel' : view; }
   /** What the winter did to my men, before the first day of the new season. */
@@ -373,7 +379,7 @@ export class Table {
       // Pressed again, the man in large hands the cursor to what can be done with him: a pad need not cross the others.
       pick: (n) => { const again = this.picked === n; if (again && this.swapping) { this.draw('send'); return; } this.picked = n; const act = again && document.querySelector<HTMLElement>('#season .lk-side .lk-act:not([disabled], [aria-disabled="true"])'); if (act) this.mark(act); else this.draw(String(n)); },
       weigh: (n) => { this.with = n; this.draw('send'); },
-      swap: (on) => { this.swapping = on; this.with = 0; this.draw(on ? 'send' : 'swap'); },
+      swap: (on) => { this.swapping = on; this.with = 0; /* TRADE POSTS comes up under the finger: the second press of a double one was not for it. */ this.since = performance.now(); this.draw(on ? 'send' : 'swap'); },
       trade: (n, next) => { const on = next.find((v) => !nine.includes(v)) ?? n; s.nine = next; this.leave(); this.picked = on; done(String(on)); },
       place: (k) => { if (!place(s, me, man.number, k)) return; const to = [k, ...STRONG[man.role]].find((v) => !stop(s, me, man.number, v)); done(to ? `up-${to}` : String(man.number)); },
       drill: (n) => { if (drill(s, me, n)) done(n === undefined ? 'todo' : String(n)); },

@@ -12,13 +12,26 @@ type Store = Pick<Storage, 'getItem' | 'setItem'>;
 /** A season on the shelf is opened, or left exactly where it is. Nothing is written over one that cannot be read before it has a copy. */
 export class Shelf {
   constructor(private readonly store: () => Store) {}
+  /** The season as this page last read or wrote it. Another window that goes on with the same career leaves something else on the shelf. */
+  private seen?: string;
   private text(): string | null { try { return this.store().getItem(LEDGER); } catch { return null; } }
   private get old(): string[] { try { const l: unknown = JSON.parse(this.store().getItem(ASIDE) ?? '[]'); return Array.isArray(l) ? l.filter((t) => typeof t === 'string') : []; } catch { return []; } }
   private set old(l: string[]) { this.store().setItem(ASIDE, JSON.stringify(l.slice(-ROOM))); }
   /** The season kept here. 'lost': there is one, and this version cannot read it. */
-  read(): Season | 'lost' | undefined { const t = this.text(); return t ? revive(t) ?? 'lost' : undefined; }
-  /** False when the browser refuses: no room left, or nothing may be kept here. */
-  keep(s: Season): boolean { try { this.store().setItem(LEDGER, JSON.stringify(s)); return true; } catch { return false; } }
+  read(): Season | 'lost' | undefined { const t = this.text(); if (!t) return undefined; const s = revive(t); if (s) this.seen = t; return s ?? 'lost'; }
+  /** Another window has written here since: what this page holds would erase it. */
+  get moved(): boolean { const t = this.text(); return this.seen !== undefined && !!t && t !== this.seen; }
+  /** What that window left, if this version can read it. Looking at it does not take it. */
+  newer(): Season | undefined { const t = this.moved ? this.text() : null; return t ? revive(t) : undefined; }
+  /** False when the browser refuses: no room left, or nothing may be kept here. False too when another window went on with it: nothing of its is written over unasked. */
+  keep(s: Season): boolean { const t = JSON.stringify(s); if (this.moved && this.text() !== t) return false; try { this.store().setItem(LEDGER, t); this.seen = t; return true; } catch { return false; } }
+  /** Two windows, two seasons: one is chosen, the other is put aside. Undefined: no room for both, or the other cannot be read, and nothing has moved. */
+  settle(now: Season, mine: boolean): Season | undefined {
+    const there = this.text(), other = there ? revive(there) : undefined; if (!there || (!mine && !other)) return undefined;
+    const was = this.old, left = mine ? (!other || this.lived(other) ? there : undefined) : this.lived(now) ? JSON.stringify(now) : undefined;
+    try { if (left) this.old = [...was.filter((o) => o !== left), left]; if (mine) this.store().setItem(LEDGER, JSON.stringify(now)); } catch { try { this.old = was; } catch { /* it was there a moment ago */ } return undefined; }
+    this.seen = mine ? JSON.stringify(now) : there; return mine ? now : other;
+  }
   /** Every season finished in this browser, whatever the club, the oldest first. A line that does not hold is left out. */
   honours(): Honour[] { try { return this.sound(JSON.parse(this.store().getItem(HONOURS) ?? '[]')); } catch { return []; } }
   private sound(l: unknown): Honour[] {
@@ -34,7 +47,7 @@ export class Shelf {
   /** A season that is over goes down in the honours, once. What I said to an old man that evening may still change who goes into the Hall of Fame. */
   engrave(s: Season): boolean { if (!over(s)) return true; const h = honour(s), l = this.honours(); const at = l.findIndex((o) => o.seed === h.seed && o.year === h.year); if (at >= 0) l[at] = h; else l.push(h); try { this.store().setItem(HONOURS, JSON.stringify(l.slice(-YEARS))); return true; } catch { return false; } }
   /** Before a new season: one that cannot be read is put aside. */
-  clear(): void { const t = this.text(); if (t && !revive(t)) try { this.old = [...this.old.filter((o) => o !== t), t]; } catch { /* no room, and the person asked for a new season */ } }
+  clear(): void { const t = this.text(); if (!t || revive(t)) return; try { this.old = [...this.old.filter((o) => o !== t), t]; } catch { /* no room, and the person asked for a new season */ } this.seen = t; }
   /** Would anything be lost with it? Not with a first season before its first match. A later one brings its men, its credits and its cups to its first morning. */
   private lived(s: Season): boolean { return !!(s.day || s.mine || s.year); }
   /** The season and the honours, as one text to keep outside the browser. */
@@ -48,9 +61,9 @@ export class Shelf {
     const coming = JSON.stringify(s), here = this.text(), left = now ? (this.lived(now) ? JSON.stringify(now) : undefined) : here ?? undefined, gone = !!left && JSON.stringify(revive(left)) !== coming, was: [string, string][] = [];
     const put = (key: string, v: string) => { const old = this.store().getItem(key) ?? (key === LEDGER ? '' : '[]'); this.store().setItem(key, v); was.unshift([key, old]); };
     try {
-      if (gone) put(ASIDE, JSON.stringify([...this.old.filter((o) => o !== left), left].slice(-ROOM)));
+      const apart = [...(now && here && this.moved ? [here] : []), ...(gone ? [left!] : [])].filter((t) => t !== coming); if (apart.length) put(ASIDE, JSON.stringify([...this.old.filter((o) => !apart.includes(o)), ...apart].slice(-ROOM)));
       const l = this.honours(), fresh = more.filter((h) => !l.some((o) => o.seed === h.seed && o.year === h.year)); if (fresh.length) put(HONOURS, JSON.stringify([...l, ...fresh].slice(-YEARS)));
-      put(LEDGER, coming); return s;
+      put(LEDGER, coming); this.seen = coming; return s;
     } catch { for (const [key, v] of was) try { this.store().setItem(key, v); } catch { /* it was there a moment ago */ } return gone ? 'full' : s; }
   }
   /** The last season put aside that this version can read. */
@@ -59,7 +72,7 @@ export class Shelf {
   swap(now: Season): Season | undefined {
     const l = this.old, at = l.map((t) => !!revive(t)).lastIndexOf(true); if (at < 0) return undefined;
     const s = revive(l[at])!, rest = l.filter((_, i) => i !== at); if (this.lived(now)) rest.push(JSON.stringify(now));
-    const was = this.text();
-    try { this.store().setItem(LEDGER, l[at]); this.old = rest; return s; } catch { if (was !== null) try { this.store().setItem(LEDGER, was); } catch { /* it was there a moment ago */ } return undefined; }
+    const was = this.text(); if (was && this.moved) rest.splice(-1, 0, was);
+    try { this.store().setItem(LEDGER, l[at]); this.old = rest; this.seen = l[at]; return s; } catch { if (was !== null) try { this.store().setItem(LEDGER, was); } catch { /* it was there a moment ago */ } return undefined; }
   }
 }
