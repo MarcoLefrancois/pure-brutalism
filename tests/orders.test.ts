@@ -51,8 +51,10 @@ describe('the orders of the bench', () => {
   it('never wears a man below nothing', () => { const m = at(7); giveOrder(m, 0, 'press'); for (const p of m.players) p.energy = 0.1; second(m); for (const e of energy(m, 0)) expect(e).toBe(0); });
 
   it('steps up when told to press, and gets behind the ball when called back', () => {
-    const none = [height(undefined, false), height(undefined, true)]; expect(height('press', false)).toBeGreaterThan(none[0]);
-    const fold = [height('fold', false), height('fold', true)]; expect(fold[0]).toBeLessThan(none[0]); expect(fold[1]).toBeLessThan(none[1] - 2);
+    const none = height(undefined, false); expect(height('press', false)).toBeGreaterThan(none); expect(height('fold', false)).toBeLessThan(none);
+    // With the ball, over whole matches the order moves them by less than chance does: the same moments, played on with it and without it.
+    let back = 0, n = 0; for (let seed = 0; seed < 4; seed++) { const m = at(700 + seed); for (let k = 1; m.half === 1 && m.phase !== 'half'; k++) { play(m); if (k % 200 || m.phase !== 'play' || m.players[m.ball.owner]?.team !== 0) continue; const told = structuredClone(m), free = structuredClone(m), dir = Math.sign(m.players.find((p) => p.team === 1 && p.role === 'Goalkeeper')!.x); giveOrder(told, 0, 'fold'); for (let i = 0; i < 45; i++) { play(told); play(free); } told.players.forEach((p, i) => { if (p.team === 0 && !keeping(m, p) && p.role !== 'Striker') { back += (free.players[i].x - p.x) * dir; n++; } }); } }
+    expect(n).toBeGreaterThan(40); expect(back / n).toBeGreaterThan(0.5);
   });
 
   it('never gives an order to the other side', () => { const m = at(8); giveOrder(m, 0, 'press'); while (m.phase !== 'over') { play(m); expect(m.orders![1]).toBeUndefined(); } });

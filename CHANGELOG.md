@@ -13,8 +13,8 @@ What a player can notice, the newest version first. The game reads this file: WH
 - A new career asks how hard you want it. Press it on the career page, between two matches, to change it.
 - TABLE and CALENDAR are now together, under SEASON.
 - LOCKER: with SWAP, two starters can trade posts. Nobody goes to the bench. Only the keeper stays.
-- CONTROLS is in three parts: Attack, Defense and General.
-- CONTROLS: press a button an act already has, and it keeps only that one. Before, it kept the other one.
+- CONTROLS has three parts: Attack, Defense, General. Press a button an act has to keep only that one.
+- Out of breath, a player stops sprinting until he has some back: you, and everybody else. His bar turns red.
 
 ## 0.6.123 · 2027-01-01 · Full Power
 <!-- picture: star valkyrion -->

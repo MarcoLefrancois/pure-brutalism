@@ -57,7 +57,7 @@ The files are named in `src/game/lettering.css`. In LOCKER, the market and the t
 | Tag | `.mini-tag` with `.hurt`, `.bad`, `.bond`, `.warn` or `.info` | `season.css` | The state of a man, on his card |
 | Face to face | `clash()` | `clash.ts`, `clash.css` | The page of a day: two men, two clubs, the gauges |
 | Choice | `Offer`, `#ask[data-kind="offer"]` | `ask.ts`, `ask.css` | Several ways of doing one thing, each a card with its picture (`public/ways/`, cut out by `tools/ui/ways.py`). BACK closes it |
-| Match display | `Me`, `#board`, `#me` | `me.ts`, `board.css` | The score hangs from the top, the man I play stands at the foot: his face, his energy in figures, his breath. See "During the match" |
+| Match display | `Me`, `#board`, `#me` | `me.ts`, `board.css` | The score hangs from the top, the man I play stands at the foot: his face, his energy in figures, his breath, red while he is too winded to sprint. See "During the match" |
 | Pause and full time | `Halt`, `.hl` | `halt.ts`, `halt.css` | One page for both: the best man, the match on one line, four duels, tiles with a picture |
 | Drill card | `Lesson`, `#lesson` | `lesson.ts`, `board.css` | Hangs where the score does: the sentence with its buttons drawn, one ball per success |
 | Result | `result()` | `result.ts`, `result.css` | The stage of the evening: told once in three seconds, still when seen again or when motion is reduced |
