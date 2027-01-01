@@ -11,11 +11,11 @@ const el = (tag: string, text = '', cls = '') => { const e = document.createElem
 const money = (n: number) => Math.abs(n).toLocaleString('en-US'), signed = (n: number) => `${n < 0 ? '−' : '+'}${money(n)}`, many = (n: number, one: string, more: string) => `${n} ${n === 1 ? one : more}`;
 const said = (c: Club) => { const w = CLUBS[c].short; return w[0] + w.slice(1).toLowerCase(); };
 
-export interface Evening { r: Result; lines: Line[]; /** What the crowd paid, before the wages. */ gross: number; net: number; before: number; after: number; home: Club; hype: number }
+export interface Evening { r: Result; lines: Line[]; /** What the crowd paid, before the wages. */ gross: number; net: number; before: number; /** The purse at the end of that evening. */ after: number; /** The purse today: LOCKER comes before this page, and a story may sell a man. */ now: number; home: Club; hype: number }
 /** The money of my last match. A purse never goes below zero: `before` and `net` do not always make `after`. */
 export function takings(s: Season): Evening {
-  const me = ours(s), r = s.results.find((q) => q.day === s.day - 1 && q.clubs[0] === me)!, air = airOf(s, r.clubs, r.day, r.said?.tone), lines = bill(r, 0, air, heel(s, r.day)), net = paid(lines), after = s.purse[me];
-  return { r, lines, gross: paid(lines.filter((q) => q[2] > 0)), net, before: r.had?.[0] ?? Math.max(0, after - net), after, home: air.home, hype: air.hype };
+  const me = ours(s), r = s.results.find((q) => q.day === s.day - 1 && q.clubs[0] === me)!, air = airOf(s, r.clubs, r.day, r.said?.tone), lines = bill(r, 0, air, heel(s, r.day)), net = paid(lines), now = s.purse[me], had = r.had?.[0], after = had === undefined ? now : Math.max(0, had + net);
+  return { r, lines, gross: paid(lines.filter((q) => q[2] > 0)), net, before: had ?? Math.max(0, after - net), after, now, home: air.home, hype: air.hype };
 }
 export interface Showman { man: Member; goals: number; blows: number }
 /** Whose goals and blows the crowd paid the most for, among mine. Nobody on a quiet evening. */
@@ -31,6 +31,15 @@ export const patients = (s: Season): { man: Member; miss: number; poor: boolean 
 export const cure = (miss: number): string => `Out ${many(miss, 'match', 'matches')}, ${PRICE.heal} ${miss === 1 ? 'to heal' : 'for one less'}`;
 /** How wide each of `n` pictures is, in sixths of a row, so that no row is left with a hole. */
 export const spans = (n: number): number[] => Array.from({ length: n }, (_, i) => (n === 1 ? 6 : n === 2 || n === 4 ? 3 : n % 3 === 1 ? (i >= n - 4 ? 3 : 2) : n % 3 === 2 ? (i >= n - 2 ? 3 : 2) : 2));
+/** The count of the evening, in ms: the pictures land, then each sum goes into the purse, one after the other, and never longer than `most` in all. */
+export const COUNT = { wait: 600, each: 420, most: 2400 };
+/** What the evening has brought so far, after each gain, then once the men are paid. */
+export const stops = (t: Pick<Evening, 'lines' | 'net'>): number[] => { let n = 0; const l = [0, ...t.lines.filter((q) => q[2] > 0).map((q) => (n += q[2]))]; return n === t.net ? l : [...l, t.net]; };
+/** Where the count is, `ms` after the first sum left: the evening so far, and how many sums have started. Each one goes fast, then settles. */
+export function tally(l: readonly number[], ms: number): { run: number; begun: number; done: boolean } {
+  const n = l.length - 1, each = Math.min(COUNT.each, COUNT.most / Math.max(1, n)), k = Math.floor(ms / each); if (ms < 0) return { run: 0, begun: 0, done: false }; if (k >= n) return { run: l[n], begun: n, done: true };
+  const part = 1 - (1 - (ms / each - k)) ** 3; return { run: Math.round(l[k] + (l[k + 1] - l[k]) * part), begun: k + 1, done: false };
+}
 /** How many faces the clinic shows. */
 export const BEDS = 3;
 
@@ -41,7 +50,7 @@ export function receiptsPage(s: Season): HTMLElement {
   if (man) { const who = el('div', '', 'rc-who'); who.append(el('b', man.name), el('small', best ? [best.goals && many(best.goals, 'goal', 'goals'), best.blows && `${best.blows} to the crane`].filter(Boolean).join(', ') : man.role)); till.append(who); }
   const [low, high] = [t.before, t.after].sort((a, b) => a - b); bar.style.setProperty('--at', `${high ? (low / high) * 100 : 100}%`); bar.append(el('i'));
   const was = el('span', 'Before '), now = el('span', 'Tonight ', t.net < 0 ? 'down' : 'up'); was.append(el('b', money(t.before))); now.append(el('b', signed(t.net))); flow.append(was, now);
-  big.append(el('strong', money(t.after)), el('span', 'credits')); sum.append(big, bar, flow); if (t.before + t.net < 0) sum.append(el('p', 'A purse never goes below zero.')); till.append(sum);
+  big.append(el('strong', money(t.after)), el('span', 'credits')); sum.append(big, bar, flow); if (t.before + t.net < 0) sum.append(el('p', 'A purse never goes below zero.')); if (t.now !== t.after) { const p = el('p', `Since the match ${signed(t.now - t.after)}. You have `, 'rc-since'); p.append(el('b', money(t.now))); sum.append(p); } till.append(sum);
 
   const side = el('div', '', 'rc-side'), head = el('h3'), up = t.lines.filter((q) => q[2] > 0), wages = t.lines.find((q) => q[0] === 'wages'), list = el('ul', '', up.length > 4 ? 'rc-in rows' : 'rc-in'), wide = spans(up.length);
   head.append(el('span', 'What the evening paid'), el('span', signed(t.gross))); if (up.length % 2) list.classList.add('odd');
@@ -63,5 +72,15 @@ export function receiptsPage(s: Season): HTMLElement {
   side.append(head, list);
   if (wages) { const out = el('div', '', 'rc-out'), row = el('div', '', 'rc-crew'); row.setAttribute('aria-hidden', 'true'); row.append(...crew(s, me).map((p) => face(p.name!, me))); out.append(el('span', 'Wages'), row, el('b', signed(wages[2]))); side.append(out); }
   const beds = patients(s); if (beds.length) { const fix = el('div', '', 'rc-fix'); fix.append(el('b', 'The clinic')); for (const q of beds.slice(0, BEDS)) { const d = el('div', '', q.poor ? 'poor' : ''), w = el('span'); w.append(el('b', q.man.name), el('small', cure(q.miss))); d.append(face(q.man.name!, me), w); fix.append(d); } if (beds.length > BEDS) fix.append(el('small', `+${beds.length - BEDS}`)); side.append(fix); }
-  root.append(till, side); return root;
+  root.append(till, side); pour(t, root); return root;
+}
+/** The money goes into the purse under the eyes of the player: the figure, the bar and TONIGHT together, and what pays lights up in turn. GO ON never waits for it. */
+function pour(t: Evening, root: HTMLElement): void {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const l = stops(t), from = performance.now() + COUNT.wait, big = root.querySelector<HTMLElement>('.rc-big strong')!, bar = root.querySelector<HTMLElement>('.rc-bar')!, now = root.querySelector<HTMLElement>('.rc-flow span:last-child')!, sum = now.querySelector('b')!, payers = [...root.querySelectorAll('.rc-in li'), ...root.querySelectorAll('.rc-out')]; let at = 0;
+  const show = (): boolean => {
+    const { run, begun, done } = tally(l, performance.now() - from), purse = done ? t.after : Math.max(0, t.before + run), way = t.after - t.before; big.textContent = money(purse); sum.textContent = signed(run); now.className = run < 0 ? 'down' : 'up'; bar.style.setProperty('--got', String(way ? Math.min(1, Math.max(0, (purse - t.before) / way)) : 1));
+    while (at < begun) { const loss = l[at + 1] < l[at]; payers[at]?.classList.add('now'); at++; big.classList.remove('hit', 'loss'); void big.offsetWidth; big.classList.add(loss ? 'loss' : 'hit'); } return done;
+  };
+  /* What changed since is said once the evening is counted. */ root.classList.add('counting'); const step = () => { if (!root.isConnected) return; if (show()) root.classList.remove('counting'); else requestAnimationFrame(step); }; show(); requestAnimationFrame(step);
 }

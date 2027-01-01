@@ -37,7 +37,7 @@ export function firstOf(s: Season, c: Club, nine: number[], single = false): Mem
 export const facing = (l: Change[], n?: number): Change | undefined => l.find((c) => c.man.number === n && !c.no) ?? l.find((c) => c.best && !c.no) ?? l.find((c) => !c.no);
 
 /** His name on a tile. On a phone a long family name is cut short, never the II or III that tells the son from his father. */
-export function called(name = ''): HTMLElement { const b = el('b'), [, family, rank] = /^(.+?)( [IVX]+)?$/.exec(name) ?? [, name]; b.append(el('span', family), rank ?? ''); return b; }
+export function called(name = ''): HTMLElement { const b = el('b'), [, family, rank] = /^(.+?)( [IVX]+)?$/.exec(name) ?? [, name]; /* Its length, for the letters to shrink in time. */ b.style.setProperty('--len', String(name.length)); b.append(el('span', family), rank ?? ''); return b; }
 
 /** The twelve by the line they play in, the bench apart. The market stands them in the same places. */
 export function byLine(s: Season, me: Club, nine: number[], tile: (p: Member) => HTMLElement): HTMLElement {
@@ -50,7 +50,7 @@ function lockers(q: Room, l: Change[], other?: Change): HTMLElement {
   const tile = (p: Member) => {
     const n = p.number, to = q.swapping ? l.find((v) => v.man.number === n) : undefined, can = to && !to.no, mine = man.number === n, b = keyed(q.button('', () => (can ? q.weigh(n) : q.pick(n)), 'lk-tile'), String(n)), name = el('span', '', 'lk-name'), tag = q.badge(n), points = q.single || q.swapping ? 0 : ready(s, p, got), worth = el('strong', String(overall(p)));
     worth.setAttribute('aria-label', `Overall ${overall(p)}`); name.append(called(p.name), el('small', p.role), gauge(s.men[me][n].energy)); b.append(portrait(p, me, s), worth);
-    if (can) b.append(el('em', `Chem ${signed(to.chem)}`, to.chem < 0 ? 'bad' : 'good')); else if (tag) b.append(el('em', tag.text, tag.kind === 'warn' ? 'pts' : 'bad')); else if (points) { const d = el('em', `+${points}`, 'pts'); d.setAttribute('aria-label', `${many(points, 'point', 'points')} to place`); b.append(d); }
+    if (can && to.move) b.append(el('em', 'Move', 'good')); else if (can) b.append(el('em', `Chem ${signed(to.chem)}`, to.chem < 0 ? 'bad' : 'good')); else if (tag) b.append(el('em', tag.text, tag.kind === 'warn' ? 'pts' : 'bad')); else if (points) { const d = el('em', `+${points}`, 'pts'); d.setAttribute('aria-label', `${many(points, 'point', 'points')} to place`); b.append(d); }
     b.append(name); b.setAttribute('aria-pressed', String(mine)); b.classList.toggle('out', stuck(s, me, n));
     if (q.swapping && !mine) { b.classList.add(can ? 'can' : 'off'); b.classList.toggle('best', to === other); if (!can) { shut(b); if (to?.no) b.title = to.no; } } return b;
   };
@@ -83,7 +83,7 @@ function team(q: Room): HTMLElement {
 
 /** Why this one and not another, in one line: his trade, then what set him apart from the others of that trade. */
 export function reason(s: Season, me: Club, l: Change[], man: Member, on: boolean): string {
-  const c = l.find((v) => v.best && !v.no); if (!c) return ''; const same = c.man.role === man.role, all = l.filter((v) => !v.no && (v.man.role === man.role) === same), hurt = (v: Change) => !!s.men[me][v.man.number].miss, low = fuel(c.energy) !== 'fresh';
+  const c = l.find((v) => v.best && !v.no); if (!c) return ''; const same = c.man.role === man.role, all = l.filter((v) => !v.no && !v.move && (v.man.role === man.role) === same), hurt = (v: Change) => !!s.men[me][v.man.number].miss, low = fuel(c.energy) !== 'fresh';
   // Whoever comes in more tired than the one he replaces is worth a warning.
   const mine = s.men[me][man.number].energy, comes = on ? { name: man.name, energy: mine } : { name: c.man.name, energy: c.energy }, worse = fuel(comes.energy) !== 'fresh' && comes.energy < (on ? c.energy : mine) ? comes : undefined;
   const why = on && hurt(c) ? 'plays hurt' : on && low ? `tired, energy ${c.energy}` : all.length < 2 ? '' : on ? 'the lowest Overall' : 'the best Overall';
@@ -116,7 +116,7 @@ function plaque(q: Room, p: Member, v: Plate): HTMLElement {
 }
 
 /** A man in the light of his club, with what he is worth on the corner. */
-export function large(s: Season, c: Club, p: Member, ...more: HTMLElement[]): HTMLElement { const d = el('div', '', 'lk-pic'), n = el('strong', String(overall(p)), 'lk-ov'); n.append(el('small', 'Overall')); d.append(painting(s, c, p), n, ...more); return d; }
+export function large(s: Season, c: Club, p: Member, ...more: HTMLElement[]): HTMLElement { const d = el('div', '', 'lk-pic'), n = el('strong', String(overall(p)), 'lk-ov'); n.append(el('small', 'Overall')); d.style.setProperty('--len', String((p.name ?? '').length)); d.append(painting(s, c, p), n, ...more); return d; }
 
 /** Everything about the man in large. A point goes in by pressing the number, an implant by pressing its plate. */
 function dossier(q: Room, l: Change[]): HTMLElement[] {
@@ -126,18 +126,31 @@ function dossier(q: Room, l: Change[]): HTMLElement[] {
   stats.append(...figures(s, me, p, single).map((f) => figure(q, f))); kit.append(...plates(s, me, p, single).map((v) => plaque(q, p, v)));
   if (m.miss) { const no = refusal(s, me, 'heal', n), b = q.ask(`heal-${n}`, healing(q, p, 'swap'), 'lk-act heal'); b.textContent = no === 'done' ? 'Healed once' : `Heal, ${PRICE.heal}`; b.title = no ? (no === 'done' ? 'The clinic has done what it can' : about(p.name, NO[no])) : m.miss > 1 ? 'One match less to sit out' : 'Back for the next match'; acts.append(no ? shut(b) : b); }
   if (free) acts.append(keyed(q.button(`Place ${many(free, 'point', 'points')}`, () => q.drill(n), 'lk-act pts'), 'place'));
-  if (!stuck(s, me, n)) { const some = l.some((c) => !c.no), b = keyed(q.button(nine.includes(n) ? 'Swap' : 'Send in', () => q.swap(true), 'lk-act'), 'swap'); b.title = !some ? about(p.name, 'Nobody can trade places with him') : nine.includes(n) ? 'Someone from the bench plays' : 'Choose who sits down'; acts.append(some ? b : shut(b)); }
+  if (!stuck(s, me, n)) { const some = l.some((c) => !c.no), b = keyed(q.button(nine.includes(n) ? 'Swap' : 'Send in', () => q.swap(true), 'lk-act'), 'swap'); b.title = !some ? about(p.name, 'Nobody can trade places with him') : nine.includes(n) ? 'Someone from the bench plays, or two starters trade posts' : 'Choose who sits down'; acts.append(some ? b : shut(b)); }
   return [who, stats, kit, ...(acts.childElementCount ? [acts] : [])];
 }
 
+/** The line of a place among the nine. */
+const LINES = ['defense', 'midfield', 'attack'] as const, lineOf = (nine: number[], n: number) => LINES[Math.floor(nine.indexOf(n) / 3)];
+/** Two starters, each on the post of the other. They keep their role and their numbers: only the ground they hold changes. */
+function posts(q: Room, c: Change): HTMLElement[] {
+  const { s, me, nine, man } = q, two = el('div', '', 'lk-duo both'), why = el('div', '', 'lk-why'), acts = el('div', '', 'lk-jobs'), [from, to] = [lineOf(nine, man.number), lineOf(nine, c.man.number)], same = from === to;
+  for (const [p, line] of [[man, to], [c.man, from]] as const) two.append(large(s, me, p, el('em', same ? 'Changes post' : `To ${line}`, 'good'), el('h3', p.name)));
+  why.append(el('b', 'Both start'), el('p', same ? `They trade posts in ${from}.` : `${man.name} plays in ${to}, ${c.man.name} in ${from}.`), el('p', 'They keep their role. Chemistry stays the same.'));
+  acts.append(keyed(q.button('Cancel', () => q.swap(false), 'lk-act'), 'keep'), keyed(q.button('Trade posts', () => q.trade(man.number, c.next), 'lk-act go'), 'send'));
+  return [two, why, el('p', OTHER, 'lk-hint'), acts];
+}
+const OTHER = 'Or press another man: one of the bench comes in, one of the nine trades posts.';
+
 /** The two who trade places, face to face, and what it does. Another one is a press on his locker away. */
 function duel(q: Room, l: Change[], c: Change): HTMLElement[] {
+  if (c.move) return posts(q, c);
   const { s, me, nine, man } = q, starts = nine.includes(man.number), on = starts ? c.man : man, off = starts ? man : c.man, two = el('div', '', 'lk-duo'), why = el('div', '', 'lk-why'), gain = el('p', '', 'lk-gain'), acts = el('div', '', 'lk-jobs'), tag = (name: string, n: number) => { const d = el('span', `${name} `); d.append(el('b', signed(n), tone(n))); return d; };
   for (const [p, comes] of [[off, false], [on, true]] as const) { const hurt = comes && s.men[me][p.number].miss; two.append(large(s, me, p, el('em', hurt ? 'Comes in hurt' : comes ? 'Comes in' : 'Sits down', hurt ? 'bad' : comes ? 'good' : ''), el('h3', p.name))); }
   const low = s.men[me][on.number].energy, plain = `${on.role} for ${off.role.toLowerCase()}, energy ${low}.`; gain.append(tag('Overall', overall(on) - overall(off)), tag('Chemistry', c.chem));
   why.append(el('b', c.best ? 'Suggested' : 'Your choice'), el('p', c.best ? reason(s, me, l, man, !starts) : plain), gain);
   acts.append(keyed(q.button(`Keep ${off.name}`, () => q.swap(false), 'lk-act'), 'keep'), keyed(q.button(`Send in ${on.name}`, () => q.trade(c.man.number, c.next), 'lk-act go'), 'send'));
-  return [two, why, ...(l.filter((v) => !v.no).length > 1 ? [el('p', starts ? 'Or press another man of the bench.' : 'Or press another man of the nine.', 'lk-hint')] : []), acts];
+  return [two, why, ...(l.filter((v) => !v.no).length > 1 ? [el('p', !starts ? 'Or press another man of the nine.' : l.some((v) => v.move && !v.no) ? OTHER : 'Or press another man of the bench.', 'lk-hint')] : []), acts];
 }
 
 export function lockerRoom(q: Room): HTMLElement {

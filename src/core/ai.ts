@@ -102,7 +102,9 @@ function go(m: Match, p: Player, x: number, y: number, sprint = false): Input {
     const s = off >= 0 ? 1 : -1; dx -= dy * s * 0.9; dy += (x - p.x) / d * s * 0.9;
   }
   const n = len(dx, dy), pace = Math.min(1, d / 1.5);
-  return { ...NO_INPUT, x: (dx / n) * pace, y: (dy / n) * pace, sprint: sprint && p.stamina > 0.12 };
+  // He stops a little before the end, then rests as long as a man somebody plays: nobody sprints on the breath of one step.
+  const low = p.stamina <= 0.12; if (sprint && low && m.squads[p.team].style) p.winded = true;
+  return { ...NO_INPUT, x: (dx / n) * pace, y: (dy / n) * pace, sprint: sprint && !low && !p.winded };
 }
 
 function think(m: Match, p: Player, v: View): Input {

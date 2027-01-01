@@ -22,7 +22,7 @@ npm run deploy   # publishes the game page, from a `main` that is already pushed
 | `src/core/bond.ts`, `src/core/air.ts` | Team Chemistry, then Crowd Hype and Heat in the season. Everything is read back from the results: nothing more is saved. |
 | `src/core/tales.ts`, `src/core/sequels.ts` | The four small stories, then what became of them in a later season, once each. Words: `src/game/stories.ts`, `src/game/sequels.ts`. |
 | `src/core/sagas.ts`, `src/game/sagas.ts` | The big story of a season: drawn on the first morning, it turns once and ends on the floor. Five so far, my club only. |
-| `src/game/shelf.ts`, `src/game/season-file.ts` | Where a season is kept: in the browser, and in a file the player saves. A file is read by `revive`, like the browser's own copy: what does not hold is refused, and nothing is touched. |
+| `src/game/shelf.ts`, `src/game/season-file.ts` | Where a season is kept: in the browser, and in a file the player saves. A file is read by `revive`, like the browser's own copy: what does not hold is refused, and nothing is touched. Two windows may hold the same career: a page between two presses follows the other (`storage`), and a page that would write over what the other left asks first (`part` in `main.ts`). |
 | `src/core/loot.ts`, `src/game/loot.ts` | Credits and armour on the floor, in the season only: rules, then display. |
 | `src/core/underworld.ts` | The black market, League Scrutiny and what the league does about it. Nothing here exists until the terminal opens. |
 | `tests` | Rules, and 16 full matches. `tests/baseline`: 200 simple matches recorded before The Season, never to be recorded again; one is set aside, the reason is in `same.ts`. |
@@ -72,5 +72,7 @@ Screens: [ui-design-system.md](ui-design-system.md) lists the colours, the piece
 Players: [sculpting.md](sculpting.md) goes from the pictures of a man to the man on the pitch, with what went wrong before.
 
 Fonts: `lettering.css` for the pages, `lettering.ts` for what is painted on a canvas. They name the files the game ships in `public/fonts`, never a font of the system, which a phone would not have. `tools/fonts/cut.py` makes them from Archivo, Barlow and, for the black market, Inconsolata (SIL Open Font License, its text is beside them).
+
+The size of the picture follows the pace of the images (`pace.ts`): down when the chip is late, and on a computer back up during the match. The Windows app asks for the strong chip itself (`desktop/main.mjs`): what the page asks for is not listened to.
 
 The browser pane throttles hidden pages (10 to 14 frames per second): measure smoothness only while the pane is showing.

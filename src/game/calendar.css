@@ -3,6 +3,8 @@
 #season[data-view="calendar"] #season-acts .btn-danger { margin: 0 0 0 auto; }
 #season .road { --gap: clamp(5px, 1.1vh, 14px); --leg: clamp(74px, 14.4vh, 190px); display: grid; grid-template: minmax(0, 1fr) auto / minmax(0, 5fr) minmax(0, 1.15fr); gap: var(--gap); min-width: 0; min-height: 0; margin: 0; }
 #season .road :is(h3, p, ol) { margin: 0; padding: 0; } #season .road h3 { text-transform: uppercase; } #season .road > * { min-width: 0; min-height: 0; }
+/* The level of the career, and its name over it. */
+#season-acts .grade::before { content: 'Difficulty'; display: block; font: 600 var(--size-label)/1 var(--plain); color: var(--neon-amber); }
 
 /* A rival: his man, the first match, the return. */
 #season .rivals { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--gap); } #season .rival { display: grid; grid-template-rows: minmax(0, 1fr) auto auto; gap: calc(var(--gap) * .7); min-width: 0; min-height: 0; animation: rise .45s calc(var(--i) * .07s) cubic-bezier(.2, 1.2, .4, 1) backwards; } @keyframes rise { from { opacity: 0; translate: 0 50px; } }

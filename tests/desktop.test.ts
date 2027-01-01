@@ -1,5 +1,5 @@
 // @ts-expect-error: the tests run in Node, the game does not.
-import { mkdirSync, mkdtempSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
 // @ts-expect-error: the same.
 import { tmpdir } from 'node:os';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -14,6 +14,7 @@ describe('the desktop version', () => {
   const old = (at: number) => { for (const d of ['src/game', 'src', 'public/lent', 'public']) utimesSync(`${root}/${d}`, at, at); };
   beforeEach(() => { root = mkdtempSync(`${tmpdir()}/pure-brutalism-test-`); put('src/game/lent.ts', 100, "'mix-7' 'mix-12'"); put('public/lent/mix-7.mp3', 100); put('index.html', 100); put('CHANGELOG.md', 900); put('dist/index.html', 200); packed('mix-7', 'mix-12'); old(100); });
   afterEach(() => rmSync(root, { recursive: true, force: true }));
+  it('asks for the strong graphics chip before its window opens', () => { const code: string = readFileSync('desktop/main.mjs', 'utf8'), at = code.indexOf("appendSwitch('force_high_performance_gpu')"); expect(at).toBeGreaterThan(0); expect(at).toBeLessThan(code.indexOf('whenReady()')); });
   it('is packed from a game just built', () => { expect(stale(root)).toBeUndefined(); });
   it('is not packed without a game, nor from one older than its sources', () => { put('src/game/main.ts', 300); old(100); expect(stale(root)).toContain('main.ts'); rmSync(`${root}/dist`, { recursive: true }); expect(stale(root)).toContain('npm run build'); });
   it('is not packed when a file was taken away since', () => { utimesSync(`${root}/src/game`, 300, 300); expect(stale(root)).toContain('src/game'); });

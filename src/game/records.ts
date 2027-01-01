@@ -99,12 +99,15 @@ export function losing(s: Season): string {
   const me = ours(s), r = table(s).find((q) => q.club === me)!, purse = `${s.purse[me].toLocaleString('en-US')} credits`, name = CLUBS[me].short;
   return over(s) ? `${name}: your men, their implants and ${purse}.` : `${name}, ${yearOf(s)}, ${isFinal(s) ? 'before the final' : `day ${s.day + 1}`}: ${r.won} won, ${r.lost} lost${r.drawn ? `, ${r.drawn} drawn` : ''}, ${purse}.`;
 }
-/** The club looked at takes the stage. `picks` are the buttons of the six, `leaving` the career that would end. */
-export function pickPage(s: Season | undefined, picks: HTMLElement[], leaving?: Season): { root: HTMLElement; look(c: Club): void } {
+/** What each level of LEVELS means, in a line. */
+export const HARD = ['They warn you before a tackle, and keep the ball long.', 'They warn you less, and play the ball sooner.', 'No warning, no gift: they play their best.'] as const;
+/** The club looked at takes the stage. `picks` are the buttons of the six, `grades` those of the levels, `leaving` the career that would end. */
+export function pickPage(s: Season | undefined, picks: HTMLElement[], grades: HTMLElement[], leaving?: Season): { root: HTMLElement; look(c: Club): void; grade(i: number): void } {
   const root = el('section', '', 'pick'), stage = el('div', '', 'podium'), say = el('div', '', 'say'), six = el('div', '', 'six'); let at: Club | undefined;
   picks.forEach((b, i) => { const f = el('i'); f.style.backgroundImage = `url("${face(starOf(i).name!, i, undefined)}")`; b.append(f, el('b', CLUBS[i].short)); tint(b, i as Club); }); six.append(...picks); root.append(stage, say);
-  if (leaving) { const w = el('div', '', 'lose'), t = el('p', `${losing(leaving)} `); t.append(el('span', 'Save it first in CAREER FILE. The honours stay.')); w.append(el('b', 'You lose'), t); root.append(w); } root.append(six);
-  return { root, look(c) {
+  if (leaving) { const w = el('div', '', 'lose'), t = el('p', `${losing(leaving)} `); t.append(el('span', 'Save it first in CAREER FILE. The honours stay.')); w.append(el('b', 'You lose'), t); root.append(w); }
+  const hard = el('div', '', 'hard'), means = el('p'), seg = el('div', '', 'seg'); seg.append(...grades); hard.append(el('b', 'Difficulty'), seg, means); root.append(six, hard);
+  return { root, grade(i) { grades.forEach((b, n) => b.setAttribute('aria-pressed', String(n === i))); means.replaceChildren(`${HARD[i]} `, el('span', 'You can change it between two matches.')); }, look(c) {
     picks.forEach((b, i) => b.setAttribute('aria-pressed', String(i === c))); if (at === c) return; at = c; const club = CLUBS[c], p = starOf(c), name = el('h3', club.short), style = el('div', '', 'style'), t = el('div'), man = el('p', '', 'star'); tint(root, c);
     name.prepend(el('i', '', 'logo')); t.append(el('b', club.synergy), el('p', `${STRENGTHS[club.synergy!]} ${PLAYS[club.short]}`)); style.insertAdjacentHTML('beforeend', figure(c)); style.append(t); man.append(el('b', `${p.name}, ${p.role}. `), LINES[p.name!]);
     stage.replaceChildren(painting(s as Season, c, p)); say.replaceChildren(name, el('p', mottoOf(c), 'cry'), style, man);

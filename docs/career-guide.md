@@ -30,6 +30,8 @@ The six clubs of the league can be played. The six guests are for KICK OFF and W
 | **Valkyrion Icebreakers** | Lindqvist, Striker | Two wings along the walls, the middle left open | *Glass Cannon*: after half time, level or behind, they run and shoot harder |
 | **Tarragona Bastion** | Cruz, Tank | A wall of five in front of their goal | *Bunker Down*: with the ball in their half, tackles cost them less |
 
+Under the clubs, choose the difficulty: Rookie, Pro or Brutal. It changes the habits of your opponents only, in the matches you play yourself: how long they warn before a tackle, how long they keep the ball, how well they pick their shots. Speed, strength and rules stay the same. The DIFFICULTY button of the career page shows it, and changes it between two matches, never during one. A career begun before this choice existed follows SETTINGS until you press it.
+
 NEW CLUB, once a season is over, starts a career with another one.
 
 ## 2. The season
@@ -57,10 +59,10 @@ The better your last season, the harder the three. The calendar under them light
 ![The page of the career: the two clubs face to face, Crowd Hype and Heat, and the buttons](career/day.jpg)
 
 1. **Read the page.** The two clubs face to face: rank, points, chemistry, the man to watch, who is out and what the other club did. Under them, Crowd Hype and Heat.
-2. **MESSAGES, TABLE and SCOUT.** MESSAGES is what waits and what has moved since the last match, six at most: *To do*, *Tonight*, *Our club*, *The league*. One is shown in large; the button beside BACK goes where it is settled. At the foot, the ten days: press one for its score and the moment that turned it. **TABLE** is the standings with your goal of the season, over the two men: press it again, or BACK, to close it. **SCOUT** is a page of its own: their nine where they stand, what each is good at, who is tired, and the way in.
+2. **MESSAGES, SEASON and SCOUT.** MESSAGES is what waits and what has moved since the last match, six at most: *To do*, *Tonight*, *Our club*, *The league*. One is shown in large; the button beside BACK goes where it is settled. At the foot, the ten days: press one for its score and the moment that turned it. **SEASON** opens on TABLE, the standings with your goal of the season; CALENDAR is beside it. **SCOUT** is a page of its own: their nine where they stand, what each is good at, who is tired, and the way in.
    ![MESSAGES: one message in large, the others under their headings, the ten days at the foot](career/messages.jpg)
 
-3. **LOCKER.** Your twelve, and one of them in large: press a man to see him. Under them is what waits before the match (points to place, a hurt man, a tired one), each settled by one button. To change a man, press him, then *Send in* or *Swap*: those who can trade places light up with what it does to the chemistry, the staff suggests one and says why (same role first, then who is hurt, tired, or the weakest), and you can press another before you send him in. *Proposed nine* undoes your changes. From there: GAME PLAN, MARKET, later the TERMINAL, and MATCH DAY.
+3. **LOCKER.** Your twelve, and one of them in large: press a man to see him. Under them is what waits before the match (points to place, a hurt man, a tired one), each settled by one button. To change a man, press him, then *Send in* or *Swap*: those who can trade places light up with what it does to the chemistry, the staff suggests one and says why (same role first, then who is hurt, tired, or the weakest), and you can press another before you send him in. *Swap* also lights the other starters: press one, and the two trade posts, a Tank in attack for instance. Nobody sits down, each keeps his role and his numbers, and only the keeper cannot move. *Proposed nine* undoes your changes. From there: GAME PLAN, MARKET, later the TERMINAL, and MATCH DAY.
 4. **MATCH DAY.** One button, three ways:
 
 | Button | What you do |
@@ -77,7 +79,7 @@ The better your last season, the harder the three. The calendar under them light
 
    ![The receipts: Mercer and the credits of the club, five things the crowd paid, the wages of the twelve, and a man for the clinic](career/receipts.jpg)
 
-CALENDAR shows your five rivals side by side, with your two matches against each of them, and how far you are from the final.
+CALENDAR, in SEASON, shows your five rivals side by side, with your two matches against each of them, and how far you are from the final.
 
 ![CALENDAR: the five rivals, the first match and the return against each, the final and the best scorers](career/calendar.jpg)
 
@@ -341,4 +343,4 @@ HONOURS keeps every season you finished, and the Hall of Fame. An empty niche sa
 
 ## 13. Your file
 
-A career is kept on the device after every match, and each device or app has its own. CAREER FILE, on the CALENDAR page, saves a copy or carries it to another device. Save one before you clear the data of your browser. START OVER shows what you leave behind, and asks before a career ends.
+A career is kept on the device after every match, and each device or app has its own. CAREER FILE, in SEASON, saves a copy or carries it to another device. Save one before you clear the data of your browser. START OVER shows what you leave behind, and asks before a career ends.

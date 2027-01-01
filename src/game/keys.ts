@@ -7,7 +7,7 @@ const PLAYS = [['auto', 'Auto'], ['pad', 'Gamepad'], ['keys', 'Keyboard and mous
 const PATIENCE = 8;
 interface Told { /** Every gamepad there is, whatever was chosen. */ pads(): Gamepad[]; /** Something changed, keep it. */ keep(): void; /** Show the list again. */ paint(): void; press(): void; tick(): void; /** A finger has nothing to choose here. */ touch(): boolean }
 
-/** What CONTROLS changes: what to play with, then one line per act. A line waits for the next button: a new one is added, one it has is taken off. */
+/** What CONTROLS changes: what to play with, then one line per act. A line waits for the next button: a new one is added, one it has stays alone. */
 export class Keys {
   private of: Device = 'keys'; private act?: Act; private until = 0; /** Down already when the wait began, or just taken: not an answer. */ private old = new Set<string>(); private leaving = false; private no?: { act: Act; why: string };
   constructor(private readonly setup: Setup, private readonly told: Told) {
