@@ -11,7 +11,7 @@ His verdict on the play, the same day: « C'est amusant ». The swing of two sec
 - **The 8 and 16-bit games**: the nine starters. The plan had them after Weber; they share one armour and need no picture of him, so they were made first.
 
 ## Waiting
-- Nothing. Marco tried the app and said yes on 2027-01-01: version 0.6.125, with `NEWEST`, the changelog and the README.
+- Nothing. Marco tried the app and said yes on 2027-01-01: version 0.6.126, with `NEWEST`, the changelog and the README.
 
 ## Proof
 - `npm test`: 1,799 passed on 2026-12-31, the 200 reference matches untouched (R5.15).

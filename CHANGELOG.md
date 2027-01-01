@@ -8,13 +8,21 @@ What a player can notice, the newest version first. The game reads this file: WH
 - WHAT'S NEW tells the last versions one by one, and sums up the others: `src/game/past.md`. `npm test` says when to write a summary.
 - Versions up to 0.4.5 were numbered afterwards, on 2026-12-23: several publications of the same hours share one.
 
-## 0.6.125 · 2027-01-01 · The Pendulum
+## 0.6.126 · 2027-01-01 · The Pendulum
 <!-- picture: star rheinwerk -->
-- Rheinwerk Wreckers join KICK OFF and WATCH. They wait at home, steal the ball, then all swing up the floor.
-- Near their goal they pick off more passes. Their star, Weber, counts your steps. Arena: The Pendulum Hall.
-- In a career, the credits of the evening add up before your eyes, then the wages go out.
-- A career open in two windows no longer wipes itself out. In LOCKER, a button pressed twice answers once.
-- Change player with the stick at rest: the man you take keeps running for a moment.
+- A thirteenth club in KICK OFF and WATCH: Rheinwerk Wreckers, from Germany, and their star, Lukas Weber.
+- They wait at home and pick off more passes. The ball once stolen, all of them swing up the floor, then back.
+- Their arena, The Pendulum Hall: a pendulum that never stops, and a siren of its own for a goal.
+- Twelve painted portraits, and calm colours in the arena, as for the Boilermen and the Cyber Maniacs.
+- On a phone lying down, the line under each club no longer slips behind the table of strengths.
+
+## 0.6.125 · 2027-01-01 · In Full Stride
+<!-- picture: star vespera -->
+- When you change players in full stride, the new one keeps running for a moment instead of stopping dead.
+- After a match, the credits go into your purse one sum after the other, then the wages come out.
+- Two quick presses no longer answer for you: swaps, new men, implants, stories and the goal of the season.
+- A career open in two windows is not lost any more: the game asks which to keep, OLD CAREER has the other.
+- On a phone, your left thumb also works on the portrait of your player. Long names fit in LOCKER.
 
 ## 0.6.124 · 2027-01-01 · Your Level
 <!-- picture: star ironport -->

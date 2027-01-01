@@ -7,11 +7,11 @@ WHAT'S NEW shows the last versions of `CHANGELOG.md` one by one, then these summ
 
 ## 0.6.109–0.6.116 · Two Sticks
 <!-- picture: things devices/gamepad-offset devices/gamepad-symmetric -->
-- With a gamepad, run with the left stick and aim with the right one. One act takes up to four buttons.
-- On a Rivalry Night and in the final, four beams look for each team as it walks in, then for the scorer.
-- On a phone, no name covers a face in LOCKER and MARKET, and a man you sell wears the colours of his new club.
-- The Windows, Linux and Android apps have a way out, QUIT GAME. Your career and your settings are kept.
-- On an iPhone, the sound plays with Silent mode on, and comes back after a call. A new song: Last Man Out.
+- With a gamepad, the right stick aims your passes, your shots and your tackles while the left one runs.
+- On a Rivalry Night and in the final, four beams follow each team as it walks in, then the man who scores.
+- On a phone, LOCKER and MARKET show the face of every man. One you sell wears the colours of his new club.
+- The Windows, Linux and Android apps have QUIT GAME. CAREER has a new song, Last Man Out.
+- On an iPhone or an iPad, the game asks Safari to play its music and sounds with Silent mode on.
 
 ## 0.6.101–0.6.108 · Heavy Plate
 <!-- picture: things names/crack -->
