@@ -9,6 +9,9 @@ export const LEDGER = 'pure-brutalism-season', ASIDE = 'pure-brutalism-season-as
 const GAME = 'PURE BRUTALISM';
 type Store = Pick<Storage, 'getItem' | 'setItem'>;
 
+/** A season put aside: as it is written, which tells it from the others, and as it opens. */
+export interface Aside { text: string; season: Season }
+
 /** A season on the shelf is opened, or left exactly where it is. Nothing is written over one that cannot be read before it has a copy. */
 export class Shelf {
   constructor(private readonly store: () => Store) {}
@@ -68,9 +71,11 @@ export class Shelf {
   }
   /** The last season put aside that this version can read. */
   older(): Season | undefined { for (const t of this.old.reverse()) { const s = revive(t); if (s) return s; } return undefined; }
-  /** Back to that one. The season it replaces takes its place, unless there is nothing in it to lose. Undefined: no room for both, and nothing has moved. */
-  swap(now: Season): Season | undefined {
-    const l = this.old, at = l.map((t) => !!revive(t)).lastIndexOf(true); if (at < 0) return undefined;
+  /** All of those it can read, the last one put aside first. */
+  aside(): Aside[] { return this.old.reverse().flatMap((text) => { const season = revive(text); return season ? [{ text, season }] : []; }); }
+  /** Back to one of them, the last one unless told which. The season it replaces is put aside, unless there is nothing in it to lose. Undefined: no room for both, or that one is no longer there, and nothing has moved. */
+  swap(now: Season, which?: string): Season | undefined {
+    const l = this.old, at = l.map((t) => (which === undefined || t === which) && !!revive(t)).lastIndexOf(true); if (at < 0) return undefined;
     const s = revive(l[at])!, rest = l.filter((_, i) => i !== at); if (this.lived(now)) rest.push(JSON.stringify(now));
     const was = this.text(); if (was && this.moved) rest.splice(-1, 0, was);
     try { this.store().setItem(LEDGER, l[at]); this.old = rest; this.seen = l[at]; return s; } catch { if (was !== null) try { this.store().setItem(LEDGER, was); } catch { /* it was there a moment ago */ } return undefined; }
