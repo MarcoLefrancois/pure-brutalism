@@ -1,7 +1,7 @@
 """Heroes of the title screen cut out of a painting on a flat green sheet, down to the belt.
 
 uv run --with pillow --with numpy --with opencv-python-headless python tools/portraits/heroes.py <folder of the paintings>
-Green, because the pink of Shinkuro is too close to magenta. A man standing on a pale sheet is cut and painted by portraits.py instead. The six of the season were cut before this tool and are not made here."""
+Green, because the pink of Shinkuro is too close to magenta. A man standing on a pale sheet is cut and painted by portraits.py instead, and Weber by weber.py. The six of the season were cut before this tool and are not made here."""
 import os, sys, cv2, numpy as np
 from PIL import Image
 import portraits as P

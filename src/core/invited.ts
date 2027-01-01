@@ -75,6 +75,18 @@ const APART: typeof RATINGS = {
   Tasker: [{ STA: 4, THR: -4, INT: -4 }, 'Never asks what day it is.'],
   Nemeth: [{ AGR: 6, POW: -4, INT: -6 }, 'Bandages first, breakfast later.'],
   Marrow: [{ STA: 6, SPD: -6, ATT: -4 }, 'Slow to arrive. Slower to stay down.'],
+  Reinhardt: [{ INT: 2, THR: 2, DEF: -6, SPD: -2 }, 'Has signed for every wall he brought down.'],
+  Ziegler: [{ INT: 4, DEF: 4, SPD: -8, AGR: -4 }, 'Knows which beam to take out first.'],
+  Lindner: [{ DEF: 8, STA: 2, AGR: -8, SPD: -6 }, 'Lets you come. Has already done the sum.'],
+  Weber: [{ DEF: 14, INT: 10, ATT: 8, SPD: -8, POW: -8, STA: -4 }, 'Holds the gate open for you. Then he shuts it.'],
+  Demir: [{ ATT: 4, DEF: 4, POW: -6, SPD: -6 }, 'The other half of the gate.'],
+  Vogt: [{ DEF: 6, POW: 4, AGR: -8, SPD: -6 }, 'Has never lost his temper. Has broken a few men.'],
+  Seidel: [{ THR: 2, INT: 2, SPD: -4, STA: -4 }, 'Counts three, and lets go.'],
+  Wirth: [{ SPD: 2, STA: 2, THR: -8 }, 'Leaves on the swing, not before.'],
+  Adler: [{ STA: 4, THR: -2, SPD: -6 }, 'One ball a night is enough. He asks for two.'],
+  Thiele: [{ THR: 4, SPD: -4, STA: -4 }, 'Draws the shot before he takes it.'],
+  Hartwig: [{ DEF: 4, SPD: -4, THR: -4 }, 'Greased the great pendulum for eleven years.'],
+  Pohl: [{ INT: 4, AGR: -4, SPD: -4 }, 'Asks you to stand back. Politely.'],
 };
 /** What is said of a man who is in no season. */
 export const wordOn = (name: string): string | undefined => APART[name]?.[1];
@@ -120,8 +132,15 @@ export const MANIACS: Squad = {
   members: build('Unknown', ['Goalkeeper', 'Tank', 'Disruptor', 'Enforcer', 'Playmaker', 'Enforcer', 'Striker', 'Disruptor', 'Striker'], ['Hexley', 'Brandt', 'Voss', 'Krieg', 'Corvin', 'Ravok', 'Lazar', 'Riggs', 'Quint'], 5, {}, APART),
   bench: reserve('Unknown', ['Striker', 'Disruptor', 'Enforcer'], ['Tasker', 'Nemeth', 'Marrow'], {}, APART),
 };
+/** Demolition engineers from a German city of precision steel. They wait at home and let you in; the ball once stolen, the whole team swings up the floor, and back. Three men for the gate, two Strikers only. */
+export const RHEINWERK: Squad = {
+  club: 'Rheinwerk Wreckers', short: 'RHEINWERK', synergy: 'Guillotine Watch', land: 'Germany',
+  style: { posts: [[-16, -5], [-16, 5], [-11, -5], [-11, 5], [-6, 0], [4, 0], [12, -7], [12, 7]], pull: [0.5, 0.15], zone: true, long: 0.2, swing: { line: 10, lasts: 240, every: 900 } },
+  members: build('Germany', ['Goalkeeper', 'Tank', 'Disruptor', 'Disruptor', 'Disruptor', 'Enforcer', 'Playmaker', 'Striker', 'Striker'], ['Reinhardt', 'Ziegler', 'Lindner', 'Weber', 'Demir', 'Vogt', 'Seidel', 'Wirth', 'Adler'], 3, {}, APART),
+  bench: reserve('Germany', ['Striker', 'Disruptor', 'Enforcer'], ['Thiele', 'Hartwig', 'Pohl'], {}, APART),
+};
 /** Everybody a single match may be played with: the six of the season first, under the same numbers. */
-export const PLAYABLE: readonly Squad[] = [...CLUBS, SHINKURO, AETHERIS, CINDERFALL, DUSTHAVEN, OAKHAVEN, MANIACS];
+export const PLAYABLE: readonly Squad[] = [...CLUBS, SHINKURO, AETHERIS, CINDERFALL, DUSTHAVEN, OAKHAVEN, MANIACS, RHEINWERK];
 /** The club to show off: the first opponent on offer, and the first star of the title screen. */
-export const NEWEST = PLAYABLE.indexOf(MANIACS);
+export const NEWEST = PLAYABLE.indexOf(RHEINWERK);
 export const invited = (club: number): boolean => club >= CLUBS.length;

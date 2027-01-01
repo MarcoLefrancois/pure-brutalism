@@ -26,7 +26,7 @@ export function drawn(now: Pair, roll: () => number = Math.random, among = PLAYA
 /** What the star is known for, one short line each. The portrait is public/portraits/<name>.webp. */
 export const LINES: Record<string, string> = {
   Mercer: 'Learned to shoot between the pipes.', Morozov: 'Doors open for him, or they come off.', Reid: 'Nothing gets into the yard after dark.',
-  Vance: 'The smile is the only warning.', Lindqvist: 'Gone before the ice cracks.', Cruz: 'Hit him. He has been waiting for it.', Sato: 'The door closes behind him.', Takahashi: 'Sees the arena twice: once in the steel.', Kowalski: 'Drop him, and nobody goes home early.', Miller: 'First season. Nobody told him they were losing.', Novak: 'Still breathing through his nose.', Ravok: 'Falls first. Finishes last.',
+  Vance: 'The smile is the only warning.', Lindqvist: 'Gone before the ice cracks.', Cruz: 'Hit him. He has been waiting for it.', Sato: 'The door closes behind him.', Takahashi: 'Sees the arena twice: once in the steel.', Kowalski: 'Drop him, and nobody goes home early.', Miller: 'First season. Nobody told him they were losing.', Novak: 'Still breathing through his nose.', Ravok: 'Falls first. Finishes last.', Weber: 'He counts your steps. The last one is his.',
 };
 export const STRENGTHS: Record<Synergy, string> = {
   'Pack Mentality': 'When they trail, they run longer, hit harder and take more.', 'Heavy Impact': 'Every tackle wears you down faster, and breaks more of you.',
@@ -38,6 +38,7 @@ export const STRENGTHS: Record<Synergy, string> = {
   Reboot: 'Whatever puts them on the floor, they are up twice as fast.',
   Meltdown: 'Drop eight of them, and they all come for you, ball or not.',
   Outlast: 'All match long, hits and running cost them less.',
+  'Guillotine Watch': 'In their own half, they pick off more passes, and throw faster along the floor.',
 };
 /** How they play, whoever wears the shirt: `style` in squads.ts, in words. */
 export const PLAYS: Record<string, string> = {
@@ -46,6 +47,7 @@ export const PLAYS: Record<string, string> = {
   SHINKURO: 'High up, on the two lanes of the shutters.', AETHERIS: 'Two blades set on a slant, and the walls between them.', CINDERFALL: 'Straight down the middle, until they lose their temper.', DUSTHAVEN: 'Loose lines, and three of them on every loose ball.',
   OAKHAVEN: 'A slow wall, a step higher every thirty seconds.',
   MANIACS: 'A ring round the ball. Break it, and it closes again.',
+  RHEINWERK: 'They wait at home. A stolen ball, and all of them swing up the floor.',
 };
 /** The same, drawn: eight dots, attacking to the right. */
 export const figure = (club: number): string => `<svg class="figure" viewBox="-30 -17 60 34" aria-hidden="true"><path d="M0-17V17M-30-3.5h3v7h-3M30-3.5h-3v7h3"/>${PLAYABLE[club].style!.posts!.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="2"/>`).join('')}</svg>`;

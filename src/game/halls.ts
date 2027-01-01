@@ -5,7 +5,7 @@ import { enamel, inked } from './ink';
 import { studio } from './studio';
 import { RISES } from './salute';
 
-/** The giant of each arena, over the far terrace: a boiler, a drop hammer, a ship, the door of a vault, a forge under ice, a ladle of molten steel, a ball bearing, a needle of chrome, a blast furnace of glass, a magnet loaded with scrap, three slabs that wall up a bunker, an empty armour on its knees.
+/** The giant of each arena, over the far terrace: a boiler, a drop hammer, a ship, the door of a vault, a forge under ice, a ladle of molten steel, a ball bearing, a needle of chrome, a blast furnace of glass, a magnet loaded with scrap, three slabs that wall up a bunker, an empty armour on its knees, a wrecker's pendulum before its dial.
  *  Seen in the menus, when the teams walk in and behind a scorer. It leaves with the roof when the camera hangs over the pitch. */
 export type Signal = 'goal' | 'injury' | 'beat';
 export interface Hall { group: THREE.Group; move(dt: number, clock: number): void; on(what: Signal): void; /** How many bays the door has closed, for the arena that has one. */ shut?(n: number): void }
@@ -369,8 +369,31 @@ const colossus: Build = (w) => {
     pose(clock); show.move(dt, clock);
   }, (what) => { show.on(what); if (what === 'goal') { goal = WAKE; red = 0; } else if (what === 'injury') red = 3; });
 };
+/** The weight that gives Rheinwerk its time: it never stops, there and back in four seconds. A goal throws it to the end of its dial, over and over while the camera looks, then it calms down. For a man carried off it goes on: this team never gets angry. It strikes nothing, and that is what tells it from the hammer of Anvil. */
+const pendulum: Build = (w) => {
+  const steel = 0x5a5f66, dark = 0x26292d, edge = 0x8b9097, brass = 0xa9833a, z = -30.4, HUNG = 31.5, LONG = 11.6, W = (2 * PI) / 4, REST = 0.36, FULL = 0.98;
+  // The hall: posts and beams, thin, all at one distance
+  for (let x = -48; x <= 48; x += 6) w.box(0.5, 30, 0.9, x, 15, FAR + 0.4, Math.abs(x) < 18 ? dark : steel);
+  for (let q = -31; q <= -4; q += 4.5) { w.box(110, 0.9, 0.34, 0, 27.4, q, steel); w.box(110, 0.16, 0.8, 0, 26.9, q, dark); w.box(110, 0.16, 0.8, 0, 27.9, q, dark); }
+  for (const k of [-1, 1]) for (const [y, i] of [[24.2, 0], [17.4, 1]] as const) { w.box(28, 0.5, 0.5, k * 34, y, FAR + 1, dark); w.glow(new THREE.PlaneGeometry(27.6, 0.16), w.fire[i], k * 34, y, FAR + 1.28); }
+  // The dial: a plate cut in an arc round the pivot, a tooth every five degrees
+  const ring = (r: number, R: number, half: number, deep: number) => { const s = new THREE.Shape(); s.absarc(0, 0, R, -PI / 2 - half, -PI / 2 + half, false); s.absarc(0, 0, r, -PI / 2 + half, -PI / 2 - half, true); return new THREE.ExtrudeGeometry(s, { depth: deep, bevelEnabled: false, curveSegments: 40 }); };
+  w.put(ring(8.4, LONG + 4.4, 1.2, 0.5), dark, 0, HUNG, z - 1.9); w.put(ring(LONG + 3.7, LONG + 4.5, 1.22, 0.8), brass, 0, HUNG, z - 1.9); w.put(ring(8.2, 8.6, 1.22, 0.8), steel, 0, HUNG, z - 1.9);
+  for (let i = -13; i <= 13; i++) { const a = (i * PI) / 36, long = i % 3 ? 0.9 : 2, r = LONG + 3.6 - long / 2; w.put(new THREE.BoxGeometry(i % 3 ? 0.16 : 0.36, long, 0.3), i % 3 ? edge : brass, Math.sin(a) * r, HUNG - Math.cos(a) * r, z - 1.3, [0, 0, a]); }
+  for (const k of [-1, 1]) { const a = k * 1.16; w.glow(new THREE.CircleGeometry(0.6, 20), w.fire[2], Math.sin(a) * (LONG + 1.8), HUNG - Math.cos(a) * (LONG + 1.8), z - 1.2); w.box(1, 13, 1.6, k * 15.6, 26, z - 1.4, steel); }
+  // The rod and its mass, a lens of steel as wide as a car is long, banded with brass
+  const arm = w.moving(0, HUNG, z); arm.name = 'pendulum'; for (const k of [-1, 1]) w.box(0.3, LONG, 0.3, k * 0.42, -LONG / 2, 0, edge, 0, arm); for (let i = 1; i < 6; i++) w.box(1.1, 0.24, 0.44, 0, -i * 1.7, 0, dark, 0, arm);
+  w.put(new THREE.LatheGeometry([[0, -1.25], [1.2, -1.15], [2.3, -0.7], [2.75, -0.2], [2.75, 0.2], [2.3, 0.7], [1.2, 1.15], [0, 1.25]].map(([x, y]) => new THREE.Vector2(x, y)), 36), steel, 0, -LONG, 0, [PI / 2, 0, 0], arm); w.put(new THREE.TorusGeometry(2.78, 0.26, 8, 44), brass, 0, -LONG, 0, undefined, arm); w.bar(0.95, 0.5, brass, 0, -LONG, 1.15, [PI / 2, 0, 0], arm, 0.95, 24); w.bar(0.4, 0.7, dark, 0, -LONG, 1.2, [PI / 2, 0, 0], arm, 0.4, 12); w.put(new THREE.ConeGeometry(0.42, 1.1, 4), brass, 0, -LONG - 3.4, 0, [PI, 0, 0], arm);
+  let at = REST, speed = 0, high = 0; arm.rotation.z = at;
+  return w.done((dt) => {
+    // The exact swing of a pendulum, one step at a time; how wide it goes comes back slowly to its rest
+    const c = Math.cos(W * dt), s = Math.sin(W * dt), a = at * c + (speed / W) * s; speed = speed * c - at * W * s; at = a; high = Math.max(0, high - dt);
+    const wide = Math.hypot(at, speed / W), want = high > 0 ? wide : wide + (REST - wide) * (1 - Math.exp(-dt * 0.7)); at *= want / wide; speed *= want / wide; arm.rotation.z = at;
+  }, (what) => { if (what !== 'goal') return; at = Math.max(-FULL, Math.min(FULL, at)); speed = (speed < 0 ? -1 : 1) * W * Math.sqrt(FULL * FULL - at * at); high = WAKE; });
+};
+
 /** How long a goal keeps the colossus awake, in seconds. Its eyes catch at once; it stands when the camera turns to it. */
 const WAKE = RISES + 2.8;
 
-const RAISED: Record<Club, Build> = { BOILERMEN: boiler, ANVIL: hammer, IRONPORT: ship, VESPERA: vault, VALKYRION: frost, TARRAGONA: foundry, SHINKURO: bearing, AETHERIS: spire, CINDERFALL: furnace, DUSTHAVEN: magnet, OAKHAVEN: slabs, MANIACS: colossus };
+const RAISED: Record<Club, Build> = { BOILERMEN: boiler, ANVIL: hammer, IRONPORT: ship, VESPERA: vault, VALKYRION: frost, TARRAGONA: foundry, SHINKURO: bearing, AETHERIS: spire, CINDERFALL: furnace, DUSTHAVEN: magnet, OAKHAVEN: slabs, MANIACS: colossus, RHEINWERK: pendulum };
 export const raise = (club: Club, fire: THREE.MeshBasicMaterial[]): Hall => RAISED[club](new Works(fire));

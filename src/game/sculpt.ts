@@ -36,6 +36,8 @@ export const SCULPTED: Record<string, string> = { Ravok: 'maniac_six', Hexley: '
   Purvis: 'sodium_one:anvil_one', Boone: 'sodium_two:anvil_six', Delgado: 'sodium_three:eleven', Ochoa: 'sodium_four:anvil_three', Weldon: 'sodium_five:ten', Trejo: 'sodium_six:four', Miller: 'sodium_seven', Dawkins: 'sodium_eight:twelve', Lomax: 'sodium_nine:seven', Pike: 'sodium_ten:anvil_seven', Sosa: 'sodium_eleven:five', Burdette: 'sodium_twelve:three',
   // The same rule, with the men of Dusthaven too.
   Steiner: 'moss_one:one', Hruby: 'moss_two:three', Brunner: 'moss_three:anvil_six', Horvath: 'moss_four:anvil_five', Novak: 'moss_five', Kovar: 'moss_six:anvil_three', Zelenka: 'moss_seven:anvil_twelve', Gruber: 'moss_eight:anvil_nine', Toman: 'moss_nine:anvil_ten', Hofer: 'moss_ten:seven', Varga: 'moss_eleven:six', Bartos: 'moss_twelve:anvil_eleven',
+  // The calm paint of the Boilermen, in slate (tools/sculpt/slates.py). Nobody stands on the body of the Boilerman who wears his number, but for the star, whose armour is Boothroyd's under a face of his own.
+  Reinhardt: 'slate_one:calm_three', Ziegler: 'slate_two:calm_one', Lindner: 'slate_three:calm_five', Weber: 'slate_four', Demir: 'slate_five:calm_four', Vogt: 'slate_six:calm_twelve', Seidel: 'slate_seven:calm_eight', Wirth: 'slate_eight:calm_seven', Adler: 'slate_nine:calm_ten', Thiele: 'slate_ten:calm_eleven', Hartwig: 'slate_eleven:nine_pilot', Pohl: 'slate_twelve:calm_two',
   // The man everybody wants, once he is ours, and the boy who takes his place over there.
   Gromov_BOILERMEN: 'free_twentyone:anvil_twelve', Yegorov: 'anvil_twentyone:anvil_eight', Lockhart_BOILERMEN: 'free_twentytwo:four', Sorley: 'iron_twentytwo:anvil_ten', Delacroix_BOILERMEN: 'free_twentythree:six', Beckett: 'night_twentythree:five', Dahl_BOILERMEN: 'free_twentyfour:seven', Lund: 'frost_twentyfour:anvil_ten', Olmos_BOILERMEN: 'free_twentyfive:six', Ortega: 'forge_twentyfive:anvil_five',
   // Without a club: in our colours first, then in those of the only club that may sign him instead.
@@ -66,14 +68,14 @@ export function arrival(who?: string): Promise<Sculpt | undefined> {
 /** His club has left: his painting is fetched again if it comes back. The bodies stay, all the clubs stand on the same few. */
 export function forget(who?: string): void { if (who) coming.delete(who); }
 /** Whose colours a painting wears, by the first word of its file. */
-const COLOURS: Record<string, string> = { maniac: 'MANIACS', anvil: 'ANVIL', iron: 'IRONPORT', night: 'VESPERA', frost: 'VALKYRION', forge: 'TARRAGONA', neon: 'SHINKURO', mint: 'AETHERIS', coral: 'CINDERFALL', sodium: 'DUSTHAVEN', moss: 'OAKHAVEN' };
+const COLOURS: Record<string, string> = { maniac: 'MANIACS', anvil: 'ANVIL', iron: 'IRONPORT', night: 'VESPERA', frost: 'VALKYRION', forge: 'TARRAGONA', neon: 'SHINKURO', mint: 'AETHERIS', coral: 'CINDERFALL', sodium: 'DUSTHAVEN', moss: 'OAKHAVEN', slate: 'RHEINWERK' };
 /** Under which name his painting is kept: a man who may play for two clubs has one for each. Nothing when he was only ever painted for somebody else: the body made in code wears the right colours. */
 export function portrait(name: string | undefined, club: string): string | undefined {
   if (!name) return name; if (`${name}_${club}` in SCULPTED) return `${name}_${club}`;
   const file = SCULPTED[name]; return file && (COLOURS[file.split('_')[0]] ?? 'BOILERMEN') !== club ? '' : name;
 }
 /** Painted in even colours: the light of the game rounds him, and the neon edge spares his skin (tools/sculpt/calm.py). */
-export const isCalm = (who?: string): boolean => /^(calm_|maniac_|nine_pilot$)/.test(SCULPTED[who ?? ''] ?? '');
+export const isCalm = (who?: string): boolean => /^(calm_|maniac_|slate_|nine_pilot$)/.test(SCULPTED[who ?? ''] ?? '');
 /** Whose body he stands on: a file of public/sculpt. */
 export const bodyOf = (who: string): string | undefined => (isRecruit(who) ? STAND[readRecruit(who).build] : SCULPTED[who]?.split(':').pop());
 export const isSculpted = (who?: string): boolean => !!who && (isRecruit(who) || who in SCULPTED);

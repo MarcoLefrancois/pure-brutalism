@@ -21,7 +21,7 @@ function creep(g: G, W: number, H: number, S: number, rnd: Dice, c: string, n: n
 }
 /** How far the lanes of the shutters are from the middle, in metres. */
 const LANE = Math.abs(SHUTTERS[0].y);
-const CONCRETE: Stuff['tone'] = [1.02, 1.03, 1.07], HULL: Stuff['tone'] = [0.72, 0.95, 0.95], VAULT: Stuff['tone'] = [0.74, 0.71, 0.88], ICE: Stuff['tone'] = [0.68, 0.9, 1.12], BRICKS: Stuff['tone'] = [0.98, 0.83, 0.76], GLASS: Stuff['tone'] = [0.76, 0.88, 0.98], ALLOY: Stuff['tone'] = [0.92, 0.99, 1.02], SAND: Stuff['tone'] = [1.02, 0.97, 0.93], SCRAP: Stuff['tone'] = [1.02, 0.98, 0.9], BUNKER: Stuff['tone'] = [1.05, 1.02, 0.94], SLAB: Stuff['tone'] = [1, 1, 0.97];
+const CONCRETE: Stuff['tone'] = [1.02, 1.03, 1.07], HULL: Stuff['tone'] = [0.72, 0.95, 0.95], VAULT: Stuff['tone'] = [0.74, 0.71, 0.88], ICE: Stuff['tone'] = [0.68, 0.9, 1.12], BRICKS: Stuff['tone'] = [0.98, 0.83, 0.76], GLASS: Stuff['tone'] = [0.76, 0.88, 0.98], ALLOY: Stuff['tone'] = [0.92, 0.99, 1.02], SAND: Stuff['tone'] = [1.02, 0.97, 0.93], SCRAP: Stuff['tone'] = [1.02, 0.98, 0.9], BUNKER: Stuff['tone'] = [1.05, 1.02, 0.94], SLAB: Stuff['tone'] = [1, 1, 0.97], KEYS: Stuff['tone'] = [0.95, 0.97, 1];
 /** What was left of the paint on the containers: rust, blue, green, bare steel. Nearly grey, or a man would be lost on one of them. */
 const FADED: Stuff['tone'][] = [[1.24, 0.86, 0.68], [0.78, 0.97, 1.16], [0.84, 1.04, 0.86], [1, 0.99, 0.95], [1.1, 0.92, 0.8]];
 
@@ -33,6 +33,10 @@ function sheets(W: number, H: number): [number, number, number, number][] {
   for (const [h, cuts] of [[0.27, [0.17, 0.44, 0.71, 0.9, 1]], [0.22, [0.09, 0.31, 0.6, 0.83, 1]], [0.29, [0.22, 0.4, 0.68, 0.93, 1]], [0.22, [0.13, 0.36, 0.53, 0.8, 1]]] as [number, number[]][]) { let x = 0; for (const c of cuts) { l.push([x * W, y * H, (c - x) * W, h * H]); x = c; } y += h; }
   return l;
 }
+/** The floor of the Pendulum Hall: how many keys lie across the pitch from one cage to the other. The wave of `wave.ts` runs along their joints. */
+export const PLATES = 16;
+/** Brass of the joints and of the dial. */
+const BRASS = '196,152,66';
 /** How many frames the floor of the bunker is cast in, from a wall to the middle. */
 const FRAMES = 6;
 
@@ -224,6 +228,24 @@ export const STUFF: Record<Exclude<Matter, 'plate'>, Stuff> = {
     },
     glow: (g, W, H, S, rnd) => creep(g, W, H, S, rnd, '134,180,188', 200, 1.1, 0.07),
   },
+  /** Graphite steel, brushed, in keys that lie across the pitch, each on its own jack. One in two is cut shorter, as on a piano. Brass in the joints, and a dial engraved at both ends of the halfway line: where the weight would pass. */
+  keys: {
+    tone: KEYS, hollow: '#3d3f43', seams: false,
+    lay: (g, W, H, S, rnd) => {
+      const w = W / PLATES;
+      for (let i = 0; i < PLATES; i++) { const v = (i % 2 ? 58 : 82) + rnd() * 7; g.fillStyle = tint(KEYS, v); g.fillRect(i * w, 0, w + 1, H); for (let y = 0; y < H; y += 3) { g.fillStyle = rnd() < 0.5 ? `rgba(16,17,19,${rnd() * 0.13})` : `rgba(206,210,216,${rnd() * 0.07})`; g.fillRect(i * w, y, w, 1 + rnd() * 2); } if (i % 2) for (const y of [0, H - 3.4 * S]) { g.fillStyle = tint(KEYS, 82 + rnd() * 6); g.fillRect(i * w, y, w + 1, 3.4 * S); } }
+      for (let i = 0; i < 120; i++) blot(g, rnd() * W, rnd() * H, S * (0.6 + rnd() * 2.6), rnd() < 0.6 ? '20,21,24' : '190,194,200', 0.04 + rnd() * 0.07);
+    },
+    finish: (g, W, H, S, rnd) => {
+      const w = W / PLATES, cut = (x: number, y: number, X: number, Y: number) => { for (const [o, l, c] of [[0, 0.17, 'rgba(8,8,9,.88)'], [0, 0.06, `rgba(${BRASS},.75)`], [0.12, 0.03, 'rgba(214,218,222,.24)']] as const) { g.strokeStyle = c; g.lineWidth = l * S; g.beginPath(); g.moveTo(x + (x === X ? o * S : 0), y + (y === Y ? o * S : 0)); g.lineTo(X + (x === X ? o * S : 0), Y + (y === Y ? o * S : 0)); g.stroke(); } };
+      for (let i = 1; i < PLATES; i++) cut(i * w, 0, i * w, H); for (let i = 1; i < PLATES; i += 2) for (const y of [3.4 * S, H - 3.4 * S]) cut(i * w, y, (i + 1) * w, y);
+      // A pin at each corner of each key
+      for (let i = 0; i < PLATES; i++) for (const x of [i * w + 0.42 * S, (i + 1) * w - 0.42 * S]) for (const y of [0.5, 2.9, 4, 30, 31.1, 33.5]) { g.fillStyle = 'rgba(8,8,9,.8)'; g.beginPath(); g.arc(x, y * S, 0.13 * S, 0, 7); g.fill(); g.fillStyle = `rgba(${BRASS},.6)`; g.beginPath(); g.arc(x, y * S, 0.07 * S, 0, 7); g.fill(); }
+      // The dial: a tooth every five degrees, a long one every fifteen, on both sides so that neither team has it at its back
+      for (const k of [-1, 1]) { const mid = (k * Math.PI) / 2, far = Math.PI / 3.6; for (const [r, l, a] of [[13.6, 0.12, 0.85], [11.2, 0.06, 0.6]] as const) { g.strokeStyle = `rgba(${BRASS},${a})`; g.lineWidth = l * S; g.beginPath(); g.arc(W / 2, H / 2, r * S, mid - far, mid + far); g.stroke(); } for (let i = -10; i <= 10; i++) { const a = mid + (i * Math.PI) / 36, long = i % 5 ? 0.9 : 2.1; g.strokeStyle = `rgba(${BRASS},.85)`; g.lineWidth = (i % 5 ? 0.09 : 0.2) * S; g.beginPath(); g.moveTo(W / 2 + Math.cos(a) * 13.6 * S, H / 2 + Math.sin(a) * 13.6 * S); g.lineTo(W / 2 + Math.cos(a) * (13.6 - long) * S, H / 2 + Math.sin(a) * (13.6 - long) * S); g.stroke(); } }
+      creep(g, W, H, S, rnd, '12,12,14', 260, 2.2, 0.2);
+    },
+  },
 };
 /** A grey of the paint, as this floor turns it. */
 export const greyOf = (m: Matter) => (v: number, a: number) => (m === 'plate' ? `rgba(${v},${v},${v - 2},${a})` : tint(STUFF[m].tone, v, a));
@@ -260,6 +282,11 @@ export const MASONRY: Record<Exclude<Matter, 'plate'>, { tiles: [number, number]
     for (const [y, h] of [[70, 26], [112, 14]]) { const d = g.createLinearGradient(0, y, 0, y + h); d.addColorStop(0, '#6a5548'); d.addColorStop(0.4, '#4a3b32'); d.addColorStop(1, '#17120f'); g.fillStyle = d; g.fillRect(0, y, 512, h); g.fillStyle = '#171412'; for (const x of [40, 170, 296, 426]) g.fillRect(x, y - 3, 9, h + 6); }
     for (let i = 0; i < 34; i++) { const x = rnd() * 512, y = 126 + rnd() * 120, l = 60 + rnd() * 200, d = g.createLinearGradient(0, y, 0, y + l); d.addColorStop(0, `rgba(9,10,10,${0.2 + rnd() * 0.3})`); d.addColorStop(1, 'rgba(9,10,10,0)'); g.fillStyle = d; g.fillRect(x, y, 3 + rnd() * 16, l); }
     const glow = g.createRadialGradient(176, 216, 6, 176, 216, 96); glow.addColorStop(0, 'rgba(190,232,238,.42)'); glow.addColorStop(1, 'rgba(190,232,238,0)'); g.fillStyle = glow; g.fillRect(80, 120, 192, 192); g.fillStyle = '#d8f2f4'; g.fillRect(122, 212, 108, 8);
+  } },
+  /** Tall plates between thin posts, all at one distance, and a line of brass that runs round the hall. */
+  keys: { tiles: [10, 1], draw: (g, rnd) => {
+    g.fillStyle = '#1c1e21'; g.fillRect(0, 0, 512, 512); for (let x = 0; x < 512; x += 128) { const v = 40 + rnd() * 8, d = g.createLinearGradient(x, 0, x + 128, 0); d.addColorStop(0, `rgb(${v + 12},${v + 13},${v + 16})`); d.addColorStop(1, `rgb(${v - 6},${v - 5},${v - 2})`); g.fillStyle = d; g.fillRect(x + 12, 0, 104, 512); g.fillStyle = '#0a0b0c'; g.fillRect(x, 0, 12, 512); g.fillStyle = '#6b6f75'; g.fillRect(x + 3, 0, 4, 512); }
+    for (const y of [96, 300]) { const d = g.createLinearGradient(0, y - 60, 0, y + 60); d.addColorStop(0, 'rgba(210,162,68,0)'); d.addColorStop(0.5, 'rgba(210,162,68,.36)'); d.addColorStop(1, 'rgba(210,162,68,0)'); g.fillStyle = d; g.fillRect(0, y - 60, 512, 120); g.fillStyle = '#f0cc7c'; g.fillRect(0, y - 3, 512, 6); }
   } },
   /** Racks behind glass: every drawer holds bearings, and says so with a small light. */
   glass: { tiles: [10, 3], draw: (g, rnd) => { g.fillStyle = '#070b0e'; g.fillRect(0, 0, 512, 512); for (let x = 0; x < 512; x += 256) { for (let y = 0; y < 512; y += 64) { const v = 30 + rnd() * 12; g.fillStyle = `rgb(${v},${v + 7},${v + 12})`; g.fillRect(x + 14, y + 5, 228, 54); g.strokeStyle = 'rgba(150,190,204,.3)'; g.lineWidth = 3; for (let n = 0; n < 4; n++) { g.beginPath(); g.arc(x + 48 + n * 46, y + 32, 14, 0, 7); g.stroke(); g.beginPath(); g.arc(x + 48 + n * 46, y + 32, 6, 0, 7); g.stroke(); } g.fillStyle = rnd() < 0.8 ? 'rgba(120,214,232,.8)' : 'rgba(255,134,198,.8)'; g.fillRect(x + 226, y + 26, 6, 12); } g.fillStyle = 'rgba(120,214,232,.22)'; g.fillRect(x + 3, 0, 5, 512); } } },
