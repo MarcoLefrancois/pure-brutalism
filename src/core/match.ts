@@ -68,6 +68,9 @@ export const ENERGY = { full: 100, tires: 40, slow: 0.12, weak: 0.05, soft: 0.2,
 /** What a man out of breath has to take back before he sprints again, as a share of the most he can have. Without it he sprints every other step, and never slows down. */
 export const SPRINT = { back: 0.3 };
 
+/** What makes a tackle heavy, read as he launches it. `push`: his speed times the root of his mass, so a big man needs less of it. `over`: how many times his own run he has to be going, which takes a sprint (Marco, 2027-01-01). */
+export const HEAVY = { push: 8.9, over: 1.02 };
+
 export type Mode = 'free' | 'tackle' | 'recover' | 'down' | 'dive' | 'air' | 'slide';
 export interface Player {
   id: number; team: 0 | 1; role: Role; attr: Attributes; number: number; /** See Member. */ back?: number; name?: string; home: [number, number];
@@ -889,8 +892,10 @@ function lunge(m: Match, p: Player, i: number, t: Tuning): void {
     if (rank < best) { best = rank; ax = dx / d; ay = dy / d; }
   }
   p.fx = ax; p.fy = ay;
-  // Heavy is momentum, not speed alone: a Tank at full run already carries it.
-  p.heavy = len(p.vx, p.vy) * Math.sqrt(p.mass) > 8.9;
+  // Momentum and a sprint. His legs count, not the button. What makes his club faster makes his run faster too; a ball and chain does not make it slower.
+  // A club without a style keeps the old way, that of the recorded matches: momentum alone.
+  const pace = len(p.vx, p.vy), own = t.runSpeed * speedOf(p) * drive(m, p.team) * dashOf(m, p);
+  p.heavy = pace * Math.sqrt(p.mass) > HEAVY.push && (!m.squads[p.team].style || pace > own * HEAVY.over);
   const speed = p.heavy ? t.chargeSpeed : t.tackleSpeed;
   p.vx = p.fx * speed; p.vy = p.fy * speed;
   p.mode = 'tackle'; p.timer = TACKLE_TICKS;
