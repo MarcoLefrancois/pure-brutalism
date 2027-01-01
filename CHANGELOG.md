@@ -8,6 +8,13 @@ What a player can notice, the newest version first. The game reads this file: WH
 - WHAT'S NEW tells the last versions one by one, and sums up the others: `src/game/past.md`. `npm test` says when to write a summary.
 - Versions up to 0.4.5 were numbered afterwards, on 2026-12-23: several publications of the same hours share one.
 
+## 0.6.123 · 2027-01-01 · Your Level
+<!-- picture: star ironport -->
+- A new career asks how hard you want it: Rookie, Pro or Brutal, under the six clubs.
+- CALENDAR shows the difficulty of your career. Press it between two matches to change it.
+- It is saved with the career, and in its file. KICK OFF keeps its own.
+- A career under way stays at the level of SETTINGS until you choose another one.
+
 ## 0.6.122 · 2026-12-31 · Season Stories
 <!-- picture: star tarragona -->
 - A season of your career can have a big story: a boy the city believes in, a rival after your man, and more.

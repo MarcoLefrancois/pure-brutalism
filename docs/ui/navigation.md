@@ -42,7 +42,7 @@ QUIT GAME closes the game, from the foot of the title and from QUIT? in the paus
 - KICK OFF: LOCKER (GAME PLAN), then the match. WATCH: MATCH LOG, BLIND TEST
 - Match: pause (BENCH and player cards, SETTINGS, CONTROLS, RESTART?, QUIT?), result
 - Career: choose a club (CAREER FILE), goal of the season, page of the career
-- Page of the career: SCOUT (GAME PLAN, MATCH DAY), MESSAGES (the page that settles the message: TERMINAL, MARKET, LOCKER, SCOUT, GAME PLAN or TABLE; one step back is the same message), CALENDAR (HONOURS, CAREER FILE, START OVER), LOCKER (GAME PLAN, MARKET, TERMINAL)
+- Page of the career: SCOUT (GAME PLAN, MATCH DAY), MESSAGES (the page that settles the message: TERMINAL, MARKET, LOCKER, SCOUT, GAME PLAN or TABLE; one step back is the same message), CALENDAR (HONOURS, CAREER FILE, START OVER; the difficulty changes in place), LOCKER (GAME PLAN, MARKET, TERMINAL)
 - A day: PLAY, transfer wire, the press, facing the rival, match, result (YOUR MEN), receipts
 - End of a season: the final, gala, end of the season (TITLE, CALENDAR, TROPHIES, HONOURS, NEW CLUB, NEXT SEASON; nothing to press in the page), relief, implant, winter, new goal
 

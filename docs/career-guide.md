@@ -30,6 +30,8 @@ The six clubs of the league can be played. The six guests are for KICK OFF and W
 | **Valkyrion Icebreakers** | Lindqvist, Striker | Two wings along the walls, the middle left open | *Glass Cannon*: after half time, level or behind, they run and shoot harder |
 | **Tarragona Bastion** | Cruz, Tank | A wall of five in front of their goal | *Bunker Down*: with the ball in their half, tackles cost them less |
 
+Under the clubs, choose the difficulty: Rookie, Pro or Brutal. It changes the habits of your opponents only, in the matches you play yourself: how long they warn before a tackle, how long they keep the ball, how well they pick their shots. Speed, strength and rules stay the same. CALENDAR shows it, and changes it between two matches. A career begun before this choice existed follows SETTINGS until you pick a level there.
+
 NEW CLUB, once a season is over, starts a career with another one.
 
 ## 2. The season

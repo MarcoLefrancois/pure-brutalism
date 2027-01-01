@@ -39,7 +39,8 @@ import { crowning, galaPage } from './gala';
 import { winterPage, wintered } from './winter';
 import { receiptsPage, takings } from './receipts';
 import { road, standing as state } from './calendar';
-import { filePage, honoursPage, atStake, losing, pickPage, slide } from './records';
+import { LEVELS } from '../core/skill';
+import { HARD, filePage, honoursPage, atStake, losing, pickPage, slide } from './records';
 import { ABOUT, NO, cheapest, goods, leavers, lots, sellable, spared, wares } from './choices';
 import { firstOf, lockerRoom } from './locker-room';
 import { fitNine, shortPlanLabel, tacticsRoom } from './tactics-room';
@@ -74,7 +75,7 @@ const money = (n: number) => n.toLocaleString('en-US'), many = (n: number, one: 
 /** The numbers that are not what they were. */
 const FULL = 'There is no room in this browser for both careers. Nothing has changed.';
 type View = 'lost' | 'choose' | 'table' | 'calendar' | 'honours' | 'winter' | 'gala' | 'relief' | 'steel' | 'story' | 'case' | 'day' | 'marks' | 'after' | 'bill' | 'locker' | 'tactics' | 'terminal' | 'signed' | 'file' | 'goal' | 'scout' | 'messages' | 'saga';
-export interface Asks { /** Before what cannot be taken back. */ ask(q: Question | Offer): void; tick(): void; press(): void; /** The cards of these men, open on one of them. */ cards(list: Shown[], at: number, against?: Member): void; changed(): void; play(): void; /** The single match I am dressed for. */ kick(): void; simulate(): void; /** My match with my bench and nobody on the stick, or the final I am not in, from the stand. */ watch(): void; /** On with what was asked for before the news. */ onward(): void; /** A new season, with this club. */ fresh(club: Club): void; /** The year after, with the same men. */ again(): void; honours(): Honour[]; /** Is there a season put aside that can be read? */ older(): boolean; /** Back to it. False when there is no room for both. */ resume(): boolean; /** The browser refused to keep what was just played. */ unkept(): boolean; /** The season in a file, by the name of it. */ save(): string; /** Another season, from a file. False when no window can open; `no` says why nothing was taken. */ open(no: (why: 'bad' | 'full') => void): boolean; /** The locker room of a single match, as it was before I touched it. */ anew(): Season; /** Back to the two clubs, ready for that match. */ dressed(): void; leave(): void }
+export interface Asks { /** Before what cannot be taken back. */ ask(q: Question | Offer): void; tick(): void; press(): void; /** The cards of these men, open on one of them. */ cards(list: Shown[], at: number, against?: Member): void; changed(): void; play(): void; /** The single match I am dressed for. */ kick(): void; simulate(): void; /** My match with my bench and nobody on the stick, or the final I am not in, from the stand. */ watch(): void; /** On with what was asked for before the news. */ onward(): void; /** The level of SETTINGS. */ level(): number; /** A new season, with this club, at this level. */ fresh(club: Club, level: number): void; /** The year after, with the same men. */ again(): void; honours(): Honour[]; /** Is there a season put aside that can be read? */ older(): boolean; /** Back to it. False when there is no room for both. */ resume(): boolean; /** The browser refused to keep what was just played. */ unkept(): boolean; /** The season in a file, by the name of it. */ save(): string; /** Another season, from a file. False when no window can open; `no` says why nothing was taken. */ open(no: (why: 'bad' | 'full') => void): boolean; /** The locker room of a single match, as it was before I touched it. */ anew(): Season; /** Back to the two clubs, ready for that match. */ dressed(): void; leave(): void }
 
 /** The count of MARKET, on any button of the bar: amber when something waits, red when a man is hurt. */
 function badge(b: HTMLElement, n: number, says: string, cls = ''): void { const e = el('em', String(n), cls); e.setAttribute('aria-hidden', 'true'); b.setAttribute('aria-label', `${b.textContent}, ${says}`); b.title = says; b.append(e); }
@@ -86,7 +87,7 @@ function badge(b: HTMLElement, n: number, says: string, cls = ''): void { const 
 /** Everything between two matches of a season: the table, the nine, and what the day left behind. */
 export class Table {
   private s!: Season; private view: View = 'table'; private since = 0; private picked = -1; /** The last man the arrows went over, by number. */ private seen = 0; /** On the market: the man from outside I am looking at, by number. */ private wanted = 0; /** The market, and not my men. */ private stall = false; /** The market was opened from the page of the day: BACK goes there. */ private direct = false; /** On the market: my own men, and not theirs. */ private selling = false; private busy = false; private readonly stick = new Stick(); /** The man chosen is trading places: the next one pressed takes his, or gives him his own. */ private swapping = false; /** The one he would trade places with, by number: the one the staff chose until I press another. */ private with = 0; /** Where HONOURS was opened from, or where the locker room leads back to. */ private came: View = 'table'; /** Draws the man looked at again. */ private regard = (): void => {};
-  /** CHOOSE YOUR CLUB: the one looked at, and what BACK goes back to. */ private chosen: Club = 0; private before?: View; /** The season that has just ended, while its winter is shown. */ private past?: Season; /** The boy I am about to take, by number. */ private taken = 0; /** Of the two implants a man leaves, the second is on the pedestal. */ private second = false;
+  /** CHOOSE YOUR CLUB: the one looked at, and what BACK goes back to. */ private chosen: Club = 0; /** And the level. */ private hard = 0; private before?: View; /** The season that has just ended, while its winter is shown. */ private past?: Season; /** The boy I am about to take, by number. */ private taken = 0; /** Of the two implants a man leaves, the second is on the pedestal. */ private second = false;
   /** The button each of these pages was opened by: the cursor is there again on the way back. */ private doors: Partial<Record<View, string>> = {}; /** WATCH was pressed: the same, when the match is left before its end. */ private watched = false; /** The evening already told: it does not play again on the way back from YOUR MEN. */ private shown = '';
   /** Where the page of the file was opened from, and what it has to say. */ private from: View = 'table'; private heard = '';
   /** Which card of that page says it. */ private of: 'save' | 'open' = 'open';
@@ -111,7 +112,7 @@ export class Table {
   /** There is a season on the shelf and this version cannot read it. Nothing is touched until a new one is asked for. */
   lost(): void { this.single = undefined; this.view = 'lost'; this.busy = false; this.leave(); this.since = performance.now(); this.stick.arm(); this.draw(); $('season').scrollTop = 0; }
   /** Which club, before a new season. Nothing is written until START. */
-  choose(before?: View): void { this.single = undefined; if (before === 'table' || before === 'calendar') this.chosen = this.me; this.before = before; this.view = 'choose'; this.busy = false; this.leave(); this.since = performance.now(); this.stick.arm(); this.draw(`c${this.chosen}`); $('season').scrollTop = 0; }
+  choose(before?: View): void { this.single = undefined; if (before === 'table' || before === 'calendar') this.chosen = this.me; this.hard = (before === 'table' || before === 'calendar' ? this.s.level : undefined) ?? this.on.level(); this.before = before; this.view = 'choose'; this.busy = false; this.leave(); this.since = performance.now(); this.stick.arm(); this.draw(`c${this.chosen}`); $('season').scrollTop = 0; }
   private leave(): void { this.picked = -1; this.seen = 0; this.wanted = this.with = 0; this.swapping = false; }
   /** The other matches are being played: nothing to press. */
   wait(): void { this.busy = true; $('season').dataset.busy = 'true'; $('season-acts').replaceChildren(el('p', 'PLAYING…', 'busy')); }
@@ -183,10 +184,10 @@ export class Table {
   }
   /** The six clubs. All of them are free to take, and a career that has been lived is not ended without a question. */
   private clubs(): void {
-    const gone = (this.before === 'calendar' || this.before === 'table') && atStake(this.s) ? this.s : undefined, start = this.button('', () => { const c = this.chosen, go = () => this.on.fresh(c); if (!gone) go(); else this.on.ask({ head: over(gone) ? `Leave ${CLUBS[this.me].short}?` : 'End this career?', text: `${losing(gone)} Nothing brings it back without a file. The honours stay.`, stay: 'KEEP PLAYING', go: `START WITH ${CLUBS[c].short}`, lost: true, then: go }); }, 'btn-primary');
+    const gone = (this.before === 'calendar' || this.before === 'table') && atStake(this.s) ? this.s : undefined, start = this.button('', () => { const c = this.chosen, go = () => this.on.fresh(c, this.hard); if (!gone) go(); else this.on.ask({ head: over(gone) ? `Leave ${CLUBS[this.me].short}?` : 'End this career?', text: `${losing(gone)} Nothing brings it back without a file. The honours stay.`, stay: 'KEEP PLAYING', go: `START WITH ${CLUBS[c].short}`, lost: true, then: go }); }, 'btn-primary');
     this.title('CHOOSE YOUR CLUB', 'Yours for ten matches, and the final if you earn it.');
-    const picks = CLUBS.map((_, i) => { const b = this.button('', () => { this.chosen = i as Club; this.regard(); this.mark(start); }, 'club-pick'); b.dataset.key = `c${i}`; return b; }), page = pickPage(this.s, picks, gone);
-    this.regard = () => { page.look(this.chosen); start.textContent = `START WITH ${CLUBS[this.chosen].short}`; }; $('season-body').append(page.root); this.regard();
+    const picks = CLUBS.map((_, i) => { const b = this.button('', () => { this.chosen = i as Club; this.regard(); this.mark(start); }, 'club-pick'); b.dataset.key = `c${i}`; return b; }), grades = LEVELS.map(({ name }, i) => { const b = this.button(name, () => { this.hard = i; page.grade(i); }, 'level-pick'); b.dataset.key = `level${i}`; return b; }), page = pickPage(this.s, picks, grades, gone);
+    this.regard = () => { page.look(this.chosen); start.textContent = `START WITH ${CLUBS[this.chosen].short}`; }; $('season-body').append(page.root); this.regard(); page.grade(this.hard);
     $('season-acts').append(this.button('BACK', () => this.undo(), 'btn-secondary back'), this.filed(), start);
   }
   private undo(): void { if (this.before) { this.view = this.before; this.draw(this.door('choose')); } else this.on.leave(); }
@@ -238,7 +239,11 @@ export class Table {
   /** My days, behind me and ahead, and the men the league talks about. */
   private calendar(): void {
     const s = this.s; this.title('CALENDAR', state(s)); $('season-body').append(road(s));
-    $('season-acts').append(this.back(), ...(over(s) ? [] : [this.annals()]), this.filed(), ...this.older(), ...(over(s) ? [] : [this.opens('choose', 'START OVER', () => this.choose('calendar'), 'btn-danger')]));
+    $('season-acts').append(this.back(), ...(over(s) ? [] : [this.annals()]), this.filed(), ...this.older(), this.grade(), ...(over(s) ? [] : [this.opens('choose', 'START OVER', () => this.choose('calendar'), 'btn-danger')]));
+  }
+  /** The level of the career. Each press gives the next one, from the next match on. */
+  private grade(): HTMLElement {
+    const s = this.s, now = () => s.level ?? this.on.level(), b = this.button('', () => { s.level = (now() + 1) % LEVELS.length; this.on.changed(); say(); }), say = () => { const { name } = LEVELS[now()]; b.textContent = name; b.title = `Difficulty. ${HARD[now()]}`; b.setAttribute('aria-label', `Difficulty: ${name}`); }; b.dataset.key = 'level'; b.classList.add('grade'); say(); return b;
   }
   /** Won, drawn if any, lost. */
   private record(): string { const r = table(this.s).find((q) => q.club === this.me)!; return `${r.won}W – ${r.drawn ? `${r.drawn}D – ` : ''}${r.lost}L`; }
@@ -523,13 +528,14 @@ export class Table {
     if (this.view === 'honours' && slide($('season-body'), a)) return;
     const flat = a === 'left' || a === 'right', bar = $('season-acts'), at = new Map<HTMLElement, Box>(l.map((b) => [b, b.getBoundingClientRect()])), of = (inside: boolean) => l.filter((b) => bar.contains(b) === inside).map((b) => at.get(b)!), by = below(of(false), of(true));
     for (const [b, { left, right, top, bottom }] of at) if (by && bar.contains(b)) at.set(b, { left, right, top: top + by, bottom: bottom + by });
-    // Among the clubs, the men of SCOUT and the goals, left and right stay in their row: from START, left is BACK, not a club.
-    const club = (b: HTMLElement) => b.matches('.club-pick, .post'), apart = (b: HTMLElement) => (this.view === 'choose' || this.view === 'scout') && club(c) !== club(b);
+    // Among the clubs, the levels, the men of SCOUT and the goals, left and right stay in their row: from START, left is BACK, not a club.
+    const row = (b: HTMLElement) => (b.matches('.club-pick, .post') ? 0 : b.matches('.level-pick') ? 1 : 2), apart = (b: HTMLElement) => (this.view === 'choose' || this.view === 'scout') && row(c) !== row(b);
     const all = l.filter((b) => b !== c && !(flat && (apart(b) || (this.view === 'goal' && bar.contains(b) !== bar.contains(c))))), go = (k: HTMLElement[]) => k[nearest(at.get(c)!, k.map((b) => at.get(b)!), a)];
     // In the bar, left and right stay in the bar as long as there is a button that way: PLAY stands far from the others, and a photo above it was nearer.
     const to = (flat && bar.contains(c) && go(all.filter((b) => bar.contains(b)))) || go(all); if (!to) { if (!flat) turn($('season'), a); return; }
-    // From the clubs to the buttons under them, the choice is kept: down goes to START, never to BACK, and up goes back to the club chosen.
-    this.mark(apart(to) ? l.find((b) => (club(c) ? b.matches('#season-acts .btn-primary') : b.dataset.key === (this.view === 'scout' ? `f${this.spied}` : `c${this.chosen}`))) ?? to : to);
+    // From one row to another, the choice is kept: down goes to the level chosen, then to START, never to BACK, and up goes back to the level, then to the club. SCOUT has no levels.
+    const next = this.view === 'choose' ? row(c) + (a === 'down' ? 1 : -1) : 2 - row(c), key = next === 1 ? `level${this.hard}` : this.view === 'scout' ? `f${this.spied}` : `c${this.chosen}`;
+    this.mark(apart(to) ? l.find((b) => (next === 2 ? b.matches('#season-acts .btn-primary') : b.dataset.key === key)) ?? to : to);
   }
   key(e: KeyboardEvent): void { const a = actionOf(e); if (a) this.act(a); }
   pad(g: Gamepad | undefined, now: number): void { const a = this.stick.read(g, now); if (a) this.act(a); }
