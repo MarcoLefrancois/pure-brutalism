@@ -31,7 +31,7 @@ STARS = [
     ('stannard', '1-front.jpg', 'boiler', .5, .225, .53, .36), ('garrick', 'defenseman1.jpeg', 'boiler', .507, .205, .53, .36), ('thackray', 'defenseman2.jpeg', 'boiler', .476, .235, .53, .36), ('boothroyd', 'LeftWingMidfield.jpeg', 'boiler', .56, .232, .50, .36),
     ('quill', 'CenterMidfield.jpeg', 'boiler', .493, .175, .47, .34), ('ludlam', '6-front.jpeg', 'boiler', .5, .205, .47, .33), ('priestley', 'RightWingMidFiler.jpeg', 'boiler', .55, .235, .50, .36), ('ramsden', '9-front.jpg', 'boiler', .5, .205, .47, .33),
     ('vance', 'Dante Vance.jpeg', 'night', .5, .225, .53, .36), ('lindqvist', '8-front.jpeg', 'frost', .5, .205, .47, .33), ('cruz', '2-front.jpeg', 'forge', .5, .225, .53, .36), ('sato', 'Kaito Sato.jpg', 'neon', .5, .205, .47, .33), ('takahashi', 'Ren Takahashi (#5).jpeg', 'mint', .5, .165, .47, .33), ('kowalski', 'Jax Kowalski.jpg', 'coral', .5, .18, .53, .27),
-    ('miller', 'ColeDustMiller7.jpeg', 'sodium', .5, .205, .47, .33), ('novak', '5-Tomas-Novak-front.jpeg', 'moss', .5, .205, .47, .33), ('ravok', '6-front-ravok.jpeg', 'amber', .5, .136, .45, .32), ('weber', 'weber-front.jpeg', 'slate', .5, .205, .47, .33),
+    ('miller', 'ColeDustMiller7.jpeg', 'sodium', .5, .205, .47, .33), ('novak', '5-Tomas-Novak-front.jpeg', 'moss', .5, .205, .47, .33), ('ravok', '6-front-ravok.jpeg', 'amber', .5, .136, .45, .32),
 ]
 def cut(im, fx, fy, name):
     """Who is him and what is behind him: a pale sheet is flooded from its corners, an arena is told apart by its colours."""
@@ -39,7 +39,7 @@ def cut(im, fx, fy, name):
     if im[5:60, 5:60].mean() > 190:
         m = np.zeros((H + 2, W + 2), np.uint8)
         for p in [(2, 2), (W - 3, 2), (2, H - 3), (W - 3, H - 3)]: cv2.floodFill(im.copy(), m, p, (0, 0, 0), (5,) * 3, (5,) * 3, 4 | (255 << 8) | cv2.FLOODFILL_MASK_ONLY)
-        rim = 9 if 'weber' in name else 3; a = 255 - cv2.dilate(m[1:-1, 1:-1], np.ones((rim, rim), np.uint8))  # His outline is thick: cut inside it, or the sheet shows as a pale thread.
+        a = 255 - cv2.dilate(m[1:-1, 1:-1], np.ones((3, 3), np.uint8))
     else:
         k = 700 / W; s = cv2.resize(im, None, fx=k, fy=k, interpolation=cv2.INTER_AREA); h, w = s.shape[:2]; m = np.full((h, w), cv2.GC_BGD, np.uint8)
         m[int(.03 * h):int(.62 * h), int(.08 * w):int(.98 * w)] = cv2.GC_PR_BGD
@@ -101,7 +101,7 @@ def framed(f, a, club, at):
     o = f * a + (np.array([24, 21, 19], np.float32) + np.array(CLUB[club][4], np.float32) * glow) * (1 - a); return Image.fromarray(o.clip(0, 255).astype(np.uint8)[..., ::-1]).resize(SIZE, Image.LANCZOS)
 def found(folder, file):
     """The painting, in the folder or in one of the two Marco keeps them in."""
-    return next((p for d in ('', 'players', 'heroes', 'repaint', 'players/repaint') if os.path.exists(p := os.path.join(folder, d, file))), os.path.join(folder, file))
+    return next((p for d in ('', 'players', 'heroes') if os.path.exists(p := os.path.join(folder, d, file))), os.path.join(folder, file))
 def portrait(folder, name, file, club, fx, fy, wide, down):
     file = found(folder, file)
     if name == 'morozov':  # On a dark wall: cut as the hero of the title screen is, but down to the bottom of the painting.

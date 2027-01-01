@@ -1,7 +1,7 @@
 """Heroes of the title screen cut out of a painting on a flat green sheet, down to the belt.
 
 uv run --with pillow --with numpy --with opencv-python-headless python tools/portraits/heroes.py <folder of the paintings>
-Green, because the pink of Shinkuro is too close to magenta. A man standing on a pale sheet is cut and painted by portraits.py instead. The six of the season were cut before this tool and are not made here."""
+Green, because the pink of Shinkuro is too close to magenta. A man standing on a pale sheet is cut and painted by portraits.py instead, and Weber by weber.py. The six of the season were cut before this tool and are not made here."""
 import os, sys, cv2, numpy as np
 from PIL import Image
 import portraits as P
@@ -9,7 +9,7 @@ PUBLIC = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'p
 # file to write, painting, bottom of the frame (fraction of the painting): above the line that closes the drawing
 HEROES = [('shinkuro', 'Shinkuro-8-KaitoSato.jpeg', .943)]
 # file to write, painting, paint of the club, middle of his face, bottom of the frame: for a man who has no painting in action yet
-STANDING = [('aetheris', 'Ren Takahashi (#5).jpeg', 'mint', .5, .165, .492), ('cinderfall', 'Jax Kowalski.jpg', 'coral', .5, .18, .5), ('dusthaven', 'ColeDustMiller7.jpeg', 'sodium', .5, .205, .5), ('oakhaven', '5-Tomas-Novak-front.jpeg', 'moss', .5, .205, .5), ('maniacs', '6-front-ravok.jpeg', 'amber', .5, .136, .478), ('rheinwerk', 'repaint/weber-front.jpeg', 'slate', .5, .205, .5)]
+STANDING = [('aetheris', 'Ren Takahashi (#5).jpeg', 'mint', .5, .165, .492), ('cinderfall', 'Jax Kowalski.jpg', 'coral', .5, .18, .5), ('dusthaven', 'ColeDustMiller7.jpeg', 'sodium', .5, .205, .5), ('oakhaven', '5-Tomas-Novak-front.jpeg', 'moss', .5, .205, .5), ('maniacs', '6-front-ravok.jpeg', 'amber', .5, .136, .478)]
 # Their blue is duller than the others'. On Miller, whose blue is right, the same help would paint his shirt too.
 PALE = {'Ren Takahashi (#5).jpeg', 'Jax Kowalski.jpg'}
 # file to write, painting on a dark wall, bottom of the frame: under his number, just after his elbows meet the sides. Then the wall seen between arm and chest
