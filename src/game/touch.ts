@@ -49,6 +49,15 @@ export class Hold {
   drop(): void { this.id = undefined; }
 }
 
+/** How long a click that follows a second finger is still the same press, in ms. */
+const SAME = 400;
+/** A button used while a thumb holds the stick. A browser only makes a click of the first finger down: the second one is read here, on its way up. */
+export function fingered(el: Pick<HTMLElement, 'getBoundingClientRect'> & EventTarget, act: () => void, now = () => performance.now()): void {
+  const down = new Set<number>(); let last = -Infinity; const on = (type: string, go: (e: PointerEvent) => void) => el.addEventListener(type, (e) => go(e as PointerEvent));
+  on('pointerdown', (e) => { if (e.pointerType === 'touch' && !e.isPrimary) down.add(e.pointerId); }); on('pointercancel', (e) => { down.delete(e.pointerId); });
+  on('pointerup', (e) => { if (!down.delete(e.pointerId)) return; const r = el.getBoundingClientRect(); if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) return; last = now(); act(); });
+  on('click', () => { if (now() - last > SAME) act(); });
+}
 const $ = (id: string) => document.getElementById(id)!;
 /** Two thumbs: a stick that appears under the left one, two big buttons under the right one. */
 export class Touch {
