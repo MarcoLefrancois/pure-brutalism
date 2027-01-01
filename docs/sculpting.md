@@ -23,6 +23,8 @@ Each run writes these files:
 
 `small.py` then makes `<file>.s.webp`, the painting for a phone.
 
+A man who plays for a club he was never painted for needs nothing: in the league, he wears the bare armour of that club, as a recruit does, with a face of the bank (`spareLook` in `src/core/faces.ts`).
+
 ## Which case is yours
 
 | You want | You need | Start from |
