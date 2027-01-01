@@ -68,6 +68,9 @@ export const ENERGY = { full: 100, tires: 40, slow: 0.12, weak: 0.05, soft: 0.2,
 /** What a man out of breath has to take back before he sprints again, as a share of the most he can have. Without it he sprints every other step, and never slows down. */
 export const SPRINT = { back: 0.3 };
 
+/** What makes a tackle heavy, read as he launches it. `push`: his speed times the root of his mass, so a big man needs less of it. `over`: how many times his own run he has to be going, which takes a sprint (Marco, 2027-01-01). */
+export const HEAVY = { push: 8.9, over: 1.02 };
+
 export type Mode = 'free' | 'tackle' | 'recover' | 'down' | 'dive' | 'air' | 'slide';
 export interface Player {
   id: number; team: 0 | 1; role: Role; attr: Attributes; number: number; /** See Member. */ back?: number; name?: string; home: [number, number];
@@ -669,6 +672,11 @@ function scoreGoal(m: Match, team: 0 | 1, by: number, t: Tuning): void {
 
 /** 0 above `tires`, then up to 1 for a spent player. */
 const worn = (p: Player) => Math.max(0, 1 - p.energy / ENERGY.tires);
+/** What a man has left tells when he is hit. Taken off his resistance: `energy` for a spent man (in proportion below `ENERGY.tires`), `breath` when he is winded, `hurt` with an old wound, never more than `most` in all. `down`: how much longer a spent man stays on the floor. The kind of blow stays the business of the one who strikes. */
+export const FRAIL = { energy: 0.12, breath: 0.04, hurt: 0.04, most: 0.15, down: 0.25 };
+/** A club without a style only plays the recorded matches: there a tired man takes a hit like a fresh one. */
+const wornIn = (m: Match, o: Player): number => (m.squads[o.team].style ? worn(o) : 0);
+const frailty = (m: Match, o: Player): number => (m.squads[o.team].style ? Math.min(FRAIL.most, FRAIL.energy * worn(o) + (o.winded ? FRAIL.breath : 0) + (o.hurt ? FRAIL.hurt : 0)) : 0);
 /** The most breath a player can hold with the energy left. */
 export const breathOf = (p: Player) => Math.max(ENERGY.breath, p.energy / ENERGY.full);
 /** What a tackle costs the one who takes it: the notebook formula, on the raw attributes. */
@@ -889,8 +897,10 @@ function lunge(m: Match, p: Player, i: number, t: Tuning): void {
     if (rank < best) { best = rank; ax = dx / d; ay = dy / d; }
   }
   p.fx = ax; p.fy = ay;
-  // Heavy is momentum, not speed alone: a Tank at full run already carries it.
-  p.heavy = len(p.vx, p.vy) * Math.sqrt(p.mass) > 8.9;
+  // Momentum and a sprint. His legs count, not the button. What makes his club faster makes his run faster too; a ball and chain does not make it slower.
+  // A club without a style keeps the old way, that of the recorded matches: momentum alone.
+  const pace = len(p.vx, p.vy), own = t.runSpeed * speedOf(p) * drive(m, p.team) * dashOf(m, p);
+  p.heavy = pace * Math.sqrt(p.mass) > HEAVY.push && (!m.squads[p.team].style || pace > own * HEAVY.over);
   const speed = p.heavy ? t.chargeSpeed : t.tackleSpeed;
   p.vx = p.fx * speed; p.vy = p.fy * speed;
   p.mode = 'tackle'; p.timer = TACKLE_TICKS;
@@ -1151,13 +1161,13 @@ function resolveTackle(m: Match, i: number, t: Tuning, input: Input = NO_INPUT):
   const involved = m.active === p.id || m.active === o.id;
   // Follow-through: a heavy body keeps going through the one it hits.
   const through = 0.2 + 0.2 * p.mass; p.mode = 'recover'; p.vx *= through; p.vy *= through;
-  // A Tank shrugs off a weak tackle: force against resistance, both on the archetype attributes.
-  const force = speed * 0.5 + pow * 0.006 + p.attr.AGR * 0.002 + (p.heavy ? 0.12 : 0) + (p.mass - 1) * 0.12 - ENERGY.weak * worn(p), resist = (o.mass - 1) * 0.12 + o.attr.DEF * 0.005 + o.attr.POW * 0.003;
+  // A Tank shrugs off a weak tackle: force against resistance, both on the archetype attributes. A worn one less than a fresh one.
+  const force = speed * 0.5 + pow * 0.006 + p.attr.AGR * 0.002 + (p.heavy ? 0.12 : 0) + (p.mass - 1) * 0.12 - ENERGY.weak * worn(p), resist = (o.mass - 1) * 0.12 + o.attr.DEF * 0.005 + o.attr.POW * 0.003 - frailty(m, o);
   const holds = force < resist;
   p.timer = holds ? 26 : 8;
   if (holds) { o.vx *= 0.4; o.vy *= 0.4; } else {
     const push = (p.heavy ? t.heavyKnockback : t.knockback) * Math.max(0.7, Math.min(1.35, Math.sqrt(p.mass / o.mass))) * (1 - ENERGY.soft * worn(p));
-    o.mode = 'down'; o.timer = downFor(m, o, p.heavy ? t.heavyDownTicks : t.downTicks); o.buffer = 0; o.fireHeld = o.strikeHeld = 0;
+    o.mode = 'down'; o.timer = Math.round(downFor(m, o, p.heavy ? t.heavyDownTicks : t.downTicks) * (1 + FRAIL.down * wornIn(m, o))); o.buffer = 0; o.fireHeld = o.strikeHeld = 0;
     o.vx = p.fx * push; o.vy = p.fy * push; o.fx = -p.fx; o.fy = -p.fy; heat(m, o);
   }
   const excess = wear(m, p, o);
