@@ -1,4 +1,4 @@
-"""Makes the siren of a goal, which also ends a period, in eleven voices, one for each arena, and the hit of the last five seconds (Marco, 2026-12-25). Both are cut from
+"""Makes the siren of a goal, which also ends a period, in twelve voices, one for each arena, and the hit of the last five seconds (Marco, 2026-12-25). Both are cut from
 Meltdown Protocol, which he made with Suno; the song and the pieces stay out of the repository.
 
     python tools/sounds/goals.py <folder of the pieces cut from the song> [only the names that start with this]
@@ -34,6 +34,9 @@ def coughing(sec):  # an alarm that nobody mends: it coughs twice, gives up, the
 def cranked(sec):  # a shelter's siren, turned by hand: each turn of the handle pushes it higher, then somebody lets go and it is cut dead
     t=np.arange(int(sec*SR))/SR; k=np.linspace(0,sec,60); climb=-17+18*(1-np.exp(-k/.62)); y=bend(sec,*zip(k,climb+.7*np.sin(2*np.pi*2.6*k)*np.exp(-k/1.4)))
     return F(env(y*(.8+.2*np.sin(2*np.pi*2.6*t-.9))*np.interp(t,[0,.9,sec],[.35,1,1]),.03,.012),2300,'low')
+def swaying(sec):  # a weight that swings: one way, the other, each pass louder, then it strikes and is cut dead
+    way=lambda a,b,k: env(bend(.56,(0,a),(.28,b),(.56,a)),.02,.05)*k*np.sin(np.pi*np.linspace(0,1,int(.56*SR)))**.8
+    hit=env(bend(.82,(0,1.5),(.04,0),(.82,-.4)),.004,.02); return F(row(sec,(0,way(-12,-7,.62)),(.56,way(-9,-3,.85)),(1.18,hit)),2300,'low')
 VOICES={
  'siren-boilermen':S,                                                                                   # as he chose it
  'siren-anvil':row(2.1,*((at,stroke(d,-5)) for at,d in ((0,.5),(.58,.5),(1.16,.9)))),                     # a hammer: three blows, low
@@ -45,6 +48,7 @@ VOICES={
  'siren-cinderfall':boiling(2.3),                                                                        # the pot fills by jerks, then runs over
  'siren-dusthaven':coughing(2.2),                                                                        # it coughs twice, then it starts
  'siren-oakhaven':cranked(2.3),                                                                         # turned by hand, cut dead
+ 'siren-rheinwerk':swaying(2.05),                                                                       # there, back, and the blow
  'siren-shinkuro':passing(2.1),                                                                          # a train that does not stop: it comes, it passes, the chord drops
 }
 def save(name,y,low):

@@ -32,7 +32,7 @@ Most points wins:
 
 ## Four ways to play
 
-- **KICK OFF**: one match, now. Twelve clubs, each with its star and its own way to play. Three levels: Rookie, Pro and Brutal.
+- **KICK OFF**: one match, now. Thirteen clubs, each with its star and its own way to play. Three levels: Rookie, Pro and Brutal.
 - **CAREER**: one club, year after year. See below.
 - **TRAINING**: five short drills, then the arena to yourself.
 - **WATCH**: two clubs play without you. BLIND TEST hides their names: say who is who by the way they play.

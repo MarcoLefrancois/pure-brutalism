@@ -19,7 +19,7 @@ One club, year after year. This guide says what every page of CAREER does, what 
 
 ## 1. Choose a club
 
-The six clubs of the league can be played. The six guests are for KICK OFF and WATCH only.
+The six clubs of the league can be played. The seven guests are for KICK OFF and WATCH only.
 
 | Club | Star | How it plays | Its strength |
 | :--- | :--- | :--- | :--- |

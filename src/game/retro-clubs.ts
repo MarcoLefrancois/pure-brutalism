@@ -20,6 +20,7 @@ export const SUITS: Record<string, Suit> = {
   DUSTHAVEN: { main: 0xd2c42a, light: '#f4da34', helmet: 'main', crest: 'ridge', eyes: 0x161a22, glow: false, ink: '#17150f', taped: false },
   OAKHAVEN: { main: 0x6d7a42, light: '#a9ba74', helmet: 'steel', crest: 'bolts', eyes: 0x161a22, glow: false, ink: '#eef0e2', taped: false, pads: 0xb4b0a2, padInk: '#1a1e12' },
   MANIACS: { main: 0xe08c0e, light: '#ffa51f', helmet: 'steel', crest: 'band', eyes: 0xffd98a, glow: true, ink: '#f4efe2', taped: true, sealed: true },
+  RHEINWERK: { main: 0x5b6d94, light: '#8da3cc', helmet: 'main', crest: 'ridge', eyes: 0xffcf6a, glow: true, ink: '#f4e3b4', taped: false },
 };
 /** The clubs that have been drawn flat, in the order of PLAYABLE. */
 export const FLAT = PLAYABLE.filter((c) => c.short in SUITS);

@@ -21,6 +21,7 @@ import { Crowd, type Seat } from './crowd';
 import { enamel, inked, inkedInPlace } from './ink';
 import { DIALS, LOOK } from './look-config';
 import { Shock } from './shock';
+import { Wave } from './wave';
 import { ARENA, BREAKERS, BREAKER_HALF, SHUTTER, SHUTTERS, GOAL, PYLON_BROKEN_R, PYLON_R, type Pylon } from '../core/match';
 
 export const COLORS = { amber: 0xffae00, red: 0xff2a2a };
@@ -42,6 +43,7 @@ export const GUESTS = {
   OAKHAVEN: { main: 0x5f6c3b, dark: 0x12140f, trim: 0xa8aca0, rim: 0x9fb068, steel: 0x5c6064 },
   /** Amber plates over bare steel, from Marco's sheet; their keeper is amber all over. */
   MANIACS: { main: 0xc87c0a, dark: 0x15120c, trim: 0x15130f, rim: 0xffa51f, steel: 0x5f6368, sealed: true },
+  RHEINWERK: { main: 0x56657f, dark: 0x101318, trim: 0xa2a8b0, rim: 0x8fa2c4, steel: 0x5c6269 },
 } as const;
 /** A blind test, Marco's choice of 2026-12-23: yellow against purple. Drawn by lot, so the purple of Vespera says nothing. */
 export const PLAIN = {
@@ -208,6 +210,7 @@ export class Stage {
   private readonly coats = new Map<THREE.Material & { color: THREE.Color }, number>();
   private readonly bulb = new THREE.MeshBasicMaterial(); private readonly beam = { value: new THREE.Color() };
   /** Pre-match walk-in blackout: dims roof banks and shutter tracks, pools club light at the team's boots. */
+  private ripple!: Wave;
   private walkGlow!: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>; private walkTrack: THREE.Object3D[] = []; private walkK = 0;
   /** Takes away a share of the light of the whole arena, 0 to 1. Only strengths change: no shader is rebuilt. */
   dim(k: number, again = false): void { if (k === this.dimmed && !again) return; this.dimmed = k; for (const { l, full } of this.lamps) l.intensity = full * (1 - k); this.scene.environmentIntensity = 0.32 * (1 - k); }
@@ -311,11 +314,13 @@ export class Stage {
     (s.background as THREE.Color).setHex(air.dark); fog.color.setHex(air.haze); lit.color.setHex(air.sky[0]); lit.groundColor.setHex(air.sky[1]); sky.full = air.sky[2];
     sun.l.color.setHex(air.sun[0]); sun.full = air.sun[1]; rear.l.color.setHex(air.rear[0]); rear.full = air.rear[1]; this.dim(this.dimmed, true);
     this.bulb.color.setHex(air.lamp).multiplyScalar(2 - 1.62 * this.walkK); this.beam.value.setHex(air.lamp).multiplyScalar(1 - 0.78 * this.walkK); this.ground.roughness = air.gloss; for (const [m, own] of this.coats) m.color.setHex(air.coats[m.name as Coat] ?? own);
-    this.falls.set(air.falls); this.flare = this.alarm = 0; for (const m of this.inner) m.visible = home !== 'MANIACS';
+    this.falls.set(air.falls); this.flare = this.alarm = 0; this.ripple.stop(); for (const m of this.inner) m.visible = home !== 'MANIACS';
     if (this.hall) s.remove(this.hall.group); let h = this.built.get(home); if (!h) this.built.set(home, (h = raise(home, this.fires))); this.hall = h; h.group.visible = !this.high; s.add(h.group);
   }
   /** Something the whole arena answers: its giant moves, its fires flare. */
   signal(what: Signal): void { this.hall.on(what); if (what !== 'beat' && HOUSES[this.home].air.falls !== undefined) this.flare = 1; if (what === 'injury' && this.home === 'VESPERA') this.alarm = ALARM; }
+  /** The pendulum of Rheinwerk, as the floor of its own arena shows it. `way`: where they attack. */
+  wave(way: number): void { if (this.home === 'RHEINWERK') this.ripple.run(way); }
   /** The closing door of Oakhaven, as its own arena shows it. */
   shut(n: number): void { this.hall.shut?.(n); }
   private alarm = 0;
@@ -532,6 +537,7 @@ export class Stage {
     const pool = canvas(256, 256, (g) => { const r = g.createRadialGradient(128, 128, 8, 128, 128, 124); r.addColorStop(0, 'rgba(255,255,255,.95)'); r.addColorStop(0.45, 'rgba(255,255,255,.42)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, 256, 256); });
     this.walkGlow = new THREE.Mesh(new THREE.PlaneGeometry(17, 11).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: pool, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending }));
     this.walkGlow.position.set(0, 0.026, 1.4); this.walkGlow.visible = false; this.walkGlow.frustumCulled = false; this.scene.add(this.walkGlow);
+    this.ripple = new Wave(this.scene, canvas(64, 8, (g) => { const l = g.createLinearGradient(0, 0, 64, 0); for (const [at, a] of [[0, 0], [0.4, 0.14], [0.47, 1], [0.53, 1], [0.6, 0.14], [1, 0]]) l.addColorStop(at, `rgba(255,255,255,${a})`); g.fillStyle = l; g.fillRect(0, 0, 64, 8); }));
   }
   updateBreaker(i: number, holder: number, dt: number, going = false, aimed = false): void {
     const b = this.breakers[i], want = holder === 0 ? -0.95 : holder === 1 ? 0.95 : 0; b.flash = Math.max(0, b.flash - dt * 2.2);
@@ -613,7 +619,7 @@ export class Stage {
   private sign!: THREE.Object3D;
   /** Moves the crowd, the steam and the furnaces. */
   animate(dt: number): void {
-    this.shock.update(dt, this.camera.quaternion);
+    this.shock.update(dt, this.camera.quaternion); this.ripple.update(dt);
     this.clock += dt; this.crowd.update(dt); if (this.near.visible) { this.gallery.excite(this.crowd.mood); this.gallery.update(dt); }
     const { fire: [glow, power, unrest], sky } = HOUSES[this.home].air; this.flare = Math.max(0, this.flare - dt * 0.6);
     this.fires.forEach((m, i) => m.color.setHex(glow).multiplyScalar(power * (0.45 + unrest * (0.12 * Math.sin(this.clock * (3 + i) + i * 2) + 0.12 * Math.sin(this.clock * 11 + i)) + 0.9 * this.flare)));

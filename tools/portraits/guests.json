@@ -51,5 +51,16 @@
   ["maniacs", "Riggs", 8, "Latino Veteran Runner", "runner", ""],
   ["maniacs", "Quint", 9, "Black Runner", "runner", ""],
   ["maniacs", "Nemeth", 11, "South Asian Veteran Runner", "runner", ""],
-  ["maniacs", "Marrow", 12, "South Asian Heavy Veteran Young", "heavy", ""]
+  ["maniacs", "Marrow", 12, "South Asian Heavy Veteran Young", "heavy", ""],
+  ["rheinwerk", "Reinhardt", 1, "MENA Heavy Veteran", "heavy", ""],
+  ["rheinwerk", "Ziegler", 2, "MENA Heavy Veteran Young", "heavy", ""],
+  ["rheinwerk", "Lindner", 3, "Jeune guerrier casqué en armure tealWinvalid", "runner", "lip"],
+  ["rheinwerk", "Demir", 5, "MENA Veteran Runner", "runner", ""],
+  ["rheinwerk", "Vogt", 6, "Pacific Heavy Veteran", "heavy", ""],
+  ["rheinwerk", "Seidel", 7, "Latino Runner", "runner", ""],
+  ["rheinwerk", "Wirth", 8, "South Asian Runner", "runner", "cheek"],
+  ["rheinwerk", "Adler", 9, "Latino Veteran Runner", "runner", ""],
+  ["rheinwerk", "Thiele", 10, "Black Runner", "runner", ""],
+  ["rheinwerk", "Hartwig", 11, "South Asian Veteran Runner", "runner", ""],
+  ["rheinwerk", "Pohl", 12, "South Asian Heavy Veteran", "heavy", ""]
 ]

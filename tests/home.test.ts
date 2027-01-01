@@ -27,7 +27,7 @@ describe('home screen theme rotation', () => {
 describe('home screen hero selection', () => {
   it('opens the game on the star of the newest club, season or not', () => {
     expect(pickClub(undefined)).toBe(NEWEST); expect(pickClub(start(42, 4))).toBe(NEWEST);
-    expect(heroOf(NEWEST).alt).toBe('Ravok, Cyber Maniacs');
+    expect(heroOf(NEWEST).alt).toBe('Lukas Weber, Rheinwerk Wreckers');
     expect(page).toContain(`src="${heroOf(NEWEST).src}"`); // The page loads him itself: nobody else flashes by before the game is ready.
   });
 
@@ -39,7 +39,7 @@ describe('home screen hero selection', () => {
 
   it('gives every star his turn, from the newest club back to the first, then starts again', () => {
     const turns = [NEWEST]; while (turns.length < PLAYABLE.length) turns.push(nextClub(turns[turns.length - 1]));
-    expect(turns.slice(0, 3).map((c) => PLAYABLE[c].short)).toEqual(['MANIACS', 'OAKHAVEN', 'DUSTHAVEN']);
+    expect(turns.slice(0, 3).map((c) => PLAYABLE[c].short)).toEqual(['RHEINWERK', 'MANIACS', 'OAKHAVEN']);
     expect(new Set(turns).size).toBe(PLAYABLE.length); expect(nextClub(turns[turns.length - 1])).toBe(NEWEST);
     expect(pickClub(undefined, NEWEST)).toBe(nextClub(NEWEST));
   });

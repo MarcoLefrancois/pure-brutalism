@@ -1,14 +1,15 @@
-import type * as THREE from 'three';
+import * as THREE from 'three';
 import { describe, expect, it, vi } from 'vitest';
-import { blast, buzz, cast, hall, hum, rain, ROOMS, stomp } from '../src/game/foundry';
+import { blast, buzz, cast, hall, hum, pendulum, rain, ROOMS, stomp } from '../src/game/foundry';
 import { Sound } from '../src/game/audio';
-import { STUFF } from '../src/game/ground';
+import { PLATES, STUFF } from '../src/game/ground';
 import { raise } from '../src/game/halls';
 import { HOUSES, type Club } from '../src/game/houses';
+import { glowAt, Wave, WAVE } from '../src/game/wave';
 
 /** Enough of a page to paint on: nothing is looked at. */
 const ink: unknown = new Proxy(() => {}, { get: () => ink, set: () => true, apply: () => ink }); vi.stubGlobal('document', { createElement: () => ({ getContext: () => ink }) });
-const CLUBS = (Object.keys(HOUSES) as Club[]).filter((c) => HOUSES[c].club === c), GOALS = ['goal', 'goalAnvil', 'goalIronport', 'goalVespera', 'goalValkyrion', 'goalTarragona'] as const, RATE = 24000;
+const CLUBS = Object.keys(HOUSES) as Club[], GOALS = ['goal', 'goalAnvil', 'goalIronport', 'goalVespera', 'goalValkyrion', 'goalTarragona'] as const, RATE = 24000;
 const light = (hex: number) => 0.2126 * (hex >> 16) + 0.7152 * ((hex >> 8) & 255) + 0.0722 * (hex & 255);
 /** Share of the energy above `hz`, with a filter of one pole. */
 function above(d: Float32Array, hz: number): number { const a = 1 - Math.exp((-2 * Math.PI * hz) / RATE); let x = 0, y = 0, high = 0, all = 0; for (const v of d) { x += a * (v - x); y += a * (x - y); high += (v - y) ** 2; all += v * v; } return high / all; }
@@ -62,6 +63,22 @@ describe('an arena for each club', () => {
     const a = HOUSES.OAKHAVEN; for (const c of CLUBS) if (c !== 'OAKHAVEN') { expect(a.air.matter).not.toBe(HOUSES[c].air.matter); expect(raise(c, []).group.getObjectByName('slab'), c).toBeUndefined(); }
     for (const hex of [a.air.sun[0], a.air.lamp]) { const [r, , b] = [16, 8, 0].map((k) => (hex >> k) & 255); expect(r - b, 'the light on the play stays white').toBeLessThan(24); } const [r, g, b] = STUFF.bunker.tone; expect(g, 'no moss on the floor').toBeLessThan((r + b) / 2 + 0.05);
   });
+  it('swings the pendulum of Rheinwerk without an end, there and back in four seconds', () => {
+    const h = raise('RHEINWERK', []), arm = h.group.getObjectByName('pendulum')!, run = (s: number) => { let far = 0, turns = 0, way = 0; for (let i = 0; i < s * 60; i++) { const was = arm.rotation.z; h.move(1 / 60, i / 60); far = Math.max(far, Math.abs(arm.rotation.z)); const now = Math.sign(arm.rotation.z - was); if (now && way && now !== way) turns++; way = now || way; } return { far, turns }; };
+    const calm = run(40); expect(calm.far).toBeCloseTo(0.36, 2); expect(calm.turns, 'two turns in each swing').toBeGreaterThanOrEqual(19); expect(calm.turns).toBeLessThanOrEqual(20);
+    h.on('injury'); expect(run(8).far, 'a man carried off changes nothing').toBeCloseTo(calm.far, 2); h.on('beat'); expect(run(8).far).toBeCloseTo(calm.far, 2);
+    h.on('goal'); expect(run(1.1).far, 'a goal throws it to the end of the dial').toBeGreaterThan(0.95); expect(run(3).far, 'still there when the camera turns to it').toBeGreaterThan(0.95); run(10); expect(run(4).far).toBeCloseTo(calm.far, 1);
+    h.move(5, 0); expect(Math.abs(arm.rotation.z), 'a page left asleep does not throw it over').toBeLessThan(1);
+  });
+  it('runs the wave of a swing from their goal to the other one, in less than a second', () => {
+    const scene = new THREE.Scene(), w = new Wave(scene, new THREE.Texture()), lit = () => w.joints.filter((o) => o.visible).map((o) => o.position.x), run = (n: number) => { for (let i = 0; i < n; i++) w.update(1 / 60); }; expect(w.joints).toHaveLength(PLATES - 1); run(60); expect(lit()).toEqual([]);
+    for (const way of [1, -1]) { w.run(way); run(6); const early = lit(); run(24); const late = lit(); expect(early.length).toBeGreaterThan(0); expect(early.every((x) => x * way < 0)).toBe(true); expect(late.length).toBeGreaterThan(0); expect(Math.min(...late.map((x) => x * way))).toBeGreaterThan(Math.max(...early.map((x) => x * way))); run(30); expect(lit()).toEqual([]); }
+    expect(WAVE.cross + WAVE.lit).toBeLessThan(1); expect(Math.max(...w.joints.map((o) => o.material.opacity))).toBeLessThanOrEqual(WAVE.power); expect(glowAt(0.5, 0)).toBe(0);
+  });
+  it('does not take The Pendulum Hall for the other halls of steel, nor its weight for a hammer', () => {
+    const a = HOUSES.RHEINWERK; for (const c of CLUBS) if (c !== 'RHEINWERK') { expect(a.air.matter).not.toBe(HOUSES[c].air.matter); expect(raise(c, []).group.getObjectByName('pendulum'), c).toBeUndefined(); }
+    for (const hex of [a.air.sun[0], a.air.lamp]) { const [r, , b] = [16, 8, 0].map((k) => (hex >> k) & 255); expect(r - b, 'the light on the play stays white').toBeLessThan(24); } const [r, , b] = STUFF.keys.tone; expect(b - r, 'no slate on the floor').toBeLessThan(0.08);
+  });
   it('carries no hook and no finger: the crane of the injured keeps them to itself', () => { expect(raise('DUSTHAVEN', []).group.getObjectByName('claw')).toBeUndefined(); });
   it('does not take The Smelter Pit for La Fundición: other ground, other light, another giant', () => {
     const [a, b] = [HOUSES.CINDERFALL, HOUSES.TARRAGONA]; expect(a.air.matter).not.toBe(b.air.matter); expect(light(a.air.fire[0])).toBeLessThan(light(b.air.fire[0]) * 0.7); expect(a.air.falls).not.toBe(b.air.falls); expect(raise('TARRAGONA', []).group.getObjectByName('metal')).toBeUndefined();
@@ -90,6 +107,11 @@ describe('an arena for each club', () => {
   it('stamps in the stand of Oakhaven: low, never shrill, quiet between two rounds, and it closes without a click', () => {
     const d = stomp(RATE), top = d.reduce((m, v) => Math.max(m, Math.abs(v)), 0), loud = (a: number, b: number) => Math.sqrt(d.slice(a * RATE, b * RATE).reduce((n, v) => n + v * v, 0) / ((b - a) * RATE)); let step = 0; for (let i = 1; i < d.length; i++) step = Math.max(step, Math.abs(d[i] - d[i - 1]));
     expect(d.every(Number.isFinite)).toBe(true); expect(top).toBeLessThan(0.95); expect(sharp(d, 2000)).toBeLessThan(0.02); expect(loud(5.5, 8)).toBeLessThan(loud(0.5, 3.5) / 10); expect(Math.abs(d[0] - d[d.length - 1])).toBeLessThanOrEqual(step);
+  });
+  it('keeps time in The Pendulum Hall: a pass every two seconds, two knocks every four, low, and it closes without a click', () => {
+    const loud = (d: Float32Array, a: number, b: number) => Math.sqrt(d.slice(a * RATE, b * RATE).reduce((n, v) => n + v * v, 0) / ((b - a) * RATE)), both = pendulum(RATE), alone = pendulum(RATE, false); expect(both.length / RATE, 'two swings of four seconds').toBe(8);
+    for (const d of [both, alone]) { let top = 0, step = 0; for (let i = 0; i < d.length; i++) { top = Math.max(top, Math.abs(d[i])); if (i) step = Math.max(step, Math.abs(d[i] - d[i - 1])); } expect(d.every(Number.isFinite)).toBe(true); expect(top).toBeLessThan(0.95); expect(sharp(d, 2000)).toBeLessThan(0.05); expect(Math.abs(d[0] - d[d.length - 1])).toBeLessThanOrEqual(step); for (const at of [1, 3, 5, 7]) expect(loud(d, at - 0.2, at + 0.2), `${at}`).toBeGreaterThan(4 * loud(d, 3.9, 4.1)); }
+    for (const at of [1.92, 2.34, 5.92, 6.34]) expect(loud(both, at, at + 0.1)).toBeGreaterThan(2 * loud(alone, at, at + 0.1)); expect(loud(both, 7.9, 8)).toBeLessThan(loud(both, 0.8, 1.2) / 4);
   });
   it('gives the shutters of Shinkuro a short note, heard in its arena only', () => {
     const d = cast('door', 0, RATE); expect(d.length / RATE).toBeLessThan(1); expect(sharp(d, 2000)).toBeLessThan(0.12);
