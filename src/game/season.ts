@@ -381,7 +381,7 @@ export class Table {
       fit: (deal, n) => { if (buy(s, me, deal, n)) done(String(n)); },
       card: (n) => this.inspect([...nine.map((v) => all.find((p) => p.number === v)!), ...all.filter((p) => !nine.includes(p.number))], n),
     }), trading = page.dataset.swapping === 'true'; if (!trading) this.swapping = false;
-    this.title(trading ? (starts ? `Who replaces ${man.name}?` : `Whose place does ${man.name} take?`) : 'LOCKER', '');
+    this.title(trading ? (starts ? `Who trades places with ${man.name}?` : `Whose place does ${man.name} take?`) : 'LOCKER', '');
     // The nine the staff would send out, or the room as it was before I touched it.
     const again = this.button(single ? 'START AGAIN' : 'PROPOSED NINE', () => { this.leave(); if (single) { this.s = this.on.anew(); this.draw(); } else { delete s.nine; done(); } }, 'btn-secondary lk-again'); again.dataset.key = 'reset'; this.end(...(!trading && (single || s.nine) ? [again] : []), this.purse());
     $('season-body').append(page);

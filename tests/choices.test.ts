@@ -18,7 +18,7 @@ const men = (s: Season) => crew(s, 0), by = (s: Season, n: number) => men(s).fin
 describe('trading places', () => {
   it('greys out exactly the changes the game refuses, for every man', () => {
     const s = copy(played); s.men[0][3] = { ...s.men[0][3], miss: 2, grave: true }; const nine = propose(s, 0);
-    for (const p of men(s)) for (const c of changes(s, 0, nine, p.number)) { expect(!c.no).toBe(allowed(s, 0, c.next)); if (!c.no) expect(chemistry(s, 0, c.next)).toBe(chemistry(s, 0, nine) + c.chem); }
+    for (const p of men(s)) for (const c of changes(s, 0, nine, p.number)) { if (!c.move) expect(!c.no).toBe(allowed(s, 0, c.next)); if (!c.no) expect(chemistry(s, 0, c.next)).toBe(chemistry(s, 0, nine) + c.chem); }
   });
   it('puts the best fit first and those who cannot at the end', () => {
     const s = copy(played); s.men[0][3] = { ...s.men[0][3], miss: 2, grave: true }; const nine = propose(s, 0), l = changes(s, 0, nine, nine[8]); expect(l[0].best).toBe(true); expect(l.map((c) => !!c.no)).toEqual([...l.map((c) => !!c.no)].sort()); expect(l.find((c) => c.man.number === 3)?.no).toBe('Cannot play');

@@ -19,8 +19,8 @@ export const NO: Record<Refusal, string> = { money: 'Not enough credits', done: 
 /** He cannot play the next match, whatever I do with the nine. */
 export const stuck = (s: Season, c: Club, n: number): boolean => ['grave', 'banned', 'kept', 'over'].includes(states(s, c)[n]);
 
-/** A man on the other side, and what trading places with him would do. */
-export interface Change { man: Member; energy: number; /** The nine after it. */ next: number[]; /** Points of Team Chemistry. */ chem: number; /** Why it cannot be done. */ no?: string; best: boolean }
+/** A man of the other side, or another starter, and what trading places with him would do. */
+export interface Change { man: Member; energy: number; /** The nine after it. */ next: number[]; /** Points of Team Chemistry. */ chem: number; /** Why it cannot be done. */ no?: string; best: boolean; /** Both start: each takes the post of the other, and nobody sits down. */ move?: true }
 /** Everybody he could trade places with, the best first and those who cannot at the end. */
 export function changes(s: Season, c: Club, nine: number[], n: number): Change[] {
   const all = crew(s, c), role = all.find((p) => p.number === n)?.role, starts = nine.includes(n), now = chemistry(s, c, nine), best = standIn(s, c, nine, n);
@@ -28,7 +28,11 @@ export function changes(s: Season, c: Club, nine: number[], n: number): Change[]
     const next = swapped(nine, n, man.number), can = allowed(s, c, next), out = stuck(s, c, man.number);
     return { man, energy: s.men[c][man.number].energy, next, chem: can ? chemistry(s, c, next) - now : 0, no: can ? undefined : out ? 'Cannot play' : all.some((p) => promised(s, c, p.name) && nine.includes(p.number) && !next.includes(p.number)) ? 'Your word: must start' : locals(s, c, next) < needed(s, c) ? 'Too few local men' : 'Cannot swap', best: man.number === best };
   });
-  return list.sort((a, b) => Number(!!a.no) - Number(!!b.no) || Number(b.best) - Number(a.best) || Number(b.man.role === role) - Number(a.man.role === role) || (b.energy - a.energy) * (starts ? 1 : -1));
+  // A starter may also take the post of another one. Never the goal: a team has one keeper, and he is made for it.
+  const posts = starts ? all.filter((p) => p.number !== n && nine.includes(p.number)).map((man): Change => {
+    const next = swapped(nine, n, man.number), goal = nine[0] === n || nine[0] === man.number; return { man, energy: s.men[c][man.number].energy, next, chem: 0, no: goal ? NO.keeper : allowed(s, c, next) ? undefined : 'Cannot swap', best: false, move: true };
+  }) : [];
+  return [...list, ...posts].sort((a, b) => Number(!!a.no) - Number(!!b.no) || Number(b.best) - Number(a.best) || Number(!!a.move) - Number(!!b.move) || Number(b.man.role === role) - Number(a.man.role === role) || (b.energy - a.energy) * (starts ? 1 : -1));
 }
 
 /** One implant of a man: worn, for sale, or waiting for one reason. */
