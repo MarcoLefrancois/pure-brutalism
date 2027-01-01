@@ -48,7 +48,7 @@ import { fileName, pick, save } from './season-file';
 import { portrait } from './sculpt';
 import { recruit } from './recruit';
 import { glide, pushed, turn } from './reader';
-import { lookOf } from '../core/faces';
+import { lookOf, spareLook } from '../core/faces';
 import { Debris } from './fx';
 import { GRAB, Gantry, lifted } from './gantry';
 import { Ball } from './ball';
@@ -136,14 +136,16 @@ addEventListener('resize', () => seat());
 /** Silhouettes tell the roles apart before any label does. */
 const BULK: Record<Role, number> = { Goalkeeper: 1.12, Tank: 1.24, Enforcer: 1.1, Disruptor: 1, Playmaker: 0.93, Striker: 0.93 };
 type Who = { team: 0 | 1; role: Role; number: number; back?: number; name?: string; club: string; implant?: string };
+/** The clubs of the league have a bare armour in the bank (tools/sculpt/recruits.py): whoever was never painted in their colours wears it, rather than a body made in code. */
+const faceIn = (name: string | undefined, role: Role, club: string): string | undefined => (season && lookOf(season, name)) ?? (name && CLUBS.some((c) => c.short === club) && !portrait(name, club) ? spareLook(name, role, season) : undefined);
 const build = (p: Who, i: number) => {
   // One body for all: how many Tanks a club sends out would give it away.
   if (p.club in PLAIN) return new Figure({ role: p.role === 'Goalkeeper' ? p.role : 'Disruptor', number: shirtOf(p), kit: PLAIN[p.club as Hood], seed: i }, p.role === 'Goalkeeper' ? BULK.Goalkeeper : 1, 1);
-  const look = season && lookOf(season, p.name), gk = p.role === 'Goalkeeper', kit = p.club in GUESTS ? GUESTS[p.club as keyof typeof GUESTS] : p.club === 'ANVIL' ? (gk ? KITS.anvilKeeper : KITS.anvil) : gk ? KITS.boilermenKeeper : KITS.boilermen;
+  const look = faceIn(p.name, p.role, p.club), gk = p.role === 'Goalkeeper', kit = p.club in GUESTS ? GUESTS[p.club as keyof typeof GUESTS] : p.club === 'ANVIL' ? (gk ? KITS.anvilKeeper : KITS.anvil) : gk ? KITS.boilermenKeeper : KITS.boilermen;
   return new Figure({ role: p.role, number: shirtOf(p), name: p.name, paint: look ? recruit(look, p.club, shirtOf(p), p.name!) : portrait(p.name, p.club), crest: p.club, kit, seed: i }, BULK[p.role], MASS[p.role]);
 };
 /** The men of both clubs, the bench included: whoever is not in the match leaves (`gather`). `figures` holds who stands in each place right now. A recruit is known by his face too: it changes when he is thirty, and another career has another man under his number. */
-const cast = new Map<string, Figure>(), keyOf = (p: { team: 0 | 1; number: number; back?: number; name?: string }) => `${match.squads[p.team].short}|${p.number}|${shirtOf(p)}|${(season && lookOf(season, p.name)) ?? ''}`;
+const cast = new Map<string, Figure>(), keyOf = (p: { team: 0 | 1; role: Role; number: number; back?: number; name?: string }) => { const { short } = match.squads[p.team]; return `${short}|${p.number}|${shirtOf(p)}|${faceIn(p.name, p.role, short) ?? ''}`; };
 const crewOf = (m: Match): Who[] => [...m.players, ...m.bench.flatMap((l, team) => l.map((q) => ({ ...q, team: team as 0 | 1 })))].map((p) => ({ ...p, club: m.squads[p.team].short }));
 const figures: Figure[] = [];
 const struck = new THREE.Vector3();

@@ -99,4 +99,10 @@ function house(root: number, c: Club, l: Relief[], book: Map<string, string>, ap
   }
 }
 /** The picture of a recruit today, by its name in the bank. Nothing for whoever has a portrait of his own. */
-export function lookOf(s: Season, name = ''): string | undefined { const f = facesOf(s).get(name); return f && `${f}${!WORN.includes(f) && (ageOf(s, name) ?? 0) >= MARKED ? '-old' : ''}`; }
+export function lookOf(s: Season, name = ''): string | undefined { const f = facesOf(s).get(name); return f && aged(f, ageOf(s, name)); }
+const aged = (f: string, age = 0): string => `${f}${!WORN.includes(f) && age >= MARKED ? '-old' : ''}`;
+/** The same for a man who was painted, in a club he was never painted for: the face his portrait came from, or one of his build when he has none there. */
+export function spareLook(name: string, role: Role, s?: Season): string {
+  const b = buildOf(name, role), own = b === 'woman' ? undefined : FIRST[name], plain = FACES[b].filter((f) => !WORN.includes(f) && !DARK.includes(f));
+  return aged(own ?? plain[(mark(name) >>> 0) % plain.length], ageOf(s ?? {}, name));
+}
