@@ -11,11 +11,11 @@ const el = (tag: string, text = '', cls = '') => { const e = document.createElem
 const money = (n: number) => Math.abs(n).toLocaleString('en-US'), signed = (n: number) => `${n < 0 ? '−' : '+'}${money(n)}`, many = (n: number, one: string, more: string) => `${n} ${n === 1 ? one : more}`;
 const said = (c: Club) => { const w = CLUBS[c].short; return w[0] + w.slice(1).toLowerCase(); };
 
-export interface Evening { r: Result; lines: Line[]; /** What the crowd paid, before the wages. */ gross: number; net: number; before: number; after: number; home: Club; hype: number }
+export interface Evening { r: Result; lines: Line[]; /** What the crowd paid, before the wages. */ gross: number; net: number; before: number; /** The purse at the end of that evening. */ after: number; /** The purse today: LOCKER comes before this page, and a story may sell a man. */ now: number; home: Club; hype: number }
 /** The money of my last match. A purse never goes below zero: `before` and `net` do not always make `after`. */
 export function takings(s: Season): Evening {
-  const me = ours(s), r = s.results.find((q) => q.day === s.day - 1 && q.clubs[0] === me)!, air = airOf(s, r.clubs, r.day, r.said?.tone), lines = bill(r, 0, air, heel(s, r.day)), net = paid(lines), after = s.purse[me];
-  return { r, lines, gross: paid(lines.filter((q) => q[2] > 0)), net, before: r.had?.[0] ?? Math.max(0, after - net), after, home: air.home, hype: air.hype };
+  const me = ours(s), r = s.results.find((q) => q.day === s.day - 1 && q.clubs[0] === me)!, air = airOf(s, r.clubs, r.day, r.said?.tone), lines = bill(r, 0, air, heel(s, r.day)), net = paid(lines), now = s.purse[me], had = r.had?.[0], after = had === undefined ? now : Math.max(0, had + net);
+  return { r, lines, gross: paid(lines.filter((q) => q[2] > 0)), net, before: had ?? Math.max(0, after - net), after, now, home: air.home, hype: air.hype };
 }
 export interface Showman { man: Member; goals: number; blows: number }
 /** Whose goals and blows the crowd paid the most for, among mine. Nobody on a quiet evening. */
@@ -50,7 +50,7 @@ export function receiptsPage(s: Season): HTMLElement {
   if (man) { const who = el('div', '', 'rc-who'); who.append(el('b', man.name), el('small', best ? [best.goals && many(best.goals, 'goal', 'goals'), best.blows && `${best.blows} to the crane`].filter(Boolean).join(', ') : man.role)); till.append(who); }
   const [low, high] = [t.before, t.after].sort((a, b) => a - b); bar.style.setProperty('--at', `${high ? (low / high) * 100 : 100}%`); bar.append(el('i'));
   const was = el('span', 'Before '), now = el('span', 'Tonight ', t.net < 0 ? 'down' : 'up'); was.append(el('b', money(t.before))); now.append(el('b', signed(t.net))); flow.append(was, now);
-  big.append(el('strong', money(t.after)), el('span', 'credits')); sum.append(big, bar, flow); if (t.before + t.net < 0) sum.append(el('p', 'A purse never goes below zero.')); till.append(sum);
+  big.append(el('strong', money(t.after)), el('span', 'credits')); sum.append(big, bar, flow); if (t.before + t.net < 0) sum.append(el('p', 'A purse never goes below zero.')); if (t.now !== t.after) { const p = el('p', `Since the match ${signed(t.now - t.after)}. You have `, 'rc-since'); p.append(el('b', money(t.now))); sum.append(p); } till.append(sum);
 
   const side = el('div', '', 'rc-side'), head = el('h3'), up = t.lines.filter((q) => q[2] > 0), wages = t.lines.find((q) => q[0] === 'wages'), list = el('ul', '', up.length > 4 ? 'rc-in rows' : 'rc-in'), wide = spans(up.length);
   head.append(el('span', 'What the evening paid'), el('span', signed(t.gross))); if (up.length % 2) list.classList.add('odd');
@@ -82,5 +82,5 @@ function pour(t: Evening, root: HTMLElement): void {
     const { run, begun, done } = tally(l, performance.now() - from), purse = done ? t.after : Math.max(0, t.before + run), way = t.after - t.before; big.textContent = money(purse); sum.textContent = signed(run); now.className = run < 0 ? 'down' : 'up'; bar.style.setProperty('--got', String(way ? Math.min(1, Math.max(0, (purse - t.before) / way)) : 1));
     while (at < begun) { const loss = l[at + 1] < l[at]; payers[at]?.classList.add('now'); at++; big.classList.remove('hit', 'loss'); void big.offsetWidth; big.classList.add(loss ? 'loss' : 'hit'); } return done;
   };
-  const step = () => { if (root.isConnected && !show()) requestAnimationFrame(step); }; show(); requestAnimationFrame(step);
+  /* What changed since is said once the evening is counted. */ root.classList.add('counting'); const step = () => { if (!root.isConnected) return; if (show()) root.classList.remove('counting'); else requestAnimationFrame(step); }; show(); requestAnimationFrame(step);
 }
