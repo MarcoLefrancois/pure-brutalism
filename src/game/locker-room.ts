@@ -37,7 +37,7 @@ export function firstOf(s: Season, c: Club, nine: number[], single = false): Mem
 export const facing = (l: Change[], n?: number): Change | undefined => l.find((c) => c.man.number === n && !c.no) ?? l.find((c) => c.best && !c.no) ?? l.find((c) => !c.no);
 
 /** His name on a tile. On a phone a long family name is cut short, never the II or III that tells the son from his father. */
-export function called(name = ''): HTMLElement { const b = el('b'), [, family, rank] = /^(.+?)( [IVX]+)?$/.exec(name) ?? [, name]; b.append(el('span', family), rank ?? ''); return b; }
+export function called(name = ''): HTMLElement { const b = el('b'), [, family, rank] = /^(.+?)( [IVX]+)?$/.exec(name) ?? [, name]; /* Its length, for the letters to shrink in time. */ b.style.setProperty('--len', String(name.length)); b.append(el('span', family), rank ?? ''); return b; }
 
 /** The twelve by the line they play in, the bench apart. The market stands them in the same places. */
 export function byLine(s: Season, me: Club, nine: number[], tile: (p: Member) => HTMLElement): HTMLElement {
@@ -116,7 +116,7 @@ function plaque(q: Room, p: Member, v: Plate): HTMLElement {
 }
 
 /** A man in the light of his club, with what he is worth on the corner. */
-export function large(s: Season, c: Club, p: Member, ...more: HTMLElement[]): HTMLElement { const d = el('div', '', 'lk-pic'), n = el('strong', String(overall(p)), 'lk-ov'); n.append(el('small', 'Overall')); d.append(painting(s, c, p), n, ...more); return d; }
+export function large(s: Season, c: Club, p: Member, ...more: HTMLElement[]): HTMLElement { const d = el('div', '', 'lk-pic'), n = el('strong', String(overall(p)), 'lk-ov'); n.append(el('small', 'Overall')); d.style.setProperty('--len', String((p.name ?? '').length)); d.append(painting(s, c, p), n, ...more); return d; }
 
 /** Everything about the man in large. A point goes in by pressing the number, an implant by pressing its plate. */
 function dossier(q: Room, l: Change[]): HTMLElement[] {
