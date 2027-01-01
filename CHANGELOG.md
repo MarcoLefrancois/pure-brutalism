@@ -8,6 +8,14 @@ What a player can notice, the newest version first. The game reads this file: WH
 - WHAT'S NEW tells the last versions one by one, and sums up the others: `src/game/past.md`. `npm test` says when to write a summary.
 - Versions up to 0.4.5 were numbered afterwards, on 2026-12-23: several publications of the same hours share one.
 
+## 0.6.125 · 2027-01-01 · In Full Stride
+<!-- picture: star vespera -->
+- When you change players in full stride, the new one keeps running for a moment instead of stopping dead.
+- After a match, the credits go into your purse one sum after the other, then the wages come out.
+- Two quick presses no longer answer for you: swaps, new men, implants, stories and the goal of the season.
+- A career open in two windows is not lost any more: the game asks which to keep, OLD CAREER has the other.
+- On a phone, your left thumb also works on the portrait of your player. Long names fit in LOCKER.
+
 ## 0.6.124 · 2027-01-01 · Your Level
 <!-- picture: star ironport -->
 - A new career asks how hard you want it. Press it on the career page, between two matches, to change it.
