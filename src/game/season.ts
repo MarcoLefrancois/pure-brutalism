@@ -261,7 +261,7 @@ export class Table {
   private record(): string { const r = table(this.s).find((q) => q.club === this.me)!; return `${r.won}W – ${r.drawn ? `${r.drawn}D – ` : ''}${r.lost}L`; }
   /** A man of mine has left, and the two boys who want his place. */
   private relief(r: Relief): void {
-    const s = this.s, two = rivals(s, r), take = this.button('', () => { choose(s, r, this.taken); this.on.changed(); this.taken = 0; this.view = this.due(this.past ? 'winter' : 'table'); this.draw(); }, 'btn-primary go'); if (!two.some((p) => p.number === this.taken)) this.taken = two[0].number;
+    const s = this.s, two = rivals(s, r), take = this.button('', () => { choose(s, r, this.taken); this.on.changed(); /* The next man may leave his place on the very same button, for good too. */ this.since = performance.now(); this.taken = 0; this.view = this.due(this.past ? 'winter' : 'table'); this.draw(); }, 'btn-primary go'); if (!two.some((p) => p.number === this.taken)) this.taken = two[0].number;
     const { root, light } = succeedPage(s, r, (p) => { const b = this.button('', () => { this.taken = p.number; look(); this.mark(take); }, 'hr-boy'); b.dataset.key = `b${p.number}`; return b; }), look = () => { light(this.taken); take.textContent = `TAKE ${two.find((p) => p.number === this.taken)!.name!.toUpperCase()}`; };
     this.title(...replaced(s, r)); $('season-body').append(root); look(); $('season-acts').append(el('p', 'The scout is wrong one time in four.', 'hr-note'), take);
   }
@@ -270,7 +270,7 @@ export class Table {
     const s = this.s, two = twin(s, open); if (!two) this.second = false;
     const g = two && this.second ? two : open, old = veteranOf(s, g), last = old.name!, what = pieceOf(s, g).name, l = heirs(s, g), named = (n: number) => l.find((p) => p.number === n)!.name!; if (!l.some((p) => p.number === this.taken)) this.taken = g.number;
     const fits = g.second ? `goes over a first implant, or to ${named(g.number)}.` : `fits ${old.role === 'Enforcer' ? 'an' : 'a'} ${old.role}, and nobody else.`; this.title('PASSING OF THE STEEL', two ? `${last} leaves two implants. One stays with you, the other goes with ${about(last, 'him')}. This one ${fits}` : `${last} leaves ${about(last, 'his')} ${what}. It ${fits}`);
-    const pass = this.button('', () => { give(s, g, this.taken); this.on.changed(); this.taken = 0; this.second = false; this.view = this.due(this.past ? 'winter' : 'table'); this.draw(); }, 'btn-primary go'), show = () => { light(this.taken); pass.textContent = `GIVE IT TO ${named(this.taken).toUpperCase()}`; };
+    const pass = this.button('', () => { give(s, g, this.taken); this.on.changed(); /* As for the boys: a second implant may follow. */ this.since = performance.now(); this.taken = 0; this.second = false; this.view = this.due(this.past ? 'winter' : 'table'); this.draw(); }, 'btn-primary go'), show = () => { light(this.taken); pass.textContent = `GIVE IT TO ${named(this.taken).toUpperCase()}`; };
     const { root, light } = passingPage(s, g, this.career(last), (q) => keyed(this.button('', () => { this.second = !!q.second; this.taken = 0; this.draw(q.second ? 'second' : 'first'); }, 'ps-one'), q.second ? 'second' : 'first'), (p) => keyed(this.button('', () => { this.taken = p.number; show(); this.mark(pass); }, 'ps-card'), `h${p.number}`));
     $('season-body').append(root); show(); $('season-acts').append(pass);
   }
