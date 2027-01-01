@@ -26,6 +26,7 @@ describe('the same career in two windows', () => {
     a.keep(play(mine)); play(theirs); theirs.nine = [...propose(theirs, 0)]; const lost = JSON.stringify(theirs);
     expect(b.settle(theirs, false)?.day).toBe(1); expect(aside()).toEqual([lost]); expect(b.moved).toBe(false); expect(b.older()?.nine).toEqual(theirs.nine);
   });
+  it('puts a mere trade aside too, before the first match', () => { mine.nine = [...propose(mine, 0)]; a.keep(mine); const trade = now(); play(theirs); expect(b.settle(theirs, true)).toBe(theirs); expect(aside()).toEqual([trade]); });
   it('moves nothing when there is no room for both', () => {
     a.keep(play(mine)); const before = [...kept]; room = now().length + 50; expect(b.settle(theirs, true)).toBeUndefined(); expect([...kept].filter(([k]) => k === LEDGER)).toEqual(before); expect(b.moved).toBe(true);
   });

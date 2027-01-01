@@ -28,8 +28,8 @@ export class Shelf {
   /** Two windows, two seasons: one is chosen, the other is put aside. Undefined: no room for both, or the other cannot be read, and nothing has moved. */
   settle(now: Season, mine: boolean): Season | undefined {
     const there = this.text(), other = there ? revive(there) : undefined; if (!there || (!mine && !other)) return undefined;
-    const was = this.old, left = mine ? (!other || this.lived(other) ? there : undefined) : this.lived(now) ? JSON.stringify(now) : undefined;
-    try { if (left) this.old = [...was.filter((o) => o !== left), left]; if (mine) this.store().setItem(LEDGER, JSON.stringify(now)); } catch { try { this.old = was; } catch { /* it was there a moment ago */ } return undefined; }
+    const was = this.old, left = mine ? there : JSON.stringify(now);
+    try { this.old = [...was.filter((o) => o !== left), left]; if (mine) this.store().setItem(LEDGER, JSON.stringify(now)); } catch { try { this.old = was; } catch { /* it was there a moment ago */ } return undefined; }
     this.seen = mine ? JSON.stringify(now) : there; return mine ? now : other;
   }
   /** Every season finished in this browser, whatever the club, the oldest first. A line that does not hold is left out. */
