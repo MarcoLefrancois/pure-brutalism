@@ -1,5 +1,5 @@
 import type { Attributes, Member, Squad, Synergy } from '../core/squads';
-import { NEWEST, PLAYABLE, RHEINWERK } from '../core/invited';
+import { NEWEST, PLAYABLE } from '../core/invited';
 import { known } from '../core/purse';
 import { FIRST, lookOf } from '../core/faces';
 import { KIN, boys } from '../core/relief';
@@ -26,7 +26,7 @@ export function drawn(now: Pair, roll: () => number = Math.random, among = PLAYA
 /** What the star is known for, one short line each. The portrait is public/portraits/<name>.webp. */
 export const LINES: Record<string, string> = {
   Mercer: 'Learned to shoot between the pipes.', Morozov: 'Doors open for him, or they come off.', Reid: 'Nothing gets into the yard after dark.',
-  Vance: 'The smile is the only warning.', Lindqvist: 'Gone before the ice cracks.', Cruz: 'Hit him. He has been waiting for it.', Sato: 'The door closes behind him.', Takahashi: 'Sees the arena twice: once in the steel.', Kowalski: 'Drop him, and nobody goes home early.', Miller: 'First season. Nobody told him they were losing.', Novak: 'Still breathing through his nose.', Ravok: 'Falls first. Finishes last.',
+  Vance: 'The smile is the only warning.', Lindqvist: 'Gone before the ice cracks.', Cruz: 'Hit him. He has been waiting for it.', Sato: 'The door closes behind him.', Takahashi: 'Sees the arena twice: once in the steel.', Kowalski: 'Drop him, and nobody goes home early.', Miller: 'First season. Nobody told him they were losing.', Novak: 'Still breathing through his nose.', Ravok: 'Falls first. Finishes last.', Weber: 'He counts your steps. The last one is his.',
 };
 export const STRENGTHS: Record<Synergy, string> = {
   'Pack Mentality': 'When they trail, they run longer, hit harder and take more.', 'Heavy Impact': 'Every tackle wears you down faster, and breaks more of you.',
@@ -69,7 +69,7 @@ export const face = (name: string, club: number, s: Season | undefined): string 
   return f ? `./portraits/bank/${PLAYABLE[club].short.toLowerCase()}/${f}.webp` : `./portraits/${at && !(name in LINES) ? `${PLAYABLE[at].short.toLowerCase()}/` : ''}${name.toLowerCase()}.webp`;
 };
 /** Whether there is one: every man who can ever wear them has his. */
-export const pictured = (p: Member, club: number): boolean => /* His picture is not here yet. */ !(PLAYABLE[club] === RHEINWERK && p.star) && known(club as Index).some((q) => q.name === p.name) || (club < ALL.length && (SOLD.has(p.name!) || RAISED.has(p.name!)));
+export const pictured = (p: Member, club: number): boolean => known(club as Index).some((q) => q.name === p.name) || (club < ALL.length && (SOLD.has(p.name!) || RAISED.has(p.name!)));
 /** Whether his portrait is a painting, and not a picture of his figure in the arena: everybody in the six clubs of a career, and the twelve of each of the others. */
 export const byHand = (name: string, club: number, s: Season | undefined): boolean => !!(s && lookOf(s, name)) || name in LINES || (club < ALL.length && (name in FIRST || SOLD.has(name))) || [...PLAYABLE[club].members, ...PLAYABLE[club].bench!].some((p) => p.name === name);
 export const starOf = (club: number) => PLAYABLE[club].members.find((p) => p.star)!;
