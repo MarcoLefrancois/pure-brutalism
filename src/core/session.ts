@@ -26,12 +26,22 @@ export function chooseActive(m: Match, team: 0 | 1, input: Input, switchPressed:
   if (m.activeFor > 45 && !input.fire && !input.strike && now.mode !== 'tackle' && now.mode !== 'slide' && far(now) > far(order[0]) + slack) set(order[0].id);
 }
 
+/** Ticks the man just taken keeps the run he was on, for a thumb that is not on the stick yet. */
+export const CARRY_ON = 40;
+/** The run of the computer under the hand of the person: his legs only. Any move or button ends it for good, and so does the ball. */
+function carryOn(m: Match, human: Input, own: Input): Input {
+  if (m.activeFor === 0) m.coast = true;
+  if (human.x || human.y || human.fire || human.strike || human.link || m.activeFor >= CARRY_ON || m.ball.owner === m.active || m.phase !== 'play') m.coast = false;
+  return m.coast ? { ...human, x: own.x, y: own.y, sprint: own.sprint } : human;
+}
+
 /** One tick of a real match: AI everywhere, plus an optional person on team 0. Returns the inputs used, for replays. */
 export function play(m: Match, human?: Input, switchPressed = false, t: Tuning = defaultTuning): Input[] {
   if (human) chooseActive(m, 0, human, switchPressed); else m.active = -1;
   const inputs = aiInputs(m);
   // His man is his alone. Hands off, he stops and waits: one who runs off by himself does not feel like yours.
-  if (human && m.active >= 0) inputs[m.active] = human;
+  // Only the one he has just taken finishes his stride first: pulled up dead in full run, he looked frozen.
+  if (human && m.active >= 0) inputs[m.active] = carryOn(m, human, inputs[m.active]);
   step(m, inputs, t);
   return inputs;
 }
