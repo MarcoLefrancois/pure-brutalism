@@ -43,8 +43,12 @@ describe('the locker room of a single match', () => {
     const at = CLUBS.findIndex((c) => c.short === 'DUSTHAVEN') as Club; expect(at).toBe(9);
     for (const foe of ALL) if (foe !== at) for (const [me, you] of [[at, foe], [foe, at]] as [Club, Club][]) { const s = room(11, me); expect(buy(s, me, 'fit', 8)).toBe(true); const m = createMatch(11, dressed(s, you)); expect(m.squads[me === at ? 0 : 1].synergy).toBe('Nothing to Lose'); expect(m.gamble).toBeTruthy(); }
   });
+  it('opens to Rheinwerk too, against each of the others and for each of them', () => {
+    const at = (ALL.length - 1) as Club; expect(CLUBS[at].short).toBe('RHEINWERK');
+    for (const foe of ALL) if (foe !== at) for (const [me, you] of [[at, foe], [foe, at]] as [Club, Club][]) { const s = room(11, me); expect(buy(s, me, 'fit', 8)).toBe(true); const m = createMatch(11, dressed(s, you)); expect(m.squads[me === at ? 0 : 1].synergy).toBe('Guillotine Watch'); expect(m.swing).toBeTruthy(); }
+  });
   it('opens to the Maniacs too, against each of the others and for each of them', () => {
-    const at = (ALL.length - 1) as Club; expect(CLUBS[at].short).toBe('MANIACS');
+    const at = CLUBS.findIndex((c) => c.short === 'MANIACS') as Club; expect(at).toBe(11);
     for (const foe of ALL) if (foe !== at) for (const [me, you] of [[at, foe], [foe, at]] as [Club, Club][]) { const s = room(11, me); expect(buy(s, me, 'fit', 8)).toBe(true); expect(createMatch(11, dressed(s, you)).squads[me === at ? 0 : 1].synergy).toBe('Reboot'); }
   });
   it('plays to the end', () => { const s = room(9, 0); buy(s, 0, 'fit', 8); const m = createMatch(9, dressed(s, 1)); while (m.phase !== 'over') play(m); expect(m.squads[0].members.find((p) => p.number === 8)!.implant).toBeTruthy(); });

@@ -139,4 +139,4 @@ Then `npm run check`. `tests/shoulders.test.ts` counts the bodies of `public/scu
 
 ## Not tried yet
 
-The calm paint has only been done for the Boilermen. The other clubs lay their colours over the old paintings (`KIT`), with a pale touch where the painter put a highlight. A calm painting has no highlight, so their `KIT` may need other numbers: try one man before a whole club.
+The calm paint has been done for the Boilermen, the Cyber Maniacs and Rheinwerk (`tools/sculpt/slates.py`: the calm bodies of the Boilermen, dyed slate, their cream bands turned to brass). The other clubs lay their colours over the old paintings (`KIT`), with a pale touch where the painter put a highlight. A calm painting has no highlight, so their `KIT` may need other numbers: try one man before a whole club.
