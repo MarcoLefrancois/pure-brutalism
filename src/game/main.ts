@@ -20,7 +20,7 @@ import { frontPage, signed } from './front';
 import { Options, TENTHS, type Option } from './options';
 import { TitleHero } from './title-hero';
 import { Guide } from './guide';
-import { giveOrder, type Order, EMPTY, keeping, unkept as deserted, raging, notchOf, pressure, dashOf, ARENA, shotOf, bending, onceFor, powerOf, LOB, loftOf, STRIKE, NO_INPUT, synergy, INJURY_TICKS, BREAKER, ENERGY, KINDS, OVERLOAD, SPOTS, charged, SHUTTERS, heldBy, multiplier, shutterLift, shutterWarns, BALL_R, TICK, attackDir, createMatch, faceOff, dueling, momentOf, DROP, type GameEvent, type Input, type Match, GOAL_TICKS, rivalOf } from '../core/match';
+import { giveOrder, type Order, EMPTY, keeping, unkept as deserted, raging, notchOf, swinging, pressure, dashOf, ARENA, shotOf, bending, onceFor, powerOf, LOB, loftOf, STRIKE, NO_INPUT, synergy, INJURY_TICKS, BREAKER, ENERGY, KINDS, OVERLOAD, SPOTS, charged, SHUTTERS, heldBy, multiplier, shutterLift, shutterWarns, BALL_R, TICK, attackDir, createMatch, faceOff, dueling, momentOf, DROP, type GameEvent, type Input, type Match, GOAL_TICKS, rivalOf } from '../core/match';
 import { play } from '../core/session';
 import { PAYS, ROOM, salute } from './salute';
 import { SIGNATURES, STRIKES, WHEEL, acclaimed, dark, type Celebration, type Signature } from './celebrate';
@@ -76,7 +76,7 @@ import { LOOT_COLORS, LootView } from './loot';
 import { COIN, COIN_WORTH, PIECES } from '../core/loot';
 import { Screens, type Screen } from './screens';
 import { Tale, why } from './tale';
-import { Touch } from './touch';
+import { Touch, fingered } from './touch';
 import { Table } from './season';
 import { LEDGER, Shelf } from './shelf';
 import { leaving, wayOut } from './way-out';
@@ -321,6 +321,7 @@ function onEvent(e: GameEvent): void {
       if (e.move === 'end') break; const k = match.players[e.team * 9]; sound.gamble(); stage.crowd.excite(1.4); trauma = Math.min(1, trauma + 0.2);
       wake[k.id] = 1; stage.dust(k.x, k.y, 1.8); debris.burst(k.x, 1.2, k.y, 26, 8, SIDES[e.team], 0.12); controls.rumble(0.5, 0.6, 260); break;
     }
+    case 'swing': if (!e.on) break; sound.swing(); stage.wave(attackDir(match, e.team)); stage.crowd.excite(0.6); trauma = Math.min(1, trauma + 0.12); match.players.forEach((p) => { if (p.team === e.team && !p.out) wake[p.id] = 0.7; }); controls.rumble(0.4, 0.2, 120); break;
     case 'notch': if (!e.to) break; sound.notch(e.to); stage.crowd.excite(0.6); trauma = Math.min(1, trauma + 0.12); match.players.forEach((p) => { if (p.team === e.team && !p.out) wake[p.id] = 0.7; }); controls.rumble(0.4, 0.2, 120); break;
     case 'meltdown': if (e.move === 'end') break; sound.meltdown(); stage.crowd.excite(1.6); trauma = Math.min(1, trauma + 0.35); match.players.forEach((p) => { if (p.team === e.team && !p.out) { wake[p.id] = 1; stage.dust(p.x, p.y, 1.4); debris.burst(p.x, 1.4, p.y, 14, 7, SIDES[e.team], 0.1); } }); controls.rumble(0.8, 0.4, 420); break;
     case 'injury': {
@@ -601,9 +602,10 @@ function board(): void {
   const asked = String(match.swaps[0].length), call = String((!demo || led()) && calls(match)); if ($('bench-a').dataset.asked !== asked) $('bench-a').dataset.asked = asked; if (document.body.dataset.call !== call) document.body.dataset.call = call;
   orders.forEach((b) => { const on = String(match.orders?.[0] === b.dataset.order); if (b.getAttribute('aria-pressed') !== on) b.setAttribute('aria-pressed', on); });
   feed.bench(call === 'true' && !touch.on, `${written('bench')} · Bench`, now); feedView.draw(feed.show(effects, now));
-  // What two of the clubs' own strengths show of themselves: Meltdown fills the name, the closing door shoots its bolts.
+  // What three of the clubs' own strengths show of themselves: Meltdown fills the name, the closing door shoots its bolts, the pendulum goes over.
   ([0, 1] as const).forEach((team) => { const hot = match.squads[team].synergy === 'Meltdown', on = raging(match, team as 0 | 1), name = $(team ? 'name-b' : 'name-a'), melt = hot ? (on ? 'on' : 'up') : undefined, at = hot ? `${Math.round(pressure(match, team as 0 | 1) * 100)}%` : ''; if (name.dataset.melt !== melt) { if (melt) name.dataset.melt = melt; else delete name.dataset.melt; } if (hot && name.dataset.at !== at) { name.dataset.at = at; name.style.setProperty('--melt', at); }
-    const door = match.squads[team].style?.door ? String(notchOf(match, team as 0 | 1)) : undefined, box = name.closest<HTMLElement>('.club')!; if (door) stage.shut(+door + 1); if (box.dataset.door !== door) { if (door) { box.dataset.door = door; box.style.setProperty('--bolts', ['33%', '67%', '100%'][+door]); } else delete box.dataset.door; } });
+    const door = match.squads[team].style?.door ? String(notchOf(match, team as 0 | 1)) : undefined, box = name.closest<HTMLElement>('.club')!; if (door) stage.shut(+door + 1); if (box.dataset.door !== door) { if (door) { box.dataset.door = door; box.style.setProperty('--bolts', ['33%', '67%', '100%'][+door]); } else delete box.dataset.door; }
+    const swing = match.squads[team].style?.swing ? (swinging(match, team as 0 | 1) ? 'on' : 'off') : undefined; if (box.dataset.swing !== swing) { if (swing) box.dataset.swing = swing; else delete box.dataset.swing; } });
   document.body.classList.toggle('classic', view === 'classic');
   stage.goals.forEach((g, i) => g.emissive.setHex(SIDES[(i === 1) === right ? 0 : 1]));
 }
@@ -864,7 +866,7 @@ const halt = new Halt({
 });
 const ask = new Ask({ tick: () => sound.move(), press: () => sound.click() });
 const tale = new Tale({ tick: () => sound.move(), press: () => sound.click(), speak: (t) => { speak(season!, t); keepSeason(); go(going); }, leave: () => open('season') });
-const desk = new Table({ ask: (q) => ask.open(q), cards: (l, at, against) => card.open(l, at, against), tick: () => sound.move(), press: () => sound.click(), changed: () => keepSeason(), play: () => go('play'), kick: () => { fill(); open('match', false); }, simulate: () => { if (mine(season!)) go('simulate'); else void simulated(); }, watch: () => { if (mine(season!)) go('watch'); else { fill(); open('match', true); } }, onward: () => go(going), level: () => saved.level, fresh: (club, level) => { shelf.clear(); resume({ ...start((Math.random() * 1e9) | 0, club), level }); }, again: () => { const was = season!; resume(next(was, (Math.random() * 1e9) | 0)); desk.winter(was); }, honours: () => shelf.honours(), older: () => !!shelf.older(), resume: () => { const s = shelf.swap(season!); if (s) resume(s); return !!s; }, unkept: () => unkept,
+const desk = new Table({ ask: (q) => ask.open(q), cards: (l, at, against) => card.open(l, at, against), tick: () => sound.move(), press: () => sound.click(), changed: () => keepSeason(), play: () => go('play'), kick: () => { fill(); open('match', false); }, simulate: () => { if (mine(season!)) go('simulate'); else void simulated(); }, watch: () => { if (mine(season!)) go('watch'); else { fill(); open('match', true); } }, onward: () => go(going), level: () => saved.level, fresh: (club, level) => { shelf.clear(); resume({ ...start((Math.random() * 1e9) | 0, club), level }); }, again: () => { const was = season!; resume(next(was, (Math.random() * 1e9) | 0)); desk.winter(was); }, honours: () => shelf.honours(), older: () => !!shelf.older(), aside: () => shelf.aside(), resume: (which) => { const s = shelf.swap(season!, which); if (s) resume(s); return !!s; }, unkept: () => unkept,
   save: () => { const name = fileName(season!); save(name, shelf.pack(season!)); return name; },
   open: (no) => pick((text) => { if (screens.now !== 'season' || !desk.filing) return; const s = shelf.take(text, season); if (typeof s === 'string') no(s); else resume(s); }), anew, dressed: () => open('lineup'), leave: () => open('title') });
 $('foe').parentElement!.addEventListener('pointerdown', stare);
@@ -935,8 +937,8 @@ function pause(on: boolean): void { if (on && (screens.now !== 'match' || match.
 function again(): void { reset(); halt.meet(match); vital.meet(match, season); if (!demo || led()) changes.meet(match); closeUp = 0; stage.dry(); sound.kickoff(); music.play(anthem()); controls.drop(); }
 /** Straight to the numbers, for whoever has seen enough. */
 function skip(): void { if (!halt.on && performance.now() - whistled > 900) halt.finish(scene()); }
-$('t-pause').onclick = () => { if (match.phase === 'over') skip(); else pause(true); };
-$('t-bench').onclick = () => { if ((!demo || led()) && !paused && match.phase !== 'over') changes.open(match, false, told); };
+fingered($('t-pause'), () => { if (match.phase === 'over') skip(); else pause(true); });
+fingered($('t-bench'), () => { if ((!demo || led()) && !paused && match.phase !== 'over') changes.open(match, false, told); });
 // A finger after the last whistle calls the numbers, as Space would.
 document.addEventListener('pointerup', (e) => { if (!touch.on || (e.target as HTMLElement).closest('button') || screens.now !== 'match' || match.phase !== 'over') return; skip(); });
 // Another window in front: the gamepad is not ours any more, and nobody plays on without it.

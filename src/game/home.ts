@@ -30,6 +30,7 @@ const ART: Record<Short, { src: string; alt: string }> = {
   DUSTHAVEN: { src: './heroes/dusthaven.webp', alt: 'Cole Miller, Dusthaven Strays' },
   OAKHAVEN: { src: './heroes/oakhaven.webp', alt: 'Tomas Novak, Oakhaven Sentinels' },
   MANIACS: { src: './heroes/maniacs.webp', alt: 'Ravok, Cyber Maniacs' },
+  RHEINWERK: { src: './heroes/rheinwerk.webp', alt: 'Lukas Weber, Rheinwerk Wreckers' },
 };
 
 /** Every opening and every return to the title screen takes the next look. */

@@ -8,7 +8,7 @@ export interface Member { role: Role; /** Who he is in a saved career. On his ba
 /** The number people see, from 1 to 99 and nothing else. Without a season to ask, a high one still ends up below 100. */
 export const shirtOf = (p: { number: number; back?: number }): number => p.back ?? (p.number > 99 ? 50 + (p.number % 50) : p.number);
 /** What a club's Starting Nine has that no other has. */
-export type Synergy = 'Pack Mentality' | 'Heavy Impact' | 'Iron Grip' | 'Overdrive' | 'Glass Cannon' | 'Bunker Down' | 'Phantom Step' | 'Perfect Geometry' | 'Meltdown' | 'Nothing to Lose' | 'Outlast' | 'Reboot';
+export type Synergy = 'Pack Mentality' | 'Heavy Impact' | 'Iron Grip' | 'Overdrive' | 'Glass Cannon' | 'Bunker Down' | 'Phantom Step' | 'Perfect Geometry' | 'Meltdown' | 'Nothing to Lose' | 'Outlast' | 'Reboot' | 'Guillotine Watch';
 /** How a club plays, whoever wears the shirt. The AI reads it, the rules never do: nobody runs, shoots or hits any better for it.
  * A figure, not an average: six clubs in the same grid, a few metres apart, were told from each other by a computer and not by Marco (2026-12-23). */
 export interface Style {
@@ -17,6 +17,7 @@ export interface Style {
   /** They live round the shutters: those on the two lanes wait at the door and leave as it closes, the others go through it when it is on their way. */ gates?: boolean;
   /** They play off the side walls: when the straight line to a mate is closed, the pass goes round by the steel. */ bank?: boolean; /** How many of them run at a ball that is nobody's. */ strays?: number;
   /** They close the floor down notch by notch: metres higher in each third of a half, and how many of them, first in `members` after the keeper, stay behind. */ door?: { line: readonly [number, number, number]; stay: number };
+  /** The pendulum: a ball stolen in their own half sends the whole team `line` metres up the floor, for `lasts` ticks of play at the most, and not again before `every` ticks. */ swing?: { line: number; lasts: number; every: number };
   /** Metres the whole team stands further up the floor. */ line?: number; /** Two men go for the carrier, whatever their trade. */ press?: boolean;
   /** How much more a pass forward is worth. */ long?: number; /** How often a man in range strikes a pass as it comes, 0 to 1. Without it, WILL in ai.ts. */ once?: number; /** What changes while they are behind. */ trailing?: { line?: number; press?: boolean; long?: number };
 }

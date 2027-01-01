@@ -68,6 +68,9 @@ export const ENERGY = { full: 100, tires: 40, slow: 0.12, weak: 0.05, soft: 0.2,
 /** What a man out of breath has to take back before he sprints again, as a share of the most he can have. Without it he sprints every other step, and never slows down. */
 export const SPRINT = { back: 0.3 };
 
+/** What makes a tackle heavy, read as he launches it. `push`: his speed times the root of his mass, so a big man needs less of it. `over`: how many times his own run he has to be going, which takes a sprint (Marco, 2027-01-01). */
+export const HEAVY = { push: 8.9, over: 1.02 };
+
 export type Mode = 'free' | 'tackle' | 'recover' | 'down' | 'dive' | 'air' | 'slide';
 export interface Player {
   id: number; team: 0 | 1; role: Role; attr: Attributes; number: number; /** See Member. */ back?: number; name?: string; home: [number, number];
@@ -120,6 +123,8 @@ export type GameEvent =
   | { type: 'gamble'; team: 0 | 1; move: 'start' | 'end' }
   /** The closing door: this team has just stepped up to that notch, 1 or 2, or is back at 0 for the second half. */
   | { type: 'notch'; team: 0 | 1; to: Notch }
+  /** The pendulum: this team has just stolen the ball at home and goes up the floor together, or is done. */
+  | { type: 'swing'; team: 0 | 1; on: boolean }
   | { type: 'spent'; by: number; victim: number; x: number; y: number }
   | { type: 'spring'; index: number; x: number; y: number }
   | { type: 'breaker'; index: number; team: 0 | 1; by: number; held: number; speed: number; x: number; y: number }
@@ -200,6 +205,8 @@ export interface Match {
   gamble?: { out: [boolean, boolean] };
   /** The closing door: ticks in a half, and the notch each team was last told to be at. Absent when neither club has it. */
   door?: { half: number; at: [Notch, Notch] };
+  /** The pendulum, by team, in ticks of play: what is left of a swing, what is left before the next one may start, and how long a ball they knocked loose still counts as theirs to steal. `held`: who had the ball last, -1 for nobody. Absent when neither club has it. */
+  swing?: { left: [number, number]; wait: [number, number]; loose: [number, number]; held: -1 | 0 | 1 };
   /** The Link-Up Move each team has under way. */
   links: [Link | undefined, Link | undefined];
   events: GameEvent[];
@@ -251,6 +258,7 @@ export const INJURY_TICKS = 200;
  * Meltdown: every one of theirs put on the floor raises the pressure. Full, they all leave their places for the men, ball or no ball, and hit harder. One carried off fills it at once.
  * Nothing to Lose: behind, in the last seconds of a half, their keeper leaves his goal and attacks with the others. Each starter carried off takes a third of those seconds away.
  * Outlast: all match long, hits cost them less energy and running costs them less breath.
+ * Guillotine Watch: while the ball is in their own half, they pick off more passes, and their own passes along the floor leave faster.
  * Reboot: whatever put them on the floor, they are back on their feet in half the time. Each starter carried off takes a third of it away.
  * `might`, in squads.ts, takes some of it from a club: the Boilermen have half of the first. Whole, it was worth 14 wins in a hundred to them.
  * Tuned on 2026-12-25, figures and duel included: 43 to 61 % of single matches for everybody, and 10 to 27 % of the cups over 96 careers of six seasons. Before, 37 to 59 % and 6 to 34 %. intent/club-balance/plan.md.
@@ -308,6 +316,25 @@ export function notchOf(m: Match, team: 0 | 1): Notch {
 }
 /** Told while play is on, so that it never drowns under a goal. */
 function shutIn(m: Match): void { for (const team of [0, 1] as const) { const at = notchOf(m, team); if (at !== m.door!.at[team]) { m.door!.at[team] = at; m.events.push({ type: 'notch', team, to: at }); } } }
+/** The pendulum. `loose`: ticks a ball knocked out of a man's hands may lie on the floor and still be stolen by those who hit him. */
+export const SWING = { loose: 90 };
+export const swinging = (m: Match, team: 0 | 1): boolean => !!m.swing && m.swing.left[team] > 0;
+function swingEnds(m: Match, team: 0 | 1): void { if (swinging(m, team)) { m.swing!.left[team] = 0; m.events.push({ type: 'swing', team, on: false }); } }
+/** Read at the end of a tick of play: the ball has changed hands or it has not. A steal is a pass or a shot of theirs, or a ball we knocked loose, taken in our own half by anybody but the keeper. */
+function swings(m: Match): void {
+  const s = m.swing!, b = m.ball;
+  for (const team of [0, 1] as const) { if (s.left[team] === 1) swingEnds(m, team); else if (s.left[team] > 0) s.left[team]--; if (s.wait[team] > 0) s.wait[team]--; if (s.loose[team] > 0) s.loose[team]--; }
+  for (const e of m.events) if (((e.type === 'tackle' || e.type === 'trip') && e.stripped) || (e.type === 'link' && e.kind === TRAP && e.move === 'made')) s.loose[e.type === 'link' ? e.team : m.players[e.by].team] = SWING.loose;
+  const p = m.players[b.owner]; if (!p || p.team === s.held) return;
+  const { team } = p, foe = team ? 0 : 1, had = s.held === foe; s.held = team; swingEnds(m, foe);
+  const style = m.squads[team].style?.swing; if (!style || !had || s.wait[team] > 0 || keeping(m, p) || p.x * attackDir(m, team) >= 0) return;
+  if (!s.loose[team] && !(b.shooter >= 0 && m.players[b.shooter].team === foe)) return;
+  s.left[team] = style.lasts; s.wait[team] = style.every; m.events.push({ type: 'swing', team, on: true });
+}
+/** Guillotine Watch, in their own half. `steal`: how much likelier they are to pick a pass off. `pass`: how much faster their own leaves along the floor. */
+export const WATCH = { steal: 0.15, pass: 0.15 };
+/** Exactly 1 for everybody else, and for them past the halfway line. */
+export const watchful = (m: Match, team: 0 | 1, by: number): number => (m.squads[team].synergy === 'Guillotine Watch' ? 1 + by * synergy(m, team) : 1);
 /** Outlast. `wear`: share of the energy a hit costs that they keep. `breath`: the same for the breath a run costs. */
 export const OUTLAST = { wear: 0.4, breath: 0.4 };
 /** What is left to pay. Exactly 1 for everybody else. */
@@ -323,7 +350,7 @@ const knit = (m: Match, team: 0 | 1) => { const c = m.squads[team].chemistry; re
 /** How much further apart two men may be and still find each other. Exactly 1 outside a season. */
 export const roomOf = (m: Match, team: 0 | 1): number => (1 + knit(m, team) * CHEMISTRY.room) * (team === (m.mood?.team ?? 0) ? m.mood?.room ?? 1 : 1);
 export function synergy(m: Match, team: 0 | 1): number {
-  const name = m.squads[team].synergy, on = name === 'Heavy Impact' || name === 'Outlast' || name === 'Phantom Step' || name === 'Perfect Geometry' || name === 'Reboot' || (name === 'Pack Mentality' && m.score[team] < m.score[1 - team]) || (name === 'Glass Cannon' && m.half > 1 && m.score[team] <= m.score[1 - team]) || (name === 'Bunker Down' && m.ball.x * attackDir(m, team) < 0) || (name === 'Meltdown' && raging(m, team)) || (name === 'Nothing to Lose' && !!m.gamble?.out[team]) || m.burst[team] > 0;
+  const name = m.squads[team].synergy, on = name === 'Heavy Impact' || name === 'Outlast' || name === 'Phantom Step' || name === 'Perfect Geometry' || name === 'Reboot' || (name === 'Pack Mentality' && m.score[team] < m.score[1 - team]) || (name === 'Glass Cannon' && m.half > 1 && m.score[team] <= m.score[1 - team]) || ((name === 'Bunker Down' || name === 'Guillotine Watch') && m.ball.x * attackDir(m, team) < 0) || (name === 'Meltdown' && raging(m, team)) || (name === 'Nothing to Lose' && !!m.gamble?.out[team]) || m.burst[team] > 0;
   return on ? Math.max(0, 1 - m.lost[team] * SYNERGY.fade) * (1 + knit(m, team)) : 0;
 }
 const might = (m: Match, team: 0 | 1) => m.squads[team].might ?? 1;
@@ -373,6 +400,7 @@ export function createMatch(seed = 2075, squads: [Squad, Squad] = [BOILERMEN, AN
   if (squads.some((s) => s.synergy === 'Meltdown')) m.melt = { falls: [0, 0], left: [0, 0] };
   if (squads.some((s) => s.synergy === 'Nothing to Lose')) m.gamble = { out: [false, false] };
   if (squads.some((s) => s.style?.door)) m.door = { half: t.halfSeconds * 60, at: [0, 0] };
+  if (squads.some((s) => s.style?.swing)) m.swing = { left: [0, 0], wait: [0, 0], loose: [0, 0], held: -1 };
   if (squads.some((s) => s.synergy === 'Perfect Geometry')) m.geometry = { fresh: false, x: 0, y: 0 };
   kickoff(m);
   return m;
@@ -555,6 +583,8 @@ export function step(m: Match, inputs: (Input | undefined)[], t: Tuning = defaul
   if (live) m.players.forEach((p, i) => readFire(m, p, i, read(i), t));
   if (m.freeze > 0) { m.freeze--; return; }
   m.tick++; if (m.gamble) dare(m);
+  // A goal, an injury, half time: everybody walks back, and the ball is nobody's.
+  if (m.swing && !live) { swingEnds(m, 0); swingEnds(m, 1); m.swing.held = -1; m.swing.loose = [0, 0]; }
   if (!live && --m.timer <= 0) return nextPhase(m, t);
   if (live) {
     if (m.orders) toil(m);
@@ -584,6 +614,7 @@ export function step(m: Match, inputs: (Input | undefined)[], t: Tuning = defaul
   turnOrder(m).forEach((p) => resolveTackle(m, p.id, t, read(p.id)));
   if (m.phase === 'kickoff') { const d = dueling(m); if (d) duel(m, d, inputs, t); return; }
   moveBall(m, inputs, t);
+  if (m.swing && live && m.phase === 'play') swings(m);
   if (live && m.phase === 'play') { if (settled(m)) setPhase(m, 'over', 200); else if (--m.clock <= 0) setPhase(m, m.half === 1 || (m.half === 2 && m.golden && m.score[0] === m.score[1]) ? 'half' : 'over', 200); }
 }
 
@@ -671,6 +702,11 @@ function scoreGoal(m: Match, team: 0 | 1, by: number, t: Tuning): void {
 
 /** 0 above `tires`, then up to 1 for a spent player. */
 const worn = (p: Player) => Math.max(0, 1 - p.energy / ENERGY.tires);
+/** What a man has left tells when he is hit. Taken off his resistance: `energy` for a spent man (in proportion below `ENERGY.tires`), `breath` when he is winded, `hurt` with an old wound, never more than `most` in all. `down`: how much longer a spent man stays on the floor. The kind of blow stays the business of the one who strikes. */
+export const FRAIL = { energy: 0.12, breath: 0.04, hurt: 0.04, most: 0.15, down: 0.25 };
+/** A club without a style only plays the recorded matches: there a tired man takes a hit like a fresh one. */
+const wornIn = (m: Match, o: Player): number => (m.squads[o.team].style ? worn(o) : 0);
+const frailty = (m: Match, o: Player): number => (m.squads[o.team].style ? Math.min(FRAIL.most, FRAIL.energy * worn(o) + (o.winded ? FRAIL.breath : 0) + (o.hurt ? FRAIL.hurt : 0)) : 0);
 /** The most breath a player can hold with the energy left. */
 export const breathOf = (p: Player) => Math.max(ENERGY.breath, p.energy / ENERGY.full);
 /** What a tackle costs the one who takes it: the notebook formula, on the raw attributes. */
@@ -825,7 +861,7 @@ export function shotOf(m: Match, p: Player, input: Input, t: Tuning, power = 0):
 /** The pass: the mate he looks at, near before far. The keeper only when he is looked at squarely. Nobody there: straight ahead. */
 export function passOf(m: Match, p: Player, lob: boolean, t: Tuning, loft = 0): Kick {
   if (lob) return lobOf(m, p, loft, t);
-  const grip = gripOf(m, p.team, SYNERGY.throw), full = t.shotSpeed * throwOf(p) * grip;
+  const grip = gripOf(m, p.team, SYNERGY.throw) * watchful(m, p.team, WATCH.pass), full = t.shotSpeed * throwOf(p) * grip;
   let best = 0.55, aim: Kick = { x: p.fx, y: p.fy, speed: Math.min(full, 26 * grip), lob };
   for (const o of m.players) {
     if (o.team !== p.team || o === p || o.mode === 'down' || o.out) continue;
@@ -891,8 +927,10 @@ function lunge(m: Match, p: Player, i: number, t: Tuning): void {
     if (rank < best) { best = rank; ax = dx / d; ay = dy / d; }
   }
   p.fx = ax; p.fy = ay;
-  // Heavy is momentum, not speed alone: a Tank at full run already carries it.
-  p.heavy = len(p.vx, p.vy) * Math.sqrt(p.mass) > 8.9;
+  // Momentum and a sprint. His legs count, not the button. What makes his club faster makes his run faster too; a ball and chain does not make it slower.
+  // A club without a style keeps the old way, that of the recorded matches: momentum alone.
+  const pace = len(p.vx, p.vy), own = t.runSpeed * speedOf(p) * drive(m, p.team) * dashOf(m, p);
+  p.heavy = pace * Math.sqrt(p.mass) > HEAVY.push && (!m.squads[p.team].style || pace > own * HEAVY.over);
   const speed = p.heavy ? t.chargeSpeed : t.tackleSpeed;
   p.vx = p.fx * speed; p.vy = p.fy * speed;
   p.mode = 'tackle'; p.timer = TACKLE_TICKS;
@@ -1153,13 +1191,13 @@ function resolveTackle(m: Match, i: number, t: Tuning, input: Input = NO_INPUT):
   const involved = m.active === p.id || m.active === o.id;
   // Follow-through: a heavy body keeps going through the one it hits.
   const through = 0.2 + 0.2 * p.mass; p.mode = 'recover'; p.vx *= through; p.vy *= through;
-  // A Tank shrugs off a weak tackle: force against resistance, both on the archetype attributes.
-  const force = speed * 0.5 + pow * 0.006 + p.attr.AGR * 0.002 + (p.heavy ? 0.12 : 0) + (p.mass - 1) * 0.12 - ENERGY.weak * worn(p), resist = (o.mass - 1) * 0.12 + o.attr.DEF * 0.005 + o.attr.POW * 0.003;
+  // A Tank shrugs off a weak tackle: force against resistance, both on the archetype attributes. A worn one less than a fresh one.
+  const force = speed * 0.5 + pow * 0.006 + p.attr.AGR * 0.002 + (p.heavy ? 0.12 : 0) + (p.mass - 1) * 0.12 - ENERGY.weak * worn(p), resist = (o.mass - 1) * 0.12 + o.attr.DEF * 0.005 + o.attr.POW * 0.003 - frailty(m, o);
   const holds = force < resist;
   p.timer = holds ? 26 : 8;
   if (holds) { o.vx *= 0.4; o.vy *= 0.4; } else {
     const push = (p.heavy ? t.heavyKnockback : t.knockback) * Math.max(0.7, Math.min(1.35, Math.sqrt(p.mass / o.mass))) * (1 - ENERGY.soft * worn(p));
-    o.mode = 'down'; o.timer = downFor(m, o, p.heavy ? t.heavyDownTicks : t.downTicks); o.buffer = 0; o.fireHeld = o.strikeHeld = 0;
+    o.mode = 'down'; o.timer = Math.round(downFor(m, o, p.heavy ? t.heavyDownTicks : t.downTicks) * (1 + FRAIL.down * wornIn(m, o))); o.buffer = 0; o.fireHeld = o.strikeHeld = 0;
     o.vx = p.fx * push; o.vy = p.fy * push; o.fx = -p.fx; o.fy = -p.fy; heat(m, o);
   }
   const excess = wear(m, p, o);
@@ -1293,7 +1331,7 @@ function tryPickup(m: Match, p: Player, input: Input, t: Tuning): boolean {
   if (friendly || speed <= 17) return take(m, p, speed, input, t);
   // One honest roll per pass near the body: reading the game (INT) and hands (ATT) against ball speed.
   const chance = 0.3 + (p.attr.ATT - 70) * 0.008 + (p.attr.INT - 70) * 0.004 - (speed - 26) * 0.014 - (b.z > 1.3 ? 0.12 : 0) + (low ? 0.25 : 0);
-  if (random(m) <= chance) return take(m, p, speed, input, t);
+  if (random(m) <= chance * watchful(m, p.team, WATCH.steal)) return take(m, p, speed, input, t);
   p.noPickup = 24;
   // Wide of the body it flies by. Square on, it hits: the ball comes off and the player feels it.
   const off = Math.abs((p.x - b.x) * b.vy - (p.y - b.y) * b.vx) / speed;
