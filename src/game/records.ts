@@ -107,7 +107,7 @@ export function pickPage(s: Season | undefined, picks: HTMLElement[], grades: HT
   picks.forEach((b, i) => { const f = el('i'); f.style.backgroundImage = `url("${face(starOf(i).name!, i, undefined)}")`; b.append(f, el('b', CLUBS[i].short)); tint(b, i as Club); }); six.append(...picks); root.append(stage, say);
   if (leaving) { const w = el('div', '', 'lose'), t = el('p', `${losing(leaving)} `); t.append(el('span', 'Save it first in CAREER FILE. The honours stay.')); w.append(el('b', 'You lose'), t); root.append(w); }
   const hard = el('div', '', 'hard'), means = el('p'), seg = el('div', '', 'seg'); seg.append(...grades); hard.append(el('b', 'Difficulty'), seg, means); root.append(six, hard);
-  return { root, grade(i) { grades.forEach((b, n) => b.setAttribute('aria-pressed', String(n === i))); means.replaceChildren(`${HARD[i]} `, el('span', 'CALENDAR changes it between two matches.')); }, look(c) {
+  return { root, grade(i) { grades.forEach((b, n) => b.setAttribute('aria-pressed', String(n === i))); means.replaceChildren(`${HARD[i]} `, el('span', 'You can change it between two matches.')); }, look(c) {
     picks.forEach((b, i) => b.setAttribute('aria-pressed', String(i === c))); if (at === c) return; at = c; const club = CLUBS[c], p = starOf(c), name = el('h3', club.short), style = el('div', '', 'style'), t = el('div'), man = el('p', '', 'star'); tint(root, c);
     name.prepend(el('i', '', 'logo')); t.append(el('b', club.synergy), el('p', `${STRENGTHS[club.synergy!]} ${PLAYS[club.short]}`)); style.insertAdjacentHTML('beforeend', figure(c)); style.append(t); man.append(el('b', `${p.name}, ${p.role}. `), LINES[p.name!]);
     stage.replaceChildren(painting(s as Season, c, p)); say.replaceChildren(name, el('p', mottoOf(c), 'cry'), style, man);

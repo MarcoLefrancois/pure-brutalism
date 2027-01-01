@@ -11,7 +11,8 @@ What a player can notice, the newest version first. The game reads this file: WH
 ## 0.6.123 · 2027-01-01 · Your Level
 <!-- picture: star ironport -->
 - A new career asks how hard you want it: Rookie, Pro or Brutal, under the six clubs.
-- CALENDAR shows the difficulty of your career. Press it between two matches to change it.
+- The career page shows your difficulty. Press it between two matches to change it, never during one.
+- TABLE and CALENDAR are now together, under SEASON.
 - It is saved with the career, and in its file. KICK OFF keeps its own.
 - A career under way stays at the level of SETTINGS until you choose another one.
 
