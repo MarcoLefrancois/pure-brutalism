@@ -8,6 +8,14 @@ What a player can notice, the newest version first. The game reads this file: WH
 - WHAT'S NEW tells the last versions one by one, and sums up the others: `src/game/past.md`. `npm test` says when to write a summary.
 - Versions up to 0.4.5 were numbered afterwards, on 2026-12-23: several publications of the same hours share one.
 
+## 0.6.126 · 2027-01-01 · The Pendulum
+<!-- picture: star rheinwerk -->
+- A thirteenth club in KICK OFF and WATCH: Rheinwerk Wreckers, from Germany, and their star, Lukas Weber.
+- They wait at home and pick off more passes. The ball once stolen, all of them swing up the floor, then back.
+- Their arena, The Pendulum Hall: a pendulum that never stops, and a siren of its own for a goal.
+- Twelve painted portraits, and calm colours in the arena, as for the Boilermen and the Cyber Maniacs.
+- On a phone lying down, the line under each club no longer slips behind the table of strengths.
+
 ## 0.6.125 · 2027-01-01 · In Full Stride
 <!-- picture: star vespera -->
 - When you change players in full stride, the new one keeps running for a moment instead of stopping dead.
