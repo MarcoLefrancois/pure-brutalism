@@ -17,7 +17,7 @@ const BEDS: Partial<Record<Club, [BiquadFilterType, hz: number, q: number, level
 /** How loud each loop turns. `lively` goes through the swell of the crowd, `ball` follows the speed of the ball. */
 const LEVELS: Record<Loop, number> = { calm: 0.05, lively: 1.5, foundry: 0.06, ball: 0.27 };
 /** What six arenas let in under the crowd, and how loud: the rain on the glass of Shinkuro, the hum of the steel of Aetheris, the furnace of Cinderfall, the lamps of Dusthaven, the boots of Oakhaven, the pendulum of Rheinwerk. */
-const AIRS: Partial<Record<Club, number>> = { SHINKURO: 0.043, AETHERIS: 0.03, CINDERFALL: 0.04, DUSTHAVEN: 0.022, OAKHAVEN: 0.06, RHEINWERK: 0.055 };
+const AIRS: Partial<Record<Club, number>> = { SHINKURO: 0.043, AETHERIS: 0.03, CINDERFALL: 0.04, DUSTHAVEN: 0.022, OAKHAVEN: 0.06, RHEINWERK: 0.07 };
 const SATURATION = Float32Array.from({ length: 1025 }, (_, i) => Math.tanh((i / 512 - 1) * 2.4));
 
 /** Safari has one more state than the others: `interrupted`, when the phone took the sound away. */
