@@ -142,5 +142,5 @@ export const RHEINWERK: Squad = {
 /** Everybody a single match may be played with: the six of the season first, under the same numbers. */
 export const PLAYABLE: readonly Squad[] = [...CLUBS, SHINKURO, AETHERIS, CINDERFALL, DUSTHAVEN, OAKHAVEN, MANIACS, RHEINWERK];
 /** The club to show off: the first opponent on offer, and the first star of the title screen. */
-export const NEWEST = PLAYABLE.indexOf(MANIACS);
+export const NEWEST = PLAYABLE.indexOf(RHEINWERK);
 export const invited = (club: number): boolean => club >= CLUBS.length;

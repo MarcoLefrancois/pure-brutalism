@@ -8,6 +8,14 @@ What a player can notice, the newest version first. The game reads this file: WH
 - WHAT'S NEW tells the last versions one by one, and sums up the others: `src/game/past.md`. `npm test` says when to write a summary.
 - Versions up to 0.4.5 were numbered afterwards, on 2026-12-23: several publications of the same hours share one.
 
+## 0.6.125 · 2027-01-01 · The Pendulum
+<!-- picture: star rheinwerk -->
+- Rheinwerk Wreckers join KICK OFF and WATCH. They wait at home, steal the ball, then all swing up the floor.
+- Near their goal they pick off more passes. Their star, Weber, counts your steps. Arena: The Pendulum Hall.
+- In a career, the credits of the evening add up before your eyes, then the wages go out.
+- A career open in two windows no longer wipes itself out. In LOCKER, a button pressed twice answers once.
+- Change player with the stick at rest: the man you take keeps running for a moment.
+
 ## 0.6.124 · 2027-01-01 · Your Level
 <!-- picture: star ironport -->
 - A new career asks how hard you want it. Press it on the career page, between two matches, to change it.

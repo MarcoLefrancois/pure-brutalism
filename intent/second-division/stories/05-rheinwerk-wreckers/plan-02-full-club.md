@@ -2,7 +2,6 @@
 Status: accepted by Marco, 2026-12-31 (« Code l'habillage / J'accepte le plan ; tu codes jusqu'aux sons et à Weber, sans publier »)
 
 His verdict on the play, the same day: « C'est amusant ». The swing of two seconds and Guillotine Watch at 15 % stay as they are (R5.16).
-The branch `rheinwerk-pendulum` stays out of `main` until he has tried the app and said yes.
 
 ## Done
 - **The Pendulum Hall** (R5.19): keys of graphite with brass joints, a pendulum that never stops, four seconds there and back, thrown to the end of its dial by a goal. On a swing at home, a light runs through the joints from their goal to the other one.
@@ -12,8 +11,7 @@ The branch `rheinwerk-pendulum` stays out of `main` until he has tried the app a
 - **The 8 and 16-bit games**: the nine starters. The plan had them after Weber; they share one armour and need no picture of him, so they were made first.
 
 ## Waiting
-- **Marco**: the trial app; the release.
-- At the release only: `NEWEST`, the changelog, the README.
+- Nothing. Marco tried the app and said yes on 2027-01-01: version 0.6.125, with `NEWEST`, the changelog and the README.
 
 ## Proof
 - `npm test`: 1,799 passed on 2026-12-31, the 200 reference matches untouched (R5.15).

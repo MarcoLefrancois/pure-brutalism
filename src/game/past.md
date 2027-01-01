@@ -5,6 +5,14 @@ WHAT'S NEW shows the last versions of `CHANGELOG.md` one by one, then these summ
 - Heading: `## first–last · name`, the newest first, with no version left out between two of them. Then a picture, and lines as in `CHANGELOG.md`.
 - Past sixteen versions told one by one, `npm test` asks for a new summary here: take the eight oldest of them.
 
+## 0.6.109–0.6.116 · Two Sticks
+<!-- picture: things devices/gamepad-offset devices/gamepad-symmetric -->
+- With a gamepad, run with the left stick and aim with the right one. One act takes up to four buttons.
+- On a Rivalry Night and in the final, four beams look for each team as it walks in, then for the man who scores.
+- On a phone, no name covers a face in LOCKER and MARKET, and a man you sell wears the colours of his new club.
+- The Windows, Linux and Android apps have a way out, QUIT GAME. Your career and your settings are kept.
+- On an iPhone, the sound plays with Silent mode on, and comes back after a call. A new song: Last Man Out.
+
 ## 0.6.101–0.6.108 · Heavy Plate
 <!-- picture: things names/crack -->
 - Nearly every screen is drawn again: big paintings of your men, and one way of moving through all of them.
