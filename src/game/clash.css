@@ -1,10 +1,10 @@
-/* THE DAY of a career: two clubs, face to face, from edge to edge. The lintel over them, the six buttons and MATCH DAY under them. What one opens lies over the two men (`.board`), and goes away by the same button. */
+/* THE DAY of a career: two clubs, face to face, from edge to edge. The lintel over them, the six buttons and MATCH DAY under them. */
 #season[data-view="clash"] { background: var(--steel-1); }
 #season[data-view="clash"] #season-body { display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); gap: 0; padding: 0; overflow: hidden; } #season[data-view="clash"] #season-body:has(> .unkept) { grid-template-rows: auto minmax(0, 1fr); }
 /* The purse stays at the far end of the lintel, on the line of the date. */
 @media --desk, --tablet, --phone { #season[data-view="clash"] #season-line .end { position: absolute; right: var(--r); bottom: clamp(5px, 1.2vh, 14px); margin: 0; } }
 #season[data-view="clash"] #season-body > .unkept { margin: 0; padding-inline: var(--l) var(--r); border-width: 0 0 2px; }
-#season .clash, #season .board { grid-area: 1 / 1; min-width: 0; min-height: 0; } #season-body:has(> .unkept) > :is(.clash, .board) { grid-row: 2; }
+#season .clash { grid-area: 1 / 1; min-width: 0; min-height: 0; } #season-body:has(> .unkept) > .clash { grid-row: 2; }
 #season .clash { position: relative; isolation: isolate; overflow: hidden; container-type: size;
   /* The room kept for the names, under the men. */ --foot: calc(1.05 * var(--size-title) + 2.6 * var(--size-text) + 1.5 * var(--size-button) + 18px); }
 #season .clash > .man { --k: var(--club); position: absolute; bottom: calc(var(--foot) - 20px); display: grid; animation: from .5s cubic-bezier(.3, 0, .2, 1) both; }
@@ -34,7 +34,7 @@
   /* In a tall window he grows until his helmet gets there, and his far fist leaves the screen. */
   #season .clash > .foe:has(> img[data-cut="true"]) { --side: 61cqw; }
   /* Not while a board or a warning lies over the page: his size does not change, only the part above the frame is hidden. */
-  #season[data-view="clash"] #season-body:not(:has(> :is(.board, .unkept))) { overflow: visible; } #season-body:not(:has(> :is(.board, .unkept))) > .clash { overflow: visible; clip-path: inset(calc(var(--over) * -1 - 24px) 0 0); } #season-body:not(:has(> :is(.board, .unkept))) > .clash .seam { top: -1%; }
+  #season[data-view="clash"] #season-body:not(:has(> .unkept)) { overflow: visible; } #season-body:not(:has(> .unkept)) > .clash { overflow: visible; clip-path: inset(calc(var(--over) * -1 - 24px) 0 0); } #season-body:not(:has(> .unkept)) > .clash .seam { top: -1%; }
   #season .clash > .man::before { clip-path: inset(calc(100% - 140cqh + var(--base, calc(var(--foot) - 20px))) 0 0); }
 }
 @media --desk and (max-width: 1100px), --tablet { #season .clash > .foe:has(> img[data-cut="true"]) { --base: calc(var(--foot) + 8px); } }
@@ -42,10 +42,11 @@
 /* What TABLE, SCOUT and MESSAGES lay over the two men. */
 #season .board { position: relative; display: grid; align-content: safe center; justify-items: center; padding: clamp(8px, 2vh, 28px) var(--r) clamp(8px, 2vh, 28px) var(--l); overflow: auto; scrollbar-width: none; background: rgb(6 8 11 / .74); animation: board .16s ease-out; } @keyframes board { from { opacity: 0; } }
 #season .board > .panel-steel { width: min(100%, 980px); } #season .board .news { line-height: 1.4; } #season .board .league table { height: auto; } #season .board .league > .aim { margin: 4px 16px 12px; }
-#season-acts [aria-expanded="true"] { border-color: var(--neon-cyan); color: var(--neon-cyan); }
+/* SEASON: which of its two pages is open. */
+#season[data-view="calendar"] #season-acts [aria-pressed="true"] { border-color: var(--neon-cyan); color: var(--neon-cyan); }
 
 /* MATCH DAY across, the six others under it. */
-#season[data-view][data-view="clash"] #season-acts { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; } #season[data-view][data-view="clash"] #season-acts:has(> :nth-child(4):last-child) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+#season[data-view][data-view="clash"] #season-acts { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; } #season[data-view][data-view="clash"] #season-acts:has(> :nth-child(3):last-child) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 #season[data-view][data-view="clash"] #season-acts button { grid-column: auto; order: 0; min-width: 0; padding-inline: 6px; white-space: nowrap; } #season[data-view][data-view="clash"] #season-acts .btn-primary { grid-column: 1 / -1; order: -1; margin: 0; font-size: var(--size-subtitle); }
 #season[data-view][data-view="clash"] #season-acts .back { padding-left: 1.4em; }
 @media --desk and (max-height: 660px) { #season[data-view][data-view="clash"] #season-acts { gap: 6px; padding-block: 6px; } #season[data-view][data-view="clash"] #season-acts button { min-height: 44px; } }

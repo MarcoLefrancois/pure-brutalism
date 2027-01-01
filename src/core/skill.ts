@@ -20,5 +20,8 @@ export const LEVELS = [
   { name: 'Brutal', skill: FULL },
 ] as const satisfies readonly { name: string; skill: Skill }[];
 
+/** A place in LEVELS, or nothing when it is not one. */
+export const levelIn = (v: unknown): number | undefined => (Number.isInteger(v) && LEVELS[v as number] ? (v as number) : undefined);
+
 /** Team-mates of the person, and matches nobody plays, are always at their best. */
 export const skillOf = (m: Match, p: Player): Skill => (p.team === 1 && m.active >= 0 ? m.skill : FULL);
