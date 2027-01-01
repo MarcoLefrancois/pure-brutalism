@@ -76,7 +76,7 @@ import { LOOT_COLORS, LootView } from './loot';
 import { COIN, COIN_WORTH, PIECES } from '../core/loot';
 import { Screens, type Screen } from './screens';
 import { Tale, why } from './tale';
-import { Touch } from './touch';
+import { Touch, fingered } from './touch';
 import { Table } from './season';
 import { LEDGER, Shelf } from './shelf';
 import { leaving, wayOut } from './way-out';
@@ -935,8 +935,8 @@ function pause(on: boolean): void { if (on && (screens.now !== 'match' || match.
 function again(): void { reset(); halt.meet(match); vital.meet(match, season); if (!demo || led()) changes.meet(match); closeUp = 0; stage.dry(); sound.kickoff(); music.play(anthem()); controls.drop(); }
 /** Straight to the numbers, for whoever has seen enough. */
 function skip(): void { if (!halt.on && performance.now() - whistled > 900) halt.finish(scene()); }
-$('t-pause').onclick = () => { if (match.phase === 'over') skip(); else pause(true); };
-$('t-bench').onclick = () => { if ((!demo || led()) && !paused && match.phase !== 'over') changes.open(match, false, told); };
+fingered($('t-pause'), () => { if (match.phase === 'over') skip(); else pause(true); });
+fingered($('t-bench'), () => { if ((!demo || led()) && !paused && match.phase !== 'over') changes.open(match, false, told); });
 // A finger after the last whistle calls the numbers, as Space would.
 document.addEventListener('pointerup', (e) => { if (!touch.on || (e.target as HTMLElement).closest('button') || screens.now !== 'match' || match.phase !== 'over') return; skip(); });
 // Another window in front: the gamepad is not ours any more, and nobody plays on without it.
