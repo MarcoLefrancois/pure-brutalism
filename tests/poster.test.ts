@@ -49,6 +49,6 @@ describe('always a painting, never a picture of the figure in the arena', () => 
     expect(poster(s, 4, [])).toBeUndefined();
   });
   it('is there for everybody in the six clubs, and for the guests', () => {
-    for (const s of all) for (const c of CLUBS) for (const p of crew(s, c)) { expect(byHand(p.name!, c, s), p.name).toBe(true); expect(there(face(p.name!, c, s)), p.name).toBe(true); } for (let c = CLUBS.length; c < PLAYABLE.length; c++) if (/* On trial. */ PLAYABLE[c].short !== 'RHEINWERK') for (const p of [...PLAYABLE[c].members, ...PLAYABLE[c].bench!]) { expect(byHand(p.name!, c, undefined), p.name).toBe(true); expect(there(face(p.name!, c, undefined)), p.name).toBe(true); }
+    for (const s of all) for (const c of CLUBS) for (const p of crew(s, c)) { expect(byHand(p.name!, c, s), p.name).toBe(true); expect(there(face(p.name!, c, s)), p.name).toBe(true); } for (let c = CLUBS.length; c < PLAYABLE.length; c++) for (const p of [...PLAYABLE[c].members, ...PLAYABLE[c].bench!]) { expect(byHand(p.name!, c, undefined), p.name).toBe(true); expect(there(face(p.name!, c, undefined)), p.name).toBe(true); }
   });
 });

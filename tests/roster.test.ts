@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { MANIACS, PLAYABLE, RHEINWERK } from '../src/core/invited';
+import { MANIACS, PLAYABLE } from '../src/core/invited';
 import { CLUBS, FREE, WANTED } from '../src/core/squads';
 import { PRICE, crew } from '../src/core/purse';
 import { SEASONED } from '../src/core/growth';
@@ -13,7 +13,7 @@ const sellable = (c: (typeof CLUBS)[number]) => [...c.members, ...c.bench!].filt
 const portraits = Object.keys(import.meta.glob(['../public/portraits/**/*.webp', '!../public/portraits/bank/**']));
 describe('the men of the locker room', () => {
   it('have a portrait each in the colours of every club they may play for', () => {
-    const used = new Set<string>(); PLAYABLE.forEach((c, i) => { for (const p of [...c.members, ...c.bench!, ...(c === MANIACS ? [] : [...FREE, ...WANTED.map((w, k) => (k + 1 === i ? w.boy : w.man))]), ...boys(i as 0).filter((p) => p.number < KIN)]) { /* Weber waits for his picture, the logo stands in. */ if (c === RHEINWERK && p.star) { expect(pictured(p, i), p.name).toBe(false); continue; } const file = `../public${face(p.name!, i, undefined).slice(1)}`; expect(pictured(p, i), p.name).toBe(true); expect(portraits, `${p.name}, ${c.short}`).toContain(file); used.add(file); } });
+    const used = new Set<string>(); PLAYABLE.forEach((c, i) => { for (const p of [...c.members, ...c.bench!, ...(c === MANIACS ? [] : [...FREE, ...WANTED.map((w, k) => (k + 1 === i ? w.boy : w.man))]), ...boys(i as 0).filter((p) => p.number < KIN)]) { const file = `../public${face(p.name!, i, undefined).slice(1)}`; expect(pictured(p, i), p.name).toBe(true); expect(portraits, `${p.name}, ${c.short}`).toContain(file); used.add(file); } });
     CLUBS.forEach((c) => { for (const p of sellable(c)) CLUBS.forEach((d, i) => { const file = `../public${face(p.name!, i, undefined).slice(1)}`; expect(pictured(p, i), p.name).toBe(true); expect(portraits, `${p.name}, sold to ${d.short}`).toContain(file); expect(file.includes('/portraits/' + (i ? d.short.toLowerCase() + '/' : p.name!.toLowerCase())), file).toBe(true); used.add(file); }); });
     expect(portraits.filter((f) => !used.has(f))).toEqual([]);
   });
