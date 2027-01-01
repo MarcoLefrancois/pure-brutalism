@@ -1,5 +1,5 @@
 /**
- * Which sounds the game plays. Marco, 2026-12-25: the throws, the tackles, the goals, the clock, the arena and the crowd for now, then the menus, the alerts of the arena and the bodies; on 2026-12-26 the rolling ball, Surge, the prizes and four Link-Up Moves, without the shutters, the breaker lost and the hammer of the Anvil Dome; on 2026-12-28 the bolt of Oakhaven's door; the pendulum of Rheinwerk is on trial; every other one comes back only
+ * Which sounds the game plays. Marco, 2026-12-25: the throws, the tackles, the goals, the clock, the arena and the crowd for now, then the menus, the alerts of the arena and the bodies; on 2026-12-26 the rolling ball, Surge, the prizes and four Link-Up Moves, without the shutters, the breaker lost and the hammer of the Anvil Dome; on 2026-12-28 the bolt of Oakhaven's door; on 2026-12-31 the pendulum of Rheinwerk; every other one comes back only
  * when he has kept it. A sound left out costs nothing and nothing is lost: its recipe stays in `audio.ts` and `foundry.ts`.
  */
 export const KEPT: readonly string[] = ['stand', 'shot', 'pass', 'lob', 'tackle', 'goal', 'kickoff', 'second', 'clock end', 'save held', 'save beaten', 'post', 'wall', 'show',
