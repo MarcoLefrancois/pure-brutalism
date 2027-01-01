@@ -44,7 +44,7 @@ describe('the faces of the first men', () => {
     expect(new Set(CLOSEUPS.map(([, name]) => name))).toEqual(new Set(Object.keys(CLOSE)));
     for (const [club, name, number] of GUESTS as [string, string, number][]) expect(numbers.get(`${club}/${name}`), name).toBe(number);
     // Nobody of an invited club is left with a picture of his figure, and no close portrait serves twice in a team.
-    const painted = new Set([...CLOSEUPS, ...GUESTS].map(([club, name]) => `${club}/${name}`)); for (const c of PLAYABLE.slice(ALL.length)) if (/* On trial. */ c.short !== 'RHEINWERK') for (const p of [...c.members, ...c.bench!]) if (!p.star) expect(painted, p.name).toContain(`${c.short.toLowerCase()}/${p.name}`);
+    const painted = new Set([...CLOSEUPS, ...GUESTS].map(([club, name]) => `${club}/${name}`)); for (const c of PLAYABLE.slice(ALL.length)) for (const p of [...c.members, ...c.bench!]) if (!p.star) expect(painted, p.name).toContain(`${c.short.toLowerCase()}/${p.name}`);
     for (const c of PLAYABLE) { const l = [...c.members, ...c.bench!].map((p) => CLOSE[p.name!]).filter((f) => f); expect(new Set(l).size, c.short).toBe(l.length); }
   });
   it('are never twice in a club, on the first day or later, when the career began with them', () => {

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { describe, expect, it, vi } from 'vitest';
-import { blast, buzz, cast, hall, hum, rain, ROOMS, stomp } from '../src/game/foundry';
+import { blast, buzz, cast, hall, hum, pendulum, rain, ROOMS, stomp } from '../src/game/foundry';
 import { Sound } from '../src/game/audio';
 import { PLATES, STUFF } from '../src/game/ground';
 import { raise } from '../src/game/halls';
@@ -107,6 +107,11 @@ describe('an arena for each club', () => {
   it('stamps in the stand of Oakhaven: low, never shrill, quiet between two rounds, and it closes without a click', () => {
     const d = stomp(RATE), top = d.reduce((m, v) => Math.max(m, Math.abs(v)), 0), loud = (a: number, b: number) => Math.sqrt(d.slice(a * RATE, b * RATE).reduce((n, v) => n + v * v, 0) / ((b - a) * RATE)); let step = 0; for (let i = 1; i < d.length; i++) step = Math.max(step, Math.abs(d[i] - d[i - 1]));
     expect(d.every(Number.isFinite)).toBe(true); expect(top).toBeLessThan(0.95); expect(sharp(d, 2000)).toBeLessThan(0.02); expect(loud(5.5, 8)).toBeLessThan(loud(0.5, 3.5) / 10); expect(Math.abs(d[0] - d[d.length - 1])).toBeLessThanOrEqual(step);
+  });
+  it('keeps time in The Pendulum Hall: a pass every two seconds, two knocks every four, low, and it closes without a click', () => {
+    const loud = (d: Float32Array, a: number, b: number) => Math.sqrt(d.slice(a * RATE, b * RATE).reduce((n, v) => n + v * v, 0) / ((b - a) * RATE)), both = pendulum(RATE), alone = pendulum(RATE, false); expect(both.length / RATE, 'two swings of four seconds').toBe(8);
+    for (const d of [both, alone]) { let top = 0, step = 0; for (let i = 0; i < d.length; i++) { top = Math.max(top, Math.abs(d[i])); if (i) step = Math.max(step, Math.abs(d[i] - d[i - 1])); } expect(d.every(Number.isFinite)).toBe(true); expect(top).toBeLessThan(0.95); expect(sharp(d, 2000)).toBeLessThan(0.05); expect(Math.abs(d[0] - d[d.length - 1])).toBeLessThanOrEqual(step); for (const at of [1, 3, 5, 7]) expect(loud(d, at - 0.2, at + 0.2), `${at}`).toBeGreaterThan(4 * loud(d, 3.9, 4.1)); }
+    for (const at of [1.92, 2.34, 5.92, 6.34]) expect(loud(both, at, at + 0.1)).toBeGreaterThan(2 * loud(alone, at, at + 0.1)); expect(loud(both, 7.9, 8)).toBeLessThan(loud(both, 0.8, 1.2) / 4);
   });
   it('gives the shutters of Shinkuro a short note, heard in its arena only', () => {
     const d = cast('door', 0, RATE); expect(d.length / RATE).toBeLessThan(1); expect(sharp(d, 2000)).toBeLessThan(0.12);

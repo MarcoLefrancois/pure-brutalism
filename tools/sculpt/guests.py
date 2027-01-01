@@ -37,6 +37,7 @@ KEEPS = {**{b: B.heavy for b in ('one', 'anvil_one', 'two', 'anvil_two', 'three'
 def dress(name, folder, body):
     """Before the lender's marks are read: whatever number he stencils becomes this man's, and his red war paint takes the club's colour."""
     if name.startswith('maniac_'): import maniacs; return maniacs.dress(NUMBER.index(name.split('_')[1]))
+    if name.startswith('slate_'): import slates; return slates.dress(NUMBER.index(name.split('_')[1]), body)
     club, n = CLUB[name.split('_')[0]], NUMBER.index(name.split('_')[1]); own, drawn, stain = R.figure, B.figure, A.stain
     fig = (lambda: own(R.picture(folder, FIGURE[n][0]), n, FIGURE[n][1])) if n in FIGURE else lambda: drawn(n)
     R.figure = lambda *_: fig(); B.figure = lambda *_: fig()

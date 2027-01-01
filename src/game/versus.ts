@@ -69,7 +69,7 @@ export const face = (name: string, club: number, s: Season | undefined): string 
   return f ? `./portraits/bank/${PLAYABLE[club].short.toLowerCase()}/${f}.webp` : `./portraits/${at && !(name in LINES) ? `${PLAYABLE[at].short.toLowerCase()}/` : ''}${name.toLowerCase()}.webp`;
 };
 /** Whether there is one: every man who can ever wear them has his. */
-export const pictured = (p: Member, club: number): boolean => /* Nobody has painted them yet. */ PLAYABLE[club] !== RHEINWERK && known(club as Index).some((q) => q.name === p.name) || (club < ALL.length && (SOLD.has(p.name!) || RAISED.has(p.name!)));
+export const pictured = (p: Member, club: number): boolean => /* His picture is not here yet. */ !(PLAYABLE[club] === RHEINWERK && p.star) && known(club as Index).some((q) => q.name === p.name) || (club < ALL.length && (SOLD.has(p.name!) || RAISED.has(p.name!)));
 /** Whether his portrait is a painting, and not a picture of his figure in the arena: everybody in the six clubs of a career, and the twelve of each of the others. */
 export const byHand = (name: string, club: number, s: Season | undefined): boolean => !!(s && lookOf(s, name)) || name in LINES || (club < ALL.length && (name in FIRST || SOLD.has(name))) || [...PLAYABLE[club].members, ...PLAYABLE[club].bench!].some((p) => p.name === name);
 export const starOf = (club: number) => PLAYABLE[club].members.find((p) => p.star)!;

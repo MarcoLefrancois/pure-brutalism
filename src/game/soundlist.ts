@@ -41,6 +41,8 @@ const ROWS: Row[] = [
   ['buzz', 'In the game', "The lamps of The Scrapyard Bowl", "All match long, under the crowd: sodium lamps that buzz, and one that gives up and comes back.", (s) => { s.place('DUSTHAVEN'); s.doors(true); setTimeout(() => s.doors(false), 7000); }, 7.5],
   ['goal-oakhaven', 'In the game', "Goal in Bunker 09", "The siren of a shelter, turned by hand: it climbs slowly, then it is cut dead.", (s) => { s.place('OAKHAVEN'); s.goal(); }, 3],
   ['stomp', 'In the game', "The stand of Bunker 09", "All match long, under the crowd: four steps stamped together, and the echo that brings them back.", (s) => { s.place('OAKHAVEN'); s.doors(true); setTimeout(() => s.doors(false), 9000); }, 9.5],
+  ['goal-rheinwerk', 'In the game', "Goal in The Pendulum Hall", "A weight that swings: once one way, once the other, then it strikes and it is cut dead.", (s) => { s.place('RHEINWERK'); s.goal(); }, 2.6],
+  ['pendulum', 'In the game', "The pendulum of The Pendulum Hall", "All match long, under the crowd: heavy steel that goes by every two seconds, and a stand that knocks twice between two passes.", (s) => { s.place('RHEINWERK'); s.doors(true); setTimeout(() => s.doors(false), 9000); }, 9.5],
   ['door', 'In the game', "The shutters open in Neon Circuit Arena", "One small bell of glass, every ten seconds.", (s) => { s.place('SHINKURO'); s.door(1); }, 1.2],
   ['rain', 'In the game', "Rain in Neon Circuit Arena", "All match long, under the crowd: a soft rain that taps the glass.", (s) => { s.place('SHINKURO'); s.doors(true); setTimeout(() => s.doors(false), 5000); }, 5.5],
   ['kickoff', 'In the game', "Start of the match", "The arena buzzer, softer than it was.", (s) => s.kickoff(), 2.2],

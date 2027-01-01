@@ -218,7 +218,7 @@ const CASTS = {
   /** The lob: a pass that goes up, and the breath climbs with the ball. */
   loft: () => { const d = blank(0.5); drag(d, 0, 0.48, 170, 900, 1.6, 1, (u) => Math.sin(Math.PI * u ** 0.8) ** 2); return push(d, 1); },
   /** The siren of a goal, when its file is missing: a chord that holds. */
-  siren: (n: number) => { const d = blank(1.75); for (const f of [110, 165, 220]) horn(d, 0, 1.7, f * [1, 0.75, 0.6, 0.89, 1.06, 0.84, 1.12, 0.94, 0.8, 0.67, 0.71, 1.19][n], 0.7, 1500, 0.35, 0.01, 0.05); return push(d, 1.8); },
+  siren: (n: number) => { const d = blank(1.75); for (const f of [110, 165, 220]) horn(d, 0, 1.7, f * [1, 0.75, 0.6, 0.89, 1.06, 0.84, 1.12, 0.94, 0.8, 0.67, 0.71, 1.19, 0.63][n], 0.7, 1500, 0.35, 0.01, 0.05); return push(d, 1.8); },
   /** A save that is held: a heavy ball stops against a chest, and that is all. */
   stop: () => { const d = blank(0.4); thump(d, 0, 230, 90, 0.03, 0.07, 1.4); drag(d, 0, 0.12, 700, 260, 1.4, 0.7, (u) => (1 - u) ** 2); return push(d, 1.4); },
   /** A save beaten away: the same blow, and the ball leaves again. */
@@ -306,7 +306,7 @@ const CASTS = {
 export type Cast = keyof typeof CASTS;
 export const CAST_NAMES = Object.keys(CASTS) as Cast[];
 /** Sounds heard often come in several castings, so that no two in a row are the same. */
-export const TAKES: Partial<Record<Cast, number>> = { shot: 3, catch: 3, wall: 1, post: 1, chest: 2, step: 4, fall: 3, slide: 2, trip: 2, slam: 2, buzzer: 2, siren: 12, onair: 1, jingle: 2, till: 1, stop: 1, parry: 1, one: 1, two: 1, three: 1, pylon: 1, crumble: 1, prize: 1, second: 1, bounce: 2, sheet: 2, call: 3, drums: 2, sweep: 3, magnet: 3, launch: 1, loft: 1, cry: 2 };
+export const TAKES: Partial<Record<Cast, number>> = { shot: 3, catch: 3, wall: 1, post: 1, chest: 2, step: 4, fall: 3, slide: 2, trip: 2, slam: 2, buzzer: 2, siren: 13, onair: 1, jingle: 2, till: 1, stop: 1, parry: 1, one: 1, two: 1, three: 1, pylon: 1, crumble: 1, prize: 1, second: 1, bounce: 2, sheet: 2, call: 3, drums: 2, sweep: 3, magnet: 3, launch: 1, loft: 1, cry: 2 };
 /** One casting only, but played a little higher or lower each time: a man falls eighty times a match. */
 export const LOOSE: ReadonlySet<Cast> = new Set<Cast>(['tumble', 'legs', 'skid', 'leap', 'drained', 'sink', 'deep', 'broken', 'lift', 'lamps', 'swipe', 'cry']);
 /** Rain on glass, five seconds that close on themselves: a soft sheet of water, and drops that tap the panes. Neon Circuit Arena only. */
@@ -356,6 +356,14 @@ export function stomp(rate = 48000): Wave {
   for (const [at, k] of [[0.6, 0.9], [1.4, 0.8], [2.2, 0.9], [3, 1]]) for (let b = 0; b < 26; b++) { const s = Math.floor((at + (rnd() + rnd() - 1) * 0.05) * R), f = 54 + 34 * rnd(), l = k * (0.3 + 0.7 * rnd()); let w = 0, x = 0, y = 0; for (let i = 0; i < 0.5 * R; i++) { const t = i / R; w += (TAU * f * (1 + 0.7 * Math.exp(-t / 0.03))) / R; x += 0.06 * (white() - x); y += 0.06 * (x - y); dry[(s + i) % n] += l * Math.min(1, t / 0.012) * (Math.sin(w) * Math.exp(-t / 0.09) + y * 3 * Math.exp(-t / 0.05)); } }
   // The walls: each echo later, softer and duller. It turns with the loop, so the seam is not heard.
   let from = dry; for (let i = 0; i < n; i++) d[i] = dry[i]; for (const [late, k] of [[0.19, 0.42], [0.31, 0.4], [0.47, 0.42]]) { const o = Math.floor(late * R), next = new Float32Array(n), a = 1 - Math.exp((-TAU * 420) / R); let y = 0; for (let i = -o; i < n; i++) { y += a * (from[(i - o + 2 * n) % n] - y); if (i >= 0) d[i] += next[i] = y * k; } from = next; }
+  let top = 0; for (const v of d) top = Math.max(top, Math.abs(v)); return d.map((v) => (v * 0.9) / top);
+}
+/** A pendulum that never stops, eight seconds that close on themselves, twice there and back: heavy steel drags through the air each time it passes its lowest point, every two seconds. `steps`: between two passes, every four seconds, a stand in step knocks twice and is quiet. The Pendulum Hall only. */
+export function pendulum(rate = 48000, steps = true): Wave {
+  R = rate; seed = 40427; const n = 8 * R, d = new Float32Array(n), a = 1 - Math.exp((-TAU * 300) / R), b = 1 - Math.exp((-TAU * 85) / R);
+  // One way it is a little lower than the other: one hears it come back.
+  for (const [at, hz] of [[1, 74], [3, 66], [5, 74], [7, 66]]) { let x = 0, y = 0, z = 0, w = 0; const long = Math.floor(1.7 * R), s = Math.floor((at - 0.85) * R); for (let i = 0; i < long; i++) { const u = (i / R - 0.85) / 0.27, k = Math.exp(-u * u) * Math.sin((i / long) * Math.PI); x += a * (white() - x); y += a * (x - y); z += b * (y - z); w += (TAU * hz * (1 + 0.05 * Math.exp(-u * u))) / R; d[(s + i + n) % n] += k * ((y - z) * 2.6 + 0.3 * Math.sin(w) + 0.1 * Math.sin(w * 2.76)); } }
+  if (steps) for (const at of [1.92, 2.34, 5.92, 6.34]) for (let m = 0; m < 14; m++) { const s = Math.floor((at + (rnd() + rnd() - 1) * 0.018) * R), f = 92 + 46 * rnd(), l = 0.035 + 0.05 * rnd(); let w = 0, y = 0; for (let i = 0; i < 0.2 * R; i++) { const t = i / R; w += (TAU * f * (1 + 0.8 * Math.exp(-t / 0.012))) / R; y += 0.09 * (white() - y); d[(s + i) % n] += l * Math.min(1, t / 0.003) * (Math.sin(w) * Math.exp(-t / 0.032) + y * 1.6 * Math.exp(-t / 0.014)); } }
   let top = 0; for (const v of d) top = Math.max(top, Math.abs(v)); return d.map((v) => (v * 0.9) / top);
 }
 /** Sodium lamps that were never changed, six seconds that close on themselves: the buzz of the mains and what rides on it, and one tube that gives up and comes back. The Scrapyard Bowl only. */
