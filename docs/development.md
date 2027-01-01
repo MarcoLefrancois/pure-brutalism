@@ -73,4 +73,6 @@ Players: [sculpting.md](sculpting.md) goes from the pictures of a man to the man
 
 Fonts: `lettering.css` for the pages, `lettering.ts` for what is painted on a canvas. They name the files the game ships in `public/fonts`, never a font of the system, which a phone would not have. `tools/fonts/cut.py` makes them from Archivo, Barlow and, for the black market, Inconsolata (SIL Open Font License, its text is beside them).
 
+The size of the picture follows the pace of the images (`pace.ts`): down when the chip is late, and on a computer back up during the match. The Windows app asks for the strong chip itself (`desktop/main.mjs`): what the page asks for is not listened to.
+
 The browser pane throttles hidden pages (10 to 14 frames per second): measure smoothness only while the pane is showing.
