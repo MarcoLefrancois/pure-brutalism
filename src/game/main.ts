@@ -78,7 +78,7 @@ import { Screens, type Screen } from './screens';
 import { Tale, why } from './tale';
 import { Touch } from './touch';
 import { Table } from './season';
-import { Shelf } from './shelf';
+import { LEDGER, Shelf } from './shelf';
 import { leaving, wayOut } from './way-out';
 import { away, pace } from './simulate';
 import { pass } from '../core/purse';
@@ -738,7 +738,21 @@ const stare = () => { if (screens.now === 'rival' && performance.now() - faced >
 /** A season the browser refused to keep stays in hand, even on the title screen. */
 let unkept = false, held: Season | undefined;
 /** What is written on the shelf is written before anything is shown. */
-const shelf = new Shelf(() => localStorage), keepSeason = () => { if (season) { const kept = shelf.keep(season); unkept = !shelf.engrave(season) || !kept; } };
+const shelf = new Shelf(() => localStorage), keepSeason = () => { if (!season) return; const kept = shelf.keep(season); if (!kept && shelf.moved) { unkept = true; setTimeout(part); return; } unkept = !shelf.engrave(season) || !kept; };
+/** Another window went on with this career, and what was just done here would erase it. Neither is lost: the one left goes where OLD CAREER finds it. */
+function part(): void {
+  const s = season; if (!s || ask.on || !shelf.moved) return;
+  const settle = (mine: boolean) => { const to = season === s ? shelf.settle(s, mine) : undefined; if (!to) return; if (mine) { keepSeason(); desk.kept(); } else resume(to); };
+  ask.open({ head: 'This career went on in another window', ways: [
+    { key: 'play', name: 'KEEP THIS ONE', text: 'What you just did here counts. The other one is put aside: OLD CAREER, in SEASON, brings it back.', then: () => settle(true) },
+    ...(shelf.newer() ? [{ key: 'watch', name: 'TAKE THE OTHER', text: 'You go on from the other window. This one is put aside: OLD CAREER, in SEASON, brings it back.', then: () => settle(false) }] : []),
+  ] });
+}
+/** Between two presses, this page simply follows the other window. Not in a match, nor under a question: there, `part` asks before anything is written. */
+addEventListener('storage', (e) => {
+  if (e.key !== LEDGER || !season || unkept || inside || ask.on || card.on || screens.now !== 'season' || !desk.idle) return;
+  const s = shelf.newer(); /* A day half played there: the rest of it is being written. */ if (!s || s.mine) return; shelf.read(); season = s; desk.follow(s);
+});
 /** Into a season. A day left before its other matches were played is finished first. */
 function resume(s: Season): void { if (s.year && !s.cups) s.cups = shelf.cups(s); season = s; keepSeason(); open('season'); if (s.mine) void finish(); }
 /** The other matches of the day, then the day is closed. A season left in the meantime is finished by the next visit. */

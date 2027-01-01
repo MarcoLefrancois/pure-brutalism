@@ -22,7 +22,7 @@ npm run deploy   # publishes the game page, from a `main` that is already pushed
 | `src/core/bond.ts`, `src/core/air.ts` | Team Chemistry, then Crowd Hype and Heat in the season. Everything is read back from the results: nothing more is saved. |
 | `src/core/tales.ts`, `src/core/sequels.ts` | The four small stories, then what became of them in a later season, once each. Words: `src/game/stories.ts`, `src/game/sequels.ts`. |
 | `src/core/sagas.ts`, `src/game/sagas.ts` | The big story of a season: drawn on the first morning, it turns once and ends on the floor. Five so far, my club only. |
-| `src/game/shelf.ts`, `src/game/season-file.ts` | Where a season is kept: in the browser, and in a file the player saves. A file is read by `revive`, like the browser's own copy: what does not hold is refused, and nothing is touched. |
+| `src/game/shelf.ts`, `src/game/season-file.ts` | Where a season is kept: in the browser, and in a file the player saves. A file is read by `revive`, like the browser's own copy: what does not hold is refused, and nothing is touched. Two windows may hold the same career: a page between two presses follows the other (`storage`), and a page that would write over what the other left asks first (`part` in `main.ts`). |
 | `src/core/loot.ts`, `src/game/loot.ts` | Credits and armour on the floor, in the season only: rules, then display. |
 | `src/core/underworld.ts` | The black market, League Scrutiny and what the league does about it. Nothing here exists until the terminal opens. |
 | `tests` | Rules, and 16 full matches. `tests/baseline`: 200 simple matches recorded before The Season, never to be recorded again; one is set aside, the reason is in `same.ts`. |
