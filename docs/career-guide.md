@@ -343,4 +343,4 @@ HONOURS keeps every season you finished, and the Hall of Fame. An empty niche sa
 
 ## 13. Your file
 
-A career is kept on the device after every match, and each device or app has its own. CAREER FILE, in SEASON, saves a copy or carries it to another device. Save one before you clear the data of your browser. START OVER shows what you leave behind, and asks before a career ends.
+A career is kept on the device after every match, and each device or app has its own. CAREER FILE, in SEASON, saves a copy or carries it to another device. Save one before you clear the data of your browser. A career opened from a file puts the one you had aside, on the same device: OLD CAREER, in SEASON, lists the last five and goes back to the one you choose. START OVER shows what you leave behind, and asks before a career ends.

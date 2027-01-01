@@ -2,9 +2,9 @@
    neon-brutalism.css; here is what stands on them. Cyan is me and where I am, amber is what comes next, red is what hurts. */
 #season { --ok: var(--green-3); --bad: var(--red-8); --plate: linear-gradient(var(--steel-4), var(--steel-3)); }
 /* The wall behind the plates, and a painted warning down each side of it. */
-#season:is([data-view="table"], [data-view="calendar"], [data-view="file"], [data-view="honours"], [data-view="marks"]) { background: rgb(12 13 16 / .975); }
+#season:is([data-view="table"], [data-view="calendar"], [data-view="file"], [data-view="aside"], [data-view="honours"], [data-view="marks"]) { background: rgb(12 13 16 / .975); }
 @media --desk, --tablet {
-  #season:is([data-view="table"], [data-view="calendar"], [data-view="file"], [data-view="honours"], [data-view="marks"]) { --stripe: repeating-linear-gradient(45deg, var(--amber-3) 0 22px, var(--steel-2) 22px 44px); background: linear-gradient(90deg, transparent calc(100% - 2px), var(--steel-5) 0) 0 0 / 2.1vw 100% no-repeat, linear-gradient(90deg, var(--steel-5) 2px, transparent 0) 100% 0 / 2.1vw 100% no-repeat, var(--stripe) 0 0 / 2.1vw 100% no-repeat, var(--stripe) 100% 0 / 2.1vw 100% no-repeat, radial-gradient(60% 50% at 22% 30%, rgb(70 78 90 / .16), transparent), radial-gradient(50% 60% at 80% 75%, rgb(70 78 90 / .12), transparent), rgb(12 13 16 / .975); }
+  #season:is([data-view="table"], [data-view="calendar"], [data-view="file"], [data-view="aside"], [data-view="honours"], [data-view="marks"]) { --stripe: repeating-linear-gradient(45deg, var(--amber-3) 0 22px, var(--steel-2) 22px 44px); background: linear-gradient(90deg, transparent calc(100% - 2px), var(--steel-5) 0) 0 0 / 2.1vw 100% no-repeat, linear-gradient(90deg, var(--steel-5) 2px, transparent 0) 100% 0 / 2.1vw 100% no-repeat, var(--stripe) 0 0 / 2.1vw 100% no-repeat, var(--stripe) 100% 0 / 2.1vw 100% no-repeat, radial-gradient(60% 50% at 22% 30%, rgb(70 78 90 / .16), transparent), radial-gradient(50% 60% at 80% 75%, rgb(70 78 90 / .12), transparent), rgb(12 13 16 / .975); }
 }
 
 /* The lintel: what is lit beside the title, and what is riveted at the far end. */
@@ -78,7 +78,7 @@
   #season-title .pill { font-size: var(--size-text); padding: .2em .5em; } #season-line .end .plate { padding: 2px 9px; font-size: var(--size-button); } #season-line .end .pill { font-size: var(--size-text); } #season-body .match > h3 .details { min-height: 32px; } #season .status { min-width: 0; padding: .18em .4em; font-size: var(--size-label); }
 }
 @media --flat {
-  #season-title:has(.pill) { flex-wrap: nowrap; } #season-title .pill, #season-line .end .pill { padding: 2px 7px; font-size: var(--size-label); } #season-line .end { bottom: 5px; gap: 6px; } #season-line .end .plate { padding: 1px 8px; font-size: var(--size-text); } #season[data-view]:is([data-view="table"], [data-view="calendar"], [data-view="file"], [data-view="honours"], [data-view="marks"]) #season-line:has(.end) { color: transparent; padding-right: var(--r); }
+  #season-title:has(.pill) { flex-wrap: nowrap; } #season-title .pill, #season-line .end .pill { padding: 2px 7px; font-size: var(--size-label); } #season-line .end { bottom: 5px; gap: 6px; } #season-line .end .plate { padding: 1px 8px; font-size: var(--size-text); } #season[data-view]:is([data-view="table"], [data-view="calendar"], [data-view="file"], [data-view="aside"], [data-view="honours"], [data-view="marks"]) #season-line:has(.end) { color: transparent; padding-right: var(--r); }
 
   #season .league { grid-template-rows: minmax(0, 1fr); } #season .league table { border-spacing: 0 2px; padding: 0 5px; } #season .match > :not(h3) { padding: 3px 8px; } #season-body .match :is(.alert p) { font-size: var(--size-label); line-height: 1.15; } #season :is(.match, .corner) .alert { padding: 3px 7px; } #season :is(.match, .corner) .alert h4 { font-size: var(--size-text); } #season .status { padding: 0 .5em; font-size: var(--size-label); border-width: 1px; }
 }

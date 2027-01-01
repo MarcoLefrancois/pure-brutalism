@@ -25,6 +25,15 @@ describe('the shelf of the season', () => {
     expect(shelf.older()?.seed).toBe(6); expect(shelf.swap(now)?.seed).toBe(6); expect((shelf.read() as Season).seed).toBe(6);
     expect(JSON.parse(kept.get(ASIDE)!)).toEqual([odd, JSON.stringify(now)]); expect(shelf.swap(old)?.seed).toBe(7);
   });
+  it('lists every season put aside that can be read, the last one first, and goes back to any of them', () => {
+    const [a, b, c] = [played(21), played(22), played(23)], odd = foreign(24), now = JSON.stringify(c); kept.set(ASIDE, JSON.stringify([JSON.stringify(a), odd, JSON.stringify(b)])); shelf.keep(c);
+    const l = shelf.aside(); expect(l.map((o) => o.season.seed)).toEqual([22, 21]); expect(shelf.swap(c, l[1].text)?.seed).toBe(21); expect((shelf.read() as Season).seed).toBe(21);
+    expect(JSON.parse(kept.get(ASIDE)!)).toEqual([odd, JSON.stringify(b), now]); expect(shelf.aside().map((o) => o.season.seed)).toEqual([23, 22]);
+  });
+  it('moves nothing for a season that is no longer put aside', () => {
+    const now = played(25); kept.set(ASIDE, JSON.stringify([JSON.stringify(played(26))])); shelf.keep(now); const before = [...kept];
+    expect(shelf.swap(now, JSON.stringify(played(27)))).toBeUndefined(); expect([...kept]).toEqual(before);
+  });
   it('does not put aside a season nobody has played', () => { kept.set(ASIDE, JSON.stringify([JSON.stringify(played(9))])); shelf.swap(start(10)); expect(JSON.parse(kept.get(ASIDE)!)).toEqual([]); expect(shelf.older()).toBeUndefined(); });
   it('works without a store', () => { const none = new Shelf(() => { throw new Error('blocked'); }); expect(none.read()).toBeUndefined(); none.keep(start(1)); none.clear(); expect(none.older()).toBeUndefined(); expect(none.swap(start(1))).toBeUndefined(); });
   it('engraves a season once it is over, once, and keeps what a new club would erase', () => {

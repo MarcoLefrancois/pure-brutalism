@@ -80,16 +80,29 @@ export function slide(root: ParentNode, a: 'up' | 'down' | 'left' | 'right'): bo
   for (const e of l) e.scrollBy({ [flat ? 'left' : 'top']: by * (flat ? e.clientWidth : e.clientHeight) * .5, behavior: 'smooth' }); return l.length > 0;
 }
 
+/** Where a career stands in its season. */
+const dayOf = (s: Season): string => (over(s) ? 'Season over' : isFinal(s) ? 'The final' : `${s.day + 1} of ${DAYS}`);
+/** Won, drawn if any, lost. */
+export const recordOf = (r: { won: number; drawn: number; lost: number }): string => `${r.won}W – ${r.drawn ? `${r.drawn}D – ` : ''}${r.lost}L`;
+
 /** The career as a cartridge, or nothing when there is none; beside it, the slot for another. `said`: what has just happened, and to which of the two. */
 export function filePage(s: Season | undefined, save: HTMLElement, open: HTMLElement, record: string, said?: { of: 'save' | 'open'; text: string; done: boolean }): HTMLElement {
   const root = el('section', '', 'filed'), word = (of: 'save' | 'open', text: string) => { const here = said?.of === of, p = el('p', here ? said.text : text, here ? 'word heard' : 'word'); if (here) p.setAttribute('role', 'status'); return p; }; if (said) root.dataset.still = 'true';
   if (s) {
     const me = ours(s), c = CLUBS[me], cart = tint(el('section', '', 'cart'), me), pic = el('div', '', 'pic'), facts = el('div', '', 'facts'), dl = el('dl'), name = el('h3', c.short), man = poster(s, me, propose(s, me)); if (man) pic.append(painting(s, me, man)); else pic.append(el('i', '', 'logo'));
     name.prepend(el('small', restOf(me)));
-    for (const [k, v] of [['Year', String(yearOf(s))], ['Day', over(s) ? 'Season over' : isFinal(s) ? 'The final' : `${s.day + 1} of ${DAYS}`], ['Record', record], ['Credits', s.purse[me].toLocaleString('en-US')]]) { const d = el('div'); d.append(el('dt', k), el('dd', v)); dl.append(d); }
+    for (const [k, v] of [['Year', String(yearOf(s))], ['Day', dayOf(s)], ['Record', record], ['Credits', s.purse[me].toLocaleString('en-US')]]) { const d = el('div'); d.append(el('dt', k), el('dd', v)); dl.append(d); }
     facts.append(name, dl, word('save', 'Men, credits, calendar and honours, in one file.')); cart.append(pic, facts); if (said?.of === 'save' && said.done) cart.append(el('em', 'Saved', 'stamp')); cart.append(save); root.append(cart);
   }
   const slot = el('section', '', 'inlet'), text = el('div'); text.append(el('i', '', 'mouth'), el('h3', s ? 'Bring one back' : 'Bring your career back'), word('open', s ? 'The career you have now is kept as OLD CAREER, in the calendar.' : 'One you saved, here or on another device.')); slot.append(text, open); root.append(slot); return root;
+}
+
+/** The careers put aside, each on a button that goes back to it. The one being played is on none of them. */
+export function asidePage(l: Season[], picks: HTMLElement[]): HTMLElement {
+  return el('section', '', 'kept', ...picks.map((b, i) => {
+    const s = l[i], me = ours(s), r = table(s).find((q) => q.club === me)!, fact = (k: string, v: string) => el('span', '', 'fact', el('small', k), el('em', v));
+    b.append(el('i', '', 'logo'), el('b', CLUBS[me].short), fact('Year', String(yearOf(s))), fact('Day', dayOf(s)), fact('Record', recordOf(r)), fact('Credits', s.purse[me].toLocaleString('en-US'))); return step(tint(b, me), i);
+  }));
 }
 
 /** Is there anything to lose with it? Not with a first season before its first match. */
