@@ -31,6 +31,15 @@ export const patients = (s: Season): { man: Member; miss: number; poor: boolean 
 export const cure = (miss: number): string => `Out ${many(miss, 'match', 'matches')}, ${PRICE.heal} ${miss === 1 ? 'to heal' : 'for one less'}`;
 /** How wide each of `n` pictures is, in sixths of a row, so that no row is left with a hole. */
 export const spans = (n: number): number[] => Array.from({ length: n }, (_, i) => (n === 1 ? 6 : n === 2 || n === 4 ? 3 : n % 3 === 1 ? (i >= n - 4 ? 3 : 2) : n % 3 === 2 ? (i >= n - 2 ? 3 : 2) : 2));
+/** The count of the evening, in ms: the pictures land, then each sum goes into the purse, one after the other, and never longer than `most` in all. */
+export const COUNT = { wait: 600, each: 420, most: 2400 };
+/** What the evening has brought so far, after each gain, then once the men are paid. */
+export const stops = (t: Pick<Evening, 'lines' | 'net'>): number[] => { let n = 0; const l = [0, ...t.lines.filter((q) => q[2] > 0).map((q) => (n += q[2]))]; return n === t.net ? l : [...l, t.net]; };
+/** Where the count is, `ms` after the first sum left: the evening so far, and how many sums have started. Each one goes fast, then settles. */
+export function tally(l: readonly number[], ms: number): { run: number; begun: number; done: boolean } {
+  const n = l.length - 1, each = Math.min(COUNT.each, COUNT.most / Math.max(1, n)), k = Math.floor(ms / each); if (ms < 0) return { run: 0, begun: 0, done: false }; if (k >= n) return { run: l[n], begun: n, done: true };
+  const part = 1 - (1 - (ms / each - k)) ** 3; return { run: Math.round(l[k] + (l[k + 1] - l[k]) * part), begun: k + 1, done: false };
+}
 /** How many faces the clinic shows. */
 export const BEDS = 3;
 
@@ -63,5 +72,15 @@ export function receiptsPage(s: Season): HTMLElement {
   side.append(head, list);
   if (wages) { const out = el('div', '', 'rc-out'), row = el('div', '', 'rc-crew'); row.setAttribute('aria-hidden', 'true'); row.append(...crew(s, me).map((p) => face(p.name!, me))); out.append(el('span', 'Wages'), row, el('b', signed(wages[2]))); side.append(out); }
   const beds = patients(s); if (beds.length) { const fix = el('div', '', 'rc-fix'); fix.append(el('b', 'The clinic')); for (const q of beds.slice(0, BEDS)) { const d = el('div', '', q.poor ? 'poor' : ''), w = el('span'); w.append(el('b', q.man.name), el('small', cure(q.miss))); d.append(face(q.man.name!, me), w); fix.append(d); } if (beds.length > BEDS) fix.append(el('small', `+${beds.length - BEDS}`)); side.append(fix); }
-  root.append(till, side); return root;
+  root.append(till, side); pour(t, root); return root;
+}
+/** The money goes into the purse under the eyes of the player: the figure, the bar and TONIGHT together, and what pays lights up in turn. GO ON never waits for it. */
+function pour(t: Evening, root: HTMLElement): void {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const l = stops(t), from = performance.now() + COUNT.wait, big = root.querySelector<HTMLElement>('.rc-big strong')!, bar = root.querySelector<HTMLElement>('.rc-bar')!, now = root.querySelector<HTMLElement>('.rc-flow span:last-child')!, sum = now.querySelector('b')!, payers = [...root.querySelectorAll('.rc-in li'), ...root.querySelectorAll('.rc-out')]; let at = 0;
+  const show = (): boolean => {
+    const { run, begun, done } = tally(l, performance.now() - from), purse = done ? t.after : Math.max(0, t.before + run), way = t.after - t.before; big.textContent = money(purse); sum.textContent = signed(run); now.className = run < 0 ? 'down' : 'up'; bar.style.setProperty('--got', String(way ? Math.min(1, Math.max(0, (purse - t.before) / way)) : 1));
+    while (at < begun) { const loss = l[at + 1] < l[at]; payers[at]?.classList.add('now'); at++; big.classList.remove('hit', 'loss'); void big.offsetWidth; big.classList.add(loss ? 'loss' : 'hit'); } return done;
+  };
+  const step = () => { if (root.isConnected && !show()) requestAnimationFrame(step); }; show(); requestAnimationFrame(step);
 }

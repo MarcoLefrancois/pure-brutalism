@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { close, enter, propose, sheet, start, today, type Club, type Season, type Sheet } from '../src/core/season';
 import { GATE, PRICE, buy, crew } from '../src/core/purse';
-import { BEDS, cure, patients, showman, spans, takings } from '../src/game/receipts';
+import { BEDS, COUNT, cure, patients, showman, spans, stops, takings, tally } from '../src/game/receipts';
 
 /** The first evening of a season, with the match I want in it. */
 function first(club: Club, change: (r: Sheet, s: Season) => void = () => undefined): Season {
@@ -17,6 +17,18 @@ describe('the money of an evening', () => {
   });
   it('holds for a season kept before men were paid', () => { const s = first(0); for (const r of s.results) { delete r.wages; delete r.had; } const t = takings(s); expect(t.lines.some((q) => q[0] === 'wages')).toBe(false); expect(t.before).toBe(t.after - t.net); s.purse[0] = 0; expect(takings(s).before).toBe(0); });
   it('leaves no hole in a row of pictures', () => { for (let n = 1; n <= 9; n++) { const l = spans(n); expect(l).toHaveLength(n); let row = 0; for (const w of l) { row += w; expect(row).toBeLessThanOrEqual(6); if (row === 6) row = 0; } expect(row).toBe(0); } });
+});
+
+describe('the count of the evening', () => {
+  it.each(CLUBS)('goes up with each gain, then down with the wages, to the purse, club %i', (c) => {
+    const t = takings(first(c)), l = stops(t); expect(l[0]).toBe(0); expect(Math.max(...l)).toBe(t.gross); expect(l.at(-1)).toBe(t.net); expect(l).toHaveLength(t.lines.length + 1); expect(t.before + tally(l, 1e5).run).toBe(t.after);
+  });
+  it('stops at the last gain when nobody was paid', () => expect(stops({ lines: [['door', 1, 200], ['win', 1, 100]], net: 300 })).toEqual([0, 200, 300]));
+  it('waits, takes one sum after the other, and ends in time', () => {
+    const l = [0, 400, 600, 450]; expect(tally(l, -1)).toEqual({ run: 0, begun: 0, done: false }); expect(tally(l, 0)).toEqual({ run: 0, begun: 1, done: false }); expect(tally(l, COUNT.each)).toEqual({ run: 400, begun: 2, done: false }); expect(tally(l, COUNT.each * 3)).toEqual({ run: 450, begun: 3, done: true });
+    const long = Array.from({ length: 11 }, (_, i) => i * 50); expect(tally(long, COUNT.most - 1).done).toBe(false); expect(tally(long, COUNT.most)).toEqual({ run: 500, begun: 10, done: true }); expect(tally([0], 0)).toEqual({ run: 0, begun: 0, done: true });
+  });
+  it('never goes back while the gains come in', () => { const l = [0, 429, 669, 819, 1019]; let was = 0; for (let ms = 0; ms < COUNT.each * 4; ms += 16) { const { run } = tally(l, ms); expect(run).toBeGreaterThanOrEqual(was); was = run; } });
 });
 
 describe('the man the crowd paid the most for', () => {
