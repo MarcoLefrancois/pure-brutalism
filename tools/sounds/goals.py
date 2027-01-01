@@ -37,8 +37,6 @@ def cranked(sec):  # a shelter's siren, turned by hand: each turn of the handle 
 def swaying(sec):  # a weight that swings: one way, the other, each pass louder, then it strikes and is cut dead
     way=lambda a,b,k: env(bend(.56,(0,a),(.28,b),(.56,a)),.02,.05)*k*np.sin(np.pi*np.linspace(0,1,int(.56*SR)))**.8
     hit=env(bend(.82,(0,1.5),(.04,0),(.82,-.4)),.004,.02); return F(row(sec,(0,way(-12,-7,.62)),(.56,way(-9,-3,.85)),(1.18,hit)),2300,'low')
-def winding(sec):  # the other one tried: three low notes, each louder, as a mass that gathers way, then the whole chord
-    return F(row(sec,*((at,k*stroke(.36,st)) for at,st,k in ((0,-14,.45),(.38,-12,.62),(.76,-9,.8))),(1.14,env(bend(sec-1.14,(0,-1),(.06,0),(sec-1.14,0)),.008,.45))),2300,'low')
 VOICES={
  'siren-boilermen':S,                                                                                   # as he chose it
  'siren-anvil':row(2.1,*((at,stroke(d,-5)) for at,d in ((0,.5),(.58,.5),(1.16,.9)))),                     # a hammer: three blows, low
