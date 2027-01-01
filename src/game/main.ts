@@ -48,7 +48,7 @@ import { fileName, pick, save } from './season-file';
 import { portrait } from './sculpt';
 import { recruit } from './recruit';
 import { glide, pushed, turn } from './reader';
-import { lookOf } from '../core/faces';
+import { lookOf, spareLook } from '../core/faces';
 import { Debris } from './fx';
 import { GRAB, Gantry, lifted } from './gantry';
 import { Ball } from './ball';
@@ -68,6 +68,7 @@ import { Menu } from './menu';
 import { pads } from './pads';
 import { Meter } from './meter';
 import { thrown as noted, Throws } from './throw-log';
+import { Played } from './played-log';
 import { NOTCH, forceOf } from './force';
 import { Feed, FeedView, type Item } from './feed';
 import { OVERLOAD_COLORS, Overloads } from './overloads';
@@ -135,14 +136,16 @@ addEventListener('resize', () => seat());
 /** Silhouettes tell the roles apart before any label does. */
 const BULK: Record<Role, number> = { Goalkeeper: 1.12, Tank: 1.24, Enforcer: 1.1, Disruptor: 1, Playmaker: 0.93, Striker: 0.93 };
 type Who = { team: 0 | 1; role: Role; number: number; back?: number; name?: string; club: string; implant?: string };
+/** The clubs of the league have a bare armour in the bank (tools/sculpt/recruits.py): whoever was never painted in their colours wears it, rather than a body made in code. */
+const faceIn = (name: string | undefined, role: Role, club: string): string | undefined => (season && lookOf(season, name)) ?? (name && CLUBS.some((c) => c.short === club) && !portrait(name, club) ? spareLook(name, role, season) : undefined);
 const build = (p: Who, i: number) => {
   // One body for all: how many Tanks a club sends out would give it away.
   if (p.club in PLAIN) return new Figure({ role: p.role === 'Goalkeeper' ? p.role : 'Disruptor', number: shirtOf(p), kit: PLAIN[p.club as Hood], seed: i }, p.role === 'Goalkeeper' ? BULK.Goalkeeper : 1, 1);
-  const look = season && lookOf(season, p.name), gk = p.role === 'Goalkeeper', kit = p.club in GUESTS ? GUESTS[p.club as keyof typeof GUESTS] : p.club === 'ANVIL' ? (gk ? KITS.anvilKeeper : KITS.anvil) : gk ? KITS.boilermenKeeper : KITS.boilermen;
+  const look = faceIn(p.name, p.role, p.club), gk = p.role === 'Goalkeeper', kit = p.club in GUESTS ? GUESTS[p.club as keyof typeof GUESTS] : p.club === 'ANVIL' ? (gk ? KITS.anvilKeeper : KITS.anvil) : gk ? KITS.boilermenKeeper : KITS.boilermen;
   return new Figure({ role: p.role, number: shirtOf(p), name: p.name, paint: look ? recruit(look, p.club, shirtOf(p), p.name!) : portrait(p.name, p.club), crest: p.club, kit, seed: i }, BULK[p.role], MASS[p.role]);
 };
 /** The men of both clubs, the bench included: whoever is not in the match leaves (`gather`). `figures` holds who stands in each place right now. A recruit is known by his face too: it changes when he is thirty, and another career has another man under his number. */
-const cast = new Map<string, Figure>(), keyOf = (p: { team: 0 | 1; number: number; back?: number; name?: string }) => `${match.squads[p.team].short}|${p.number}|${shirtOf(p)}|${(season && lookOf(season, p.name)) ?? ''}`;
+const cast = new Map<string, Figure>(), keyOf = (p: { team: 0 | 1; role: Role; number: number; back?: number; name?: string }) => { const { short } = match.squads[p.team]; return `${short}|${p.number}|${shirtOf(p)}|${faceIn(p.name, p.role, short) ?? ''}`; };
 const crewOf = (m: Match): Who[] => [...m.players, ...m.bench.flatMap((l, team) => l.map((q) => ({ ...q, team: team as 0 | 1 })))].map((p) => ({ ...p, club: m.squads[p.team].short }));
 const figures: Figure[] = [];
 const struck = new THREE.Vector3();
@@ -643,7 +646,7 @@ function parade(dt: number, beat: 'away' | 'home', t: number): void {
 }
 /** The men go to their places, and the picture is the match's again. On a phone held upright it gives the thumbs their ground back, in the same cut. */
 function takePlaces(): void { announce(''); document.body.classList.remove('full'); seat(); unhail(); stage.prematch(0); ball.visible = trail.visible = true; figures.forEach((f, i) => { f.root.rotation.y = Math.atan2(match.players[i].fx, match.players[i].fy); }); }
-let last = 0, bank = 0, shown0 = 0; const pacer = new Pace(HAND ? handScales(devicePixelRatio) : SCALES);
+let last = 0, bank = 0, shown0 = 0; const pacer = new Pace(HAND ? handScales(devicePixelRatio) : SCALES, !LIGHT);
 /** A phone that cannot keep up, once its picture is as small as it gets, loses its shadows and its glow for this visit, before its owner loses patience. */
 let seen = 0, late = 0, chosen = false;
 function ease(ms: number): void {
@@ -671,7 +674,7 @@ function frame(t: number): void {
   if (arrival > 0) { if (controls.pad()?.buttons.some((b) => b.pressed)) cut(); arrival = Math.max(0, arrival - dt); document.body.classList.toggle('arrival', arrival > 0);
     if (grand) { const { beat, t: at } = beatAt(arrival); if (beat === 'away' || beat === 'home') { parade(dt, beat, at); return; } if (beat === 'hall') { announce(beat, grand); stage.prematch(0.55); } else { if (told0) takePlaces(); stage.prematch(arrival ? (arrival / WALK.glide) * 0.65 : 0); if (!arrival) { grand = undefined; document.body.classList.remove('grand'); } } }
     draw(dt, 0); return; }
-  controls.poll(); if (match.phase === 'play' && !demo) lag.feed(ms, controls.pad()); const pace = impact.pace(dt, match.freeze > 0); bank += dt * pace * SPEEDS[saved.speed].rate; let n = 0;
+  controls.poll(); if (match.phase === 'play') { if (!demo) lag.feed(ms, controls.pad()); course?.image(ms, pacer.scale); } const pace = impact.pace(dt, match.freeze > 0); bank += dt * pace * SPEEDS[saved.speed].rate; let n = 0;
   while (bank >= TICK && n++ < 6) { tick(); bank -= TICK; }
   if (n > 6) bank = 0;
   const hand = controls.device; if (hand !== holding) { holding = hand; hint(); }
@@ -710,13 +713,20 @@ declare const __BUILD__: string;
 /** Follows the match nobody plays. Written at the whistle, or on the way out if something went wrong. */
 let watching: { by: Watcher; seed: number; kept?: boolean } | undefined;
 function record(): void { if (!watching || watching.kept !== undefined || (match.phase !== 'over' && !watching.by.faults.length)) return; watching.kept = write(watching.by.entry(new Date().toISOString(), __BUILD__, watching.seed, tuning)); }
-addEventListener('error', (e) => watching?.by.error(e.message)); addEventListener('pagehide', record);
+/** The same for a match somebody plays or leads, and how it ran. Written when he leaves it. */
+let course: Played | undefined;
+function chip(): string { const gl = stage.renderer.getContext(), info = gl.getExtension('WEBGL_debug_renderer_info'); return String((info && gl.getParameter(info.UNMASKED_RENDERER_WEBGL)) ?? ''); }
+function wrote(): void { course?.save(match, new Date().toISOString(), __BUILD__, chip); }
+/** Between two matches the floor behind the menus is nobody's match. */
+const broke = (text: string) => { watching?.by.error(text); if (screens.now === 'match') course?.error(text, match); };
+addEventListener('error', (e) => broke(e.message)); addEventListener('unhandledrejection', (e) => broke(String((e.reason as Error | undefined)?.message ?? e.reason)));
+addEventListener('pagehide', () => { record(); wrote(); }); document.addEventListener('visibilitychange', () => { if (document.hidden) course?.away(); });
 /** My match of the season, watched: nobody plays, the bench is mine and the result counts. It starts from the draw SIMULATE uses, so leaving it changes no luck. */
 const led = () => demo && !!season && mine(season);
 /** The locker room of the next single match, forgotten with the club or on the title screen. `inside`: I am in it. */
 let locker: Season | undefined, inside = false, lockerSeed = 0;
 const anew = (): Season => (locker = room(lockerSeed, pair[0] as Club)), /** Drawn at random after a match, my club may be another one. */ mineNow = () => (locker && ours(locker) === pair[0] ? locker : undefined), walkOut = () => (mineNow() ? dressed(locker!, pair[1] as Club) : [PLAYABLE[pair[0]], PLAYABLE[pair[1]]] as [Squad, Squad]);
-function reset(): void { champ = -1; won = 0; scored = []; unhail(); arrival = 0; grand = undefined; announce(''); stage.prematch(0); document.body.classList.remove('arrival', 'grand', 'full'); seat(); record(); watching = answer = undefined; told = tally(); halt.close(); recall = false; host(); stage.wear.reset(); moves.clear(); said = drill < 0 && !secret ? saidIn(season) : undefined; hurled.fill(0); beaten = -1; blaze = 0; changes.close(); impact.stop(); { const seed = (Math.random() * 1e9) | 0; school = drill < 0 ? undefined : new Training(drill, seed, tuning); match = school ? school.match : season && demo ? kickOff(bout(season, 0)) : season && !over(season) && mine(season) ? kickOff(bout(season, 0), seed) : faceOff(createMatch(seed, secret ? [hooded(secret[0], 0), hooded(secret[1], 1)] : demo ? [PLAYABLE[pair[0]], PLAYABLE[pair[1]]] : walkOut(), undefined, layoutOf(PLAYABLE[pair[0]].short, !!season || !!secret))); stage.placePylons(match.pylons); if (demo && !season && !secret) watching = { by: new Watcher(match), seed }; } if (led()) match.led = true; if (!school && !(season && demo)) match.skill = LEVELS[saved.level].skill; log = sheet(); feed.clear(); paintSides(document.documentElement, match.squads[0].short, match.squads[1].short); marker.material.color.setHex(SIDES[0]); put('name-a', match.squads[0].short); put('name-b', match.squads[1].short); badge($('name-a').closest<HTMLElement>('.club')!, match.squads[0].short); badge($('name-b').closest<HTMLElement>('.club')!, match.squads[1].short); prev = now = snap(); tail.clear(); stage.shock.clear(); hurt.fill(0); wake.fill(0); say('', ''); scorer = -1; bank = 0; stage.clean(); sparks.clear(); unhail(); gantry.park(); field(); }
+function reset(): void { champ = -1; won = 0; scored = []; unhail(); arrival = 0; grand = undefined; announce(''); stage.prematch(0); document.body.classList.remove('arrival', 'grand', 'full'); seat(); record(); wrote(); watching = answer = course = undefined; told = tally(); halt.close(); recall = false; host(); stage.wear.reset(); moves.clear(); said = drill < 0 && !secret ? saidIn(season) : undefined; hurled.fill(0); beaten = -1; blaze = 0; changes.close(); impact.stop(); { const seed = (Math.random() * 1e9) | 0; school = drill < 0 ? undefined : new Training(drill, seed, tuning); match = school ? school.match : season && demo ? kickOff(bout(season, 0)) : season && !over(season) && mine(season) ? kickOff(bout(season, 0), seed) : faceOff(createMatch(seed, secret ? [hooded(secret[0], 0), hooded(secret[1], 1)] : demo ? [PLAYABLE[pair[0]], PLAYABLE[pair[1]]] : walkOut(), undefined, layoutOf(PLAYABLE[pair[0]].short, !!season || !!secret))); stage.placePylons(match.pylons); if (demo && !season && !secret) watching = { by: new Watcher(match), seed }; } if (led()) match.led = true; if (!school && !secret && (!demo || led())) course = new Played(); if (!school && !(season && demo)) match.skill = LEVELS[saved.level].skill; log = sheet(); feed.clear(); paintSides(document.documentElement, match.squads[0].short, match.squads[1].short); marker.material.color.setHex(SIDES[0]); put('name-a', match.squads[0].short); put('name-b', match.squads[1].short); badge($('name-a').closest<HTMLElement>('.club')!, match.squads[0].short); badge($('name-b').closest<HTMLElement>('.club')!, match.squads[1].short); prev = now = snap(); tail.clear(); stage.shock.clear(); hurt.fill(0); wake.fill(0); say('', ''); scorer = -1; bank = 0; stage.clean(); sparks.clear(); unhail(); gantry.park(); field(); }
 /** Onto the floor of the day, played or watched: the one way there, from every screen before it. */
 const floor = () => open('match', going === 'watch');
 /** Into the match, past the face of the man who waits for us in it. */

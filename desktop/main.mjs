@@ -13,6 +13,8 @@ const HOME = 'app://game/index.html';
 protocol.registerSchemesAsPrivileged([{ scheme: 'app', privileges: { standard: true, secure: true, supportFetchAPI: true } }]);
 // A gamepad button does not count as a gesture for the browser: without this the game starts silent.
 app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
+// A laptop with two graphics chips gives a page the small one, whatever the page asks for (Windows, 2027-01-01). Decided before the window opens; with one chip it changes nothing.
+app.commandLine.appendSwitch('force_high_performance_gpu');
 Menu.setApplicationMenu(null);
 
 /** Two windows would write over each other's season. */
