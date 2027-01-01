@@ -8,6 +8,14 @@ What a player can notice, the newest version first. The game reads this file: WH
 - WHAT'S NEW tells the last versions one by one, and sums up the others: `src/game/past.md`. `npm test` says when to write a summary.
 - Versions up to 0.4.5 were numbered afterwards, on 2026-12-23: several publications of the same hours share one.
 
+## 0.6.124 · 2027-01-01 · Your Level
+<!-- picture: star ironport -->
+- A new career asks how hard you want it. Press it on the career page, between two matches, to change it.
+- TABLE and CALENDAR are now together, under SEASON.
+- LOCKER: with SWAP, two starters can trade posts. Nobody goes to the bench. Only the keeper stays.
+- CONTROLS has three parts: Attack, Defense, General. Press a button an act has to keep only that one.
+- Out of breath, a player stops sprinting until he has some back: you, and everybody else. His bar turns red.
+
 ## 0.6.123 · 2027-01-01 · Full Power
 <!-- picture: star valkyrion -->
 - The Windows app now plays on the strong graphics chip of a laptop that has two: smoother and sharper.
