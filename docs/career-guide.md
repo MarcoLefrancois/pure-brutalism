@@ -89,7 +89,7 @@ CALENDAR, in SEASON, shows your five rivals side by side, with your two matches 
 
 ![LOCKER: the twelve by line, what waits before the match, and Mercer in large](locker-room.jpg)
 
-**Energy.** After a week of Rest, a man who played gets back 55, and a man who did not gets back 75, up to 100. A tired man is slower and is hurt more easily.
+**Energy.** After a week of Rest, a man who played gets back 55, and a man who did not gets back 75, up to 100. A tired man is slower, is knocked down and hurt more easily, and stays on the floor longer.
 
 **Injuries.** About two in three are light.
 
