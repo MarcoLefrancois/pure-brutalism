@@ -167,7 +167,7 @@ export interface Match {
   /** Ticks of play since kickoff: the shutters keep time on it. */
   gate: number;
   /** Player under human control, or -1 when both sides are simulated. */
-  active: number; activeFor: number;
+  active: number; activeFor: number; /** The man just taken is still on the run the computer gave him: see CARRY_ON. */ coast?: boolean;
   /** Nobody plays, but a person runs the bench of team 0: it only changes when told to. Absent in every other match. */
   led?: true;
   /** What the bench has called for, by team, until it calls for something else. Absent in every other match. */
