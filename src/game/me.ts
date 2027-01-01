@@ -30,6 +30,7 @@ export class Me {
   draw(p: Player, name: string, worn: string): void {
     const v = vitals(p), box = $('me'), key = `${p.team}${p.name}`;
     this.set('energy', v.left.toFixed(3), () => { $('energy').style.transform = `scaleX(${v.left})`; }); this.set('stamina', v.breath.toFixed(2), () => { $('stamina').style.transform = `scaleX(${v.breath})`; });
+    this.set('winded', String(!!p.winded), () => { box.dataset.winded = String(!!p.winded); });
     this.set('left', v.says, () => { $('left').textContent = v.says; }); this.set('state', v.state, () => { box.dataset.state = v.state; }); this.set('team', String(p.team), () => { box.dataset.team = String(p.team); });
     this.set('who', name, () => { $('who').textContent = name; }); this.set('worn', worn, () => { $('worn').textContent = worn; });
     this.set('face', key, () => { const c = this.faces.get(key); $('me-face').replaceChildren(...(c ? [c] : [])); });

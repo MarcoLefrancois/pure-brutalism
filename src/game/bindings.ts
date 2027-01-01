@@ -28,10 +28,10 @@ export const takes = (device: Device, act: Act, code: string): boolean => (devic
 
 /** As many buttons as one act can have. */
 export const MOST = 4;
-/** One button, one act, but an act may have several. A new button is added; one the act already has is taken off, never the last. Whoever loses his only button gets one of this act in exchange. A text: why not. */
+/** One button, one act, but an act may have several. A new button is added; one the act already has becomes its only one, so that whoever presses LT for LT alone gets LT. Whoever loses his only button gets one of this act in exchange. A text: why not. */
 export function rebind(map: Map12, act: Act, code: string): Map12 | string {
-  const had = map[act], out = Object.fromEntries(ACTS.map((a) => [a, map[a].filter((c) => c !== code)])) as Map12;
-  if (had.includes(code)) return out[act].length ? out : 'Its only one';
+  const had = map[act]; if (had.includes(code)) return { ...map, [act]: [code] };
+  const out = Object.fromEntries(ACTS.map((a) => [a, map[a].filter((c) => c !== code)])) as Map12;
   const bare = ACTS.find((a) => a !== act && map[a].length && !out[a].length);
   if (bare) { if (!had.length) return 'Already in use'; out[bare] = [had[0]]; out[act] = had.slice(1); }
   if (out[act].length >= MOST) return `${MOST} at most`;

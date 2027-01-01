@@ -65,6 +65,9 @@ export const NO_INPUT: Input = { x: 0, y: 0, fire: false, sprint: false, curve: 
 /** Hits wear a player down for the match. It tells below `tires`. `slow`, `weak` and `soft`: what a spent one loses in speed, tackle force and knockback; `breath`: the sprint nobody can take away; `rest`: given back at half time; `low`: where it shows. */
 export const ENERGY = { full: 100, tires: 40, slow: 0.12, weak: 0.05, soft: 0.2, breath: 0.35, rest: 20, low: 25 };
 
+/** What a man out of breath has to take back before he sprints again, as a share of the most he can have. Without it he sprints every other step, and never slows down. */
+export const SPRINT = { back: 0.3 };
+
 export type Mode = 'free' | 'tackle' | 'recover' | 'down' | 'dive' | 'air' | 'slide';
 export interface Player {
   id: number; team: 0 | 1; role: Role; attr: Attributes; number: number; /** See Member. */ back?: number; name?: string; home: [number, number];
@@ -72,6 +75,8 @@ export interface Player {
   mode: Mode; timer: number; heavy: boolean;
   /** Breath for sprinting, 0 to 1, never above what the energy left allows. */
   stamina: number;
+  /** He ran out of it: no sprint before he has SPRINT.back again. */
+  winded?: boolean;
   /** 100 at kickoff, taken by tackles. */
   energy: number;
   /** Playing with an injury from the match before. */
@@ -567,7 +572,8 @@ export function step(m: Match, inputs: (Input | undefined)[], t: Tuning = defaul
     return (behind ? load * holdOf(own, sq.tactics) : load) * (calm(m, team) ? TACTICS.calmBreath : 1);
   };
   const drain = [loadOf(0), loadOf(1)], saved = [spare(m, 0, OUTLAST.breath), spare(m, 1, OUTLAST.breath)];
-  m.players.forEach((p, i) => movePlayer(p, read(i), m.ball.owner === i, t, (m.power[p.team ? 0 : 1][DEAD_WEIGHT] > 0 ? OVERLOAD.slow : 1) * legs[p.team] * heavy(i) * dashOf(m, p), grit[p.team] / drain[p.team], p.team === (m.mood?.team ?? 0) ? m.mood?.breath ?? 1 : 1, keeping(m, p) ? 1.7 : 1, saved[p.team]));
+  // A Link-Up is paid for in advance: its two men run it to the end. A club without a style keeps the old way, that of the recorded matches.
+  m.players.forEach((p, i) => movePlayer(p, read(i), m.ball.owner === i, t, (m.power[p.team ? 0 : 1][DEAD_WEIGHT] > 0 ? OVERLOAD.slow : 1) * legs[p.team] * heavy(i) * dashOf(m, p), grit[p.team] / drain[p.team], p.team === (m.mood?.team ?? 0) ? m.mood?.breath ?? 1 : 1, keeping(m, p) ? 1.7 : 1, saved[p.team], !m.squads[p.team].style || !!linkOf(m, i)));
   if (was0 && live) dashes(m, was0);
   if (man && was) square(m, man, ...was);
   // A keeper shuffles sideways with the eyes on the ball.
@@ -951,14 +957,15 @@ function dive(m: Match, p: Player, d: Dive): void {
   p.vy = d.vy; p.vx *= 0.2; m.events.push({ type: 'dive', by: p.id });
 }
 
-function movePlayer(p: Player, input: Input, hasBall: boolean, t: Tuning, load = 1, grit = 1, lung = 1, steps = 1, saved = 1): void {
+function movePlayer(p: Player, input: Input, hasBall: boolean, t: Tuning, load = 1, grit = 1, lung = 1, steps = 1, saved = 1, tireless = false): void {
   if (p.out) return;
   if (p.noPickup > 0) p.noPickup--;
   const mag = len(input.x, input.y);
   const moving = mag > 0.15;
   // Winding up a shot costs the legs: that is the moment to hit him.
-  const wound = hasBall ? powerOf(p.strikeHeld) : 0, sprinting = p.mode === 'free' && input.sprint && moving && p.stamina > 0 && !wound;
+  const wound = hasBall ? powerOf(p.strikeHeld) : 0, sprinting = p.mode === 'free' && input.sprint && moving && p.stamina > 0 && (!p.winded || tireless) && !wound;
   p.stamina = Math.max(0, Math.min(breathOf(p), p.stamina + (sprinting ? (-0.45 * (1.7 - p.attr.STA / 100)) / grit * saved : 0.22 * grit * lung) * TICK));
+  if (p.winded) { if (p.stamina >= SPRINT.back * breathOf(p)) delete p.winded; } else if (sprinting && !tireless && p.stamina <= 0) p.winded = true;
   if (p.mode === 'free') {
     const nx = moving ? input.x / Math.max(1, mag) : 0;
     const ny = moving ? input.y / Math.max(1, mag) : 0;

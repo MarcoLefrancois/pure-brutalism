@@ -6,19 +6,22 @@ import type { Keys } from './keys';
 import { Stick, actionOf, type Action } from './menu';
 import { el } from './parts';
 
-/** One line of the page. The four ways are one thing to the hand: they share theirs. */
-export type Line = 'move' | 'aim' | Exclude<Act, 'up' | 'down' | 'left' | 'right'>;
+/** One line of the page. The four ways are one thing to the hand: they share theirs. Two buttons do one thing with the ball and another without: a line for each, `slide` and `tackle` being the second. */
+export type Line = 'move' | 'aim' | 'slide' | 'tackle' | Exclude<Act, 'up' | 'down' | 'left' | 'right'>;
 type Hand = Device | 'touch';
 const WAYS = ['up', 'down', 'left', 'right'] as const;
 export const lineOf = (act: Act): Line => ((WAYS as readonly string[]).includes(act) ? 'move' : (act as Line));
-/** The lines, in the order they are needed. A finger has no other camera. */
-export const linesOf = (hand: Hand): Line[] => ['move', ...(hand === 'pad' ? ['aim' as const] : []), 'pass', 'shoot', 'sprint', 'switch', 'link', 'bench', ...(hand === 'touch' ? [] : ['camera' as const]), 'pause'];
-const NAMES: Record<Line, string> = { move: 'Move', aim: 'Aim', pass: 'Pass, slide', shoot: 'Shoot, tackle', sprint: 'Sprint', switch: 'Switch player', link: 'Link-Up', bench: 'Bench', camera: 'Camera', pause: 'Pause' };
-const SAYS: Record<Line, string> = { move: '', aim: '', pass: 'Hold it for a lob: longer, higher, over a shutter. Without the ball, it slides.', shoot: 'Hold it for power. Press again while the ball flies, and steer, to curve it. Without the ball, it tackles.', sprint: 'Hold it to run.', switch: 'Without the ball: takes another of your players.', link: 'It works when the floor lights up: two of your players make a move together.', bench: 'The match waits while you change a player.', camera: 'The next view of the arena.', pause: 'Stops the match.' };
+/** The line whose button this one shares. */
+export const sharedBy = (line: Line): Line => (line === 'slide' ? 'pass' : line === 'tackle' ? 'shoot' : line);
+/** With the ball, without it, and always. ATTACK and DEFENSE stand side by side: the same button on the same row. A finger has no other camera. */
+export const groupsOf = (hand: Hand): [name: string, lines: Line[]][] => [['Attack', ['pass', 'shoot', 'link']], ['Defense', ['slide', 'tackle', 'switch']], ['General', ['move', ...(hand === 'pad' ? ['aim' as const] : []), 'sprint', 'bench', ...(hand === 'touch' ? [] : ['camera' as const]), 'pause']]];
+export const linesOf = (hand: Hand): Line[] => groupsOf(hand).flatMap(([, l]) => l);
+const NAMES: Record<Line, string> = { move: 'Move', aim: 'Aim', pass: 'Pass', shoot: 'Shoot', slide: 'Slide', tackle: 'Tackle', sprint: 'Sprint', switch: 'Switch', link: 'Link-Up', bench: 'Bench', camera: 'Camera', pause: 'Pause' };
+const SAYS: Record<Line, string> = { move: '', aim: '', pass: 'Hold it for a lob: longer, higher, over a shutter. Without the ball, this button slides.', shoot: 'Hold it for power. Press again while the ball flies, and steer, to curve it. Without the ball, it tackles.', slide: 'Throws your player at the ball. Same button as Pass: change one, and both change.', tackle: 'Hits the man in front of you. Same button as Shoot: change one, and both change.', sprint: 'Hold it to run faster. Out of breath, your player has to rest before the next sprint.', switch: 'Without the ball: takes another of your players.', link: 'It works when the floor lights up: two of your players make a move together.', bench: 'The match waits while you change a player.', camera: 'The next view of the arena.', pause: 'Stops the match.' };
 /** Where the hand changes the answer. */
-const OWN: Record<Hand, Partial<Record<Line, string>>> = { keys: { move: 'One key for each way. Press one of the four to change it.' }, pad: { move: 'Left stick or D-pad, always.', aim: 'Run one way, aim another. Your pass, your shot and your tackle go where the right stick points.' }, touch: { move: 'Left thumb, anywhere on that side.', sprint: 'Push your thumb past the ring.', switch: 'Its button shows up when you do not have the ball.' } };
+const OWN: Record<Hand, Partial<Record<Line, string>>> = { keys: { move: 'One key for each way. Press one of the four to change it.' }, pad: { move: 'Left stick or D-pad, always.', aim: 'Run one way, aim another. Your pass, your shot and your tackle go where the right stick points.' }, touch: { move: 'Left thumb, anywhere on that side.', slide: 'Throws your player at the ball. Without the ball, the Pass button does it.', tackle: 'Hits the man in front of you. Without the ball, the Shoot button does it.', sprint: 'Push your thumb past the ring.', switch: 'Its button shows up when you do not have the ball.' } };
 export const saysOf = (hand: Hand, line: Line): string => OWN[hand][line] ?? SAYS[line];
-const THUMB: Partial<Record<Line, string>> = { move: 'Left thumb', pass: 'Hold: lob', shoot: 'Hold: power', sprint: 'Past the ring', switch: 'When it shows', link: 'When it shows', bench: 'Top right', pause: 'Top left' };
+const THUMB: Partial<Record<Line, string>> = { move: 'Left thumb', pass: 'Hold: lob', shoot: 'Hold: power', slide: 'Pass button', tackle: 'Shoot button', sprint: 'Past the ring', switch: 'When it shows', link: 'When it shows', bench: 'Top right', pause: 'Top left' };
 
 const SIGN: Record<string, string> = { Minus: '-', Equal: '=', Backquote: '`', BracketLeft: '[', BracketRight: ']', Backslash: '\\', Semicolon: ';', Quote: "'", Comma: ',', Period: '.', Slash: '/', Backspace: 'Bksp', NumpadSubtract: 'Num -', NumpadAdd: 'Num +', ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→' };
 /** What fits on a key cap. */
@@ -114,8 +117,8 @@ export class Commands {
   private readonly of: Of = (code) => { const d = this.keys.device; if (code === 'Escape' && d === 'keys') return 'pause'; const map = this.keys.binds, act = CHOSEN[d].find((a) => map[a].includes(code)); return act && lineOf(act); };
 
   private draw(): void {
-    const { keys } = this, hand = this.hand, lines = linesOf(hand), box = $('controls'), wait = keys.waiting, no = keys.refused; this.seen = this.around;
-    if (wait) { this.line = lineOf(wait); this.at = wait; } if (!lines.includes(this.line)) this.line = lines[0];
+    const { keys } = this, hand = this.hand, box = $('controls'), wait = keys.waiting, no = keys.refused; this.seen = this.around;
+    if (wait && (sharedBy(this.line) !== lineOf(wait) || this.line === 'move')) { this.line = lineOf(wait); this.at = wait; } if (!linesOf(hand).includes(this.line)) this.line = 'move';
 
     const left = el('div', '', 'ct-hand'), pic = el('div', '', 'ct-pic'), say = el('div', '', 'ct-say'); say.setAttribute('aria-live', 'polite'); pic.setAttribute('aria-hidden', 'true');
     if (hand !== 'touch' && keys.play === 'auto') { const tabs = el('div', '', 'ct-tabs'); for (const [d, name] of [['keys', 'Keyboard and mouse'], ['pad', isSony(keys.pad) ? 'PlayStation gamepad' : 'Gamepad']] as [Device, string][]) { const b = this.button(`show-${d}`, name, () => { this.told.press(); keys.look(d); }); b.setAttribute('aria-pressed', String(d === hand)); tabs.append(b); } left.append(tabs); }
@@ -124,13 +127,13 @@ export class Commands {
     const right = el('div', '', 'ct-side'), list = el('div', '', 'ct-list');
     if (hand !== 'touch') { const p = el('div', '', 'ct-play'); p.append(el('span', 'Play with')); for (const [play, name] of PLAYS) { const b = this.button(`play-${play}`, name, () => { this.told.press(); keys.lock(play); }); b.setAttribute('aria-pressed', String(play === keys.play)); p.append(b); } if (keys.play === 'pad' && !keys.there) p.append(el('small', 'No gamepad found')); right.append(p); }
     const caps = (l: string[]) => { const s = el('span', '', 'ct-caps'), all = [...new Set(l)]; s.append(...(all.length ? all.map((c) => el('kbd', c)) : [el('small', 'Not set')])); return s; }, set = (a: Act) => keys.binds[a].map((c) => capOf(c, keys.pad));
-    for (const line of lines) {
-      const four = line === 'move' && hand === 'keys', name = el('b', NAMES[line]), r = four ? el('div') : this.button(line, '', () => { if (hand === 'touch' || line === 'move' || line === 'aim') { this.told.tick(); this.mark(); } else { this.told.press(); keys.wait(line); } }); r.classList.add('ct-row'); r.dataset.line = line; r.append(name);
+    for (const [group, lines] of groupsOf(hand)) { const part = el('section', '', 'ct-part'); part.dataset.part = group.toLowerCase(); part.append(el('h3', group)); list.append(part); for (const line of lines) {
+      const act = sharedBy(line) as Act, here = line === this.line, four = line === 'move' && hand === 'keys', name = el('b', NAMES[line]), r = four ? el('div') : this.button(line, '', () => { if (hand === 'touch' || line === 'move' || line === 'aim') { this.told.tick(); this.mark(); } else { this.line = line; this.told.press(); keys.wait(act); } }); r.classList.add('ct-row'); r.dataset.line = line; r.append(name);
       if (four) { const g = el('span', '', 'ct-four'); g.setAttribute('role', 'group'); g.setAttribute('aria-label', 'Move'); for (const w of WAYS) { const b = this.button(w, '', () => { this.told.press(); keys.wait(w); }), l = set(w); b.dataset.line = line; b.append(wait === w ? caps(['?']) : caps(l)); b.setAttribute('aria-label', `Move ${w}: ${wait === w ? 'press a key' : l.join(' or ')}`); g.append(b); } r.append(g); }
       else if (hand === 'touch') r.append(el('small', THUMB[line]));
-      else r.append(wait === line ? el('em', hand === 'pad' ? 'Press a button' : 'Press a key') : no?.act === line ? el('em', no.why, 'no') : line === 'move' ? caps(['Left stick', 'D-pad']) : line === 'aim' ? (this.told.aims() ? caps(['Right stick']) : el('small', 'Off')) : caps([...set(line), ...(line === 'pause' && hand === 'keys' ? ['Esc'] : [])]));
-      list.append(r);
-    }
+      else r.append(wait === act && here ? el('em', hand === 'pad' ? 'Press a button' : 'Press a key') : no?.act === act && here ? el('em', no.why, 'no') : line === 'move' ? caps(['Left stick', 'D-pad']) : line === 'aim' ? (this.told.aims() ? caps(['Right stick']) : el('small', 'Off')) : caps([...set(act), ...(line === 'pause' && hand === 'keys' ? ['Esc'] : [])]));
+      part.append(r);
+    } }
     right.append(list);
 
     const foot = el('footer', '', 'ct-foot'), last = this.told.last(); foot.append(this.button('back', 'Back', () => this.close(), 'back')); if (hand !== 'touch') foot.append(this.button('defaults', 'Defaults', () => { this.told.press(); keys.reset(); })); if (hand === 'pad') foot.append(this.button('advanced', 'Advanced', () => { this.told.press(); this.told.more(); })); if (last) foot.append(el('small', `Last match: ${last}`));
@@ -146,9 +149,9 @@ export class Commands {
   private mark(): void {
     const l = this.items, b = l.find((q) => q.dataset.key === this.at) ?? l.find((q) => q.dataset.line) ?? l[0], hand = this.hand, wait = this.keys.waiting; this.at = b.dataset.key!; if (b.dataset.line) this.line = b.dataset.line as Line;
     l.forEach((q) => q.classList.toggle('on', q === b)); if (document.activeElement !== b) b.focus({ preventScroll: true });
-    document.querySelectorAll<HTMLElement>('#controls [data-is]').forEach((q) => q.classList.toggle('ct-on', q.dataset.is === this.line)); document.querySelectorAll<HTMLElement>('#controls .ct-row').forEach((q) => q.classList.toggle('ct-on', q.dataset.line === this.line));
+    document.querySelectorAll<HTMLElement>('#controls [data-is]').forEach((q) => q.classList.toggle('ct-on', q.dataset.is === sharedBy(this.line))); document.querySelectorAll<HTMLElement>('#controls .ct-row').forEach((q) => q.classList.toggle('ct-on', sharedBy(q.dataset.line as Line) === sharedBy(this.line)));
     const say = document.querySelector<HTMLElement>('#controls .ct-say')!, way = wait && this.line === 'move' ? ` ${wait}` : ''; say.classList.toggle('ct-wait', !!wait);
-    say.replaceChildren(el('h3', NAMES[this.line] + way), ...(wait ? [el('p', hand === 'pad' ? 'A new button is added. One it has is taken off.' : 'A new key or mouse button is added. One it has is taken off.'), el('small', hand === 'pad' ? 'Wait 8 seconds to change nothing.' : 'Esc changes nothing.')] : [el('p', saysOf(hand, this.line)), ...(this.line === 'shoot' ? [el('small', 'One-timer, near their goal: pass, then shoot before the ball gets there.')] : [])]));
+    say.replaceChildren(el('h3', NAMES[this.line] + way), ...(wait ? [el('p', hand === 'pad' ? 'A new button is added. Press one it has to keep only that one.' : 'A new key or mouse button is added. Press one it has to keep only that one.'), el('small', hand === 'pad' ? 'Wait 8 seconds to change nothing.' : 'Esc changes nothing.')] : [el('p', saysOf(hand, this.line)), ...(this.line === 'shoot' ? [el('small', 'One-timer, near their goal: pass, then shoot before the ball gets there.')] : [])]));
   }
   private go(b: HTMLElement): void { if (b.dataset.key === this.at || this.keys.waiting) return; this.at = b.dataset.key!; this.told.tick(); this.mark(); }
   act(a: Action): void {

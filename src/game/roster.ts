@@ -14,7 +14,7 @@ const el = (tag: string, text = '', cls = '') => { const e = document.createElem
 /** The nine by the place they hold, which is not always their trade. */
 export const ROWS = ['DEFENSE', 'MIDFIELD', 'ATTACK'] as const;
 /** The nine after two men trade places, whichever of them is on the floor. */
-export function swapped(nine: number[], a: number, b: number): number[] { const [off, on] = nine.includes(a) ? [a, b] : [b, a]; return nine.map((q) => (q === off ? on : q)); }
+export function swapped(nine: number[], a: number, b: number): number[] { const [off, on] = nine.includes(a) ? [a, b] : [b, a]; return nine.map((q) => (q === off ? on : q === on ? off : q)); }
 /** Who trades places with him best. Same trade first. Going out: the hurt, then the tired, then the weakest. Coming in: the healthy, then the rested, then the strongest. Nobody when no change is allowed. */
 export function standIn(s: Season, c: Club, nine: number[], n: number): number | undefined {
   const all = crew(s, c), st = states(s, c), role = all.find((p) => p.number === n)?.role, starts = nine.includes(n), m = s.men[c]; if (st[n] === 'grave' || st[n] === 'banned' || st[n] === 'kept' || st[n] === 'over') return undefined;
