@@ -8,6 +8,14 @@ What a player can notice, the newest version first. The game reads this file: WH
 - WHAT'S NEW tells the last versions one by one, and sums up the others: `src/game/past.md`. `npm test` says when to write a summary.
 - Versions up to 0.4.5 were numbered afterwards, on 2026-12-23: several publications of the same hours share one.
 
+## 0.6.127 · 2027-01-01 · Full Weight
+<!-- picture: star oakhaven -->
+- A heavy tackle now takes a sprint. A big man at a plain run only lands a normal one.
+- A man who is worn, winded or wounded goes down more easily. The less energy he has, the longer he stays down.
+- A man who takes the ball in full run keeps going straight on, until you move the stick or press a button.
+- On a phone, PAUSE and BENCH answer while your other thumb holds the stick.
+- OLD CAREER lists the last five careers put aside, and goes back to the one you choose.
+
 ## 0.6.126 · 2027-01-01 · The Pendulum
 <!-- picture: star rheinwerk -->
 - A thirteenth club in KICK OFF and WATCH: Rheinwerk Wreckers, from Germany, and their star, Lukas Weber.
